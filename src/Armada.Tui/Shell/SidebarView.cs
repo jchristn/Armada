@@ -13,7 +13,7 @@ namespace Armada.Tui.Shell
     using TUIKit.Widgets;
 
     /// <summary>
-    /// The sidebar: Dashboard, Ask Armada, then the dashboard's sections and items with the same labels, collapsible
+    /// The sidebar: Dashboard, Executives, then the dashboard's sections and items with the same labels, collapsible
     /// sections (Enter or Space on a heading, Left collapses, Right expands), the current route highlighted, and the
     /// Needs You badge (Critical or Warning marker, capped at 99+). In compact mode it shows one-letter icons. Not
     /// thread-safe.
@@ -76,7 +76,7 @@ namespace Armada.Tui.Shell
             List<SidebarEntry> list = new List<SidebarEntry>
             {
                 new SidebarEntry(null, NavCatalog.Dashboard),
-                new SidebarEntry(null, NavCatalog.AskArmada)
+                new SidebarEntry(null, NavCatalog.Executives)
             };
             foreach (NavSection section in NavCatalog.Sections)
             {

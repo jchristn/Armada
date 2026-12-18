@@ -1,4 +1,4 @@
-import type { PlanningSession, Pipeline } from '@armada/client/types/models';
+import type { PlanningSession, Pipeline } from 'armada-ai-client/types/models';
 import { dispatchHref } from '../operations/w24/dispatchLink';
 
 /**

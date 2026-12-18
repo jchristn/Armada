@@ -63,8 +63,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate request-history entries")
                 .WithDescription("One page of request-history entries scoped to the authenticated caller. The JSON body (RequestHistoryQuery) carries the filters, MaxResults (1 to 1000, default 25), Skip and ContinuationToken; querystring values override it.")
                 .WithRequestBody(OpenApiJson.BodyFor<RequestHistoryQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<RequestHistoryEntry>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<RequestHistoryEntry>>("One page")));
 
             app.Get("/api/v1/request-history", async (ApiRequest req) =>
             {
@@ -94,8 +93,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("isSuccess", "Optional success-state filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("fromUtc", "Optional lower bound UTC timestamp", false))
                 .WithParameter(OpenApiParameterMetadata.Query("toUtc", "Optional upper bound UTC timestamp", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<RequestHistoryEntry>>("Paginated request history"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<RequestHistoryEntry>>("Paginated request history")));
 
             app.Get("/api/v1/request-history/summary", async (ApiRequest req) =>
             {
@@ -131,8 +129,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("statusCode", "Optional status-code filter", false, OpenApiSchemaMetadata.Integer()))
                 .WithParameter(OpenApiParameterMetadata.Query("principal", "Optional principal filter", false))
                 .WithResponse(200, OpenApiJson.For<RequestHistorySummaryResult>("Request-history summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/request-history/{id}", async (ApiRequest req) =>
             {
@@ -155,8 +152,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one captured request with expanded headers, parameters, and body snapshots.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Request history ID (req_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<RequestHistoryRecord>("Request-history record"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/request-history/{id}", async (ApiRequest req) =>
             {
@@ -182,8 +178,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one captured request-history record within the caller's scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Request history ID (req_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<DeleteMultipleRequest>("/api/v1/request-history/delete/multiple", async (ApiRequest req) =>
             {
@@ -239,8 +234,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes multiple request-history records by identifier within the caller's scope. At most 1000 ids; more is rejected with 400 (Data.Code CollectionLimitExceeded) and nothing is deleted. Skipped has one entry per id that was not deleted, so it is bounded by the request.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeleteMultipleRequest>("List of request-history IDs to delete"))
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post<RequestHistoryQuery>("/api/v1/request-history/delete/by-filter", async (ApiRequest req) =>
             {
@@ -260,8 +254,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Delete filtered request-history entries")
                 .WithDescription("Deletes all request-history records matching the supplied filters within the caller's scope.")
                 .WithRequestBody(OpenApiJson.BodyFor<RequestHistoryQuery>("Request-history filter query", false))
-                .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete summary"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete summary")));
         }
 
         private static ApiErrorResponse BuildAuthError(ApiRequest req)

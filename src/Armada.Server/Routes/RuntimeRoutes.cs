@@ -78,8 +78,7 @@ namespace Armada.Server.Routes
                 .WithTag("Runtimes")
                 .WithSummary("List the runtimes installed on the Admiral host")
                 .WithDescription("Which runtimes the Admiral host can run, in the same shape a Harbor advertises them in Harbor.Capabilities: one entry per AgentRuntimeEnum name with Available and a Detail (the resolved CLI path, or why it is missing). Every CLI harness is checked with the Harbor's rules: Claude Code (claude), Codex (codex), Gemini (gemini), Cursor (cursor-agent), Mux (mux), OpenCode (opencode), Pi (pi, which must identify itself as pi) and Antigravity (agy). ApiEndpoint has no CLI and is always available. Read-only; any authenticated caller.")
-                .WithResponse(200, OpenApiJson.For<AdmiralRuntimeInventory>("Runtimes installed on the Admiral host"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<AdmiralRuntimeInventory>("Runtimes installed on the Admiral host")));
 
             app.Get("/api/v1/runtimes/mux/endpoints", async (ApiRequest req) =>
             {
@@ -96,8 +95,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("harborId", "Optional Harbor whose mux to ask; by default the caller's own connected Harbor", false))
                 .WithResponse(200, OpenApiJson.For<MuxEndpointPage>("One page of Mux endpoints"))
                 .WithResponse(400, OpenApiJson.ForEither<ApiErrorResponse, MuxEndpointPage>("The request is wrong, or mux failed (ErrorCode)"))
-                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("No host can run mux (Error ServiceUnavailable)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("No host can run mux (Error ServiceUnavailable)")));
 
             app.Post("/api/v1/runtimes/mux/endpoints/enumerate", async (ApiRequest req) =>
             {
@@ -123,8 +121,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<MuxEndpointPage>("One page of Mux endpoints"))
                 .WithResponse(400, OpenApiJson.ForEither<ApiErrorResponse, MuxEndpointPage>("The request is wrong, or mux failed (ErrorCode)"))
-                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("No host can run mux (Error ServiceUnavailable)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("No host can run mux (Error ServiceUnavailable)")));
 
             app.Get("/api/v1/runtimes/mux/endpoints/{name}", async (ApiRequest req) =>
             {
@@ -179,8 +176,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<MuxEndpointShowResult>("Mux endpoint details"))
                 .WithResponse(404, OpenApiJson.For<MuxEndpointShowResult>("Mux has no such endpoint (ErrorCode endpoint_not_found)"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("No host can run mux (Error ServiceUnavailable)"))
-                .WithResponse(400, OpenApiJson.ForEither<ApiErrorResponse, MuxEndpointShowResult>("The request is wrong, or mux failed (ErrorCode)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiJson.ForEither<ApiErrorResponse, MuxEndpointShowResult>("The request is wrong, or mux failed (ErrorCode)")));
         }
 
         #endregion

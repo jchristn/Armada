@@ -1,0 +1,228 @@
+namespace Armada.Client
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Net.Http;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// The person at this computer, signed in to the linked Admiral for the acts a Harbor credential may not do: changing
+    /// its settings, restarting it, pairing this Harbor, and verifying or adopting a runtime login. The session and its elevation live in memory
+    /// only, so Harbor forgets them when it quits or when the Admiral address changes.
+    /// </summary>
+    public sealed class HarborPersonSession
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Raised when a person signs in or out. May come from any thread.
+        /// </summary>
+        public event EventHandler? Changed;
+
+        /// <summary>
+        /// Who is signed in, or null.
+        /// </summary>
+        public string? Email { get; private set; } = null;
+
+        /// <summary>
+        /// Whether a person is signed in.
+        /// </summary>
+        public bool IsSignedIn
+        {
+            get { return _Options != null; }
+        }
+
+        #endregion
+
+        #region Private-Members
+
+        private const string _Failed = "Sign-in failed. Check the email and password, or the code.";
+        private const int _TimeoutMs = 60000;
+        private readonly Func<string?> _BaseUrl;
+        private readonly Func<CancellationToken, Task<string?>> _AskPassword;
+        private readonly string _UserAgent;
+        private readonly HttpMessageHandler? _Handler;
+        private ArmadaClientOptions? _Options = null;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="baseUrl">Returns the Admiral's REST base URL, or null when its address is not valid.</param>
+        /// <param name="askPassword">Asks for the password when an act needs fresh proof; null gives up.</param>
+        /// <param name="userAgent">User agent of the app, or null for "Armada.Harbor".</param>
+        /// <param name="handler">HTTP handler, or null for the default.</param>
+        /// <exception cref="ArgumentNullException">baseUrl or askPassword is null.</exception>
+        public HarborPersonSession(Func<string?> baseUrl, Func<CancellationToken, Task<string?>> askPassword, string? userAgent = null, HttpMessageHandler? handler = null)
+        {
+            _BaseUrl = baseUrl ?? throw new ArgumentNullException(nameof(baseUrl));
+            _AskPassword = askPassword ?? throw new ArgumentNullException(nameof(askPassword));
+            _UserAgent = userAgent ?? "Armada.Harbor";
+            _Handler = handler;
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The tenants an email belongs to, at most 100.
+        /// </summary>
+        /// <param name="email">Email.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Tenants, possibly none.</returns>
+        /// <exception cref="ArgumentNullException">email is empty.</exception>
+        /// <exception cref="ArmadaApiException">The Admiral cannot be reached or refuses.</exception>
+        public async Task<List<TenantListEntry>> LookupTenantsAsync(string email, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(email)) throw new ArgumentNullException(nameof(email));
+            string? baseUrl = _BaseUrl();
+            if (baseUrl == null) return new List<TenantListEntry>();
+            using (ArmadaClient client = new ArmadaClient(NewOptions(baseUrl), _Handler))
+            {
+                TenantLookupResult? found = await client.Auth.LookupTenantsAsync(email.Trim(), new PagedQuery { MaxResults = 100 }, token).ConfigureAwait(false);
+                return found?.Tenants ?? new List<TenantListEntry>();
+            }
+        }
+
+        /// <summary>
+        /// Sign in.
+        /// </summary>
+        /// <param name="request">Email, tenant and password, or a one-time code. The client is filled in.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Null when signed in, else why not, in words for the person.</returns>
+        /// <exception cref="ArgumentNullException">request is null.</exception>
+        public async Task<string?> SignInAsync(AuthenticateRequest request, CancellationToken token = default)
+        {
+            if (request == null) throw new ArgumentNullException(nameof(request));
+            string? baseUrl = _BaseUrl();
+            if (baseUrl == null) return "The Admiral address in General is not a ws:// or wss:// address; fix it there first.";
+            request.Client = CredentialClientEnum.Harbor;
+            ArmadaClientOptions options = NewOptions(baseUrl);
+            try
+            {
+                using (ArmadaClient client = new ArmadaClient(options, _Handler))
+                {
+                    AuthenticateResult? result = await client.Auth.AuthenticateAsync(request, token).ConfigureAwait(false);
+                    if (result == null || !result.Success || String.IsNullOrEmpty(result.Token)) return _Failed;
+                    if (result.PasswordChangeRequired) return "This account has no password yet. Sign in to the dashboard with a one-time code and choose one first.";
+                    options.Token = result.Token;
+                    WhoAmIResult? me = await client.Auth.WhoamiAsync(token).ConfigureAwait(false);
+                    if (me?.User == null) return _Failed;
+                    options.AskPassword = _AskPassword;
+                    Email = me.User.Email;
+                    _Options = options;
+                }
+            }
+            catch (ArmadaContractMismatchException mismatch)
+            {
+                return mismatch.Message;
+            }
+            catch (ArmadaApiException ex)
+            {
+                if (ex.StatusCode == 429) return "Too many failed sign-in attempts. Wait a few minutes and try again.";
+                return ex.StatusCode == 0 ? "Could not reach the Admiral at " + baseUrl + "." : _Failed;
+            }
+
+            Changed?.Invoke(this, EventArgs.Empty);
+            return null;
+        }
+
+        /// <summary>
+        /// A client that acts as the signed-in person. Dispose it after use. Clients share the elevation.
+        /// </summary>
+        /// <returns>The client, or null when nobody is signed in to the Admiral that Harbor is linked to now.</returns>
+        public ArmadaClient? CreateClient()
+        {
+            ArmadaClientOptions? options = _Options;
+            if (options == null) return null;
+            if (!String.Equals(options.BaseUrl, _BaseUrl()?.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+            {
+                Forget();
+                return null;
+            }
+
+            ArmadaClient client = new ArmadaClient(options, _Handler);
+            client.Unauthorized += (sender, args) =>
+            {
+                if (ReferenceEquals(_Options, options)) Forget();
+            };
+            return client;
+        }
+
+        /// <summary>
+        /// Pair this Harbor: create its own credential as the signed-in person, who becomes the Harbor's owner. Needs fresh
+        /// proof of presence, so the password may be asked for.
+        /// </summary>
+        /// <param name="harborId">This Harbor's ID.</param>
+        /// <param name="name">Name of the credential, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The credential's value, or why there is none.</returns>
+        /// <exception cref="ArgumentNullException">harborId is empty.</exception>
+        public async Task<HarborPairing> PairAsync(string harborId, string? name, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            using (ArmadaClient? client = CreateClient())
+            {
+                if (client == null) return HarborPairing.Failed("Sign in to the Admiral first.");
+                try
+                {
+                    Credential? created = await client.Credentials.CreateHarborAsync(new CredentialIssueRequest { HarborId = harborId.Trim(), Name = name }, token).ConfigureAwait(false);
+                    return String.IsNullOrEmpty(created?.BearerToken) ? HarborPairing.Failed("The Admiral returned no credential.") : HarborPairing.Paired(created.BearerToken);
+                }
+                catch (ArmadaApiException ex)
+                {
+                    if (ex.StatusCode == 0) return HarborPairing.Failed("Could not reach the Admiral at " + client.BaseUrl + ".");
+                    if (ex.StatusCode == 401) return HarborPairing.Failed("The session has ended. Sign in again.");
+                    return HarborPairing.Failed("The Admiral did not pair this Harbor: " + ex.Message);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Sign out: forget the session, and end it on the Admiral when that can be reached.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        public async Task SignOutAsync(CancellationToken token = default)
+        {
+            using (ArmadaClient? client = CreateClient())
+            {
+                Forget();
+                if (client == null) return;
+                try
+                {
+                    await client.Auth.SignOutAsync(token).ConfigureAwait(false);
+                }
+                catch (ArmadaApiException)
+                {
+                    // Forgotten here; the session ends by itself on the Admiral.
+                }
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private ArmadaClientOptions NewOptions(string baseUrl)
+        {
+            return new ArmadaClientOptions(baseUrl) { TimeoutMs = _TimeoutMs, UserAgent = _UserAgent };
+        }
+
+        private void Forget()
+        {
+            _Options = null;
+            Email = null;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        #endregion
+    }
+}

@@ -1,7 +1,10 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { listCredentials, createCredential, updateCredential, deleteCredential, listUsers, listTenants, apiErrorMessage } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Credential, UserMaster, TenantMetadata } from '@armada/client/types/models';
+import {
+  listCredentials, createCredential, createEnrollmentCode, createHarborCredential, createHarnessCredential, createProvisioningCredential,
+  getCredentialApprovals, listReveals, updateCredential, deleteCredential, rotateCredential, rotateCredentialsIssuedBeforeUpgrade, listHarbors, listUsers, listTenants, apiErrorMessage,
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Credential, CredentialKind, Harbor, LentApproval, Reveal, UserMaster, TenantMetadata } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../../components/shared/DataTable';
 import ActionMenu from '../../components/shared/ActionMenu';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
@@ -15,6 +18,35 @@ import { useNotifications } from '../../context/NotificationContext';
 import { useProxySessionContext } from '../../lib/useProxySessionContext';
 import { usePersistedPageSize } from '../../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../../lib/useDeleteProgress';
+import LentApprovalsDialog, { APPROVAL_LABELS } from '../../components/credentials/LentApprovalsDialog';
+import RevealDialog from '../../components/credentials/RevealDialog';
+import RevealsDialog from '../../components/credentials/RevealsDialog';
+import TokenValueDialog from '../../components/credentials/TokenValueDialog';
+
+/** What the create form makes: a token of a kind, or a code that a computer trades for one. */
+type CreateKind = Exclude<CredentialKind, 'Session'> | 'EnrollmentCode';
+
+/** English words for each kind; the text is the translation key. */
+const KIND_LABELS: Record<CreateKind | 'Session', string> = {
+  Session: 'Session', Personal: 'Personal', Harness: 'Agent', Harbor: 'Harbor', Provisioning: 'Provisioning', EnrollmentCode: 'Enrollment code',
+};
+
+const KIND_HELP: Record<CreateKind, string> = {
+  Personal: 'For your own scripts and the CLI. It may do what you may do, except what needs a signed-in person.',
+  Harness: 'For an agent such as Claude Code or Codex. It may do less than you: approvals stay with you unless you lend them.',
+  Harbor: 'For one computer that runs Harbor. It can connect that Harbor and nothing else.',
+  Provisioning: 'For the service that signs people up on a hosted Admiral. It may manage tenants, users and their tokens.',
+  EnrollmentCode: 'A code that a computer trades once for its token, so no token is typed or sent around.',
+};
+
+const EMPTY_FORM = { kind: 'Personal' as CreateKind, harborId: '', expires: '', userId: '', tenantId: '', name: '', active: true };
+
+/** A UTC time as the value of a datetime-local input. */
+function localInput(utc: string | null): string {
+  if (!utc) return '';
+  const date = new Date(utc);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
 
 type SortField = 'name' | 'userId' | 'active' | 'createdUtc';
 type SortDir = 'asc' | 'desc';
@@ -31,17 +63,25 @@ export default function Credentials() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
-  const [newToken, setNewToken] = useState<string | null>(null);
+  const [shown, setShown] = useState<{ title: string; message: string; value: string } | null>(null);
+  const [revealing, setRevealing] = useState<Credential | null>(null);
+  const [lending, setLending] = useState<Credential | null>(null);
+  const [lent, setLent] = useState<Record<string, LentApproval[]>>({});
+  const [lastReveals, setLastReveals] = useState<Map<string, Reveal> | null>(null);
+  const [showReveals, setShowReveals] = useState(false);
+  const [harbors, setHarbors] = useState<Harbor[]>([]);
+  const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Credential | null>(null);
-  const [form, setForm] = useState({ userId: '', tenantId: '', name: '', active: true });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [selected, setSelected] = useState<string[]>([]);
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
-  const [colFilters, setColFilters] = useState({ name: '', userId: '', tenantId: '' });
+  const [colFilters, setColFilters] = useState({ name: '', userId: '', tenantId: '', kind: '' });
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = usePersistedPageSize('admin-credentials', 25);
   const [jsonData, setJsonData] = useState<{ open: boolean; title: string; data: unknown }>({ open: false, title: '', data: null });
-  const [confirm, setConfirm] = useState<{ open: boolean; title: string; message: string; resourceName?: string; onConfirm: () => void }>({ open: false, title: '', message: '', onConfirm: () => {} });
+  const [confirm, setConfirm] = useState<{ open: boolean; title: string; message: string; resourceName?: string; replace?: boolean; onConfirm: () => void }>({ open: false, title: '', message: '', onConfirm: () => {} });
+  const admin = isAdmin || isTenantAdmin;
   const remoteProxyMode = Boolean(proxyContext?.selectedInstanceId);
 
   const userName = useCallback((id: string) => {
@@ -74,6 +114,7 @@ export default function Credentials() {
   const filtered = useMemo(() =>
     items.filter(c =>
       (!colFilters.name || (c.name ?? '').toLowerCase().includes(colFilters.name.toLowerCase())) &&
+      (!colFilters.kind || c.kind === colFilters.kind) &&
       (!colFilters.userId || c.userId === colFilters.userId) &&
       (!colFilters.tenantId || c.tenantId === colFilters.tenantId)
     ),
@@ -102,6 +143,19 @@ export default function Credentials() {
     return sorted.slice(start, start + pageSize);
   }, [sorted, currentPage, pageSize]);
 
+  // What each agent token on this page was lent. The server keeps it with the token, so every row asks for its own.
+  const harnessIds = paginated.filter((c) => c.kind === 'Harness').map((c) => c.id).join('|');
+  useEffect(() => {
+    for (const id of harnessIds.split('|').filter(Boolean)) {
+      getCredentialApprovals(id).then((result) => setLent((current) => ({ ...current, [id]: result.approvals }))).catch(() => undefined);
+    }
+  }, [harnessIds, lending]);
+  useEffect(() => {
+    if (!admin || revealing) return;
+    // Newest first, so the first one of a token is its last.
+    listAll(listReveals).then((page) => setLastReveals(page.objects.reduce((map, reveal) => (map.has(reveal.subjectId) ? map : map.set(reveal.subjectId, reveal)), new Map<string, Reveal>()))).catch(() => undefined);
+  }, [admin, revealing]);
+
   function handleSort(field: SortField) {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortField(field); setSortDir('asc'); }
@@ -112,22 +166,21 @@ export default function Credentials() {
 
   function openCreate() {
     if (remoteProxyMode) return;
-    setForm({
-      userId: users[0]?.id ?? user?.user?.id ?? '',
-      tenantId: tenants[0]?.id ?? user?.tenant?.id ?? '',
-      name: '',
-      active: true,
-    });
+    const owner = user?.user?.id ?? users[0]?.id ?? '';
+    setForm({ ...EMPTY_FORM, userId: owner, tenantId: users.find(u => u.id === owner)?.tenantId ?? user?.tenant?.id ?? tenants[0]?.id ?? '' });
+    listHarbors().then(setHarbors).catch(() => setHarbors([]));
     setEditing(null);
     setShowForm(true);
   }
 
   function openEdit(credential: Credential) {
-    if (remoteProxyMode) {
+    if (remoteProxyMode || credential.kind === 'Session') {
       setJsonData({ open: true, title: `${t('Credential')}: ${credential.name || credential.id}`, data: credential });
       return;
     }
     setForm({
+      ...EMPTY_FORM,
+      expires: localInput(credential.expiresUtc),
       userId: credential.userId,
       tenantId: credential.tenantId,
       name: credential.name ?? '',
@@ -137,8 +190,13 @@ export default function Credentials() {
     setShowForm(true);
   }
 
+  const closeReveal = useCallback(() => setRevealing(null), []);
+  const copyNow = t('Copy this value now and store it safely. Whoever has it can act as its owner.');
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setBusy(true);
+    const expiresUtc = form.expires ? new Date(form.expires).toISOString() : null;
     try {
       if (editing) {
         await updateCredential(editing.id, {
@@ -147,14 +205,19 @@ export default function Credentials() {
           tenantId: editing.tenantId,
           name: form.name || null,
           active: form.active,
+          // The exact time when the field was not touched: the input has no seconds, and a later time needs the password.
+          expiresUtc: form.expires === localInput(editing.expiresUtc) ? editing.expiresUtc : expiresUtc,
         });
       } else {
-        const created = await createCredential({
-          userId: form.userId,
-          tenantId: form.tenantId,
-          name: form.name || null,
-        });
-        setNewToken(created.bearerToken);
+        const request = { userId: form.userId, tenantId: form.tenantId, name: form.name || null, harborId: (form.kind === 'Harbor' || form.kind === 'EnrollmentCode') && form.harborId.trim() || null, expiresUtc: form.kind === 'EnrollmentCode' ? null : expiresUtc };
+        if (form.kind === 'EnrollmentCode') {
+          const made = await createEnrollmentCode(request);
+          setShown({ title: t('Enrollment code'), message: t('Type this code on the other computer. It works once, until {{time}}.', { time: formatDateTime(made.expiresUtc) }), value: made.code ?? '' });
+        } else {
+          const create = { Personal: createCredential, Harness: createHarnessCredential, Harbor: createHarborCredential, Provisioning: createProvisioningCredential }[form.kind];
+          const made = await create(request);
+          setShown({ title: t('Credential created'), message: copyNow, value: made.bearerToken ?? '' });
+        }
       }
       setShowForm(false);
       setEditing(null);
@@ -164,7 +227,48 @@ export default function Credentials() {
       load();
     } catch (err: unknown) {
       setError(apiErrorMessage(err, editing ? t('Update failed.') : t('Create failed.')));
+    } finally {
+      setBusy(false);
     }
+  }
+
+  function handleReplace(credential: Credential) {
+    setConfirm({
+      open: true, replace: true, title: t('Replace this token?'),
+      message: t('"{{name}}" gets a new value. The old one stops working at once, so everything that uses it needs the new one.', { name: credential.name || credential.id }),
+      onConfirm: async () => {
+        setConfirm(c => ({ ...c, open: false }));
+        try {
+          const made = await rotateCredential(credential.id);
+          setShown({ title: t('Token replaced'), message: copyNow, value: made.bearerToken ?? '' });
+          load();
+        } catch (err: unknown) {
+          setError(apiErrorMessage(err, t('The change could not be saved.')));
+        }
+      },
+    });
+  }
+
+  function handleReplaceOld() {
+    setConfirm({
+      open: true, replace: true, title: t('Replace every token from before the upgrade?'),
+      message: t('Their values stop working at once. Show each new value afterwards and put it where the old one was.'),
+      onConfirm: async () => {
+        setConfirm(c => ({ ...c, open: false }));
+        let replaced = 0;
+        try {
+          for (let remaining = 1; remaining > 0;) {
+            const result = await rotateCredentialsIssuedBeforeUpgrade();
+            replaced += result.rotated.length;
+            remaining = result.rotated.length > 0 ? result.remaining : 0;
+          }
+          pushToast('success', t('Replaced {{count}} tokens.', { count: replaced }));
+        } catch (err: unknown) {
+          setError(apiErrorMessage(err, t('The change could not be saved.')));
+        }
+        load();
+      },
+    });
   }
 
   function handleDelete(id: string, name: string) {
@@ -260,9 +364,37 @@ export default function Credentials() {
       render: (c) => tenantName(c.tenantId),
     },
     {
-      key: 'bearerToken', label: t('Bearer Token'), headerTitle: t('The secret sent as Authorization: Bearer. Shown in full only once, when created; masked here.'), cellClassName: 'mono text-dim table-url-cell',
-      render: (c) => <span className="url-value" title={t('Masked. The full token was shown only once, when the credential was created. Create a new credential if it was lost.')}>{c.bearerToken}</span>,
+      key: 'kind', label: t('Kind'), headerTitle: t('What the token is for, which decides what it may do.'), cellClassName: 'cell-nowrap',
+      clearFilter: () => setColFilters(f => ({ ...f, kind: '' })),
+      filter: (
+        <select aria-label={t('All kinds')} className="col-filter" value={colFilters.kind} onChange={e => { setColFilters(f => ({ ...f, kind: e.target.value })); setPageNumber(1); }}>
+          <option value="">{t('All kinds')}</option>
+          {(['Session', 'Personal', 'Harness', 'Harbor', 'Provisioning'] as const).map(kind => <option key={kind} value={kind}>{t(KIND_LABELS[kind])}</option>)}
+        </select>
+      ),
+      render: (c) => (
+        <span title={c.scope ?? c.client ?? undefined}>
+          {t(KIND_LABELS[c.kind] ?? c.kind)}{c.scope ? ` (${c.scope})` : c.kind === 'Session' && c.client ? ` (${c.client})` : ''}
+        </span>
+      ),
     },
+    {
+      key: 'expiresUtc', label: t('Expires'), cellClassName: 'text-dim cell-nowrap',
+      render: (c) => (c.expiresUtc ? formatDateTime(c.expiresUtc) : t('Never')),
+    },
+    {
+      key: 'lastUsedUtc', label: t('Last used'), cellClassName: 'text-dim cell-nowrap',
+      cellTitle: (c) => formatDateTime(c.lastUsedUtc), render: (c) => (c.lastUsedUtc ? formatRelativeTime(c.lastUsedUtc) : t('Never')),
+    },
+    {
+      key: 'lent', label: t('Lent permissions'), headerTitle: t('What the agent that uses this token may approve in the owner\'s name.'),
+      render: (c) => (c.kind !== 'Harness' ? '-' : lent[c.id]?.length ? lent[c.id].map((item) => t(APPROVAL_LABELS[item.kind] ?? item.kind)).join(', ') : lent[c.id] ? t('None') : '-'),
+    },
+    ...(admin ? [{
+      key: 'revealed', label: t('Last shown to'), headerTitle: t('Who looked at the stored token last, and when.'), cellClassName: 'text-dim',
+      cellTitle: (c: Credential) => lastReveals?.get(c.id)?.reason ?? '',
+      render: (c: Credential) => { const reveal = lastReveals?.get(c.id); return reveal ? `${userName(reveal.revealedByUserId)}, ${formatRelativeTime(reveal.createdUtc)}` : lastReveals ? t('Nobody') : '-'; },
+    }] : []),
     { key: 'active', label: t('Active'), headerTitle: t('Whether the token is accepted. Inactive tokens are rejected but kept.'), sortKey: 'active', render: (c) => (c.active ? t('Yes') : t('No')) },
     {
       key: 'createdUtc', label: t('Created'), headerTitle: t('When the credential was created.'), sortKey: 'createdUtc', cellClassName: 'text-dim cell-nowrap',
@@ -272,7 +404,12 @@ export default function Credentials() {
       key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right',
       render: (c) => (
         <ActionMenu id={c.id} items={[
-          ...(remoteProxyMode ? [] : [{ label: 'Edit', onClick: () => openEdit(c) }]),
+          ...(remoteProxyMode || c.kind === 'Session' ? [] : [
+            { label: 'Edit', onClick: () => openEdit(c) },
+            ...(admin ? [{ label: 'Show token', onClick: () => setRevealing(c) }] : []),
+            { label: 'Replace', onClick: () => handleReplace(c) },
+            ...(c.kind === 'Harness' && c.userId === user?.user?.id ? [{ label: 'Lend approvals', onClick: () => setLending(c) }] : []),
+          ]),
           { label: 'View JSON', onClick: () => setJsonData({ open: true, title: `${t('Credential')}: ${c.name || c.id}`, data: c }) },
           ...(remoteProxyMode ? [] : [{ label: 'Delete', danger: true, onClick: () => handleDelete(c.id, c.name ?? '') }]),
         ]} />
@@ -284,12 +421,13 @@ export default function Credentials() {
     <div>
       <div className="view-header">
         <div>
-          <h2>{t('Credentials')}</h2>
-          <p className="text-dim view-subtitle">{isAdmin ? t('Manage API bearer tokens across all tenants.') : isTenantAdmin ? t('Manage API bearer tokens within your tenant.') : t('Manage your API bearer tokens.')}</p>
+          <h2>{t('Access')}</h2>
+          <p className="text-dim view-subtitle">{isAdmin ? t('Manage tokens and sessions across all tenants.') : isTenantAdmin ? t('Manage tokens and sessions within your tenant.') : t('Manage your tokens and sessions.')}</p>
         </div>
         <div className="view-actions">
           {!remoteProxyMode && selected.length > 0 && <button className="btn btn-sm btn-danger" onClick={handleBulkDelete} title={t('Permanently delete the selected credentials. Anything using those tokens stops working at once. Asks first.')}>{t('Delete Selected')} ({selected.length})</button>}
-          {!remoteProxyMode && <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create an API bearer token for a user, for scripts, CI, or the CLI. The token is shown only once.')}>+ {t('Credential')}</button>}
+          {admin && <button className="btn btn-sm" onClick={() => setShowReveals(true)} title={t('See who looked at a stored token again, when and why.')}>{t('Reveals')}</button>}
+          {!remoteProxyMode && <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a token for a script, an agent or a computer, or a code that a computer trades for one.')}>+ {t('Credential')}</button>}
         </div>
       </div>
 
@@ -303,26 +441,36 @@ export default function Credentials() {
         </div>
       )}
 
-      {newToken && (
-        <div className="modal-overlay" onClick={() => setNewToken(null)}>
-          <div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-            <h3>{t('Credential created')}</h3>
-            <p>{t('Copy this bearer token now. It is shown only once; later reads show it masked.')}</p>
-            <div className="id-display mono">
-              <span className="url-value">{newToken}</span>
-              <CopyButton text={newToken} title={t('Copy the bearer token. Send it as Authorization: Bearer followed by the token. You cannot see it again after closing this.')} />
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="btn btn-primary" onClick={() => setNewToken(null)} title={t('Close this dialog. The full token is not shown again, so copy it first.')}>{t('Done')}</button>
-            </div>
-          </div>
+      {!remoteProxyMode && admin && items.some(c => c.issuedBeforeUpgrade) && (
+        <div className="alert alert-warning" style={{ marginBottom: '1rem' }}>
+          {t('{{count}} tokens are from before the upgrade to 2.0. Old backups hold them in readable form, so replace them.', { count: items.filter(c => c.issuedBeforeUpgrade).length })}{' '}
+          <button type="button" className="btn btn-sm" onClick={handleReplaceOld}>{t('Replace them')}</button>
         </div>
       )}
+
+      {shown && <TokenValueDialog title={shown.title} message={shown.message} value={shown.value} onClose={() => setShown(null)} />}
+      {revealing && <RevealDialog credential={revealing} onClose={closeReveal} />}
+      {lending && <LentApprovalsDialog credential={lending} onClose={() => setLending(null)} />}
+      {showReveals && <RevealsDialog userName={userName} tokenName={(id) => items.find(c => c.id === id)?.name || id} onClose={() => setShowReveals(false)} />}
 
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleSubmit}>
             <h3>{editing ? t('Edit Credential') : t('Create Credential')}</h3>
+            {!editing && (
+              <label title={t(KIND_HELP[form.kind])}>{t('Kind')}
+                <select value={form.kind} onChange={e => setForm({ ...form, kind: e.target.value as CreateKind })} title={t(KIND_HELP[form.kind])}>
+                  {(Object.keys(KIND_HELP) as CreateKind[]).filter(kind => kind !== 'Provisioning' || isAdmin).map(kind => <option key={kind} value={kind}>{t(KIND_LABELS[kind])}</option>)}
+                </select>
+                <span className="text-dim">{t(KIND_HELP[form.kind])}</span>
+              </label>
+            )}
+            {!editing && (form.kind === 'Harbor' || form.kind === 'EnrollmentCode') && (
+              <label title={t('The ID of the Harbor, which its settings window shows. It may be one that has not connected yet.')}>{form.kind === 'Harbor' ? t('Harbor') : t('Harbor (empty for a personal token)')}
+                <input list="credential-harbors" value={form.harborId} onChange={e => setForm({ ...form, harborId: e.target.value })} placeholder="hbr_..." required={form.kind === 'Harbor'} title={t('The ID of the Harbor, which its settings window shows. It may be one that has not connected yet.')} />
+                <datalist id="credential-harbors">{harbors.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</datalist>
+              </label>
+            )}
             <label title={t('The user this token signs in as. API calls with it get that user permissions. Cannot be changed after creation.')}>{t('User')}
               <select title={t('The user this token signs in as. API calls with it get that user permissions. Cannot be changed after creation.')} value={form.userId} onChange={e => setForm({ ...form, userId: e.target.value })} required disabled={!!editing || (!isAdmin && !isTenantAdmin)}>
                 <option value="">{t('Select user...')}</option>
@@ -340,6 +488,11 @@ export default function Credentials() {
               <label title={t('Tokens you create work in your own tenant.')}>{t('Tenant')}<input value={tenantName(form.tenantId)} disabled title={t('Tokens you create work in your own tenant.')} /></label>
             )}
             <label title={t('Label to help you recognize the token later, for example CI/CD Token or laptop CLI. Optional; does not affect access.')}>{t('Name (optional)')}<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder={t('e.g., CI/CD Token')} title={t('Label to help you recognize the token later, for example CI/CD Token or laptop CLI. Optional; does not affect access.')} /></label>
+            {(editing || form.kind !== 'EnrollmentCode') && (
+              <label title={t('When the token stops working by itself. Empty: never.')}>{t('Expires (optional)')}
+                <input type="datetime-local" value={form.expires} onChange={e => setForm({ ...form, expires: e.target.value })} title={t('When the token stops working by itself. Empty: never.')} />
+              </label>
+            )}
             {editing && (
               <label className="checkbox-label" title={t('Uncheck to disable the token without deleting it. Requests using an inactive token are rejected until it is turned back on.')}>
                 <input type="checkbox" title={t('Uncheck to disable the token without deleting it. Requests using an inactive token are rejected until it is turned back on.')} checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} />
@@ -347,7 +500,7 @@ export default function Credentials() {
               </label>
             )}
             <div className="modal-actions">
-              <button type="submit" className="btn btn-primary" title={editing ? t('Save the name and active state.') : t('Create the credential and show its token once.')}>{editing ? t('Save') : t('Create')}</button>
+              <button type="submit" className="btn btn-primary" disabled={busy}>{editing ? t('Save') : t('Create')}</button>
               <button type="button" className="btn" onClick={() => setShowForm(false)}>{t('Cancel')}</button>
             </div>
           </form>
@@ -356,7 +509,7 @@ export default function Credentials() {
 
       <JsonViewer open={jsonData.open} title={jsonData.title} data={jsonData.data} onClose={() => setJsonData({ open: false, title: '', data: null })} />
       {deletion.dialog}
-      <ConfirmDialog open={confirm.open} title={confirm.title} message={confirm.message} resourceName={confirm.resourceName} danger requireDeleteConfirm onConfirm={confirm.onConfirm} onCancel={() => setConfirm(c => ({ ...c, open: false }))} />
+      <ConfirmDialog open={confirm.open} title={confirm.title} message={confirm.message} resourceName={confirm.resourceName} danger={!confirm.replace} requireDeleteConfirm={!confirm.replace} confirmLabel={confirm.replace ? t('Replace') : undefined} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(c => ({ ...c, open: false }))} />
 
       <DataTable
         tableKey="credentials"

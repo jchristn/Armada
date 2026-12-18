@@ -1,6 +1,6 @@
-import { cancelVoyage, getVoyageStatus, listVoyages, purgeVoyage } from '@armada/client';
+import { cancelVoyage, getVoyageStatus, listVoyages, purgeVoyage } from 'armada-ai-client';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
-import type { Voyage } from '@armada/client/types/models';
+import type { Voyage } from 'armada-ai-client/types/models';
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';

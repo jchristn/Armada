@@ -30,31 +30,50 @@ Security fixes are made on the latest 1.x minor release.
 The full model, the surface inventory, and the list of open and fixed findings are in
 [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md). In short:
 
-- **Authentication everywhere.** REST, the WebSocket (`/ws`), the Harbor link, and MCP require a credential: a
-  session token (`X-Token`), a bearer token (`Authorization: Bearer`), or the local API key (`X-Api-Key`). MCP accepts
-  unauthenticated calls only when its listener is bound to loopback and `Mcp.AllowUnauthenticatedLoopback` is on (the
-  default), which is what the local Claude Code setup uses.
+- **Authentication everywhere.** REST, the WebSocket (`/ws`), and MCP require a credential on every address, loopback
+  included: a person's session (`X-Token`) or a token (`Authorization: Bearer`). A Harbor has a credential of its own
+  that names it and works for nothing else.
+- **People and programs differ.** A token cannot create, reveal or replace tokens. A signed-in person proves that they
+  are present, with their password, before such an act (elevation). The proof is bound to the session, ends 15 minutes
+  after its last use (`access.elevationMinutes`), and is never written to disk by a client.
+- **Harness entries.** `armada mcp install` gives your agent harnesses one harness token. It acts with your permissions on
+  the MCP endpoint and nowhere else, and is refused every act that only a person may do, except a kind of approval that
+  you lent it. You can list and revoke it. It is in the harness's configuration file (owner-only) or in your credential
+  store, so whoever can read your files can use it. `armada mcp stdio` is a bridge to the Admiral and opens no database.
+- **Captains do not see your entry.** Every captain launch, captain chat included, is isolated: the captain's MCP
+  configuration holds its own run token, or no Armada server at all. This has no setting. Antigravity reads MCP servers
+  only from its profile, so a captain is refused while that profile holds an Armada entry, and `armada doctor` names it.
+  Isolation covers Armada's entry. It is not containment: a captain that runs under your account can read your files
+  (see [docs/CONTAINMENT.md](docs/CONTAINMENT.md)).
+- **Tokens at rest.** The database holds a SHA-256 hash of each token, and an AES-256-GCM copy of personal, harness and
+  Harbor tokens, which a tenant administrator can reveal with a reason. Each reveal is recorded and announced to the
+  administrators and the owner. The master key is in the OS keychain or an owner-only file. Whoever has both the
+  database and that key can read the copies.
 - **Explicit authorization.** Every REST route and MCP tool declares a resource type, an operation, and a permission
   level (`Authenticated`, `TenantAdmin`, `AdminOnly`) in a central registry, checked before the handler runs.
   Undeclared routes and tools fail closed, and a test fails the build when one is missing.
 - **Tenant isolation.** Users see and change only their own tenant's data (regular users: their own records);
   global admins see everything.
-- **Safe defaults.** The Admiral refuses to listen on a non-loopback address while the default credentials
-  (`admin@armada` / `password`, bearer token `default`) are in use, unless `AllowDefaultCredentialsOnNetwork` is set.
-  The first dashboard sign-in with the default password requires changing it, which also disables the `default`
-  bearer token. Headless installs set `ARMADA_INITIAL_ADMIN_PASSWORD` before the first start. Self-registration is off
-  by default.
+- **Safe defaults.** No installation has a known password or token. The first administrator's password is generated and
+  shown once, or comes from `ARMADA_INITIAL_ADMIN_PASSWORD`. An upgrade disables the default password and deletes the
+  `default` token of earlier versions. Self-registration is off by default.
 - **Passwords and guessing.** Passwords are stored as salted PBKDF2-HMAC-SHA256 (600,000 iterations); hashes from
   earlier releases are upgraded at startup or on the next login. Repeated failed logins lock the account, and repeated
   failed credentials lock the client address, with exponential backoff (429 with `Retry-After`; `loginRateLimit`
   settings, see [REST_API.md](docs/REST_API.md#login-rate-limiting)).
-- **Agents run with your permissions.** Captains are CLI agents launched with auto-approve flags by default. Read
-  [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and turn `autoApprove` off for captains that do
-  not need unattended shell access.
+- **Agents run with your permissions.** Missions launch their captains with the runtime's permission-bypass flag by
+  default (`permissions.missionDefaultPolicy` `Bypass`). Read
+  [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and set the CLI tool permission policy of an
+  employee or a captain to `Refuse` or `ApproveInArmada` when its work does not need unattended shell access.
+- **Agents act as employees.** Through Armada's own tools an agent can do only what its employee was granted, and never
+  what only a person may do: approving work, granting rights, creating users and tokens. See
+  [docs/AUTHORITY.md](docs/AUTHORITY.md).
 - **Accounting.** Every shell command Armada runs for a user (workspace exec, fleet action commands, check runs,
   Harbor probes, merge queue tests) writes an `audit.command` event that only a global admin can delete.
 - **Secrets.** Read endpoints never return tokens, passwords, or API keys (a new bearer token is shown once, at
-  creation); request history and logs redact secret-bearing fields.
+  creation); request history and logs redact secret-bearing fields. A tenant admin can show a token again, with a reason
+  that is recorded and announced; keep the master key apart from the database
+  ([docs/OPERATIONS.md](docs/OPERATIONS.md#the-master-key-and-token-reveals)).
 - **Supply chain.** CI scans NuGet and npm dependencies for known vulnerabilities; container images run as non-root
   users on pinned base images.
 

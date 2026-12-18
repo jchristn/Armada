@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.E2E
                 await db.Missions.UpdateAsync(checking).ConfigureAwait(false);
                 Mission visible = await JsonHelper.DeserializeAsync<Mission>(await fx.AuthClient.GetAsync("/api/v1/missions/" + created.Id));
                 AssertEqual(MissionStatusEnum.Verifying, visible.Status);
-                using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey });
+                using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken });
                 await mcp.InitializeAsync().ConfigureAwait(false);
                 string status = await mcp.CallToolAsync("mission_status", System.Text.Json.JsonSerializer.Serialize(new { missionId = created.Id })).ConfigureAwait(false);
                 AssertContains("Verifying", status);

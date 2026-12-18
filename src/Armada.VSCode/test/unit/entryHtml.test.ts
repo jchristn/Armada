@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { describe, it } from 'node:test';
 import { escapeHtml, isEntryViewMessage, renderEntryErrorHtml, renderEntryHtml } from '../../src/surfaces/blackbox/entryHtml';
-import type { BlackBoxEntry, BlackBoxNote } from '@armada/client/types/blackbox';
+import type { BlackBoxEntry, BlackBoxNote } from 'armada-ai-client/types/blackbox';
 import { fromServer, fullEntry, serverSummary } from '../fakes/fixtures';
 
 describe('renderEntryHtml', () => {
@@ -17,7 +17,7 @@ describe('renderEntryHtml', () => {
     assert.ok(html.includes("script-src 'nonce-NONCE123'"));
     assert.ok(html.includes('checked the merge'));
     assert.ok(html.includes('data-action="resolve"'));
-    assert.ok(html.includes('Ask Armada About This Failure'));
+    assert.ok(html.includes('Ask an Executive About This Failure'));
   });
 
   it('escapes server text', () => {

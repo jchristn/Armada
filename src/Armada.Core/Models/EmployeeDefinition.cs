@@ -90,6 +90,11 @@ namespace Armada.Core.Models
         /// </summary>
         public StageOverrunActionEnum? OverrunAction { get; set; } = null;
 
+        /// <summary>
+        /// What an executive sets for its own turns.
+        /// </summary>
+        public ExecutiveTurnSettings? TurnSettings { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -125,7 +130,8 @@ namespace Armada.Core.Models
                 PriorityExhaustion = employee.PriorityExhaustion,
                 FirstResponseTimeoutMs = employee.FirstResponseTimeoutMs,
                 StageBudgetMinutes = employee.StageBudgetMinutes,
-                OverrunAction = employee.OverrunAction
+                OverrunAction = employee.OverrunAction,
+                TurnSettings = ExecutiveTurnSettings.CopyOf(employee.TurnSettings)
             };
         }
 
@@ -149,6 +155,7 @@ namespace Armada.Core.Models
             employee.FirstResponseTimeoutMs = FirstResponseTimeoutMs;
             employee.StageBudgetMinutes = StageBudgetMinutes;
             employee.OverrunAction = OverrunAction;
+            employee.TurnSettings = ExecutiveTurnSettings.CopyOf(TurnSettings);
         }
 
         /// <summary>

@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Core.Models;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -147,7 +148,14 @@ namespace Armada.Tui.Screens.Configuration
             return EntityUi.ShowForm(context, stage == null ? "Add Stage" : "Edit Stage", form, "Save", ct =>
             {
                 PipelineStage s = stage != null ? CopyStage(stage) : new PipelineStage();
-                s.EmployeeName = employee.Value ?? "";
+                if (!String.Equals(s.EmployeeName, employee.Value, StringComparison.Ordinal))
+                {
+                    // The id and the duty belong to the employee the stage had.
+                    s.EmployeeName = employee.Value ?? "";
+                    s.EmployeeId = employees.FirstOrDefault(e => e.Name == employee.Value)?.Id;
+                    s.Duty = null;
+                }
+
                 s.IsOptional = optional.Value;
                 s.RequiresReview = review.Value;
                 s.ReviewDenyAction = EntityForm.EnumValue(deny, ReviewDenyActionEnum.RetryStage);
@@ -188,6 +196,8 @@ namespace Armada.Tui.Screens.Configuration
                 {
                     PipelineStage copy = new PipelineStage();
                     copy.EmployeeName = s.EmployeeName;
+                    copy.EmployeeId = s.EmployeeId;
+                    copy.Duty = s.Duty;
                     copy.IsOptional = s.IsOptional;
                     copy.Description = s.Description;
                     copy.RequiresReview = s.RequiresReview;
@@ -257,6 +267,7 @@ namespace Armada.Tui.Screens.Configuration
         public static string Describe(TuiContext context, PipelineStage stage)
         {
             List<string> parts = new List<string> { String.IsNullOrEmpty(stage.EmployeeName) ? context.Loc.T("(unset)") : stage.EmployeeName };
+            if (stage.Duty.HasValue) parts.Add("[" + context.Loc.T("Duty") + ": " + DutyText.Name(stage.Duty.Value, context.Loc.T) + "]");
             if (stage.IsOptional) parts.Add("[" + context.Loc.T("Optional") + "]");
             if (stage.RequiresReview) parts.Add("[" + context.Loc.T("Review gate") + ": " + DenyLabel(context, stage.ReviewDenyAction) + "]");
             if (stage.CaptainTarget != null) parts.Add("[" + context.Loc.T("Target") + ": " + CaptainTargetText.Describe(context.Loc, stage.CaptainTarget) + "]");
@@ -373,6 +384,8 @@ namespace Armada.Tui.Screens.Configuration
             copy.PipelineId = s.PipelineId;
             copy.Order = s.Order;
             if (!String.IsNullOrEmpty(s.EmployeeName)) copy.EmployeeName = s.EmployeeName;
+            copy.EmployeeId = s.EmployeeId;
+            copy.Duty = s.Duty;
             copy.IsOptional = s.IsOptional;
             copy.Description = s.Description;
             copy.RequiresReview = s.RequiresReview;

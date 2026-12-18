@@ -49,11 +49,19 @@
     },
     {
       "kind": "route",
-      "key": "/ask/:threadId?",
+      "key": "/ask",
       "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "V2",
-      "notes": ""
+      "surface": "view:armadaAsk",
+      "milestone": "AG-2.41",
+      "notes": "Retired address: opens the Executives chat (hostHandledRoute); ?prompt= fills the message box"
+    },
+    {
+      "kind": "route",
+      "key": "/ask/:conversationId",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "AG-2.41",
+      "notes": "Retired address: opens the conversation in the Executives chat"
     },
     {
       "kind": "route",
@@ -110,6 +118,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/conversations/:conversationId",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "AG-2.41",
+      "notes": "Opens the conversation in the Executives chat"
     },
     {
       "kind": "route",
@@ -185,6 +201,30 @@
     },
     {
       "kind": "route",
+      "key": "/executives",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "AG-2.41",
+      "notes": "The Executives chat with the executive last talked to, or ?executive="
+    },
+    {
+      "kind": "route",
+      "key": "/executives/:executiveId",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "AG-2.41",
+      "notes": "The Executives chat; ?tab=desk and ?tab=members open the dashboard page"
+    },
+    {
+      "kind": "route",
+      "key": "/executives/new",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Embedded dashboard page in an editor tab, from the executive picker (New executive)"
+    },
+    {
+      "kind": "route",
       "key": "/fleet-actions",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -211,9 +251,9 @@
       "kind": "route",
       "key": "/inbox",
       "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": ""
+      "surface": "view:armadaNeedsYou",
+      "milestone": "AG-2.41",
+      "notes": "The Needs You view; items open their dashboard page"
     },
     {
       "kind": "route",
@@ -222,6 +262,14 @@
       "surface": "view:armadaNav",
       "milestone": "V4",
       "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/lineages/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Embedded dashboard page in an editor tab"
     },
     {
       "kind": "route",
@@ -497,6 +545,14 @@
     },
     {
       "kind": "tab",
+      "key": "Activity:agent-acts",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V5",
+      "notes": "Agent Acts"
+    },
+    {
+      "kind": "tab",
       "key": "Activity:concurrency",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -518,6 +574,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "All Activity"
+    },
+    {
+      "kind": "tab",
+      "key": "Activity:lineages",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V5",
+      "notes": "Lineages"
     },
     {
       "kind": "tab",
@@ -833,6 +897,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:access",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": "Access"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:cli-permissions",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -841,19 +913,19 @@
     },
     {
       "kind": "tab",
-      "key": "ServerHub:credentials",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "Credentials"
-    },
-    {
-      "kind": "tab",
       "key": "ServerHub:diagnostics",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Diagnostics"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:guards",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": "Guards"
     },
     {
       "kind": "tab",
@@ -886,6 +958,14 @@
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Users"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:what-changed",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": "What Changed (opens the dashboard page)"
     },
     {
       "kind": "tab",
@@ -937,6 +1017,14 @@
     },
     {
       "kind": "api",
+      "key": "answerInboxItem",
+      "status": "implemented",
+      "surface": "command:armada.inbox.approve",
+      "milestone": "AG-2.41",
+      "notes": "Needs-you inbox: Approve, Deny, Approve and allow from now on, from the Needs You view and the chat"
+    },
+    {
+      "kind": "api",
       "key": "applyBlackBoxRecommendation",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -969,14 +1057,6 @@
     },
     {
       "kind": "api",
-      "key": "approveAskProposal",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
       "key": "approveDeployment",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -990,6 +1070,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "approveProposal",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -1041,14 +1129,6 @@
     },
     {
       "kind": "api",
-      "key": "cancelAskTurn",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
       "key": "cancelBatteryRun",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1086,6 +1166,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Model Probes"
+    },
+    {
+      "kind": "api",
+      "key": "cancelTurn",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -1153,11 +1241,11 @@
     },
     {
       "kind": "api",
-      "key": "createAskThread",
+      "key": "closeLineage",
       "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -1201,6 +1289,14 @@
     },
     {
       "kind": "api",
+      "key": "createConversation",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
       "key": "createCredential",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1225,11 +1321,27 @@
     },
     {
       "kind": "api",
+      "key": "createEnrollmentCode",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "createEnvironment",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "createExecutive",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -1257,11 +1369,35 @@
     },
     {
       "kind": "api",
+      "key": "createFreeze",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
       "key": "createHarbor",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Harbors (host runners)"
+    },
+    {
+      "kind": "api",
+      "key": "createHarborCredential",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "createHarnessCredential",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Credentials (admin)"
     },
     {
       "kind": "api",
@@ -1353,6 +1489,14 @@
     },
     {
       "kind": "api",
+      "key": "createProvisioningCredential",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "createRelease",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1441,22 +1585,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteAskThread",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "deleteAskThreads",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "",
-      "notes": "Bulk delete: the tree views allow selecting several records and delete each through the single delete"
-    },
-    {
-      "kind": "api",
       "key": "deleteBacklogItem",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1518,6 +1646,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "deleteConversation",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteConversations",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Bulk delete: the tree views allow selecting several records and delete each through the single delete"
     },
     {
       "kind": "api",
@@ -1937,67 +2081,35 @@
     },
     {
       "kind": "api",
-      "key": "enumerateAskMessages",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
+      "key": "enroll",
+      "status": "planned",
+      "surface": "",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Credentials (admin)"
     },
     {
       "kind": "api",
-      "key": "enumerateAskProposals",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
+      "key": "enumerateAccountNotices",
+      "status": "planned",
+      "surface": "",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Account notices (2.0.0)"
     },
     {
       "kind": "api",
-      "key": "enumerateAskThreads",
+      "key": "enumerateAgentActs",
       "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
-      "key": "enumerateAskToolCalls",
+      "key": "enumerateAuthority",
       "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskTurnToolCalls",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskWork",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskWorkMissions",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskWorkTargets",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -2065,6 +2177,30 @@
     },
     {
       "kind": "api",
+      "key": "enumerateConversationMessages",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConversationToolCalls",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConversations",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateDeployments",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2097,6 +2233,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateExecutives",
+      "status": "implemented",
+      "surface": "command:armada.executive.pick",
+      "milestone": "AG-2.41",
+      "notes": "Executives: the picker, a page at a time"
+    },
+    {
+      "kind": "api",
       "key": "enumerateFleetActionRunTargets",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2121,6 +2265,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateFreezes",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Lineages and freezes (2.0.0): the frozen status bar item; the list is the embedded Server > Guards page"
+    },
+    {
+      "kind": "api",
       "key": "enumerateHarbors",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2142,6 +2294,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Incidents; the same records through listIncidents"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateLineages",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -2209,6 +2369,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateOfficeMembers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateProposals",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateReleases",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2238,6 +2414,30 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): the dashboard Logins tab in an editor tab enumerates; the native surfaces read the same rows with GET (hostClient.listRuntimeLogins)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTrackedWork",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTrackedWorkMissions",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTrackedWorkTargets",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -2305,6 +2505,14 @@
     },
     {
       "kind": "api",
+      "key": "exportAgentActs",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Agent audit (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "exportBlackBoxFixture",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2313,27 +2521,11 @@
     },
     {
       "kind": "api",
-      "key": "getAskQuickActions",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
+      "key": "getAgentAct",
+      "status": "planned",
+      "surface": "",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "getAskThread",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "getAskWorkSnapshot",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Agent audit (2.0.0)"
     },
     {
       "kind": "api",
@@ -2537,6 +2729,30 @@
     },
     {
       "kind": "api",
+      "key": "getConversation",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getConversationActions",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getCredentialApprovals",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "getDeployment",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2617,6 +2833,14 @@
     },
     {
       "kind": "api",
+      "key": "getExecutive",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "AG-2.41",
+      "notes": "Executives: the executive of the chat"
+    },
+    {
+      "kind": "api",
       "key": "getFailureCauseRule",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2673,6 +2897,14 @@
     },
     {
       "kind": "api",
+      "key": "getFreeze",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
       "key": "getGateReport",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2713,6 +2945,14 @@
     },
     {
       "kind": "api",
+      "key": "getInboxItem",
+      "status": "implemented",
+      "surface": "command:armada.inbox.allow",
+      "milestone": "AG-2.41",
+      "notes": "Needs-you inbox: what approving and allowing permits; whether an answer arrived after a broken connection"
+    },
+    {
+      "kind": "api",
       "key": "getIncident",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2734,6 +2974,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Background jobs"
+    },
+    {
+      "kind": "api",
+      "key": "getLineage",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -3121,6 +3369,22 @@
     },
     {
       "kind": "api",
+      "key": "getTrackedWork",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getUpgradeReport",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "The dashboard page reads the report and marks it seen; the extension links to it"
+    },
+    {
+      "kind": "api",
       "key": "getUsageLatest",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3377,6 +3641,14 @@
     },
     {
       "kind": "api",
+      "key": "grantAuthority",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
       "key": "healthCheckModelEndpoints",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3606,6 +3878,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Events"
+    },
+    {
+      "kind": "api",
+      "key": "listExecutiveTemplates",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -3841,6 +4121,14 @@
     },
     {
       "kind": "api",
+      "key": "listReveals",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "listRunbookExecutions",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4001,7 +4289,15 @@
     },
     {
       "kind": "api",
-      "key": "markAskThreadRead",
+      "key": "markAccountNoticeSent",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Account notices (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "markConversationRead",
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
@@ -4009,7 +4305,7 @@
     },
     {
       "kind": "api",
-      "key": "markAskThreadUnread",
+      "key": "markConversationUnread",
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
@@ -4022,6 +4318,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Signals"
+    },
+    {
+      "kind": "api",
+      "key": "markUpgradeReportSeen",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "The dashboard page reads the report and marks it seen; the extension links to it"
     },
     {
       "kind": "api",
@@ -4065,6 +4369,14 @@
     },
     {
       "kind": "api",
+      "key": "previewAuthority",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
       "key": "previewCaptainSelection",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4094,6 +4406,22 @@
       "surface": "command:armada.employee.actions",
       "milestone": "V5",
       "notes": "Project profiles"
+    },
+    {
+      "kind": "api",
+      "key": "previewExecutive",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "previewFreeze",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -4233,11 +4561,27 @@
     },
     {
       "kind": "api",
-      "key": "rejectAskProposal",
+      "key": "rejectProposal",
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
       "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "releaseFreeze",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "removeOfficeMember",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -4345,6 +4689,14 @@
     },
     {
       "kind": "api",
+      "key": "retireExecutive",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-2.41",
+      "notes": "Executives. An executive is an employee: its page retires it through retireEmployee."
+    },
+    {
+      "kind": "api",
       "key": "retryCheckRun",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4358,6 +4710,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "revealCredential",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "revokeAuthority",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -4385,19 +4753,27 @@
     },
     {
       "kind": "api",
+      "key": "rotateCredential",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "rotateCredentialsIssuedBeforeUpgrade",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "runAdHocFleetAction",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Fleet Actions"
-    },
-    {
-      "kind": "api",
-      "key": "runAskQuickAction",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -4422,6 +4798,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Check Runs"
+    },
+    {
+      "kind": "api",
+      "key": "runConversationAction",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -4465,7 +4849,7 @@
     },
     {
       "kind": "api",
-      "key": "sendAskMessage",
+      "key": "sendConversationMessage",
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
@@ -4497,7 +4881,7 @@
     },
     {
       "kind": "api",
-      "key": "setAskThreadCliPermissionPolicy",
+      "key": "setCaptainCliPermissionPolicy",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
@@ -4505,11 +4889,27 @@
     },
     {
       "kind": "api",
-      "key": "setCaptainCliPermissionPolicy",
+      "key": "setConversationCommandPolicy",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "setEmployeeCliPermissionPolicy",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "setOfficeMember",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-2.41",
+      "notes": "Executives. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -4529,19 +4929,27 @@
     },
     {
       "kind": "api",
+      "key": "signOut",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Auth"
+    },
+    {
+      "kind": "api",
+      "key": "snoozeInboxItem",
+      "status": "implemented",
+      "surface": "command:armada.inbox.snooze",
+      "milestone": "AG-2.41",
+      "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
       "key": "startRunbookExecution",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Runbooks"
-    },
-    {
-      "kind": "api",
-      "key": "stopAllCaptains",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "",
-      "notes": "Captains"
     },
     {
       "kind": "api",
@@ -4593,7 +5001,7 @@
     },
     {
       "kind": "api",
-      "key": "summarizeAskThread",
+      "key": "summarizeConversation",
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
@@ -4649,14 +5057,6 @@
     },
     {
       "kind": "api",
-      "key": "updateAskThread",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
       "key": "updateBacklogItem",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4689,10 +5089,26 @@
     },
     {
       "kind": "api",
+      "key": "updateConversation",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
       "key": "updateCredential",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "updateCredentialApprovals",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Credentials (admin)"
     },
     {
@@ -4718,6 +5134,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "updateExecutive",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-2.41",
+      "notes": "Executives. An executive is an employee: its page changes it through updateEmployee."
     },
     {
       "kind": "api",
@@ -4985,70 +5409,6 @@
     },
     {
       "kind": "event",
-      "key": "ask.chunk",
-      "status": "implemented",
-      "surface": "view:armadaAsk",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "ask.message",
-      "status": "implemented",
-      "surface": "view:armadaAsk",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "ask.proposal",
-      "status": "implemented",
-      "surface": "view:armadaAsk",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "ask.thinking",
-      "status": "implemented",
-      "surface": "view:armadaAsk",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "ask.thread",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "ask.tool",
-      "status": "implemented",
-      "surface": "view:armadaAsk",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "ask.turn",
-      "status": "implemented",
-      "surface": "view:armadaAsk",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
-      "key": "ask.work",
-      "status": "implemented",
-      "surface": "view:armadaAsk",
-      "milestone": "V2",
-      "notes": ""
-    },
-    {
-      "kind": "event",
       "key": "captain-selection.changed",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5065,10 +5425,66 @@
     },
     {
       "kind": "event",
+      "key": "conversation.changed",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "event",
+      "key": "conversation.chunk",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "event",
+      "key": "conversation.message",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "event",
+      "key": "conversation.thinking",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "event",
+      "key": "conversation.tool",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "event",
+      "key": "conversation.work",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "event",
       "key": "deployment.changed",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V1",
+      "notes": ""
+    },
+    {
+      "kind": "event",
+      "key": "employee.inbox.changed",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "V2",
       "notes": ""
     },
     {
@@ -5233,6 +5649,22 @@
     },
     {
       "kind": "event",
+      "key": "proposal.changed",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "event",
+      "key": "turn.changed",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "event",
       "key": "voyage.changed",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5242,70 +5674,6 @@
     {
       "kind": "setting",
       "key": "settings.admiralPort",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.historyTurns",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.narrateMilestones",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.narrationTimeoutSeconds",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.proposalExpiryMinutes",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.reportResultsOnCompletion",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.trackerIntervalSeconds",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.turnTimeoutMinutes",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",
@@ -5346,6 +5714,62 @@
     {
       "kind": "setting",
       "key": "settings.docksDirectory",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.historyTurns",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.narrateMilestones",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.narrationTimeoutSeconds",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.reportResultsOnCompletion",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.trackerIntervalSeconds",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.turnTimeoutMinutes",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",
@@ -5489,14 +5913,6 @@
     },
     {
       "kind": "setting",
-      "key": "settings.permissions.askDefaultPolicy",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
       "key": "settings.permissions.missionDefaultPolicy",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5505,7 +5921,7 @@
     },
     {
       "kind": "setting",
-      "key": "settings.permissions.promptTimeoutSeconds",
+      "key": "settings.permissions.promptParkSeconds",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",
@@ -5513,7 +5929,7 @@
     },
     {
       "kind": "setting",
-      "key": "settings.permissions.timeoutDecision",
+      "key": "settings.permissions.turnDefaultPolicy",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",
@@ -5769,23 +6185,23 @@
     },
     {
       "kind": "setting",
-      "key": "settings.retention.askThreadArchiveAfterDays",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.retention.askThreadDeleteAfterDays",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
       "key": "settings.retention.cliPermissionRequestRetentionDays",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.conversationArchiveAfterDays",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.conversationDeleteAfterDays",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",
@@ -5870,14 +6286,6 @@
       "surface": "command:armada.api.call",
       "milestone": "",
       "notes": "TUI-only api: TUI-only client call"
-    },
-    {
-      "kind": "tui",
-      "key": "route:/approvals",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "TUI-only route: TUI-only route: Approvals center (Ask proposals, reviews, deployments, landings, stalled captains)"
     },
     {
       "kind": "tui",
@@ -6166,6 +6574,14 @@
       "surface": "",
       "milestone": "",
       "notes": "Generic message dialog; VS Code notifications and modal dialogs replace it"
+    },
+    {
+      "kind": "harbor",
+      "key": "window:HarborSignInDialog",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Harbor's own sign-in; VS Code signs in with armada.connect"
     },
     {
       "kind": "harbor",

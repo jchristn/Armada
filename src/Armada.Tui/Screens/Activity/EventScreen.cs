@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Activity
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Input;
@@ -130,13 +131,13 @@ namespace Armada.Tui.Screens.Activity
                 Banner = e == null ? Context.Loc.T("Failed to load event.") : "";
                 if (e == null) ShowUnavailable();
                 Rebuild();
-            }, "Failed to load event.", ex => { Banner = Context.Loc.T("Failed to load event."); ShowUnavailable(); });
-            ScreenOps.Quiet(Context, () => Context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)), r =>
+            }, "Failed to load event.", ex => { Banner = FailureText.Of(Context.Loc, "Failed to load event.", ex); ShowUnavailable(); });
+            ScreenOps.Quiet(Context, () => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Captains.ListAsync), r =>
             {
                 _CaptainNames = (r?.Objects ?? new List<Captain>()).ToDictionary(c => c.Id, c => c.Name, StringComparer.Ordinal);
                 Rebuild();
             });
-            ScreenOps.Quiet(Context, () => Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000)), r =>
+            ScreenOps.Quiet(Context, () => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Vessels.ListAsync), r =>
             {
                 _VesselNames = (r?.Objects ?? new List<Vessel>()).ToDictionary(v => v.Id, v => v.Name, StringComparer.Ordinal);
                 Rebuild();

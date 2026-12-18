@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
@@ -289,7 +290,7 @@ namespace Armada.Tui.Screens.Operations
             q.MaxResults = 1000;
             string? user = UserScope?.Value;
             if (!String.IsNullOrEmpty(user)) q.UserId = user;
-            EnumerationResult<Objective>? result = await Context.Client.Objectives.ListBacklogAsync(q, token).ConfigureAwait(false);
+            EnumerationResult<Objective>? result = await ArmadaPaging.ReadWholeAsync(q, Context.Client.Objectives.ListBacklogAsync, token).ConfigureAwait(false);
             List<Objective> rows = result?.Objects ?? new List<Objective>();
             return new GridPage<Objective>(rows, rows.Count);
         }

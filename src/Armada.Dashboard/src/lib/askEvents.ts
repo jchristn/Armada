@@ -1,38 +1,39 @@
-import { camelizeKeys } from '@armada/client';
+import { camelizeKeys } from 'armada-ai-client';
 import type {
-  AskActionProposal,
-  AskMessage,
-  AskThread,
-  AskTurnState,
-  AskTrackedWork,
-  AskWorkSnapshot,
+  Proposal,
+  ConversationMessage,
+  Conversation,
+  TurnPhase,
+  TrackedWork,
+  TrackedWorkSnapshot,
   WebSocketMessage,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import type { ToolEventMessage } from './toolEvents';
 
 /**
- * Normalized Ask Armada WebSocket events. Every event carries the `threadId` it belongs to, so the page can route
+ * Normalized WebSocket events of conversations. Every event carries the `conversationId` it belongs to, so the page can route
  * it to the open conversation or to the thread list (unread badge, working dot) without guessing.
  */
 export type AskEvent =
-  | { type: 'ask.chunk'; threadId: string; turnId: string; delta: string }
-  | { type: 'ask.thinking'; threadId: string; turnId: string; delta: string }
-  | { type: 'ask.tool'; threadId: string; turnId: string; tool: ToolEventMessage }
-  | { type: 'ask.turn'; threadId: string; turnId: string; state: AskTurnState; messageId: string | null; error: string | null }
-  | { type: 'ask.message'; threadId: string; message: AskMessage }
-  | { type: 'ask.proposal'; threadId: string; proposal: AskActionProposal }
-  | { type: 'ask.work'; threadId: string; trackedWorkId: string; snapshot: AskWorkSnapshot | null; trackedWork: AskTrackedWork | null }
-  | { type: 'ask.thread'; threadId: string; thread: AskThread };
+  | { type: 'conversation.chunk'; conversationId: string; turnId: string; delta: string }
+  | { type: 'conversation.thinking'; conversationId: string; turnId: string; delta: string }
+  | { type: 'conversation.tool'; conversationId: string; turnId: string; tool: ToolEventMessage }
+  | { type: 'turn.changed'; conversationId: string; turnId: string; state: TurnPhase; messageId: string | null; error: string | null }
+  | { type: 'employee.inbox.changed'; conversationId: string; queuedMessageIds: string[]; waitDetail: string | null }
+  | { type: 'conversation.message'; conversationId: string; message: ConversationMessage }
+  | { type: 'proposal.changed'; conversationId: string; proposal: Proposal }
+  | { type: 'conversation.work'; conversationId: string; trackedWorkId: string; snapshot: TrackedWorkSnapshot | null; trackedWork: TrackedWork | null }
+  | { type: 'conversation.changed'; conversationId: string; thread: Conversation };
 
 type Payload = Record<string, unknown>;
 
-const TURN_STATES: readonly AskTurnState[] = ['started', 'completed', 'failed', 'cancelled'];
+const TURN_STATES: readonly TurnPhase[] = ['started', 'completed', 'failed', 'cancelled'];
 
 /**
- * Parse the wire state of an ask.turn event. A missing state means 'started' (the server's first emit); a value
+ * Parse the wire state of a turn.changed event. A missing state means 'started' (the server's first emit); a value
  * outside the known set ends the turn without an error, as 'completed' does.
  */
-export function parseTurnState(value: string | null): AskTurnState {
+export function parseTurnState(value: string | null): TurnPhase {
   if (value === null) return 'started';
   const lower = value.toLowerCase();
   const known = TURN_STATES.find((s) => s === lower);
@@ -48,63 +49,70 @@ function obj<T>(value: unknown): T | null {
 }
 
 /**
- * Turn a raw socket message into an AskEvent, or null when it is not an Ask event or lacks a thread id. Payload
- * keys are camelized defensively (the hub already sends camelCase), and the thread id falls back to the nested
- * entity's own `threadId` / `id` when the top-level field is missing.
+ * Turn a raw socket message into an AskEvent, or null when it is not a conversation event or lacks a conversation id. Payload
+ * keys are camelized defensively (the hub already sends camelCase), and the conversation id falls back to the nested
+ * entity's own `conversationId` / `id` when the top-level field is missing.
  */
 export function parseAskEvent(msg: WebSocketMessage | null | undefined): AskEvent | null {
-  if (!msg || typeof msg.type !== 'string' || !msg.type.startsWith('ask.')) return null;
+  if (!msg || typeof msg.type !== 'string') return null;
   const data = obj<Payload>(camelizeKeys(msg.data ?? null));
   if (!data) return null;
 
-  const message = obj<AskMessage>(data.message);
-  const proposal = obj<AskActionProposal>(data.proposal);
-  const thread = obj<AskThread>(data.thread);
-  const snapshot = obj<AskWorkSnapshot>(data.snapshot);
-  const trackedWork = obj<AskTrackedWork>(data.trackedWork);
-  const threadId = str(data.threadId)
-    ?? str(message?.threadId)
-    ?? str(proposal?.threadId)
-    ?? str(trackedWork?.threadId)
-    ?? (msg.type === 'ask.thread' ? str(thread?.id) : null);
-  if (!threadId) return null;
+  const message = obj<ConversationMessage>(data.message);
+  const proposal = obj<Proposal>(data.proposal);
+  const thread = obj<Conversation>(data.conversation);
+  const snapshot = obj<TrackedWorkSnapshot>(data.snapshot);
+  const trackedWork = obj<TrackedWork>(data.trackedWork);
+  const conversationId = str(data.conversationId)
+    ?? str(message?.conversationId)
+    ?? str(proposal?.conversationId)
+    ?? str(trackedWork?.conversationId)
+    ?? (msg.type === 'conversation.changed' ? str(thread?.id) : null);
+  if (!conversationId) return null;
 
   switch (msg.type) {
-    case 'ask.chunk':
-    case 'ask.thinking': {
+    case 'conversation.chunk':
+    case 'conversation.thinking': {
       const turnId = str(data.turnId);
       const delta = typeof data.delta === 'string' ? data.delta : '';
       if (!turnId || !delta) return null;
-      return { type: msg.type, threadId, turnId, delta };
+      return { type: msg.type, conversationId, turnId, delta };
     }
-    case 'ask.tool': {
+    case 'conversation.tool': {
       const turnId = str(data.turnId);
       if (!turnId) return null;
-      return { type: 'ask.tool', threadId, turnId, tool: data as ToolEventMessage };
+      return { type: 'conversation.tool', conversationId, turnId, tool: data as ToolEventMessage };
     }
-    case 'ask.turn': {
+    case 'turn.changed': {
       const turnId = str(data.turnId);
       if (!turnId) return null;
       return {
-        type: 'ask.turn',
-        threadId,
+        type: 'turn.changed',
+        conversationId,
         turnId,
         state: parseTurnState(str(data.state)),
         messageId: str(data.messageId),
         error: str(data.error) ?? str(data.errorText),
       };
     }
-    case 'ask.message':
-      return message ? { type: 'ask.message', threadId, message: { ...message, threadId: message.threadId || threadId } } : null;
-    case 'ask.proposal':
-      return proposal ? { type: 'ask.proposal', threadId, proposal: { ...proposal, threadId: proposal.threadId || threadId } } : null;
-    case 'ask.work': {
+    case 'employee.inbox.changed':
+      return {
+        type: 'employee.inbox.changed',
+        conversationId,
+        queuedMessageIds: Array.isArray(data.queuedMessageIds) ? data.queuedMessageIds.filter((id): id is string => typeof id === 'string') : [],
+        waitDetail: str(data.waitDetail),
+      };
+    case 'conversation.message':
+      return message ? { type: 'conversation.message', conversationId, message: { ...message, conversationId: message.conversationId || conversationId } } : null;
+    case 'proposal.changed':
+      return proposal ? { type: 'proposal.changed', conversationId, proposal: { ...proposal, conversationId: proposal.conversationId || conversationId } } : null;
+    case 'conversation.work': {
       const trackedWorkId = str(data.trackedWorkId) ?? str(snapshot?.trackedWorkId) ?? str(trackedWork?.id);
       if (!trackedWorkId) return null;
-      return { type: 'ask.work', threadId, trackedWorkId, snapshot, trackedWork };
+      return { type: 'conversation.work', conversationId, trackedWorkId, snapshot, trackedWork };
     }
-    case 'ask.thread':
-      return thread ? { type: 'ask.thread', threadId, thread: { ...thread, id: thread.id || threadId } } : null;
+    case 'conversation.changed':
+      return thread ? { type: 'conversation.changed', conversationId, thread: { ...thread, id: thread.id || conversationId } } : null;
     default:
       return null;
   }

@@ -147,6 +147,9 @@ namespace Armada.Core.Models
         /// </summary>
         public const string HarborLacksRuntimeLogins = "HarborLacksRuntimeLogins";
 
+        /// <summary>The captain is not among those that the employee that asked for the work may use.</summary>
+        public const string NotInAllowedSet = "NotInAllowedSet";
+
         /// <summary>The captain's runtime login is cooling down after a provider limit.</summary>
         public const string LoginCooldown = "LoginCooldown";
 

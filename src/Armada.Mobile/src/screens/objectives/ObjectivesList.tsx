@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { createBacklogItem, deleteBacklogItem, listBacklog, reorderBacklog } from '@armada/client';
-import type { Objective } from '@armada/client/types/models';
+import { createBacklogItem, deleteBacklogItem, listBacklog, reorderBacklog } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Objective } from 'armada-ai-client/types/models';
 import {
   applyBacklogReorder,
   BACKLOG_GROUPS,
@@ -79,7 +80,7 @@ export function ObjectivesList({ embedded = false, testID = 'objectives-list' }:
   const openItem = embedded ? (id: string) => router.push(backlogItemPath(id) as Href) : selection.open;
 
   const list = useLiveResource(
-    async () => (await listBacklog({ maxResults: 9999, userId: userScope || undefined }))?.objects ?? [],
+    async () => (await listAll(listBacklog, { userId: userScope || undefined }))?.objects ?? [],
     [userScope],
     { live: BACKLOG_LIVE },
   );

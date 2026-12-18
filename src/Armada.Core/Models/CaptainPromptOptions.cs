@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// Runtime-independent prompt options read from <see cref="Captain.RuntimeOptionsJson"/> (camelCase JSON, for
     /// example <c>{"promptVariant": "Lean"}</c>). They share the JSON object with the other captain options such as
-    /// <see cref="CaptainApprovalOptions"/> and <see cref="MuxCaptainOptions"/>.
+    /// <see cref="MuxCaptainOptions"/>.
     /// </summary>
     public class CaptainPromptOptions
     {

@@ -25,6 +25,7 @@ _WIRE_NAMES = camel_names(
     "LastUpdateUtc",
     "FirstName",
     "LastName",
+    "Locale",
 )
 
 
@@ -44,6 +45,7 @@ class UserMaster:
         last_update_utc (datetime.datetime):
         first_name (None | str | Unset):
         last_name (None | str | Unset):
+        locale (None | str | Unset):
     """
 
     id: str
@@ -58,6 +60,7 @@ class UserMaster:
     last_update_utc: datetime.datetime
     first_name: None | str | Unset = UNSET
     last_name: None | str | Unset = UNSET
+    locale: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -93,6 +96,12 @@ class UserMaster:
         else:
             last_name = self.last_name
 
+        locale: None | str | Unset
+        if isinstance(self.locale, Unset):
+            locale = UNSET
+        else:
+            locale = self.locale
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -113,6 +122,8 @@ class UserMaster:
             field_dict["FirstName"] = first_name
         if last_name is not UNSET:
             field_dict["LastName"] = last_name
+        if locale is not UNSET:
+            field_dict["Locale"] = locale
 
         return field_dict
 
@@ -157,6 +168,15 @@ class UserMaster:
 
         last_name = _parse_last_name(d.pop("LastName", UNSET))
 
+        def _parse_locale(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        locale = _parse_locale(d.pop("Locale", UNSET))
+
         user_master = cls(
             id=id,
             tenant_id=tenant_id,
@@ -170,6 +190,7 @@ class UserMaster:
             last_update_utc=last_update_utc,
             first_name=first_name,
             last_name=last_name,
+            locale=locale,
         )
 
         user_master.additional_properties = d

@@ -11,7 +11,7 @@ name: 02-store-shots
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: "(tab-ask|sidebar-/ask)"
+      id: "(tab-ask|sidebar-/executives)"
     timeout: 30000
 # 01: Dashboard
 - runFlow:
@@ -112,7 +112,7 @@ name: 02-store-shots
 - runFlow:
     file: ../common/open-link.yaml
     env:
-      LINK: "armada://approvals"
+      LINK: "armada://inbox"
 - waitForAnimationToEnd
 - takeScreenshot: 07-approvals
 # 08: Captains hub, Logins tab
@@ -161,7 +161,7 @@ name: 02-store-shots
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: "(tab-ask|sidebar-/ask)"
+      id: "(tab-ask|sidebar-/executives)"
     timeout: 30000
 # 09: a mission's captain selection: what it asked for, the strategy, the login it ran as and why
 - runFlow:
@@ -202,7 +202,7 @@ name: 02-store-shots
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: "(tab-ask|sidebar-/ask)"
+      id: "(tab-ask|sidebar-/executives)"
     timeout: 30000
 # 10: why a voyage is not finished (1.7.0): the voyage's primary blocker, when it should clear and what to do
 - runFlow:

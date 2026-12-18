@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import AskThreadList from './AskThreadList';
 import { translateTemplate } from '../../i18n/runtime';
-import type { AskThread } from '@armada/client/types/models';
+import type { Conversation } from 'armada-ai-client/types/models';
 
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),
@@ -11,12 +11,12 @@ const localeValue = {
 };
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 
-function thread(id: string, title: string, overrides: Partial<AskThread> = {}): AskThread {
+function thread(id: string, title: string, overrides: Partial<Conversation> = {}): Conversation {
   return {
     id,
     title,
     captainId: null,
-    autoApprove: false,
+
     pinned: false,
     archived: false,
     unreadCount: 0,
@@ -57,6 +57,8 @@ function renderList(overrides: Partial<ThreadListProps> = {}) {
     onSummarize: () => undefined,
     onToggleArchive: () => undefined,
     selectedIds: [],
+    sharedList: false,
+    onSharedListChange: () => undefined,
     ...handlers,
     ...overrides,
   };
@@ -98,7 +100,7 @@ describe('AskThreadList multi-select', () => {
     const unchecked = renderList();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
     expect(unchecked.onSelectAll).toHaveBeenCalledTimes(1);
-    expect(unchecked.onSelectAll.mock.calls[0][0].map((th: AskThread) => th.id)).toEqual(['ath_1', 'ath_2']);
+    expect(unchecked.onSelectAll.mock.calls[0][0].map((th: Conversation) => th.id)).toEqual(['ath_1', 'ath_2']);
     expect(unchecked.onClearSelection).not.toHaveBeenCalled();
   });
 

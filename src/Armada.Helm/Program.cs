@@ -79,6 +79,8 @@ namespace Armada.Helm
             HelpRow("status [--all]", "System status dashboard (--all for everything)");
             HelpRow("watch [--interval N]", "Live-updating status dashboard");
             HelpRow("inbox [--critical]", "Items awaiting your attention");
+            HelpRow("inbox answer <id> <option>", "Answer an item (--reason, --choice, --days, --yes)");
+            HelpRow("inbox snooze <id>", "Hide an item for a while (--minutes)");
             HelpRow("log <captain> [--follow]", "Tail a captain's output log");
             HelpRow("diff <mission>", "Show a mission's code changes");
             HelpRow("doctor", "Check system health and report issues");
@@ -170,7 +172,14 @@ namespace Armada.Helm
             HelpRow("captain update <id>", "Update an existing captain");
             HelpRow("captain stop <id|name>", "Recall a captain");
             HelpRow("captain remove <id|name>", "Remove a captain");
-            HelpRow("captain stop-all", "Emergency recall of all captains");
+
+            HelpHeading("Freezes");
+            HelpRow("freeze tenant --cancel", "Stop all work and hold the rest");
+            HelpRow("freeze <employee|subtree|lineage> <id>", "Hold part of the work (--reason, --cancel, --dry-run)");
+            HelpRow("freeze list", "What is frozen and what it holds");
+            HelpRow("unfreeze <id>", "Release a freeze; held work starts again");
+            HelpRow("lineage list", "What each piece of work caused");
+            HelpRow("lineage show <id>", "Its missions and the freeze that holds it");
 
             HelpHeading("Runtime logins (armada runtime-login ...)");
             HelpRow("runtime-login list", "Vendor accounts captains run as (--runtime, --status)");
@@ -195,6 +204,15 @@ namespace Armada.Helm
             HelpRow("employee ladder <name>", "Show or replace the tier-up ladder (--rung, --clear)");
             HelpRow("employee revisions <name>", "List the revisions of an employee, or read one (--number)");
             HelpRow("employee rollback <name> <number>", "Restore an earlier revision (--reason, --evidence)");
+            HelpRow("executive create <name>", "Create an executive (--start, --vessel, --fleet, --captain, --dry-run)");
+            HelpRow("executive list | show | retire <name>", "The executives, one of them, or retire one (--successor)");
+            HelpRow("executive say <name> <message>", "Talk to an executive (--conversation, --follow)");
+            HelpRow("executive conversations <name>", "Its conversations (--search, --archived, --shared)");
+            HelpRow("executive members list|add|remove <name>", "The people of its office (--can-approve)");
+            HelpRow("authority show <employee>", "What an employee may do without asking");
+            HelpRow("authority grant <employee> <kind>", "Grant authority (--scope, --delegable, --days, --dry-run)");
+            HelpRow("authority revoke <employee> <item>", "Take an authority item away");
+            HelpRow("audit agents", "What employees did, and what allowed it (--employee, --lineage, --decision)");
             HelpRow("org tree [name]", "Who reports to whom (--include-retired)");
             HelpRow("pipeline stage-target <pipeline> [order]", "Show or set who runs a stage (--captain, --login, --runtime, --clear)");
             HelpRow("model-profile list", "List model profiles (tier, served context)");
@@ -231,7 +249,7 @@ namespace Armada.Helm
             HelpHeading("MCP integration (armada mcp ...)");
             HelpRow("mcp install", "Configure MCP for Claude Code, Codex, Gemini, Cursor, Mux");
             HelpRow("mcp remove", "Remove MCP integration from those clients");
-            HelpRow("mcp stdio", "Run the MCP server over stdio (subprocess bridge)");
+            HelpRow("mcp stdio", "Bridge a client's stdio to the Admiral's MCP endpoint");
 
             HelpHeading("Danger zone");
             HelpRow("reset", "Destructively reset all Armada data back to zero");
@@ -302,10 +320,18 @@ namespace Armada.Helm
                 .WithExample("tui", "--server", "http://127.0.0.1:7890")
                 .WithExample("tui", "--profile", "work");
 
-            config.AddCommand<InboxCommand>("inbox")
-                .WithDescription("Show items awaiting your attention")
-                .WithExample("inbox")
-                .WithExample("inbox", "--critical");
+            config.AddBranch("inbox", inbox =>
+            {
+                inbox.SetDescription("Show items awaiting your attention, and answer them");
+                inbox.SetDefaultCommand<InboxCommand>();
+                inbox.AddCommand<InboxAnswerCommand>("answer")
+                    .WithDescription("Answer an item of any kind with one of its options")
+                    .WithExample("inbox", "answer", "aap_abc123", "approve")
+                    .WithExample("inbox", "answer", "aap_abc123", "deny", "--reason", "\"not this week\"");
+                inbox.AddCommand<InboxSnoozeCommand>("snooze")
+                    .WithDescription("Hide an item from you for a while")
+                    .WithExample("inbox", "snooze", "aap_abc123", "--minutes", "60");
+            });
 
             config.AddCommand<HealthCommand>("health")
                 .WithDescription("Show vessel health (outdated dependencies, tests, branches, divergence)")
@@ -474,6 +500,53 @@ namespace Armada.Helm
                     .WithExample("battery", "report", "gate-example");
             });
 
+            config.AddBranch("executive", executive =>
+            {
+                executive.SetDescription("Executives: the employees people talk to, with authority a person gives them");
+                executive.AddCommand<ExecutiveCreateCommand>("create")
+                    .WithDescription("Create an executive. It may do nothing without asking unless --start says otherwise")
+                    .WithExample("executive", "create", "\"Product\"", "--template", "VpOfProduct")
+                    .WithExample("executive", "create", "\"Product\"", "--start", "dispatch", "--vessel", "my-app", "--dry-run");
+                executive.AddCommand<ExecutiveListCommand>("list")
+                    .WithDescription("List the executives you may talk to");
+                executive.AddCommand<ExecutiveShowCommand>("show")
+                    .WithDescription("Show an executive and what it may do without asking");
+                executive.AddCommand<ExecutiveRetireCommand>("retire")
+                    .WithDescription("Retire an executive. Its record and conversations stay");
+                executive.AddCommand<ExecutiveConversationsCommand>("conversations")
+                    .WithDescription("List your conversations with an executive");
+                executive.AddCommand<ExecutiveSayCommand>("say")
+                    .WithDescription("Say something to an executive")
+                    .WithExample("executive", "say", "Product", "\"What is left for the release?\"", "--follow");
+                executive.AddBranch("members", members =>
+                {
+                    members.SetDescription("The people who may talk to an executive");
+                    members.AddCommand<ExecutiveMembersListCommand>("list")
+                        .WithDescription("List the members of an office");
+                    members.AddCommand<ExecutiveMemberAddCommand>("add")
+                        .WithDescription("Let a person talk to an executive; --can-approve lets them answer what it asks");
+                    members.AddCommand<ExecutiveMemberRemoveCommand>("remove")
+                        .WithDescription("Take a person out of an office");
+                });
+            });
+            config.AddBranch("authority", authority =>
+            {
+                authority.SetDescription("What employees may do without asking");
+                authority.AddCommand<AuthorityShowCommand>("show")
+                    .WithDescription("Show what an employee may do without asking, and the items behind it");
+                authority.AddCommand<AuthorityGrantCommand>("grant")
+                    .WithDescription("Let an employee do something without asking")
+                    .WithExample("authority", "grant", "Product", "dispatch", "--scope", "Vessel=my-app", "--dry-run");
+                authority.AddCommand<AuthorityRevokeCommand>("revoke")
+                    .WithDescription("Take authority back, with everything handed down from it");
+            });
+            config.AddBranch("audit", audit =>
+            {
+                audit.SetDescription("Records of what was done");
+                audit.AddCommand<AuditAgentsCommand>("agents")
+                    .WithDescription("List what employees did, with the authority or approval behind each act");
+            });
+
             config.AddBranch("employee", employee =>
             {
                 employee.SetDescription("Employees: who does the work. Their duties, captain priorities, tier-up ladders and revisions");
@@ -619,9 +692,35 @@ namespace Armada.Helm
                     .WithDescription("Recall a captain (accepts name or ID)");
                 captain.AddCommand<CaptainRemoveCommand>("remove")
                     .WithDescription("Remove a captain (accepts name or ID)");
-                captain.AddCommand<CaptainStopAllCommand>("stop-all")
-                    .WithDescription("Emergency recall of all captains");
             });
+
+            config.AddBranch("freeze", freeze =>
+            {
+                freeze.SetDescription("Hold work until a person releases it");
+                freeze.AddCommand<FreezeListCommand>("list")
+                    .WithDescription("List freezes with the work they hold");
+                freeze.AddCommand<FreezeCommand>("tenant")
+                    .WithDescription("Freeze your tenant; with --cancel all running work stops")
+                    .WithExample("freeze", "tenant", "--cancel", "--reason", "\"wrong branch\"");
+                freeze.AddCommand<FreezeCommand>("server")
+                    .WithDescription("Freeze every tenant (global admin)");
+                freeze.AddCommand<FreezeCommand>("employee")
+                    .WithDescription("Freeze one employee");
+                freeze.AddCommand<FreezeCommand>("subtree")
+                    .WithDescription("Freeze an employee with everyone below it");
+                freeze.AddCommand<FreezeCommand>("lineage")
+                    .WithDescription("Freeze everything one piece of work caused");
+            });
+            config.AddBranch("lineage", lineage =>
+            {
+                lineage.SetDescription("What one piece of work caused");
+                lineage.AddCommand<LineageListCommand>("list")
+                    .WithDescription("List lineages");
+                lineage.AddCommand<LineageShowCommand>("show")
+                    .WithDescription("Show a lineage with its missions and the freeze that holds it");
+            });
+            config.AddCommand<UnfreezeCommand>("unfreeze")
+                .WithDescription("Release a freeze");
 
             config.AddBranch("runtime-login", login =>
             {
@@ -724,6 +823,31 @@ namespace Armada.Helm
                     .WithDescription("Interactive setup (optional; config auto-initializes)");
             });
 
+            config.AddCommand<LoginCommand>("login")
+                .WithDescription("Sign in to the Admiral and keep the session for later commands");
+            config.AddCommand<LogoutCommand>("logout")
+                .WithDescription("Sign out and forget the stored session");
+            config.AddCommand<WhoamiCommand>("whoami")
+                .WithDescription("Show who you are signed in as");
+            config.AddBranch("token", tokens =>
+            {
+                tokens.SetDescription("Manage tokens for scripts, Harbors and agent harnesses");
+                tokens.AddCommand<TokenCreateCommand>("create")
+                    .WithDescription("Create a token (--kind personal, harbor, harness or provisioning)");
+                tokens.AddCommand<TokenListCommand>("list")
+                    .WithDescription("List tokens without their values");
+                tokens.AddCommand<TokenRevokeCommand>("revoke")
+                    .WithDescription("Revoke a token");
+                tokens.AddCommand<TokenRotateCommand>("rotate")
+                    .WithDescription("Replace the value of a token, or of every token issued before 2.0");
+                tokens.AddCommand<TokenRevealCommand>("reveal")
+                    .WithDescription("Print the value of a stored token (administrators)");
+                tokens.AddCommand<TokenRevealsCommand>("reveals")
+                    .WithDescription("List who revealed which token, when and why");
+                tokens.AddCommand<TokenEnrollCommand>("enroll")
+                    .WithDescription("Create an enrollment code for another machine, or exchange one here with --redeem");
+            });
+
             config.AddBranch("profile", profile =>
             {
                 profile.SetDescription("Manage saved Admiral targets (remote servers, shared with armada tui)");
@@ -741,11 +865,11 @@ namespace Armada.Helm
             {
                 mcp.SetDescription("Manage MCP integration");
                 mcp.AddCommand<McpInstallCommand>("install")
-                    .WithDescription("Configure MCP integration for Claude Code, Codex, Gemini, Cursor, and Mux");
+                    .WithDescription("Give your own harnesses (Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, pi, Antigravity) an Armada entry");
                 mcp.AddCommand<McpRemoveCommand>("remove")
-                    .WithDescription("Remove MCP integration for Claude Code, Codex, Gemini, Cursor, and Mux");
+                    .WithDescription("Remove the Armada entries of your harnesses and revoke their token");
                 mcp.AddCommand<McpStdioCommand>("stdio")
-                    .WithDescription("Run MCP server over stdio (for Claude Code subprocess)");
+                    .WithDescription("Bridge a harness's stdin and stdout to the running Admiral");
             });
         }
 

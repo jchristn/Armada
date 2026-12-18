@@ -101,6 +101,7 @@ namespace Armada.Core.Services
             {
                 TenantId = auth.IsAdmin ? null : auth.TenantId,
                 UserId = auth.UserId,
+                LineageId = auth.LineageId,
                 Title = NormalizeRequired(request.Title, nameof(request.Title)),
                 Description = Normalize(request.Description),
                 Status = request.Status ?? ObjectiveStatusEnum.Draft,

@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Client
     using Armada.Client;
     using Armada.Client.Models;
     using Armada.Client.Socket;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Storage;
     using Test.Shared.Infrastructure;
@@ -40,6 +41,9 @@ namespace Test.Shared.Suites.Client
                 SettingsData? settings = await c.Server.GetSettingsAsync();
                 AssertTrue((settings?.AdmiralPort ?? 0) > 0, "settings");
                 AssertNotNull(settings?.Import, "import settings typed");
+                UpgradeReportPage? changed = await c.Status.GetUpgradeReportAsync(CredentialClientEnum.Dashboard);
+                AssertTrue(changed != null && changed.Report == null && !changed.Show, "a new installation has nothing that changed");
+                AssertFalse((await c.Status.MarkUpgradeReportSeenAsync(CredentialClientEnum.Dashboard))!.Show, "and takes the answer");
             }));
 
             cases.Add(Case("storage", "Cached storage and asynchronous refresh", async c =>
@@ -59,11 +63,11 @@ namespace Test.Shared.Suites.Client
             cases.Add(Case("auth_flows", "Whoami, tenant lookup, authenticate, and session token", async c =>
             {
                 WhoAmIResult? me = await c.Auth.WhoamiAsync();
-                AssertNotNull(me?.User, "whoami with API key");
+                AssertNotNull(me?.User, "whoami with a token");
                 TenantLookupResult? tenants = await c.Auth.LookupTenantsAsync("admin@armada");
                 AssertTrue(tenants != null && tenants.Tenants.Count >= 1, "lookup");
                 AssertTrue(tenants!.Tenants.Any(t => t.Id == "default"), "default tenant listed");
-                AuthenticateRequest req = new AuthenticateRequest { Email = "admin@armada", Password = "password", TenantId = "default" };
+                AuthenticateRequest req = new AuthenticateRequest { Email = "admin@armada", Password = TestAdmin.Password, TenantId = "default" };
                 using (ArmadaClient session = new ArmadaClient(c.BaseUrl))
                 {
                     AuthenticateResult? auth = await session.Auth.AuthenticateAsync(req);
@@ -185,27 +189,27 @@ namespace Test.Shared.Suites.Client
                 await c.Playbooks.DeleteAsync(created.Id);
             }));
 
-            cases.Add(Case("ask_threads", "Ask thread create, enumerate, update (pin, clear captain), messages, delete, bulk delete", async c =>
+            cases.Add(Case("conversations", "conversation create, enumerate, update (pin, clear captain), messages, delete, bulk delete", async c =>
             {
-                AskThread thread = (await c.Ask.CreateThreadAsync(new AskThreadCreateRequest { Title = "Client contract" }))!;
-                EnumerationResult<AskThread>? threads = await c.Ask.EnumerateThreadsAsync(new AskThreadEnumerateQuery { Search = "Client contract" });
+                Conversation thread = (await c.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Client contract" }))!;
+                EnumerationResult<Conversation>? threads = await c.Conversations.EnumerateAsync(new ConversationEnumerateQuery { Search = "Client contract" });
                 AssertTrue(threads != null && threads.Objects.Any(t => t.Id == thread.Id), "enumerate with search");
-                AssertEqual(0, (await c.Ask.EnumerateThreadsAsync(new AskThreadEnumerateQuery { Search = "Client contract", MaxResults = 1, Skip = 1 }))!.Objects.Count, "skip is sent");
-                AskThreadUpdateRequest update = new AskThreadUpdateRequest { Pinned = true, CaptainIdSpecified = true };
-                AskThread? pinned = await c.Ask.UpdateThreadAsync(thread.Id, update);
+                AssertEqual(0, (await c.Conversations.EnumerateAsync(new ConversationEnumerateQuery { Search = "Client contract", MaxResults = 1, Skip = 1 }))!.Objects.Count, "skip is sent");
+                ConversationUpdateRequest update = new ConversationUpdateRequest { Pinned = true, CaptainIdSpecified = true };
+                Conversation? pinned = await c.Conversations.UpdateAsync(thread.Id, update);
                 AssertTrue(pinned?.Pinned == true, "pinned");
-                AskThread? located = await c.Ask.UpdateThreadAsync(thread.Id, new AskThreadUpdateRequest { WorkingDirectory = "~/client-contract" });
+                Conversation? located = await c.Conversations.UpdateAsync(thread.Id, new ConversationUpdateRequest { WorkingDirectory = "~/client-contract" });
                 AssertEqual("~/client-contract", located?.WorkingDirectory, "working directory sent");
-                AskThread? unlocated = await c.Ask.UpdateThreadAsync(thread.Id, new AskThreadUpdateRequest { WorkingDirectory = "" });
+                Conversation? unlocated = await c.Conversations.UpdateAsync(thread.Id, new ConversationUpdateRequest { WorkingDirectory = "" });
                 AssertNull(unlocated?.WorkingDirectory, "empty working directory clears it");
-                AssertNotNull(await c.Ask.GetThreadAsync(thread.Id), "detail");
-                AssertNotNull(await c.Ask.EnumerateMessagesAsync(thread.Id), "messages");
-                List<AskQuickAction> actions = await c.Ask.GetQuickActionsAsync();
+                AssertNotNull(await c.Conversations.GetAsync(thread.Id), "detail");
+                AssertNotNull(await c.Conversations.EnumerateMessagesAsync(thread.Id), "messages");
+                List<ConversationAction> actions = await c.Conversations.ListActionsAsync();
                 AssertTrue(actions.Count > 0, "quick actions");
-                await c.Ask.DeleteThreadAsync(thread.Id);
+                await c.Conversations.DeleteAsync(thread.Id);
 
-                AskThread bulk = (await c.Ask.CreateThreadAsync(new AskThreadCreateRequest { Title = "Client contract bulk" }))!;
-                AskThreadDeleteMultipleResult? deleted = await c.Ask.DeleteThreadsAsync(new List<string> { bulk.Id, "ath_missing" });
+                Conversation bulk = (await c.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Client contract bulk" }))!;
+                ConversationDeleteMultipleResult? deleted = await c.Conversations.DeleteMultipleAsync(new List<string> { bulk.Id, "ath_missing" });
                 AssertTrue(deleted != null && deleted.DeletedIds.SequenceEqual(new[] { bulk.Id }), "bulk delete names the deleted thread");
                 AssertTrue(deleted!.Skipped.Any(s => s.Id == "ath_missing"), "bulk delete skips an unknown id");
             }));
@@ -252,7 +256,7 @@ namespace Test.Shared.Suites.Client
             cases.Add(TuiCaseAsync("socket_live", "ArmadaSocket connects with the token as a subprotocol, subscribes, and receives status.snapshot", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                ArmadaSocketOptions options = new ArmadaSocketOptions(fx.BaseUrl, () => fx.ApiKey);
+                ArmadaSocketOptions options = new ArmadaSocketOptions(fx.BaseUrl, () => fx.AdminToken);
                 using (ArmadaSocket socket = new ArmadaSocket(options))
                 {
                     TaskCompletionSource<ArmadaSocketMessage> snapshot = new TaskCompletionSource<ArmadaSocketMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -277,7 +281,7 @@ namespace Test.Shared.Suites.Client
             cases.Add(TuiCaseAsync("socket_command", "ArmadaSocket.CommandAsync returns typed data and raises typed errors", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                using (ArmadaSocket socket = new ArmadaSocket(new ArmadaSocketOptions(fx.BaseUrl, () => fx.ApiKey)))
+                using (ArmadaSocket socket = new ArmadaSocket(new ArmadaSocketOptions(fx.BaseUrl, () => fx.AdminToken)))
                 {
                     ArmadaApiException offline = await ClientContract.ExpectErrorAsync(() => socket.CommandAsync<Fleet>("get_fleet"), "not started", 0, 0);
                     AssertEqual("unreachable", offline.Code, "not connected");
@@ -317,7 +321,8 @@ namespace Test.Shared.Suites.Client
         private static ArmadaClient Client(E2EServerFixture fx)
         {
             ArmadaClientOptions options = new ArmadaClientOptions(fx.BaseUrl);
-            options.ApiKey = fx.ApiKey;
+            options.Token = fx.Admin.Session;
+            options.Elevation = fx.Admin.Elevation;
             return new ArmadaClient(options, new Infrastructure.OpenApi.OpenApiAnswerHandler());
         }
 

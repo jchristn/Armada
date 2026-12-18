@@ -76,7 +76,7 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         protected override async Task<GridPage<Vessel>> FetchAsync(GridQuery query, CancellationToken token)
         {
-            EnumerationResult<Vessel>? result = await Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000), token).ConfigureAwait(false);
+            EnumerationResult<Vessel>? result = await ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Vessels.ListAsync, token).ConfigureAwait(false);
             List<Vessel> vessels = result?.Objects ?? new List<Vessel>();
             List<string> recent = Context.Prefs.Current.WorkspaceRecentVessels ?? new List<string>();
             List<Vessel> ordered = recent.Select(id => vessels.FirstOrDefault(v => v.Id == id)).Where(v => v != null).Select(v => v!).ToList();

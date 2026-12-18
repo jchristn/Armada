@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getInbox } from '@armada/client';
-import type { InboxItem } from '@armada/client/types/models';
+import { getInbox } from 'armada-ai-client';
+import type { InboxItem } from 'armada-ai-client/types/models';
 import { useWebSocket } from '../context/WebSocketContext';
 import {
   INBOX_POLL_INTERVAL_MS,

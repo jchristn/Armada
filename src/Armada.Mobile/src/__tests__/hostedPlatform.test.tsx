@@ -8,8 +8,8 @@ import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
-import * as client from '@armada/client';
-import type { WhoAmIResult } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { useAuth } from '../auth/AuthContext';
 import { accountBlockFrom, hostedAdmiralUrl, portalInfoFromHealth, portalPageUrl } from '../auth/portal';
 import type { ServerProfile } from '../profiles/types';
@@ -22,7 +22,7 @@ import { SignInScreen } from '../screens/SignInScreen';
 import { PREF_KEYS } from '../storage/prefs';
 import { renderWithProviders } from '../test/render';
 
-jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
 jest.mock('expo-router', () => ({ ...require('../test/routerMock').routerMockFactory(), usePathname: () => '/ask' }));
 jest.mock('expo-constants', () => {
   const actual = jest.requireActual('expo-constants');
@@ -125,7 +125,7 @@ describe('Create an account', () => {
   it('is hidden when the Admiral has no portal', async () => {
     await renderSignIn();
     expect(screen.queryByTestId('sign-in-create-account')).toBeNull();
-    expect(screen.getByText(/Default credentials/)).toBeTruthy();
+    expect(screen.queryByText(/Default credentials/)).toBeNull();
   });
 });
 

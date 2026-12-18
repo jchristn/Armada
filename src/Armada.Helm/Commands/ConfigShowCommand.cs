@@ -36,7 +36,6 @@ namespace Armada.Helm.Commands
             table.AddRow("stallThresholdMinutes", armadaSettings.StallThresholdMinutes.ToString());
             table.AddRow("stageCheckTimeoutMinutes", armadaSettings.StageCheckTimeoutMinutes.ToString());
             table.AddRow("landingMode", (armadaSettings.LandingMode ?? LandingModeEnum.MergeAndPush).ToString());
-            table.AddRow("apiKey", String.IsNullOrEmpty(armadaSettings.ApiKey) ? "[dim](not set)[/]" : "[dim]****[/]");
             table.AddRow("messageTemplates.enableCommitMetadata", armadaSettings.MessageTemplates.EnableCommitMetadata.ToString());
             table.AddRow("messageTemplates.enablePrMetadata", armadaSettings.MessageTemplates.EnablePrMetadata.ToString());
             table.AddRow("messageTemplates.commitMessageTemplate", Markup.Escape(armadaSettings.MessageTemplates.CommitMessageTemplate));

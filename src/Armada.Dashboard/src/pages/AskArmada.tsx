@@ -1,31 +1,29 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { readAskPrefill, type AskNavigationState } from '../lib/askNavigation';
+import { conversationPath, executivePath, EXECUTIVES_PATH, readAskPrefill, type AskNavigationState } from '../lib/askNavigation';
 import {
   ApiError,
-  approveAskProposal,
-  cancelAskTurn,
-  createAskThread,
-  deleteAskThread,
-  deleteAskThreads,
-  enumerateAskMessages,
-  enumerateAskThreads,
-  getAskQuickActions,
-  getAskWorkSnapshot,
+  cancelTurn,
+  createConversation,
+  deleteConversation,
+  deleteConversations,
+  enumerateConversationMessages,
+  enumerateConversations,
+  getConversationActions,
+  getTrackedWork,
   getCaptainTools,
   listCaptains,
   listHarbors,
-  markAskThreadRead,
-  markAskThreadUnread,
-  rejectAskProposal,
-  runAskQuickAction,
-  sendAskMessage,
-  setAskThreadCliPermissionPolicy,
-  summarizeAskThread,
-  updateAskThread,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { AskActionProposal, AskMessage, AskQuickAction, AskThread, AskThreadUpdateRequest, AskTrackedWork, Captain, CaptainToolAccessResult, CliPermissionPolicy, CliPermissionRequest, Harbor, WebSocketMessage } from '@armada/client/types/models';
+  markConversationRead,
+  markConversationUnread,
+  runConversationAction,
+  sendConversationMessage,
+  setConversationCommandPolicy,
+  summarizeConversation,
+  updateConversation,
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Proposal, ConversationMessage, ConversationAction, Conversation, ConversationUpdateRequest, TrackedWork, Captain, CaptainToolAccessResult, CliPermissionPolicy, CliPermissionRequest, Harbor, WebSocketMessage } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useWebSocket } from '../context/WebSocketContext';
 import { useAuth } from '../context/AuthContext';
@@ -58,8 +56,8 @@ import { fallbackReasonText, isPendingRequest, parseCliPermissionEvent } from '.
 
 const CAPTAIN_STORAGE_KEY = 'armada_ask_captain';
 const THINKING_STORAGE_KEY = 'armada_ask_show_thinking';
-// The conversation last opened, reopened when the page is entered on the bare /ask route. Suffixed with the signed-in
-// user id so one user never reopens another user's conversation in a shared browser.
+// The conversation last opened with each executive, reopened when its office is entered. Suffixed with the signed-in
+// user id and the executive's id, so one user never reopens another user's conversation in a shared browser.
 const LAST_THREAD_STORAGE_KEY = 'armada_ask_last_thread';
 // Unsent drafts of saved conversations, a JSON map of thread id to text, kept across visits. Suffixed with the user id.
 const DRAFTS_STORAGE_KEY = 'armada_ask_drafts';
@@ -86,15 +84,15 @@ function readDrafts(key: string): Record<string, string> {
   } catch { return {}; }
 }
 
-function storeDraft(key: string, threadId: string, text: string) {
+function storeDraft(key: string, conversationId: string, text: string) {
   const drafts = readDrafts(key);
-  if (text) drafts[threadId] = text;
-  else delete drafts[threadId];
+  if (text) drafts[conversationId] = text;
+  else delete drafts[conversationId];
   if (Object.keys(drafts).length > 0) writeStored(key, JSON.stringify(drafts));
   else removeStored(key);
 }
 
-/** Router state on /ask: `newConversation` marks an explicit empty conversation, so the last one is not reopened. */
+/** Router state on /executives/{id}: `newConversation` marks an explicit empty conversation, so the last one is not reopened. */
 type AskRouteState = AskNavigationState & { newConversation?: boolean };
 const NEW_CONVERSATION_STATE: AskRouteState = { newConversation: true };
 
@@ -102,26 +100,37 @@ function errorText(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
 }
 
+interface AskArmadaProps {
+  /** Executive whose conversations are listed; null until the open conversation says whose it is. */
+  executiveId: string | null;
+  /** The open conversation is with this executive. */
+  onExecutive: (executiveId: string) => void;
+}
+
 /**
- * Ask Armada home base: a list of saved conversations and the open conversation. Conversations stream captain
+ * The conversations with one executive: the saved ones and the open one. Conversations stream captain
  * replies, show confirm cards for state-changing actions, and follow the work they start with live cards and
  * milestone messages, all driven by owner-scoped `ask.*` WebSocket events.
  */
-export default function AskArmada() {
+export default function AskArmada({ executiveId, onExecutive }: AskArmadaProps) {
   const params = useParams();
-  const routeThreadId = params.threadId ?? null;
+  const routeConversationId = params.conversationId ?? null;
   const navigate = useNavigate();
   const { t } = useLocale();
   const { subscribe, reconnectCount } = useWebSocket();
   const { user, isAdmin, isTenantAdmin } = useAuth();
   const { pushToast } = useNotifications();
   const userId = user?.user?.id ?? null;
-  const lastThreadKey = userId ? `${LAST_THREAD_STORAGE_KEY}:${userId}` : LAST_THREAD_STORAGE_KEY;
+  const lastThreadKey = `${LAST_THREAD_STORAGE_KEY}:${userId ?? ''}:${executiveId ?? ''}`;
+  const homePath = executiveId ? executivePath(executiveId) : EXECUTIVES_PATH;
   const lastThreadKeyRef = useRef(lastThreadKey);
   lastThreadKeyRef.current = lastThreadKey;
   const draftsKeyRef = useRef('');
   draftsKeyRef.current = userId ? `${DRAFTS_STORAGE_KEY}:${userId}` : DRAFTS_STORAGE_KEY;
-  // The id the bare /ask route was redirected to from storage; if it no longer loads, the page returns to /ask.
+  // Read by the loaders, which must not run again because the office became known.
+  const officeRef = useRef({ executiveId, homePath, onExecutive, userId });
+  officeRef.current = { executiveId, homePath, onExecutive, userId };
+  // The id the office was redirected to from storage; if it no longer loads, the page returns to the office.
   const restoringThreadIdRef = useRef<string | null>(null);
 
   // Captains and quick actions.
@@ -129,12 +138,12 @@ export default function AskArmada() {
   const [captainsLoaded, setCaptainsLoaded] = useState(false);
   const [harbors, setHarbors] = useState<Harbor[]>([]);
   const [draftCaptainId, setDraftCaptainId] = useState(() => readStored(CAPTAIN_STORAGE_KEY));
-  const [quickActions, setQuickActions] = useState<AskQuickAction[]>(DEFAULT_QUICK_ACTIONS);
+  const [quickActions, setQuickActions] = useState<ConversationAction[]>(DEFAULT_QUICK_ACTIONS);
   const [tools, setTools] = useState<CaptainToolAccessResult | null>(null);
   const toolsCache = useRef<Record<string, CaptainToolAccessResult>>({});
 
   // Thread list.
-  const [threads, setThreads] = useState<AskThread[]>([]);
+  const [threads, setThreads] = useState<Conversation[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -143,24 +152,25 @@ export default function AskArmada() {
   const [listToken, setListToken] = useState<string | null>(null);
   const [activity, setActivity] = useState<ThreadActivityMap>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // The conversations that other people shared in this office, instead of the person's own.
+  const [sharedList, setSharedList] = useState(false);
   const filterRef = useRef<ThreadListFilter>({ search: '', includeArchived: false });
-  filterRef.current = { search: query, includeArchived };
+  filterRef.current = { search: query, includeArchived, employeeId: executiveId, sharedWith: sharedList ? userId : null };
 
   // Open conversation.
-  const [conv, dispatch] = useReducer(conversationReducer, routeThreadId, initialConversation);
+  const [conv, dispatch] = useReducer(conversationReducer, routeConversationId, initialConversation);
   const convRef = useRef(conv);
   convRef.current = conv;
   // Conversations closed by Mark unread: convRef keeps the old id until the next render, so nothing may mark them read
   // (socket events, list loads, a load in flight) until the user opens them again.
   const markedUnreadRef = useRef(new Set<string>());
-  const openThreadId = useCallback((): string | null => {
-    const id = convRef.current.threadId;
+  const openConversationId = useCallback((): string | null => {
+    const id = convRef.current.conversationId;
     return id && !markedUnreadRef.current.has(id) ? id : null;
   }, []);
   const [convLoading, setConvLoading] = useState(false);
   const [convError, setConvError] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [showThinking, setShowThinking] = useState(() => readStored(THINKING_STORAGE_KEY) === 'true');
@@ -169,7 +179,7 @@ export default function AskArmada() {
 
   // Dialogs and announcements.
   const [error, setError] = useState('');
-  const [deleteTarget, setDeleteTarget] = useState<AskThread | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   // Delete in flight (or just failed): the progress modal stays up until the server answers and blocks a second
   // submission before React re-renders.
   const deletion = useDeleteProgress();
@@ -198,6 +208,8 @@ export default function AskArmada() {
   const listResize = useAskListResize(homeRef, drawerRef);
 
   const thread = conv.thread;
+  // A conversation that another person shared in this office: it can be read, and only its owner writes in it.
+  const readOnly = !!thread?.userId && !!userId && thread.userId !== userId;
   const activeCaptainId = thread ? (thread.captainId ?? '') : draftCaptainId;
   const activeCaptain = captains.find((c) => c.id === activeCaptainId) ?? null;
   const captainNames = useMemo(() => Object.fromEntries(captains.map((c) => [c.id, c.name])), [captains]);
@@ -213,7 +225,7 @@ export default function AskArmada() {
       })
       .catch(() => setCaptains([]))
       .finally(() => setCaptainsLoaded(true));
-    getAskQuickActions()
+    getConversationActions()
       .then((catalog) => setQuickActions(mergeQuickActions(catalog)))
       .catch(() => setQuickActions(DEFAULT_QUICK_ACTIONS));
     listHarbors()
@@ -240,11 +252,12 @@ export default function AskArmada() {
   }, [search]);
 
   const loadThreads = useCallback(async (continuationToken?: string) => {
+    if (!executiveId) return;
     setListLoading(true);
     setListError(null);
     try {
-      const result = await enumerateAskThreads({ maxResults: THREAD_PAGE_SIZE, continuationToken, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived });
-      const openId = openThreadId();
+      const result = await enumerateConversations({ maxResults: THREAD_PAGE_SIZE, continuationToken, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived, employeeId: executiveId, sharedWithMe: sharedList });
+      const openId = openConversationId();
       const incoming = (result.objects || []).map((th) => (th.id === openId ? { ...th, unreadCount: 0 } : th));
       setThreads((prev) => (!continuationToken ? incoming : sortThreads([...prev.filter((p) => !incoming.some((i) => i.id === p.id)), ...incoming])));
       setListToken(result.continuationToken ?? null);
@@ -253,8 +266,10 @@ export default function AskArmada() {
     } finally {
       setListLoading(false);
     }
-  }, [openThreadId, t]);
+  }, [executiveId, sharedList, openConversationId, t]);
 
+  // Another office: its rows replace the ones on screen.
+  useEffect(() => { setThreads([]); }, [executiveId, sharedList]);
   useEffect(() => { void loadThreads(); }, [query, includeArchived, reconnectCount, loadThreads]);
 
   // The selection is a view of the rows that are still listed: drop ids a search, filter, refresh, or delete removed.
@@ -269,10 +284,10 @@ export default function AskArmada() {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     if (markedUnreadRef.current.has(id)) return;
     setThreads((prev) => prev.map((th) => (th.id === id && th.unreadCount ? { ...th, unreadCount: 0 } : th)));
-    markAskThreadRead(id).catch(() => { /* best effort; the badge resyncs on the next ask.thread */ });
+    markConversationRead(id).catch(() => { /* best effort; the badge resyncs on the next ask.thread */ });
   }, []);
 
-  const fetchSnapshots = useCallback((id: string, work: AskTrackedWork[]) => {
+  const fetchSnapshots = useCallback((id: string, work: TrackedWork[]) => {
     // Snapshots carry counts only: each card reads the first page of its rows (with the total) from the row routes.
     const pending = work.filter((w) => {
       const known = convRef.current.snapshots[w.id] ?? w.snapshot;
@@ -281,9 +296,9 @@ export default function AskArmada() {
     pending.sort((a, b) => Number(isWorkActive(b)) - Number(isWorkActive(a)));
     for (const item of pending.slice(0, SNAPSHOT_FETCH_LIMIT)) {
       const known = convRef.current.snapshots[item.id] ?? item.snapshot;
-      (known ? Promise.resolve(known) : getAskWorkSnapshot(id, item.id))
+      (known ? Promise.resolve(known) : getTrackedWork(id, item.id))
         .then((snapshot) => (snapshot ? withWorkRows(id, item.id, snapshot) : snapshot))
-        .then((snapshot) => { if (snapshot && convRef.current.threadId === id) dispatch({ type: 'snapshot', trackedWorkId: item.id, snapshot }); })
+        .then((snapshot) => { if (snapshot && convRef.current.conversationId === id) dispatch({ type: 'snapshot', trackedWorkId: item.id, snapshot }); })
         .catch(() => { /* the card shows its loading state until an ask.work event arrives */ });
     }
   }, []);
@@ -294,55 +309,57 @@ export default function AskArmada() {
     try {
       const [detail, page] = await Promise.all([
         loadAskThreadView(id),
-        enumerateAskMessages(id, { maxResults: MESSAGE_PAGE_SIZE }).then(async (p) => (p ? { ...p, messages: await withToolCalls(id, p.messages ?? []) } : p)),
+        enumerateConversationMessages(id, { maxResults: MESSAGE_PAGE_SIZE }).then(async (p) => (p ? { ...p, messages: await withToolCalls(id, p.messages ?? []) } : p)),
       ]);
-      if (openThreadId() !== id) return;
+      if (openConversationId() !== id) return;
       if (restoringThreadIdRef.current === id) restoringThreadIdRef.current = null;
-      if (detail?.thread?.archived && !filterRef.current.includeArchived) forgetLastThread([id]);
-      else writeStored(lastThreadKeyRef.current, id);
-      dispatch({ type: 'loaded', threadId: id, detail, messages: page?.messages ?? [], hasMore: !!page?.hasMore });
-      if (detail?.thread) setThreads((prev) => applyThreadUpdate(prev, detail.thread, filterRef.current, id));
+      const office = detail?.conversation?.employeeId ?? officeRef.current.executiveId;
+      if (detail?.conversation?.archived && !filterRef.current.includeArchived) forgetLastThread([id]);
+      else if (office) writeStored(`${LAST_THREAD_STORAGE_KEY}:${officeRef.current.userId ?? ''}:${office}`, id);
+      if (office) officeRef.current.onExecutive(office);
+      dispatch({ type: 'loaded', conversationId: id, detail, messages: page?.messages ?? [], hasMore: !!page?.hasMore });
+      if (detail?.conversation) setThreads((prev) => applyThreadUpdate(prev, detail.conversation, filterRef.current, id));
       markRead(id);
       fetchSnapshots(id, detail?.trackedWork ?? []);
     } catch (err: unknown) {
-      if (convRef.current.threadId !== id) return;
+      if (convRef.current.conversationId !== id) return;
       const restoring = restoringThreadIdRef.current === id;
       if (restoring) restoringThreadIdRef.current = null;
       if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
-        // Gone or not ours: forget it, and when it was only reopened from storage, go back to the empty /ask.
+        // Gone or not ours: forget it, and when it was only reopened from storage, go back to the empty office.
         forgetLastThread([id]);
-        if (restoring) { navigate('/ask', { replace: true, state: NEW_CONVERSATION_STATE }); return; }
+        if (restoring) { navigate(officeRef.current.homePath, { replace: true, state: NEW_CONVERSATION_STATE }); return; }
       }
       if (err instanceof ApiError && err.status === 404) setConvError(t('This conversation was not found. It may have been deleted.'));
       else setConvError(errorText(err, t('Failed to load the conversation.')));
     } finally {
-      if (convRef.current.threadId === id) setConvLoading(false);
+      if (convRef.current.conversationId === id) setConvLoading(false);
     }
-  }, [fetchSnapshots, markRead, navigate, openThreadId, t]);
+  }, [fetchSnapshots, markRead, navigate, openConversationId, t]);
 
   const refreshLatest = useCallback(async (id: string) => {
     try {
-      const page = await enumerateAskMessages(id, { maxResults: MESSAGE_PAGE_SIZE });
-      dispatch({ type: 'latest', threadId: id, messages: await withToolCalls(id, page?.messages ?? []) });
+      const page = await enumerateConversationMessages(id, { maxResults: MESSAGE_PAGE_SIZE });
+      dispatch({ type: 'latest', conversationId: id, messages: await withToolCalls(id, page?.messages ?? []) });
     } catch { /* the socket will deliver the messages; this is only reconciliation */ }
   }, []);
 
   const refreshDetail = useCallback(async (id: string) => {
     try {
       const detail = await loadAskThreadView(id);
-      dispatch({ type: 'detail', threadId: id, detail });
+      dispatch({ type: 'detail', conversationId: id, detail });
       fetchSnapshots(id, detail?.trackedWork ?? []);
     } catch { /* reconciliation only */ }
   }, [fetchSnapshots]);
 
-  // Another page (Workspace's Ask Armada, the black box panel) can open a new conversation with a draft in the message
+  // Another page (Workspace, the black box panel) can open a new conversation with a draft in the message
   // box, through router state or the ?prompt= query parameter (links from outside the dashboard, such as the VS Code
   // extension). The draft is cleared once used, so reloading or going back does not put it there again.
-  // The bare /ask route (the nav link) reopens the conversation last open. An explicit new conversation carries
-  // NEW_CONVERSATION_STATE; any other bare /ask entry is stamped with it once handled, so Back never bounces.
+  // The office itself (the nav link) reopens the conversation last open. An explicit new conversation carries
+  // NEW_CONVERSATION_STATE; any other entry is stamped with it once handled, so Back never bounces.
   const location = useLocation();
   useEffect(() => {
-    if (routeThreadId) return;
+    if (routeConversationId) return;
     const state = location.state as AskRouteState | null;
     const prefill = readAskPrefill(location.search);
     const here = location.pathname + (prefill ? prefill.rest : location.search);
@@ -356,45 +373,45 @@ export default function AskArmada() {
     const lastId = readStored(lastThreadKey);
     if (lastId) {
       restoringThreadIdRef.current = lastId;
-      navigate(`/ask/${encodeURIComponent(lastId)}`, { replace: true });
+      navigate(conversationPath(lastId), { replace: true });
       return;
     }
     navigate(here, { replace: true, state: NEW_CONVERSATION_STATE });
-  }, [location.state, location.pathname, location.search, routeThreadId, lastThreadKey, navigate]);
+  }, [location.state, location.pathname, location.search, routeConversationId, lastThreadKey, navigate]);
 
   // Route changes open a different conversation (or the new-conversation screen).
   useEffect(() => {
     setDrawerOpen(false);
-    const previousId = convRef.current.threadId;
+    const previousId = convRef.current.conversationId;
     // The page opened straight on a conversation: put back the draft saved on an earlier visit.
     const firstOpen = !routeOpenedRef.current;
     routeOpenedRef.current = true;
     // A conversation just created by a send or quick action already holds this id: its composer state carries over.
-    if (previousId !== routeThreadId) {
+    if (previousId !== routeConversationId) {
       if (previousId) saveDraft(previousId, composerRef.current?.getText() ?? '');
-      composerRef.current?.reset({ text: routeThreadId ? draftFor(routeThreadId) : '', focus: !routeThreadId });
-      dispatch({ type: 'reset', threadId: routeThreadId });
-    } else if (firstOpen && routeThreadId) {
-      composerRef.current?.reset({ text: draftFor(routeThreadId) });
+      composerRef.current?.reset({ text: routeConversationId ? draftFor(routeConversationId) : '', focus: !routeConversationId });
+      dispatch({ type: 'reset', conversationId: routeConversationId });
+    } else if (firstOpen && routeConversationId) {
+      composerRef.current?.reset({ text: draftFor(routeConversationId) });
     }
     setConvError(null);
     setStopping(false);
-    if (routeThreadId) markedUnreadRef.current.delete(routeThreadId);
-    if (routeThreadId) void loadConversation(routeThreadId);
+    if (routeConversationId) markedUnreadRef.current.delete(routeConversationId);
+    if (routeConversationId) void loadConversation(routeConversationId);
     else setConvLoading(false);
-  }, [routeThreadId, loadConversation, saveDraft, draftFor]);
+  }, [routeConversationId, loadConversation, saveDraft, draftFor]);
 
   // After a reconnect, refetch the open conversation so nothing missed while offline is lost.
   useEffect(() => {
     if (reconnectCount === 0) return;
-    const id = convRef.current.threadId;
+    const id = convRef.current.conversationId;
     if (id) void loadConversation(id, true);
   }, [reconnectCount, loadConversation]);
 
   // Mark the open conversation read when the tab becomes visible again.
   useEffect(() => {
     const onVisible = () => {
-      const id = convRef.current.threadId;
+      const id = convRef.current.conversationId;
       if (id && document.visibilityState === 'visible') markRead(id);
     };
     document.addEventListener('visibilitychange', onVisible);
@@ -415,7 +432,7 @@ export default function AskArmada() {
     return subscribe((msg: WebSocketMessage) => {
       const cli = parseCliPermissionEvent(msg);
       if (cli) {
-        if (!cli.request.threadId || cli.request.threadId !== convRef.current.threadId) return;
+        if (!cli.request.conversationId || cli.request.conversationId !== convRef.current.conversationId) return;
         dispatch({ type: 'cliPermission', request: cli.request });
         if (cli.type === 'cli_permission.requested' && isPendingRequest(cli.request)) {
           setAnnouncement(t('The captain needs permission to run {{tool}}: {{summary}}', { tool: cli.request.toolName, summary: cli.request.summaryText || cli.request.toolName }));
@@ -425,72 +442,72 @@ export default function AskArmada() {
       const event = parseAskEvent(msg);
       if (!event) return;
       setActivity((prev) => applyActivityEvent(prev, event));
-      const openId = openThreadId();
+      const openId = openConversationId();
 
-      if (event.type === 'ask.thread') {
+      if (event.type === 'conversation.changed') {
         setThreads((prev) => applyThreadUpdate(prev, event.thread, filterRef.current, openId));
-        if (event.threadId === openId && (event.thread.unreadCount ?? 0) > 0) markRead(event.threadId);
+        if (event.conversationId === openId && (event.thread.unreadCount ?? 0) > 0) markRead(event.conversationId);
       }
-      if (event.threadId !== openId) return;
+      if (event.conversationId !== openId) return;
 
       const before = convRef.current;
-      if (event.type === 'ask.work' && event.snapshot) {
+      if (event.type === 'conversation.work' && event.snapshot) {
         // The event's snapshot carries counts only; keep the card's rows until they are read again below.
         const prior = before.snapshots[event.trackedWorkId];
         if (prior && event.snapshot.missions == null && event.snapshot.targets == null) {
           event.snapshot = { ...event.snapshot, missions: prior.missions, targets: prior.targets, rowTotal: prior.rowTotal };
         }
         const workId = event.trackedWorkId;
-        const threadId = event.threadId;
-        void withWorkRows(threadId, workId, event.snapshot).then((snapshot) => {
-          if (convRef.current.threadId === threadId) dispatch({ type: 'snapshot', trackedWorkId: workId, snapshot });
+        const conversationId = event.conversationId;
+        void withWorkRows(conversationId, workId, event.snapshot).then((snapshot) => {
+          if (convRef.current.conversationId === conversationId) dispatch({ type: 'snapshot', trackedWorkId: workId, snapshot });
         });
       }
-      if (event.type === 'ask.message' && (event.message.toolCallCount ?? 0) > 0 && !event.message.toolCalls) {
+      if (event.type === 'conversation.message' && (event.message.toolCallCount ?? 0) > 0 && !event.message.toolCalls) {
         const known = before.messages.find((m) => m.id === event.message.id);
         if (known?.toolCalls) event.message = { ...event.message, toolCalls: known.toolCalls };
         const message = event.message;
-        const threadId = event.threadId;
-        void loadToolCalls(threadId, message.id).then((toolCalls) => {
-          if (convRef.current.threadId === threadId) dispatch({ type: 'event', event: { type: 'ask.message', threadId, message: { ...message, toolCalls } } });
+        const conversationId = event.conversationId;
+        void loadToolCalls(conversationId, message.id).then((toolCalls) => {
+          if (convRef.current.conversationId === conversationId) dispatch({ type: 'event', event: { type: 'conversation.message', conversationId, message: { ...message, toolCalls } } });
         }).catch(() => { /* the reply shows without its tool chips until the next reconciliation */ });
       }
       dispatch({ type: 'event', event });
 
-      if (event.type === 'ask.turn' && event.state !== 'started') {
-        void refreshLatest(event.threadId);
-      } else if (event.type === 'ask.message' && event.message.role !== 'User') {
+      if (event.type === 'turn.changed' && event.state !== 'started') {
+        void refreshLatest(event.conversationId);
+      } else if (event.type === 'conversation.message' && event.message.role !== 'User') {
         const kind = String(event.message.kind);
         const snippet = (event.message.contentText ?? '').replace(/\s+/g, ' ').slice(0, 160);
         if (kind === 'WorkUpdate') setAnnouncement(t('Work update: {{text}}', { text: snippet }));
         else if (kind === 'WorkReport') setAnnouncement(t('Report: {{text}}', { text: snippet }));
         else if (kind === 'Error') setAnnouncement(t('Error: {{text}}', { text: snippet }));
         else if (kind !== 'ActionProposal' && kind !== 'CliPermission') setAnnouncement(t('New message: {{text}}', { text: snippet }));
-      } else if (event.type === 'ask.proposal' && String(event.proposal.status).toLowerCase() === 'pending') {
+      } else if (event.type === 'proposal.changed' && String(event.proposal.status).toLowerCase() === 'pending') {
         setAnnouncement(t('An action needs your approval: {{summary}}', { summary: event.proposal.summaryText || event.proposal.toolName }));
-      } else if (event.type === 'ask.work' && event.snapshot) {
+      } else if (event.type === 'conversation.work' && event.snapshot) {
         const prior = before.trackedWork.find((w) => w.id === event.trackedWorkId);
         if (!prior || prior.status !== event.snapshot.status) {
           setAnnouncement(t('{{title}} is now {{status}}', { title: prior?.title || event.snapshot.title || event.snapshot.entityId, status: t(event.snapshot.status) }));
         }
-        if (!prior) void refreshDetail(event.threadId);
+        if (!prior) void refreshDetail(event.conversationId);
       }
     });
-  }, [subscribe, markRead, openThreadId, refreshLatest, refreshDetail, t]);
+  }, [subscribe, markRead, openConversationId, refreshLatest, refreshDetail, t]);
 
   // ---------------------------------------------------------------- actions
 
   const ensureThread = useCallback(async (): Promise<string> => {
-    const current = convRef.current.threadId;
+    const current = convRef.current.conversationId;
     if (current) return current;
-    const created = await createAskThread({ captainId: draftCaptainId || null });
-    dispatch({ type: 'reset', threadId: created.id });
+    const created = await createConversation({ employeeId: executiveId, captainId: draftCaptainId || null });
+    dispatch({ type: 'reset', conversationId: created.id });
     dispatch({ type: 'thread', thread: created });
     convRef.current = { ...initialConversation(created.id), thread: created };
     setThreads((prev) => applyThreadUpdate(prev, created, filterRef.current, created.id));
-    navigate(`/ask/${encodeURIComponent(created.id)}`);
+    navigate(conversationPath(created.id));
     return created.id;
-  }, [draftCaptainId, navigate]);
+  }, [draftCaptainId, executiveId, navigate]);
 
   async function send(text: string) {
     let id: string;
@@ -502,14 +519,14 @@ export default function AskArmada() {
     }
     const localId = `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const maxSeq = convRef.current.messages.reduce((max, m) => Math.max(max, m.sequence), 0);
-    const optimistic: AskMessage = {
-      id: localId, threadId: id, sequence: maxSeq + 1, role: 'User', kind: 'Text', contentText: text, createdUtc: new Date().toISOString(), isLocal: true,
+    const optimistic: ConversationMessage = {
+      id: localId, conversationId: id, sequence: maxSeq + 1, role: 'User', kind: 'Text', contentText: text, createdUtc: new Date().toISOString(), isLocal: true,
     };
     dispatch({ type: 'optimisticUser', message: optimistic });
     messageListRef.current?.scrollToBottom();
     try {
-      const result = await sendAskMessage(id, text, showThinking);
-      dispatch({ type: 'confirmUser', localId, messageId: result?.messageId ?? null, turnId: result?.turnId ?? null });
+      const result = await sendConversationMessage(id, text, showThinking);
+      dispatch({ type: 'confirmUser', localId, messageId: result?.messageId ?? null, turnId: result?.turnId ?? null, queued: !!result?.queuePosition });
     } catch (err: unknown) {
       dispatch({ type: 'dropOptimistic', localId });
       setError(errorText(err, t('The message could not be sent.')));
@@ -517,14 +534,14 @@ export default function AskArmada() {
   }
 
   function stop() {
-    const id = convRef.current.threadId;
+    const id = convRef.current.conversationId;
     if (!id) return;
     setStopping(true);
-    cancelAskTurn(id)
+    cancelTurn(id)
       .then(() => {
         // The server confirms with ask.turn; if that never arrives, settle the UI after a grace period.
         window.setTimeout(() => {
-          if (convRef.current.threadId === id && convRef.current.turnActive) {
+          if (convRef.current.conversationId === id && convRef.current.turnActive) {
             dispatch({ type: 'turnEnded' });
             void refreshLatest(id);
           }
@@ -533,12 +550,12 @@ export default function AskArmada() {
       .catch((err: unknown) => { setStopping(false); setError(errorText(err, t('Could not stop the captain.'))); });
   }
 
-  async function runQuickAction(action: AskQuickAction, args: Record<string, unknown>): Promise<boolean> {
+  async function runQuickAction(action: ConversationAction, args: Record<string, unknown>): Promise<boolean> {
     if (!action.toolName) return false;
     setActionBusy(true);
     try {
       const id = await ensureThread();
-      const proposal = await runAskQuickAction(id, action.toolName, args);
+      const proposal = await runConversationAction(id, action.toolName, args);
       if (proposal?.id) dispatch({ type: 'proposal', proposal });
       await Promise.all([refreshLatest(id), refreshDetail(id)]);
       messageListRef.current?.scrollToBottom();
@@ -560,11 +577,11 @@ export default function AskArmada() {
 
   /** Black box card buttons: Fix it, Apply and Propose create Pending proposals; the other follow-ups ask the captain. */
   async function proposeBlackBoxAction(toolName: string, args: Record<string, unknown>) {
-    const id = convRef.current.threadId;
+    const id = convRef.current.conversationId;
     if (!id) return;
     setActionBusy(true);
     try {
-      const proposal = await runAskQuickAction(id, toolName, args, { propose: true });
+      const proposal = await runConversationAction(id, toolName, args, { propose: true });
       if (proposal?.id) dispatch({ type: 'proposal', proposal });
       await refreshLatest(id);
       messageListRef.current?.scrollToBottom();
@@ -575,28 +592,20 @@ export default function AskArmada() {
     }
   }
 
-  async function decide(proposal: AskActionProposal, approve: boolean) {
-    const id = convRef.current.threadId;
+  function proposalDecided(updated: Proposal | null) {
+    const id = convRef.current.conversationId;
+    if (updated?.id) dispatch({ type: 'proposal', proposal: updated });
     if (!id) return;
-    setBusyProposalId(proposal.id);
-    try {
-      const updated = approve ? await approveAskProposal(id, proposal.id) : await rejectAskProposal(id, proposal.id);
-      if (updated?.id) dispatch({ type: 'proposal', proposal: updated });
-      void refreshLatest(id);
-      void refreshDetail(id);
-    } catch (err: unknown) {
-      setError(errorText(err, approve ? t('The action could not be approved.') : t('The action could not be rejected.')));
-    } finally {
-      setBusyProposalId(null);
-    }
+    void refreshLatest(id);
+    void refreshDetail(id);
   }
 
-  async function updateThread(target: AskThread, patch: AskThreadUpdateRequest): Promise<AskThread | null> {
+  async function updateThread(target: Conversation, patch: ConversationUpdateRequest): Promise<Conversation | null> {
     try {
-      const updated = await updateAskThread(target.id, patch);
-      const merged = { ...target, ...patch, ...updated } as AskThread;
-      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, convRef.current.threadId));
-      if (merged.id === convRef.current.threadId) dispatch({ type: 'thread', thread: merged });
+      const updated = await updateConversation(target.id, patch);
+      const merged = { ...target, ...patch, ...updated } as Conversation;
+      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, convRef.current.conversationId));
+      if (merged.id === convRef.current.conversationId) dispatch({ type: 'thread', thread: merged });
       if (merged.archived && !filterRef.current.includeArchived) forgetLastThread([merged.id]);
       return merged;
     } catch (err: unknown) {
@@ -605,22 +614,22 @@ export default function AskArmada() {
     }
   }
 
-  async function markThreadRead(target: AskThread) {
+  async function markThreadRead(target: Conversation) {
     setThreads((prev) => prev.map((th) => (th.id === target.id ? { ...th, unreadCount: 0 } : th)));
-    try { await markAskThreadRead(target.id); }
+    try { await markConversationRead(target.id); }
     catch (err: unknown) { setError(errorText(err, t('The conversation could not be marked read.'))); void loadThreads(); }
   }
 
   /** Mark a conversation unread. The open one would be marked read again at once, so it is closed first. */
-  async function markThreadUnread(target: AskThread) {
-    if (target.id === convRef.current.threadId) {
+  async function markThreadUnread(target: Conversation) {
+    if (target.id === convRef.current.conversationId) {
       markedUnreadRef.current.add(target.id);
       forgetLastThread([target.id]);
-      navigate('/ask', { state: NEW_CONVERSATION_STATE });
+      navigate(homePath, { state: NEW_CONVERSATION_STATE });
     }
     setThreads((prev) => prev.map((th) => (th.id === target.id ? { ...th, unreadCount: Math.max(1, th.unreadCount ?? 0) } : th)));
     try {
-      const updated = await markAskThreadUnread(target.id);
+      const updated = await markConversationUnread(target.id);
       if (updated?.id) setThreads((prev) => prev.map((th) => (th.id === updated.id ? { ...th, unreadCount: updated.unreadCount } : th)));
     } catch (err: unknown) {
       setError(errorText(err, t('The conversation could not be marked unread.')));
@@ -628,12 +637,12 @@ export default function AskArmada() {
     }
   }
 
-  async function changeCliPolicy(target: AskThread, policy: CliPermissionPolicy | null) {
+  async function changeCliPolicy(target: Conversation, policy: CliPermissionPolicy | null) {
     try {
-      const updated = await setAskThreadCliPermissionPolicy(target.id, policy);
-      const merged = { ...target, ...updated, cliPermissionPolicy: updated?.cliPermissionPolicy ?? policy } as AskThread;
-      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, convRef.current.threadId));
-      if (merged.id === convRef.current.threadId) dispatch({ type: 'thread', thread: merged });
+      const updated = await setConversationCommandPolicy(target.id, policy);
+      const merged = { ...target, ...updated, cliPermissionPolicy: updated?.cliPermissionPolicy ?? policy } as Conversation;
+      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, convRef.current.conversationId));
+      if (merged.id === convRef.current.conversationId) dispatch({ type: 'thread', thread: merged });
       if (policy === 'Bypass') pushToast('warning', t('CLI tools bypass is on: the captain runs any command in this conversation without asking.'));
     } catch (err: unknown) {
       setError(errorText(err, t('The CLI tools policy could not be changed.')));
@@ -644,9 +653,9 @@ export default function AskArmada() {
     dispatch({ type: 'cliPermission', request });
   }
 
-  async function summarize(target: AskThread) {
+  async function summarize(target: Conversation) {
     try {
-      await summarizeAskThread(target.id);
+      await summarizeConversation(target.id);
       pushToast('info', t('Summarizing "{{title}}". The summary will appear in the conversation.', { title: target.title || t('New conversation') }));
     } catch (err: unknown) {
       setError(errorText(err, t('The conversation could not be summarized.')));
@@ -658,7 +667,7 @@ export default function AskArmada() {
     setDrawerOpen(false);
     if (keepCaptain && thread?.captainId) { setDraftCaptainId(thread.captainId); writeStored(CAPTAIN_STORAGE_KEY, thread.captainId); }
     removeStored(lastThreadKeyRef.current);
-    if (convRef.current.threadId) navigate('/ask', { state: NEW_CONVERSATION_STATE });
+    if (convRef.current.conversationId) navigate(homePath, { state: NEW_CONVERSATION_STATE });
     else composerRef.current?.reset({ focus: true });
   }
 
@@ -702,7 +711,7 @@ export default function AskArmada() {
     writeStored(THINKING_STORAGE_KEY, value ? 'true' : 'false');
   }
 
-  function requestDelete(target: AskThread) {
+  function requestDelete(target: Conversation) {
     if (deletion.isBusy()) return;
     setDeleteTarget(target);
   }
@@ -713,11 +722,11 @@ export default function AskArmada() {
     if (target) void runDelete(target);
   }
 
-  async function runDelete(target: AskThread) {
+  async function runDelete(target: Conversation) {
     const done = await deletion.run({
       kind: 'conversation',
       message: t('This conversation is being deleted. This may take a few moments.'),
-      action: () => deleteAskThread(target.id),
+      action: () => deleteConversation(target.id),
       errorMessage: (err) => errorText(err, t('The conversation could not be deleted.')),
     });
     if (!done) return;
@@ -725,18 +734,18 @@ export default function AskArmada() {
     pushToast('success', t('Conversation deleted.'));
     forgetLastThread([target.id]);
     saveDraft(target.id, '');
-    if (target.id === convRef.current.threadId) navigate('/ask', { state: NEW_CONVERSATION_STATE });
+    if (target.id === convRef.current.conversationId) navigate(homePath, { state: NEW_CONVERSATION_STATE });
   }
 
   async function confirmDeleteMany() {
     const ids = selectedThreadIds.slice();
     setDeleteManyOpen(false);
     if (ids.length === 0) return;
-    const box: { result: Awaited<ReturnType<typeof deleteAskThreads>> | null } = { result: null };
+    const box: { result: Awaited<ReturnType<typeof deleteConversations>> | null } = { result: null };
     const done = await deletion.run({
       kind: 'conversation',
       count: ids.length,
-      action: async () => { box.result = await deleteAskThreads(ids); },
+      action: async () => { box.result = await deleteConversations(ids); },
       errorMessage: (err) => errorText(err, t('The conversations could not be deleted.')),
     });
     setSelectedThreadIds([]);
@@ -751,24 +760,24 @@ export default function AskArmada() {
     else pushToast('success', t('Conversations deleted.'));
     forgetLastThread(deleted);
     for (const id of deleted) saveDraft(id, '');
-    if (convRef.current.threadId && deleted.includes(convRef.current.threadId)) navigate('/ask', { state: NEW_CONVERSATION_STATE });
+    if (convRef.current.conversationId && deleted.includes(convRef.current.conversationId)) navigate(homePath, { state: NEW_CONVERSATION_STATE });
     void loadThreads();
   }
 
-  function toggleSelected(target: AskThread, selected: boolean) {
+  function toggleSelected(target: Conversation, selected: boolean) {
     setSelectedThreadIds((prev) => (selected
       ? [...prev.filter((id) => id !== target.id), target.id]
       : prev.filter((id) => id !== target.id)));
   }
 
-  function selectAllThreads(list: AskThread[]) {
+  function selectAllThreads(list: Conversation[]) {
     setSelectedThreadIds(list.map((th) => th.id));
   }
 
   const selectedThreads = threads.filter((th) => selectedThreadIds.includes(th.id));
   const selectedPinnedCount = selectedThreads.filter((th) => th.pinned).length;
 
-  function selectWork(work: AskTrackedWork) {
+  function selectWork(work: TrackedWork) {
     if (messageListRef.current?.scrollToWork(work.id)) {
       setHighlightedWorkId(work.id);
       window.setTimeout(() => setHighlightedWorkId((current) => (current === work.id ? null : current)), 2000);
@@ -778,14 +787,14 @@ export default function AskArmada() {
   }
 
   async function loadOlder() {
-    const id = convRef.current.threadId;
+    const id = convRef.current.conversationId;
     if (!id || loadingOlder) return;
     const oldest = convRef.current.messages.find((m) => !isLocalMessage(m));
     if (!oldest) return;
     setLoadingOlder(true);
     try {
-      const page = await enumerateAskMessages(id, { beforeSequence: oldest.sequence, maxResults: MESSAGE_PAGE_SIZE });
-      dispatch({ type: 'older', threadId: id, messages: await withToolCalls(id, page?.messages ?? []), hasMore: !!page?.hasMore });
+      const page = await enumerateConversationMessages(id, { beforeSequence: oldest.sequence, maxResults: MESSAGE_PAGE_SIZE });
+      dispatch({ type: 'older', conversationId: id, messages: await withToolCalls(id, page?.messages ?? []), hasMore: !!page?.hasMore });
     } catch (err: unknown) {
       setError(errorText(err, t('Failed to load earlier messages.')));
     } finally {
@@ -833,7 +842,7 @@ export default function AskArmada() {
       <div className="ask-home-list" id="ask-thread-drawer" ref={drawerRef} role={drawerOpen ? 'dialog' : undefined} aria-modal={drawerOpen || undefined} aria-label={drawerOpen ? t('Conversations') : undefined}>
         <AskThreadList
           threads={threads}
-          selectedId={routeThreadId}
+          selectedId={routeConversationId}
           activity={activity}
           loading={listLoading}
           error={listError}
@@ -841,11 +850,13 @@ export default function AskArmada() {
           onSearchChange={setSearch}
           includeArchived={includeArchived}
           onIncludeArchivedChange={setIncludeArchived}
+          sharedList={sharedList}
+          onSharedListChange={setSharedList}
           hasMore={!!listToken}
           onLoadMore={() => void loadThreads(listToken ?? undefined)}
           onRetry={() => void loadThreads()}
           onRefresh={() => { if (!listLoading) void loadThreads(); }}
-          onSelect={(th) => { setDrawerOpen(false); navigate(`/ask/${encodeURIComponent(th.id)}`); }}
+          onSelect={(th) => { setDrawerOpen(false); navigate(conversationPath(th.id)); }}
           onNew={() => newConversation(false)}
           onRename={(th, title) => void updateThread(th, { title })}
           onTogglePin={(th) => void updateThread(th, { pinned: !th.pinned })}
@@ -890,15 +901,11 @@ export default function AskArmada() {
             if (captainId) writeStored(CAPTAIN_STORAGE_KEY, captainId);
             void updateThread(thread, { captainId });
           }}
-          onAutoApproveChange={(value) => {
-            if (!thread) return;
-            void updateThread(thread, { autoApprove: value }).then((updated) => {
-              if (updated && value) pushToast('warning', t('Auto-approve is on. Actions the captain proposes in this conversation now run without asking.'));
-            });
-          }}
           onSummarize={() => { if (thread) void summarize(thread); }}
           onTogglePin={() => { if (thread) void updateThread(thread, { pinned: !thread.pinned }); }}
           onToggleArchive={() => { if (thread) void updateThread(thread, { archived: !thread.archived }); }}
+          onToggleShared={() => { if (thread) void updateThread(thread, { shared: !thread.shared }); }}
+          readOnly={readOnly}
           onDelete={() => { if (thread) requestDelete(thread); }}
           onOpenList={() => setDrawerOpen(true)}
           busy={conv.turnActive}
@@ -913,11 +920,6 @@ export default function AskArmada() {
           <div className="ask-ungated-note" role="note" data-testid="ask-ungated-note">
             <strong>{t('Actions from this captain run without approval cards.')}</strong>
             <span>{t('This runtime uses its own Armada connection, so anything it does through Armada tools happens immediately.')}</span>
-          </div>
-        )}
-        {thread?.autoApprove && (
-          <div className="ask-auto-banner" role="note">
-            {t('Auto-approve is on: actions the captain proposes run immediately. Every action is still recorded below.')}
           </div>
         )}
         {thread?.cliPermission?.fallbackReason && (
@@ -936,8 +938,8 @@ export default function AskArmada() {
 
         {convError ? (
           <div className="ask-conv-error">
-            <ErrorState message={convError} onRetry={routeThreadId ? () => void loadConversation(routeThreadId) : undefined} />
-            <button type="button" className="btn btn-sm" onClick={() => { forgetLastThread(routeThreadId ? [routeThreadId] : []); navigate('/ask', { state: NEW_CONVERSATION_STATE }); }} title={t('Leave this conversation and open an empty one.')}>{t('Start a new conversation')}</button>
+            <ErrorState message={convError} onRetry={routeConversationId ? () => void loadConversation(routeConversationId) : undefined} />
+            <button type="button" className="btn btn-sm" onClick={() => { forgetLastThread(routeConversationId ? [routeConversationId] : []); navigate(homePath, { state: NEW_CONVERSATION_STATE }); }} title={t('Leave this conversation and open an empty one.')}>{t('Start a new conversation')}</button>
           </div>
         ) : convLoading && conv.messages.length === 0 ? (
           <div className="ask-transcript ask-transcript-loading"><LoadingState label={t('Loading conversation...')} /></div>
@@ -954,12 +956,12 @@ export default function AskArmada() {
             onLoadOlder={() => void loadOlder()}
             streaming={conv.streaming}
             turnActive={conv.turnActive}
+            queuedMessageIds={conv.queuedMessageIds}
+            waitDetail={conv.waitDetail}
             waitingText={waitingText}
             captainName={activeCaptain?.name ?? null}
             captainNames={captainNames}
-            busyProposalId={busyProposalId}
-            onApprove={(p) => void decide(p, true)}
-            onReject={(p) => void decide(p, false)}
+            onProposalDecided={proposalDecided}
             highlightedWorkId={highlightedWorkId}
             emptyState={emptyState}
             turnError={conv.turnError}
@@ -970,7 +972,7 @@ export default function AskArmada() {
           </AskBlackBoxActionsContext.Provider>
         )}
 
-        <AskComposer
+        {readOnly ? <p className="ask-mcp-note" role="note">{t('Somebody shared this conversation with you. You can read it, and only its owner writes in it.')}</p> : <AskComposer
           ref={composerRef}
           quickActions={quickActions}
           turnActive={conv.turnActive}
@@ -984,8 +986,8 @@ export default function AskArmada() {
           noCaptain={noCaptain}
           showThinking={showThinking}
           onShowThinkingChange={changeShowThinking}
-          onTextChange={(text) => { const id = convRef.current.threadId; if (id) saveDraft(id, text); }}
-        />
+          onTextChange={(text) => { const id = convRef.current.conversationId; if (id) saveDraft(id, text); }}
+        />}
       </section>
 
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>

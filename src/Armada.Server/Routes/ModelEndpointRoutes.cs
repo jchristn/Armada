@@ -62,8 +62,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate model endpoints")
                 .WithDescription("One page of the managed embedding and inference endpoints visible to the caller, counted and cut in the database, newest first (Order CreatedAscending for oldest first; ties break by id). API keys are never returned. Each endpoint carries at most 500 HealthHistory records. Paging and filters (CreatedAfter, CreatedBefore) come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelEndpoint>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelEndpoint>>("One page")));
 
             app.Post("/api/v1/model-endpoints", async (ApiRequest req) =>
             {
@@ -95,8 +94,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Creates an embedding or inference endpoint. Supply the API key via the write-only apiKey field; it is stored but never returned.")
                 .WithRequestBody(OpenApiJson.BodyFor<ModelEndpoint>("Model endpoint create request", true))
                 .WithResponse(201, OpenApiJson.For<ModelEndpoint>("Created model endpoint"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/model-endpoints/{id}/duplicate", async (ApiRequest req) =>
             {
@@ -124,7 +122,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<ModelEndpoint>("Complete edited endpoint configuration", true))
                 .WithResponse(201, OpenApiJson.For<ModelEndpoint>("Created copy"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(403, OpenApiResponseMetadata.Forbidden())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound()).WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/model-endpoints/{id}", async (ApiRequest req) =>
             {
@@ -146,8 +144,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one model endpoint by ID. The API key is never returned.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model endpoint ID (mep_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<ModelEndpoint>("Model endpoint"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/model-endpoints/{id}/first-response", async (ApiRequest req) =>
             {
@@ -169,8 +166,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns the observed time to first response (p50, p95, max) over the endpoint's most recent stage attempts (FirstResponseObservationWindow, default 50). Display only: shown next to first-response timeout fields; nothing changes a setting automatically.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model endpoint ID (mep_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FirstResponseObservation>("Observed first-response time"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/model-endpoints/{id}", async (ApiRequest req) =>
             {
@@ -213,8 +209,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<ModelEndpoint>("Model endpoint update request", true))
                 .WithResponse(200, OpenApiJson.For<ModelEndpoint>("Updated model endpoint"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Delete("/api/v1/model-endpoints/{id}", async (ApiRequest req) =>
             {
@@ -251,8 +246,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model endpoint ID (mep_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state")));
 
             app.Post("/api/v1/model-endpoints/{id}/validate", async (ApiRequest req) =>
             {
@@ -280,8 +274,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Issues a real request (embedding for embedding endpoints, a short completion for inference endpoints) to validate connectivity to the configured model, and updates the endpoint's health status.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model endpoint ID (mep_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<ModelEndpointProbeResult>("Validation result"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/model-endpoints/health-check", async (ApiRequest req) =>
             {
@@ -295,8 +288,7 @@ namespace Armada.Server.Routes
                 .WithTag("Model Endpoints")
                 .WithSummary("Run a health sweep")
                 .WithDescription("Probes all enabled endpoints, deduplicated by base URL, and refreshes their health status. Returns the number of distinct base URLs probed.")
-                .WithResponse(200, OpenApiJson.For<ModelEndpointHealthSweepResponse>("Health sweep summary"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<ModelEndpointHealthSweepResponse>("Health sweep summary")));
         }
 
         private static ApiErrorResponse BuildAuthError(ApiRequest req)

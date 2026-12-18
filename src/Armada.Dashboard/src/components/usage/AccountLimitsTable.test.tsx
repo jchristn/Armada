@@ -2,10 +2,10 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AccountLimitsTable from './AccountLimitsTable';
-import { getUsageLatest } from '@armada/client';
-import type { EnumerationResult, UsageSnapshotView } from '@armada/client/types/models';
+import { getUsageLatest } from 'armada-ai-client';
+import type { EnumerationResult, UsageSnapshotView } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({ getUsageLatest: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getUsageLatest: vi.fn() }));
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');
   const value = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Employee, Pipeline } from '@armada/client/types/models';
+import type { Employee, Pipeline } from 'armada-ai-client/types/models';
 import {
   ALL_STEPS_EMPLOYEE,
   buildDispatchVoyageRequest,
@@ -16,7 +16,7 @@ import { formatEventPayload } from './eventPayload';
 import { buildEnqueueMergeRequest, emptyEnqueueMergeForm } from './mergeQueueForm';
 import { formatInputProvider, readinessLabel, readinessTone } from './readiness';
 import { SIGNAL_TYPES, buildSendSignalRequest, formatSignalPayload, signalListFilters } from './signals';
-import type { VesselReadinessResult } from '@armada/client/types/models';
+import type { VesselReadinessResult } from 'armada-ai-client/types/models';
 
 const pipeline = {
   id: 'ppl_1',

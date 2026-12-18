@@ -58,6 +58,11 @@ namespace Armada.Runtimes
             set => _CompatibilityProbe = value;
         }
 
+        /// <summary>
+        /// The profile a captain without a login directory runs with, or null for <c>~/.gemini</c>.
+        /// </summary>
+        public string? HostProfileDirectory { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -67,6 +72,7 @@ namespace Armada.Runtimes
         private readonly LoggingModule _Logging;
         private readonly string _Header = "[AntigravityRuntime] ";
         private readonly AntigravityFinalMessage _FinalMessage = new AntigravityFinalMessage();
+        private string? _ProfileDirectory = null;
 
         #endregion
 
@@ -202,6 +208,26 @@ namespace Armada.Runtimes
             int index = args.FindIndex(a => a == "--print" || a.StartsWith("--print=", StringComparison.Ordinal));
             if (index < 0) args.AddRange(extraArguments);
             else args.InsertRange(index, extraArguments);
+        }
+
+        /// <summary>
+        /// Read the profile's MCP servers, which this launch loads whatever it is told.
+        /// </summary>
+        /// <param name="request">The plan request to fill.</param>
+        protected override void PopulateHostMcpConfiguration(Armada.Core.Services.CaptainThreadMcpPlanRequest request)
+        {
+            _ProfileDirectory = String.IsNullOrWhiteSpace(request.LoginConfigDirectory) ? HostProfileDirectory : request.LoginConfigDirectory;
+            request.HostAntigravityMcpJson = TryReadHostFile(AntigravityLoginEnvironment.McpConfigPath(_ProfileDirectory));
+        }
+
+        /// <summary>
+        /// Why the launch is refused: the profile holds an Armada entry, and agy has no switch to leave it out.
+        /// </summary>
+        /// <param name="names">Names of the entries.</param>
+        /// <returns>The reason, with what to do about it.</returns>
+        protected override string DescribeUnavoidableEntries(List<string> names)
+        {
+            return AntigravityProfileEntries.Describe(_ProfileDirectory, names);
         }
 
         /// <summary>

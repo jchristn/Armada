@@ -61,7 +61,7 @@ namespace Armada.Core.Services
                 Mission? mission = await _Queue.ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
                 // A hierarchy child lands after its parent (section 7.4): its entry stays queued until the parent's
                 // terminal stage has landed.
-                string? parentWait = await _Queue.ParentLandingWaitAsync(mission, token).ConfigureAwait(false);
+                string? parentWait = await _Queue.FreezeWaitAsync(mission, token).ConfigureAwait(false) ?? await _Queue.ParentLandingWaitAsync(mission, token).ConfigureAwait(false);
                 if (parentWait != null)
                 {
                     await WaitForHarborAsync(entry, parentWait, token).ConfigureAwait(false);

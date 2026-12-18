@@ -28,6 +28,7 @@ For step-by-step tasks see [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md). What each d
 | `PromptTemplateName` | The instructions it works from |
 | `DefaultCaptainId`, `CaptainPriorities`, `PriorityAvailability`, `PriorityExhaustion`, `SelectionStrategy`, `Ladder` | Which captain runs it. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) |
 | `FirstResponseTimeoutMs`, `StageBudgetMinutes`, `OverrunAction` | Time limits of its stages. Null inherits. See [OPERATIONS.md](OPERATIONS.md#stage-time) |
+| `TurnSettings` | How the turns of an executive differ from the server's `executives` settings: `HistoryTurns`, `TurnTimeoutMinutes`, `NarrateMilestones`, `NarrationTimeoutSeconds`, `ReportResultsOnCompletion`. A null value inherits |
 | `CurrentRevisionId` | The active revision, `erv_` prefix |
 | `CreatedUtc`, `LastUpdateUtc` | Times |
 
@@ -62,7 +63,7 @@ At startup Armada makes sure that each tenant has these. They are tenant-wide, a
 
 | Name | Duty | Prompt template |
 |---|---|---|
-| Ask Armada | `General` | `ask.system` |
+| Ask Armada | `General` | `executive.system` |
 | Worker | `Build` | `employee.worker` |
 | Architect | `Plan` | `employee.architect` |
 | Product Manager | `Specify` | `employee.product_manager` |

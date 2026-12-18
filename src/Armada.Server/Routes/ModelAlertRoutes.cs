@@ -77,8 +77,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("includeIgnored", "Include alerts hidden by Ignore (default true)", false, OpenApiSchemaMetadata.Boolean()))
                 .WithPaging(100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelAlert>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/model-alerts/enumerate", async (ApiRequest req) =>
             {
@@ -100,8 +99,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of model alerts visible to the caller, most recently raised first. The JSON body (ModelAlertQuery) carries TenantId (global admins only), Status, ProfileId, Employee, IncludeIgnored (default true), MaxResults (1-1000, default 100), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<ModelAlertQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelAlert>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/model-alerts/evaluate", async (ApiRequest req) =>
             {
@@ -122,8 +120,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Evaluate model alerts now")
                 .WithDescription("Runs one alert evaluation pass now (the periodic pass runs every ModelAlerts.IntervalMinutes, default 60): the scorecard of every (model profile, employee) with production attempts in the last 30 days is checked against the thresholds; crossed conditions raise or keep one alert each, conditions that no longer hold are resolved. Targets lists every rule result, including inactive (Unavailable) rules and rules whose minimum count is not met, with the reason. Reads scorecard data only; never changes captains, employees, templates or routing. Tenant admins evaluate their tenant, global admins every tenant (403 otherwise).")
                 .WithResponse(200, OpenApiJson.For<ModelAlertEvaluation>("The evaluation"))
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin")));
 
             app.Get("/api/v1/model-alerts/thresholds", async (ApiRequest req) =>
             {
@@ -143,8 +140,7 @@ namespace Armada.Server.Routes
                 .WithTag("ModelAlerts")
                 .WithSummary("Get model alert thresholds")
                 .WithDescription("The alert thresholds: Defaults (every value set; configured values, else the built-in defaults: first pass below 0.5 over at least 8 missions, 3 tier-ups away in a row, protocol repairs above 0.3 over at least 8 attempts, tokens per accepted result above 2x the employee median across other profiles with at least 5 accepted results on each side) and per-employee Overrides (a null value keeps the default).")
-                .WithResponse(200, OpenApiJson.For<ModelAlertThresholds>("The thresholds"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<ModelAlertThresholds>("The thresholds")));
 
             app.Put("/api/v1/model-alerts/thresholds", async (ApiRequest req) =>
             {
@@ -167,8 +163,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<ModelAlertThresholds>("Defaults and Overrides"))
                 .WithResponse(200, OpenApiJson.For<ModelAlertThresholds>("The stored thresholds"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin")));
 
             app.Get("/api/v1/model-alerts/{id}", async (ApiRequest req) =>
             {
@@ -190,8 +185,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One model alert with its counts, applied-action record and suggested actions (MoveDown, RemoveFromEmployee, CompactTemplate, Reevaluate, Ignore), each with availability and the reason when unavailable. 404 when the alert does not exist or belongs to another tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model alert ID (mal_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<ModelAlert>("The alert"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/model-alerts/{id}/apply", async (ApiRequest req) =>
             {
@@ -216,8 +210,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<ModelAlertApplyResult>("The record and the alert"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/model-alerts/{id}/ignore", async (ApiRequest req) =>
             {
@@ -242,8 +235,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<ModelAlertApplyResult>("The record and the alert"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         /// <summary>

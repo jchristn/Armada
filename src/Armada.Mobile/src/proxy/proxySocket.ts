@@ -1,4 +1,4 @@
-import type { SocketFactory, SocketLike } from '@armada/client/socket';
+import type { SocketFactory, SocketLike } from 'armada-ai-client/socket';
 import { PROXY_SESSION_HEADER } from './proxyApi';
 import { CONTRACT_HEADERS, nativeWebSocket, type NativeWebSocketCtor } from '../socket/nativeSocket';
 import { base64UrlUtf8 } from './sha256';

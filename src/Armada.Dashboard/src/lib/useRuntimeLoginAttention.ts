@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getHealth, listRuntimeLogins } from '@armada/client';
+import { getHealth, listRuntimeLogins } from 'armada-ai-client';
 import { loginAttention } from './runtimeLogins';
 import { loginAttentionFromHealth, type LoginAttentionCounts } from './dashboardStatus';
 

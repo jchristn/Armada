@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { getVesselConcurrency } from '@armada/client';
+import { getVesselConcurrency } from 'armada-ai-client';
 import { formatWaitDuration, waitGateLabel } from '@dashboard/lib/missionWaits';
-import type { SlotWaitStatistics, VesselConcurrency } from '@armada/client/types/models';
+import type { SlotWaitStatistics, VesselConcurrency } from 'armada-ai-client/types/models';
 import { AppText, Section, StatusBadge } from '../../components/ui';
 import { KeyValueRow } from '../../components/ui/KeyValueRow';
 import { useQuery } from '../../data/useQuery';

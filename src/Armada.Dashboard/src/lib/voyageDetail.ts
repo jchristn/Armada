@@ -1,4 +1,4 @@
-import type { CaptainAssignmentOverride, Mission, Voyage, VoyageProgress } from '@armada/client/types/models';
+import type { CaptainAssignmentOverride, Mission, Voyage, VoyageProgress } from 'armada-ai-client/types/models';
 
 /** Pure logic of the voyage detail page, shared by the dashboard (pages/VoyageDetail.tsx) and the mobile app. */
 

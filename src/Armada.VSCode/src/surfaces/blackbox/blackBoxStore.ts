@@ -1,6 +1,6 @@
-import { enumerateBlackBox, enumerateBlackBoxHotspots, getBlackBoxSection } from '@armada/client';
-import type { BlackBoxConflict, BlackBoxEntrySummary, BlackBoxHotspot } from '@armada/client/types/blackbox';
-import type { Vessel } from '@armada/client/types/models';
+import { enumerateBlackBox, enumerateBlackBoxHotspots, getBlackBoxSection } from 'armada-ai-client';
+import type { BlackBoxConflict, BlackBoxEntrySummary, BlackBoxHotspot } from 'armada-ai-client/types/blackbox';
+import type { Vessel } from 'armada-ai-client/types/models';
 import { describeError } from '../../transport/errors';
 import { listAllVessels } from '../../transport/hostClient';
 import { directoryPath, filePath, isOpen } from '../../util/format';

@@ -66,13 +66,13 @@ namespace Test.Shared.Suites.E2E
             using SecurityTestServer fx = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
             await fx.StartAsync().ConfigureAwait(false);
             using DatabaseDriver db = await OpenAsync(fx).ConfigureAwait(false);
-            Captain captain = await db.Captains.CreateAsync(new Captain("ref-captain") { TenantId = Armada.Core.Constants.SystemTenantId }).ConfigureAwait(false);
+            Captain captain = await db.Captains.CreateAsync(new Captain("ref-captain") { TenantId = Armada.Core.Constants.DefaultTenantId }).ConfigureAwait(false);
             RuntimeLogin login = await CreateLoginAsync(db, captain.TenantId, "ref-login").ConfigureAwait(false);
             EmployeeSurface api = new EmployeeSurface(fx, surface);
 
             AssertEqual("invalid", await api.CreateAsync(new { Name = "ref-unknown-captain", PromptTemplateName = "employee.worker", CaptainPriorities = new[] { new { CaptainId = "cpt_missing_ref" } } }).ConfigureAwait(false), "unknown priority captain on create");
             AssertEqual("invalid", await api.CreateAsync(new { Name = "ref-unknown-login", PromptTemplateName = "employee.worker", Ladder = new[] { new { LoginId = "rlg_missing_ref" } } }).ConfigureAwait(false), "unknown ladder login on create");
-            AssertNull(await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "ref-unknown-captain").ConfigureAwait(false), "a refused create stores nothing");
+            AssertNull(await db.Employees.ReadByNameAsync(Armada.Core.Constants.DefaultTenantId, "ref-unknown-captain").ConfigureAwait(false), "a refused create stores nothing");
 
             AssertEqual("ok", await api.CreateAsync(new
             {
@@ -83,7 +83,7 @@ namespace Test.Shared.Suites.E2E
 
             AssertEqual("invalid", await api.UpdateAsync("ref-known", new { CaptainPriorities = new[] { new { LoginId = "rlg_missing_ref" } } }).ConfigureAwait(false), "unknown priority login on update");
             AssertEqual("invalid", await api.UpdateAsync("ref-known", new { Ladder = new[] { new { CaptainId = "cpt_missing_ref" } } }).ConfigureAwait(false), "unknown ladder captain on update");
-            Employee stored = (await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "ref-known").ConfigureAwait(false))!;
+            Employee stored = (await db.Employees.ReadByNameAsync(Armada.Core.Constants.DefaultTenantId, "ref-known").ConfigureAwait(false))!;
             AssertEqual(captain.Id, stored.CaptainPriorities[0].CaptainId, "a refused update changes nothing");
             AssertEqual(login.Id, stored.Ladder[0].LoginId, "a refused update keeps the ladder");
         }
@@ -244,7 +244,7 @@ namespace Test.Shared.Suites.E2E
         private static async Task<string> SendAsync(SecurityTestServer fx, string action, string? id, object data)
         {
             Uri rest = new Uri(fx.BaseUrl);
-            using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false);
+            using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false);
             await ws.SendAsync(new { Route = "command", action = action, id = id, data = data }).ConfigureAwait(false);
             string? reply = await ws.WaitForAsync(m => m.Contains("\"" + action + "\"") && (m.Contains("command.result") || m.Contains("command.error"))).ConfigureAwait(false);
             AssertNotNull(reply, "No WebSocket reply to " + action);

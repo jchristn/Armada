@@ -1,5 +1,5 @@
 /** Pure helpers of the readiness panel (vessel readiness shown on Dispatch, vessel pages, onboarding, and the app). */
-import type { VesselCheckoutErrorCode, VesselReadinessResult, VesselSetupChecklistItem, WorkflowInputReferenceProvider } from '@armada/client/types/models';
+import type { VesselCheckoutErrorCode, VesselReadinessResult, VesselSetupChecklistItem, WorkflowInputReferenceProvider } from 'armada-ai-client/types/models';
 
 /** Overall tone of a vessel readiness result: errors block, warnings need attention. */
 export type ReadinessTone = 'ready' | 'warning' | 'error';

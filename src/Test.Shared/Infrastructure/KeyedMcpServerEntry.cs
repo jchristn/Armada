@@ -26,5 +26,15 @@ namespace Test.Shared.Infrastructure
         /// Extra request headers.
         /// </summary>
         public Dictionary<string, string>? Headers { get; set; } = null;
+
+        /// <summary>
+        /// Command of a stdio server.
+        /// </summary>
+        public string? Command { get; set; } = null;
+
+        /// <summary>
+        /// Arguments of a stdio server.
+        /// </summary>
+        public List<string>? Args { get; set; } = null;
     }
 }

@@ -9,9 +9,11 @@ namespace Test.Shared.Suites.E2E
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Onboarding.Settings;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
+    using Portal = Armada.Onboarding.Admiral;
 
     /// <summary>
     /// Hosted platform tenancy (2.0.0) against a running Admiral: tenant creation with an owner and a credential in one
@@ -58,7 +60,34 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("create_is_idempotent", "The same Idempotency-Key and body return the first tenant; a different body is 409", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("signup_service_works_with_its_credential", "The sign-up service creates a tenant and a token for its signed-in person with a provisioning credential, and reads nothing else", TestTags.Positive, async () =>
+            {
+                using (SecurityTestServer server = await StartAsync(settings => settings.HostedMode = true).ConfigureAwait(false))
+                using (HttpClient admin = server.CreateRestClient(true))
+                {
+                    HttpResponseMessage made = await admin.PostAsync("/api/v1/credentials/provisioning", JsonHelper.ToJsonContent(new { Name = "onboarding" })).ConfigureAwait(false);
+                    AssertEqual(201, (int)made.StatusCode, "provisioning credential");
+                    string service = (await JsonHelper.DeserializeAsync<Credential>(made).ConfigureAwait(false)).BearerToken!;
+                    Portal.AdmiralGateway gateway = new Portal.AdmiralGateway(new AdmiralEntry { BaseUrl = server.BaseUrl, SysadminToken = service });
+                    string email = "signup-" + Guid.NewGuid().ToString("N") + "@example.com";
+                    Portal.AdmiralTenantCreateResult tenant = await gateway.CreateTenantAsync(new Portal.AdmiralTenantCreateRequest
+                    {
+                        Name = "Signed Up",
+                        Owner = new Portal.AdmiralOwnerRequest { Email = email, FirstName = "Sign", LastName = "Up", Password = OwnerPassword }
+                    }, "signup-" + Guid.NewGuid().ToString("N")).ConfigureAwait(false);
+                    Portal.AdmiralSignIn person = (await gateway.AuthenticateAsync(tenant.Id, email, OwnerPassword).ConfigureAwait(false))!;
+                    Portal.AdmiralCredential token = await gateway.CreateCredentialAsync(person.Token, tenant.Id, tenant.OwnerUserId!, "laptop").ConfigureAwait(false);
+                    using (HttpClient laptop = Bearer(server, token.BearerToken!))
+                        AssertEqual(200, (int)(await laptop.GetAsync("/api/v1/fleets").ConfigureAwait(false)).StatusCode, "the person's token works");
+                    List<Portal.AdmiralCredential> listed = await gateway.ListCredentialsAsync(person.Token).ConfigureAwait(false);
+                    AssertEqual(1, listed.Count, "tokens only, without the session");
+                    await AssertThrowsAsync<Portal.AdmiralGatewayException>(() => gateway.CreateCredentialAsync(person.Token, "default", "default", "stolen"), "no token for somebody else").ConfigureAwait(false);
+                    using (HttpClient portal = Bearer(server, service))
+                        AssertEqual(403, (int)(await portal.GetAsync("/api/v1/fleets").ConfigureAwait(false)).StatusCode, "the service reads no fleet");
+                }
+            }));
+
+            cases.Add(CaseAsync("create_is_idempotent", "The same Idempotency-Key and body return the id of the first tenant without its credential; a different body is 409", TestTags.Negative, async () =>
             {
                 using (SecurityTestServer server = await StartAsync(null).ConfigureAwait(false))
                 using (HttpClient admin = server.CreateRestClient(true))
@@ -66,9 +95,13 @@ namespace Test.Shared.Suites.E2E
                     string key = "idem-" + Guid.NewGuid().ToString("N");
                     string email = "idem-" + Guid.NewGuid().ToString("N") + "@example.com";
                     TenantCreateResult first = await CreateTenantAsync(admin, "Idem Co", email, key).ConfigureAwait(false);
-                    TenantCreateResult second = await CreateTenantAsync(admin, "Idem Co", email, key).ConfigureAwait(false);
+                    HttpResponseMessage repeated = await PostTenantAsync(admin, "Idem Co", email, key).ConfigureAwait(false);
+                    AssertEqual(208, (int)repeated.StatusCode, "the answer held a credential, so it was not kept");
+                    string replay = await repeated.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    IdempotentReplayNotice second = JsonHelper.Deserialize<IdempotentReplayNotice>(replay);
                     AssertEqual(first.Id, second.Id, "replay returns the same tenant");
-                    AssertEqual(first.Credential!.BearerToken, second.Credential!.BearerToken, "replay returns the same credential");
+                    AssertNotNull(first.Credential?.BearerToken, "the first answer has the credential");
+                    AssertFalse(replay.Contains(first.Credential!.BearerToken, StringComparison.Ordinal), "a replay never has the credential");
 
                     HttpResponseMessage different = await PostTenantAsync(admin, "Other Co", email, key).ConfigureAwait(false);
                     AssertEqual(409, (int)different.StatusCode, "same key with a different body");
@@ -237,6 +270,13 @@ namespace Test.Shared.Suites.E2E
                         TenantEntitlements entitlements = await JsonHelper.DeserializeAsync<TenantEntitlements>(read).ConfigureAwait(false);
                         AssertEqual(1, entitlements.MaxUsers);
 
+                        string email = created.OwnerEmail!;
+                        HttpResponseMessage signIn = await owner.PostAsync("/api/v1/authenticate", JsonHelper.ToJsonContent(new { TenantId = created.Id, Email = email, Password = OwnerPassword })).ConfigureAwait(false);
+                        AssertEqual(200, (int)signIn.StatusCode, "the owner signs in");
+                        owner.DefaultRequestHeaders.Remove("Authorization");
+                        owner.DefaultRequestHeaders.Add("X-Token", (await JsonHelper.DeserializeAsync<AuthenticateResult>(signIn).ConfigureAwait(false)).Token!);
+                        ElevationResult elevated = await JsonHelper.DeserializeAsync<ElevationResult>(await owner.PostAsync("/api/v1/account/elevate", JsonHelper.ToJsonContent(new { Password = OwnerPassword })).ConfigureAwait(false)).ConfigureAwait(false);
+                        owner.DefaultRequestHeaders.Add(Armada.Core.Services.ElevationService.HeaderName, elevated.Elevation);
                         HttpResponseMessage second = await owner.PostAsync("/api/v1/users", JsonHelper.ToJsonContent(new
                         {
                             TenantId = created.Id,
@@ -365,13 +405,6 @@ namespace Test.Shared.Suites.E2E
                     HttpResponseMessage health = await anonymous.GetAsync("/api/v1/status/health").ConfigureAwait(false);
                     AssertContains("\"HostedMode\":true", (await health.Content.ReadAsStringAsync().ConfigureAwait(false)).Replace(" ", ""));
 
-                    using (HttpClient apiKey = server.CreateRestClient(true))
-                    {
-                        HttpResponseMessage refusedKey = await apiKey.GetAsync("/api/v1/whoami").ConfigureAwait(false);
-                        AssertEqual(401, (int)refusedKey.StatusCode, "hosted mode refuses the API key");
-                    }
-                    AssertTrue(String.IsNullOrEmpty(server.Settings.ApiKey), "no API key generated in hosted mode");
-
                     HttpResponseMessage login = await anonymous.PostAsync("/api/v1/authenticate", JsonHelper.ToJsonContent(new
                     {
                         TenantId = Armada.Core.Constants.DefaultTenantId,
@@ -383,6 +416,8 @@ namespace Test.Shared.Suites.E2E
                     using (HttpClient admin = server.CreateRestClient(false))
                     {
                         admin.DefaultRequestHeaders.Add("X-Token", session.Token);
+                        ElevationResult proof = await JsonHelper.DeserializeAsync<ElevationResult>(await admin.PostAsync("/api/v1/account/elevate", JsonHelper.ToJsonContent(new { Password = adminPassword })).ConfigureAwait(false)).ConfigureAwait(false);
+                        admin.DefaultRequestHeaders.Add(Armada.Core.Services.ElevationService.HeaderName, proof.Elevation);
                         TenantCreateResult created = await CreateTenantAsync(admin, "Busy Co", "busy-" + Guid.NewGuid().ToString("N") + "@example.com", null).ConfigureAwait(false);
                         using (HttpClient owner = Bearer(server, created.Credential!.BearerToken))
                         {

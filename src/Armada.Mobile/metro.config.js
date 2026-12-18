@@ -1,6 +1,6 @@
 // Metro configuration. The app shares modules with the web dashboard instead of copying them (archive/MOBILE_APP_PLAN.md,
 // "Code sharing"): `@dashboard/*` resolves into src/Armada.Dashboard/src and `@armada-i18n/*` into the
-// catalog folder every client shares, src/Armada.Core/Resources/i18n. The API client is a package in this repository (@armada/client, linked from sdk/typescript), and
+// catalog folder every client shares, src/Armada.Core/Resources/i18n. The API client is a package in this repository (armada-ai-client, linked from sdk/typescript), and
 // the `armada-source` condition picks its source over its build. All of these folders are watched. Bare imports from shared files (react, ...) resolve as if they were
 // made from this project, so the dashboard's own node_modules (when installed) never produce a second React.
 const path = require('path');

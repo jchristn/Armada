@@ -4,7 +4,7 @@
  * per-login usage headline (five-hour and weekly windows), host labels, which harnesses are installed on a host,
  * sign-in command ordering, and the request each wizard mode sends. No React, no network.
  */
-import { ApiError } from '@armada/client';
+import { ApiError } from 'armada-ai-client';
 import type {
   Captain,
   DoctorCheck,
@@ -23,7 +23,7 @@ import type {
   RuntimeLoginSummary,
   UsageSnapshotView,
   UsageWindow,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 type Translate = (message: string, params?: Record<string, string | number | null | undefined>) => string;
 

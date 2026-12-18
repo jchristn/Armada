@@ -17,7 +17,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Retention (V1 readiness W3.4): <see cref="RetentionService"/> archives and deletes inactive Ask threads (never
+    /// Retention (V1 readiness W3.4): <see cref="RetentionService"/> archives and deletes inactive conversations (never
     /// pinned ones; deletion removes messages), deletes finished jobs past retention while keeping the newest of each
     /// kind per tenant, and deletes finished import batches with their items while keeping in-progress or still
     /// categorizing ones, and deletes decided CLI tool permission requests past retention while keeping pending ones;
@@ -45,12 +45,12 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("settings_defaults_and_clamp", "Retention settings default to archive 90, delete never, jobs 30, imports 90 and clamp to 0..3650", ct =>
             {
                 RetentionSettings settings = new RetentionSettings();
-                AssertEqual(90, settings.AskThreadArchiveAfterDays);
-                AssertEqual(0, settings.AskThreadDeleteAfterDays);
+                AssertEqual(90, settings.ConversationArchiveAfterDays);
+                AssertEqual(0, settings.ConversationDeleteAfterDays);
                 AssertEqual(30, settings.JobRetentionDays);
                 AssertEqual(90, settings.ImportBatchRetentionDays);
-                settings.AskThreadArchiveAfterDays = -1;
-                AssertEqual(0, settings.AskThreadArchiveAfterDays, "negative clamps to 0 (never)");
+                settings.ConversationArchiveAfterDays = -1;
+                AssertEqual(0, settings.ConversationArchiveAfterDays, "negative clamps to 0 (never)");
                 settings.JobRetentionDays = 99999;
                 AssertEqual(3650, settings.JobRetentionDays, "maximum 3650");
                 ArmadaSettings armada = new ArmadaSettings();
@@ -59,59 +59,59 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("archive_inactive_ask_threads", "Inactive unpinned Ask threads are archived; pinned and active threads are not", async ct =>
+            cases.Add(Case("archive_inactive_ask_threads", "Inactive unpinned conversations are archived; pinned and active threads are not", async ct =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     DatabaseDriver db = testDb.Driver;
                     DateTime now = DateTime.UtcNow;
-                    AskThread stale = await CreateThreadAsync(db, "stale", now.AddDays(-100), now.AddDays(-120), false).ConfigureAwait(false);
-                    AskThread staleEmpty = await CreateThreadAsync(db, "stale-empty", null, now.AddDays(-95), false).ConfigureAwait(false);
-                    AskThread pinned = await CreateThreadAsync(db, "pinned", now.AddDays(-300), now.AddDays(-300), true).ConfigureAwait(false);
-                    AskThread active = await CreateThreadAsync(db, "active", now.AddDays(-5), now.AddDays(-200), false).ConfigureAwait(false);
+                    Conversation stale = await CreateConversationAsync(db, "stale", now.AddDays(-100), now.AddDays(-120), false).ConfigureAwait(false);
+                    Conversation staleEmpty = await CreateConversationAsync(db, "stale-empty", null, now.AddDays(-95), false).ConfigureAwait(false);
+                    Conversation pinned = await CreateConversationAsync(db, "pinned", now.AddDays(-300), now.AddDays(-300), true).ConfigureAwait(false);
+                    Conversation active = await CreateConversationAsync(db, "active", now.AddDays(-5), now.AddDays(-200), false).ConfigureAwait(false);
 
                     ArmadaSettings settings = new ArmadaSettings();
                     RetentionService service = new RetentionService(db, settings, QuietLogging());
-                    AssertEqual(2, await service.ArchiveInactiveAskThreadsAsync(ct).ConfigureAwait(false), "two archived at the 90-day default");
+                    AssertEqual(2, await service.ArchiveInactiveConversationsAsync(ct).ConfigureAwait(false), "two archived at the 90-day default");
 
-                    AssertTrue((await db.AskThreads.ReadByIdAsync(stale.Id, ct).ConfigureAwait(false))!.Archived, "stale archived");
-                    AssertTrue((await db.AskThreads.ReadByIdAsync(staleEmpty.Id, ct).ConfigureAwait(false))!.Archived, "stale empty thread archived by creation time");
-                    AssertFalse((await db.AskThreads.ReadByIdAsync(pinned.Id, ct).ConfigureAwait(false))!.Archived, "pinned never archived");
-                    AssertFalse((await db.AskThreads.ReadByIdAsync(active.Id, ct).ConfigureAwait(false))!.Archived, "recent activity keeps the thread");
-                    AssertEqual(0, await service.ArchiveInactiveAskThreadsAsync(ct).ConfigureAwait(false), "second pass archives nothing");
+                    AssertTrue((await db.Conversations.ReadByIdAsync(stale.Id, ct).ConfigureAwait(false))!.Archived, "stale archived");
+                    AssertTrue((await db.Conversations.ReadByIdAsync(staleEmpty.Id, ct).ConfigureAwait(false))!.Archived, "stale empty thread archived by creation time");
+                    AssertFalse((await db.Conversations.ReadByIdAsync(pinned.Id, ct).ConfigureAwait(false))!.Archived, "pinned never archived");
+                    AssertFalse((await db.Conversations.ReadByIdAsync(active.Id, ct).ConfigureAwait(false))!.Archived, "recent activity keeps the conversation");
+                    AssertEqual(0, await service.ArchiveInactiveConversationsAsync(ct).ConfigureAwait(false), "second pass archives nothing");
 
-                    settings.Retention.AskThreadArchiveAfterDays = 0;
-                    AskThread another = await CreateThreadAsync(db, "another-stale", now.AddDays(-400), now.AddDays(-400), false).ConfigureAwait(false);
-                    AssertEqual(0, await service.ArchiveInactiveAskThreadsAsync(ct).ConfigureAwait(false), "0 disables archiving");
-                    AssertFalse((await db.AskThreads.ReadByIdAsync(another.Id, ct).ConfigureAwait(false))!.Archived, "untouched when disabled");
+                    settings.Retention.ConversationArchiveAfterDays = 0;
+                    Conversation another = await CreateConversationAsync(db, "another-stale", now.AddDays(-400), now.AddDays(-400), false).ConfigureAwait(false);
+                    AssertEqual(0, await service.ArchiveInactiveConversationsAsync(ct).ConfigureAwait(false), "0 disables archiving");
+                    AssertFalse((await db.Conversations.ReadByIdAsync(another.Id, ct).ConfigureAwait(false))!.Archived, "untouched when disabled");
                 }
             }));
 
-            cases.Add(Case("delete_inactive_ask_threads_with_messages", "Ask thread deletion removes inactive threads and their messages; pinned threads stay", async ct =>
+            cases.Add(Case("delete_inactive_ask_threads_with_messages", "conversation deletion removes inactive threads and their messages; pinned threads stay", async ct =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     DatabaseDriver db = testDb.Driver;
                     DateTime now = DateTime.UtcNow;
-                    AskThread old = await CreateThreadAsync(db, "old", null, now, false).ConfigureAwait(false);
-                    AskMessage message = await AddMessageAsync(db, old, "hello").ConfigureAwait(false);
-                    AskThread pinned = await CreateThreadAsync(db, "pinned-old", null, now, true).ConfigureAwait(false);
+                    Conversation old = await CreateConversationAsync(db, "old", null, now, false).ConfigureAwait(false);
+                    ConversationMessage message = await AddMessageAsync(db, old, "hello").ConfigureAwait(false);
+                    Conversation pinned = await CreateConversationAsync(db, "pinned-old", null, now, true).ConfigureAwait(false);
                     await AddMessageAsync(db, pinned, "keep me").ConfigureAwait(false);
-                    AskThread future = await CreateThreadAsync(db, "recent-relative", now.AddDays(150), now, false).ConfigureAwait(false);
+                    Conversation future = await CreateConversationAsync(db, "recent-relative", now.AddDays(150), now, false).ConfigureAwait(false);
 
                     ArmadaSettings settings = new ArmadaSettings();
                     RetentionService disabled = new RetentionService(db, settings, QuietLogging(), () => now.AddDays(1000));
-                    AssertEqual(0, await disabled.DeleteInactiveAskThreadsAsync(ct).ConfigureAwait(false), "deletion is off by default");
+                    AssertEqual(0, await disabled.DeleteInactiveConversationsAsync(ct).ConfigureAwait(false), "deletion is off by default");
 
                     // 200 days from now, with deletion after 180 days: the threads active "now" are 200 days idle.
-                    settings.Retention.AskThreadDeleteAfterDays = 180;
+                    settings.Retention.ConversationDeleteAfterDays = 180;
                     RetentionService service = new RetentionService(db, settings, QuietLogging(), () => now.AddDays(200));
-                    AssertEqual(1, await service.DeleteInactiveAskThreadsAsync(ct).ConfigureAwait(false), "one thread deleted");
+                    AssertEqual(1, await service.DeleteInactiveConversationsAsync(ct).ConfigureAwait(false), "one thread deleted");
 
-                    AssertNull(await db.AskThreads.ReadByIdAsync(old.Id, ct).ConfigureAwait(false), "idle thread deleted");
-                    AssertNull(await db.AskMessages.ReadAsync(Constants.DefaultTenantId, message.Id, ct).ConfigureAwait(false), "its messages deleted");
-                    AssertNotNull(await db.AskThreads.ReadByIdAsync(pinned.Id, ct).ConfigureAwait(false), "pinned thread kept");
-                    AssertNotNull(await db.AskThreads.ReadByIdAsync(future.Id, ct).ConfigureAwait(false), "thread active within the window kept");
+                    AssertNull(await db.Conversations.ReadByIdAsync(old.Id, ct).ConfigureAwait(false), "idle thread deleted");
+                    AssertNull(await db.ConversationMessages.ReadAsync(Constants.DefaultTenantId, message.Id, ct).ConfigureAwait(false), "its messages deleted");
+                    AssertNotNull(await db.Conversations.ReadByIdAsync(pinned.Id, ct).ConfigureAwait(false), "pinned thread kept");
+                    AssertNotNull(await db.Conversations.ReadByIdAsync(future.Id, ct).ConfigureAwait(false), "thread active within the window kept");
                 }
             }));
 
@@ -236,14 +236,14 @@ namespace Test.Shared.Suites.Services
                 {
                     DatabaseDriver db = testDb.Driver;
                     DateTime now = DateTime.UtcNow;
-                    await CreateThreadAsync(db, "pass-stale", now.AddDays(-100), now.AddDays(-100), false).ConfigureAwait(false);
+                    await CreateConversationAsync(db, "pass-stale", now.AddDays(-100), now.AddDays(-100), false).ConfigureAwait(false);
                     await CreateJobAsync(db, JobKindEnum.Generic, JobStatusEnum.Succeeded, now.AddDays(-60)).ConfigureAwait(false);
                     await CreateJobAsync(db, JobKindEnum.Generic, JobStatusEnum.Succeeded, now.AddDays(-50)).ConfigureAwait(false);
                     await CreatePermissionRequestAsync(db, CliPermissionRequestStatusEnum.Allowed, now.AddDays(-200), now.AddDays(-200)).ConfigureAwait(false);
 
                     RetentionResult result = await new RetentionService(db, new ArmadaSettings(), QuietLogging()).PruneAsync(ct).ConfigureAwait(false);
-                    AssertEqual(1, result.AskThreadsArchived, "archived");
-                    AssertEqual(0, result.AskThreadsDeleted, "deletion off by default");
+                    AssertEqual(1, result.ConversationsArchived, "archived");
+                    AssertEqual(0, result.ConversationsDeleted, "deletion off by default");
                     AssertEqual(1, result.JobsDeleted, "older of the two jobs deleted");
                     AssertEqual(1, result.CliPermissionRequestsDeleted, "old decided CLI permission request deleted at the 90-day default");
                     AssertEqual(3, result.Total, "total");
@@ -315,28 +315,28 @@ namespace Test.Shared.Suites.Services
             return logging;
         }
 
-        private static async Task<AskThread> CreateThreadAsync(DatabaseDriver db, string title, DateTime? lastMessageUtc, DateTime createdUtc, bool pinned)
+        private static async Task<Conversation> CreateConversationAsync(DatabaseDriver db, string title, DateTime? lastMessageUtc, DateTime createdUtc, bool pinned)
         {
-            AskThread thread = new AskThread();
+            Conversation thread = new Conversation();
             thread.TenantId = Constants.DefaultTenantId;
             thread.UserId = Constants.DefaultUserId;
             thread.Title = title;
             thread.Pinned = pinned;
             thread.LastMessageUtc = lastMessageUtc;
             thread.CreatedUtc = createdUtc;
-            return await db.AskThreads.CreateAsync(thread).ConfigureAwait(false);
+            return await db.Conversations.CreateAsync(thread).ConfigureAwait(false);
         }
 
-        private static async Task<AskMessage> AddMessageAsync(DatabaseDriver db, AskThread thread, string text)
+        private static async Task<ConversationMessage> AddMessageAsync(DatabaseDriver db, Conversation thread, string text)
         {
-            AskMessage message = new AskMessage();
+            ConversationMessage message = new ConversationMessage();
             message.TenantId = thread.TenantId;
             message.UserId = thread.UserId;
-            message.ThreadId = thread.Id;
-            message.Role = AskMessageRoleEnum.User;
-            message.Kind = AskMessageKindEnum.Text;
+            message.ConversationId = thread.Id;
+            message.Role = ConversationMessageRoleEnum.User;
+            message.Kind = ConversationMessageKindEnum.Text;
             message.ContentText = text;
-            return await db.AskMessages.CreateAsync(message, false).ConfigureAwait(false);
+            return await db.ConversationMessages.CreateAsync(message, false).ConfigureAwait(false);
         }
 
         private static async Task<CliPermissionRequest> CreatePermissionRequestAsync(DatabaseDriver db, CliPermissionRequestStatusEnum status, DateTime createdUtc, DateTime? decidedUtc)

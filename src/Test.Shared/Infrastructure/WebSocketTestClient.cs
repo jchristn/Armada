@@ -45,7 +45,7 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         /// <param name="restPort">Admiral REST port.</param>
         /// <param name="queryToken">Optional token passed as the token query parameter.</param>
-        /// <param name="headers">Optional request headers (for example X-Api-Key or Authorization).</param>
+        /// <param name="headers">Optional request headers (for example Authorization).</param>
         /// <param name="subprotocols">Optional Sec-WebSocket-Protocol values.</param>
         /// <returns>The connected client; receiving starts immediately.</returns>
         /// <exception cref="WebSocketException">Thrown when the upgrade is rejected.</exception>

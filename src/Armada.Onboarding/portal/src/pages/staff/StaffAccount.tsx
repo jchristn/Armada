@@ -91,6 +91,8 @@ export function StaffAccount() {
             <Meter label="Captains" used={u.Captains} limit={e?.MaxCaptains} />
             <Meter label="Harbors" used={u.Harbors} limit={e?.MaxHarbors} />
             <Meter label="Vessels" used={u.Vessels} limit={e?.MaxVessels} />
+            <Meter label="Employees" used={u.Employees} limit={e?.MaxEmployees} />
+            <Meter label="Executives" used={u.Executives} limit={e?.MaxExecutives} />
           </div>
         )}
       </section>

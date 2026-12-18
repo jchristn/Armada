@@ -18,7 +18,7 @@ namespace Test.Shared.Infrastructure
         #region Public-Methods
 
         /// <summary>
-        /// Client authenticated with the fixture's admin API key.
+        /// Client of the fixture's administrator, signed in and elevated.
         /// </summary>
         /// <param name="fx">Fixture.</param>
         /// <returns>Client (dispose it).</returns>
@@ -26,7 +26,8 @@ namespace Test.Shared.Infrastructure
         {
             if (fx == null) throw new ArgumentNullException(nameof(fx));
             ArmadaClientOptions options = new ArmadaClientOptions(fx.BaseUrl);
-            options.ApiKey = fx.ApiKey;
+            options.Token = fx.Admin.Session;
+            options.Elevation = fx.Admin.Elevation;
             return new ArmadaClient(options, new OpenApi.OpenApiAnswerHandler());
         }
 

@@ -54,7 +54,7 @@ namespace Armada.Tui.Screens.Build
             notes.ExternalEditor = (text, done) => screen.EditExternally(text, done);
             dialog.AddField("Captain", captain);
             dialog.AddField("Focus / guidance (optional)", notes, null, 4);
-            screen.Call((c, t) => c.Captains.ListAsync(new ArmadaPageQuery(200), t), result =>
+            screen.Call((c, t) => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), c.Captains.ListAsync, t), result =>
             {
                 List<Captain> captains = result?.Objects ?? new List<Captain>();
                 captain.Options = captains.Select(c => new SelectOption<string>(c.Id, c.Name + " (" + (String.IsNullOrEmpty(c.Model) ? c.Runtime.ToString() : c.Model) + ")")).ToList();

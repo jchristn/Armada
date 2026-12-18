@@ -57,6 +57,12 @@ namespace Armada.Core.Services
                 if (specifier == "*") specifier = null;
             }
 
+            if (toolName == CliPermissionRulePattern.EveryTool)
+            {
+                if (specifier != null) throw new ArgumentException("A rule for every tool cannot have a specifier: " + text, nameof(rule));
+                return new CliPermissionRulePattern { ToolName = toolName, Raw = toolName };
+            }
+
             if (!_ToolName.IsMatch(toolName)) throw new ArgumentException("Invalid tool name in rule: " + text, nameof(rule));
             bool serverWildcard = toolName.EndsWith("__*", StringComparison.Ordinal);
             if (serverWildcard && !toolName.StartsWith("mcp__", StringComparison.Ordinal))

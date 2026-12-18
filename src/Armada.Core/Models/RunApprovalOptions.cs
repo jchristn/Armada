@@ -26,7 +26,7 @@ namespace Armada.Core.Models
         public void ValidateFor(AuthContext caller)
         {
             Snapshot();
-            if ((ApproveAll || TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve) && (!String.IsNullOrEmpty(caller.AskThreadId) || !String.IsNullOrEmpty(caller.MissionId) || (!caller.IsAdmin && !caller.IsTenantAdmin)))
+            if ((ApproveAll || TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve) && (!String.IsNullOrEmpty(caller.ConversationId) || !String.IsNullOrEmpty(caller.MissionId) || (!caller.IsAdmin && !caller.IsTenantAdmin)))
                 throw new UnauthorizedAccessException("Only administrators may select Approve all or automatic approval on timeout.");
         }
 

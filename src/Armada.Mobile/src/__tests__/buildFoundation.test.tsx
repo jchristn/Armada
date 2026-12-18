@@ -3,9 +3,9 @@ import { Text } from 'react-native';
 import { matchesLive, useLiveResource } from '../build/useLiveResource';
 import { usePagedList } from '../build/usePagedList';
 import { BuildProviders, buildSockets, deliver, page } from '../test/buildFixtures';
-import type { PageParams } from '@armada/client/types/models';
+import type { PageParams } from 'armada-ai-client/types/models';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 describe('matchesLive', () => {
   it('matches type prefixes or a predicate', () => {

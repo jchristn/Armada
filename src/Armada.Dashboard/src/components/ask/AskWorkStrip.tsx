@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import type { AskTrackedWork } from '@armada/client/types/models';
+import type { TrackedWork } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import StatusBadge from '../shared/StatusBadge';
 import { isWorkActive } from '../../lib/askWork';
 import { useEntityTypeLabel } from './AskWorkCard';
 
 interface AskWorkStripProps {
-  work: AskTrackedWork[];
-  onSelect: (work: AskTrackedWork) => void;
+  work: TrackedWork[];
+  onSelect: (work: TrackedWork) => void;
 }
 
 /** Collapsible "Work in this conversation" strip: every tracked item with a live status chip. */

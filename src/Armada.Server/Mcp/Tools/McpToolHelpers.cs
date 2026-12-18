@@ -43,7 +43,7 @@ namespace Armada.Server.Mcp.Tools
 
         /// <summary>
         /// Cancellation token of the current MCP tool call (cancelled when the client cancels the call or the transport
-        /// drops it), or <see cref="CancellationToken.None"/> outside an MCP call (stdio, in-process execution).
+        /// drops it), or <see cref="CancellationToken.None"/> outside an MCP call (in-process execution).
         /// </summary>
         public static CancellationToken CallToken
         {
@@ -105,36 +105,14 @@ namespace Armada.Server.Mcp.Tools
         /// Resolve the auth context for the current MCP tool invocation. When the MCP transport
         /// authenticated the caller, Voltaic publishes the caller's tenant/user claims on the ambient
         /// <see cref="Voltaic.Core.RpcCallContext.Current"/> for this request's async flow; that identity is
-        /// used so tools are scoped per-user exactly like the REST API. When no caller identity is present
-        /// (an unauthenticated local/stdio caller, or no authentication handler configured), this falls back
-        /// to the default tenant-admin context so existing local workflows keep working.
+        /// used so tools are scoped per-user exactly like the REST API. The transport refuses a call without a credential,
+        /// so no identity means that a tool handler was called in process, which runs as the default tenant's admin.
         /// </summary>
         public static AuthContext ResolveCallerContext()
         {
             Voltaic.Core.RpcCallContext? caller = Voltaic.Core.RpcCallContext.Current;
-            if (caller != null
-                && caller.Claims != null
-                && caller.Claims.TryGetValue("userId", out string? userId)
-                && !String.IsNullOrEmpty(userId))
-            {
-                caller.Claims.TryGetValue("tenantId", out string? tenantId);
-                caller.Claims.TryGetValue("isAdmin", out string? isAdmin);
-                caller.Claims.TryGetValue("isTenantAdmin", out string? isTenantAdmin);
-                caller.Claims.TryGetValue("authMethod", out string? authMethod);
-                caller.Claims.TryGetValue("missionId", out string? missionId);
-                caller.Claims.TryGetValue("askThreadId", out string? askThreadId);
-                AuthContext resolved = AuthContext.Authenticated(
-                    String.IsNullOrEmpty(tenantId) ? Constants.DefaultTenantId : tenantId,
-                    userId,
-                    String.Equals(isAdmin, "true", StringComparison.OrdinalIgnoreCase),
-                    String.Equals(isTenantAdmin, "true", StringComparison.OrdinalIgnoreCase),
-                    String.IsNullOrEmpty(authMethod) ? "Mcp" : authMethod,
-                    null,
-                    caller.Principal);
-                if (!String.IsNullOrEmpty(missionId)) resolved.MissionId = missionId;
-                if (!String.IsNullOrEmpty(askThreadId)) resolved.AskThreadId = askThreadId;
-                return resolved;
-            }
+            AuthContext? resolved = McpCallerClaims.Read(caller?.Claims, caller?.Principal);
+            if (resolved != null) return resolved;
 
             return AuthContext.Authenticated(
                 Constants.DefaultTenantId,
@@ -146,9 +124,42 @@ namespace Armada.Server.Mcp.Tools
                 "MCP Default Tenant");
         }
 
+        private static string? Claim(IReadOnlyDictionary<string, string> claims, string name)
+        {
+            return claims.TryGetValue(name, out string? value) && !String.IsNullOrEmpty(value) ? value : null;
+        }
+
         /// <summary>
-        /// Whether the current MCP call presented a credential that the transport authenticated (a bearer token, session
-        /// token, or API key). False for the unauthenticated loopback default identity and for stdio callers.
+        /// Add what a caller's run and credential are to its claims, where the caller has them.
+        /// </summary>
+        /// <param name="claims">Claims.</param>
+        /// <param name="caller">Caller.</param>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        internal static void AddRunClaims(IDictionary<string, string> claims, AuthContext caller)
+        {
+            ArgumentNullException.ThrowIfNull(claims);
+            ArgumentNullException.ThrowIfNull(caller);
+            if (!String.IsNullOrEmpty(caller.EmployeeId)) claims["employeeId"] = caller.EmployeeId;
+            if (!String.IsNullOrEmpty(caller.RunTokenId)) claims["runTokenId"] = caller.RunTokenId;
+            if (!String.IsNullOrEmpty(caller.TurnId)) claims["turnId"] = caller.TurnId;
+            if (!String.IsNullOrEmpty(caller.LineageId)) claims["lineageId"] = caller.LineageId;
+            if (!String.IsNullOrEmpty(caller.CredentialId)) claims["credentialId"] = caller.CredentialId;
+            if (caller.CredentialKind.HasValue) claims["credentialKind"] = caller.CredentialKind.Value.ToString();
+        }
+
+        private static void ReadRunClaims(AuthContext caller, IReadOnlyDictionary<string, string> claims)
+        {
+            if (claims.TryGetValue("employeeId", out string? employeeId)) caller.EmployeeId = employeeId;
+            if (claims.TryGetValue("runTokenId", out string? runTokenId)) caller.RunTokenId = runTokenId;
+            if (claims.TryGetValue("turnId", out string? turnId)) caller.TurnId = turnId;
+            if (claims.TryGetValue("lineageId", out string? lineageId)) caller.LineageId = lineageId;
+            if (claims.TryGetValue("credentialId", out string? credentialId)) caller.CredentialId = credentialId;
+            if (claims.TryGetValue("credentialKind", out string? kind) && Enum.TryParse(kind, out CredentialKindEnum parsed)) caller.CredentialKind = parsed;
+        }
+
+        /// <summary>
+        /// Whether the current MCP call presented a credential that the transport authenticated (a bearer token or a
+        /// session). False when a tool handler is called in process.
         /// </summary>
         /// <returns>True when the caller identity comes from a presented credential.</returns>
         public static bool HasPresentedCredential()

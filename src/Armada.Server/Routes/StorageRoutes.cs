@@ -37,8 +37,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Global administrators only. Returns bounded cached database, retention and process-local history measurements with host totals (HostCount, FreshHostCount, ObservedFileBytes). Host reports are not embedded: page them with GET /api/v1/storage/hosts. History breakdowns keep the 24 largest entries and fold the rest into one (other) entry. Does not trigger scans. Logical file bytes and database allocation are separate quantities.")
                 .WithResponse(200, OpenApiJson.For<StorageSnapshot>("Cached storage snapshot"))
                 .WithResponse(401, OpenApiResponseMetadata.Create("Authentication required"))
-                .WithResponse(403, OpenApiResponseMetadata.Create("Global administrator required"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiResponseMetadata.Create("Global administrator required")));
 
             app.Get("/api/v1/storage/hosts", async (ApiRequest req) =>
             {
@@ -52,8 +51,7 @@ namespace Armada.Server.Routes
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<StorageHostReport>>("Host reports"))
                 .WithResponse(401, OpenApiResponseMetadata.Create("Authentication required"))
-                .WithResponse(403, OpenApiResponseMetadata.Create("Global administrator required"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiResponseMetadata.Create("Global administrator required")));
 
             app.Post("/api/v1/storage/hosts/enumerate", async (ApiRequest req) =>
             {
@@ -76,8 +74,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<StorageHostReport>>("Host reports"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(401, OpenApiResponseMetadata.Create("Authentication required"))
-                .WithResponse(403, OpenApiResponseMetadata.Create("Global administrator required"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiResponseMetadata.Create("Global administrator required")));
 
             app.Post("/api/v1/storage/refresh", async (ApiRequest req) =>
             {
@@ -103,8 +100,7 @@ namespace Armada.Server.Routes
                 .WithResponse(202, OpenApiJson.For<StorageSnapshot>("Collection accepted or already running"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(401, OpenApiResponseMetadata.Create("Authentication required"))
-                .WithResponse(403, OpenApiResponseMetadata.Create("Global administrator required"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiResponseMetadata.Create("Global administrator required")));
         }
 
         private static object Denied(ApiRequest request, AuthContext context)

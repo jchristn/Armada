@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createCredential, deleteCredential, listCredentials, listTenants, listUsers, updateCredential, apiErrorMessage } from '@armada/client';
-import type { Credential, TenantMetadata } from '@armada/client/types/models';
+import { deleteCredential, listCredentials, listTenants, listUsers, updateCredential, apiErrorMessage } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Credential, CredentialKind, TenantMetadata } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';
 import { FormSheet, bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';
@@ -12,12 +13,18 @@ import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useLoad } from '../../resource/useLoad';
-import { AdminRow, RemoteProxyBanner, SecretOnceDialog, typedDeleteMessage, useRemoteProxyMode } from './TenantAdminCommon';
+import { LentApprovalsSheet } from './LentApprovalsSheet';
+import { AdminRow, RemoteProxyBanner, typedDeleteMessage, useRemoteProxyMode } from './TenantAdminCommon';
+
+/** English words for each kind; the text is the translation key. */
+const KIND_LABELS: Record<CredentialKind, string> = {
+  Session: 'Session', Personal: 'Personal', Harness: 'Agent', Harbor: 'Harbor', Provisioning: 'Provisioning',
+};
 
 /**
- * Settings > Credentials: API bearer tokens. Create shows the new token once (later reads are masked by the server
- * and shown as returned); edit changes the name and active flag only; View JSON; delete and bulk delete with the
- * typed `delete` confirmation. Remote proxy mode is read-only.
+ * Settings > Credentials: tokens and sessions, with what each may do. A phone never shows a token, so one is created,
+ * replaced and revealed in the dashboard. Edit changes the name and active flag only, and a session cannot be edited;
+ * View JSON; delete and bulk delete with the typed `delete` confirmation. Remote proxy mode is read-only.
  */
 export function CredentialsTab() {
   const { t, formatRelativeTime } = useLocale();
@@ -29,9 +36,9 @@ export function CredentialsTab() {
 
   const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => {
     const [credentials, users, tenants] = await Promise.all([
-      listCredentials(),
-      listUsers(),
-      isAdmin ? listTenants() : Promise.resolve({ objects: ownTenant ? [ownTenant] : [] } as { objects: TenantMetadata[] }),
+      listAll(listCredentials),
+      listAll(listUsers),
+      isAdmin ? listAll(listTenants) : Promise.resolve({ objects: ownTenant ? [ownTenant] : [] } as { objects: TenantMetadata[] }),
     ]);
     return { credentials: credentials.objects ?? [], users: users.objects ?? [], tenants: tenants.objects ?? [] };
   }, [isAdmin, ownTenant?.id], { fallbackError: t('Failed to load credentials.') });
@@ -45,17 +52,15 @@ export function CredentialsTab() {
   const [userFilter, setUserFilter] = useState('all');
   const [tenantFilter, setTenantFilter] = useState('all');
   const [selected, setSelected] = useState<string[]>([]);
-  const [editing, setEditing] = useState<Credential | 'new' | null>(null);
+  const [editing, setEditing] = useState<Credential | null>(null);
   const [json, setJson] = useState<Credential | null>(null);
-  const [newToken, setNewToken] = useState<string | null>(null);
+  const [permissions, setPermissions] = useState<Credential | null>(null);
 
   const filtered = useMemo(() => items
     .filter((c) => (!search || (c.name ?? '').toLowerCase().includes(search.toLowerCase()))
       && (userFilter === 'all' || c.userId === userFilter)
       && (tenantFilter === 'all' || c.tenantId === tenantFilter))
     .sort((a, b) => (a.name ?? '').toLowerCase().localeCompare((b.name ?? '').toLowerCase())), [items, search, userFilter, tenantFilter]);
-
-  const editingCredential = editing && editing !== 'new' ? editing : null;
 
   function remove(c: Credential) {
     const label = c.name || c.id;
@@ -103,26 +108,18 @@ export function CredentialsTab() {
 
   function fields(v: FormValues): FormField[] {
     return [
-      {
-        kind: 'select', key: 'userId', label: t('User'), required: true, placeholder: t('Select user...'),
-        disabled: !!editingCredential || (!isAdmin && !isTenantAdmin),
-        options: [{ value: '', label: t('Select user...') }, ...users.map((u) => ({ value: u.id, label: u.email }))],
-      },
-      isAdmin
-        ? { kind: 'select', key: 'tenantId', label: t('Tenant'), required: true, placeholder: t('Select tenant...'), disabled: !!editingCredential, options: [{ value: '', label: t('Select tenant...') }, ...tenants.map((tn) => ({ value: tn.id, label: tn.name }))] }
-        : { kind: 'note', key: 'tenantId', label: `${t('Tenant')}: ${tenantName(str(v, 'tenantId'))}` },
+      { kind: 'note', key: 'userId', label: `${t('User')}: ${userName(str(v, 'userId'))}` },
+      { kind: 'note', key: 'tenantId', label: `${t('Tenant')}: ${tenantName(str(v, 'tenantId'))}` },
       { kind: 'text', key: 'name', label: t('Name (optional)'), placeholder: t('e.g., CI/CD Token') },
-      ...(editingCredential ? [{ kind: 'switch' as const, key: 'active', label: t('Active') }] : []),
+      { kind: 'switch', key: 'active', label: t('Active') },
     ];
   }
 
-  const initial: FormValues = editingCredential
-    ? { userId: editingCredential.userId, tenantId: editingCredential.tenantId, name: editingCredential.name ?? '', active: editingCredential.active }
-    : { userId: users[0]?.id ?? user?.user?.id ?? '', tenantId: tenants[0]?.id ?? ownTenant?.id ?? '', name: '', active: true };
+  const initial: FormValues = { userId: editing?.userId ?? '', tenantId: editing?.tenantId ?? '', name: editing?.name ?? '', active: editing?.active ?? true };
 
   const subtitle = isAdmin
-    ? t('Manage API bearer tokens across all tenants.')
-    : isTenantAdmin ? t('Manage API bearer tokens within your tenant.') : t('Manage your API bearer tokens.');
+    ? t('Manage tokens and sessions across all tenants.')
+    : isTenantAdmin ? t('Manage tokens and sessions within your tenant.') : t('Manage your tokens and sessions.');
 
   return (
     <>
@@ -144,7 +141,7 @@ export function CredentialsTab() {
           <>
             <AppText muted style={resourceStyles.pad}>{subtitle}</AppText>
             {remote ? <RemoteProxyBanner entity="Credential" instanceId={instanceId} /> : null}
-            {!remote ? <Button label={`+ ${t('Credential')}`} onPress={() => setEditing('new')} style={resourceStyles.create} testID="credentials-create" /> : null}
+            {!remote ? <AppText variant="caption" muted style={resourceStyles.pad}>{t('A phone never shows the token itself. Create, replace or reveal a token in the dashboard on a computer.')}</AppText> : null}
             {!remote && selected.length > 0 ? (
               <Button label={`${t('Delete Selected')} (${selected.length})`} variant="danger" onPress={removeSelected} style={resourceStyles.create} testID="credentials-delete-selected" />
             ) : null}
@@ -155,15 +152,16 @@ export function CredentialsTab() {
           <AdminRow
             testID={`credential-row-${c.id}`}
             title={c.name || '-'}
-            // The token as the server returns it on reads (masked); the full token is shown only once, at creation.
-            subtitle={[userName(c.userId), tenantName(c.tenantId), c.bearerToken].filter(Boolean).join(' \u2022 ')}
+            // What the token is for. A 1.x Admiral has no kinds and returns the masked token instead.
+            subtitle={[userName(c.userId), tenantName(c.tenantId), c.kind ? t(KIND_LABELS[c.kind] ?? c.kind) : c.bearerToken].filter(Boolean).join(' \u2022 ')}
             badge={{ label: c.active ? t('Active') : t('Inactive'), tone: c.active ? 'success' : 'cancelled' }}
             meta={formatRelativeTime(c.createdUtc)}
             selected={selected.includes(c.id)}
-            onPress={() => (remote ? setJson(c) : setEditing(c))}
+            onPress={() => (c.kind ? setPermissions(c) : setJson(c))}
             onToggleSelect={!remote ? () => setSelected((s) => (s.includes(c.id) ? s.filter((x) => x !== c.id) : [...s, c.id])) : undefined}
             actions={[
-              ...(remote ? [] : [{ key: 'edit', label: t('Edit'), icon: 'create-outline' as const, onPress: () => setEditing(c) }]),
+              ...(c.kind ? [{ key: 'permissions', label: t('What it may do'), icon: 'shield-checkmark-outline' as const, onPress: () => setPermissions(c) }] : []),
+              ...(remote || c.kind === 'Session' ? [] : [{ key: 'edit', label: t('Edit'), icon: 'create-outline' as const, onPress: () => setEditing(c) }]),
               { key: 'json', label: t('View JSON'), icon: 'code-slash-outline' as const, onPress: () => setJson(c) },
               ...(remote ? [] : [{ key: 'delete', label: t('Delete'), icon: 'trash-outline' as const, tone: 'danger' as const, onPress: () => remove(c) }]),
             ]}
@@ -173,42 +171,27 @@ export function CredentialsTab() {
       <FormSheet
         testID="credential-form"
         open={editing !== null}
-        title={editingCredential ? t('Edit Credential') : t('Create Credential')}
+        title={t('Edit Credential')}
         initial={initial}
         fields={fields}
-        submitLabel={editingCredential ? t('Save') : t('Create')}
+        submitLabel={t('Save')}
         onClose={() => setEditing(null)}
         onSubmit={async (v) => {
+          if (!editing) return;
           try {
-            if (editingCredential) {
-              await updateCredential(editingCredential.id, {
-                id: editingCredential.id, userId: editingCredential.userId, tenantId: editingCredential.tenantId,
-                name: str(v, 'name') || null, active: bool(v, 'active'),
-              });
-            } else {
-              const created = await createCredential({ userId: str(v, 'userId'), tenantId: str(v, 'tenantId'), name: str(v, 'name') || null });
-              setNewToken(created.bearerToken);
-            }
+            await updateCredential(editing.id, {
+              id: editing.id, userId: editing.userId, tenantId: editing.tenantId,
+              name: str(v, 'name') || null, active: bool(v, 'active'), expiresUtc: editing.expiresUtc,
+            });
           } catch (err: unknown) {
-            throw new Error(apiErrorMessage(err, editingCredential ? t('Update failed.') : t('Create failed.')));
+            throw new Error(apiErrorMessage(err, t('Update failed.')));
           }
-          pushToast('success', editingCredential
-            ? t('Credential "{{name}}" saved.', { name: str(v, 'name') || editingCredential.id })
-            : t('Credential created.'));
+          pushToast('success', t('Credential "{{name}}" saved.', { name: str(v, 'name') || editing.id }));
           setEditing(null);
           await reload();
         }}
       />
-      <SecretOnceDialog
-        testID="credential-token-once"
-        open={newToken !== null}
-        title={t('Credential created')}
-        message={t('Copy this bearer token now. It is shown only once; later reads show it masked.')}
-        secretLabel={t('Bearer Token')}
-        secret={newToken ?? ''}
-        doneLabel={t('Done')}
-        onClose={() => setNewToken(null)}
-      />
+      {permissions ? <LentApprovalsSheet credential={permissions} readOnly={remote || permissions.userId !== user?.user?.id} onClose={() => setPermissions(null)} /> : null}
       <JsonSheet open={json !== null} title={json ? `${t('Credential')}: ${json.name || json.id}` : ''} data={json} onClose={() => setJson(null)} />
       {dialog}
     </>

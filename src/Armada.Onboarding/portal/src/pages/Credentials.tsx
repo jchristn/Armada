@@ -63,19 +63,20 @@ export function Credentials() {
   return (
     <div className="stack">
       <PageHeader title="Credentials" subtitle={admin
-        ? 'Bearer tokens for Harbor, the CLI and MCP clients. As a tenant admin you see everyone\'s in the account.'
-        : 'Bearer tokens for Harbor, the CLI and MCP clients.'} />
+        ? 'Personal tokens for scripts and MCP clients. As a tenant admin you see everyone\'s in the account.'
+        : 'Personal tokens for scripts and MCP clients.'} />
       {error && <Alert tone="error">{error}</Alert>}
 
       <section className="card" aria-labelledby="cred-new">
-        <h2 id="cred-new">Create a credential</h2>
+        <h2 id="cred-new">Create a personal token</h2>
+        <p className="dim">It acts as you. Harbor does not take one: pair each Harbor in its own Settings window, as Getting started shows.</p>
         {created ? (
           <OneTimeSecret id="new-token" label={`Bearer token for ${created.Name}`} value={created.BearerToken} onDone={() => setCreated(null)} />
         ) : (
           <form onSubmit={onCreate} className="form form-inline">
             <div className="form-group">
               <label htmlFor="cred-name">Name</label>
-              <input id="cred-name" required maxLength={128} placeholder="Harbor on my laptop" value={name} onChange={(e) => setName(e.target.value)} />
+              <input id="cred-name" required maxLength={128} placeholder="Nightly report" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <button type="submit" className="btn btn-primary" disabled={busy}>Create</button>
           </form>
@@ -107,7 +108,7 @@ export function Credentials() {
       {revoking && (
         <ConfirmDialog title={`Revoke "${revoking.Name}"?`} confirmLabel="Revoke" danger busy={busy}
           onConfirm={onRevoke} onCancel={() => setRevoking(null)}>
-          <p>Anything using this token, such as a Harbor, stops connecting at once. This cannot be undone.</p>
+          <p>Anything using this token, or the Harbor it belongs to, stops connecting at once. This cannot be undone.</p>
         </ConfirmDialog>
       )}
     </div>

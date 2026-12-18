@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import FleetDetail from './FleetDetail';
-import { getFleet, listPipelines, listVessels } from '@armada/client';
+import { getFleet, listPipelines, listVessels } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Fleet } from '@armada/client/types/models';
+import type { Fleet } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getFleet: vi.fn(),
   listVessels: vi.fn(),
   listPipelines: vi.fn(),

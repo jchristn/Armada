@@ -2,11 +2,11 @@ import { pageOf } from '../test/asPage';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Planning from './Planning';
-import { getPlanningSession, listCaptains, listFleets, listPipelines, listPlanningSessionMessages, listPlanningSessions, listVessels, sendPlanningSessionMessage } from '@armada/client';
+import { getPlanningSession, listCaptains, listFleets, listPipelines, listPlanningSessionMessages, listPlanningSessions, listVessels, sendPlanningSessionMessage } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { PlanningSession, PlanningSessionMessage, PlanningSessionView, WebSocketMessage } from '@armada/client/types/models';
+import type { PlanningSession, PlanningSessionMessage, PlanningSessionView, WebSocketMessage } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   createPlanningSession: vi.fn(),
   deletePlanningSession: vi.fn(),
   dispatchPlanningSession: vi.fn(),

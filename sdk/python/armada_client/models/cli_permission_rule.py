@@ -24,6 +24,7 @@ _WIRE_NAMES = camel_names(
     "TenantId",
     "VesselId",
     "CaptainId",
+    "EmployeeId",
     "Description",
     "CreatedByUserId",
 )
@@ -42,6 +43,7 @@ class CliPermissionRule:
         tenant_id (None | str | Unset):
         vessel_id (None | str | Unset):
         captain_id (None | str | Unset):
+        employee_id (None | str | Unset):
         description (None | str | Unset):
         created_by_user_id (None | str | Unset):
     """
@@ -55,6 +57,7 @@ class CliPermissionRule:
     tenant_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     captain_id: None | str | Unset = UNSET
+    employee_id: None | str | Unset = UNSET
     description: None | str | Unset = UNSET
     created_by_user_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -90,6 +93,12 @@ class CliPermissionRule:
         else:
             captain_id = self.captain_id
 
+        employee_id: None | str | Unset
+        if isinstance(self.employee_id, Unset):
+            employee_id = UNSET
+        else:
+            employee_id = self.employee_id
+
         description: None | str | Unset
         if isinstance(self.description, Unset):
             description = UNSET
@@ -120,6 +129,8 @@ class CliPermissionRule:
             field_dict["VesselId"] = vessel_id
         if captain_id is not UNSET:
             field_dict["CaptainId"] = captain_id
+        if employee_id is not UNSET:
+            field_dict["EmployeeId"] = employee_id
         if description is not UNSET:
             field_dict["Description"] = description
         if created_by_user_id is not UNSET:
@@ -169,6 +180,15 @@ class CliPermissionRule:
 
         captain_id = _parse_captain_id(d.pop("CaptainId", UNSET))
 
+        def _parse_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
         def _parse_description(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -197,6 +217,7 @@ class CliPermissionRule:
             tenant_id=tenant_id,
             vessel_id=vessel_id,
             captain_id=captain_id,
+            employee_id=employee_id,
             description=description,
             created_by_user_id=created_by_user_id,
         )

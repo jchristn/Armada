@@ -1,4 +1,4 @@
-import type { AskToolCall } from '@armada/client/types/models';
+import type { ConversationToolCall } from 'armada-ai-client/types/models';
 import type { ToolEvent } from './toolEvents';
 
 // Display helpers for Ask Armada transcripts and approval cards, shared by the dashboard and the mobile app so
@@ -39,7 +39,7 @@ export function formatTurnDuration(ms: number | null | undefined): string {
 }
 
 /** Persisted tool calls in the shape the tool chips render. */
-export function toolCallsToEvents(calls: AskToolCall[] | null | undefined): ToolEvent[] {
+export function toolCallsToEvents(calls: ConversationToolCall[] | null | undefined): ToolEvent[] {
   return (calls ?? []).map((call, i) => ({
     id: call.callId || call.id || `call-${i}`,
     name: call.toolName || 'tool',

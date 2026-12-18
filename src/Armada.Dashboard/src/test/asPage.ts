@@ -1,4 +1,4 @@
-import type { EnumerationResult, PageParams } from '@armada/client/types/models';
+import type { EnumerationResult, PageParams } from 'armada-ai-client/types/models';
 
 /**
  * Wrap a mocked array-helper result as the one-page EnumerationResult the paged helpers return, so tests that mock the

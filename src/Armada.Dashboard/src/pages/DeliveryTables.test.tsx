@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import Deployments from './Deployments';
 import Incidents from './Incidents';
@@ -13,7 +13,7 @@ import CheckRuns from './CheckRuns';
 import History from './History';
 import { asPage } from '../test/asPage';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   // Deployments / Incidents / Releases / Environments
   listDeployments: vi.fn(), createDeployment: vi.fn(), updateDeployment: vi.fn(), deleteDeployment: vi.fn(),
   listIncidents: vi.fn(), createIncident: vi.fn(), deleteIncident: vi.fn(),

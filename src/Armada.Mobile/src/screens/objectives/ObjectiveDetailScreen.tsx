@@ -8,8 +8,8 @@ import {
   getBacklogItem,
   importObjectiveFromGitHub,
   updateBacklogItem,
-} from '@armada/client';
-import type { Objective, WebSocketMessage } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { Objective, WebSocketMessage } from 'armada-ai-client/types/models';
 import { emptyObjectiveForm, objectiveFormFrom, objectivePayloadFromForm, replacePrimaryLinkedId, type ObjectiveFormState } from '@dashboard/lib/backlogForm';
 import { splitList } from '@dashboard/lib/backlogUtils';
 import { buildObjectiveDuplicatePayload } from '@dashboard/lib/duplicates';

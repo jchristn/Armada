@@ -103,7 +103,7 @@ namespace Armada.Runtimes
                     + " in its runtime options, which 2.0.0 no longer reads. Create a Mux runtime login for that directory and bind the captain to it.");
 
             string? effort = ReasoningEffortTranslator.ToMuxEffort(captain?.ReasoningEffort);
-            List<string> args = MuxCommandBuilder.BuildPrintArguments(workingDirectory, prompt, model, finalMessageFilePath, options, effort, ShowThinking, PermissionPrompt);
+            List<string> args = MuxCommandBuilder.BuildPrintArguments(workingDirectory, prompt, model, finalMessageFilePath, options, effort, ShowThinking, PermissionPrompt, !CaptainRuntimeOptions.GetAutoApprove(captain));
 
             // A bound login's MUX_CONFIG_DIR is its directory: load that directory's mcp-servers.json, not the host's.
             if (loginPlan.IsBound)

@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Net.Http;
     using System.Reflection;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -28,7 +29,7 @@ namespace Test.Shared.Suites.Services
             {
                 bool confirmed = confirm, bulk = all;
                 cases.Add(new TestCaseDescriptor("Services.CaptainStopRoute", (confirmed ? "owned_stop" : "unconfirmed_stop") + (bulk ? "_all" : "_single"),
-                    (bulk ? "REST stop-all: " : "REST stop: ") + (confirmed ? "owned lifecycle is called once without constructing a local PID runtime" : "unconfirmed exits retain assignment and cannot report success"),
+                    (bulk ? "Freeze with cancel: " : "REST stop: ") + (confirmed ? "owned lifecycle is called once without constructing a local PID runtime" : "unconfirmed exits retain assignment and cannot report success"),
                     async ct =>
                     {
                         using SecurityTestServer fx = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
@@ -43,8 +44,8 @@ namespace Test.Shared.Suites.Services
                         LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
                         using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
                         await db.InitializeAsync().ConfigureAwait(false);
-                        Captain captain = await CaptainAssignmentFixture.CreateAsync(db, new Captain("route-stop") { State = CaptainStateEnum.Working, ProcessId = 177001 }).ConfigureAwait(false);
-                        Mission mission = await db.Missions.CreateAsync(new Mission("held assignment") { CaptainId = captain.Id, Status = MissionStatusEnum.InProgress, ProcessId = captain.ProcessId }).ConfigureAwait(false);
+                        Captain captain = await CaptainAssignmentFixture.CreateAsync(db, new Captain("route-stop") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, State = CaptainStateEnum.Working, ProcessId = 177001 }).ConfigureAwait(false);
+                        Mission mission = await db.Missions.CreateAsync(new Mission("held assignment") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, CaptainId = captain.Id, Status = MissionStatusEnum.InProgress, ProcessId = captain.ProcessId }).ConfigureAwait(false);
                         captain.Assignment = mission;
                         await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
                         IAdmiralService admiral = fx.Server.Admiral;
@@ -59,21 +60,25 @@ namespace Test.Shared.Suites.Services
                         };
                         try
                         {
-                            using HttpResponseMessage response = await client.PostAsync(bulk ? "/api/v1/captains/stop-all" : "/api/v1/captains/" + captain.Id + "/stop", null, ct).ConfigureAwait(false);
+                            using HttpResponseMessage response = await client.PostAsync(bulk ? "/api/v1/freezes" : "/api/v1/captains/" + captain.Id + "/stop",
+                                bulk ? JsonHelper.ToJsonContent(new { Scope = "Tenant", Cancel = true, Reason = "stop route" }) : null, ct).ConfigureAwait(false);
                             Captain after = (await db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!;
                             Mission active = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
                             AssertEqual(0, localCreations, "The HTTP route must not perform a preliminary local stop.");
-                            AssertEqual(1, logicalStops, "The owner-aware lifecycle must receive exactly one stop.");
+                            AssertTrue(bulk && !confirmed ? logicalStops >= 1 : logicalStops == 1, "The owner-aware lifecycle must receive exactly one stop, and a freeze asks again while none is confirmed.");
+                            List<string> failures = bulk ? (await JsonHelper.DeserializeAsync<FreezeDetail>(response).ConfigureAwait(false)).Failures : new List<string>();
                             if (confirmed)
                             {
-                                AssertEqual(HttpStatusCode.OK, response.StatusCode);
+                                AssertEqual(bulk ? HttpStatusCode.Created : HttpStatusCode.OK, response.StatusCode);
+                                AssertEqual(0, failures.Count);
                                 AssertEqual(CaptainStateEnum.Idle, after.State);
                                 AssertNull(after.ProcessId);
                             }
                             else
                             {
-                                AssertEqual(HttpStatusCode.Conflict, response.StatusCode, "Unconfirmed stops must report a state conflict, never success.");
-                                AssertEqual(CaptainStateEnum.Stopping, after.State);
+                                AssertEqual(bulk ? HttpStatusCode.Created : HttpStatusCode.Conflict, response.StatusCode, "The freeze holds, and a single stop reports a conflict.");
+                                AssertEqual(bulk ? 1 : 0, failures.Count, "an unconfirmed stop is named, never passed over");
+                                AssertEqual(bulk ? CaptainStateEnum.Working : CaptainStateEnum.Stopping, after.State);
                                 AssertNull(after.ProcessId);
                                 AssertEqual((int?)177001, active.ProcessId);
                                 AssertEqual(mission.Id, after.ActiveMissionIds.SingleOrDefault());
@@ -91,8 +96,8 @@ namespace Test.Shared.Suites.Services
                         }
                     }, tags: new List<string> { TestTags.Negative }));
             }
-            cases.Add(new TestCaseDescriptor("Services.CaptainStopRoute", "tenant_stop_all_scope",
-                "A tenant admin stop-all cannot stop another tenant's captain", async ct =>
+            cases.Add(new TestCaseDescriptor("Services.CaptainStopRoute", "tenant_freeze_scope",
+                "A tenant freeze that cancels cannot stop another tenant's captain", async ct =>
                 {
                     using SecurityTestServer fx = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
                     await fx.StartAsync().ConfigureAwait(false);
@@ -146,8 +151,8 @@ namespace Test.Shared.Suites.Services
                     admiral.Captains.OnStopAgent = held => { stopped.Add(held.Id); return Task.CompletedTask; };
                     try
                     {
-                        using HttpResponseMessage response = await tenantClient.PostAsync("/api/v1/captains/stop-all", null, ct).ConfigureAwait(false);
-                        AssertEqual(HttpStatusCode.OK, response.StatusCode);
+                        using HttpResponseMessage response = await tenantClient.PostAsync("/api/v1/freezes", JsonHelper.ToJsonContent(new { Scope = "Tenant", Cancel = true, Reason = "stop route" }), ct).ConfigureAwait(false);
+                        AssertEqual(HttpStatusCode.Created, response.StatusCode);
                         AssertEqual(CaptainStateEnum.Idle, (await db.Captains.ReadAsync(own.Id).ConfigureAwait(false))!.State);
                         AssertEqual(CaptainStateEnum.Working, (await db.Captains.ReadAsync(other.Id).ConfigureAwait(false))!.State, "Foreign captain must be untouched.");
                         AssertEqual(PlanningSessionStatusEnum.Active, (await db.PlanningSessions.ReadAsync(foreignPlan.Id).ConfigureAwait(false))!.Status, "Foreign planning session must be untouched.");

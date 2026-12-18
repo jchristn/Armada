@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { createVessel, updateVessel, apiErrorMessage } from '@armada/client';
-import type { Fleet, Pipeline, Vessel } from '@armada/client/types/models';
+import { createVessel, updateVessel, apiErrorMessage } from 'armada-ai-client';
+import type { Fleet, Pipeline, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import {
   buildVesselPayload,
@@ -28,7 +28,7 @@ const columnLabelStyle: React.CSSProperties = { display: 'flex', flexDirection: 
 
 /**
  * The one Create/Edit vessel form, used by the Vessels list and the vessel page so both expose the same settings
- * (landing, branch policy, auto-approve, concurrency, auto-land, definition of done, context).
+ * (landing, branch policy, concurrency, auto-land, definition of done, context).
  */
 export default function VesselFormModal({ vessel, fleets, pipelines, onClose, onSaved, onError }: VesselFormModalProps) {
   const { t } = useLocale();
@@ -47,7 +47,6 @@ export default function VesselFormModal({ vessel, fleets, pipelines, onClose, on
     clearToken: t('Remove the stored per-vessel token when you save. The vessel then uses the global GitHub token from Settings, or none if that is not set.'),
     landingMode: t('How finished mission work reaches the repo: local merge, merge and push, pull request, merge queue, or manual. Default uses the voyage or global setting.'),
     branchCleanup: t('What happens to a mission branch after it lands. Local Only deletes it from the bare clone; Local and Remote also deletes it on the remote; None keeps it. Default is the global setting (Local Only).'),
-    autoApprove: t('Whether CLI captains run here with their auto-approve (permission bypass) flags. Use captain setting keeps each captain as configured; On or Off overrides every captain on this vessel.'),
     pipeline: t('Employee pipeline used when a dispatch to this vessel does not name one, e.g. Architect then Worker then Judge. None falls back to the fleet default, then a single Worker stage.'),
     serialize: t('When a new mission overlaps an active mission on this vessel (shared files or a reserved hotspot directory), dispatch chains it after that mission so it starts once that one lands. Off (the default) dispatches it right away with an overlap warning. A dependency you set yourself is never replaced.'),
     concurrent: t('Let several missions be active on this vessel at once, each in its own worktree. Off (the default) runs one mission at a time, which avoids merge conflicts between missions.'),
@@ -167,13 +166,6 @@ export default function VesselFormModal({ vessel, fleets, pipelines, onClose, on
               <option value="LocalOnly">{t('Local Only')}</option>
               <option value="LocalAndRemote">{t('Local and Remote')}</option>
               <option value="None">{t('None')}</option>
-            </select>
-          </label>
-          <label title={tip.autoApprove}>{t('Agent Auto-Approve')}
-            <select title={tip.autoApprove} value={form.autoApproveMode} onChange={e => setForm({ ...form, autoApproveMode: e.target.value })}>
-              <option value="inherit">{t('Use captain setting')}</option>
-              <option value="off">{t('Off for this vessel')}</option>
-              <option value="on">{t('On for this vessel')}</option>
             </select>
           </label>
           <label title={tip.pipeline}>{t('Default Pipeline')}

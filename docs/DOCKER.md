@@ -45,9 +45,8 @@ the full metric list and configuration reference.
 
 ### Credentials
 
-Sign in as `admin@armada` with the password you set in `ARMADA_INITIAL_ADMIN_PASSWORD`. The `default` bearer token
-does not work in Docker installs (it is retired with the default password). For scripts, create a credential under
-Server > Credentials (the token is shown once) and send it as a bearer token:
+Sign in as `admin@armada` with the password you set in `ARMADA_INITIAL_ADMIN_PASSWORD`. For scripts, create a token with
+`armada token create` or under Server > Credentials (it is shown once) and send it as a bearer token:
 
 ```bash
 curl -H "Authorization: Bearer <token>" http://localhost:7890/api/v1/status
@@ -280,9 +279,8 @@ export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-strong-password'
 docker compose -f compose.split.yaml up -d
 ```
 
-Then start Armada Harbor on the same host, set its `ServerLinkUrl` to `ws://127.0.0.1:7890/v1.0/harbor/connect`, and set its `AccessKey` to an Armada
-credential (a bearer token from Server > Credentials): the container listens on `0.0.0.0`, so the Admiral accepts a
-Harbor link only with a credential. The advertised MCP URL
+Then start Armada Harbor on the same host, set its `ServerLinkUrl` to `ws://127.0.0.1:7890/v1.0/harbor/connect`, and set its `AccessKey` to
+the credential from `armada token create --kind harbor --harbor <its id>` (the app shows the id). The advertised MCP URL
 uses `127.0.0.1`, which works only when the Harbor runs on the Docker host; change it in `armada.split.json` for a
 Harbor on another machine. See [HARBOR.md](HARBOR.md).
 

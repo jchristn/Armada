@@ -24,7 +24,7 @@ namespace Test.Shared.Suites.Tui
     /// record pages with data from each feature suite's stub server) is rendered at 80x24, 120x40, and 160x50, Tab is
     /// pressed through every stop, and at each stop the rendered cells must show exactly one box in the focus style
     /// (heavy glyphs, or <c>#</c> and <c>=</c> in ASCII) around the pane that contains the focused widget, plain light
-    /// boxes around every other focus region, and no box over content. Plus the owner's examples (the Ask conversation
+    /// boxes around every other focus region, and no box over content. Plus the owner's examples (the conversation
     /// list, transcript, and composer; Planning; Dispatch; a tab bar and its content), dialogs, and every palette.
     /// </summary>
     public sealed class TuiFocusSweepSuite : IArmadaTestSuite
@@ -134,7 +134,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "ask_conversation_list", "Ask: Tab to the conversation list boxes the whole list (all four edges) and nothing else", () =>
             {
-                using (TuiTestHost host = TuiCase.SignedIn(160, 50, "/ask/ath_1", TuiReadmeFramesSuite.Fixtures().Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(160, 50, "/conversations/ath_1", TuiReadmeFramesSuite.Fixtures().Stub))
                 {
                     AskScreen screen = AskOf(host);
                     host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count >= 3, 5000);
@@ -146,7 +146,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "ask_transcript", "Ask: the message list (transcript) gets the whole box when focused", () =>
             {
-                using (TuiTestHost host = TuiCase.SignedIn(160, 50, "/ask/ath_1", TuiReadmeFramesSuite.Fixtures().Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(160, 50, "/conversations/ath_1", TuiReadmeFramesSuite.Fixtures().Stub))
                 {
                     AskScreen screen = AskOf(host);
                     host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count >= 3, 5000);
@@ -160,7 +160,7 @@ namespace Test.Shared.Suites.Tui
             {
                 foreach (int[] size in new int[][] { new int[] { 160, 50 }, new int[] { 80, 24 } })
                 {
-                    using (TuiTestHost host = TuiCase.SignedIn(size[0], size[1], "/ask/ath_1", TuiReadmeFramesSuite.Fixtures().Stub))
+                    using (TuiTestHost host = TuiCase.SignedIn(size[0], size[1], "/conversations/ath_1", TuiReadmeFramesSuite.Fixtures().Stub))
                     {
                         AskScreen screen = AskOf(host);
                         host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count >= 3, 5000);
@@ -306,9 +306,9 @@ namespace Test.Shared.Suites.Tui
         {
             List<TuiFocusRoute> routes = new List<TuiFocusRoute>();
             routes.Add(new TuiFocusRoute("/", 120, 40, () => TuiReadmeFramesSuite.Fixtures().Stub));
-            routes.Add(new TuiFocusRoute("/ask/ath_1", 160, 50, () => TuiReadmeFramesSuite.Fixtures().Stub));
+            routes.Add(new TuiFocusRoute("/conversations/ath_1", 160, 50, () => TuiReadmeFramesSuite.Fixtures().Stub));
             routes.Add(new TuiFocusRoute("/inbox", 120, 40, () => TuiReadmeFramesSuite.Fixtures().Stub));
-            routes.Add(new TuiFocusRoute("/approvals", 120, 40, () => TuiReadmeFramesSuite.Fixtures().Stub));
+            routes.Add(new TuiFocusRoute("/inbox?tier=decision", 120, 40, () => TuiReadmeFramesSuite.Fixtures().Stub));
             routes.Add(new TuiFocusRoute("/dispatch?tab=planning", 150, 50, TuiOpsPlanningSuite.Stub));
             routes.Add(new TuiFocusRoute("/dispatch?tab=planning&session=ps_1", 150, 50, TuiOpsPlanningSuite.Stub));
             routes.Add(new TuiFocusRoute("/missions/msn_m", 150, 50, TuiOpsMissionDetailSuite.Stub));

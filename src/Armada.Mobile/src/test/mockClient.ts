@@ -1,11 +1,11 @@
 /**
- * Factory for `jest.mock('@armada/client', ...)`, mirroring the dashboard's vitest mocks: the real error
+ * Factory for `jest.mock('armada-ai-client', ...)`, mirroring the dashboard's vitest mocks: the real error
  * classes and pure helpers stay, every server call becomes a jest.fn() the test configures.
  *
- *   jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+ *   jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
  */
 export function clientMockFactory(): Record<string, unknown> {
-  const actual = jest.requireActual('@armada/client') as Record<string, unknown>;
+  const actual = jest.requireActual('armada-ai-client') as Record<string, unknown>;
   let authToken: string | null = null;
   let onUnauthorized: (() => void) | null = null;
   return {

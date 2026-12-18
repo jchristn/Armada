@@ -1,0 +1,47 @@
+namespace Armada.Core.Enums
+{
+    using System.Text.Json.Serialization;
+
+    /// <summary>
+    /// What a person's act was about.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public enum AttentionItemKindEnum
+    {
+        /// <summary>A proposal of an employee.</summary>
+        Proposal,
+
+        /// <summary>A command permission request.</summary>
+        CliPermission,
+
+        /// <summary>The review of a mission.</summary>
+        MissionReview,
+
+        /// <summary>A deployment.</summary>
+        Deployment,
+
+        /// <summary>A model alert.</summary>
+        ModelAlert,
+
+        /// <summary>A mission.</summary>
+        Mission,
+
+        /// <summary>A voyage.</summary>
+        Voyage,
+
+        /// <summary>A conversation.</summary>
+        Conversation,
+
+        /// <summary>An entry of the merge queue.</summary>
+        MergeEntry,
+
+        /// <summary>An employee.</summary>
+        Employee,
+
+        /// <summary>A freeze.</summary>
+        Freeze,
+
+        /// <summary>A lineage.</summary>
+        Lineage
+    }
+}

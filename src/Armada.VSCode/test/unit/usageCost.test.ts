@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { describe, it } from 'node:test';
 import type { I18nCatalog } from '@dashboard/i18n/catalog';
-import type { TokenUsageSummaryResult, UsageCost, UsagePricingStatus } from '@armada/client/types/models';
+import type { TokenUsageSummaryResult, UsageCost, UsagePricingStatus } from 'armada-ai-client/types/models';
 import { useCatalog } from '../../src/i18n';
 import { renderDetailContent } from '../../src/surfaces/ops/detailHtml';
 import { costText, costTotalField, pricingStatusRecord, testConnectionMessage, usageCostSections, weathertopFormFields, weathertopFromForm } from '../../src/surfaces/ops/usageCost';

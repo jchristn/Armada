@@ -1,3 +1,4 @@
+import datetime
 from typing import Any
 
 import httpx2
@@ -6,6 +7,7 @@ from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
 from ...models.enumeration_result_of_deployment import EnumerationResultOfDeployment
 from ...types import UNSET, Unset
+from ...wire import utc_text
 
 
 def _get_kwargs(
@@ -23,6 +25,9 @@ def _get_kwargs(
     status: str | Unset = UNSET,
     verification_status: str | Unset = UNSET,
     search: str | Unset = UNSET,
+    workflow_profile_id: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -52,6 +57,18 @@ def _get_kwargs(
     params["verificationStatus"] = verification_status
 
     params["search"] = search
+
+    params["workflowProfileId"] = workflow_profile_id
+
+    json_from_utc: str | Unset = UNSET
+    if not isinstance(from_utc, Unset):
+        json_from_utc = utc_text(from_utc)
+    params["fromUtc"] = json_from_utc
+
+    json_to_utc: str | Unset = UNSET
+    if not isinstance(to_utc, Unset):
+        json_to_utc = utc_text(to_utc)
+    params["toUtc"] = json_to_utc
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -89,6 +106,9 @@ def sync(
     status: str | Unset = UNSET,
     verification_status: str | Unset = UNSET,
     search: str | Unset = UNSET,
+    workflow_profile_id: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
 ) -> EnumerationResultOfDeployment:
     """List deployments
 
@@ -110,6 +130,9 @@ def sync(
         status (str | Unset): Optional deployment status filter
         verification_status (str | Unset): Optional verification-status filter
         search (str | Unset): Optional free-text search
+        workflow_profile_id (str | Unset): Filter: workflowProfileId
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
 
     """
 
@@ -128,6 +151,9 @@ def sync(
             status=status,
             verification_status=verification_status,
             search=search,
+            workflow_profile_id=workflow_profile_id,
+            from_utc=from_utc,
+            to_utc=to_utc,
         ),
         _parse_response,
     )
@@ -149,6 +175,9 @@ async def asyncio(
     status: str | Unset = UNSET,
     verification_status: str | Unset = UNSET,
     search: str | Unset = UNSET,
+    workflow_profile_id: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
 ) -> EnumerationResultOfDeployment:
     """List deployments
 
@@ -170,6 +199,9 @@ async def asyncio(
         status (str | Unset): Optional deployment status filter
         verification_status (str | Unset): Optional verification-status filter
         search (str | Unset): Optional free-text search
+        workflow_profile_id (str | Unset): Filter: workflowProfileId
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
 
     """
 
@@ -188,6 +220,9 @@ async def asyncio(
             status=status,
             verification_status=verification_status,
             search=search,
+            workflow_profile_id=workflow_profile_id,
+            from_utc=from_utc,
+            to_utc=to_utc,
         ),
         _parse_response,
     )

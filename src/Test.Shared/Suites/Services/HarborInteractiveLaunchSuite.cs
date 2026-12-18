@@ -116,6 +116,8 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(refused, "Interactive launch must also refuse local fallback.");
                 endpoint.InferenceOptions.RequireHarbor = false;
                 AssertFalse((await router.DecideAsync(context).ConfigureAwait(false)).HarborRequired, "Default policy retains local fallback.");
+                s.Settings.HostedMode = true;
+                await AssertThrowsAsync<HarborLaunchUnavailableException>(() => router.SelectAsync(context), "A hosted Admiral runs no executive itself, API endpoints included.").ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("ask_turn_runs_on_connected_harbor", "An Ask turn with an eligible Harbor connected runs the CLI on the Harbor and streams its reply back", TestTags.Positive, async () =>
@@ -124,17 +126,17 @@ namespace Test.Shared.Suites.Services
                 using InProcessHarbor harbor = await s.ConnectHarborAsync("hbr_ask_ok", Constants.DefaultTenantId, "usr_ask").ConfigureAwait(false);
                 AuthContext owner = AuthContext.Authenticated(Constants.DefaultTenantId, "usr_ask", false, true, "Test");
                 Captain captain = await s.CreateCaptainAsync("ask-harbor", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
-                AskThread thread = await s.Threads.CreateThreadAsync(owner, new AskThreadCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                Conversation thread = await s.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
 
-                AskTurnStart start = await s.Turns.SendMessageAsync(owner, thread.Id, new AskMessageSendRequest { Content = "Which voyages are running?" }).ConfigureAwait(false);
+                AskTurnStart start = await s.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Which voyages are running?" }).ConfigureAwait(false);
                 AssertEqual(202, start.StatusCode);
                 await s.WaitForTurnEndAsync(thread.Id).ConfigureAwait(false);
 
-                AskMessagePage page = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!;
-                AskMessage reply = page.Messages.Last();
-                AssertEqual(AskMessageRoleEnum.Assistant, reply.Role, "the turn produced an assistant reply: " + reply.ContentText);
+                ConversationMessagePage page = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!;
+                ConversationMessage reply = page.Messages.Last();
+                AssertEqual(ConversationMessageRoleEnum.Assistant, reply.Role, "the turn produced an assistant reply: " + reply.ContentText);
                 AssertEqual("Hello from the Harbor", reply.ContentText);
-                AssertTrue(s.EventsFor("usr_ask", "ask.chunk").Count >= 2, "the reply streamed in chunks over the link");
+                AssertTrue(s.EventsFor("usr_ask", "conversation.chunk").Count >= 2, "the reply streamed in chunks over the link");
                 AssertTurnTelemetryFromClaudeShim(reply, "on the Harbor");
 
                 AssertEqual(0, s.LocalLaunches, "the Admiral-host runtime was never created");
@@ -145,7 +147,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(launches[0].ScratchWorkingDirectory, "the launch may use a Harbor scratch directory");
                 AssertEqual(String.Empty, launches[0].WorkingDirectory, "no Admiral-host path is sent");
                 AssertTrue(launches[0].StreamJsonOutput, "Claude Code streams JSON on the Harbor");
-                AssertNotNull(launches[0].McpSessionToken, "the thread-scoped MCP token travels with the launch");
+                AssertNotNull(launches[0].McpSessionToken, "the conversation-scoped MCP token travels with the launch");
 
                 string cwd = ChatShimCli.ReadRecord(s.HarborRecord, "cwd.txt");
                 AssertContains(Path.GetFileName(harbor.ScratchRoot), cwd, "the CLI ran in the Harbor's scratch area");
@@ -163,12 +165,12 @@ namespace Test.Shared.Suites.Services
                 using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
                 AuthContext owner = AuthContext.Authenticated(Constants.DefaultTenantId, "usr_local", false, true, "Test");
                 Captain captain = await s.CreateCaptainAsync("ask-local", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
-                AskThread thread = await s.Threads.CreateThreadAsync(owner, new AskThreadCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                Conversation thread = await s.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
 
-                await s.Turns.SendMessageAsync(owner, thread.Id, new AskMessageSendRequest { Content = "Status?" }).ConfigureAwait(false);
+                await s.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Status?" }).ConfigureAwait(false);
                 await s.WaitForTurnEndAsync(thread.Id).ConfigureAwait(false);
 
-                AskMessagePage page = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!;
+                ConversationMessagePage page = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!;
                 AssertEqual("Hello from the Admiral", page.Messages.Last().ContentText);
                 AssertEqual(1, s.LocalLaunches, "ran on the Admiral host");
                 AssertTurnTelemetryFromClaudeShim(page.Messages.Last(), "on the Admiral host");
@@ -208,6 +210,50 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(error.Contains("An error occurred trying to start process", StringComparison.Ordinal), "not the raw .NET exception text");
             }));
 
+            cases.Add(CaseAsync("captain_process_gets_its_turns_trace", "The captain process of a turn gets the turn's root span as TRACEPARENT, on the Admiral host and on a Harbor", TestTags.Positive, async () =>
+            {
+                using ActivityListener listener = new ActivityListener
+                {
+                    ShouldListenTo = source => source.Name == ArmadaMetrics.MeterName,
+                    Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.AllDataAndRecorded
+                };
+                ActivitySource.AddActivityListener(listener);
+                foreach (bool onHarbor in new[] { false, true })
+                {
+                    using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                    string record = Path.Combine(s.Root, "environment");
+                    string echo = EnvironmentEchoHarness.Write(Path.Combine(s.Root, "echo"), "claude", record);
+                    s.LocalExecutable = echo;
+                    s.HarborExecutable = echo;
+                    using InProcessHarbor? harbor = onHarbor ? await s.ConnectHarborAsync("hbr_trace", Constants.DefaultTenantId, Constants.DefaultUserId).ConfigureAwait(false) : null;
+                    Captain captain = await s.CreateCaptainAsync("trace", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
+                    Turn turn = await RunTokenFixture.StartTurnAsync(s.Db.Driver, Constants.DefaultTenantId, Constants.DefaultUserId, "conversation").ConfigureAwait(false);
+                    string span = TurnTelemetry.Find(turn.Id)!.Id!;
+                    CaptainChatTurnOptions options = s.TurnOptions(captain, Constants.DefaultUserId);
+                    options.McpSessionToken = (await new RunTokenService(s.Db.Driver, s.Logging).MintForTurnAsync(turn, TimeSpan.FromMinutes(5)).ConfigureAwait(false)).Value;
+                    await s.Chat.RunTurnAsync(options).ConfigureAwait(false);
+                    AssertEqual(onHarbor ? 0 : 1, s.LocalLaunches, "where it ran");
+                    AssertEqual(span, (await EnvironmentEchoHarness.ReadAsync(record).ConfigureAwait(false)).Get(TurnTelemetry.TraceParentVariable), onHarbor ? "on the Harbor" : "on the Admiral host");
+                }
+            }));
+
+            cases.Add(CaseAsync("login_decides_the_harbor", "A captain with a runtime login runs on that login's Harbor and on no other", TestTags.Positive, async () =>
+            {
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                using InProcessHarbor first = await s.ConnectHarborAsync("hbr_first", Constants.DefaultTenantId, "usr_login").ConfigureAwait(false);
+                Captain captain = new Captain("executive", AgentRuntimeEnum.ClaudeCode) { TenantId = Constants.DefaultTenantId, LoginId = "rlg_executive", UsageCaptureHarborId = "hbr_second" };
+                CaptainLaunchContext context = new CaptainLaunchContext(captain, "test") { TenantId = Constants.DefaultTenantId };
+                CaptainLaunchDecision away = await s.Router.DecideAsync(context).ConfigureAwait(false);
+                AssertNull(away.HarborId, "its Harbor is away");
+                AssertContains("runtime login", away.Reason ?? "", "says why");
+
+                using InProcessHarbor second = await s.ConnectHarborAsync("hbr_second", Constants.DefaultTenantId, "usr_login").ConfigureAwait(false);
+                AssertEqual("hbr_second", (await s.Router.DecideAsync(context).ConfigureAwait(false)).HarborId, "its Harbor is back");
+                List<Armada.Core.Services.Containment.ContainmentHarbor> hosts = s.Manager.ReadHosts();
+                AssertEqual(2, hosts.Count, "both Harbors");
+                AssertTrue(hosts.All(h => h.Host != null && h.Host.Account == Environment.UserName), "each says which account it runs under");
+            }));
+
             cases.Add(CaseAsync("harbor_missing_cli_fails_fast_with_harbor_reason", "A Harbor whose CLI is missing fails the turn at once with the Harbor's reason", TestTags.Negative, async () =>
             {
                 using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
@@ -243,7 +289,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, harbor.Runner.LaunchSnapshot().Count, "it ran on the Harbor");
             }));
 
-            cases.Add(CaseAsync("ask_thread_pinned_harbor_runs_in_its_folder", "An Ask thread with a HarborId and WorkingDirectory runs every turn on that Harbor in that folder and tells the captain where it is", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("ask_thread_pinned_harbor_runs_in_its_folder", "A conversation with a HarborId and WorkingDirectory runs every turn on that Harbor in that folder and tells the captain where it is", TestTags.Positive, async () =>
             {
                 using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
                 using InProcessHarbor first = await s.ConnectHarborAsync("hbr_pin_a", Constants.DefaultTenantId, "usr_pin").ConfigureAwait(false);
@@ -252,13 +298,13 @@ namespace Test.Shared.Suites.Services
                 Directory.CreateDirectory(folder);
                 AuthContext owner = AuthContext.Authenticated(Constants.DefaultTenantId, "usr_pin", false, true, "Test");
                 Captain captain = await s.CreateCaptainAsync("ask-pinned", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
-                AskThread thread = await s.Threads.CreateThreadAsync(owner, new AskThreadCreateRequest { CaptainId = captain.Id, HarborId = "hbr_pin_b", WorkingDirectory = folder }).ConfigureAwait(false);
+                Conversation thread = await s.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id, HarborId = "hbr_pin_b", WorkingDirectory = folder }).ConfigureAwait(false);
                 AssertEqual("hbr_pin_b", thread.HarborId);
 
-                await s.Turns.SendMessageAsync(owner, thread.Id, new AskMessageSendRequest { Content = "What files do you see?" }).ConfigureAwait(false);
+                await s.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "What files do you see?" }).ConfigureAwait(false);
                 await s.WaitForTurnEndAsync(thread.Id).ConfigureAwait(false);
 
-                AskMessagePage page = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!;
+                ConversationMessagePage page = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!;
                 AssertEqual("Hello from the Harbor", page.Messages.Last().ContentText, "the turn ran: " + page.Messages.Last().ContentText);
                 AssertEqual(0, first.Runner.LaunchSnapshot().Count, "the least-loaded Harbor was not chosen over the pinned one");
                 List<HarborLaunchRequest> launches = pinned.Runner.LaunchSnapshot();
@@ -370,9 +416,9 @@ namespace Test.Shared.Suites.Services
                 using InProcessHarbor harbor = await s.ConnectHarborAsync("hbr_stop", Constants.DefaultTenantId, "usr_stop").ConfigureAwait(false);
                 AuthContext owner = AuthContext.Authenticated(Constants.DefaultTenantId, "usr_stop", false, true, "Test");
                 Captain captain = await s.CreateCaptainAsync("stop-harbor", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
-                AskThread thread = await s.Threads.CreateThreadAsync(owner, new AskThreadCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                Conversation thread = await s.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
 
-                await s.Turns.SendMessageAsync(owner, thread.Id, new AskMessageSendRequest { Content = "Take your time." }).ConfigureAwait(false);
+                await s.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Take your time." }).ConfigureAwait(false);
                 AssertTrue(await WaitUntilAsync(() => harbor.Runner.StartedSnapshot().Count == 1).ConfigureAwait(false), "the captain started on the Harbor");
                 int pid = harbor.Runner.StartedSnapshot()[0];
                 AssertTrue(IsRunning(pid), "the Harbor process is running");
@@ -383,9 +429,54 @@ namespace Test.Shared.Suites.Services
 
                 AssertTrue(await WaitUntilAsync(() => harbor.Runner.StopSnapshot().Count == 1).ConfigureAwait(false), "the Admiral asked the Harbor to stop the job");
                 AssertTrue(await WaitUntilAsync(() => !IsRunning(pid)).ConfigureAwait(false), "the captain process on the Harbor is gone");
-                List<AskTurnEventPayload> turns = s.EventsFor("usr_stop", "ask.turn").Select(e => AskTurnEventPayload.From(e.Payload)).ToList();
+                List<AskTurnEventPayload> turns = s.EventsFor("usr_stop", "turn.changed").Select(e => AskTurnEventPayload.From(e.Payload)).ToList();
                 AssertEqual("cancelled", turns.Last().State, "the turn ended as cancelled");
                 AssertEqual(0, s.LocalLaunches, "nothing ran on the Admiral host");
+            }));
+
+            cases.Add(CaseAsync("freeze_stops_its_scopes_jobs_on_the_harbor", "Turns name their lineage and executive on the Harbor, and a freeze with cancel kills the frozen executive's process there and no other", TestTags.Positive, async () =>
+            {
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                s.HarborSleeps = true;
+                using InProcessHarbor harbor = await s.ConnectHarborAsync("hbr_freeze", Constants.DefaultTenantId, Constants.DefaultUserId).ConfigureAwait(false);
+                LineageContext lineages = new LineageContext(s.Db.Driver, s.Settings, s.Logging);
+                s.Turns.Lineages = lineages;
+                FreezeService freezes = new FreezeService(s.Db.Driver, s.Logging, lineages);
+                freezes.Register(new FreezableTurns(s.Db.Driver, s.Turns));
+                AuthContext admin = new AuthContext { IsAuthenticated = true, TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, IsTenantAdmin = true, AuthMethod = "Session", CredentialKind = CredentialKindEnum.Session };
+                List<Employee> executives = new List<Employee>();
+                List<Conversation> threads = new List<Conversation>();
+                foreach (string name in new[] { "Ada", "Grace" })
+                {
+                    Employee executive = await s.Db.Driver.Employees.CreateAsync(new Employee { TenantId = Constants.DefaultTenantId, OwnerUserId = Constants.DefaultUserId, Name = name, HasOffice = true }).ConfigureAwait(false);
+                    executives.Add(executive);
+                    Captain captain = await s.CreateCaptainAsync("freeze-" + name, AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
+                    threads.Add(await s.Threads.CreateConversationAsync(admin, new ConversationCreateRequest { CaptainId = captain.Id, EmployeeId = executive.Id }).ConfigureAwait(false));
+                    AssertEqual(202, (await s.Turns.SendMessageAsync(admin, threads.Last().Id, new ConversationMessageSendRequest { Content = "Take your time." }).ConfigureAwait(false)).StatusCode);
+                    int expected = threads.Count;
+                    AssertTrue(await WaitUntilAsync(() => harbor.Runner.StartedSnapshot().Count == expected).ConfigureAwait(false), name + " started on the Harbor");
+                }
+
+                List<HarborLaunchRequest> launches = harbor.Runner.LaunchSnapshot();
+                for (int i = 0; i < 2; i++)
+                {
+                    AssertEqual(executives[i].Id, launches[i].EmployeeId, "the employee is the executive");
+                    AssertEqual(executives[i].Id, launches[i].ExecutiveId, "executiveId");
+                    AssertEqual(executives[i].Name, launches[i].Display?.ExecutiveName, "its name");
+                    Turn turn = await s.Db.Driver.Turns.ReadAsync(s.Turns.ActiveTurnId(threads[i].Id)!).ConfigureAwait(false) ?? throw new InvalidOperationException("turn");
+                    AssertNotNull(turn.LineageId);
+                    AssertEqual(turn.LineageId, launches[i].LineageId, "lineageId");
+                }
+
+                List<int> pids = harbor.Runner.StartedSnapshot();
+                FreezeDetail placed = await freezes.PlaceAsync(admin, new FreezeRequest { Scope = FreezeScopeEnum.Employee, ScopeId = executives[0].Id, Cancel = true, Reason = "stop" }, "test").ConfigureAwait(false);
+                AssertEqual(0, placed.Failures.Count);
+                AssertTrue(await WaitUntilAsync(() => !IsRunning(pids[0])).ConfigureAwait(false), "the frozen executive's process is gone from the Harbor");
+                AssertEqual(launches[0].JobId, harbor.Runner.StopSnapshot().Single(), "only its job was stopped");
+                AssertTrue(IsRunning(pids[1]), "the other executive works on");
+                AssertEqual(200, await s.Turns.CancelAsync(admin, threads[1].Id).ConfigureAwait(false));
+                AssertTrue(await WaitUntilAsync(() => !IsRunning(pids[1])).ConfigureAwait(false), "cleaned up");
+                foreach (Conversation thread in threads) await s.WaitForTurnEndAsync(thread.Id).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("codex_ask_turn_on_harbor_records_usage", "A Codex Ask turn on a Harbor runs 'codex exec --json', and the reply carries the usage and tool call streamed back over the link", TestTags.Positive, async () =>
@@ -395,9 +486,9 @@ namespace Test.Shared.Suites.Services
                 using InProcessHarbor harbor = await s.ConnectHarborAsync("hbr_codex_json", Constants.DefaultTenantId, "usr_codex_json").ConfigureAwait(false);
                 AuthContext owner = AuthContext.Authenticated(Constants.DefaultTenantId, "usr_codex_json", false, true, "Test");
                 Captain captain = await s.CreateCaptainAsync("codex-json", AgentRuntimeEnum.Codex).ConfigureAwait(false);
-                AskThread thread = await s.Threads.CreateThreadAsync(owner, new AskThreadCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                Conversation thread = await s.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
 
-                await s.Turns.SendMessageAsync(owner, thread.Id, new AskMessageSendRequest { Content = "List the files." }).ConfigureAwait(false);
+                await s.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "List the files." }).ConfigureAwait(false);
                 await s.WaitForTurnEndAsync(thread.Id).ConfigureAwait(false);
 
                 List<HarborLaunchRequest> launches = harbor.Runner.LaunchSnapshot();
@@ -405,10 +496,10 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(launches[0].StreamJsonOutput, "Codex runs in JSON mode on the Harbor");
                 AssertContains("--json", ChatShimCli.ReadRecord(s.HarborRecord, "args.txt"), "codex exec --json");
 
-                AskMessage reply = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!.Messages.Last();
+                ConversationMessage reply = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!.Messages.Last();
                 AssertEqual("CodexJsonReply", reply.ContentText, "the final message is the reply");
-                EnumerationResult<AskMessageToolCall>? callPage = await s.Threads.EnumerateToolCallsAsync(owner, thread.Id, reply.Id, new EnumerationQuery { MaxResults = 1000, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
-                List<AskMessageToolCall> replyCalls = callPage?.Objects ?? new List<AskMessageToolCall>();
+                EnumerationResult<ConversationToolCall>? callPage = await s.Threads.EnumerateToolCallsAsync(owner, thread.Id, new ConversationToolCallQuery { MessageId = reply.Id, MaxResults = 1000, Order = EnumerationOrderEnum.CreatedAscending }).ConfigureAwait(false);
+                List<ConversationToolCall> replyCalls = callPage?.Objects ?? new List<ConversationToolCall>();
                 AssertEqual(1, replyCalls.Count, "the command execution became a tool call");
                 AssertEqual("shell", replyCalls[0].ToolName);
                 AssertEqual(true, replyCalls[0].Ok, "exit code 0");
@@ -578,7 +669,7 @@ namespace Test.Shared.Suites.Services
         /// The reply of a turn answered by <see cref="ChatShimCli.WriteClaudeStreamShim"/> carries the usage and cost of
         /// its result event and the timing the server observed, wherever the CLI ran.
         /// </summary>
-        private static void AssertTurnTelemetryFromClaudeShim(AskMessage reply, string where)
+        private static void AssertTurnTelemetryFromClaudeShim(ConversationMessage reply, string where)
         {
             CaptainChatMetrics? m = reply.Metrics;
             AssertNotNull(m, "the reply carries the turn telemetry " + where);
@@ -629,7 +720,7 @@ namespace Test.Shared.Suites.Services
 
             public CaptainChatService Chat { get; }
 
-            public AskThreadService Threads { get; }
+            public ConversationService Threads { get; }
 
             public AskTurnCoordinator Turns { get; }
 
@@ -700,11 +791,11 @@ namespace Test.Shared.Suites.Services
 
                 Manager = new HarborConnectionManager(new HarborService(db.Driver, Logging), Logging, McpUrl);
                 Router = new CaptainLaunchRouter(Settings, _LocalRuntimes, Manager, null, Logging);
-                Chat = new CaptainChatService(db.Driver, _LocalRuntimes, null, null, null, 0, Logging);
+                Chat = new CaptainChatService(db.Driver, _LocalRuntimes, null, 0, Logging);
                 Chat.LaunchRouter = Router;
 
-                Threads = new AskThreadService(db.Driver, Settings, Logging);
-                Turns = new AskTurnCoordinator(db.Driver, Threads, Chat, new SessionTokenService(), null, Settings, Logging);
+                Threads = new ConversationService(db.Driver, Settings, Logging);
+                Turns = new AskTurnCoordinator(db.Driver, Threads, Chat, new StubTurnDispatcher(db.Driver), new RunTokenService(db.Driver, Logging), null, Settings, Logging);
                 Threads.ActiveTurnResolver = Turns.ActiveTurnId;
                 Threads.OnUserEvent = (tenantId, userId, eventType, payload) =>
                 {
@@ -805,15 +896,15 @@ namespace Test.Shared.Suites.Services
                 lock (_Events) return _Events.Where(e => e.UserId == userId && e.EventType == eventType).ToList();
             }
 
-            public async Task WaitForTurnEndAsync(string threadId)
+            public async Task WaitForTurnEndAsync(string conversationId)
             {
-                bool done = await WaitUntilAsync(() => Turns.ActiveTurnId(threadId) == null).ConfigureAwait(false);
+                bool done = await WaitUntilAsync(() => Turns.ActiveTurnId(conversationId) == null).ConfigureAwait(false);
                 AssertTrue(done, "turn finished");
                 bool reported = await WaitUntilAsync(() =>
                 {
                     lock (_Events)
                     {
-                        return _Events.Any(e => e.EventType == "ask.turn" && AskTurnEventPayload.From(e.Payload).State != "started");
+                        return _Events.Any(e => e.EventType == "turn.changed" && AskTurnEventPayload.From(e.Payload).State != "started");
                     }
                 }).ConfigureAwait(false);
                 AssertTrue(reported, "turn end reported");

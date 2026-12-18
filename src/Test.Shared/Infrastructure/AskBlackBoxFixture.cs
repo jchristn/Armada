@@ -30,7 +30,7 @@ namespace Test.Shared.Infrastructure
         public AuthContext Owner { get; private set; } = null!;
 
         /// <summary>The conversation.</summary>
-        public AskThread Thread { get; private set; } = null!;
+        public Conversation Thread { get; private set; } = null!;
 
         /// <summary>The entry.</summary>
         public string EntryId { get; private set; } = "";
@@ -63,7 +63,7 @@ namespace Test.Shared.Infrastructure
             f.EntryId = captured.EntryId;
             f.MissionId = captured.MissionId;
             Captain captain = await f.H.Db.Driver.Captains.CreateAsync(new Captain("captain-bb-ask") { TenantId = Constants.DefaultTenantId, UserId = f.User.Id }).ConfigureAwait(false);
-            f.Thread = await f.H.Threads.CreateThreadAsync(f.Owner, new AskThreadCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+            f.Thread = await f.H.Threads.CreateConversationAsync(f.Owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
             return f;
         }
 

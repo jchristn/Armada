@@ -7,11 +7,12 @@ namespace Armada.Tui.Services
     using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Models;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
 
     /// <summary>
     /// Login and session handling (W1.14): the dashboard's email, tenant lookup, tenant picker, password flow and the
-    /// API key flow (validated with <c>whoami</c>), token storage per server profile in the credential store, resume on
+    /// token flow (validated with <c>whoami</c>), token storage per server profile in the credential store, resume on
     /// start (stored token or <c>ARMADA_TOKEN</c>), roles from <c>whoami</c>, proxy-mode context, and 401 handling
     /// (the client's Unauthorized hook expires the session on the UI loop). Async methods may be awaited from any
     /// thread; events are raised on the UI loop through the dispatcher.
@@ -65,6 +66,11 @@ namespace Armada.Tui.Services
         }
 
         /// <summary>
+        /// The server was upgraded from an older version, so it has a What Changed page. Read after each sign-in.
+        /// </summary>
+        public bool ServerUpgraded { get; set; } = false;
+
+        /// <summary>
         /// Signed-in email, or empty.
         /// </summary>
         public string UserEmail
@@ -81,19 +87,11 @@ namespace Armada.Tui.Services
         }
 
         /// <summary>
-        /// Current token (session token or API key), or null.
+        /// Current token (a session or a personal token), or null.
         /// </summary>
         public string? Token
         {
-            get { return Client.Options.Token ?? Client.Options.BearerToken ?? Client.Options.ApiKey; }
-        }
-
-        /// <summary>
-        /// True when the server reports default credentials still in use (admins and tenant admins only).
-        /// </summary>
-        public bool DefaultCredentialsInUse
-        {
-            get { return Identity?.DefaultCredentialsInUse ?? false; }
+            get { return Client.Options.Token ?? Client.Options.BearerToken; }
         }
 
         /// <summary>
@@ -105,6 +103,11 @@ namespace Armada.Tui.Services
         /// Raised on the UI loop after sign-out or expiry, with an English reason (null for a user sign-out).
         /// </summary>
         public event EventHandler<string?>? SignedOut;
+
+        /// <summary>
+        /// Asks for the password when an act needs fresh proof that the person is present, or null to let the act fail.
+        /// </summary>
+        public Func<System.Threading.CancellationToken, Task<string?>>? AskPassword { get; set; } = null;
 
         #endregion
 
@@ -224,6 +227,8 @@ namespace Armada.Tui.Services
                 req.Email = email.Trim();
                 req.TenantId = tenantId;
                 req.Password = password;
+                req.Locale = Client.Options.AcceptLanguage;
+                req.Client = Armada.Core.Enums.CredentialClientEnum.Tui;
                 AuthenticateResult? result = await Client.Auth.AuthenticateAsync(req, token).ConfigureAwait(false);
                 if (result == null || !result.Success || String.IsNullOrEmpty(result.Token)) return SignInResult.Fail("Authentication failed.");
                 Profile.LastUser = email.Trim();
@@ -243,25 +248,23 @@ namespace Armada.Tui.Services
         }
 
         /// <summary>
-        /// Sign in with an API key or bearer token (validated with <c>whoami</c>).
+        /// Sign in with a personal token or a session (validated with <c>whoami</c>).
         /// </summary>
-        /// <param name="apiKey">Key or token.</param>
+        /// <param name="accessToken">Personal token or session.</param>
         /// <param name="store">Store the token in the credential store.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>Result (English error "API key authentication failed." on failure).</returns>
-        public async Task<SignInResult> SignInWithTokenAsync(string apiKey, bool store, CancellationToken token = default)
+        /// <returns>Result (English error "Token sign-in failed." on failure).</returns>
+        public async Task<SignInResult> SignInWithTokenAsync(string accessToken, bool store, CancellationToken token = default)
         {
-            if (String.IsNullOrWhiteSpace(apiKey)) return SignInResult.Fail("API key authentication failed.");
-            string secret = apiKey.Trim();
+            if (String.IsNullOrWhiteSpace(accessToken)) return SignInResult.Fail("Token sign-in failed.");
+            string secret = accessToken.Trim();
 
-            // The dashboard sends whatever is pasted as X-Token (session tokens and credential bearer tokens). The
-            // Admiral's own API key is only accepted as X-Api-Key or a bearer token, so try each scheme in turn.
-            for (int scheme = 0; scheme < 3; scheme++)
+            // The Admiral takes a session and a personal token in either header; a proxy in between may pass only one.
+            for (int scheme = 0; scheme < 2; scheme++)
             {
                 ClearCredentials();
                 if (scheme == 0) Client.Options.Token = secret;
-                else if (scheme == 1) Client.Options.BearerToken = secret;
-                else Client.Options.ApiKey = secret;
+                else Client.Options.BearerToken = secret;
                 WhoAmIResult? me;
                 try
                 {
@@ -279,7 +282,7 @@ namespace Armada.Tui.Services
                 catch (ArmadaApiException)
                 {
                     ClearCredentials();
-                    return SignInResult.Fail("API key authentication failed.");
+                    return SignInResult.Fail("Token sign-in failed.");
                 }
 
                 if (me == null || me.User == null) continue;
@@ -301,11 +304,11 @@ namespace Armada.Tui.Services
             }
 
             ClearCredentials();
-            return SignInResult.Fail("API key authentication failed.");
+            return SignInResult.Fail("Token sign-in failed.");
         }
 
         /// <summary>
-        /// Mark the API-key login method on the profile (called by the login screen before signing in).
+        /// Mark the token login method on the profile (called by the login screen before signing in).
         /// </summary>
         public void UseApiKeyMethod()
         {
@@ -319,6 +322,13 @@ namespace Armada.Tui.Services
         /// <returns>A task.</returns>
         public async Task SignOutAsync(CancellationToken token = default)
         {
+            // A session ends on the Admiral too. A pasted token is only forgotten here.
+            if (Armada.Core.Services.CredentialTokens.IsSession(Token))
+            {
+                try { await Client.Auth.SignOutAsync(token).ConfigureAwait(false); }
+                catch (ArmadaApiException) { }
+            }
+
             await _Credentials.DeleteAsync(CredentialKey(Profile), token).ConfigureAwait(false);
             ClearCredentials();
             _Dispatcher.Post(() => EndSession(null));
@@ -342,6 +352,7 @@ namespace Armada.Tui.Services
         private ArmadaClient CreateClient(string url)
         {
             ArmadaClient client = _ClientFactory(url);
+            client.Options.AskPassword = token => AskPassword != null ? AskPassword(token) : Task.FromResult<string?>(null);
             client.Unauthorized += (s, e) => _Dispatcher.Post(() => Expire("Your session expired. Sign in again."));
             return client;
         }
@@ -350,7 +361,7 @@ namespace Armada.Tui.Services
         {
             Client.Options.Token = null;
             Client.Options.BearerToken = null;
-            Client.Options.ApiKey = null;
+            Client.Options.Elevation = null;
         }
 
         private void EndSession(string? reason)

@@ -362,7 +362,7 @@ namespace Test.Shared.Suites.E2E
         {
             string requestText = "GET /api/v1/releases?" + query + " HTTP/1.1\r\n"
                 + "Host: 127.0.0.1:" + fx.RestPort + "\r\n"
-                + "X-Api-Key: " + fx.ApiKey + "\r\n"
+                + "Authorization: Bearer " + fx.AdminToken + "\r\n"
                 + "Connection: close\r\n"
                 + "\r\n";
             using (TcpClient client = new TcpClient())

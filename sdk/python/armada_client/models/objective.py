@@ -51,6 +51,7 @@ _WIRE_NAMES = camel_names(
     "LastUpdateUtc",
     "TenantId",
     "UserId",
+    "LineageId",
     "Description",
     "Category",
     "Owner",
@@ -102,6 +103,7 @@ class Objective:
         last_update_utc (datetime.datetime):
         tenant_id (None | str | Unset):
         user_id (None | str | Unset):
+        lineage_id (None | str | Unset):
         description (None | str | Unset):
         category (None | str | Unset):
         owner (None | str | Unset):
@@ -148,6 +150,7 @@ class Objective:
     last_update_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
     description: None | str | Unset = UNSET
     category: None | str | Unset = UNSET
     owner: None | str | Unset = UNSET
@@ -234,6 +237,12 @@ class Objective:
             user_id = UNSET
         else:
             user_id = self.user_id
+
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
 
         description: None | str | Unset
         if isinstance(self.description, Unset):
@@ -368,6 +377,8 @@ class Objective:
             field_dict["TenantId"] = tenant_id
         if user_id is not UNSET:
             field_dict["UserId"] = user_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
         if description is not UNSET:
             field_dict["Description"] = description
         if category is not UNSET:
@@ -482,6 +493,15 @@ class Objective:
             return cast(None | str | Unset, data)
 
         user_id = _parse_user_id(d.pop("UserId", UNSET))
+
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
 
         def _parse_description(data: object) -> None | str | Unset:
             if data is None:
@@ -672,6 +692,7 @@ class Objective:
             last_update_utc=last_update_utc,
             tenant_id=tenant_id,
             user_id=user_id,
+            lineage_id=lineage_id,
             description=description,
             category=category,
             owner=owner,

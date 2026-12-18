@@ -200,10 +200,13 @@ namespace Test.Shared.Suites.Services
                 AssertNull(await h.Db.Captains.ReadMissionProcessAsync(h.Captain.Id, verify.Id));
                 AssertEqual(sibling.Id, (await h.Db.Captains.ReadAsync(h.Captain.Id))!.ActiveMissionIds.Single());
             });
-            Add("recall_all_includes_idle_verification_captains", async () =>
+            Add("freeze_with_cancel_includes_idle_verification_captains", async () =>
             {
                 using Harness h = await Harness.CreateAsync();
-                await h.MarkVerifyingAsync(); await h.Admiral.RecallAllAsync();
+                await h.MarkVerifyingAsync();
+                FreezableMissions missions = new FreezableMissions(h.Db, h.Admiral.Captains, null, h.Admiral.LandingHolds);
+                FreezableWorkItem running = (await missions.ListAsync(new FreezeReach { Scope = FreezeScopeEnum.Server })).Single(i => i.Running);
+                await missions.CancelAsync(running, new Freeze { Scope = FreezeScopeEnum.Server, Cancel = true });
                 AssertEqual(MissionStatusEnum.Cancelled, (await h.Db.Missions.ReadAsync(h.Mission.Id))!.Status);
                 AssertNull(await h.Db.Captains.ReadMissionProcessAsync(h.Captain.Id, h.Mission.Id));
             });

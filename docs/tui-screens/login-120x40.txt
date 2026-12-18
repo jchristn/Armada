@@ -7,12 +7,12 @@
                                              __ _ _ _ _ __  __ _ __| |__ _
                                             / _` | '_| '  \/ _` / _` / _` |
                                             \__,_|_| |_|_|_\__,_\__,_\__,_|
-                                           Multi-agent orchestration  v1.0.0
+                                           Multi-agent orchestration  v2.0.0
 
                             Server        127.0.0.1:9                                      v
                                           http://127.0.0.1:9
 
-                            [Email Login]  API Key Login
+                            [Email Login]  Token Login
 
 
 
@@ -21,11 +21,11 @@
 
                                           [ Continue ]
 
-                            Language      English                v  Auto                   v
+                            Language      English                v  Dark                   v
 
-                                      Default credentials: admin@armada / password
                                                github.com/jchristn/Armada
                                   Tab Next field   F2 Switch login mode   Ctrl+Q Quit
+
 
 
 

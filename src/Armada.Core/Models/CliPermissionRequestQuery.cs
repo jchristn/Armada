@@ -16,7 +16,7 @@ namespace Armada.Core.Models
         public string? TenantId { get; set; } = null;
 
         /// <summary>
-        /// Owner (thread or mission owner), or null.
+        /// Owner (conversation or mission owner), or null.
         /// </summary>
         public string? UserId { get; set; } = null;
 
@@ -31,9 +31,9 @@ namespace Armada.Core.Models
         public string? MissionId { get; set; } = null;
 
         /// <summary>
-        /// Ask thread, or null.
+        /// Conversation, or null.
         /// </summary>
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// Captain, or null.

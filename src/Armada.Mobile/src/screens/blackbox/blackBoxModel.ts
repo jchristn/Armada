@@ -1,11 +1,11 @@
-import { apiErrorCode, isApiStatus } from '@armada/client';
+import { apiErrorCode, isApiStatus } from 'armada-ai-client';
 import type {
   BlackBoxEntry,
   BlackBoxEntrySummary,
   BlackBoxRecoveryPath,
   BlackBoxResolution,
   BlackBoxTriage,
-} from '@armada/client/types/blackbox';
+} from 'armada-ai-client/types/blackbox';
 import type { StatusTone } from '../../components/ui/StatusBadge';
 
 // Pure helpers for the black box surfaces (MISSION_BLACKBOX_PLAN.md 11.5): which subjects can have an entry, the
@@ -69,7 +69,7 @@ export function blackBoxAskPrompt(entry: Pick<BlackBoxEntrySummary, 'id' | 'subj
 
 /** The Ask route that opens a new conversation with `prompt` in the composer. */
 export function askPrefillRoute(prompt: string): string {
-  return `/ask?prompt=${encodeURIComponent(prompt)}`;
+  return `/executives?prompt=${encodeURIComponent(prompt)}`;
 }
 
 /** Badge tone of a triage verdict. */

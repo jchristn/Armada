@@ -5,11 +5,13 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo, Alert, AppState, Linking, StyleSheet, Text, type AlertButton } from 'react-native';
-import * as client from '@armada/client';
-import type { AskActionProposal, AskMessage, AskThread, CliPermissionRequest } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Proposal, ConversationMessage, Conversation, CliPermissionRequest } from 'armada-ai-client/types/models';
 import AskLayout from '../app/(app)/(ask)/_layout';
-import AskIndexRoute from '../app/(app)/(ask)/ask/index';
-import AskThreadRoute from '../app/(app)/(ask)/ask/[threadId]';
+import OldAskRoute from '../app/(app)/(ask)/ask/index';
+import OldConversationRoute from '../app/(app)/(ask)/ask/[conversationId]';
+import AskIndexRoute from '../app/(app)/(ask)/executives/index';
+import AskThreadRoute from '../app/(app)/(ask)/conversations/[conversationId]';
 import { ASK_PREF_KEYS } from '../ask/AskContext';
 import { AuthProvider } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
@@ -20,22 +22,22 @@ import { SocketProvider } from '../socket/SocketContext';
 import { socketFactory, type FakeSocket } from '../test/fakeSocket';
 import { ThemeProvider } from '../theme/ThemeContext';
 
-jest.mock('@armada/client', () => require('../test/askFixtures').askClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/askFixtures').askClientMockFactory());
 jest.mock('@dashboard/lib/askPaging', () => require('../test/askFixtures').askPagingMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 const NOW = '2026-10-07T12:00:00Z';
 
-function thread(over: Partial<AskThread> = {}): AskThread {
-  return { id: 'thr_1', title: 'Fleet status', captainId: 'cpt_1', autoApprove: false, pinned: false, archived: false, lastMessageUtc: NOW, unreadCount: 0, ...over };
+function thread(over: Partial<Conversation> = {}): Conversation {
+  return { id: 'thr_1', title: 'Fleet status', captainId: 'cpt_1', pinned: false, archived: false, lastMessageUtc: NOW, unreadCount: 0, ...over };
 }
 
-function message(over: Partial<AskMessage>): AskMessage {
-  return { id: 'msg_1', threadId: 'thr_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'hello', createdUtc: NOW, ...over };
+function message(over: Partial<ConversationMessage>): ConversationMessage {
+  return { id: 'msg_1', conversationId: 'thr_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'hello', createdUtc: NOW, ...over };
 }
 
-function proposal(over: Partial<AskActionProposal> = {}): AskActionProposal {
-  return { id: 'prp_1', threadId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', summaryText: 'Dispatch 1 mission to api', source: 'Captain', status: 'Pending', ...over };
+function proposal(over: Partial<Proposal> = {}): Proposal {
+  return { id: 'prp_1', conversationId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', summaryText: 'Dispatch 1 mission to api', source: 'Captain', status: 'Pending', ...over };
 }
 
 let sockets: FakeSocket[] = [];
@@ -68,12 +70,14 @@ function Providers({ children }: { children: ReactNode }) {
 const ROUTES = {
   _layout: () => <Providers><Slot /></Providers>,
   '(ask)/_layout': AskLayout,
-  '(ask)/ask/index': AskIndexRoute,
-  '(ask)/ask/[threadId]': AskThreadRoute,
+  '(ask)/ask/index': OldAskRoute,
+  '(ask)/ask/[conversationId]': OldConversationRoute,
+  '(ask)/executives/index': AskIndexRoute,
+  '(ask)/conversations/[conversationId]': AskThreadRoute,
   '(work)/missions/[id]': () => <Text>Mission screen</Text>,
 };
 
-async function renderAsk(initialUrl = '/ask') {
+async function renderAsk(initialUrl = '/executives') {
   const result = renderRouter(ROUTES, { initialUrl });
   await result;
   await act(async () => { sockets[0]?.open(); });
@@ -92,11 +96,35 @@ beforeEach(async () => {
   Object.defineProperty(AppState, 'currentState', { get: () => 'active', configurable: true });
   api.listCaptains.mockResolvedValue({ objects: [{ id: 'cpt_1', name: 'Ada', runtime: 'ClaudeCode', model: 'opus' }] } as never);
   api.getCaptainTools.mockResolvedValue({ captainId: 'cpt_1', runtime: 'ClaudeCode', armadaToolCount: 0, askApprovalGated: true } as never);
-  api.getAskQuickActions.mockResolvedValue([]);
-  api.enumerateAskThreads.mockResolvedValue({ objects: [] } as never);
-  (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [], pendingProposals: [] });
-  api.enumerateAskMessages.mockResolvedValue({ messages: [], hasMore: false });
-  api.markAskThreadRead.mockResolvedValue(undefined);
+  api.getConversationActions.mockResolvedValue([]);
+  api.enumerateConversations.mockResolvedValue({ objects: [] } as never);
+  (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread(), trackedWork: [], pendingProposals: [] });
+  api.enumerateConversationMessages.mockResolvedValue({ messages: [], hasMore: false });
+  api.markConversationRead.mockResolvedValue(undefined);
+});
+
+describe('executives', () => {
+  it('the bar names the executive; picking another one starts a new conversation with it, remembered for the next visit', async () => {
+    const OTHER = { id: 'emp_2', name: 'Vera', title: 'Release manager', status: 'Frozen' };
+    api.enumerateExecutives.mockResolvedValue({ objects: [{ id: 'emp_1', name: 'Armada', title: 'Chief of staff', status: 'Active', isBuiltIn: true }, OTHER], totalRecords: 2 } as never);
+    await renderAsk('/conversations/thr_1');
+    await waitFor(() => expect(screen.getByTestId('executive-bar-name')).toHaveTextContent('Armada, Chief of staff'));
+    await act(async () => { await fireEvent.press(screen.getByTestId('executive-bar')); });
+    await act(async () => { await fireEvent.press(await screen.findByTestId('executive-pick-emp_2')); });
+    await waitFor(() => expect(screen.getByTestId('executive-bar-name')).toHaveTextContent('Vera, Release manager'));
+    expect(screen.getByText('Frozen')).toBeTruthy();
+    expect(await AsyncStorage.getItem('armada.ask.executive')).toContain('emp_2');
+    await waitFor(() => expect(api.enumerateConversations).toHaveBeenLastCalledWith(expect.objectContaining({ employeeId: 'emp_2' })));
+  });
+
+  it('the old addresses open the same conversation and keep the text of a first message', async () => {
+    const first = await renderAsk('/ask/thr_1');
+    await waitFor(() => expect(first.getPathname()).toBe('/conversations/thr_1'));
+    await screen.unmount();
+    const second = await renderAsk('/ask?prompt=Why%20did%20it%20fail');
+    await waitFor(() => expect(second.getPathname()).toBe('/executives'));
+    await waitFor(() => expect(screen.getByTestId('ask-input').props.value).toBe('Why did it fail'));
+  });
 });
 
 describe('Ask Armada', () => {
@@ -131,10 +159,10 @@ describe('Ask Armada', () => {
   });
 
   it('pressing Return in the message box sends, like Send, and keeps the keyboard up', async () => {
-    api.createAskThread.mockResolvedValue(thread({ id: 'thr_new', title: 'New conversation' }));
-    api.sendAskMessage.mockResolvedValue({ messageId: 'msg_10', turnId: 'turn_1' });
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread({ id: 'thr_new', activeTurnId: 'turn_1' }), trackedWork: [] });
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ id: 'msg_10', threadId: 'thr_new', contentText: 'What is running?' })], hasMore: false });
+    api.createConversation.mockResolvedValue(thread({ id: 'thr_new', title: 'New conversation' }));
+    api.sendConversationMessage.mockResolvedValue({ messageId: 'msg_10', turnId: 'turn_1' });
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread({ id: 'thr_new', activeTurnId: 'turn_1' }), trackedWork: [] });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_10', conversationId: 'thr_new', contentText: 'What is running?' })], hasMore: false });
     await renderAsk();
     await waitFor(() => expect(api.listCaptains).toHaveBeenCalled());
     const input = screen.getByTestId('ask-input');
@@ -143,11 +171,11 @@ describe('Ask Armada', () => {
 
     // Return with nothing sendable does nothing, as the disabled Send button would.
     await act(async () => { fireEvent(screen.getByTestId('ask-input'), 'submitEditing'); });
-    expect(api.sendAskMessage).not.toHaveBeenCalled();
+    expect(api.sendConversationMessage).not.toHaveBeenCalled();
 
     await fireEvent.changeText(screen.getByTestId('ask-input'), 'What is running?');
     await act(async () => { fireEvent(screen.getByTestId('ask-input'), 'submitEditing'); });
-    await waitFor(() => expect(api.sendAskMessage).toHaveBeenCalledWith('thr_new', 'What is running?', false));
+    await waitFor(() => expect(api.sendConversationMessage).toHaveBeenCalledWith('thr_new', 'What is running?', false));
     expect(screen.getByTestId('ask-input').props.value).toBe('');
   });
 
@@ -170,7 +198,7 @@ describe('Ask Armada', () => {
     api.listCaptains.mockResolvedValue({ objects: [] } as never);
     await renderAsk();
     expect(await screen.findByTestId('ask-no-captains')).toBeTruthy();
-    expect(screen.getByText('This server has no captains, so Ask Armada cannot answer yet. Quick actions still work.')).toBeTruthy();
+    expect(screen.getByText('This server has no captains, so no executive can answer yet. Quick actions still work.')).toBeTruthy();
     expect(screen.queryByTestId('ask-choose-captain')).toBeNull();
   });
 
@@ -194,8 +222,8 @@ describe('Ask Armada', () => {
 
   it('the conversation shows its captain at the top; tapping it opens an inline dropdown of captains under the bar', async () => {
     api.listCaptains.mockResolvedValue({ objects: [{ id: 'cpt_1', name: 'Ada', runtime: 'ClaudeCode', model: 'opus' }, { id: 'cpt_2', name: 'Grace', runtime: 'Codex' }] } as never);
-    api.createAskThread.mockResolvedValue(thread({ id: 'thr_new', captainId: 'cpt_2' }));
-    api.sendAskMessage.mockResolvedValue({ messageId: 'msg_1', turnId: 'turn_1' });
+    api.createConversation.mockResolvedValue(thread({ id: 'thr_new', captainId: 'cpt_2' }));
+    api.sendConversationMessage.mockResolvedValue({ messageId: 'msg_1', turnId: 'turn_1' });
     await renderAsk();
     await waitFor(() => expect(screen.getByTestId('ask-captain-bar-name')).toHaveTextContent(/Ada/));
     const bar = screen.getByTestId('ask-captain-bar');
@@ -224,13 +252,13 @@ describe('Ask Armada', () => {
     expect(await AsyncStorage.getItem(ASK_PREF_KEYS.captain)).toBe('"cpt_2"');
     await fireEvent.changeText(screen.getByTestId('ask-input'), 'hi');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-send')); });
-    expect(api.createAskThread).toHaveBeenCalledWith({ captainId: 'cpt_2' });
+    expect(api.createConversation).toHaveBeenCalledWith({ employeeId: 'emp_1', captainId: 'cpt_2' });
   });
 
   it('the captain dropdown changes an existing conversation through the thread update, and closes on a tap outside or the escape gesture', async () => {
     api.listCaptains.mockResolvedValue({ objects: [{ id: 'cpt_1', name: 'Ada' }, { id: 'cpt_2', name: 'Grace' }] } as never);
-    api.updateAskThread.mockImplementation(async (_id, patch) => thread(patch as Partial<AskThread>));
-    await renderAsk('/ask/thr_1');
+    api.updateConversation.mockImplementation(async (_id, patch) => thread(patch as Partial<Conversation>));
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByTestId('ask-captain-bar-name')).toHaveTextContent(/Ada/));
 
     await act(async () => { fireEvent.press(screen.getByTestId('ask-captain-bar')); });
@@ -243,7 +271,7 @@ describe('Ask Armada', () => {
 
     await act(async () => { fireEvent.press(screen.getByTestId('ask-captain-bar')); });
     await act(async () => { fireEvent.press(screen.getByTestId('ask-captain-menu-option-cpt_2')); });
-    expect(api.updateAskThread).toHaveBeenCalledWith('thr_1', { captainId: 'cpt_2' });
+    expect(api.updateConversation).toHaveBeenCalledWith('thr_1', { captainId: 'cpt_2' });
     await waitFor(() => expect(screen.getByTestId('ask-captain-bar-name')).toHaveTextContent(/Grace/));
   });
 
@@ -263,58 +291,58 @@ describe('Ask Armada', () => {
   });
 
   it('the captain cannot change during a turn: the bar is disabled and an open dropdown closes', async () => {
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [] });
-    await renderAsk('/ask/thr_1');
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread(), trackedWork: [] });
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByTestId('ask-captain-bar-name')).toHaveTextContent(/Ada/));
     await act(async () => { fireEvent.press(screen.getByTestId('ask-captain-bar')); });
     expect(screen.getByTestId('ask-captain-menu')).toBeTruthy();
-    await emit('ask.turn', { threadId: 'thr_1', turnId: 'turn_5', state: 'started' });
+    await emit('turn.changed', { conversationId: 'thr_1', turnId: 'turn_5', state: 'started' });
     expect(screen.queryByTestId('ask-captain-menu')).toBeNull();
     expect(screen.getByTestId('ask-captain-bar').props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   it('sending creates the conversation, shows the message at once, and streams the reply', async () => {
-    api.createAskThread.mockResolvedValue(thread({ id: 'thr_new', title: 'New conversation' }));
-    api.sendAskMessage.mockResolvedValue({ messageId: 'msg_10', turnId: 'turn_1' });
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread({ id: 'thr_new', activeTurnId: 'turn_1' }), trackedWork: [] });
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ id: 'msg_10', threadId: 'thr_new', contentText: 'What is running?' })], hasMore: false });
+    api.createConversation.mockResolvedValue(thread({ id: 'thr_new', title: 'New conversation' }));
+    api.sendConversationMessage.mockResolvedValue({ messageId: 'msg_10', turnId: 'turn_1' });
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread({ id: 'thr_new', activeTurnId: 'turn_1' }), trackedWork: [] });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_10', conversationId: 'thr_new', contentText: 'What is running?' })], hasMore: false });
     await renderAsk();
     await waitFor(() => expect(api.listCaptains).toHaveBeenCalled());
 
     await fireEvent.changeText(screen.getByTestId('ask-input'), 'What is running?');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-send')); });
 
-    expect(api.createAskThread).toHaveBeenCalledWith({ captainId: 'cpt_1' });
-    expect(api.sendAskMessage).toHaveBeenCalledWith('thr_new', 'What is running?', false);
+    expect(api.createConversation).toHaveBeenCalledWith({ employeeId: 'emp_1', captainId: 'cpt_1' });
+    expect(api.sendConversationMessage).toHaveBeenCalledWith('thr_new', 'What is running?', false);
     await waitFor(() => expect(screen.getByText('What is running?')).toBeTruthy());
     expect(screen.getByTestId('ask-stop')).toBeTruthy();
 
-    await emit('ask.chunk', { threadId: 'thr_new', turnId: 'turn_1', delta: 'Two **voyages** are ' });
-    await emit('ask.tool', { threadId: 'thr_new', turnId: 'turn_1', phase: 'started', id: 'call_1', name: 'status' });
-    await emit('ask.chunk', { threadId: 'thr_new', turnId: 'turn_1', delta: 'running.' });
+    await emit('conversation.chunk', { conversationId: 'thr_new', turnId: 'turn_1', delta: 'Two **voyages** are ' });
+    await emit('conversation.tool', { conversationId: 'thr_new', turnId: 'turn_1', phase: 'started', id: 'call_1', name: 'status' });
+    await emit('conversation.chunk', { conversationId: 'thr_new', turnId: 'turn_1', delta: 'running.' });
     expect(screen.getByTestId('ask-streaming')).toBeTruthy();
     expect(screen.getByText('voyages')).toBeTruthy();
     expect(screen.getByTestId('tool-chip-call_1')).toBeTruthy();
 
-    api.enumerateAskMessages.mockResolvedValue({
+    api.enumerateConversationMessages.mockResolvedValue({
       messages: [
-        message({ id: 'msg_10', threadId: 'thr_new', contentText: 'What is running?' }),
-        message({ id: 'msg_11', threadId: 'thr_new', sequence: 2, role: 'Assistant', contentText: 'Two voyages are running.', captainId: 'cpt_1' }),
+        message({ id: 'msg_10', conversationId: 'thr_new', contentText: 'What is running?' }),
+        message({ id: 'msg_11', conversationId: 'thr_new', sequence: 2, role: 'Assistant', contentText: 'Two voyages are running.', captainId: 'cpt_1' }),
       ],
       hasMore: false,
     });
-    await emit('ask.turn', { threadId: 'thr_new', turnId: 'turn_1', state: 'completed', messageId: 'msg_11' });
+    await emit('turn.changed', { conversationId: 'thr_new', turnId: 'turn_1', state: 'completed', messageId: 'msg_11' });
     await waitFor(() => expect(screen.getByText('Two voyages are running.')).toBeTruthy());
     expect(screen.queryByTestId('ask-streaming')).toBeNull();
     expect(screen.getByTestId('ask-send')).toBeTruthy();
   });
 
   it('a reply that finishes before the send returns ends the turn: no Stop, no waiting line, the reply shown', async () => {
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [] });
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread(), trackedWork: [] });
     let resolveSend: (value: { messageId: string; turnId: string }) => void = () => undefined;
-    api.sendAskMessage.mockReturnValue(new Promise((resolve) => { resolveSend = resolve; }));
-    await renderAsk('/ask/thr_1');
-    await waitFor(() => expect(api.enumerateAskMessages).toHaveBeenCalled());
+    api.sendConversationMessage.mockReturnValue(new Promise((resolve) => { resolveSend = resolve; }));
+    await renderAsk('/conversations/thr_1');
+    await waitFor(() => expect(api.enumerateConversationMessages).toHaveBeenCalled());
 
     await fireEvent.changeText(screen.getByTestId('ask-input'), 'ping');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-send')); });
@@ -325,11 +353,11 @@ describe('Ask Armada', () => {
       message({ id: 'msg_20', sequence: 1, contentText: 'ping' }),
       message({ id: 'msg_21', sequence: 2, role: 'Assistant', contentText: 'pong', captainId: 'cpt_1' }),
     ];
-    api.enumerateAskMessages.mockResolvedValue({ messages: persisted, hasMore: false });
-    await emit('ask.turn', { threadId: 'thr_1', turnId: 'turn_fast', state: 'started' });
-    await emit('ask.message', { threadId: 'thr_1', message: persisted[0] });
-    await emit('ask.message', { threadId: 'thr_1', message: persisted[1] });
-    await emit('ask.turn', { threadId: 'thr_1', turnId: 'turn_fast', state: 'completed', messageId: 'msg_21' });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: persisted, hasMore: false });
+    await emit('turn.changed', { conversationId: 'thr_1', turnId: 'turn_fast', state: 'started' });
+    await emit('conversation.message', { conversationId: 'thr_1', message: persisted[0] });
+    await emit('conversation.message', { conversationId: 'thr_1', message: persisted[1] });
+    await emit('turn.changed', { conversationId: 'thr_1', turnId: 'turn_fast', state: 'completed', messageId: 'msg_21' });
 
     await act(async () => { resolveSend({ messageId: 'msg_20', turnId: 'turn_fast' }); });
     await waitFor(() => expect(screen.getByText('pong')).toBeTruthy());
@@ -339,7 +367,7 @@ describe('Ask Armada', () => {
   });
 
   it('a captain reply shows its turn duration and, behind an (i), its turn statistics with tool calls and tool time', async () => {
-    api.enumerateAskMessages.mockResolvedValue({
+    api.enumerateConversationMessages.mockResolvedValue({
       messages: [
         message({}),
         message({
@@ -353,7 +381,7 @@ describe('Ask Armada', () => {
       ],
       hasMore: false,
     });
-    await renderAsk('/ask/thr_1');
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByText('All quiet.')).toBeTruthy());
     // The dashboard's header duration and per-tool times stay where they were.
     expect(screen.getByLabelText('Turn duration 6.4s')).toBeTruthy();
@@ -367,7 +395,7 @@ describe('Ask Armada', () => {
   });
 
   it('a captain reply with recorded telemetry shows the full turn statistics behind its (i), and an older reply the fallback', async () => {
-    api.enumerateAskMessages.mockResolvedValue({
+    api.enumerateConversationMessages.mockResolvedValue({
       messages: [
         message({}),
         message({
@@ -396,7 +424,7 @@ describe('Ask Armada', () => {
       ],
       hasMore: false,
     });
-    await renderAsk('/ask/thr_1');
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByText('All quiet.')).toBeTruthy());
 
     await act(async () => { fireEvent.press(screen.getByTestId('ask-msg-2-stats-toggle')); });
@@ -424,8 +452,8 @@ describe('Ask Armada', () => {
   it('the transcript keeps its newest message in view when its viewport shrinks (the keyboard opening)', async () => {
     const { FlatList } = jest.requireActual<typeof import('react-native')>('react-native');
     const scrollToOffset = jest.spyOn(FlatList.prototype, 'scrollToOffset');
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({}), message({ id: 'msg_2', sequence: 2, role: 'Assistant', contentText: 'Latest reply.' })], hasMore: false });
-    await renderAsk('/ask/thr_1');
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({}), message({ id: 'msg_2', sequence: 2, role: 'Assistant', contentText: 'Latest reply.' })], hasMore: false });
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByText('Latest reply.')).toBeTruthy());
     await fireEvent(screen.getByTestId('ask-transcript'), 'contentSizeChange', 390, 2000);
     scrollToOffset.mockClear();
@@ -443,8 +471,8 @@ describe('Ask Armada', () => {
   });
 
   it('a failed send drops the optimistic message and reports the error', async () => {
-    api.createAskThread.mockResolvedValue(thread({ id: 'thr_new' }));
-    api.sendAskMessage.mockRejectedValue(new Error('captain offline'));
+    api.createConversation.mockResolvedValue(thread({ id: 'thr_new' }));
+    api.sendConversationMessage.mockRejectedValue(new Error('captain offline'));
     await renderAsk();
     await waitFor(() => expect(api.listCaptains).toHaveBeenCalled());
     await fireEvent.changeText(screen.getByTestId('ask-input'), 'hi');
@@ -453,10 +481,10 @@ describe('Ask Armada', () => {
   });
 
   it('a pending proposal shows a confirm card with the exact arguments; Approve runs it', async () => {
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [], pendingProposals: [proposal()] });
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ id: 'msg_2', sequence: 2, role: 'Assistant', kind: 'ActionProposal', proposalId: 'prp_1', contentText: '' })], hasMore: false });
-    api.approveAskProposal.mockResolvedValue(proposal({ status: 'Executed', executedUtc: NOW, resultText: '{"ok":true}' }));
-    await renderAsk('/ask/thr_1');
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread(), trackedWork: [], pendingProposals: [proposal()] });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_2', sequence: 2, role: 'Assistant', kind: 'ActionProposal', proposalId: 'prp_1', contentText: '' })], hasMore: false });
+    api.answerInboxItem.mockResolvedValue({ proposal: proposal({ status: 'Executed', executedUtc: NOW, resultText: '{"ok":true}' }) } as never);
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByTestId('confirm-card-prp_1')).toBeTruthy());
     expect(screen.getByText('Approval needed')).toBeTruthy();
     expect(screen.getByText('Dispatch 1 mission to api')).toBeTruthy();
@@ -464,27 +492,30 @@ describe('Ask Armada', () => {
     expect(screen.getByText(/"vesselId": "vsl_1"/)).toBeTruthy();
 
     await act(async () => { await fireEvent.press(screen.getByTestId('proposal-approve-prp_1')); });
-    expect(api.approveAskProposal).toHaveBeenCalledWith('thr_1', 'prp_1');
+    expect(api.answerInboxItem).toHaveBeenCalledWith('prp_1', { option: 'approve', reason: undefined });
     await waitFor(() => expect(screen.queryByTestId('proposal-approve-prp_1')).toBeNull());
   });
 
-  it('a proposal decided elsewhere updates the card from the socket; Reject calls reject', async () => {
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [], pendingProposals: [proposal({ id: 'prp_2' })] });
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ id: 'msg_2', sequence: 2, role: 'Assistant', kind: 'ActionProposal', proposalId: 'prp_2' })], hasMore: false });
-    api.rejectAskProposal.mockResolvedValue(proposal({ id: 'prp_2', status: 'Rejected' }));
-    await renderAsk('/ask/thr_1');
+  it('a proposal decided elsewhere updates the card from the socket; Deny takes a reason the employee reads', async () => {
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread(), trackedWork: [], pendingProposals: [proposal({ id: 'prp_2' })] });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_2', sequence: 2, role: 'Assistant', kind: 'ActionProposal', proposalId: 'prp_2' })], hasMore: false });
+    api.answerInboxItem.mockResolvedValue({ proposal: proposal({ id: 'prp_2', status: 'Rejected' }) } as never);
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByTestId('proposal-reject-prp_2')).toBeTruthy());
-    await act(async () => { await fireEvent.press(screen.getByTestId('proposal-reject-prp_2')); });
-    expect(api.rejectAskProposal).toHaveBeenCalledWith('thr_1', 'prp_2');
-    await waitFor(() => expect(screen.getByText('Rejected. Nothing was run.')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('proposal-reject-prp_2'));
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('deny-reason'), 'Use staging');
+    await act(async () => { await fireEvent.press(screen.getByTestId('deny-confirm')); });
+    expect(api.answerInboxItem).toHaveBeenCalledWith('prp_2', { option: 'deny', reason: 'Use staging' });
+    await waitFor(() => expect(screen.getByText('Denied. Nothing was run.')).toBeTruthy());
   });
 
   it('a CLI permission request in the conversation can be allowed once', async () => {
-    const request: CliPermissionRequest = { id: 'cpr_1', threadId: 'thr_1', messageId: 'msg_3', toolName: 'Bash', summaryText: 'git status', status: 'Pending', canDecide: true, canRemember: true, captainId: 'cpt_1', captainName: 'Ada', expiresUtc: '2099-01-01T00:00:00Z' };
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [], pendingCliPermissions: [request] });
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ id: 'msg_3', sequence: 3, role: 'Assistant', kind: 'CliPermission' })], hasMore: false });
+    const request: CliPermissionRequest = { id: 'cpr_1', conversationId: 'thr_1', messageId: 'msg_3', toolName: 'Bash', summaryText: 'git status', status: 'Pending', canDecide: true, canRemember: true, captainId: 'cpt_1', captainName: 'Ada', expiresUtc: '2099-01-01T00:00:00Z' };
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread(), trackedWork: [], pendingCliPermissions: [request] });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_3', sequence: 3, role: 'Assistant', kind: 'CliPermission' })], hasMore: false });
     api.decideCliPermissionRequest.mockResolvedValue({ ...request, status: 'Allowed', decisionSource: 'Approver' });
-    await renderAsk('/ask/thr_1');
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByTestId('cli-permission-cpr_1')).toBeTruthy());
     expect(screen.getByText('Permission needed')).toBeTruthy();
     expect(screen.getByText('git status')).toBeTruthy();
@@ -500,11 +531,11 @@ describe('Ask Armada', () => {
   });
 
   it('a CLI permission request can be denied with a message for the captain', async () => {
-    const request: CliPermissionRequest = { id: 'cpr_2', threadId: 'thr_1', messageId: 'msg_3', toolName: 'Bash', summaryText: 'rm -rf build', status: 'Pending', canDecide: true };
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [], pendingCliPermissions: [request] });
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ id: 'msg_3', sequence: 3, role: 'Assistant', kind: 'CliPermission' })], hasMore: false });
+    const request: CliPermissionRequest = { id: 'cpr_2', conversationId: 'thr_1', messageId: 'msg_3', toolName: 'Bash', summaryText: 'rm -rf build', status: 'Pending', canDecide: true };
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread(), trackedWork: [], pendingCliPermissions: [request] });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_3', sequence: 3, role: 'Assistant', kind: 'CliPermission' })], hasMore: false });
     api.decideCliPermissionRequest.mockResolvedValue({ ...request, status: 'Denied', decisionMessage: 'Use make clean' });
-    await renderAsk('/ask/thr_1');
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByTestId('cli-deny-cpr_2')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('cli-deny-cpr_2'));
     await fireEvent.changeText(screen.getByTestId('cli-deny-message'), 'Use make clean');
@@ -513,14 +544,14 @@ describe('Ask Armada', () => {
   });
 
   it('the / menu runs a quick action that needs no input and shows its result', async () => {
-    api.getAskQuickActions.mockResolvedValue([{ name: 'status', command: '/status', toolName: 'status', title: 'Status', description: 'Summarize all active work in Armada' }]);
-    api.createAskThread.mockResolvedValue(thread({ id: 'thr_q' }));
-    api.runAskQuickAction.mockResolvedValue(proposal({ id: 'prp_q', threadId: 'thr_q', toolName: 'status', source: 'QuickAction', status: 'Executed', summaryText: 'Status' }));
+    api.getConversationActions.mockResolvedValue([{ name: 'status', command: '/status', toolName: 'status', title: 'Status', description: 'Summarize all active work in Armada' }]);
+    api.createConversation.mockResolvedValue(thread({ id: 'thr_q' }));
+    api.runConversationAction.mockResolvedValue(proposal({ id: 'prp_q', conversationId: 'thr_q', toolName: 'status', source: 'QuickAction', status: 'Executed', summaryText: 'Status' }));
     await renderAsk();
-    await waitFor(() => expect(api.getAskQuickActions).toHaveBeenCalled());
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread({ id: 'thr_q' }), trackedWork: [] });
-    api.enumerateAskMessages.mockResolvedValue({
-      messages: [message({ id: 'msg_r', threadId: 'thr_q', role: 'System', kind: 'ActionResult', proposalId: 'prp_q', contentText: 'No **active** work.' })],
+    await waitFor(() => expect(api.getConversationActions).toHaveBeenCalled());
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread({ id: 'thr_q' }), trackedWork: [] });
+    api.enumerateConversationMessages.mockResolvedValue({
+      messages: [message({ id: 'msg_r', conversationId: 'thr_q', role: 'System', kind: 'ActionResult', proposalId: 'prp_q', contentText: 'No **active** work.' })],
       hasMore: false,
     });
     await fireEvent.changeText(screen.getByTestId('ask-input'), '/st');
@@ -529,7 +560,7 @@ describe('Ask Armada', () => {
     // The highlighted entry is runnable, so Send is enabled.
     expect(screen.getByTestId('ask-send')).toBeEnabled();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-quick-status')); });
-    expect(api.runAskQuickAction).toHaveBeenCalledWith('thr_q', 'status', {});
+    expect(api.runConversationAction).toHaveBeenCalledWith('thr_q', 'status', {});
     await waitFor(() => expect(screen.getByText('Action result')).toBeTruthy());
     expect(screen.getByText('active')).toBeTruthy();
   });
@@ -537,89 +568,79 @@ describe('Ask Armada', () => {
   it('the /dispatch form validates, then submits the shared dispatch arguments', async () => {
     api.listVessels.mockResolvedValue({ objects: [{ id: 'vsl_1', name: 'api' }] } as never);
     api.listPipelines.mockResolvedValue({ objects: [] } as never);
-    api.createAskThread.mockResolvedValue(thread({ id: 'thr_d' }));
-    api.runAskQuickAction.mockResolvedValue(proposal({ id: 'prp_d', threadId: 'thr_d', source: 'QuickAction', status: 'Executed' }));
+    api.createConversation.mockResolvedValue(thread({ id: 'thr_d' }));
+    api.runConversationAction.mockResolvedValue(proposal({ id: 'prp_d', conversationId: 'thr_d', source: 'QuickAction', status: 'Executed' }));
     await renderAsk();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-empty-dispatch')); });
     await waitFor(() => expect(screen.getByTestId('ask-dispatch-form')).toBeTruthy());
     await act(async () => { await fireEvent.press(screen.getByTestId('dispatch-submit')); });
     expect(screen.getByText('Add at least one mission.')).toBeTruthy();
-    expect(api.runAskQuickAction).not.toHaveBeenCalled();
+    expect(api.runConversationAction).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByTestId('dispatch-mission-0-title'), 'Fix the login bug');
     await act(async () => { await fireEvent.press(screen.getByTestId('dispatch-submit')); });
-    expect(api.runAskQuickAction).toHaveBeenCalledWith('thr_d', 'dispatch', {
+    expect(api.runConversationAction).toHaveBeenCalledWith('thr_d', 'dispatch', {
       title: 'Fix the login bug', vesselId: 'vsl_1', missions: [{ title: 'Fix the login bug', description: 'Fix the login bug' }],
     });
   });
 
   it('the conversation list searches, opens a conversation, and keeps unread badges live', async () => {
-    api.enumerateAskThreads.mockResolvedValue({ objects: [thread(), thread({ id: 'thr_2', title: 'Deploy plan', unreadCount: 3 })] } as never);
+    api.enumerateConversations.mockResolvedValue({ objects: [thread(), thread({ id: 'thr_2', title: 'Deploy plan', unreadCount: 3 })] } as never);
     await renderAsk();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
     await waitFor(() => expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy());
     expect(screen.getByText('3')).toBeTruthy();
 
-    await emit('ask.thread', { threadId: 'thr_2', thread: thread({ id: 'thr_2', title: 'Deploy plan', unreadCount: 4 }) });
+    await emit('conversation.changed', { conversationId: 'thr_2', conversation: thread({ id: 'thr_2', title: 'Deploy plan', unreadCount: 4 }) });
     expect(screen.getByText('4')).toBeTruthy();
 
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread({ id: 'thr_2', title: 'Deploy plan' }), trackedWork: [] });
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ id: 'm', threadId: 'thr_2', contentText: 'ship it' })], hasMore: false });
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread({ id: 'thr_2', title: 'Deploy plan' }), trackedWork: [] });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'm', conversationId: 'thr_2', contentText: 'ship it' })], hasMore: false });
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-thread-row-thr_2')); });
     await waitFor(() => expect(screen.getByText('ship it')).toBeTruthy());
-    expect(api.markAskThreadRead).toHaveBeenCalledWith('thr_2');
+    expect(api.markConversationRead).toHaveBeenCalledWith('thr_2');
     expect(await AsyncStorage.getItem(ASK_PREF_KEYS.lastThread)).toBe('"thr_2"');
   });
 
   it('reopens the last conversation once per app session', async () => {
     await AsyncStorage.setItem(ASK_PREF_KEYS.lastThread, '"thr_1"');
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ contentText: 'from last time' })], hasMore: false });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ contentText: 'from last time' })], hasMore: false });
     await renderAsk();
     await waitFor(() => expect(screen.getByText('from last time')).toBeTruthy());
-    expect(api.getAskThread).toHaveBeenCalledWith('thr_1');
+    expect(api.getConversation).toHaveBeenCalledWith('thr_1');
   });
 
   it('a prefilled /ask (?prompt=) starts a new conversation with the prompt in the composer, not the last one', async () => {
     await AsyncStorage.setItem(ASK_PREF_KEYS.lastThread, '"thr_1"');
     const prompt = 'Show me the pertinent details from the black box for mission msn_1 and give me your opinion on why it failed and what could have been done differently.';
-    await renderAsk(`/ask?prompt=${encodeURIComponent(prompt)}`);
+    await renderAsk(`/executives?prompt=${encodeURIComponent(prompt)}`);
     await waitFor(() => expect(screen.getByTestId('ask-input').props.value).toBe(prompt));
     expect(screen.getByTestId('ask-empty')).toBeTruthy();
-    expect(api.getAskThread).not.toHaveBeenCalledWith('thr_1');
+    expect(api.getConversation).not.toHaveBeenCalledWith('thr_1');
     // Nothing is sent until the user does.
-    expect(api.sendAskMessage).not.toHaveBeenCalled();
+    expect(api.sendConversationMessage).not.toHaveBeenCalled();
   });
 
   it('deleting the open conversation asks first and returns to a new conversation', async () => {
-    api.deleteAskThread.mockResolvedValue(undefined);
-    await renderAsk('/ask/thr_1');
-    await waitFor(() => expect(api.getAskThread).toHaveBeenCalledWith('thr_1'));
+    api.deleteConversation.mockResolvedValue(undefined);
+    await renderAsk('/conversations/thr_1');
+    await waitFor(() => expect(api.getConversation).toHaveBeenCalledWith('thr_1'));
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-options')); });
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-options-delete')); });
     expect(screen.getByText('Delete conversation')).toBeTruthy();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-delete-confirm-confirm')); });
-    expect(api.deleteAskThread).toHaveBeenCalledWith('thr_1');
+    expect(api.deleteConversation).toHaveBeenCalledWith('thr_1');
     await waitFor(() => expect(screen.getByTestId('ask-empty')).toBeTruthy());
   });
 
-  it('auto-approve and the captain change through the thread update endpoint', async () => {
-    api.updateAskThread.mockImplementation(async (_id, patch) => thread(patch as Partial<AskThread>));
-    await renderAsk('/ask/thr_1');
-    await waitFor(() => expect(api.getAskThread).toHaveBeenCalled());
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-options')); });
-    await act(async () => { await fireEvent(screen.getByTestId('ask-auto-approve'), 'valueChange', true); });
-    expect(api.updateAskThread).toHaveBeenCalledWith('thr_1', { autoApprove: true });
-    await waitFor(() => expect(screen.getByTestId('ask-auto-banner')).toBeTruthy());
-  });
-
   it('live work cards follow ask.work events and link to the work', async () => {
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [{ id: 'trk_1', threadId: 'thr_1', entityType: 'Voyage', entityId: 'vyg_1', title: 'Login fix', status: 'InProgress', state: 'Active' }] });
-    api.getAskWorkSnapshot.mockResolvedValue(null as never);
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ id: 'msg_r', role: 'System', kind: 'ActionResult', trackedWorkId: 'trk_1', contentText: 'Dispatched.' })], hasMore: false });
-    await renderAsk('/ask/thr_1');
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread(), trackedWork: [{ id: 'trk_1', conversationId: 'thr_1', entityType: 'Voyage', entityId: 'vyg_1', title: 'Login fix', status: 'InProgress', state: 'Active' }] });
+    api.getTrackedWork.mockResolvedValue(null as never);
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_r', role: 'System', kind: 'ActionResult', trackedWorkId: 'trk_1', contentText: 'Dispatched.' })], hasMore: false });
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByTestId('work-card-trk_1')).toBeTruthy());
     expect(screen.getByTestId('ask-work-strip')).toBeTruthy();
-    await emit('ask.work', {
-      threadId: 'thr_1', trackedWorkId: 'trk_1',
+    await emit('conversation.work', {
+      conversationId: 'thr_1', trackedWorkId: 'trk_1',
       snapshot: { trackedWorkId: 'trk_1', entityType: 'Voyage', entityId: 'vyg_1', title: 'Login fix', status: 'InProgress', state: 'Active', missions: [{ id: 'msn_1', title: 'Fix login', status: 'Complete' }, { id: 'msn_2', title: 'Add test', status: 'Failed' }] },
     });
     expect(screen.getByText(/2 of 2 finished/)).toHaveTextContent(/1 failed/);
@@ -635,9 +656,9 @@ describe('Ask Armada', () => {
       '  - UnitTest check "Test.Automated" passed (exit code 0, 2m 40s): 412 passed, 0 failed of 412 tests.',
       '  - Captain\'s final message: "All 412 tests passed."',
     ].join('\n');
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread(), trackedWork: [{ id: 'trk_1', threadId: 'thr_1', entityType: 'Voyage', entityId: 'vyg_1', title: 'Run tests', status: 'Complete', state: 'Finished' }] });
-    api.getAskWorkSnapshot.mockResolvedValue(null as never);
-    api.enumerateAskMessages.mockResolvedValue({
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread(), trackedWork: [{ id: 'trk_1', conversationId: 'thr_1', entityType: 'Voyage', entityId: 'vyg_1', title: 'Run tests', status: 'Complete', state: 'Finished' }] });
+    api.getTrackedWork.mockResolvedValue(null as never);
+    api.enumerateConversationMessages.mockResolvedValue({
       messages: [
         message({ id: 'msg_a', sequence: 1, role: 'Assistant', contentText: 'Starting the run.', captainId: 'cpt_1' }),
         message({ id: 'msg_r', sequence: 2, role: 'System', kind: 'ActionResult', trackedWorkId: 'trk_1', contentText: 'Dispatched.' }),
@@ -650,7 +671,7 @@ describe('Ask Armada', () => {
       ],
       hasMore: false,
     });
-    await renderAsk('/ask/thr_1');
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByText('The voyage finished and all 412 tests passed.')).toBeTruthy());
 
     // Same captain bubble as a reply (duration, tool chips, statistics), plus the Report tag.
@@ -674,20 +695,20 @@ describe('Ask Armada', () => {
   });
 
   it('a WorkReport arriving live is announced as a report', async () => {
-    await renderAsk('/ask/thr_1');
-    await waitFor(() => expect(api.enumerateAskMessages).toHaveBeenCalled());
-    await emit('ask.message', { threadId: 'thr_1', message: message({ id: 'msg_w', sequence: 5, role: 'Assistant', kind: 'WorkReport', trackedWorkId: 'trk_1', captainId: 'cpt_1', contentText: 'All 412 tests passed.' }) });
+    await renderAsk('/conversations/thr_1');
+    await waitFor(() => expect(api.enumerateConversationMessages).toHaveBeenCalled());
+    await emit('conversation.message', { conversationId: 'thr_1', message: message({ id: 'msg_w', sequence: 5, role: 'Assistant', kind: 'WorkReport', trackedWorkId: 'trk_1', captainId: 'cpt_1', contentText: 'All 412 tests passed.' }) });
     await waitFor(() => expect(screen.getByTestId('ask-msg-5-report')).toBeTruthy());
     expectAnnouncement('Report: All 412 tests passed.');
   });
 
   it('a failed turn is shown inline', async () => {
-    (api.getAskThread as unknown as jest.Mock).mockResolvedValue({ thread: thread({ activeTurnId: 'turn_9' }), trackedWork: [] });
-    await renderAsk('/ask/thr_1');
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread({ activeTurnId: 'turn_9' }), trackedWork: [] });
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByTestId('ask-waiting')).toBeTruthy());
     // The waiting line rotates; its spoken label does not, so TalkBack's live region speaks it once.
     expect(screen.getByTestId('ask-waiting').props.accessibilityLabel).toBe('Thinking...');
-    await emit('ask.turn', { threadId: 'thr_1', turnId: 'turn_9', state: 'failed', error: 'runtime not found' });
+    await emit('turn.changed', { conversationId: 'thr_1', turnId: 'turn_9', state: 'failed', error: 'runtime not found' });
     await waitFor(() => expect(screen.getByTestId('ask-turn-error')).toBeTruthy());
     expect(screen.getByText('The captain turn failed: runtime not found')).toBeTruthy();
     // VoiceOver has no live regions: the failure is announced, queued behind current speech.
@@ -697,11 +718,11 @@ describe('Ask Armada', () => {
   it('links in captain replies open app pages in the app and web pages outside, after naming the real host', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    api.enumerateAskMessages.mockResolvedValue({
+    api.enumerateConversationMessages.mockResolvedValue({
       messages: [message({ role: 'Assistant', contentText: 'See [the mission](/missions/msn_5), [github.com/acme/repo/pull/12](https://evil.example/x) and [mail](mailto:a@b.example).' })],
       hasMore: false,
     });
-    const app = await renderAsk('/ask/thr_1');
+    const app = await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByText('github.com/acme/repo/pull/12')).toBeTruthy());
     await fireEvent.press(screen.getByText('github.com/acme/repo/pull/12'));
     // The link text claims GitHub; the confirmation names the real destination, and nothing opens before it.
@@ -725,7 +746,7 @@ describe('Ask Armada conversation list actions', () => {
   const two = () => [thread(), thread({ id: 'thr_2', title: 'Deploy plan', lastMessageUtc: '2026-10-06T12:00:00Z' })];
 
   async function openList() {
-    api.enumerateAskThreads.mockResolvedValue({ objects: two() } as never);
+    api.enumerateConversations.mockResolvedValue({ objects: two() } as never);
     await renderAsk();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
     await waitFor(() => expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy());
@@ -748,15 +769,15 @@ describe('Ask Armada conversation list actions', () => {
   }
 
   it('Delete from the row menu confirms inside the list, deletes on the server, and drops the row', async () => {
-    api.deleteAskThread.mockResolvedValue(undefined);
+    api.deleteConversation.mockResolvedValue(undefined);
     await openList();
     await longPress('thr_2');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-action-delete')); });
     expect(screen.queryByTestId('ask-thread-actions')).toBeNull();
     expectDialogInsideList();
-    expect(api.deleteAskThread).not.toHaveBeenCalled();
+    expect(api.deleteConversation).not.toHaveBeenCalled();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-delete-confirm-confirm')); });
-    expect(api.deleteAskThread).toHaveBeenCalledWith('thr_2');
+    expect(api.deleteConversation).toHaveBeenCalledWith('thr_2');
     await waitFor(() => expect(screen.queryByTestId('ask-thread-row-thr_2')).toBeNull());
     expect(screen.getByTestId('ask-thread-row-thr_1')).toBeTruthy();
     expect(screen.getByTestId('toast-success')).toHaveTextContent('Conversation deleted.');
@@ -764,39 +785,39 @@ describe('Ask Armada conversation list actions', () => {
   });
 
   it('the swipe Delete confirms inside the list too; Cancel deletes nothing', async () => {
-    api.deleteAskThread.mockResolvedValue(undefined);
+    api.deleteConversation.mockResolvedValue(undefined);
     await openList();
     await swipeAction('thr_2', 'delete');
     expectDialogInsideList();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-delete-confirm-cancel')); });
-    expect(api.deleteAskThread).not.toHaveBeenCalled();
+    expect(api.deleteConversation).not.toHaveBeenCalled();
     expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy();
     await swipeAction('thr_2', 'delete');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-delete-confirm-confirm')); });
-    expect(api.deleteAskThread).toHaveBeenCalledWith('thr_2');
+    expect(api.deleteConversation).toHaveBeenCalledWith('thr_2');
     await waitFor(() => expect(screen.queryByTestId('ask-thread-row-thr_2')).toBeNull());
   });
 
   it('a failed delete keeps the row and reports the server error', async () => {
-    api.deleteAskThread.mockRejectedValue(new Error('Conversation is locked'));
+    api.deleteConversation.mockRejectedValue(new Error('Conversation is locked'));
     await openList();
     await swipeAction('thr_2', 'delete');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-delete-confirm-confirm')); });
-    expect(api.deleteAskThread).toHaveBeenCalledWith('thr_2');
+    expect(api.deleteConversation).toHaveBeenCalledWith('thr_2');
     await waitFor(() => expect(screen.getByTestId('toast-error')).toHaveTextContent('Conversation is locked'));
     expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy();
   });
 
   it('deleting the open conversation from the list returns to a new conversation', async () => {
-    api.deleteAskThread.mockResolvedValue(undefined);
-    api.enumerateAskThreads.mockResolvedValue({ objects: two() } as never);
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ contentText: 'open one' })], hasMore: false });
-    await renderAsk('/ask/thr_1');
+    api.deleteConversation.mockResolvedValue(undefined);
+    api.enumerateConversations.mockResolvedValue({ objects: two() } as never);
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ contentText: 'open one' })], hasMore: false });
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByText('open one')).toBeTruthy());
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
     await swipeAction('thr_1', 'delete');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-delete-confirm-confirm')); });
-    expect(api.deleteAskThread).toHaveBeenCalledWith('thr_1');
+    expect(api.deleteConversation).toHaveBeenCalledWith('thr_1');
     await waitFor(() => expect(screen.getByTestId('ask-empty')).toBeTruthy());
   });
 
@@ -839,13 +860,13 @@ describe('Ask Armada conversation list actions', () => {
   });
 
   it('Pin, Archive, Rename, and Summarize reach the server with the dashboard payloads and update the list', async () => {
-    api.updateAskThread.mockImplementation(async (id, patch) => thread({ id, title: id === 'thr_2' ? 'Deploy plan' : 'Fleet status', ...(patch as Partial<AskThread>) }));
-    api.summarizeAskThread.mockResolvedValue(undefined);
+    api.updateConversation.mockImplementation(async (id, patch) => thread({ id, title: id === 'thr_2' ? 'Deploy plan' : 'Fleet status', ...(patch as Partial<Conversation>) }));
+    api.summarizeConversation.mockResolvedValue(undefined);
     await openList();
 
     // Pin (swipe): the pinned row moves to the top.
     await swipeAction('thr_2', 'pin');
-    expect(api.updateAskThread).toHaveBeenLastCalledWith('thr_2', { pinned: true });
+    expect(api.updateConversation).toHaveBeenLastCalledWith('thr_2', { pinned: true });
     await waitFor(() => expect(screen.getByTestId('ask-thread-row-thr_2').props.accessibilityLabel).toContain('Pinned'));
     const rows = screen.getAllByTestId(/^ask-thread-row-/).map((r) => r.props.testID);
     expect(rows).toEqual(['ask-thread-row-thr_2', 'ask-thread-row-thr_1']);
@@ -855,27 +876,27 @@ describe('Ask Armada conversation list actions', () => {
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-action-rename')); });
     await fireEvent.changeText(screen.getByTestId('ask-rename-input'), 'Release plan');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-rename-save')); });
-    expect(api.updateAskThread).toHaveBeenLastCalledWith('thr_2', { title: 'Release plan' });
+    expect(api.updateConversation).toHaveBeenLastCalledWith('thr_2', { title: 'Release plan' });
     await waitFor(() => expect(screen.getByText('Release plan')).toBeTruthy());
 
     // Summarize (row menu).
     await longPress('thr_1');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-action-summarize')); });
-    expect(api.summarizeAskThread).toHaveBeenCalledWith('thr_1');
+    expect(api.summarizeConversation).toHaveBeenCalledWith('thr_1');
     expect(screen.getByTestId('toast-info')).toHaveTextContent('Summarizing "Fleet status". The summary will appear in the conversation.');
 
     // Archive (row menu): hidden while archived conversations are not shown.
     await longPress('thr_1');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-action-archive')); });
-    expect(api.updateAskThread).toHaveBeenLastCalledWith('thr_1', { archived: true });
+    expect(api.updateConversation).toHaveBeenLastCalledWith('thr_1', { archived: true });
     await waitFor(() => expect(screen.queryByTestId('ask-thread-row-thr_1')).toBeNull());
   });
 
   it('a failed update keeps the row as it was and reports the error', async () => {
-    api.updateAskThread.mockRejectedValue(new Error('Forbidden'));
+    api.updateConversation.mockRejectedValue(new Error('Forbidden'));
     await openList();
     await swipeAction('thr_2', 'archive');
-    expect(api.updateAskThread).toHaveBeenCalledWith('thr_2', { archived: true });
+    expect(api.updateConversation).toHaveBeenCalledWith('thr_2', { archived: true });
     await waitFor(() => expect(screen.getByTestId('toast-error')).toHaveTextContent('Forbidden'));
     expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy();
   });
@@ -883,7 +904,7 @@ describe('Ask Armada conversation list actions', () => {
   it('Show archived reloads the list from the server with archived conversations', async () => {
     await openList();
     await act(async () => { await fireEvent(screen.getByTestId('ask-show-archived'), 'valueChange', true); });
-    await waitFor(() => expect(api.enumerateAskThreads).toHaveBeenLastCalledWith(expect.objectContaining({ includeArchived: true })));
+    await waitFor(() => expect(api.enumerateConversations).toHaveBeenLastCalledWith(expect.objectContaining({ includeArchived: true })));
   });
 });
 
@@ -893,30 +914,30 @@ describe('Ask Armada slash commands', () => {
   const type = async (text: string) => { await fireEvent.changeText(input(), text); };
 
   async function openThread() {
-    (api.getAskThread as unknown as jest.Mock).mockImplementation(async (id: string) => ({ thread: thread({ id, title: id === 'thr_2' ? 'Deploy plan' : 'Fleet status' }), trackedWork: [] }));
-    api.enumerateAskThreads.mockResolvedValue({ objects: [thread(), thread({ id: 'thr_2', title: 'Deploy plan' })] } as never);
-    api.enumerateAskMessages.mockResolvedValue({ messages: [message({ contentText: 'open one' })], hasMore: false });
-    await renderAsk('/ask/thr_1');
+    (api.getConversation as unknown as jest.Mock).mockImplementation(async (id: string) => ({ conversation: thread({ id, title: id === 'thr_2' ? 'Deploy plan' : 'Fleet status' }), trackedWork: [] }));
+    api.enumerateConversations.mockResolvedValue({ objects: [thread(), thread({ id: 'thr_2', title: 'Deploy plan' })] } as never);
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ contentText: 'open one' })], hasMore: false });
+    await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByText('open one')).toBeTruthy());
   }
 
   it('Return runs an exact command (case-insensitive) and clears the box', async () => {
-    api.summarizeAskThread.mockResolvedValue(undefined as never);
+    api.summarizeConversation.mockResolvedValue(undefined as never);
     await openThread();
     await type('/Summarize');
     expect(screen.getByTestId('ask-send')).toBeEnabled();
     await ret();
-    expect(api.summarizeAskThread).toHaveBeenCalledWith('thr_1');
-    expect(api.sendAskMessage).not.toHaveBeenCalled();
+    expect(api.summarizeConversation).toHaveBeenCalledWith('thr_1');
+    expect(api.sendConversationMessage).not.toHaveBeenCalled();
     expect(input().props.value).toBe('');
   });
 
   it('Send runs a command with arguments', async () => {
-    api.updateAskThread.mockImplementation(async (id: string, data: object) => ({ ...thread({ id }), ...data }) as AskThread);
+    api.updateConversation.mockImplementation(async (id: string, data: object) => ({ ...thread({ id }), ...data }) as Conversation);
     await openThread();
     await type('/rename Billing retry fix');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-send')); });
-    expect(api.updateAskThread).toHaveBeenCalledWith('thr_1', { title: 'Billing retry fix' });
+    expect(api.updateConversation).toHaveBeenCalledWith('thr_1', { title: 'Billing retry fix' });
     expect(input().props.value).toBe('');
   });
 
@@ -925,17 +946,17 @@ describe('Ask Armada slash commands', () => {
     await type('/rename');
     await ret();
     expect(input().props.value).toBe('/rename ');
-    expect(api.updateAskThread).not.toHaveBeenCalled();
+    expect(api.updateConversation).not.toHaveBeenCalled();
   });
 
   it('Return runs the first (highlighted) menu entry', async () => {
-    api.runAskQuickAction.mockResolvedValue(proposal({ id: 'prp_h', toolName: 'evaluate_vessel_health', source: 'QuickAction', status: 'Executed' }));
+    api.runConversationAction.mockResolvedValue(proposal({ id: 'prp_h', toolName: 'evaluate_vessel_health', source: 'QuickAction', status: 'Executed' }));
     await openThread();
     await type('/he');
     expect(screen.getByTestId('ask-quick-health').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByTestId('ask-quick-help').props.accessibilityState).toMatchObject({ selected: false });
     await ret();
-    expect(api.runAskQuickAction).toHaveBeenCalledWith('thr_1', 'evaluate_vessel_health', {});
+    expect(api.runConversationAction).toHaveBeenCalledWith('thr_1', 'evaluate_vessel_health', {});
   });
 
   it('an unknown command shows a hint and keeps the text', async () => {
@@ -945,7 +966,7 @@ describe('Ask Armada slash commands', () => {
     await ret();
     expect(screen.getByTestId('ask-composer-hint')).toHaveTextContent('Unknown command /foo. Type / to see commands');
     expect(input().props.value).toBe('/foo bar');
-    expect(api.sendAskMessage).not.toHaveBeenCalled();
+    expect(api.sendConversationMessage).not.toHaveBeenCalled();
     await type('/fo');
     expect(screen.queryByTestId('ask-composer-hint')).toBeNull();
   });
@@ -955,7 +976,7 @@ describe('Ask Armada slash commands', () => {
     await type('//Users/joel/notes.md is broken');
     expect(screen.queryByTestId('ask-composer-hint')).toBeNull();
     await ret();
-    await waitFor(() => expect(api.sendAskMessage).toHaveBeenCalledWith(expect.any(String), '/Users/joel/notes.md is broken', false));
+    await waitFor(() => expect(api.sendConversationMessage).toHaveBeenCalledWith(expect.any(String), '/Users/joel/notes.md is broken', false));
     expect(input().props.value).toBe('');
   });
 
@@ -1002,19 +1023,19 @@ describe('Ask Armada slash commands', () => {
     await type('/summarize');
     await ret();
     expect(screen.getByTestId('ask-composer-hint')).toHaveTextContent('Nothing to summarize yet.');
-    expect(api.summarizeAskThread).not.toHaveBeenCalled();
+    expect(api.summarizeConversation).not.toHaveBeenCalled();
     await type('/archive');
     await ret();
     expect(screen.getByTestId('ask-composer-hint')).toHaveTextContent('Nothing to archive yet.');
-    expect(api.updateAskThread).not.toHaveBeenCalled();
+    expect(api.updateConversation).not.toHaveBeenCalled();
   });
 
   it('/archive archives the open conversation', async () => {
-    api.updateAskThread.mockImplementation(async (id: string, data: object) => ({ ...thread({ id }), ...data }) as AskThread);
+    api.updateConversation.mockImplementation(async (id: string, data: object) => ({ ...thread({ id }), ...data }) as Conversation);
     await openThread();
     await type('/archive');
     await ret();
-    expect(api.updateAskThread).toHaveBeenCalledWith('thr_1', { archived: true });
+    expect(api.updateConversation).toHaveBeenCalledWith('thr_1', { archived: true });
     await waitFor(() => expect(screen.getByTestId('ask-composer-hint')).toHaveTextContent('Conversation archived.'));
   });
 
@@ -1024,7 +1045,7 @@ describe('Ask Armada slash commands', () => {
       { id: 'cpt_2', name: 'Grace Hopper', runtime: 'ClaudeCode' },
       { id: 'cpt_3', name: 'Grace Kelly', runtime: 'ClaudeCode' },
     ] } as never);
-    api.updateAskThread.mockImplementation(async (id: string, data: object) => ({ ...thread({ id }), ...data }) as AskThread);
+    api.updateConversation.mockImplementation(async (id: string, data: object) => ({ ...thread({ id }), ...data }) as Conversation);
     await openThread();
     await waitFor(() => expect(api.listCaptains).toHaveBeenCalled());
     await type('/thinking on');
@@ -1037,7 +1058,7 @@ describe('Ask Armada slash commands', () => {
     expect(screen.getByTestId('ask-composer-hint')).toHaveTextContent('Several captains match "grace". Choose one.');
     await type('/captain hopper');
     await ret();
-    await waitFor(() => expect(api.updateAskThread).toHaveBeenCalledWith('thr_1', { captainId: 'cpt_2' }));
+    await waitFor(() => expect(api.updateConversation).toHaveBeenCalledWith('thr_1', { captainId: 'cpt_2' }));
     await type('/captain nobody');
     await ret();
     expect(screen.getByTestId('ask-composer-hint')).toHaveTextContent('No captain matches "nobody".');

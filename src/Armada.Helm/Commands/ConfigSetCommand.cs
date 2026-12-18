@@ -100,8 +100,8 @@ namespace Armada.Helm.Commands
                     armadaSettings.LandingMode = landingMode;
                     break;
                 case "apikey":
-                    armadaSettings.ApiKey = value;
-                    break;
+                    HelmConsole.Error.MarkupLine("[red]apiKey was removed in 2.0.0.[/] Sign in with [green]armada login[/], or create a personal token with [green]armada token create[/].");
+                    return 1;
                 case "defaultruntime":
                     if (!AgentRuntimeParser.TryParse(value, out AgentRuntimeEnum defaultRuntime))
                     {

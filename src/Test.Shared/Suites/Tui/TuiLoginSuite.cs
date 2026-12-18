@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Tui
     using Armada.Tui.Modals;
     using Armada.Tui.Screens;
     using Armada.Tui.Services;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
     using Armada.Tui.Widgets;
     using Test.Shared.Infrastructure;
@@ -17,7 +18,7 @@ namespace Test.Shared.Suites.Tui
 
     /// <summary>
     /// Login flows against a stubbed server: email with one tenant, the tenant picker, zero tenants, wrong password,
-    /// API key success and failure, resume from the stored token, and a 401 returning to login.
+    /// token success and failure, resume from the stored token, and a 401 returning to login.
     /// </summary>
     public sealed class TuiLoginSuite : IArmadaTestSuite
     {
@@ -40,38 +41,20 @@ namespace Test.Shared.Suites.Tui
                 using (TuiTestHost host = new TuiTestHost(120, 40, stub, "http://127.0.0.1:9", o => o.StartRoute = "/inbox"))
                 {
                     host.Start();
-                    TuiCase.Contains(host.Screen(), "Default credentials", "hint");
+                    TuiCase.NotContains(host.Screen(), "admin@armada / password", "no default password is offered");
                     AssertFalse(host.Tui.Context.Session.IsSignedIn, "starts signed out");
                     AssertEqual("admin@armada", host.Tui.Shell.Login.Email.Value, "localhost prefill: email");
                     host.Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Shell.Login.Step == LoginStepEnum.Password), "password step");
                     TuiCase.Contains(host.Screen(), "Signing in as admin@armada to Default Tenant", "context line");
-                    AssertEqual("password", host.Tui.Shell.Login.Password.Value, "localhost prefill: password");
-                    host.Press("enter");
+                    AssertEqual("", host.Tui.Shell.Login.Password.Value, "no password is known in advance");
+                    host.Type("password").Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Session.IsSignedIn && host.Tui.Shell.Screen != null), "signed in");
                     AssertEqual("/inbox", host.Tui.Context.Router.Current!.Path, "start route");
                     TuiCase.Contains(host.Screen(), "admin@armada", "header user");
                     string stored = host.Tui.Context.Credentials.GetAsync(SessionService.CredentialKey(host.Tui.Context.Session.Profile)).GetAwaiter().GetResult() ?? "";
                     AssertEqual("tok_session", stored, "token stored");
                     AssertTrue(stub.CountFor("GET", "/api/v1/whoami") >= 1, "whoami called");
-                }
-            }));
-
-            cases.Add(TuiCase.Sync(Suite, "typing_default_replaces_prefill", "Typing the documented default password over the localhost prefill replaces it instead of appending (F9)", () =>
-            {
-                StubHttpHandler stub = TuiFixtures.SignedInServer(1);
-                using (TuiTestHost host = new TuiTestHost(120, 40, stub, "http://127.0.0.1:9", o => o.StartRoute = "/inbox"))
-                {
-                    host.Start();
-                    host.Press("enter");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Shell.Login.Step == LoginStepEnum.Password), "password step");
-                    AssertEqual("password", host.Tui.Shell.Login.Password.Value, "localhost prefill: password");
-                    AssertTrue(host.Tui.Shell.Login.Password.PrefillSelected, "the prefill starts selected");
-                    host.Type("password");
-                    AssertEqual("password", host.Tui.Shell.Login.Password.Value, "typing replaced the prefill");
-                    AssertFalse(host.Tui.Shell.Login.Password.PrefillSelected, "no longer selected after typing");
-                    host.Press("enter");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Session.IsSignedIn && host.Tui.Shell.Screen != null), "signed in with the typed default");
                 }
             }));
 
@@ -159,22 +142,22 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "api_key_login", "The API key tab validates the key with whoami", () =>
+            cases.Add(TuiCase.Sync(Suite, "api_key_login", "The token tab validates the token with whoami", () =>
             {
                 StubHttpHandler stub = TuiFixtures.SignedInServer(1);
                 using (TuiTestHost host = new TuiTestHost(120, 40, stub))
                 {
                     host.Start();
                     host.Press("f2");
-                    AssertTrue(host.Tui.Shell.Login.ApiKeyMode, "api key mode");
-                    TuiCase.Contains(host.Screen(), "API Key / Bearer Token", "label");
+                    AssertTrue(host.Tui.Shell.Login.ApiKeyMode, "token mode");
+                    TuiCase.Contains(host.Screen(), "Token", "label");
                     host.Paste("key_123").Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Session.IsSignedIn), "signed in");
                     AssertEqual("apikey", host.Tui.Context.Session.Profile.AuthMethod, "method remembered");
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "api_key_rejected", "A rejected API key shows the dashboard's error", () =>
+            cases.Add(TuiCase.Sync(Suite, "api_key_rejected", "A rejected token shows the dashboard's error", () =>
             {
                 StubHttpHandler stub = TuiFixtures.SignedInServer(1);
                 stub.Json("GET", "/api/v1/whoami", "{\"Error\":\"Unauthorized\",\"Message\":\"Authentication required\"}", HttpStatusCode.Unauthorized);
@@ -182,7 +165,7 @@ namespace Test.Shared.Suites.Tui
                 {
                     host.Start();
                     host.Press("f2").Type("bad").Press("enter");
-                    AssertTrue(host.WaitForText("API key authentication failed."), "error");
+                    AssertTrue(host.WaitForText("Token sign-in failed."), "error");
                     AssertFalse(host.Tui.Context.Session.IsSignedIn, "not signed in");
                 }
             }, TestTags.Negative));
@@ -326,7 +309,7 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "localhost_prefill", "A localhost server prefills the seeded admin, the default password, and the local API key; a remote one prefills nothing", () =>
+            cases.Add(TuiCase.Sync(Suite, "localhost_prefill", "A localhost server fills in the first administrator and no secret, even from a leftover apiKey; a remote one fills in nothing", () =>
             {
                 string settingsPath = Path.Combine(Armada.Core.Constants.DefaultDataDirectory, "settings.json");
                 Directory.CreateDirectory(Armada.Core.Constants.DefaultDataDirectory);
@@ -345,9 +328,9 @@ namespace Test.Shared.Suites.Tui
                         host.Start();
                         LoginView login = host.Tui.Shell.Login;
                         AssertEqual("admin@armada", login.Email.Value, "email");
-                        AssertEqual("password", login.Password.Value, "password");
-                        AssertEqual("local-key-123", login.ApiKey.Value, "api key");
-                        TuiCase.NotContains(host.Screen(), "local-key-123", "api key masked");
+                        AssertEqual("", login.Password.Value, "no password");
+                        AssertEqual("", login.ApiKey.Value, "a leftover key is not used");
+                        TuiCase.NotContains(host.Screen(), "local-key-123", "a leftover key is not shown");
                     }
 
                     using (TuiTestHost host = new TuiTestHost(120, 40, TuiFixtures.SignedInServer(1), "https://armada.example.com"))
@@ -377,38 +360,6 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual(135, picker.MaxContentWidth, "max width");
                     PickerModal<string> plain = new PickerModal<string>("Plain", new List<SelectOption<string>>());
                     AssertEqual(40, plain.MinContentWidth, "default min width");
-                }
-            }));
-
-            cases.Add(TuiCase.Sync(Suite, "default_password_not_forced", "Signing in with the default password continues straight to the app with a warning, no forced change", () =>
-            {
-                StubHttpHandler stub = TuiFixtures.SignedInServer(1);
-                stub.On("GET", "/api/v1/whoami", body => StubHttpHandler.Response(HttpStatusCode.OK, WhoAmIOpen() + ",\"PasswordChangeRequired\":true,\"DefaultCredentialsInUse\":true}"));
-                stub.On("POST", "/api/v1/authenticate", body => StubHttpHandler.Response(HttpStatusCode.OK, "{\"Success\":true,\"Token\":\"tok_session\",\"PasswordChangeRequired\":true}"));
-                using (TuiTestHost host = new TuiTestHost(120, 40, stub, "http://127.0.0.1:9", o => o.StartRoute = "/inbox"))
-                {
-                    host.Start();
-                    host.Type("admin@armada").Press("enter");
-                    host.PumpUntil(() => host.Tui.Shell.Login.Step == LoginStepEnum.Password);
-                    host.Type("password").Press("enter");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Session.IsSignedIn && host.Tui.Shell.Screen != null), "signed in without a change");
-                    AssertEqual("/inbox", host.Tui.Context.Router.Current!.Path, "continued to the start route");
-                    AssertTrue(host.WaitForText("Default credentials are in use."), "header warning");
-                    AssertEqual(0, stub.CountFor("PUT", "/api/v1/account/password"), "no password change requested");
-                }
-            }));
-
-            cases.Add(TuiCase.Sync(Suite, "default_credentials_warning", "whoami's default-credentials flag shows a persistent header warning", () =>
-            {
-                StubHttpHandler stub = TuiFixtures.SignedInServer(1);
-                stub.On("GET", "/api/v1/whoami", body => StubHttpHandler.Response(HttpStatusCode.OK, WhoAmIOpen() + ",\"DefaultCredentialsInUse\":true}"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 40, "/missions", stub))
-                {
-                    string frame = host.Screen();
-                    TuiCase.Contains(frame, "! Default credentials are in use.", "warning");
-                    AssertEqual(2, host.Tui.Shell.Header.Rows, "extra header row");
-                    host.Tui.Context.Navigate("/inbox");
-                    TuiCase.Contains(host.Screen(), "Default credentials are in use.", "persistent across screens");
                 }
             }));
 

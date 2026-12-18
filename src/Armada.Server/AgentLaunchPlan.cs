@@ -26,6 +26,16 @@ namespace Armada.Server
         public string? RevisionId { get; init; } = null;
 
         /// <summary>
+        /// The lineage the mission belongs to, or null.
+        /// </summary>
+        public string? LineageId { get; init; } = null;
+
+        /// <summary>
+        /// The executive whose organization the mission works for, or null. Read for a Harbor launch only.
+        /// </summary>
+        public string? ExecutiveId { get; init; } = null;
+
+        /// <summary>
         /// Captain as launched: its auto-approve option reflects <see cref="Permission"/> rather than what is stored. The
         /// runtime reads its other options, and the endpoint of an API endpoint captain, from here.
         /// </summary>

@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
@@ -16,7 +17,7 @@ namespace Armada.Tui.Screens.Operations
 
     /// <summary>
     /// One black box entry (<c>/blackbox/:id</c>): the Brief panel (a <see cref="BlackBoxFailurePanel"/> with copy,
-    /// export, recovery, Ask Armada, JSON, resolve, pin, and note keys), the Objects panel (evidence objects; Enter opens
+    /// export, recovery, ask the executive, JSON, resolve, pin, and note keys), the Objects panel (evidence objects; Enter opens
     /// the paged object viewer), the Notes panel, the Timeline panel (the combined timeline across the entry, its
     /// notes, mission, dock, merge entry, captain and Harbor, server paged; Enter opens the row's entity), the Diff
     /// panel (what changed against another attempt or entry; <c>D</c> chooses it, the previous attempt by default),
@@ -380,7 +381,7 @@ namespace Armada.Tui.Screens.Operations
 
             EnumerationQuery q = new EnumerationQuery();
             q.MaxResults = AttemptPageSize;
-            Call((c, t) => c.BlackBox.EnumerateMissionEntriesAsync(missionId!, q, t), r =>
+            Call((c, t) => ArmadaPaging.ReadWholeAsync(q, (page, ct) => c.BlackBox.EnumerateMissionEntriesAsync(missionId!, page, ct), t), r =>
             {
                 OtherAttempts = (r?.Objects ?? new List<BlackBoxEntrySummary>()).Where(e => e.Id != EntryId).OrderByDescending(e => e.CreatedUtc).ToList();
                 then();
@@ -476,7 +477,7 @@ namespace Armada.Tui.Screens.Operations
 
         private void LoadNotes()
         {
-            Call((c, t) => c.BlackBox.ListNotesAsync(EntryId, new PagedQuery { MaxResults = NotePageSize }, t), r =>
+            Call((c, t) => ArmadaPaging.ReadWholeAsync(new PagedQuery { MaxResults = NotePageSize }, (page, ct) => c.BlackBox.ListNotesAsync(EntryId, page, ct), t), r =>
             {
                 NoteRows = r?.Objects ?? new List<BlackBoxNote>();
                 Notes.Invalidate();

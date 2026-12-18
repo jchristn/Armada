@@ -26,8 +26,8 @@ namespace Test.Shared.Suites.Client
                     using DatabaseDriver db = await UsageTestData.OpenAsync(fx).ConfigureAwait(false);
                     DateTime from = DateTime.UtcNow.AddMinutes(-10);
                     string account = "sdk-" + ClientContract.Suffix();
-                    Captain captain = await db.Captains.CreateAsync(new Captain { TenantId = Armada.Core.Constants.SystemTenantId, Name = account }).ConfigureAwait(false);
-                    UsageSnapshot snapshot = await UsageTestData.SnapshotAsync(db, Armada.Core.Constants.SystemTenantId, from.AddMinutes(1), account, new List<string> { captain.Id }).ConfigureAwait(false);
+                    Captain captain = await db.Captains.CreateAsync(new Captain { TenantId = Armada.Core.Constants.DefaultTenantId, Name = account }).ConfigureAwait(false);
+                    UsageSnapshot snapshot = await UsageTestData.SnapshotAsync(db, Armada.Core.Constants.DefaultTenantId, from.AddMinutes(1), account, new List<string> { captain.Id }).ConfigureAwait(false);
                     await db.UsageSnapshots.UpsertLatestStateAsync(new UsageLatestState { TenantId = snapshot.TenantId, HostId = snapshot.HostId, Runtime = snapshot.Runtime, AccountKey = account, Provider = snapshot.Provider, LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = snapshot.CapturedUtc, LastGoodWindowsJson = snapshot.WindowsJson }).ConfigureAwait(false);
                     await db.UsageMemberships.CreateAsync(new UsageAccountMembership { TenantId = snapshot.TenantId, CaptainId = captain.Id, HostId = snapshot.HostId, Runtime = snapshot.Runtime, AccountKey = account, EffectiveFromUtc = from }, default).ConfigureAwait(false);
                     UsageQuery query = JsonHelper.Deserialize<UsageQuery>("{}");
@@ -69,7 +69,7 @@ namespace Test.Shared.Suites.Client
                 {
                     using DatabaseDriver db = await UsageTestData.OpenAsync(fx).ConfigureAwait(false);
                     string account = "sdk-passive-" + ClientContract.Suffix();
-                    Captain captain = await db.Captains.CreateAsync(new Captain { TenantId = Armada.Core.Constants.SystemTenantId, Name = account, Runtime = Armada.Core.Enums.AgentRuntimeEnum.ApiEndpoint }).ConfigureAwait(false);
+                    Captain captain = await db.Captains.CreateAsync(new Captain { TenantId = Armada.Core.Constants.DefaultTenantId, Name = account, Runtime = Armada.Core.Enums.AgentRuntimeEnum.ApiEndpoint }).ConfigureAwait(false);
                     // Whole seconds: providers and the JSON round trip keep different sub-second precision, and this case is
                     // about the observation time being preserved, not about tick-level storage.
                     DateTime now = DateTime.UtcNow.AddMinutes(-20);

@@ -278,15 +278,51 @@ namespace Test.Shared.Suites.Client
                     AssertTrue(again?.Success == true, "the new password works");
                 }
 
-                Credential credential = new Credential("default", createdUser.Id);
-                credential.Name = "contract-credential";
-                Credential createdCredential = (await c.Credentials.CreateAsync(credential))!;
-                AssertFalse(String.IsNullOrEmpty(createdCredential.BearerToken), "token minted");
-                createdCredential.Name = "renamed";
-                AssertEqual("renamed", (await c.Credentials.UpdateAsync(createdCredential.Id, createdCredential))?.Name, "update credential");
-                await c.Credentials.DeleteAsync(createdCredential.Id);
                 await c.Users.DeleteAsync(createdUser.Id);
                 await c.Tenants.DeleteAsync(tenant.Id);
+            }));
+
+            cases.Add(Case("credentials_lifecycle", "An elevated session makes every kind of credential, replaces, reveals and deletes one, and signs out", async (c, fx) =>
+            {
+                using ArmadaClient person = new ArmadaClient(fx.BaseUrl);
+                AuthenticateResult? signedIn = await person.Auth.AuthenticateAsync(new AuthenticateRequest { Email = "admin@armada", Password = TestAdmin.Password, TenantId = "default" });
+                person.SetToken(signedIn!.Token);
+                Credential wanted = new Credential { TenantId = "default", UserId = "default", Name = "contract-credential" };
+                ArmadaApiException refused = await ClientContract.ExpectErrorAsync(() => person.Credentials.CreateAsync(wanted), "a session that is not elevated", 403, 403);
+                AssertEqual(Armada.Core.Models.ActRefusal.ElevationRequired, refused.Code);
+                using ArmadaClient token = new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { BearerToken = fx.AdminToken });
+                refused = await ClientContract.ExpectErrorAsync(() => token.Credentials.CreateAsync(wanted), "a token", 403, 403);
+                AssertEqual(Armada.Core.Models.ActRefusal.PersonOnly, refused.Code);
+
+                ElevationResult? elevated = await person.Auth.ElevateAsync(new ElevateRequest { Password = TestAdmin.Password });
+                person.Options.Elevation = elevated!.Elevation;
+                Credential created = (await person.Credentials.CreateAsync(wanted))!;
+                AssertFalse(String.IsNullOrEmpty(created.BearerToken), "the value comes once");
+                created.Name = "renamed";
+                AssertEqual("renamed", (await person.Credentials.UpdateAsync(created.Id, created))?.Name, "update");
+                Credential rotated = (await person.Credentials.RotateAsync(created.Id))!;
+                AssertNotEqual(created.BearerToken, rotated.BearerToken, "a new value");
+                RevealedCredential revealed = (await person.Credentials.RevealAsync(rotated.Id, "contract"))!;
+                AssertEqual(rotated.BearerToken, revealed.BearerToken, "the same value again");
+                AssertTrue((await person.Credentials.ListRevealsAsync())!.Objects.Any(o => o.Id == revealed.RevealId), "listed");
+                AssertTrue((await person.Credentials.EnumerateRevealsAsync())!.Objects.Any(o => o.Id == revealed.RevealId), "enumerated");
+                AssertEqual(0, (await person.Credentials.RotateIssuedBeforeUpgradeAsync())!.Remaining, "nothing from an upgrade");
+
+                Credential harbor = (await person.Credentials.CreateHarborAsync(new CredentialIssueRequest { Name = "contract-harbor", HarborId = "hbr_contract" }))!;
+                AssertEqual("hbr_contract", harbor.Scope, "for one Harbor");
+                Credential harness = (await person.Credentials.CreateHarnessAsync(new CredentialIssueRequest { Name = "contract-harness" }))!;
+                AssertEqual(CredentialKindEnum.Harness, harness.Kind);
+                await ClientContract.ExpectErrorAsync(() => person.Credentials.CreateProvisioningAsync(new CredentialIssueRequest { Name = "contract-provisioning" }), "only a hosted Admiral has these");
+
+                OneTimeCode code = (await person.Credentials.CreateEnrollmentCodeAsync(new CredentialIssueRequest { Name = "contract-enrolled" }))!;
+                using ArmadaClient machine = new ArmadaClient(fx.BaseUrl);
+                Credential enrolled = (await machine.Credentials.EnrollAsync(new EnrollRequest { Code = code.Code }))!;
+                AssertFalse(String.IsNullOrEmpty(enrolled.BearerToken), "a code gives one token");
+                await ClientContract.ExpectErrorAsync(() => machine.Credentials.EnrollAsync(new EnrollRequest { Code = code.Code }), "and only one", 401, 401);
+
+                foreach (string id in new[] { created.Id, harbor.Id, harness.Id, enrolled.Id }) await person.Credentials.DeleteAsync(id);
+                await person.Auth.SignOutAsync();
+                await ClientContract.ExpectErrorAsync(() => person.Auth.WhoamiAsync(), "the session ended", 401, 401);
             }));
 
             cases.Add(Case("server_settings_and_tools", "Settings round trip, OpenAPI document, backup download, rebuild status, Mux endpoints, proxy calls against an Admiral", async (c, fx) =>

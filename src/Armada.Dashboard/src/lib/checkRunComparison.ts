@@ -1,4 +1,4 @@
-import type { CheckRun, CheckRunCoverageMetric } from '@armada/client/types/models';
+import type { CheckRun, CheckRunCoverageMetric } from 'armada-ai-client/types/models';
 
 export type CheckRunComparisonScope = 'same-branch' | 'same-profile' | 'same-environment' | 'same-check-type';
 

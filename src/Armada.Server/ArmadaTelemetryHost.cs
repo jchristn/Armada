@@ -22,6 +22,11 @@ namespace Armada.Server
         #region Public-Members
 
         /// <summary>
+        /// Name of the field that carries the lineage of the work a log line belongs to.
+        /// </summary>
+        public const string LineageField = "armada.lineage.id";
+
+        /// <summary>
         /// True when a telemetry host is running.
         /// </summary>
         public bool IsRunning => _Host != null;
@@ -198,7 +203,21 @@ namespace Armada.Server
 
                 string redacted = SecretRedactor.Redact(text);
                 LogLevel level = ToLogLevel(entry.Severity);
-                logger.Log(level, "{ArmadaMessage}", redacted);
+                string? lineageId = RunLogScope.LineageId;
+                if (lineageId == null)
+                {
+                    logger.Log(level, "{ArmadaMessage}", redacted);
+                    return;
+                }
+
+                // The lineage is a field of its own beside the message, for finding its lines. It is never a Loki label.
+                List<KeyValuePair<string, object?>> fields = new List<KeyValuePair<string, object?>>
+                {
+                    new KeyValuePair<string, object?>("ArmadaMessage", redacted),
+                    new KeyValuePair<string, object?>(LineageField, lineageId),
+                    new KeyValuePair<string, object?>("{OriginalFormat}", "{ArmadaMessage}")
+                };
+                logger.Log(level, default(EventId), fields, null, (_, _) => redacted);
             }
             catch
             {

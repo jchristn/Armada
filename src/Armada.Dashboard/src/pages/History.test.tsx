@@ -2,7 +2,7 @@ import { nextToken, pageOf } from '../test/asPage';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import History from './History';
-import { enumerateHistoryTimeline, listObjectives, listVessels } from '@armada/client';
+import { enumerateHistoryTimeline, listObjectives, listVessels } from 'armada-ai-client';
 import { callsMatching } from '../test/mockCalls';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
@@ -13,7 +13,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   enumerateHistoryTimeline: vi.fn(),
   listObjectives: vi.fn(),
   listVessels: vi.fn(),

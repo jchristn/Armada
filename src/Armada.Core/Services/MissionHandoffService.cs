@@ -352,6 +352,7 @@ namespace Armada.Core.Services
                  m.Status == MissionStatusEnum.Assigned ||
                  m.Status == MissionStatusEnum.InProgress ||
                  m.Status == MissionStatusEnum.Testing ||
+                 m.Status == MissionStatusEnum.WaitingForApproval ||
                  m.Status == MissionStatusEnum.Review)).ToList();
 
             bool block = _Settings.BlockDependentsOfFailedStages;

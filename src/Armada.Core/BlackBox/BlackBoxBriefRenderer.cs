@@ -8,6 +8,7 @@ namespace Armada.Core.BlackBox
     using System.Text.RegularExpressions;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// Renders the FIX THIS brief of a black box entry as Markdown (brief.md): a self-contained package to paste into a
@@ -57,6 +58,8 @@ namespace Armada.Core.BlackBox
         private static readonly string[] _Order = new string[] { "Header", "Summary", "Resilience", "Identity", "Where", "How", "Timeline", "Why", "Conflict", "Workspace", "Scope", "Configuration", "Prevention", "Improvements", "Recovery", "Attempts", "Evidence", "Related", "Footer", "Answer" };
         private static readonly string[] _DropOrder = new string[] { "Evidence", "Related", "Attempts", "Configuration", "Timeline", "Workspace", "Scope" };
         private static readonly Regex _AbsolutePath = new Regex(@"(?:[A-Za-z]:\\|/)(?:Users|home|private|tmp|var|opt|srv|mnt|Volumes)[^\s'""`)\]]*", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        // Room for the marks that repair a cut block.
+        private const int _BoundaryBytes = 160;
         private readonly BlackBoxRedactor _Redactor;
         private int _TargetBytes = BlackBoxLimits.BriefTargetBytes;
         private int _MaxBytes = BlackBoxLimits.BriefMaxBytes;
@@ -109,7 +112,7 @@ namespace Armada.Core.BlackBox
                 text = Build(entry, rec, redactHosts, _ListLimits[_ListLimits.Length - 1], _TextLimits[_TextLimits.Length - 1], dropped);
             }
             if (Bytes(text) <= MaxBytes) return text;
-            return Cut(text, MaxBytes);
+            return UntrustedContent.KeepBoundaries(Cut(text, MaxBytes - _BoundaryBytes));
         }
 
         /// <summary>
@@ -126,6 +129,11 @@ namespace Armada.Core.BlackBox
         #endregion
 
         #region Private-Methods
+
+        private static string Evidence(string text)
+        {
+            return UntrustedContent.Wrap(UntrustedSourceEnum.BlackBoxEvidence, text) + "\n";
+        }
 
         private string Build(BlackBoxEntry entry, BlackBoxRecord r, bool redactHosts, int listLimit, int textLimit, HashSet<string> dropped)
         {
@@ -155,6 +163,8 @@ namespace Armada.Core.BlackBox
             sb.Append("Then act: for UserConfig or MissionBrief, propose the exact change; for Transient, the retry; for ArmadaDefect, locate the failure site");
             if (!String.IsNullOrEmpty(site.SourceFile)) sb.Append(" (").Append(Inline(site.SourceFile!)).Append(site.SourceLine.HasValue ? ":" + site.SourceLine.Value.ToString(CultureInfo.InvariantCulture) : String.Empty).Append(" in ").Append(Inline(site.Method ?? "?")).Append(")");
             sb.Append(" in the Armada source at the build commit below and propose a fix with a test. Quote evidence, not guesses. Use only the recovery paths listed here when you act on the Armada installation, and confirm anything marked data-loss risk with the user first.\n\n");
+
+            sb.Append(UntrustedContent.Guidance).Append("\n\n");
 
             // Summary
             sb = Begin(sections, "Summary");
@@ -220,10 +230,10 @@ namespace Armada.Core.BlackBox
             BlackBoxMechanism? m = r.Mechanism;
             string? reason = r.Classification?.RawReason ?? entry.ReasonExcerpt;
             sb.Append("## How it failed\n\n");
-            if (!String.IsNullOrWhiteSpace(reason)) sb.Append("Reason:\n\n").Append(Fence(Clip(reason!, textLimit))).Append('\n');
+            if (!String.IsNullOrWhiteSpace(reason)) sb.Append("Reason:\n\n").Append(Evidence(Clip(reason!, textLimit))).Append('\n');
             if (m != null)
             {
-                Line(sb, "Exception", m.ExceptionType == null ? null : m.ExceptionType + (m.ExceptionMessage != null ? ": " + Inline(Clip(m.ExceptionMessage, Math.Min(textLimit, 1000))) : String.Empty));
+                Line(sb, "Exception", m.ExceptionType == null ? null : m.ExceptionType + (m.ExceptionMessage != null ? ": " + UntrustedContent.WrapInline(UntrustedSourceEnum.BlackBoxEvidence, Clip(m.ExceptionMessage, Math.Min(textLimit, 1000))) : String.Empty));
                 Line(sb, "Exit code", m.ExitCode?.ToString(CultureInfo.InvariantCulture));
                 Line(sb, "Runtime failure", m.RuntimeFailureKind?.ToString());
                 Line(sb, "Failing command", m.FailingCommand == null ? null : "`" + Inline(m.FailingCommand) + "`" + (m.CommandExitCode.HasValue ? " (exit " + m.CommandExitCode.Value.ToString(CultureInfo.InvariantCulture) + ")" : String.Empty));
@@ -232,8 +242,8 @@ namespace Armada.Core.BlackBox
                 {
                     sb.Append("\nArmada stack frames:\n\n").Append(Fence(String.Join("\n", m.StackFrames.Take(listLimit))));
                 }
-                if (!String.IsNullOrWhiteSpace(m.CommandOutputTail)) sb.Append("\nCommand output (tail):\n\n").Append(Fence(Tail(m.CommandOutputTail!, textLimit)));
-                if (!String.IsNullOrWhiteSpace(m.GitStderrTail)) sb.Append("\nGit stderr (tail):\n\n").Append(Fence(Tail(m.GitStderrTail!, textLimit)));
+                if (!String.IsNullOrWhiteSpace(m.CommandOutputTail)) sb.Append("\nCommand output (tail):\n\n").Append(Evidence(Tail(m.CommandOutputTail!, textLimit)));
+                if (!String.IsNullOrWhiteSpace(m.GitStderrTail)) sb.Append("\nGit stderr (tail):\n\n").Append(Evidence(Tail(m.GitStderrTail!, textLimit)));
             }
             if (r.Classification != null && r.Classification.SuspectedCause != FailureCauseEnum.None) Line(sb, "Suspected cause", r.Classification.SuspectedCause + (r.Classification.CauseRuleId != null ? " (rule " + r.Classification.CauseRuleId + ")" : String.Empty));
             sb.Append('\n');

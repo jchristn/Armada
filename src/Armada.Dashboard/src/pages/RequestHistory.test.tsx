@@ -8,7 +8,7 @@ import {
   getRequestHistoryEntry,
   getRequestHistorySummary,
   listRequestHistory,
-} from '@armada/client';
+} from 'armada-ai-client';
 
 const mockNavigate = vi.fn();
 
@@ -28,7 +28,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listRequestHistory: vi.fn(),
   getRequestHistorySummary: vi.fn(),
   getRequestHistoryEntry: vi.fn(),

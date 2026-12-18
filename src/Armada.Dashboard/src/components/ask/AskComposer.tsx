@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { AskQuickAction } from '@armada/client/types/models';
+import type { ConversationAction } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { quickActionForm } from '../../lib/askQuickActions';
 import {
@@ -19,14 +19,14 @@ import AskBlackBoxForm from './AskBlackBoxForm';
 import { parseBlackBoxCommand } from '../../lib/askBlackBox';
 
 interface AskComposerProps {
-  quickActions: AskQuickAction[];
+  quickActions: ConversationAction[];
   /** A captain turn is running (shows Stop instead of Send). */
   turnActive: boolean;
   stopping: boolean;
   onStop: () => void;
   onSend: (text: string) => void;
   /** Runs a quick action; resolves true when it succeeded so the form can close. */
-  onQuickAction: (action: AskQuickAction, args: Record<string, unknown>) => Promise<boolean>;
+  onQuickAction: (action: ConversationAction, args: Record<string, unknown>) => Promise<boolean>;
   /** Runs a local command (/new, /summarize, ...); `/help` is handled here. */
   onLocalCommand: (command: AskLocalCommand, args: string) => Promise<AskCommandOutcome>;
   actionBusy: boolean;
@@ -47,7 +47,7 @@ export interface AskComposerOptions {
 
 export interface AskComposerHandle {
   /** Open a quick action as if it had been chosen from the `/` menu. */
-  choose: (action: AskQuickAction) => void;
+  choose: (action: ConversationAction) => void;
   focus: () => void;
   /** The current draft. */
   getText: () => string;
@@ -98,7 +98,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
   const [input, setInput] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuDismissed, setMenuDismissed] = useState(false);
-  const [openForm, setOpenForm] = useState<AskQuickAction | null>(null);
+  const [openForm, setOpenForm] = useState<ConversationAction | null>(null);
   const [hint, setHint] = useState<Hint | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Shell-style prompt history: the entries being browsed, the index into them (-1 = not browsing), and the
@@ -142,7 +142,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
     if (options?.focus) inputRef.current?.focus();
   }
 
-  async function choose(action: AskQuickAction) {
+  async function choose(action: ConversationAction) {
     setText('');
     setHint(null);
     const kind = quickActionForm(action);
@@ -179,7 +179,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
   }
 
   useImperativeHandle(ref, () => ({
-    choose: (action: AskQuickAction) => { void choose(action); },
+    choose: (action: ConversationAction) => { void choose(action); },
     focus: () => inputRef.current?.focus(),
     getText: () => input,
     reset,
@@ -191,7 +191,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
     if (ok) { setOpenForm(null); inputRef.current?.focus(); }
   }
 
-  const canSendText = pending.kind === 'text' && !!input.trim() && !turnActive && !noCaptain;
+  const canSendText = pending.kind === 'text' && !!input.trim() && !noCaptain;
   const canSubmit = pending.kind === 'command' || canSendText;
 
   function submit() {
@@ -293,12 +293,12 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
           onChange={(e) => { historyIndexRef.current = -1; setText(e.target.value); setHint(null); }}
           onKeyDown={onKeyDown}
         />
-        {turnActive && pending.kind !== 'command' ? (
+        {turnActive && !canSubmit ? (
           <button type="button" className="btn" onClick={onStop} disabled={stopping} title={t('Stop the captain turn now. Anything already done stays done; the partial reply is kept.')}>
             {stopping ? t('Stopping...') : t('Stop')}
           </button>
         ) : (
-          <button type="submit" className="btn btn-primary" disabled={!canSubmit} title={noCaptain ? t('Choose a captain in the header before sending a message.') : turnActive ? t('Wait for the captain to finish its current reply, or stop it.') : t('Send the message to the captain (Enter).')}>
+          <button type="submit" className="btn btn-primary" disabled={!canSubmit} title={noCaptain ? t('Choose a captain in the header before sending a message.') : turnActive ? t('Send the message (Enter). The captain reads it after its current reply.') : t('Send the message to the captain (Enter).')}>
             {t('Send')}
           </button>
         )}

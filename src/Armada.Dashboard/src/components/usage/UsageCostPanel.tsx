@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
 import { formatTokens } from '../../lib/tokenUsage';
 import { API_EQUIVALENT_LABEL, API_EQUIVALENT_TOOLTIP, coveragePercent, formatCost } from '../../lib/usageCost';
-import type { TokenUsageModelBreakdown, TokenUsageSummaryResult, UsageCost } from '@armada/client/types/models';
+import type { TokenUsageModelBreakdown, TokenUsageSummaryResult, UsageCost } from 'armada-ai-client/types/models';
 
 interface UsageCostPanelProps {
   data: TokenUsageSummaryResult | null;

@@ -48,9 +48,9 @@ def sync(
 ) -> TenantEntitlements:
     """Replace tenant entitlements (admin only)
 
-     Replaces the tenant's limits; an omitted limit becomes null (unlimited). Creating a user, captain or
-    vessel, or registering a Harbor, over a limit answers 409 with Data.Code TenantLimitExceeded;
-    missions over MaxConcurrentMissions wait in Pending.
+     Replaces the tenant's limits; an omitted limit becomes null (unlimited). Creating a user, captain,
+    vessel, employee or executive, or registering a Harbor, over a limit answers 409 with Data.Code
+    TenantLimitExceeded; missions over MaxConcurrentMissions wait in Pending.
 
     Args:
         id (str): Tenant ID (ten_ prefix)
@@ -75,9 +75,9 @@ async def asyncio(
 ) -> TenantEntitlements:
     """Replace tenant entitlements (admin only)
 
-     Replaces the tenant's limits; an omitted limit becomes null (unlimited). Creating a user, captain or
-    vessel, or registering a Harbor, over a limit answers 409 with Data.Code TenantLimitExceeded;
-    missions over MaxConcurrentMissions wait in Pending.
+     Replaces the tenant's limits; an omitted limit becomes null (unlimited). Creating a user, captain,
+    vessel, employee or executive, or registering a Harbor, over a limit answers 409 with Data.Code
+    TenantLimitExceeded; missions over MaxConcurrentMissions wait in Pending.
 
     Args:
         id (str): Tenant ID (ten_ prefix)

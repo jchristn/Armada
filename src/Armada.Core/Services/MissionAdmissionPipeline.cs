@@ -95,6 +95,13 @@ namespace Armada.Core.Services
                 && usageFailure.PolicyKey == _Context.MissionUsageSelector.UsagePolicyKey() && usageFailure.RetryUtc > DateTime.UtcNow) return usageFailure.Blocker;
 
             CaptainAdmissionSelection selection = await SelectCaptainAdmissionAsync(mission, token).ConfigureAwait(false);
+            MissionAssignmentBlocker? allowedSet = AllowedSetBlocker(selection);
+            if (allowedSet != null)
+            {
+                observeSelection?.Invoke(selection);
+                await _Context.MissionCaptainRouter.DescribeCaptainsAsync(allowedSet, selection.Visible, selection.Mission, token).ConfigureAwait(false);
+                return allowedSet;
+            }
             if (_Settings.EffectiveUsageSelection.Mode == UsageSelectionModeEnum.Enforce && selection.Visible.Count > 0 && !String.IsNullOrWhiteSpace(mission.TenantId))
             {
                 try
@@ -123,6 +130,31 @@ namespace Armada.Core.Services
                         blocker.Summary = "Waiting for a captain: " + (blocker.Captains[0].CaptainName ?? blocker.Captains[0].CaptainId) + " is " + blocker.Captains[0].Detail + ".";
                     break;
             }
+            return blocker;
+        }
+
+        // AG-2.17: the mission may use only the captains its dispatcher was given, and none of them can take it. One that is
+        // busy, or held by its login, has a reason of its own to wait for.
+        internal static MissionAssignmentBlocker? AllowedSetBlocker(CaptainAdmissionSelection selection)
+        {
+            if (selection.Eligibility.AllowedCaptainIds == null || selection.Selected != null) return null;
+            List<string> reasons = new List<string>();
+            foreach (Captain captain in selection.Visible)
+            {
+                CaptainEligibilityFailure? failure = MissionCaptainRouter.EvaluateCaptainIneligibility(captain, selection.Mission, selection.Eligibility);
+                if (failure == null) return null;
+                bool loginWait = failure.Code == UsageSelectionReasonCodes.LoginConcurrencyLimit || failure.Code == UsageSelectionReasonCodes.HarborLacksRuntimeLogins || failure.Code == UsageSelectionReasonCodes.LoginInactive;
+                if (loginWait && MissionCaptainRouter.TargetAdmits(captain, selection.Mission, selection.Eligibility)) return null;
+                reasons.Add(captain.Name + " (" + failure.Summary + ")");
+            }
+
+            MissionAssignmentBlocker blocker = new MissionAssignmentBlocker
+            {
+                Reason = MissionAssignmentBlockerReasonEnum.NoCaptainInAllowedSet,
+                Summary = "Waiting for a captain: " + (reasons.Count == 0 ? "the employee that asked for this mission may use no captain that exists now."
+                    : "none of the captains the employee that asked for it may use can take it: " + String.Join("; ", reasons.Take(MissionAssignmentBlocker.MaxListed)) + ".")
+            };
+            blocker.Advice.Add(new AssignmentBlockerAdvice { Text = "Restart the mission with a captain you choose to lift the limit.", TargetType = "mission", TargetId = selection.Mission.Id });
             return blocker;
         }
 
@@ -165,7 +197,7 @@ namespace Armada.Core.Services
                     if (!capacity.Advice.Contains(advice)) capacity.Advice.Add(advice);
                 return capacity;
             }
-            full = allCaptains.Where(c => c.State == CaptainStateEnum.Working && c.ActiveMissionCount > 0
+            full = allCaptains.Where(c => ((c.State == CaptainStateEnum.Working && c.ActiveMissionCount > 0) || (c.ActiveTurnCount > 0 && (c.State == CaptainStateEnum.Idle || c.State == CaptainStateEnum.Working)))
                 && c.CurrentSessionId == null && MissionCaptainRouter.CaptainIneligibilityReason(c, routingView, selection.Eligibility) == null).ToList();
             if (full.Count == 0 && selection.Available.Count > 0)
             {
@@ -198,7 +230,7 @@ namespace Armada.Core.Services
             if (allCaptains.All(c => c.State == CaptainStateEnum.Quarantined) && quarantineEnds.Count > 0) blocker.UntilUtc = quarantineEnds.Min();
             blocker.Summary = full.Count > 0
                 ? "Eligible captains have no free mission slots: " + String.Join("; ", full.Take(MissionAssignmentBlocker.MaxListed)
-                    .Select(c => c.Name + " " + c.ActiveMissionCount + " running / limit " + c.MaxConcurrency
+                    .Select(c => c.Name + " " + (c.ActiveMissionCount + c.ActiveTurnCount) + " running / limit " + c.MaxConcurrency
                         + (c.ActiveMissionCount > c.MaxConcurrency ? " (limit below current usage; running work continues)" : ""))) + "."
                 : "Waiting for a captain: every captain is busy.";
             return blocker;
@@ -240,7 +272,7 @@ namespace Armada.Core.Services
             await _Context.MissionCaptainRouter.ResolvePreferredCaptainAsync(view, token, persist: false).ConfigureAwait(false);
             CaptainEligibilityContext context = await _Context.MissionCaptainRouter.BuildCaptainEligibilityContextAsync(view, token).ConfigureAwait(false);
             List<Captain> visible = (await _Context.MissionDispatchPass.PassCaptainsAsync(token).ConfigureAwait(false))
-                .Where(c => MissionCaptainRouter.CaptainVisibleToMission(c, view)).ToList();
+                .Where(c => MissionCaptainRouter.CaptainVisibleToMission(c, view) && (context.AllowedCaptainIds == null || context.AllowedCaptainIds.Contains(c.Id))).ToList();
             foreach (Captain captain in visible) captain.MaxConcurrency = ConcurrencyClamp.CaptainLimit(captain.MaxConcurrency, _Settings.Concurrency.MaxCaptainConcurrency);
             CaptainAdmissionSelection selection = new()
             {
@@ -267,6 +299,14 @@ namespace Armada.Core.Services
         internal async Task<ReadinessAdmissionOutcome> EvaluateReadinessAdmissionAsync(
             Mission mission, CancellationToken token)
         {
+            FreezeHold? hold = await _Context.Lineages.Gate.FindHoldAsync(mission.TenantId ?? "", mission.EmployeeId, mission.LineageId, token).ConfigureAwait(false);
+            if (hold != null)
+                return new ReadinessAdmissionOutcome(new MissionAssignmentBlocker
+                {
+                    Reason = MissionAssignmentBlockerReasonEnum.Frozen,
+                    Summary = "Freeze " + hold.FreezeId + " holds this mission" + (String.IsNullOrWhiteSpace(hold.Reason) ? "." : ": " + hold.Reason!.Trim().TrimEnd('.') + ".") + " It starts when the freeze is released."
+                });
+
             if (!String.IsNullOrEmpty(mission.DependsOnMissionId))
             {
                 Mission? dependency = await _Database.Missions.ReadAsync(mission.DependsOnMissionId, token).ConfigureAwait(false);
@@ -533,7 +573,7 @@ namespace Armada.Core.Services
                 if (captain.Runtime != AgentRuntimeEnum.Mux && captain.Runtime != AgentRuntimeEnum.ApiEndpoint) continue;
                 int effective = Math.Min(captain.MaxConcurrency, _Settings.Concurrency.MaxCaptainConcurrency);
                 AssignmentBlockerAdvice advice = MissionAdmissionEvaluator.Capacity(MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit,
-                    captain.Name, captain.ActiveMissionCount, effective, AssignmentBlockerActionEnum.EditCaptain,
+                    captain.Name, captain.ActiveMissionCount + captain.ActiveTurnCount, effective, AssignmentBlockerActionEnum.EditCaptain,
                     "captain", captain.Id, "MaxConcurrency", _Settings.Concurrency.MaxCaptainConcurrency).Advice[0];
                 advice.Text = captain.Name + ": " + advice.Text;
                 if (!advice.SuggestedValue.HasValue && effective == _Settings.Concurrency.MaxCaptainConcurrency)

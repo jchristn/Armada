@@ -7,10 +7,10 @@ import {
   deleteSignalsBatch,
   listCaptains,
   apiErrorMessage,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
-import { listAll, pageAt, pageCount } from '@armada/client/paging';
-import type { Signal, Captain, SendSignalRequest } from '@armada/client/types/models';
+import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
+import type { Signal, Captain, SendSignalRequest } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';

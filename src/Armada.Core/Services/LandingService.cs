@@ -121,6 +121,13 @@ namespace Armada.Core.Services
                 return false;
             }
 
+            if (EffectiveLanding.IsHeld(mission))
+            {
+                // Checked again by the landing itself. Stopping here keeps the branch as its approvers saw it.
+                _Logging.Info(_Header + "the landing of mission " + missionId + " is held until someone allows it");
+                return false;
+            }
+
             if (String.IsNullOrEmpty(mission.VesselId))
             {
                 _Logging.Warn(_Header + "mission " + missionId + " has no vessel -- cannot retry landing");
@@ -266,7 +273,7 @@ namespace Armada.Core.Services
                     mission = !String.IsNullOrEmpty(tenantId)
                         ? await _Database.Missions.ReadAsync(tenantId, missionId, token).ConfigureAwait(false)
                         : await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
-                    return mission != null && mission.Status == MissionStatusEnum.Complete;
+                    return mission != null && await HasLandedAsync(mission, token).ConfigureAwait(false);
                 }
                 else
                 {
@@ -329,6 +336,15 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // A retry did its part when the work landed, or waits on a pull request or in the merge queue.
+        private async Task<bool> HasLandedAsync(Mission mission, CancellationToken token)
+        {
+            if (mission.Status == MissionStatusEnum.Complete || mission.Status == MissionStatusEnum.PullRequestOpen) return true;
+            if (mission.Status != MissionStatusEnum.WorkProduced) return false;
+            EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, MaxResults = 100 }, token).ConfigureAwait(false);
+            return entries.Objects.Any(e => e.Status == MergeStatusEnum.Queued || e.Status == MergeStatusEnum.Testing || e.Status == MergeStatusEnum.Passed);
+        }
 
         private static IReadOnlyList<string> ConflictedFilesFrom(Exception exception)
         {

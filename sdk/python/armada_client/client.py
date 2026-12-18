@@ -26,13 +26,15 @@ T = TypeVar("T")
 
 HEALTH_PATH = "/api/v1/status/health"
 AUTHENTICATE_PATH = "/api/v1/authenticate"
+ELEVATE_PATH = "/api/v1/account/elevate"
+ELEVATION_HEADER = "X-Armada-Elevation"
 CONTRACT_CHECK_TIMEOUT = 10.0
 DEFAULT_TIMEOUT = 30.0
 
 
 class ArmadaClient:
     """
-    One Admiral, one credential. Sign in with a password (sign_in), or pass the bearer token of a credential. Use it for
+    One Admiral, one credential. Sign in with a password (sign_in), or pass a personal token. Use it for
     plain calls (get_vessels.sync(client=client)), asynchronous ones (await get_vessels.asyncio(client=client)) or both.
     It may be shared by threads; its asynchronous side belongs to one event loop.
 
@@ -44,7 +46,6 @@ class ArmadaClient:
         base_url: str,
         *,
         token: str | None = None,
-        api_key: str | None = None,
         timeout: float | None = DEFAULT_TIMEOUT,
         verify: bool | ssl.SSLContext = True,
         headers: Mapping[str, str] | None = None,
@@ -54,8 +55,7 @@ class ArmadaClient:
     ):
         """
         :param base_url: Where the Admiral is, for example http://localhost:7890. A path prefix is kept.
-        :param token: Bearer token of a credential.
-        :param api_key: The installation's API key (X-Api-Key), in place of a token.
+        :param token: A personal token (armada token create).
         :param timeout: Seconds a call may take, or None for no limit.
         :param verify: False to accept any TLS certificate, or an SSL context of your own.
         :param headers: Headers for every request, for a proxy in between. They never replace the client's own.
@@ -69,8 +69,8 @@ class ArmadaClient:
         self.timeout = timeout
         self.verify = verify
         self._bearer = token
-        self._api_key = api_key
         self._session_token: str | None = None
+        self._elevation: str | None = None
         self._extra_headers = dict(headers or {})
         self._check_contract = check_contract
         self._contract_confirmed = False
@@ -92,6 +92,7 @@ class ArmadaClient:
     @session_token.setter
     def session_token(self, token: str | None) -> None:
         self._session_token = token
+        self._elevation = None
 
     def sign_in(self, email: str, password: str, tenant_id: str = "default") -> AuthenticateResult:
         """
@@ -109,24 +110,35 @@ class ArmadaClient:
         body = AuthenticateRequest(email=email, password=password, tenant_id=tenant_id)
         return self._signed_in(await self._send_async(self._sign_in_call(body), signing_in=True))
 
-    def renew_session(self) -> AuthenticateResult:
-        """Trade the current credential for a new session, for a program that runs longer than one session lasts."""
-        return self._signed_in(self._send(self._sign_in_call(None)))
+    def elevate(self, password: str) -> None:
+        """
+        Prove that the person of the session is present, for an act that asks for it (the error code ElevationRequired),
+        such as creating a token. It is kept in memory only, and ends some minutes after its last use.
 
-    async def renew_session_async(self) -> AuthenticateResult:
-        """The asynchronous form of renew_session."""
-        return self._signed_in(await self._send_async(self._sign_in_call(None)))
+        :raises ArmadaApiError: The password is wrong, or the client has a token and no session (403).
+        """
+        self._elevated(self._send(self._elevate_call(password)))
+
+    async def elevate_async(self, password: str) -> None:
+        """The asynchronous form of elevate."""
+        self._elevated(await self._send_async(self._elevate_call(password)))
 
     @staticmethod
-    def _sign_in_call(body: AuthenticateRequest | None) -> dict[str, Any]:
-        call: dict[str, Any] = {"method": "post", "url": AUTHENTICATE_PATH}
-        return call if body is None else {**call, "json": body.to_dict()}
+    def _elevate_call(password: str) -> dict[str, Any]:
+        return {"method": "post", "url": ELEVATE_PATH, "json": {"Password": password}}
+
+    def _elevated(self, response: httpx2.Response) -> None:
+        self._elevation = _read_answer(response, lambda answer: answer.json()["Elevation"])
+
+    @staticmethod
+    def _sign_in_call(body: AuthenticateRequest) -> dict[str, Any]:
+        return {"method": "post", "url": AUTHENTICATE_PATH, "json": body.to_dict()}
 
     def _signed_in(self, response: httpx2.Response) -> AuthenticateResult:
         result = _read_answer(response, lambda answer: AuthenticateResult.from_dict(answer.json()))
         if not result.token:
             raise AuthenticationError("The Admiral gave no session token.", response.status_code)
-        self._session_token = result.token
+        self.session_token = result.token
         return result
 
     # Requests
@@ -136,10 +148,10 @@ class ArmadaClient:
         own = {CONTRACT_HEADER: CONTRACT_VERSION}
         if self._session_token:
             own["X-Token"] = self._session_token
+            if self._elevation:
+                own[ELEVATION_HEADER] = self._elevation
         elif self._bearer:
             own["Authorization"] = f"Bearer {self._bearer}"
-        elif self._api_key:
-            own["X-Api-Key"] = self._api_key
         return own
 
     def call(self, arguments: Mapping[str, Any], read: Callable[[httpx2.Response], T]) -> T:

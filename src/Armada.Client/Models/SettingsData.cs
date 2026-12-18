@@ -161,7 +161,7 @@ namespace Armada.Client.Models
         public Armada.Core.Settings.RepositoryHealthSettings? RepositoryHealth { get; set; } = null;
 
         /// <summary>
-        /// Data retention settings (Ask threads, jobs, import batches, CLI permission requests), or null.
+        /// Data retention settings (conversations, jobs, import batches, CLI permission requests), or null.
         /// </summary>
         public Armada.Core.Settings.RetentionSettings? Retention { get; set; } = null;
 
@@ -177,7 +177,7 @@ namespace Armada.Client.Models
         /// Ask Armada settings (history window, proposal expiry, tracker interval, milestone narration, result reports,
         /// timeouts), or null when the server predates them.
         /// </summary>
-        public Armada.Core.Settings.AskSettings? Ask { get; set; } = null;
+        public Armada.Core.Settings.ExecutiveSettings? Executives { get; set; } = null;
 
         /// <summary>
         /// Push notification settings (ExpoAccessToken redacted when set).

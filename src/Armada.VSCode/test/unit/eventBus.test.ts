@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as http from 'http';
 import type { AddressInfo } from 'net';
 import { describe, it } from 'node:test';
-import type { SocketLike } from '@armada/client/socket';
+import type { SocketLike } from 'armada-ai-client/socket';
 import { BlackBoxEventData, BlackBoxLive, REFRESH_DEBOUNCE_MS } from '../../src/surfaces/blackbox/blackBoxLive';
 import { ArmadaEventBus, ArmadaEventMessage, LiveMode, RECONNECT_INITIAL_MS } from '../../src/transport/eventBus';
 

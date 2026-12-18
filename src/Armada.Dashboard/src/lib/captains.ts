@@ -1,4 +1,4 @@
-import type { Captain } from '@armada/client/types/models';
+import type { Captain } from 'armada-ai-client/types/models';
 
 const planningReadyStates = new Set(['idle', 'available']);
 

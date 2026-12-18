@@ -21,20 +21,6 @@ namespace Armada.Server
             metadata.Summary = summary;
             return metadata;
         }
-
-        /// <summary>
-        /// Add a named security scheme requirement to the operation.
-        /// </summary>
-        /// <param name="metadata">Route metadata.</param>
-        /// <param name="schemeName">Security scheme name (e.g., "ApiKey").</param>
-        /// <returns>The same metadata instance for chaining.</returns>
-        public static OpenApiRouteMetadata WithSecurity(this OpenApiRouteMetadata metadata, string schemeName)
-        {
-            if (metadata == null) throw new System.ArgumentNullException(nameof(metadata));
-            if (metadata.Security == null) metadata.Security = new List<string>();
-            metadata.Security.Add(schemeName);
-            return metadata;
-        }
     }
 
     /// <summary>

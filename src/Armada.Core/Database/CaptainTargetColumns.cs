@@ -52,8 +52,8 @@ namespace Armada.Core.Database
         }
 
         internal const string StageSelectSql = "SELECT s.*, t.kind AS target_kind, t.captain_id AS target_captain_id, t.login_id AS target_login_id, "
-            + "t.runtime AS target_runtime, t.model AS target_model, t.strategy AS target_strategy, t.strict_match AS target_strict "
-            + "FROM pipeline_stages s LEFT JOIN pipeline_stage_captain_targets t ON t.stage_id = s.id "
+            + "t.runtime AS target_runtime, t.model AS target_model, t.strategy AS target_strategy, t.strict_match AS target_strict, e.name AS current_employee_name "
+            + "FROM pipeline_stages s LEFT JOIN pipeline_stage_captain_targets t ON t.stage_id = s.id LEFT JOIN employees e ON e.id = s.employee_id "
             + "WHERE s.pipeline_id = @pipeline_id ORDER BY s.stage_order;";
 
         internal static async Task InsertStageTargetAsync(DbConnection connection, DbTransaction transaction, PipelineStage stage, CancellationToken token)

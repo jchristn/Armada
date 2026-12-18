@@ -1,6 +1,6 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { AskActionProposal, AskMessage, CliPermissionRequest } from '@armada/client/types/models';
+import type { Proposal, ConversationMessage, CliPermissionRequest } from 'armada-ai-client/types/models';
 import { formatTurnDuration, toolCallsToEvents } from '@dashboard/lib/askFormat';
 import { askTurnStatistics } from '@dashboard/lib/chatMetrics';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -9,18 +9,16 @@ import { radius, spacing, touchSlop } from '../../theme/typography';
 import { CliPermissionCard } from '../cliPermissions/CliPermissionCard';
 import { AppText } from '../ui/AppText';
 import { Icon } from '../ui/Icon';
-import { ConfirmCard } from './ConfirmCard';
+import { ProposalCard } from '../approvals/ProposalCard';
 import { Markdown } from './Markdown';
 import { ToolChips } from './ToolChips';
 import { TurnStatsPanel, TurnStatsToggle } from './TurnStats';
 
 export interface MessageViewProps {
-  message: AskMessage;
-  proposal: AskActionProposal | null;
+  message: ConversationMessage;
+  proposal: Proposal | null;
   captainName?: string | null;
-  proposalBusy: boolean;
-  onApprove: (proposal: AskActionProposal) => void;
-  onReject: (proposal: AskActionProposal) => void;
+  onProposalDecided: (proposal: Proposal) => void;
   /** The live work card when this message hosts one. */
   workCard?: ReactNode;
   /** Milestones whose card lives on another message: jump to it. */
@@ -30,6 +28,8 @@ export interface MessageViewProps {
   onCliDecided?: (request: CliPermissionRequest) => void;
   /** Explanation under tool calls the CLI refused for lack of permission (already localized). */
   permissionDeniedNote?: string;
+  /** A message of a person that waits for the next answer. */
+  queued?: boolean;
 }
 
 /** Collapsible reasoning shown above a reply (the dashboard's `<details class="chat-thinking">`). */
@@ -51,11 +51,11 @@ export function ThinkingBlock({ text, live }: { text: string; live?: boolean }) 
 
 /**
  * One persisted message, rendered by kind (the dashboard's AskMessageView): text (Markdown for the captain, plain
- * for the user), tool chips, confirm cards, CLI permission cards, action results, milestone updates, work reports
+ * for the user), tool chips, proposal cards, CLI permission cards, action results, milestone updates, work reports
  * (a captain reply with a Report tag), summaries, and errors. A captain reply also has its turn statistics behind an (i) in its header (total time, tool calls, tool
  * time: what the Admiral records for an Ask turn, which the dashboard shows as the turn duration and on the chips).
  */
-export const MessageView = memo(function MessageView({ message, proposal, captainName, proposalBusy, onApprove, onReject, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote }: MessageViewProps) {
+export const MessageView = memo(function MessageView({ message, proposal, captainName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued }: MessageViewProps) {
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
   const [statsOpen, setStatsOpen] = useState(false);
@@ -74,7 +74,7 @@ export const MessageView = memo(function MessageView({ message, proposal, captai
       <View style={styles.block} testID={testID}>
         {text && !proposal?.summaryText ? <AppText muted>{text}</AppText> : null}
         {proposal
-          ? <ConfirmCard proposal={proposal} onApprove={onApprove} onReject={onReject} busy={proposalBusy} />
+          ? <ProposalCard proposal={proposal} onDecided={onProposalDecided} />
           : <View style={[styles.unknownCard, { borderColor: colors.border }]}><Markdown>{text || t('A proposed action is loading...')}</Markdown></View>}
         {workCard}
         <AppText variant="caption" muted>{when}</AppText>
@@ -102,7 +102,7 @@ export const MessageView = memo(function MessageView({ message, proposal, captai
           <AppText variant="caption" muted>{when}</AppText>
         </View>
         {text ? <Markdown>{text}</Markdown> : null}
-        {proposal ? <ConfirmCard proposal={proposal} onApprove={onApprove} onReject={onReject} busy={proposalBusy} compact /> : null}
+        {proposal ? <ProposalCard proposal={proposal} onDecided={onProposalDecided} compact /> : null}
         {workCard}
       </View>
     );
@@ -152,7 +152,7 @@ export const MessageView = memo(function MessageView({ message, proposal, captai
         <View style={[styles.bubble, styles.userBubble, { backgroundColor: colors.primary }]}>
           <AppText color="primaryText" selectable>{text}</AppText>
         </View>
-        <AppText variant="caption" muted>{when}</AppText>
+        <AppText variant="caption" muted>{queued ? `${when} ${t('Queued')}` : when}</AppText>
         {workCard}
       </View>
     );
@@ -189,7 +189,7 @@ export const MessageView = memo(function MessageView({ message, proposal, captai
         </View>
         {statsOpen && stats.length > 0 ? <TurnStatsPanel rows={stats} testID={`${testID}-stats`} /> : null}
         {message.thinkingText && message.thinkingText.trim() ? <ThinkingBlock text={message.thinkingText} /> : null}
-        {proposal ? <ConfirmCard proposal={proposal} onApprove={onApprove} onReject={onReject} busy={proposalBusy} /> : null}
+        {proposal ? <ProposalCard proposal={proposal} onDecided={onProposalDecided} /> : null}
         <Markdown>{text}</Markdown>
       </View>
       {workCard}

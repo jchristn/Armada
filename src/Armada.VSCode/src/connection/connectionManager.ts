@@ -2,12 +2,13 @@
  * The connection to one Admiral (VSCODE_EXTENSION_PLAN.md 4.4, modeled on Mux's src/server/lifecycle.ts):
  *
  * 1. Endpoints come from what the machine already has (endpoints.ts): a running Harbor's Admiral
- *    (~/.armada-harbor/settings.json), the local Admiral (~/.armada/settings.json) and the TUI's server profiles
- *    (~/.armada/tui.json), each with the credentials already stored for it. Nothing is configured in VS Code settings.
+ *    (~/.armada-harbor/settings.json) and the TUI's server profiles (~/.armada/tui.json) with the sign-in the TUI
+ *    stored for each. Nothing is configured in VS Code settings.
  * 2. Startup connects with no prompt: to the endpoint last picked with "Armada: Connect", else to the first
  *    discovered endpoint that answers and accepts one of its credentials.
  * 3. "Armada: Connect" is the one connect command: a picker of the discovered endpoints plus "Enter an Admiral
- *    URL...". A key is asked for only when no stored credential works, and is then kept in SecretStorage for that URL.
+ *    URL...". The person signs in (password, one-time code or personal token) only when nothing stored works, and the
+ *    session or token is then kept in SecretStorage for that URL.
  * 4. Each attempt probes GET /api/v1/status/health, checks the contract major, then proves a credential with
  *    GET /api/v1/whoami and sets the role context keys. Concurrent callers share one in-flight attempt.
  *
@@ -15,14 +16,14 @@
  */
 
 import * as vscode from 'vscode';
-import { ApiError, authenticate, lookupTenants, whoami } from '@armada/client';
-import type { WhoAmIResult } from '@armada/client/types/models';
+import { ApiError, authenticate, changePassword, lookupTenants, whoami } from 'armada-ai-client';
+import type { AuthenticateRequest, WhoAmIResult } from 'armada-ai-client/types/models';
 import { ArmadaSettings, readSettings } from '../config';
 import { describeError, NotConnectedError } from '../transport/errors';
 import { CONTRACT_HEADERS, HostCredential, normalizeBaseUrl, readHealth, useAdmiral } from '../transport/hostClient';
 import { checkContract } from './contract';
 import { AdmiralEndpoint, canonicalBaseUrl, discoverEndpoints, EndpointCredential } from './endpoints';
-import { discoverLocalAdmiral, isLocalAdmiral, isLoopbackUrl } from './localDiscovery';
+import { isLoopbackUrl } from './localDiscovery';
 
 /** Context key: connected to an Admiral. */
 export const CONNECTED_CONTEXT_KEY = 'armada.connected';
@@ -42,7 +43,7 @@ export const MANUAL_DISCONNECT_KEY = 'armada.connection.manualDisconnect';
 /** globalState key: the base URL last picked with "Armada: Connect"; startup reconnects to it. */
 export const ENDPOINT_KEY = 'armada.connection.endpoint';
 
-/** SecretStorage key of the credential entered for an Admiral (JSON { secret, header }). */
+/** SecretStorage key of the session or token for an Admiral (JSON { secret, header }). */
 export function credentialSecretKey(baseUrl: string): string {
   return `armada.credential:${canonicalBaseUrl(baseUrl)}`;
 }
@@ -65,6 +66,8 @@ export interface ConnectionTarget {
 
 /** Who the credential is. */
 export interface ConnectionIdentity {
+  /** The signed-in user's id; null for a token that names no user. */
+  userId: string | null;
   email: string | null;
   tenantId: string | null;
   tenantName: string | null;
@@ -80,7 +83,7 @@ export interface ConnectionState {
   serverVersion?: string | null;
   contractVersion?: string | null;
   identity?: ConnectionIdentity;
-  /** What the credential in use is ("Harbor access key"). */
+  /** What the credential in use is ("session for a@b.c"). */
   credentialOrigin?: string;
 }
 
@@ -211,7 +214,7 @@ export class ConnectionManager implements vscode.Disposable {
   }
 
   /**
-   * Interactive: shows the endpoint picker and connects to the pick, asking for a key only when no stored credential
+   * Interactive: shows the endpoint picker and connects to the pick, asking to sign in only when no stored credential
    * works. Not interactive: connects to the endpoint last picked, else the first discovered endpoint that works.
    * Concurrent callers share one attempt. Never throws.
    */
@@ -223,7 +226,7 @@ export class ConnectionManager implements vscode.Disposable {
   }
 
   /**
-   * Connects to one endpoint, asking for a key when no stored credential works; on success remembers it for startup.
+   * Connects to one endpoint, asking to sign in when no stored credential works; on success remembers it for startup.
    * Never throws.
    */
   public async connectTo(endpoint: AdmiralEndpoint): Promise<boolean> {
@@ -234,7 +237,7 @@ export class ConnectionManager implements vscode.Disposable {
       void vscode.window.showInformationMessage(`Armada: connected to ${endpoint.baseUrl}.`);
       return true;
     }
-    if (failure && (failure.kind === 'noCredential' || failure.kind === 'unauthorized')) return this.promptForKey(endpoint, failure);
+    if (failure && (failure.kind === 'noCredential' || failure.kind === 'unauthorized')) return this.promptForSignIn(endpoint, failure);
     this.explain();
     return false;
   }
@@ -249,7 +252,7 @@ export class ConnectionManager implements vscode.Disposable {
   }
 
   /**
-   * Drops the connection, removes a key entered for this Admiral from SecretStorage, and remembers the choice so a
+   * Drops the connection, removes the session or token kept for this Admiral from SecretStorage, and remembers the choice so a
    * restart does not reconnect until "Connect".
    */
   public async disconnect(): Promise<void> {
@@ -262,7 +265,7 @@ export class ConnectionManager implements vscode.Disposable {
     await this.setState({ phase: 'disconnected' }, undefined);
     this._Deps.log.info('[connect] disconnected by the user');
     void vscode.window.showInformationMessage(hadKey
-      ? 'Armada: disconnected. The key entered for this Admiral was removed from secret storage.'
+      ? 'Armada: disconnected. The sign-in kept for this Admiral was removed from secret storage.'
       : 'Armada: disconnected. Run "Armada: Connect" to connect again.');
   }
 
@@ -302,7 +305,7 @@ export class ConnectionManager implements vscode.Disposable {
       return this.fail(undefined, {
         kind: 'noAdmiral',
         summary: 'no Admiral found',
-        message: 'No Armada Admiral was found on this machine (no ~/.armada/settings.json, Harbor settings or TUI profile). Run "Armada: Connect" and enter the Admiral URL.',
+        message: 'No Armada Admiral was found on this machine (no Harbor settings, TUI profile or Armada data directory). Run "Armada: Connect" and enter the Admiral URL.',
       });
     }
     this._Deps.log.info(`[connect] found ${endpoints.map((e) => `${e.baseUrl} (${e.sources.join(', ')})`).join('; ')}`);
@@ -335,8 +338,8 @@ export class ConnectionManager implements vscode.Disposable {
     try {
       const parsed = JSON.parse(raw) as { secret?: unknown; header?: unknown };
       if (typeof parsed.secret !== 'string' || !parsed.secret) return [];
-      const header = parsed.header === 'X-Api-Key' || parsed.header === 'X-Token' ? parsed.header : 'Bearer';
-      return [{ secret: parsed.secret, header, origin: header === 'X-Token' ? 'session from signing in' : 'key entered in VS Code' }];
+      const header = parsed.header === 'X-Token' ? 'X-Token' : 'Bearer';
+      return [{ secret: parsed.secret, header, origin: header === 'X-Token' ? 'session from signing in' : 'token entered in VS Code' }];
     } catch {
       return [];
     }
@@ -367,9 +370,7 @@ export class ConnectionManager implements vscode.Disposable {
       return this.fail(target, {
         kind: 'noCredential',
         summary: 'no credential',
-        message: target.kind === 'local'
-          ? 'The local Admiral has not written an API key to its settings.json yet. Start it once, then run "Armada: Connect".'
-          : `No credential is stored for ${target.baseUrl}. Run "Armada: Connect" to enter an API key or token.`,
+        message: `You are not signed in to ${target.baseUrl}. Run "Armada: Connect" to sign in.`,
       }, versions);
     }
 
@@ -388,6 +389,7 @@ export class ConnectionManager implements vscode.Disposable {
       if (!who.user) continue;
       const user = who.user;
       const identity: ConnectionIdentity = {
+        userId: user.id ?? null,
         email: user.email ?? null,
         tenantId: who.tenant?.id ?? user.tenantId ?? null,
         tenantName: who.tenant?.name ?? null,
@@ -413,7 +415,7 @@ export class ConnectionManager implements vscode.Disposable {
       const list: PickItem[] = endpoints.map((endpoint, i) => ({
         label: `$(${endpoint.kind === 'local' ? 'home' : 'remote'}) ${endpoint.label}`,
         description: `${endpoint.baseUrl}${current && canonicalBaseUrl(current) === canonicalBaseUrl(endpoint.baseUrl) ? '  (connected)' : ''}`,
-        detail: [endpoint.detail, reachable[i] ? 'responding' : 'not responding', endpoint.credentials.length ? 'credential found' : 'will ask for a key'].join('  ·  '),
+        detail: [endpoint.detail, reachable[i] ? 'responding' : 'not responding', endpoint.credentials.length ? 'sign-in found' : 'will ask you to sign in'].join('  ·  '),
         endpoint,
       }));
       list.push({ label: '$(edit) Enter an Admiral URL...', detail: 'Any Armada Admiral, for example https://armada.example.com or http://10.0.0.5:7890', enterUrl: true });
@@ -440,46 +442,96 @@ export class ConnectionManager implements vscode.Disposable {
     return findEndpoint(await discovered, url) ?? enteredEndpoint(url);
   }
 
-  private async promptForKey(endpoint: AdmiralEndpoint, failure: Failure): Promise<boolean> {
+  private async promptForSignIn(endpoint: AdmiralEndpoint, failure: Failure): Promise<boolean> {
     const how = await vscode.window.showQuickPick([
       { label: '$(account) Sign in with email and password', value: 'password' as const },
-      { label: '$(key) Enter an API key or bearer token', value: 'key' as const },
-    ], { title: `Armada: sign in to ${endpoint.baseUrl}`, placeHolder: failure.kind === 'unauthorized' ? failure.message : 'No stored credential works for this Admiral' });
+      { label: '$(shield) Use a one-time code', value: 'code' as const },
+      { label: '$(key) Enter a personal token', value: 'token' as const },
+    ], { title: `Armada: sign in to ${endpoint.baseUrl}`, placeHolder: failure.kind === 'unauthorized' ? failure.message : 'You are not signed in to this Admiral' });
     if (!how) return false;
     if (how.value === 'password') return this.signInWithPassword(endpoint);
+    if (how.value === 'code') return this.signInWithCode(endpoint);
     const key = await vscode.window.showInputBox({
       title: `Armada: sign in to ${endpoint.baseUrl}`,
-      prompt: failure.kind === 'unauthorized' ? `${failure.message} Enter an API key or bearer token.` : 'API key or bearer token',
+      prompt: failure.kind === 'unauthorized' ? `${failure.message} Enter a personal token.` : 'A personal token from the dashboard (Settings, Credentials)',
       password: true,
       ignoreFocusOut: true,
     });
     if (key === undefined) return false;
     const secret = key.trim();
     if (!secret) {
-      void vscode.window.showErrorMessage('Armada: an API key or token is required.');
+      void vscode.window.showErrorMessage('Armada: a token is required.');
       return false;
     }
-    const entered: EndpointCredential[] = [
-      { secret, header: 'Bearer', origin: 'key entered in VS Code' },
-      { secret, header: 'X-Api-Key', origin: 'key entered in VS Code' },
-    ];
+    return this.keep(endpoint, { secret, header: 'Bearer', origin: 'token entered in VS Code' });
+  }
+
+  /** Connects with a new session or token and, when the Admiral accepts it, keeps it in SecretStorage for next time. */
+  private async keep(endpoint: AdmiralEndpoint, credential: EndpointCredential): Promise<boolean> {
     const result = await this.exclusive(async () => {
       this._Endpoint = endpoint;
-      return this.attempt(toTarget(endpoint), entered);
+      return this.attempt(toTarget(endpoint), [credential]);
     });
     if (result) {
       void vscode.window.showErrorMessage(`Armada: could not connect to ${endpoint.baseUrl}. ${result.message}`);
       return false;
     }
-    await this._Deps.secrets.store(credentialSecretKey(endpoint.baseUrl), JSON.stringify({ secret, header: this._Credential?.header ?? 'Bearer' }));
+    await this._Deps.secrets.store(credentialSecretKey(endpoint.baseUrl), JSON.stringify({ secret: credential.secret, header: credential.header }));
     await this._Deps.globalState?.update(ENDPOINT_KEY, endpoint.baseUrl);
-    void vscode.window.showInformationMessage(`Armada: connected to ${endpoint.baseUrl}.`);
+    void vscode.window.showInformationMessage(`Armada: connected to ${endpoint.baseUrl} as ${this._State.identity?.email ?? 'the owner of the token'}.`);
     return true;
+  }
+
+  /** Trades a one-time code for a session. An account that has no password yet is asked to choose one, which it must. */
+  private async signInWithCode(endpoint: AdmiralEndpoint): Promise<boolean> {
+    const code = await vscode.window.showInputBox({ title: `Armada: sign in to ${endpoint.baseUrl}`, prompt: 'One-time code. A new Admiral prints one at its first start.', password: true, ignoreFocusOut: true });
+    if (!code?.trim()) return false;
+    return this.openSession(endpoint, { code: code.trim() }, 'session from a one-time code', 'Armada: the code is not right, was used already, or has expired.');
+  }
+
+  private async openSession(endpoint: AdmiralEndpoint, request: AuthenticateRequest, origin: string, refused: string): Promise<boolean> {
+    useAdmiral(endpoint.baseUrl, undefined);
+    let token: string | null = null;
+    let firstPassword = false;
+    try {
+      const result = await authenticate({ ...request, locale: vscode.env.language, client: 'VSCode' });
+      token = result.success ? result.token : null;
+      firstPassword = result.passwordChangeRequired === true;
+    } catch (err) {
+      void vscode.window.showErrorMessage(err instanceof ApiError && err.status === 401 ? refused : `Armada: sign-in failed. ${describeError(err)}`);
+      return false;
+    }
+    if (!token) {
+      void vscode.window.showErrorMessage(refused);
+      return false;
+    }
+    const credential: EndpointCredential = { secret: token, header: 'X-Token', origin };
+    if (firstPassword && !(await this.chooseFirstPassword(endpoint, credential))) return false;
+    return this.keep(endpoint, credential);
+  }
+
+  private async chooseFirstPassword(endpoint: AdmiralEndpoint, credential: HostCredential): Promise<boolean> {
+    const password = await vscode.window.showInputBox({
+      title: 'Armada: choose a password', prompt: 'This account has no password yet. You sign in with it from now on.', password: true, ignoreFocusOut: true,
+      validateInput: (v) => (v.length < 8 ? 'Use at least 8 characters' : undefined),
+    });
+    if (!password) {
+      void vscode.window.showWarningMessage('Armada: not connected, because the account needs a password first. Get a new one-time code to try again.');
+      return false;
+    }
+    useAdmiral(endpoint.baseUrl, credential);
+    try {
+      await changePassword({ NewPassword: password });
+      return true;
+    } catch (err) {
+      void vscode.window.showErrorMessage(`Armada: the password could not be saved. ${describeError(err)}`);
+      return false;
+    }
   }
 
   /** Signs in with email and password (picking the tenant when the email has several) and keeps the session token. */
   private async signInWithPassword(endpoint: AdmiralEndpoint): Promise<boolean> {
-    const email = await vscode.window.showInputBox({ title: `Armada: sign in to ${endpoint.baseUrl} (1/2)`, prompt: 'Email', placeHolder: 'admin@armada', ignoreFocusOut: true });
+    const email = await vscode.window.showInputBox({ title: `Armada: sign in to ${endpoint.baseUrl} (1/2)`, prompt: 'Email', placeHolder: 'you@company.com', ignoreFocusOut: true });
     if (!email?.trim()) return false;
     useAdmiral(endpoint.baseUrl, undefined);
     const tenants = (await lookupTenants(email.trim()).catch(() => undefined))?.tenants ?? [];
@@ -494,32 +546,7 @@ export class ConnectionManager implements vscode.Disposable {
     }
     const password = await vscode.window.showInputBox({ title: `Armada: sign in to ${endpoint.baseUrl} (2/2)`, prompt: `Password for ${email.trim()}`, password: true, ignoreFocusOut: true });
     if (password === undefined) return false;
-    let token: string | null = null;
-    try {
-      const result = await authenticate({ email: email.trim(), password, tenantId });
-      token = result.success ? result.token : null;
-      if (result.passwordChangeRequired) void vscode.window.showWarningMessage('Armada: this account still uses its default password. Change it with "Armada: Change Password".');
-    } catch (err) {
-      void vscode.window.showErrorMessage(`Armada: sign-in failed. ${describeError(err)}`);
-      return false;
-    }
-    if (!token) {
-      void vscode.window.showErrorMessage('Armada: the email or password is not right.');
-      return false;
-    }
-    const credential: EndpointCredential = { secret: token, header: 'X-Token', origin: `session for ${email.trim()}` };
-    const result = await this.exclusive(async () => {
-      this._Endpoint = endpoint;
-      return this.attempt(toTarget(endpoint), [credential]);
-    });
-    if (result) {
-      void vscode.window.showErrorMessage(`Armada: could not connect to ${endpoint.baseUrl}. ${result.message}`);
-      return false;
-    }
-    await this._Deps.secrets.store(credentialSecretKey(endpoint.baseUrl), JSON.stringify({ secret: token, header: 'X-Token' }));
-    await this._Deps.globalState?.update(ENDPOINT_KEY, endpoint.baseUrl);
-    void vscode.window.showInformationMessage(`Armada: signed in to ${endpoint.baseUrl} as ${email.trim()}.`);
-    return true;
+    return this.openSession(endpoint, { email: email.trim(), password, tenantId }, `session for ${email.trim()}`, 'Armada: the email or password is not right.');
   }
 
   private async fail(target: ConnectionTarget | undefined, failure: Failure, versions: { serverVersion?: string | null; contractVersion?: string | null } = {}): Promise<Failure> {
@@ -581,15 +608,14 @@ function findEndpoint(endpoints: AdmiralEndpoint[], url: string): AdmiralEndpoin
 /** An endpoint for a URL that was typed in (or picked earlier and no longer discovered). */
 function enteredEndpoint(url: string): AdmiralEndpoint {
   const baseUrl = normalizeBaseUrl(url);
-  const local = discoverLocalAdmiral();
-  const isLocal = isLocalAdmiral(local) && isLoopbackUrl(baseUrl, local.port);
+  const isLocal = isLoopbackUrl(baseUrl);
   return {
     baseUrl,
     kind: isLocal ? 'local' : 'remote',
     label: isLocal ? 'Local Admiral' : hostLabel(baseUrl),
     sources: ['saved'],
-    detail: isLocal ? local.settingsPath : 'entered in VS Code',
-    credentials: isLocal && local.apiKey ? [{ secret: local.apiKey, header: 'X-Api-Key', origin: 'local Admiral API key' }] : [],
+    detail: 'entered in VS Code',
+    credentials: [],
   };
 }
 

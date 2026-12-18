@@ -20,11 +20,13 @@ import {
   processMergeEntry,
   restartCaptain,
   restartMission,
-  stopAllCaptains,
+  createFreeze,
+  enumerateFreezes,
+  releaseFreeze,
   stopCaptain,
   transitionMission,
-} from '@armada/client';
-import type { InboxItem, Vessel } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { InboxItem, Vessel } from 'armada-ai-client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { t } from '../../i18n';
 import { describeError } from '../../transport/errors';
@@ -38,6 +40,7 @@ import { FormField, showForm } from './formPanel';
 import { openArmadaDocument } from './opsDocuments';
 import { OpsStore } from './opsStore';
 import { OpsNode } from './opsTrees';
+import { inboxDetail, inboxTitle } from './inboxWords';
 
 /** Host dependencies. */
 export interface OpsCommandDeps {
@@ -171,9 +174,17 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
   });
 
   register('armada.captain.stopAll', async () => {
-    if (!(await confirm('Stop every captain? Their missions stop with them.', 'Stop All'))) return;
-    await stopAllCaptains();
-    void vscode.window.showInformationMessage('Armada: stopping every captain.');
+    // Stops everything with a freeze of the tenant. While one holds it, the same command releases it.
+    const frozen = (await enumerateFreezes({ status: 'Active', maxResults: 100 })).objects.filter((f) => f.scope === 'Tenant' || f.scope === 'Server');
+    if (frozen.length > 0) {
+      if (!(await confirm('All work is frozen. Release it? Waiting missions start again.', 'Release'))) return;
+      for (const freeze of frozen) await releaseFreeze(freeze.id);
+      void vscode.window.showInformationMessage('Armada: freeze released.');
+    } else {
+      if (!(await confirm('Stop every captain? Running missions are cancelled, and all other work waits until the freeze is released.', 'Stop All'))) return;
+      const placed = await createFreeze({ scope: 'Tenant', cancel: true, reason: 'Stop All in VS Code' });
+      void vscode.window.showInformationMessage(placed.failures.length > 0 ? `Armada: ${placed.failures.join(' ')}` : 'Armada: every captain stopped. New work waits until you release the freeze.');
+    }
     void store.refresh('captains');
   });
 
@@ -242,7 +253,7 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
       return;
     }
     const openLabel = t('Open in Browser');
-    const choice = await vscode.window.showInformationMessage(`${item.title}\n\n${item.detail}`, { modal: true }, openLabel);
+    const choice = await vscode.window.showInformationMessage(`${inboxTitle(item)}\n\n${inboxDetail(item)}`, { modal: true }, openLabel);
     if (choice === openLabel) await openInBrowser(connection, item.href);
   });
 
@@ -350,7 +361,7 @@ async function decideCliPermission(item: InboxItem): Promise<void> {
     { label: '$(check-all) Allow and remember', value: 'AllowAndRemember' as const },
     { label: '$(comment-discussion) Allow for this conversation', value: 'AllowForConversation' as const },
     { label: '$(close) Deny', value: 'Deny' as const },
-  ], { title: item.title, placeHolder: subject });
+  ], { title: inboxTitle(item), placeHolder: subject });
   if (!choice) return;
   await decideCliPermissionRequest(request.id, { decision: choice.value });
   void vscode.window.showInformationMessage(`Armada: ${choice.value === 'Deny' ? 'denied' : 'allowed'} ${request.toolName}.`);

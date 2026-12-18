@@ -10,7 +10,8 @@ namespace Armada.Server.Mcp.Tools
     /// through these methods, which apply the same rule as the REST handlers: a global admin sees every tenant, a tenant
     /// admin sees their tenant, and a regular user sees their own entities in their tenant. An entity outside the
     /// caller's scope resolves to null, so the tool answers with the same not-found error it gives for an id that does
-    /// not exist (REST answers 404 in both cases).
+    /// not exist (REST answers 404 in both cases). An employee on a mission sees less than the person it works for: see
+    /// <see cref="McpRunScope"/>.
     /// </summary>
     public static class McpCallerScope
     {
@@ -55,6 +56,13 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            if (McpRunScope.IsMissionRun(caller))
+            {
+                Mission? own = await McpRunScope.ReadOwnMissionAsync(database, caller).ConfigureAwait(false);
+                Vessel? ownVessel = String.IsNullOrEmpty(own?.VesselId) ? null : await database.Vessels.ReadAsync(caller.TenantId!, own!.VesselId!).ConfigureAwait(false);
+                return String.Equals(ownVessel?.FleetId, id, StringComparison.Ordinal) ? await database.Fleets.ReadAsync(caller.TenantId!, id).ConfigureAwait(false) : null;
+            }
+
             if (caller.IsAdmin) return await database.Fleets.ReadAsync(id).ConfigureAwait(false);
             if (caller.IsTenantAdmin) return await database.Fleets.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
             return await database.Fleets.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
@@ -72,6 +80,12 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            if (McpRunScope.IsMissionRun(caller))
+            {
+                Mission? own = await McpRunScope.ReadOwnMissionAsync(database, caller).ConfigureAwait(false);
+                return String.Equals(own?.VesselId, id, StringComparison.Ordinal) ? await database.Vessels.ReadAsync(caller.TenantId!, id).ConfigureAwait(false) : null;
+            }
+
             if (caller.IsAdmin) return await database.Vessels.ReadAsync(id).ConfigureAwait(false);
             if (caller.IsTenantAdmin) return await database.Vessels.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
             return await database.Vessels.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
@@ -89,6 +103,14 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            if (McpRunScope.IsMissionRun(caller))
+            {
+                Mission? own = await McpRunScope.ReadOwnMissionAsync(database, caller).ConfigureAwait(false);
+                Voyage? asked = await database.Voyages.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
+                if (asked == null || String.Equals(own?.VoyageId, id, StringComparison.Ordinal)) return asked;
+                return McpRunScope.AskedFor(caller, asked.RequestedByEmployeeId) && CanAccess(caller, asked.TenantId, asked.UserId) ? asked : null;
+            }
+
             if (caller.IsAdmin) return await database.Voyages.ReadAsync(id).ConfigureAwait(false);
             if (caller.IsTenantAdmin) return await database.Voyages.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
             return await database.Voyages.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
@@ -106,6 +128,12 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            if (McpRunScope.IsMissionRun(caller))
+            {
+                Mission? asked = await database.Missions.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
+                return asked != null && await McpRunScope.CanSeeMissionAsync(database, caller, asked).ConfigureAwait(false) ? asked : null;
+            }
+
             if (caller.IsAdmin) return await database.Missions.ReadAsync(id).ConfigureAwait(false);
             if (caller.IsTenantAdmin) return await database.Missions.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
             return await database.Missions.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
@@ -123,6 +151,12 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            if (McpRunScope.IsMissionRun(caller))
+            {
+                Mission? own = await McpRunScope.ReadOwnMissionAsync(database, caller).ConfigureAwait(false);
+                return String.Equals(own?.CaptainId, id, StringComparison.Ordinal) ? await database.Captains.ReadAsync(caller.TenantId!, id).ConfigureAwait(false) : null;
+            }
+
             if (caller.IsAdmin) return await database.Captains.ReadAsync(id).ConfigureAwait(false);
             if (caller.IsTenantAdmin) return await database.Captains.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
             return await database.Captains.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
@@ -140,6 +174,12 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            if (McpRunScope.IsMissionRun(caller))
+            {
+                Mission? own = await McpRunScope.ReadOwnMissionAsync(database, caller).ConfigureAwait(false);
+                return String.Equals(own?.DockId, id, StringComparison.Ordinal) ? await database.Docks.ReadAsync(caller.TenantId!, id).ConfigureAwait(false) : null;
+            }
+
             if (caller.IsAdmin) return await database.Docks.ReadAsync(id).ConfigureAwait(false);
             if (caller.IsTenantAdmin) return await database.Docks.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
             return await database.Docks.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
@@ -157,6 +197,8 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            // No tool open to a mission reads one.
+            if (McpRunScope.IsMissionRun(caller)) return null;
             if (caller.IsAdmin) return await database.MergeEntries.ReadAsync(id).ConfigureAwait(false);
             if (caller.IsTenantAdmin) return await database.MergeEntries.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
             return await database.MergeEntries.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
@@ -174,6 +216,8 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            // No tool open to a mission reads one.
+            if (McpRunScope.IsMissionRun(caller)) return null;
             if (caller.IsAdmin) return await database.Signals.ReadAsync(id).ConfigureAwait(false);
             if (caller.IsTenantAdmin) return await database.Signals.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
             return await database.Signals.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
@@ -191,6 +235,8 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            // No tool open to a mission reads one.
+            if (McpRunScope.IsMissionRun(caller)) return null;
             if (caller.IsAdmin) return await database.Objectives.ReadAsync(id).ConfigureAwait(false);
             if (caller.IsTenantAdmin) return await database.Objectives.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
             return await database.Objectives.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
@@ -208,6 +254,8 @@ namespace Armada.Server.Mcp.Tools
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(id)) return null;
+            // No tool open to a mission reads one.
+            if (McpRunScope.IsMissionRun(caller)) return null;
             CheckRunQuery query = new CheckRunQuery();
             if (!caller.IsAdmin)
             {

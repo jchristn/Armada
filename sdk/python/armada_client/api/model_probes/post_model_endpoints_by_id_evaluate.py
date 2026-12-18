@@ -6,6 +6,7 @@ import httpx2
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
 from ...models.evaluate_captain_request import EvaluateCaptainRequest
+from ...models.idempotent_replay_notice import IdempotentReplayNotice
 from ...models.model_probe_run import ModelProbeRun
 from ...types import UNSET, Unset
 
@@ -14,8 +15,11 @@ def _get_kwargs(
     id: str,
     *,
     body: EvaluateCaptainRequest | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -33,11 +37,16 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(response: httpx2.Response) -> ModelProbeRun:
+def _parse_response(response: httpx2.Response) -> IdempotentReplayNotice | ModelProbeRun:
     if response.status_code == 201:
         response_201 = ModelProbeRun.from_dict(response.json())
 
         return response_201
+
+    if response.status_code == 208:
+        response_208 = IdempotentReplayNotice.from_dict(response.json())
+
+        return response_208
 
     raise UnexpectedAnswerError(response.status_code, response.content)
 
@@ -47,7 +56,8 @@ def sync(
     *,
     client: ArmadaClient,
     body: EvaluateCaptainRequest | Unset = UNSET,
-) -> ModelProbeRun:
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | ModelProbeRun:
     """Evaluate a model endpoint
 
      Starts an Evaluate of a model endpoint through the API endpoint runtime (a transient captain that is
@@ -58,6 +68,9 @@ def sync(
 
     Args:
         id (str): Model endpoint ID (mep_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (EvaluateCaptainRequest | Unset):
 
     """
@@ -66,6 +79,7 @@ def sync(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )
@@ -76,7 +90,8 @@ async def asyncio(
     *,
     client: ArmadaClient,
     body: EvaluateCaptainRequest | Unset = UNSET,
-) -> ModelProbeRun:
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | ModelProbeRun:
     """Evaluate a model endpoint
 
      Starts an Evaluate of a model endpoint through the API endpoint runtime (a transient captain that is
@@ -87,6 +102,9 @@ async def asyncio(
 
     Args:
         id (str): Model endpoint ID (mep_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (EvaluateCaptainRequest | Unset):
 
     """
@@ -95,6 +113,7 @@ async def asyncio(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )

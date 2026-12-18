@@ -248,4 +248,4 @@ For the cleanest operator experience, treat these as required:
 
 - No provider-backed PR evidence is attached to releases yet.
 - No external CI provider deployment evidence is attached yet.
-- Through the remote proxy, the full dashboard (including every Delivery tab) is relayed over the tunnel, but administrative resources (`settings`, `tenants`, `users`, `credentials`) are read-only there, and shutdown, factory reset, and restore are blocked.
+- Through the remote proxy, the full dashboard (including every Delivery tab) is relayed over the tunnel, but administrative resources (`settings`, `tenants`, `users`, `credentials`) are read-only there, and shutdown, restart, rebuild and rollback of the server, factory reset, and restore are blocked.

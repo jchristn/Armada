@@ -4,8 +4,8 @@
 # What it does, reproducibly:
 #   1. builds Armada.Server (Release) from this checkout unless --no-server-build;
 #   2. starts a throwaway Admiral on 127.0.0.1 with ARMADA_DATA_DIR in a temp directory (never ~/.armada) and
-#      ports from --port (default 44010; MCP is port+1; Prometheus is off). It keeps the default admin password,
-#      which the Admiral allows on loopback, so the flows exercise the "Skip for now" password-change path. It
+#      ports from --port (default 44010; MCP is port+1; Prometheus is off). The administrator's password is
+#      generated for the run (ARMADA_INITIAL_ADMIN_PASSWORD), and the flows sign in with it. It
 #      seeds, through the REST API, a fleet with two vessels (local git repos in the temp directory, one with commits
 #      on several days), an environment that requires approval, and one deployment waiting for it (the approvals flow
 #      approves it);
@@ -109,6 +109,7 @@ MCP_PORT=$((PORT + 1))
 PROXY_PORT="${PROXY_PORT:-$((PORT + 10))}"
 DATA_DIR="$(mktemp -d "${TMPDIR:-/tmp}/armada-mobile-e2e.XXXXXX")"
 OUTPUT="${OUTPUT:-${DATA_DIR}/maestro}"
+ADMIN_PASSWORD="e2e-mobile-${RANDOM}${RANDOM}"
 mkdir -p "$OUTPUT"
 SERVER_PID=""
 BOOTED_SIM=""
@@ -215,7 +216,7 @@ JSON
     admiral_path="${DATA_DIR}/stub-bin:${PATH}"
   fi
   log "starting Admiral on 127.0.0.1:${PORT} (data ${DATA_DIR})"
-  PATH="$admiral_path" ARMADA_DATA_DIR="$DATA_DIR" dotnet "${REPO_ROOT}/src/Armada.Server/bin/Release/${FRAMEWORK}/Armada.Server.dll" \
+  PATH="$admiral_path" ARMADA_DATA_DIR="$DATA_DIR" ARMADA_INITIAL_ADMIN_PASSWORD="$ADMIN_PASSWORD" dotnet "${REPO_ROOT}/src/Armada.Server/bin/Release/${FRAMEWORK}/Armada.Server.dll" \
     > "${DATA_DIR}/server-console.log" 2>&1 &
   SERVER_PID=$!
   for _ in $(seq 1 240); do
@@ -233,7 +234,7 @@ JSON
 seed_admiral() {
   local base="http://127.0.0.1:${PORT}" token repo repo2 fleet vessel env day stamp
   token="$(curl -fsS -X POST "${base}/api/v1/authenticate" -H 'Content-Type: application/json' \
-    -d '{"email":"admin@armada","password":"password","tenantId":"default"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["Token"])')"
+    -d "{\"email\":\"admin@armada\",\"password\":\"${ADMIN_PASSWORD}\",\"tenantId\":\"default\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["Token"])')"
   repo="${DATA_DIR}/seed-repo"
   mkdir -p "$repo"
   git -C "$repo" init -q -b main
@@ -269,7 +270,7 @@ run_flows() {
   if [ "$PROXY_ONLY" != "1" ] && [ "$PUSH_SIM_ONLY" != "1" ] && [ "$ASK_FOLLOW_ONLY" != "1" ]; then
     log "running Maestro flows on ${platform} (${device}) against ${server_url}"
     if ! maestro --platform "$platform" --device "$device" test "$FLOWS" \
-        -e SERVER_URL="$server_url" -e HOST_SERVER_URL="http://127.0.0.1:${PORT}" -e APP_ID="$APP_ID" -e PLATFORM="$platform" \
+        -e SERVER_URL="$server_url" -e HOST_SERVER_URL="http://127.0.0.1:${PORT}" -e ADMIN_PASSWORD="$ADMIN_PASSWORD" -e APP_ID="$APP_ID" -e PLATFORM="$platform" \
         --format junit --output "${OUTPUT}/${platform}-report.xml" \
         --test-output-dir "${OUTPUT}/${platform}"; then
       STATUS=1
@@ -278,7 +279,7 @@ run_flows() {
   if [ "$ASK_FOLLOW" = "1" ]; then
     log "running Maestro Ask follow flows on ${platform} (${device}) against ${server_url}"
     if ! maestro --platform "$platform" --device "$device" test "${MOBILE}/e2e/ask-follow" \
-        -e SERVER_URL="$server_url" -e HOST_SERVER_URL="http://127.0.0.1:${PORT}" -e APP_ID="$APP_ID" -e PLATFORM="$platform" \
+        -e SERVER_URL="$server_url" -e HOST_SERVER_URL="http://127.0.0.1:${PORT}" -e ADMIN_PASSWORD="$ADMIN_PASSWORD" -e APP_ID="$APP_ID" -e PLATFORM="$platform" \
         --format junit --output "${OUTPUT}/${platform}-ask-follow-report.xml" \
         --test-output-dir "${OUTPUT}/${platform}-ask-follow"; then
       STATUS=1
@@ -288,7 +289,7 @@ run_flows() {
     log "running Maestro proxy flows on ${platform} (${device}) against ${proxy_url}"
     if ! maestro --platform "$platform" --device "$device" test "${MOBILE}/e2e/proxy" \
         -e PROXY_URL="$proxy_url" -e PROXY_PASSWORD="$PROXY_PASSWORD" -e PROXY_INSTANCE="$PROXY_INSTANCE" \
-        -e APP_ID="$APP_ID" -e PLATFORM="$platform" \
+        -e ADMIN_PASSWORD="$ADMIN_PASSWORD" -e APP_ID="$APP_ID" -e PLATFORM="$platform" \
         --format junit --output "${OUTPUT}/${platform}-proxy-report.xml" \
         --test-output-dir "${OUTPUT}/${platform}-proxy"; then
       STATUS=1
@@ -302,7 +303,7 @@ push_sim_flow() {
   local udid="$1" flow="$2" payload="$3" name
   name="$(basename "$flow" .yaml)"
   printf '%s' "$payload" > "${DATA_DIR}/${name}.apns"
-  maestro --platform ios --device "$udid" test "$flow" -e APP_ID="$APP_ID" -e SERVER_URL="http://127.0.0.1:${PORT}" \
+  maestro --platform ios --device "$udid" test "$flow" -e ADMIN_PASSWORD="$ADMIN_PASSWORD" -e APP_ID="$APP_ID" -e SERVER_URL="http://127.0.0.1:${PORT}" \
     --format junit --output "${OUTPUT}/ios-${name}-report.xml" --test-output-dir "${OUTPUT}/ios-push-sim" &
   local mpid=$!
   while kill -0 "$mpid" 2>/dev/null; do
@@ -315,7 +316,7 @@ push_sim_flow() {
 run_push_sim() {
   local udid="$1" dir="${MOBILE}/e2e/push-sim"
   log "running simulated push flows on iOS (${udid})"
-  if ! maestro --platform ios --device "$udid" test "${dir}/01-enable-notifications.yaml" -e APP_ID="$APP_ID" -e SERVER_URL="http://127.0.0.1:${PORT}" \
+  if ! maestro --platform ios --device "$udid" test "${dir}/01-enable-notifications.yaml" -e ADMIN_PASSWORD="$ADMIN_PASSWORD" -e APP_ID="$APP_ID" -e SERVER_URL="http://127.0.0.1:${PORT}" \
       --format junit --output "${OUTPUT}/ios-push-enable-report.xml" --test-output-dir "${OUTPUT}/ios-push-sim"; then
     STATUS=1
     return
@@ -394,7 +395,7 @@ start_admiral
 if [ "$PROXY" = "1" ]; then wait_for_tunnel; fi
 seed_admiral
 log "seeding Operations data"
-python3 "${SCRIPT_DIR}/seed-e2e.py" --url "http://127.0.0.1:${PORT}" --data-dir "$DATA_DIR"
+python3 "${SCRIPT_DIR}/seed-e2e.py" --url "http://127.0.0.1:${PORT}" --data-dir "$DATA_DIR" --password "$ADMIN_PASSWORD"
 case "$PLATFORM" in
   ios) run_ios ;;
   android) run_android ;;

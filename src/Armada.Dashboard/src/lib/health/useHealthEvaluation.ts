@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { evaluateVesselHealth, getJob, listJobs } from '@armada/client';
-import type { Job, VesselHealthEvaluateRequest, VesselHealthEvaluationStart } from '@armada/client/types/models';
+import { evaluateVesselHealth, getJob, listJobs } from 'armada-ai-client';
+import type { Job, VesselHealthEvaluateRequest, VesselHealthEvaluationStart } from 'armada-ai-client/types/models';
 import { msg } from './healthText';
 
 /** Job name the server gives vessel health evaluations (see REST_API.md). */

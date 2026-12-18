@@ -22,9 +22,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
         #region Private-Members
 
         private static readonly string _Insert = @"INSERT INTO cli_permission_rules
-            (id, tenant_id, scope, vessel_id, captain_id, pattern, action, description, created_by_user_id, created_utc, last_update_utc)
+            (id, tenant_id, scope, vessel_id, captain_id, employee_id, pattern, action, description, created_by_user_id, created_utc, last_update_utc)
             VALUES
-            (@id, @tenant_id, @scope, @vessel_id, @captain_id, @pattern, @action, @description, @created_by_user_id, @created_utc, @last_update_utc);";
+            (@id, @tenant_id, @scope, @vessel_id, @captain_id, @employee_id, @pattern, @action, @description, @created_by_user_id, @created_utc, @last_update_utc);";
 
         private readonly string _ConnectionString;
         private readonly SqliteWriteGate _WriteGate;
@@ -118,6 +118,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (query.Scope.HasValue) sql.Append(" AND scope = @scope");
             if (query.VesselId != null) sql.Append(" AND vessel_id = @vessel_id");
             if (query.CaptainId != null) sql.Append(" AND captain_id = @captain_id");
+            if (query.EmployeeId != null) sql.Append(" AND employee_id = @employee_id");
             sql.Append(" ORDER BY created_utc DESC, id DESC;");
 
             return await SqliteCommandHelper.QueryAsync(_ConnectionString, sql.ToString(), cmd =>
@@ -126,6 +127,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 if (query.Scope.HasValue) SqliteCommandHelper.Add(cmd, "@scope", query.Scope.Value.ToString());
                 if (query.VesselId != null) SqliteCommandHelper.Add(cmd, "@vessel_id", query.VesselId);
                 if (query.CaptainId != null) SqliteCommandHelper.Add(cmd, "@captain_id", query.CaptainId);
+                if (query.EmployeeId != null) SqliteCommandHelper.Add(cmd, "@employee_id", query.EmployeeId);
             }, FromReader, token).ConfigureAwait(false);
         }
 
@@ -138,12 +140,14 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (query.Scope.HasValue) where.Append(" AND scope = @scope");
             if (query.VesselId != null) where.Append(" AND vessel_id = @vessel_id");
             if (query.CaptainId != null) where.Append(" AND captain_id = @captain_id");
+            if (query.EmployeeId != null) where.Append(" AND employee_id = @employee_id");
             Action<SqliteCommand> bind = cmd =>
             {
                 if (query.TenantId != null) SqliteCommandHelper.Add(cmd, "@tenant_id", query.TenantId);
                 if (query.Scope.HasValue) SqliteCommandHelper.Add(cmd, "@scope", query.Scope.Value.ToString());
                 if (query.VesselId != null) SqliteCommandHelper.Add(cmd, "@vessel_id", query.VesselId);
                 if (query.CaptainId != null) SqliteCommandHelper.Add(cmd, "@captain_id", query.CaptainId);
+                if (query.EmployeeId != null) SqliteCommandHelper.Add(cmd, "@employee_id", query.EmployeeId);
             };
 
             using (SqliteConnection conn = new SqliteProviderConnection(_ConnectionString))
@@ -159,12 +163,12 @@ namespace Armada.Core.Database.Sqlite.Implementations
         }
 
         /// <inheritdoc />
-        public async Task<List<CliPermissionRule>> EnumerateApplicableAsync(string? tenantId, string? captainId, string? vesselId, CancellationToken token = default)
+        public async Task<List<CliPermissionRule>> EnumerateApplicableAsync(string? tenantId, string? captainId, string? vesselId, string? employeeId, CancellationToken token = default)
         {
             return await SqliteCommandHelper.QueryAsync(_ConnectionString,
                 @"SELECT * FROM cli_permission_rules
                   WHERE (tenant_id IS NULL OR tenant_id = @tenant_id)
-                    AND (scope = @global OR (scope = @vessel AND vessel_id = @vessel_id) OR (scope = @captain AND captain_id = @captain_id))
+                    AND (scope = @global OR (scope = @vessel AND vessel_id = @vessel_id) OR (scope = @captain AND captain_id = @captain_id) OR (scope = @employee AND employee_id = @employee_id))
                   ORDER BY created_utc ASC, id ASC;",
                 cmd =>
                 {
@@ -174,6 +178,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     SqliteCommandHelper.Add(cmd, "@captain", CliPermissionRuleScopeEnum.Captain.ToString());
                     SqliteCommandHelper.Add(cmd, "@vessel_id", vesselId ?? String.Empty);
                     SqliteCommandHelper.Add(cmd, "@captain_id", captainId ?? String.Empty);
+                    SqliteCommandHelper.Add(cmd, "@employee", CliPermissionRuleScopeEnum.Employee.ToString());
+                    SqliteCommandHelper.Add(cmd, "@employee_id", employeeId ?? String.Empty);
                 }, FromReader, token).ConfigureAwait(false);
         }
 
@@ -188,6 +194,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             SqliteCommandHelper.Add(cmd, "@scope", rule.Scope.ToString());
             SqliteCommandHelper.Add(cmd, "@vessel_id", rule.VesselId);
             SqliteCommandHelper.Add(cmd, "@captain_id", rule.CaptainId);
+            SqliteCommandHelper.Add(cmd, "@employee_id", rule.EmployeeId);
             SqliteCommandHelper.Add(cmd, "@pattern", rule.Pattern);
             SqliteCommandHelper.Add(cmd, "@action", rule.Action.ToString());
             SqliteCommandHelper.Add(cmd, "@description", rule.Description);
@@ -204,6 +211,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             rule.Scope = SqliteCommandHelper.ReadEnum(reader["scope"], CliPermissionRuleScopeEnum.Global);
             rule.VesselId = SqliteCommandHelper.ReadString(reader["vessel_id"]);
             rule.CaptainId = SqliteCommandHelper.ReadString(reader["captain_id"]);
+            rule.EmployeeId = SqliteCommandHelper.ReadString(reader["employee_id"]);
             rule.Pattern = reader["pattern"]?.ToString() ?? String.Empty;
             rule.Action = SqliteCommandHelper.ReadEnum(reader["action"], CliPermissionRuleActionEnum.Deny);
             rule.Description = SqliteCommandHelper.ReadString(reader["description"]);

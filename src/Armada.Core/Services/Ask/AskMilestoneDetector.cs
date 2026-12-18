@@ -25,34 +25,34 @@ namespace Armada.Core.Services.Ask
         /// <param name="previousState">Persisted state of the tracked row before this snapshot.</param>
         /// <returns>Milestones in display order; empty when nothing meaningful changed.</returns>
         /// <exception cref="ArgumentNullException">Thrown when current is null.</exception>
-        public static List<AskMilestone> Detect(AskWorkSnapshot? previous, AskWorkSnapshot current, AskTrackedWorkStateEnum previousState)
+        public static List<AskMilestone> Detect(TrackedWorkSnapshot? previous, TrackedWorkSnapshot current, TrackedWorkStateEnum previousState)
         {
             if (current == null) throw new ArgumentNullException(nameof(current));
             List<AskMilestone> milestones = new List<AskMilestone>();
 
             // A black box card is a read-only reference to a failure, not work this conversation started: it posts no
             // milestones and so never starts a report turn.
-            if (current.EntityType == AskTrackedEntityTypeEnum.BlackBox) return milestones;
+            if (current.EntityType == TrackedEntityTypeEnum.BlackBox) return milestones;
             string label = Label(current);
 
             if (previous != null)
             {
                 if (IsStarted(current) && !IsStarted(previous))
                 {
-                    AskWorkMissionSnapshot? first = current.Missions.FirstOrDefault(m => !String.IsNullOrEmpty(m.CaptainId));
+                    TrackedWorkMissionSnapshot? first = current.Missions.FirstOrDefault(m => !String.IsNullOrEmpty(m.CaptainId));
                     string detail = first != null
                         ? ": " + (first.CaptainName ?? first.CaptainId) + " picked up mission \"" + first.Title + "\"."
                         : ".";
                     milestones.Add(new AskMilestone("Started", label + " started" + detail, false));
                 }
 
-                Dictionary<string, AskWorkMissionSnapshot> before = previous.Missions
+                Dictionary<string, TrackedWorkMissionSnapshot> before = previous.Missions
                     .GroupBy(m => m.Id, StringComparer.Ordinal)
                     .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
-                foreach (AskWorkMissionSnapshot mission in current.Missions)
+                foreach (TrackedWorkMissionSnapshot mission in current.Missions)
                 {
-                    before.TryGetValue(mission.Id, out AskWorkMissionSnapshot? was);
+                    before.TryGetValue(mission.Id, out TrackedWorkMissionSnapshot? was);
                     string? oldStatus = was?.Status;
                     if (String.Equals(oldStatus, mission.Status, StringComparison.Ordinal) && String.Equals(was?.PrUrl, mission.PrUrl, StringComparison.Ordinal)) continue;
 
@@ -71,18 +71,18 @@ namespace Armada.Core.Services.Ask
                 }
             }
 
-            bool wasActive = previous != null ? previous.State == AskTrackedWorkStateEnum.Active : previousState == AskTrackedWorkStateEnum.Active;
-            if (wasActive && current.State != AskTrackedWorkStateEnum.Active)
+            bool wasActive = previous != null ? previous.State == TrackedWorkStateEnum.Active : previousState == TrackedWorkStateEnum.Active;
+            if (wasActive && current.State != TrackedWorkStateEnum.Active)
             {
                 switch (current.State)
                 {
-                    case AskTrackedWorkStateEnum.Succeeded:
+                    case TrackedWorkStateEnum.Succeeded:
                         milestones.Add(new AskMilestone("Succeeded", label + " finished" + Tally(current) + ".", true));
                         break;
-                    case AskTrackedWorkStateEnum.Failed:
+                    case TrackedWorkStateEnum.Failed:
                         milestones.Add(new AskMilestone("Failed", label + " failed" + Tally(current) + Reason(current.ErrorText), true));
                         break;
-                    case AskTrackedWorkStateEnum.Cancelled:
+                    case TrackedWorkStateEnum.Cancelled:
                         milestones.Add(new AskMilestone("Cancelled", label + (current.Found ? " was cancelled." : " no longer exists."), true));
                         break;
                 }
@@ -96,7 +96,7 @@ namespace Armada.Core.Services.Ask
         /// </summary>
         /// <param name="snapshot">Snapshot.</param>
         /// <returns>The sentence.</returns>
-        public static string Describe(AskWorkSnapshot snapshot)
+        public static string Describe(TrackedWorkSnapshot snapshot)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
             return Label(snapshot) + " is " + (snapshot.Status ?? "unknown") + Tally(snapshot) + ".";
@@ -106,32 +106,32 @@ namespace Armada.Core.Services.Ask
 
         #region Private-Methods
 
-        private static bool IsStarted(AskWorkSnapshot snapshot)
+        private static bool IsStarted(TrackedWorkSnapshot snapshot)
         {
             switch (snapshot.EntityType)
             {
-                case AskTrackedEntityTypeEnum.Voyage:
-                case AskTrackedEntityTypeEnum.Mission:
+                case TrackedEntityTypeEnum.Voyage:
+                case TrackedEntityTypeEnum.Mission:
                     return snapshot.Missions.Any(m => !String.IsNullOrEmpty(m.CaptainId) || (m.Status != MissionStatusEnum.Pending.ToString()));
-                case AskTrackedEntityTypeEnum.FleetActionRun:
+                case TrackedEntityTypeEnum.FleetActionRun:
                     return snapshot.Status != FleetActionRunStatusEnum.Pending.ToString();
-                case AskTrackedEntityTypeEnum.Job:
+                case TrackedEntityTypeEnum.Job:
                     return snapshot.Status != JobStatusEnum.Queued.ToString();
                 default:
                     return true;
             }
         }
 
-        private static string Label(AskWorkSnapshot snapshot)
+        private static string Label(TrackedWorkSnapshot snapshot)
         {
             string noun;
             switch (snapshot.EntityType)
             {
-                case AskTrackedEntityTypeEnum.Voyage: noun = "Voyage"; break;
-                case AskTrackedEntityTypeEnum.Mission: noun = "Mission"; break;
-                case AskTrackedEntityTypeEnum.FleetActionRun: noun = "Fleet action run"; break;
-                case AskTrackedEntityTypeEnum.Job: noun = "Job"; break;
-                case AskTrackedEntityTypeEnum.BlackBox: noun = "Black box"; break;
+                case TrackedEntityTypeEnum.Voyage: noun = "Voyage"; break;
+                case TrackedEntityTypeEnum.Mission: noun = "Mission"; break;
+                case TrackedEntityTypeEnum.FleetActionRun: noun = "Fleet action run"; break;
+                case TrackedEntityTypeEnum.Job: noun = "Job"; break;
+                case TrackedEntityTypeEnum.BlackBox: noun = "Black box"; break;
                 default: noun = "Import batch"; break;
             }
 
@@ -139,10 +139,10 @@ namespace Armada.Core.Services.Ask
             return noun + " \"" + title + "\"";
         }
 
-        private static string Tally(AskWorkSnapshot snapshot)
+        private static string Tally(TrackedWorkSnapshot snapshot)
         {
-            if (snapshot.TotalCount <= 1 && snapshot.EntityType != AskTrackedEntityTypeEnum.Voyage && snapshot.EntityType != AskTrackedEntityTypeEnum.FleetActionRun) return String.Empty;
-            string unit = snapshot.EntityType == AskTrackedEntityTypeEnum.FleetActionRun ? "targets" : (snapshot.EntityType == AskTrackedEntityTypeEnum.VesselImportBatch ? "repositories" : "missions");
+            if (snapshot.TotalCount <= 1 && snapshot.EntityType != TrackedEntityTypeEnum.Voyage && snapshot.EntityType != TrackedEntityTypeEnum.FleetActionRun) return String.Empty;
+            string unit = snapshot.EntityType == TrackedEntityTypeEnum.FleetActionRun ? "targets" : (snapshot.EntityType == TrackedEntityTypeEnum.VesselImportBatch ? "repositories" : "missions");
             return " (" + snapshot.CompletedCount + " of " + snapshot.TotalCount + " " + unit + " done" + (snapshot.FailedCount > 0 ? ", " + snapshot.FailedCount + " failed" : String.Empty) + ")";
         }
 

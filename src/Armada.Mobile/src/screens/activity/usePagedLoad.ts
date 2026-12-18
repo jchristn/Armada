@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { EnumerationResult, PageParams } from '@armada/client/types/models';
+import type { EnumerationResult, PageParams } from 'armada-ai-client/types/models';
 import { errorText, useLoad, type LoadOptions } from '../../resource/useLoad';
 
 export interface PagedLoad<T> {

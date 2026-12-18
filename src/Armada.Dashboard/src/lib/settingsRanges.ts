@@ -1,12 +1,12 @@
 import type {
-  AskSettingsData,
+  ExecutiveSettingsData,
   CliPermissionSettingsData,
   FleetActionSettingsData,
   RepositoryHealthSettings,
   RepositoryHealthThresholds,
   RetentionSettingsData,
   VesselImportSettingsData,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { PROMPT_TIMEOUT_RANGE } from './cliPermissions';
 import { msg } from './health/healthText';
 
@@ -56,8 +56,8 @@ export const FLEET_DEFAULTS: FleetActionSettingsData = { maxConcurrency: 8, defa
 export const RETENTION_RANGE = { key: 'days', min: 0, max: 3650 };
 
 export const RETENTION_DEFAULTS: RetentionSettingsData = {
-  askThreadArchiveAfterDays: 90,
-  askThreadDeleteAfterDays: 0,
+  conversationArchiveAfterDays: 90,
+  conversationDeleteAfterDays: 0,
   jobRetentionDays: 30,
   importBatchRetentionDays: 90,
   cliPermissionRequestRetentionDays: 90,
@@ -66,7 +66,7 @@ export const RETENTION_DEFAULTS: RetentionSettingsData = {
 export type RetentionField = keyof RetentionSettingsData;
 export type RetentionDraft = Record<RetentionField, string>;
 
-export const RETENTION_FIELDS: RetentionField[] = ['askThreadArchiveAfterDays', 'askThreadDeleteAfterDays', 'jobRetentionDays', 'importBatchRetentionDays', 'cliPermissionRequestRetentionDays'];
+export const RETENTION_FIELDS: RetentionField[] = ['conversationArchiveAfterDays', 'conversationDeleteAfterDays', 'jobRetentionDays', 'importBatchRetentionDays', 'cliPermissionRequestRetentionDays'];
 
 /** Field errors for a retention draft: 'range' for a value that is not a whole number from 0 to 3650. */
 export function validateRetentionDraft(draft: RetentionDraft): Partial<Record<RetentionField, string>> {
@@ -78,53 +78,49 @@ export function validateRetentionDraft(draft: RetentionDraft): Partial<Record<Re
   return errors;
 }
 
-/** Server defaults of the Ask group (AskSettings.cs). */
-export const ASK_DEFAULTS: AskSettingsData = {
+/** Server defaults of the Ask group (ExecutiveSettings.cs). */
+export const ASK_DEFAULTS: ExecutiveSettingsData = {
   historyTurns: 20,
-  proposalExpiryMinutes: 60,
   trackerIntervalSeconds: 5,
   narrateMilestones: true,
   reportResultsOnCompletion: true,
-  captainAutoApprove: false,
   narrationTimeoutSeconds: 60,
   turnTimeoutMinutes: 15,
 };
 
-export type AskNumberField = 'historyTurns' | 'proposalExpiryMinutes' | 'trackerIntervalSeconds' | 'narrationTimeoutSeconds' | 'turnTimeoutMinutes';
+export type AskNumberField = 'historyTurns' | 'trackerIntervalSeconds' | 'narrationTimeoutSeconds' | 'turnTimeoutMinutes';
 export type AskToggleField = 'reportResultsOnCompletion' | 'narrateMilestones';
-/** The Ask fields the settings sections edit; captainAutoApprove is preserved but never edited. */
+/** The fields the settings sections edit. */
 export type AskSettingsField = AskToggleField | AskNumberField;
 
-/** Ranges mirror the clamps in AskSettings.cs. */
+/** Ranges mirror the clamps in ExecutiveSettings.cs. */
 export const ASK_RANGES: Record<AskNumberField, NumberField> = {
   historyTurns: { key: 'historyTurns', min: 2, max: 200 },
-  proposalExpiryMinutes: { key: 'proposalExpiryMinutes', min: 1, max: 1440 },
   trackerIntervalSeconds: { key: 'trackerIntervalSeconds', min: 2, max: 300 },
   narrationTimeoutSeconds: { key: 'narrationTimeoutSeconds', min: 10, max: 600 },
   turnTimeoutMinutes: { key: 'turnTimeoutMinutes', min: 1, max: 120 },
 };
 
 /** The edited Ask fields in display order (toggles first). */
-export const ASK_FIELDS: AskSettingsField[] = ['reportResultsOnCompletion', 'narrateMilestones', 'historyTurns', 'proposalExpiryMinutes', 'trackerIntervalSeconds', 'narrationTimeoutSeconds', 'turnTimeoutMinutes'];
+export const ASK_FIELDS: AskSettingsField[] = ['reportResultsOnCompletion', 'narrateMilestones', 'historyTurns', 'trackerIntervalSeconds', 'narrationTimeoutSeconds', 'turnTimeoutMinutes'];
 
-export const ASK_NUMBER_FIELDS: AskNumberField[] = ['historyTurns', 'proposalExpiryMinutes', 'trackerIntervalSeconds', 'narrationTimeoutSeconds', 'turnTimeoutMinutes'];
+export const ASK_NUMBER_FIELDS: AskNumberField[] = ['historyTurns', 'trackerIntervalSeconds', 'narrationTimeoutSeconds', 'turnTimeoutMinutes'];
 
 /** Edit state of the Ask section: toggles as booleans, numbers as the typed text. */
 export type AskDraft = Record<AskToggleField, boolean> & Record<AskNumberField, string>;
 
 /** The Ask group from the server merged over the defaults (older servers send none). */
-export function mergeAskSettings(source: Partial<AskSettingsData> | null | undefined): AskSettingsData {
+export function mergeAskSettings(source: Partial<ExecutiveSettingsData> | null | undefined): ExecutiveSettingsData {
   return { ...ASK_DEFAULTS, ...(source ?? {}) };
 }
 
 /** The draft of an Ask group (or of the defaults when the server sent none). */
-export function askDraftFrom(source: Partial<AskSettingsData> | null | undefined): AskDraft {
+export function askDraftFrom(source: Partial<ExecutiveSettingsData> | null | undefined): AskDraft {
   const v = mergeAskSettings(source);
   return {
     reportResultsOnCompletion: !!v.reportResultsOnCompletion,
     narrateMilestones: !!v.narrateMilestones,
     historyTurns: String(v.historyTurns),
-    proposalExpiryMinutes: String(v.proposalExpiryMinutes),
     trackerIntervalSeconds: String(v.trackerIntervalSeconds),
     narrationTimeoutSeconds: String(v.narrationTimeoutSeconds),
     turnTimeoutMinutes: String(v.turnTimeoutMinutes),
@@ -142,18 +138,14 @@ export function validateAskDraft(draft: AskDraft): Partial<Record<AskNumberField
 }
 
 /**
- * The full Ask group to PUT: the server replaces the whole group, so every field is sent, and captainAutoApprove is
- * carried over unchanged from what the server returned (false when it sent none).
+ * The full Ask group to PUT: the server replaces the whole group, so every field is sent.
  */
-export function askSettingsPayload(draft: AskDraft, source: Partial<AskSettingsData> | null | undefined): AskSettingsData {
-  const base = mergeAskSettings(source);
+export function askSettingsPayload(draft: AskDraft): ExecutiveSettingsData {
   return {
     historyTurns: Number(draft.historyTurns),
-    proposalExpiryMinutes: Number(draft.proposalExpiryMinutes),
     trackerIntervalSeconds: Number(draft.trackerIntervalSeconds),
     narrateMilestones: draft.narrateMilestones,
     reportResultsOnCompletion: draft.reportResultsOnCompletion,
-    captainAutoApprove: !!base.captainAutoApprove,
     narrationTimeoutSeconds: Number(draft.narrationTimeoutSeconds),
     turnTimeoutMinutes: Number(draft.turnTimeoutMinutes),
   };
@@ -161,10 +153,10 @@ export function askSettingsPayload(draft: AskDraft, source: Partial<AskSettingsD
 
 /** Server defaults of the Permissions group (CliPermissionSettings). */
 export const CLI_PERMISSION_DEFAULTS: CliPermissionSettingsData = {
-  askDefaultPolicy: 'ApproveInArmada',
+  turnDefaultPolicy: 'ApproveInArmada',
   missionDefaultPolicy: 'Bypass',
   allowOwnerApproval: false,
-  promptTimeoutSeconds: 600,
+  promptParkSeconds: 600,
 };
 
 /** True when the timeout is a whole number of seconds from 10 to 3600. */

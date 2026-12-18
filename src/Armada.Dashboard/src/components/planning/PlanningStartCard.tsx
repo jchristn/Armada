@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { Captain, Fleet, Harbor, Pipeline, SelectedPlaybook, Vessel } from '@armada/client/types/models';
+import type { Captain, Fleet, Harbor, Pipeline, SelectedPlaybook, Vessel } from 'armada-ai-client/types/models';
 import { canCaptainStartPlanning } from '../../lib/captains';
 import PlaybookSelector from '../shared/PlaybookSelector';
 

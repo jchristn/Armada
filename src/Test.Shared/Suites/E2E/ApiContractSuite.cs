@@ -335,7 +335,7 @@ namespace Test.Shared.Suites.E2E
                     typeof(MissionStatusEnum).Assembly,
                     typeof(Armada.Server.ArmadaServer).Assembly,
                     typeof(Armada.Runtimes.AgentRuntimeFactory).Assembly,
-                    typeof(Armada.Helm.Commands.McpStdioToolSet).Assembly,
+                    typeof(Armada.Helm.Commands.McpStdioCommand).Assembly,
                     typeof(Armada.Client.ArmadaApiException).Assembly,
                     typeof(Armada.Tui.Widgets.TriStateEnum).Assembly
                 };

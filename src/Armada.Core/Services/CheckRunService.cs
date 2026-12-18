@@ -8,6 +8,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Interfaces;
     using SyslogLogging;
 
     /// <summary>
@@ -28,7 +29,13 @@ namespace Armada.Core.Services
         /// </summary>
         public VesselHostResolver? Hosts { get; set; } = null;
 
+        /// <summary>
+        /// Says whether a freeze holds a check run, or null when there are no freezes.
+        /// </summary>
+        public IFreezeGate Freezes { get; set; }
+
         private readonly string _Header = "[CheckRunService] ";
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CheckRunStop> _Stops = new System.Collections.Concurrent.ConcurrentDictionary<string, CheckRunStop>(StringComparer.Ordinal);
         private readonly DatabaseDriver _Database;
         private readonly WorkflowProfileService _WorkflowProfiles;
         private readonly VesselReadinessService _Readiness;
@@ -48,6 +55,7 @@ namespace Armada.Core.Services
             LoggingModule logging)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            Freezes = new FreezeGate(database);
             _WorkflowProfiles = workflowProfiles ?? throw new ArgumentNullException(nameof(workflowProfiles));
             _Readiness = readiness ?? throw new ArgumentNullException(nameof(readiness));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
@@ -131,6 +139,8 @@ namespace Armada.Core.Services
             Vessel vessel = await ReadAccessibleVesselAsync(auth, request.VesselId, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Vessel not found or not accessible.");
 
+            await RequireNotFrozenAsync(vessel.TenantId, request.MissionId, token).ConfigureAwait(false);
+
             // Where the checkout is: the Admiral host, or a connected Harbor. Throws VesselCheckoutUnavailableException,
             // whose message says what to set, when there is none.
             VesselHost host = Hosts != null
@@ -193,13 +203,66 @@ namespace Armada.Core.Services
                 LastUpdateUtc = DateTime.UtcNow
             };
 
+            using CheckRunStop stop = new CheckRunStop(token);
+            _Stops[run.Id] = stop;
+            try
+            {
+                return await ExecuteRunAsync(run, host, profile, stop, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _Stops.TryRemove(run.Id, out _);
+            }
+        }
+
+        /// <summary>
+        /// Cancel a check run. A command that runs in this process is stopped and the run ends Canceled with the reason; a run
+        /// that this process does not execute is marked. A run that has ended is left alone.
+        /// </summary>
+        /// <param name="id">Check run id.</param>
+        /// <param name="reason">Why.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The run, or null when it does not exist.</returns>
+        /// <exception cref="ArgumentNullException">id is empty.</exception>
+        public async Task<CheckRun?> CancelAsync(string id, string reason, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            if (_Stops.TryGetValue(id, out CheckRunStop? stop))
+            {
+                stop.Request(reason);
+                return await _Database.CheckRuns.ReadAsync(id, null, token).ConfigureAwait(false);
+            }
+
+            CheckRun? run = await _Database.CheckRuns.ReadAsync(id, null, token).ConfigureAwait(false);
+            if (run == null || run.Status != CheckRunStatusEnum.Running) return run;
+            run.Status = CheckRunStatusEnum.Canceled;
+            run.Summary = reason;
+            run.CompletedUtc = DateTime.UtcNow;
+            run.LastUpdateUtc = DateTime.UtcNow;
+            run = await _Database.CheckRuns.UpdateAsync(run, token).ConfigureAwait(false);
+            OnCheckRunChanged?.Invoke(run);
+            return run;
+        }
+
+        // A check of a mission that a freeze lets finish is part of finishing it. Every other check is new work.
+        private async Task RequireNotFrozenAsync(string? tenantId, string? missionId, CancellationToken token)
+        {
+            Mission? mission = String.IsNullOrEmpty(missionId) ? null : await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
+            FreezeHold? hold = await Freezes.FindHoldAsync(tenantId ?? "", mission?.EmployeeId, mission?.LineageId, token).ConfigureAwait(false);
+            if (hold == null) return;
+            bool finishing = !hold.CancelsRunningWork && (mission?.Status == MissionStatusEnum.InProgress || mission?.Status == MissionStatusEnum.Testing || mission?.Status == MissionStatusEnum.Verifying);
+            if (!finishing) throw new FrozenException(hold);
+        }
+
+        private async Task<CheckRun> ExecuteRunAsync(CheckRun run, VesselHost host, WorkflowProfile? profile, CheckRunStop stop, CancellationToken token)
+        {
             run = await _Database.CheckRuns.CreateAsync(run, token).ConfigureAwait(false);
             OnCheckRunChanged?.Invoke(run);
 
             await CommandAudit.RecordAsync(_Database, new CommandAuditRecord
             {
                 Source = "CheckRun",
-                Command = command,
+                Command = run.Command,
                 WorkingDirectory = run.WorkingDirectory,
                 Host = host.HostLabel,
                 TenantId = run.TenantId,
@@ -221,8 +284,8 @@ namespace Armada.Core.Services
             try
             {
                 execution = host.IsHarbor
-                    ? await ExecuteOnHostAsync(host, run.Command, String.IsNullOrWhiteSpace(run.Label) ? run.Type.ToString() : run.Label!, _DefaultTimeout, token).ConfigureAwait(false)
-                    : await ExecuteCommandAsync(run.Command, run.WorkingDirectory!, _DefaultTimeout, token).ConfigureAwait(false);
+                    ? await ExecuteOnHostAsync(host, run.Command, String.IsNullOrWhiteSpace(run.Label) ? run.Type.ToString() : run.Label!, _DefaultTimeout, stop.Token).ConfigureAwait(false)
+                    : await ExecuteCommandAsync(run.Command, run.WorkingDirectory!, _DefaultTimeout, stop.Token).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -241,6 +304,7 @@ namespace Armada.Core.Services
             run.CompletedUtc = DateTime.UtcNow;
             run.LastUpdateUtc = DateTime.UtcNow;
             run.Status = execution.ExitCode == 0 ? CheckRunStatusEnum.Passed : CheckRunStatusEnum.Failed;
+            if (stop.Reason != null) run.Status = CheckRunStatusEnum.Canceled;
             if (host.IsHarbor)
             {
                 await ParseHarborResultsAsync(host, run, profile?.ExpectedArtifacts, artifactsBefore, token).ConfigureAwait(false);
@@ -253,7 +317,7 @@ namespace Armada.Core.Services
                 run.CoverageSummary = CheckRunParsingService.ParseCoverageSummary(run.WorkingDirectory, written);
             }
 
-            run.Summary = BuildSummary(run, profile);
+            run.Summary = stop.Reason ?? BuildSummary(run, profile);
 
             run = await _Database.CheckRuns.UpdateAsync(run, token).ConfigureAwait(false);
             OnCheckRunChanged?.Invoke(run);

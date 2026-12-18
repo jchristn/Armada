@@ -16,7 +16,7 @@ namespace Armada.Tui.Screens.Build
     /// The dashboard's Create Vessel / Edit Vessel dialog with every field of both dashboard forms (the Vessels tab
     /// form and the vessel page form): name, fleet, repository URL, default branch, local path, working directory, the
     /// GitHub token override (masked; blank keeps it, the checkbox clears it), landing mode with its explanation,
-    /// branch cleanup, agent auto-approve, default pipeline, concurrent missions, model context switch, release and
+    /// branch cleanup, default pipeline, concurrent missions, model context switch, release and
     /// hotfix prefixes, protected branch patterns, the three branch policy switches, the dock boundary (secret scan,
     /// protected paths, identifier denylist), the auto-land gate, the in-dock Definition-of-Done gate, and the project
     /// context, style guide, and model context. List fields take one entry per line. Edits send the full record.
@@ -77,13 +77,6 @@ namespace Armada.Tui.Screens.Build
                 new SelectOption<string>("None", loc.T("None")),
             });
             cleanup.SetValue(editing != null ? (editing.BranchCleanupPolicy?.ToString() ?? "") : "LocalAndRemote");
-            SelectField<string> autoApprove = screen.NewSelect("Agent Auto-Approve", new List<SelectOption<string>>
-            {
-                new SelectOption<string>("inherit", loc.T("Use captain setting")),
-                new SelectOption<string>("off", loc.T("Off for this vessel")),
-                new SelectOption<string>("on", loc.T("On for this vessel")),
-            });
-            autoApprove.SetValue(editing?.AutoApprove == true ? "on" : editing?.AutoApprove == false ? "off" : "inherit");
             SelectField<string> pipeline = screen.NewSelect("Default Pipeline", BuildText.PipelineOptions(pipelines, loc));
             pipeline.SetValue(editing?.DefaultPipelineId ?? "");
             InputField parallelVoyages = Input((editing?.MaxParallelVoyages ?? 1).ToString(CultureInfo.InvariantCulture), "1");
@@ -148,7 +141,6 @@ namespace Armada.Tui.Screens.Build
             FormRow landingRow = dialog.Form.Rows.Last();
             landing.ValueChanged += (s, e) => landingRow.Hint = LandingModeInfo.For(landing.Value).Description;
             dialog.AddField("Branch Cleanup", cleanup, "When and how mission branches are deleted after successful landing.");
-            dialog.AddField("Agent Auto-Approve", autoApprove, "Whether CLI captains run missions on this vessel with their auto-approve (permission bypass) flags. Overrides the captain setting when set.");
             dialog.AddField("Default Pipeline", pipeline);
             dialog.AddField("Parallel Voyages", parallelVoyages, "Admitted voyages, including review and landing. Each standalone mission counts as a voyage. 0 = unlimited.");
             dialog.AddField("Parallel Missions Per Voyage", parallelMissions, "Running agents within each voyage. 0 = unlimited.");
@@ -201,7 +193,6 @@ namespace Armada.Tui.Screens.Build
                 else body.GitHubTokenOverrideInput = null;
                 body.LandingMode = Enum.TryParse<LandingModeEnum>(landing.Value ?? "", out LandingModeEnum lm) ? lm : (LandingModeEnum?)null;
                 body.BranchCleanupPolicy = Enum.TryParse<BranchCleanupPolicyEnum>(cleanup.Value ?? "", out BranchCleanupPolicyEnum bc) ? bc : (BranchCleanupPolicyEnum?)null;
-                body.AutoApprove = autoApprove.Value == "on" ? true : autoApprove.Value == "off" ? false : (bool?)null;
                 body.DefaultPipelineId = String.IsNullOrEmpty(pipeline.Value) ? null : pipeline.Value;
                 body.MaxParallelVoyages = ParseOptional(parallelVoyages.Value) ?? 1;
                 body.MaxParallelMissionsPerVoyage = ParseOptional(parallelMissions.Value) ?? 4;

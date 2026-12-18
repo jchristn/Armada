@@ -7,12 +7,14 @@
  */
 
 import * as vscode from 'vscode';
-import * as api from '@armada/client';
+import * as api from 'armada-ai-client';
 import { describeError } from '../../transport/errors';
-import type { WeathertopSettingsData } from '@armada/client/types/models';
+import type { WeathertopSettingsData } from 'armada-ai-client/types/models';
 import { t } from '../../i18n';
 import { showForm } from '../ops/formPanel';
 import { pricingStatusRecord, testConnectionMessage, weathertopFormFields, weathertopFromForm } from '../ops/usageCost';
+import { listAll } from 'armada-ai-client/paging';
+import { pickCliPolicy } from './cliPolicyPicker';
 import { ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 
 const str = (r: ResourceRecord, k: string): string => (typeof r[k] === 'string' ? (r[k] as string) : '');
@@ -120,7 +122,7 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     // Configuration: Mux endpoints.
     {
       key: 'muxEndpoint', label: 'Mux Endpoint', plural: 'Mux Endpoints', icon: 'plug', view: 'configuration', idKey: 'name',
-      list: async () => rowsOf(await api.enumerateMuxEndpoints({ maxResults: 500 })),
+      list: async () => rowsOf(await listAll(api.enumerateMuxEndpoints)),
       get: async (i) => asRecord(await api.getMuxEndpoint(i)),
       describe: (r) => join(str(r, 'adapterType') || str(r, 'provider'), str(r, 'model')),
       route: () => '/captains',
@@ -129,7 +131,7 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     // System: storage hosts and black box retention.
     {
       key: 'storageHost', label: 'Storage Host', plural: 'Storage Hosts', icon: 'server-process', view: 'system',
-      list: async () => rowsOf(await api.listStorageHosts({ maxResults: 200 } as never)).map((r, i) => ({ id: r.id ?? r.hostId ?? `host-${i}`, name: r.name ?? r.hostName ?? r.hostId ?? `Host ${i + 1}`, ...r })),
+      list: async () => rowsOf(await listAll(api.listStorageHosts)).map((r, i) => ({ id: r.id ?? r.hostId ?? `host-${i}`, name: r.name ?? r.hostName ?? r.hostId ?? `Host ${i + 1}`, ...r })),
       describe: (r) => join(str(r, 'status'), str(r, 'kind')),
       route: () => '/server?tab=storage',
     },
@@ -202,11 +204,12 @@ function extendCatalogFirst(specs: ResourceSpec[]): void {
     ],
   });
   add('cliPermissionRule', {
-    create: (d) => api.createCliPermissionRule(d as never),
+    create: ({ targetId, ...rule }) => api.createCliPermissionRule({ ...rule, ...(targetId && rule.scope !== 'Global' ? { [`${String(rule.scope).toLowerCase()}Id`]: targetId } : {}) } as never),
     createFields: [
       { key: 'pattern', label: 'Pattern', type: 'text', required: true, placeholder: 'Bash(git status*)', hint: 'The tool call the rule matches, as the CLI permission requests show it.' },
       { key: 'action', label: 'Action', type: 'select', value: 'Allow', options: ['Allow', 'Deny'].map((v) => ({ value: v, label: v })) },
-      { key: 'scope', label: 'Scope', type: 'select', value: 'Global', options: ['Global', 'Vessel', 'Captain'].map((v) => ({ value: v, label: v })) },
+      { key: 'scope', label: 'Scope', type: 'select', value: 'Global', options: ['Global', 'Vessel', 'Captain', 'Employee'].map((v) => ({ value: v, label: v })) },
+      { key: 'targetId', label: 'Target id', type: 'text', hint: 'Id of the vessel, captain or employee the rule is for. Leave empty for Global.' },
       { key: 'description', label: 'Description', type: 'text' },
     ],
   });
@@ -345,12 +348,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Set CLI Tool Permission Policy...',
         run: async (r) => {
-          const policy = await vscode.window.showQuickPick([
-            { label: 'Ask in Armada', description: 'tool calls wait for approval in Needs You', value: 'ApproveInArmada' as const },
-            { label: 'Refuse', description: 'tool calls that need permission are refused', value: 'Refuse' as const },
-            { label: 'Bypass', description: 'the CLI runs tools without asking', value: 'Bypass' as const },
-            { label: 'Use the server default', value: null },
-          ], { title: `CLI tool permissions for ${str(r, 'name')}` });
+          const policy = await pickCliPolicy(str(r, 'name'), 'Use the server default');
           return policy ? api.setCaptainCliPermissionPolicy(id(r), policy.value) : undefined;
         },
       },

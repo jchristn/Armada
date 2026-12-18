@@ -18,7 +18,7 @@ namespace Test.Shared.Infrastructure
     /// <summary>
     /// What a test saw while it waited for a thread prompt's pending CLI permission request and its Ask card, and the
     /// server-side state when the wait gave up: the polls (count, slowest, last status and rows), the prompts the
-    /// server still has in flight with the step each is in, the thread's stored requests and messages, the thread pool,
+    /// server still has in flight with the step each is in, the conversation's stored requests and messages, the conversation pool,
     /// and the tail of the fixture's warning log. A timeout then names the step that stalled instead of only reporting
     /// that nothing appeared.
     /// </summary>
@@ -98,14 +98,14 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
-        /// Describe the wait and the server-side state of the thread's prompt. Never throws: a part that cannot be read
+        /// Describe the wait and the server-side state of the conversation's prompt. Never throws: a part that cannot be read
         /// says why.
         /// </summary>
         /// <param name="fx">The fixture whose server ran the prompt.</param>
         /// <param name="thread">The thread.</param>
         /// <param name="call">The prompt call, or null.</param>
         /// <returns>The description.</returns>
-        public async Task<string> DescribeAsync(E2EServerFixture fx, AskThread thread, Task? call)
+        public async Task<string> DescribeAsync(E2EServerFixture fx, Conversation thread, Task? call)
         {
             if (fx == null) throw new ArgumentNullException(nameof(fx));
             if (thread == null) throw new ArgumentNullException(nameof(thread));
@@ -146,7 +146,7 @@ namespace Test.Shared.Infrastructure
 
         #region Private-Methods
 
-        private static async Task AppendStoredStateAsync(StringBuilder text, E2EServerFixture fx, AskThread thread)
+        private static async Task AppendStoredStateAsync(StringBuilder text, E2EServerFixture fx, Conversation thread)
         {
             try
             {
@@ -158,11 +158,11 @@ namespace Test.Shared.Infrastructure
                 using (CancellationTokenSource bound = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
                 using (DatabaseDriver db = DatabaseDriverFactory.Create(settings, quiet))
                 {
-                    List<CliPermissionRequest> requests = await db.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ThreadId = thread.Id }, bound.Token).ConfigureAwait(false);
+                    List<CliPermissionRequest> requests = await db.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ConversationId = thread.Id }, bound.Token).ConfigureAwait(false);
                     text.AppendLine("stored requests for " + thread.Id + ": " + DescribeRequests(requests));
                     if (!String.IsNullOrEmpty(thread.TenantId))
                     {
-                        AskMessagePage page = await db.AskMessages.EnumerateAsync(thread.TenantId!, thread.Id, null, 50, bound.Token).ConfigureAwait(false);
+                        ConversationMessagePage page = await db.ConversationMessages.EnumerateAsync(thread.TenantId!, thread.Id, null, 50, bound.Token).ConfigureAwait(false);
                         text.AppendLine("stored messages: " + (page.Messages.Count == 0
                             ? "(none)"
                             : String.Join("; ", page.Messages.Select(m => m.Id + " #" + m.Sequence + " " + m.Kind + " " + m.CreatedUtc.ToString("HH:mm:ss.fff")))));

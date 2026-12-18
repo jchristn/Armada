@@ -11,9 +11,9 @@ import {
   listPipelines,
   listVessels,
   updateBacklogItem,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Objective, WebSocketMessage } from '@armada/client/types/models';
+import type { Objective, WebSocketMessage } from 'armada-ai-client/types/models';
 
 const socket = vi.hoisted(() => {
   const handlers = new Set<(message: { type: string; data?: unknown }) => void>();
@@ -24,7 +24,7 @@ const socket = vi.hoisted(() => {
   return { handlers, subscribe };
 });
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   applyObjectiveRefinementSummary: vi.fn(),
   createBacklogItem: vi.fn(),
   createBacklogRefinementSession: vi.fn(),

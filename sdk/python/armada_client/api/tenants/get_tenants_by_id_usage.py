@@ -53,9 +53,9 @@ def sync(
 ) -> TenantUsageSummary:
     """Get tenant usage
 
-     What the tenant has now (users, captains, Harbors, vessels, fleets) and used in [fromUtc, toUtc)
-    (missions, voyages, input and output tokens). The range defaults to the last 30 days. Global admins,
-    or tenant admins of the tenant.
+     What the tenant has now (users, captains, Harbors, vessels, fleets, employees, executives) and used
+    in [fromUtc, toUtc) (missions, voyages, input and output tokens). The range defaults to the last 30
+    days. Global admins, or tenant admins of the tenant.
 
     Args:
         id (str): Tenant ID (ten_ prefix)
@@ -83,9 +83,9 @@ async def asyncio(
 ) -> TenantUsageSummary:
     """Get tenant usage
 
-     What the tenant has now (users, captains, Harbors, vessels, fleets) and used in [fromUtc, toUtc)
-    (missions, voyages, input and output tokens). The range defaults to the last 30 days. Global admins,
-    or tenant admins of the tenant.
+     What the tenant has now (users, captains, Harbors, vessels, fleets, employees, executives) and used
+    in [fromUtc, toUtc) (missions, voyages, input and output tokens). The range defaults to the last 30
+    days. Global admins, or tenant admins of the tenant.
 
     Args:
         id (str): Tenant ID (ten_ prefix)

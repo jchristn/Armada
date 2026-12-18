@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { enumerateEmployeeRevisions, rollbackEmployee } from '@armada/client';
-import type { Employee, EmployeeRevision, EmployeeRevisionOrigin } from '@armada/client/types/models';
+import { enumerateEmployeeRevisions, rollbackEmployee } from 'armada-ai-client';
+import type { Employee, EmployeeRevision, EmployeeRevisionOrigin } from 'armada-ai-client/types/models';
 import { Field, FieldCard, TextBlock } from '../../components/resource/DetailParts';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { AppText } from '../../components/ui/AppText';

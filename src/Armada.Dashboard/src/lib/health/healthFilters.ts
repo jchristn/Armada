@@ -1,10 +1,10 @@
-import { pageAt } from '@armada/client/paging';
+import { pageAt } from 'armada-ai-client/paging';
 import type {
   VesselDivergenceFilter,
   VesselHealthEnumerateRequest,
   VesselHealthSortField,
   VesselHealthStatus,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { HEALTH_STATUSES } from './healthText';
 
 /**

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AskActionProposal, AskMessage, CliPermissionRequest } from '@armada/client/types/models';
+import type { Proposal, ConversationMessage, CliPermissionRequest } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import Markdown from '../shared/Markdown';
 import ChatToolChips from '../shared/ChatToolChips';
@@ -7,18 +7,17 @@ import { formatTurnDuration as formatDuration, toolCallsToEvents } from '../../l
 import { askTurnStatistics } from '../../lib/chatMetrics';
 import ChatMetricsInfo from '../shared/ChatMetricsInfo';
 import CopyButton from '../shared/CopyButton';
-import AskConfirmCard from './AskConfirmCard';
-import CliPermissionCard from '../cliPermissions/CliPermissionCard';
+import CommandApproval from '../approvals/CommandApproval';
+import ProposalApproval from '../approvals/ProposalApproval';
 
 export { toolCallsToEvents } from '../../lib/askFormat';
 
 interface AskMessageViewProps {
-  message: AskMessage;
-  proposal: AskActionProposal | null;
+  message: ConversationMessage;
+  proposal: Proposal | null;
   captainName?: string | null;
-  proposalBusy: boolean;
-  onApprove: (proposal: AskActionProposal) => void;
-  onReject: (proposal: AskActionProposal) => void;
+  /** The request was answered; null when the server sent no new copy. */
+  onProposalDecided: (proposal: Proposal | null) => void;
   /** The live work card when this message hosts one. */
   workCard?: ReactNode;
   /** For milestones whose card lives on another message: scroll to it. */
@@ -28,6 +27,8 @@ interface AskMessageViewProps {
   onCliDecided?: (request: CliPermissionRequest) => void;
   /** Explanation under tool calls the CLI refused for lack of permission (already localized). */
   permissionDeniedNote?: string;
+  /** A message of a person that waits for the next answer. */
+  queued?: boolean;
 }
 
 /**
@@ -35,7 +36,7 @@ interface AskMessageViewProps {
  * confirm cards, action results, milestone updates, work reports (a captain reply with a Report tag), summaries, and
  * errors.
  */
-export default function AskMessageView({ message, proposal, captainName, proposalBusy, onApprove, onReject, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote }: AskMessageViewProps) {
+export default function AskMessageView({ message, proposal, captainName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued }: AskMessageViewProps) {
   const { t, formatRelativeTime, formatDateTime } = useLocale();
   const kind = String(message.kind || 'Text');
   const role = String(message.role || 'Assistant');
@@ -61,7 +62,7 @@ export default function AskMessageView({ message, proposal, captainName, proposa
       <article className="ask-msg ask-msg-proposal" data-sequence={message.sequence}>
         {text && !proposal?.summaryText && <p className="ask-msg-caption">{text}</p>}
         {proposal
-          ? <AskConfirmCard proposal={proposal} onApprove={onApprove} onReject={onReject} busy={proposalBusy} />
+          ? <ProposalApproval proposalId={proposal.id} proposal={proposal} onDecided={onProposalDecided} />
           : <div className="ask-confirm-card is-unknown"><Markdown>{text || t('A proposed action is loading...')}</Markdown></div>}
         {workCard}
         <div className="ask-msg-meta">{when}</div>
@@ -73,7 +74,7 @@ export default function AskMessageView({ message, proposal, captainName, proposa
     return (
       <article className="ask-msg ask-msg-proposal ask-msg-cli-permission" data-sequence={message.sequence}>
         {cliRequest
-          ? <CliPermissionCard request={cliRequest} onDecided={onCliDecided} collapsible />
+          ? <CommandApproval request={cliRequest} onDecided={onCliDecided} collapsible />
           : <div className="ask-confirm-card is-unknown"><p>{text || t('A CLI permission request is loading...')}</p></div>}
         <div className="ask-msg-meta">{when}</div>
       </article>
@@ -90,7 +91,7 @@ export default function AskMessageView({ message, proposal, captainName, proposa
           {copy}
         </div>
         {text && <Markdown>{text}</Markdown>}
-        {proposal && <AskConfirmCard proposal={proposal} onApprove={onApprove} onReject={onReject} busy={proposalBusy} compact />}
+        {proposal && <ProposalApproval proposalId={proposal.id} proposal={proposal} onDecided={onProposalDecided} compact />}
         {workCard}
       </article>
     );
@@ -165,7 +166,7 @@ export default function AskMessageView({ message, proposal, captainName, proposa
         <div className="ask-bubble ask-bubble-user">
           <div className="ask-bubble-text">{text}</div>
         </div>
-        <div className="ask-msg-meta">{when}</div>
+        <div className="ask-msg-meta">{when}{queued && <span title={t('Waiting in the queue. The next answer reads it.')}> {t('Queued')}</span>}</div>
         {workCard}
       </article>
     );
@@ -192,7 +193,7 @@ export default function AskMessageView({ message, proposal, captainName, proposa
       <div className="ask-bubble ask-bubble-assistant">
         <div className="ask-bubble-head text-dim">
           <span>{captainName || t('Captain')}</span>
-          {isReport && <span className="ask-report-tag" title={t('Posted automatically by the captain when the work finished, summarizing the outcome. Turn this off in Server Settings > Ask Armada.')}>{t('Report')}</span>}
+          {isReport && <span className="ask-report-tag" title={t('Posted automatically by the captain when the work finished, summarizing the outcome. Turn this off in Settings > Server > Executives.')}>{t('Report')}</span>}
           {message.durationMs != null && <span title={t('How long the captain took to produce this reply.')}>{formatDuration(message.durationMs)}</span>}
           {stats.length > 0 && <ChatMetricsInfo rows={stats} />}
           {when}
@@ -204,7 +205,7 @@ export default function AskMessageView({ message, proposal, captainName, proposa
             <div className="ask-thinking-text">{message.thinkingText}</div>
           </details>
         )}
-        {proposal && <AskConfirmCard proposal={proposal} onApprove={onApprove} onReject={onReject} busy={proposalBusy} />}
+        {proposal && <ProposalApproval proposalId={proposal.id} proposal={proposal} onDecided={onProposalDecided} />}
         <Markdown>{text}</Markdown>
       </div>
       {workCard}

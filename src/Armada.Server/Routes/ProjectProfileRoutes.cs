@@ -79,8 +79,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional name/description search", false))
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Optional active-state filter", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<ProjectProfile>>("Paginated project profiles"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<ProjectProfile>>("Paginated project profiles")));
 
             app.Post("/api/v1/project-profiles/enumerate", async (ApiRequest req) =>
             {
@@ -102,8 +101,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate project profiles")
                 .WithDescription("Paginated project-profile enumeration with body or query filters.")
                 .WithRequestBody(OpenApiJson.BodyFor<ProjectProfileQuery>("Project-profile query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<ProjectProfile>>("Paginated project profiles"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<ProjectProfile>>("Paginated project profiles")));
 
             app.Post("/api/v1/project-profiles/validate", async (ApiRequest req) =>
             {
@@ -124,8 +122,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Validate a project profile")
                 .WithDescription("Validates a project-profile definition (scope consistency, referenced entities, employee overrides).")
                 .WithRequestBody(OpenApiJson.BodyFor<ProjectProfile>("Project profile", true))
-                .WithResponse(200, OpenApiJson.For<ProjectProfileValidationResult>("Validation result"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<ProjectProfileValidationResult>("Validation result")));
 
             app.Get("/api/v1/project-profiles/resolve/vessels/{vesselId}", async (ApiRequest req) =>
             {
@@ -157,8 +154,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID"))
                 .WithParameter(OpenApiParameterMetadata.Query("projectProfileId", "Optional explicit project-profile override", false))
                 .WithResponse(200, OpenApiJson.For<ProjectProfileResolutionResult>("Resolved project profile"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/project-profiles/{id}/employee-preview/{employee}", async (ApiRequest req) =>
             {
@@ -185,8 +181,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Project profile ID (ppf_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("employee", "Employee name (e.g. Architect, Worker, Test Engineer)"))
                 .WithResponse(200, OpenApiJson.For<EmployeePromptPreview>("Employee prompt preview"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/project-profiles", async (ApiRequest req) =>
             {
@@ -219,8 +214,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Creates a tenant-scoped project profile bundling a project's pipeline, workflow profile, employee overrides, and skills.")
                 .WithRequestBody(OpenApiJson.BodyFor<ProjectProfile>("Project profile", true))
                 .WithResponse(201, OpenApiJson.For<ProjectProfile>("Created project profile"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/project-profiles/{id}", async (ApiRequest req) =>
             {
@@ -244,8 +238,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single project profile by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Project profile ID (ppf_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<ProjectProfile>("Project profile"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/project-profiles/{id}", async (ApiRequest req) =>
             {
@@ -303,8 +296,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<ProjectProfile>("Project profile", true))
                 .WithResponse(200, OpenApiJson.For<ProjectProfile>("Updated project profile"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Delete("/api/v1/project-profiles/{id}", async (ApiRequest req) =>
             {
@@ -335,8 +327,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes a project profile.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Project profile ID (ppf_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static ApiErrorResponse BuildAuthError(ApiRequest req)

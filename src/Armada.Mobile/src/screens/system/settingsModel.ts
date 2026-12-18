@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { REDACTED_SECRET, type RemoteControlSettings, type ServerSettings } from '@dashboard/lib/serverSettings';
-import type { RepositoryHealthSettings } from '@armada/client/types/models';
+import type { RepositoryHealthSettings } from 'armada-ai-client/types/models';
 import { PUSH_CATEGORIES, type PushCategory } from '../../push/types';
 
 /**

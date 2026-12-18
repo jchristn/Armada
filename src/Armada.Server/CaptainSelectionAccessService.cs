@@ -244,7 +244,7 @@ namespace Armada.Server
         private static void RequireCaller(AuthContext caller)
         {
             ArgumentNullException.ThrowIfNull(caller);
-            if (!caller.IsAuthenticated || caller.AskThreadId != null || !caller.IsAdmin && (String.IsNullOrWhiteSpace(caller.TenantId) || String.IsNullOrWhiteSpace(caller.UserId)))
+            if (!caller.IsAuthenticated || caller.ConversationId != null || !caller.IsAdmin && (String.IsNullOrWhiteSpace(caller.TenantId) || String.IsNullOrWhiteSpace(caller.UserId)))
                 throw new UnauthorizedAccessException("Selection history requires an authenticated mission-visible identity.");
         }
 

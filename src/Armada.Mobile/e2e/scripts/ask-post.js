@@ -10,7 +10,7 @@ var auth = http.post(base + '/api/v1/authenticate', {
 });
 if (!auth.ok) throw new Error('authenticate failed: ' + auth.status);
 var headers = { 'X-Token': json(auth.body).Token, 'Content-Type': 'application/json' };
-var list = http.post(base + '/api/v1/ask/threads/enumerate', { headers: headers, body: '{}' });
+var list = http.post(base + '/api/v1/conversations/enumerate', { headers: headers, body: '{}' });
 if (!list.ok) throw new Error('list conversations failed: ' + list.status);
 var threads = json(list.body).Objects || [];
 var newest = null;
@@ -20,7 +20,7 @@ for (var i = 0; i < threads.length; i++) {
 if (!newest) throw new Error('no Ask conversation to post to');
 var message = typeof MESSAGE === 'undefined' ? '' : MESSAGE;
 var res = message
-  ? http.post(base + '/api/v1/ask/threads/' + newest.Id + '/messages', { headers: headers, body: JSON.stringify({ content: message }) })
-  : http.post(base + '/api/v1/ask/threads/' + newest.Id + '/actions', { headers: headers, body: JSON.stringify({ toolName: 'status', arguments: {} }) });
+  ? http.post(base + '/api/v1/conversations/' + newest.Id + '/messages', { headers: headers, body: JSON.stringify({ content: message }) })
+  : http.post(base + '/api/v1/conversations/' + newest.Id + '/actions', { headers: headers, body: JSON.stringify({ toolName: 'status', arguments: {} }) });
 if (!res.ok) throw new Error('post to ' + newest.Id + ' failed: ' + res.status + ' ' + res.body);
 output.postedThread = newest.Id;

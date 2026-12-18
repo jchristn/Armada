@@ -59,8 +59,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("defaultCheckType", "Optional bound default check type", false))
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Optional active-state filter", false, OpenApiSchemaMetadata.Boolean()))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional free-text search", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Runbook>>("Paginated runbooks"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Runbook>>("Paginated runbooks")));
 
             app.Post("/api/v1/runbooks/enumerate", async (ApiRequest req) =>
             {
@@ -75,8 +74,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate runbooks")
                 .WithDescription("Paginated runbook enumeration using a JSON body and optional querystring overrides.")
                 .WithRequestBody(OpenApiJson.BodyFor<RunbookQuery>("Runbook query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Runbook>>("Paginated runbooks"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Runbook>>("Paginated runbooks")));
 
             app.Get("/api/v1/runbooks/{id}", async (ApiRequest req) =>
             {
@@ -97,8 +95,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one runbook backed by a playbook.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Runbook ID (same as playbook ID)"))
                 .WithResponse(200, OpenApiJson.For<Runbook>("Runbook"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/runbooks", async (ApiRequest req) =>
             {
@@ -128,8 +125,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create a runbook")
                 .WithDescription("Creates a playbook-backed runbook with explicit or derived steps and parameters.")
                 .WithRequestBody(OpenApiJson.BodyFor<RunbookUpsertRequest>("Runbook create request", true))
-                .WithResponse(201, OpenApiJson.For<Runbook>("Created runbook"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<Runbook>("Created runbook")));
 
             app.Put("/api/v1/runbooks/{id}", async (ApiRequest req) =>
             {
@@ -159,8 +155,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Runbook ID"))
                 .WithRequestBody(OpenApiJson.BodyFor<RunbookUpsertRequest>("Runbook update request", true))
                 .WithResponse(200, OpenApiJson.For<Runbook>("Updated runbook"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/runbooks/{id}", async (ApiRequest req) =>
             {
@@ -188,8 +183,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one runbook and leaves unrelated playbooks intact.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Runbook ID"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/runbook-executions", async (ApiRequest req) =>
             {
@@ -208,8 +202,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("incidentId", "Optional incident filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Optional status filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional free-text search", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<RunbookExecution>>("Paginated runbook executions"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<RunbookExecution>>("Paginated runbook executions")));
 
             app.Post("/api/v1/runbook-executions/enumerate", async (ApiRequest req) =>
             {
@@ -224,8 +217,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate runbook executions")
                 .WithDescription("Paginated runbook-execution enumeration using a JSON body and optional querystring overrides.")
                 .WithRequestBody(OpenApiJson.BodyFor<RunbookExecutionQuery>("Runbook execution query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<RunbookExecution>>("Paginated runbook executions"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<RunbookExecution>>("Paginated runbook executions")));
 
             app.Get("/api/v1/runbook-executions/{id}", async (ApiRequest req) =>
             {
@@ -246,8 +238,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one runbook execution by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Runbook execution ID (rbx_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<RunbookExecution>("Runbook execution"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/runbooks/{id}/executions", async (ApiRequest req) =>
             {
@@ -274,8 +265,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Runbook ID"))
                 .WithRequestBody(OpenApiJson.BodyFor<RunbookExecutionStartRequest>("Runbook execution start request", false))
                 .WithResponse(201, OpenApiJson.For<RunbookExecution>("Started runbook execution"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/runbook-executions/{id}", async (ApiRequest req) =>
             {
@@ -300,8 +290,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Runbook execution ID (rbx_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<RunbookExecutionUpdateRequest>("Runbook execution update request", true))
                 .WithResponse(200, OpenApiJson.For<RunbookExecution>("Updated runbook execution"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/runbook-executions/{id}", async (ApiRequest req) =>
             {
@@ -324,8 +313,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one runbook execution snapshot chain.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Runbook execution ID (rbx_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static RunbookQuery BuildRunbookQueryFromRequest(ApiRequest req)

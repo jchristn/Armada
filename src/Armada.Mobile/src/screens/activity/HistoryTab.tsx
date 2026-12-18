@@ -1,8 +1,9 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteRequestHistoryEntry, enumerateHistoryTimeline, listObjectives } from '@armada/client';
-import type { HistoricalTimelineEntry, Objective } from '@armada/client/types/models';
+import { deleteRequestHistoryEntry, enumerateHistoryTimeline, listObjectives } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { HistoricalTimelineEntry, Objective } from 'armada-ai-client/types/models';
 import { canDeleteHistoryEntry } from '@dashboard/lib/history';
 import {
   buildHistoryCsv, buildHistoryJson, buildHistoryMarkdown, buildHistoryTimelineQuery, countBySourceType, type HistoryFilterState,
@@ -19,7 +20,7 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { appPathFromLink } from '../../navigation/deepLinks';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { readPref, writePref } from '../../storage/prefs';
-import { ALL, useNameMap, useReference, useVessels } from '../../resource/lookups';
+import { useNameMap, useReference, useVessels } from '../../resource/lookups';
 import { toneFor } from '../../resource/status';
 import { errorText, useReloadOnFocus } from '../../resource/useLoad';
 import { spacing } from '../../theme/typography';
@@ -64,7 +65,7 @@ export function HistoryTab({ initial }: { initial?: Partial<HistoryFilterState> 
   const router = useRouter();
   const vessels = useVessels();
   const vesselNames = useNameMap(vessels);
-  const objectives = useReference<Objective>(() => listObjectives(ALL));
+  const objectives = useReference<Objective>(() => listAll(listObjectives));
   const { confirm, dialog } = useConfirm('history-confirm');
   const [filters, setFilters] = useState<HistoryFilterState>({ ...DEFAULT_FILTERS, ...initial });
   const [savedViews, setSavedViews] = useState<SavedHistoryView[]>([]);

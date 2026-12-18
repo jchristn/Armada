@@ -43,7 +43,12 @@ def sync(
     client: ArmadaClient,
     body: AuthenticateRequest | Unset = UNSET,
 ) -> AuthenticateResult:
-    """Authenticate and get session token
+    """Sign in
+
+     Opens a session with an email and password, or with a one-time sign-in code, and returns its token.
+    Client says which client signs in, and ElevationSecret (at least 32 characters) registers a secret
+    the client can elevate the session with later. Without a body it checks the credential of the
+    request's headers and returns the same token.
 
     Args:
         body (AuthenticateRequest | Unset):
@@ -63,7 +68,12 @@ async def asyncio(
     client: ArmadaClient,
     body: AuthenticateRequest | Unset = UNSET,
 ) -> AuthenticateResult:
-    """Authenticate and get session token
+    """Sign in
+
+     Opens a session with an email and password, or with a one-time sign-in code, and returns its token.
+    Client says which client signs in, and ElevationSecret (at least 32 characters) registers a secret
+    the client can elevate the session with later. Without a body it checks the credential of the
+    request's headers and returns the same token.
 
     Args:
         body (AuthenticateRequest | Unset):

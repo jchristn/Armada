@@ -14,21 +14,21 @@ namespace Armada.Core.Services
     /// <item>Allow for the conversation (set the Ask thread to Bypass with the decision): the thread owner, when a global
     /// admin or a tenant admin of the tenant.</item>
     /// </list>
-    /// A caller using a mission- or thread-scoped session token (a captain) can never decide or remember.
+    /// A caller using a run token (a captain) can never decide or remember.
     /// </summary>
     public static class CliPermissionAccess
     {
         #region Public-Methods
 
         /// <summary>
-        /// Whether the caller is a captain session (a mission- or thread-scoped token).
+        /// Whether the caller is a captain session (a run token).
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <returns>True for a scoped captain session.</returns>
         public static bool IsCaptainSession(AuthContext caller)
         {
             if (caller == null) return false;
-            return !String.IsNullOrEmpty(caller.AskThreadId) || !String.IsNullOrEmpty(caller.MissionId);
+            return !String.IsNullOrEmpty(caller.ConversationId) || !String.IsNullOrEmpty(caller.MissionId);
         }
 
         /// <summary>
@@ -43,8 +43,20 @@ namespace Armada.Core.Services
             if (IsCaptainSession(caller)) return false;
             if (caller.IsAdmin) return true;
             if (!String.Equals(caller.TenantId, request.TenantId, StringComparison.Ordinal)) return false;
-            if (caller.IsTenantAdmin) return true;
+            if (caller.IsTenantAdmin || IsApprover(caller, request)) return true;
             return !String.IsNullOrEmpty(caller.UserId) && String.Equals(caller.UserId, request.UserId, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Whether the caller is one of the people who decide for the executive the work belongs to.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="request">Request.</param>
+        /// <returns>True for an approver of that executive.</returns>
+        public static bool IsApprover(AuthContext caller, CliPermissionRequest request)
+        {
+            if (caller == null || request == null || String.IsNullOrEmpty(caller.UserId)) return false;
+            return request.ApproverUserIds.Contains(caller.UserId);
         }
 
         /// <summary>
@@ -58,6 +70,10 @@ namespace Armada.Core.Services
         {
             if (!CanView(caller, request)) return false;
             if (IsAdminFor(caller, request.TenantId)) return true;
+
+            // Work in the organization of an executive with approvers is theirs to decide. The setting is for the rest: work a
+            // person dispatched, and work of an executive nobody owns.
+            if (request.ApproverUserIds.Count > 0) return IsApprover(caller, request);
             return settings != null && settings.AllowOwnerApproval;
         }
 
@@ -82,7 +98,7 @@ namespace Armada.Core.Services
         /// <returns>True for the admin thread owner.</returns>
         public static bool CanAllowForConversation(AuthContext caller, CliPermissionRequest request)
         {
-            if (!CanView(caller, request) || String.IsNullOrEmpty(request.ThreadId)) return false;
+            if (!CanView(caller, request) || String.IsNullOrEmpty(request.ConversationId)) return false;
             if (String.IsNullOrEmpty(caller.UserId) || !String.Equals(caller.UserId, request.UserId, StringComparison.Ordinal)) return false;
             return IsAdminFor(caller, request.TenantId);
         }

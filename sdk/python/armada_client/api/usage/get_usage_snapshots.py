@@ -1,3 +1,4 @@
+import datetime
 from typing import Any
 
 import httpx2
@@ -5,7 +6,9 @@ import httpx2
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
 from ...models.enumeration_result_of_usage_snapshot_view import EnumerationResultOfUsageSnapshotView
+from ...models.get_usage_snapshots_status import GetUsageSnapshotsStatus
 from ...types import UNSET, Unset
+from ...wire import utc_text
 
 
 def _get_kwargs(
@@ -22,6 +25,17 @@ def _get_kwargs(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    window: str | Unset = UNSET,
+    model: str | Unset = UNSET,
+    metric: str | Unset = UNSET,
+    group_by: str | Unset = UNSET,
+    bucket_minutes: int | Unset = UNSET,
+    sort_by: str | Unset = UNSET,
+    sort_direction: str | Unset = UNSET,
+    captain_ids: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
+    status: GetUsageSnapshotsStatus | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -49,6 +63,38 @@ def _get_kwargs(
     params["skip"] = skip
 
     params["continuationToken"] = continuation_token
+
+    params["window"] = window
+
+    params["model"] = model
+
+    params["metric"] = metric
+
+    params["groupBy"] = group_by
+
+    params["bucketMinutes"] = bucket_minutes
+
+    params["sortBy"] = sort_by
+
+    params["sortDirection"] = sort_direction
+
+    params["captainIds"] = captain_ids
+
+    json_from_utc: str | Unset = UNSET
+    if not isinstance(from_utc, Unset):
+        json_from_utc = utc_text(from_utc)
+    params["fromUtc"] = json_from_utc
+
+    json_to_utc: str | Unset = UNSET
+    if not isinstance(to_utc, Unset):
+        json_to_utc = utc_text(to_utc)
+    params["toUtc"] = json_to_utc
+
+    json_status: str | Unset = UNSET
+    if not isinstance(status, Unset):
+        json_status = status.value
+
+    params["status"] = json_status
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -85,6 +131,17 @@ def sync(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    window: str | Unset = UNSET,
+    model: str | Unset = UNSET,
+    metric: str | Unset = UNSET,
+    group_by: str | Unset = UNSET,
+    bucket_minutes: int | Unset = UNSET,
+    sort_by: str | Unset = UNSET,
+    sort_direction: str | Unset = UNSET,
+    captain_ids: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
+    status: GetUsageSnapshotsStatus | Unset = UNSET,
 ) -> EnumerationResultOfUsageSnapshotView:
     """Read sanitized usage snapshots
 
@@ -106,6 +163,17 @@ def sync(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
+        window (str | Unset): Filter: window
+        model (str | Unset): Filter: model
+        metric (str | Unset): Filter: metric
+        group_by (str | Unset): Filter: groupBy
+        bucket_minutes (int | Unset): Filter: bucketMinutes
+        sort_by (str | Unset): Filter: sortBy
+        sort_direction (str | Unset): Filter: sortDirection
+        captain_ids (str | Unset): Filter: captainIds
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
+        status (GetUsageSnapshotsStatus | Unset): Filter: status
 
     """
 
@@ -123,6 +191,17 @@ def sync(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
+            window=window,
+            model=model,
+            metric=metric,
+            group_by=group_by,
+            bucket_minutes=bucket_minutes,
+            sort_by=sort_by,
+            sort_direction=sort_direction,
+            captain_ids=captain_ids,
+            from_utc=from_utc,
+            to_utc=to_utc,
+            status=status,
         ),
         _parse_response,
     )
@@ -143,6 +222,17 @@ async def asyncio(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    window: str | Unset = UNSET,
+    model: str | Unset = UNSET,
+    metric: str | Unset = UNSET,
+    group_by: str | Unset = UNSET,
+    bucket_minutes: int | Unset = UNSET,
+    sort_by: str | Unset = UNSET,
+    sort_direction: str | Unset = UNSET,
+    captain_ids: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
+    status: GetUsageSnapshotsStatus | Unset = UNSET,
 ) -> EnumerationResultOfUsageSnapshotView:
     """Read sanitized usage snapshots
 
@@ -164,6 +254,17 @@ async def asyncio(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
+        window (str | Unset): Filter: window
+        model (str | Unset): Filter: model
+        metric (str | Unset): Filter: metric
+        group_by (str | Unset): Filter: groupBy
+        bucket_minutes (int | Unset): Filter: bucketMinutes
+        sort_by (str | Unset): Filter: sortBy
+        sort_direction (str | Unset): Filter: sortDirection
+        captain_ids (str | Unset): Filter: captainIds
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
+        status (GetUsageSnapshotsStatus | Unset): Filter: status
 
     """
 
@@ -181,6 +282,17 @@ async def asyncio(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
+            window=window,
+            model=model,
+            metric=metric,
+            group_by=group_by,
+            bucket_minutes=bucket_minutes,
+            sort_by=sort_by,
+            sort_direction=sort_direction,
+            captain_ids=captain_ids,
+            from_utc=from_utc,
+            to_utc=to_utc,
+            status=status,
         ),
         _parse_response,
     )

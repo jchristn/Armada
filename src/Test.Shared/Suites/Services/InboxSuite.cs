@@ -132,31 +132,34 @@ namespace Test.Shared.Suites.Services
                 {
                     DatabaseDriver db = testDb.Driver;
                     string tenantId = Constants.DefaultTenantId;
-                    AskThread mine = await db.AskThreads.CreateAsync(new AskThread { TenantId = tenantId, UserId = "usr_ask_me" });
-                    AskThread theirs = await db.AskThreads.CreateAsync(new AskThread { TenantId = tenantId, UserId = "usr_ask_other" });
+                    Conversation mine = await db.Conversations.CreateAsync(new Conversation { TenantId = tenantId, UserId = "usr_ask_me" });
+                    Conversation theirs = await db.Conversations.CreateAsync(new Conversation { TenantId = tenantId, UserId = "usr_ask_other" });
 
-                    AskActionProposal pending = await db.AskActionProposals.CreateAsync(NewProposal(mine, "dispatch", "Dispatch voyage Fix login to vessel gateway"));
-                    AskActionProposal expired = NewProposal(mine, "cancel_voyage", "Cancel voyage");
-                    expired.CreatedUtc = DateTime.UtcNow.AddMinutes(-90);
-                    await db.AskActionProposals.CreateAsync(expired);
-                    AskActionProposal rejected = NewProposal(mine, "delete_vessel", "Delete vessel");
-                    rejected.Status = AskProposalStatusEnum.Rejected;
-                    await db.AskActionProposals.CreateAsync(rejected);
-                    await db.AskActionProposals.CreateAsync(NewProposal(theirs, "dispatch", "Someone else's dispatch"));
+                    Proposal pendingDraft = NewProposal(mine, "dispatch", "Dispatch voyage Fix login to vessel gateway");
+                    pendingDraft.ExecutiveId = "emp_inbox_exec";
+                    Proposal pending = await db.Proposals.CreateAsync(pendingDraft);
+                    Proposal expired = NewProposal(mine, "cancel_voyage", "Cancel voyage");
+                    expired.ExpiresUtc = DateTime.UtcNow.AddMinutes(-90);
+                    await db.Proposals.CreateAsync(expired);
+                    Proposal rejected = NewProposal(mine, "delete_vessel", "Delete vessel");
+                    rejected.Status = ProposalStatusEnum.Rejected;
+                    await db.Proposals.CreateAsync(rejected);
+                    await db.Proposals.CreateAsync(NewProposal(theirs, "dispatch", "Someone else's dispatch"));
 
-                    InboxService inbox = new InboxService(db, CreateLogging()) { AskProposalExpiryMinutes = 60 };
+                    InboxService inbox = new InboxService(db, CreateLogging());
                     List<InboxItem> items = await InboxTestPages.AllAsync(inbox, AuthContext.Authenticated(tenantId, "usr_ask_me", false, true, "Test"));
 
-                    List<InboxItem> asks = items.Where(i => i.Kind == InboxItemKinds.AskProposal).ToList();
+                    List<InboxItem> asks = items.Where(i => i.Kind == InboxItemKinds.Proposal).ToList();
                     AssertEqual(1, asks.Count, "only the caller's pending, unexpired proposal");
                     AssertEqual(pending.Id, asks[0].EntityId);
-                    AssertEqual("ask_proposal", asks[0].EntityType);
+                    AssertEqual("proposal", asks[0].EntityType);
+                    AssertEqual("emp_inbox_exec", asks[0].ExecutiveId, "the executive whose organization asks, so a desk can show its requests");
                     AssertEqual("/ask/" + mine.Id, asks[0].Href);
                     AssertEqual(InboxSeverityEnum.Warning, asks[0].Severity);
                     AssertTrue(asks[0].Title.Contains("Dispatch voyage Fix login to vessel gateway", StringComparison.Ordinal), "title carries the proposal summary");
 
                     List<InboxItem> noUser = await InboxTestPages.AllAsync(inbox, AuthContext.Authenticated(tenantId, null!, true, true, "Test"));
-                    AssertFalse(noUser.Any(i => i.Kind == InboxItemKinds.AskProposal), "an identity without a user has no Ask conversations");
+                    AssertFalse(noUser.Any(i => i.Kind == InboxItemKinds.Proposal), "an identity without a user has no conversations");
                 }
             }));
 
@@ -170,12 +173,12 @@ namespace Test.Shared.Suites.Services
 
         #region Private-Methods
 
-        private static AskActionProposal NewProposal(AskThread thread, string toolName, string summary)
+        private static Proposal NewProposal(Conversation thread, string toolName, string summary)
         {
-            AskActionProposal proposal = new AskActionProposal();
+            Proposal proposal = new Proposal();
             proposal.TenantId = thread.TenantId;
             proposal.UserId = thread.UserId;
-            proposal.ThreadId = thread.Id;
+            proposal.ConversationId = thread.Id;
             proposal.ToolName = toolName;
             proposal.SummaryText = summary;
             return proposal;

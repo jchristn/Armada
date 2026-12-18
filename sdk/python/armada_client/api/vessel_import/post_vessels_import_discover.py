@@ -4,15 +4,20 @@ import httpx2
 
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
+from ...models.idempotent_replay_notice import IdempotentReplayNotice
 from ...models.vessel_discovery_request import VesselDiscoveryRequest
 from ...models.vessel_import_discover_response import VesselImportDiscoverResponse
+from ...types import UNSET, Unset
 
 
 def _get_kwargs(
     *,
     body: VesselDiscoveryRequest,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -27,7 +32,7 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(response: httpx2.Response) -> VesselImportDiscoverResponse:
+def _parse_response(response: httpx2.Response) -> IdempotentReplayNotice | VesselImportDiscoverResponse:
     if response.status_code == 200:
         response_200 = VesselImportDiscoverResponse.from_dict(response.json())
 
@@ -38,6 +43,11 @@ def _parse_response(response: httpx2.Response) -> VesselImportDiscoverResponse:
 
         return response_202
 
+    if response.status_code == 208:
+        response_208 = IdempotentReplayNotice.from_dict(response.json())
+
+        return response_208
+
     raise UnexpectedAnswerError(response.status_code, response.content)
 
 
@@ -45,7 +55,8 @@ def sync(
     *,
     client: ArmadaClient,
     body: VesselDiscoveryRequest,
-) -> VesselImportDiscoverResponse:
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | VesselImportDiscoverResponse:
     """Discover vessel import candidates
 
      Scans the given directories and roots on the Admiral host for git repositories and persists the
@@ -55,6 +66,9 @@ def sync(
     TenantAdmin.
 
     Args:
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (VesselDiscoveryRequest):
 
     """
@@ -62,6 +76,7 @@ def sync(
     return client.call(
         _get_kwargs(
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )
@@ -71,7 +86,8 @@ async def asyncio(
     *,
     client: ArmadaClient,
     body: VesselDiscoveryRequest,
-) -> VesselImportDiscoverResponse:
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | VesselImportDiscoverResponse:
     """Discover vessel import candidates
 
      Scans the given directories and roots on the Admiral host for git repositories and persists the
@@ -81,6 +97,9 @@ async def asyncio(
     TenantAdmin.
 
     Args:
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (VesselDiscoveryRequest):
 
     """
@@ -88,6 +107,7 @@ async def asyncio(
     return await client.call_async(
         _get_kwargs(
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )

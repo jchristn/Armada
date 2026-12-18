@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { camelizeKeys } from '@armada/client';
+import { camelizeKeys } from 'armada-ai-client';
 import type {
   CliPermissionFallbackReason,
   CliPermissionPolicy,
@@ -7,7 +7,7 @@ import type {
   CliPermissionRequest,
   CliPermissionResolution,
   WebSocketMessage,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 /** Translator signature shared with `useLocale().t`. */
 export type Translate = (text: string, params?: Record<string, string | number | null | undefined>) => string;
@@ -15,7 +15,7 @@ export type Translate = (text: string, params?: Record<string, string | number |
 /** Every policy, in the order the pickers list them. */
 export const CLI_PERMISSION_POLICIES: readonly CliPermissionPolicy[] = ['Refuse', 'ApproveInArmada', 'Bypass'];
 
-/** Server bounds of Permissions.PromptTimeoutSeconds (CliPermissionSettings clamps to these). */
+/** Server bounds of Permissions.PromptParkSeconds (CliPermissionSettings clamps to these). */
 export const PROMPT_TIMEOUT_RANGE = { min: 10, max: 3600 };
 
 /** WebSocket event types of the CLI permission feature. */
@@ -38,10 +38,10 @@ export function policyLabel(t: Translate, policy: CliPermissionPolicy | string |
 export function policySourceLabel(t: Translate, source: CliPermissionPolicySource | string | null | undefined): string {
   switch (source) {
     case 'RunApproval': return t('this run');
-    case 'AskThread': return t('this conversation');
-    case 'VesselAutoApprove': return t('the vessel\'s auto-approve setting');
+    case 'Conversation': return t('this conversation');
+    case 'Employee': return t('the employee');
     case 'Captain': return t('the captain');
-    case 'CaptainAutoApprove': return t('the captain\'s auto-approve setting');
+    case 'DenyRule': return t('a rule that denies every command');
     case 'ServerDefault': return t('the server default');
     default: return String(source ?? '');
   }

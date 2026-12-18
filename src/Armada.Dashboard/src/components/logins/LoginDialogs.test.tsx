@@ -5,11 +5,11 @@ import BindCaptainsDialog from './BindCaptainsDialog';
 import SignInHelpDialog from './SignInHelpDialog';
 import {
   ApiError, deleteRuntimeLogin, getRuntimeLoginSignIn, listCaptains, listRuntimeLoginCaptains, listRuntimeLogins, setRuntimeLoginApiKey, updateCaptain, updateRuntimeLogin,
-} from '@armada/client';
-import type { Captain, RuntimeLogin } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { Captain, RuntimeLogin } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   deleteRuntimeLogin: vi.fn(),
   getRuntimeLoginSignIn: vi.fn(),
   listCaptains: vi.fn(),

@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PipelineDetail from './PipelineDetail';
 import Pipelines from './Pipelines';
-import { createVoyage, getPipeline, listCaptains, enumerateEmployees, listPipelines, listRuntimeLogins, listVessels, previewCaptainTargetSelection, updatePipeline } from '@armada/client';
+import { createVoyage, getPipeline, listCaptains, enumerateEmployees, listPipelines, listRuntimeLogins, listVessels, previewCaptainTargetSelection, updatePipeline } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Pipeline } from '@armada/client/types/models';
+import type { Pipeline } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   listPipelines: vi.fn(), enumerateEmployees: vi.fn(), listVessels: vi.fn(), createPipeline: vi.fn(), updatePipeline: vi.fn(), getPipeline: vi.fn(),
   createVoyage: vi.fn(), listCaptains: vi.fn(), listRuntimeLogins: vi.fn(), listHarbors: vi.fn(async () => []), previewCaptainTargetSelection: vi.fn(),
 }));

@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteSignalsBatch, listSignals, markSignalRead, sendSignal } from '@armada/client';
+import { deleteSignalsBatch, listSignals, markSignalRead, sendSignal } from 'armada-ai-client';
 import { SIGNAL_TYPES, buildSendSignalRequest, signalListFilters } from '@dashboard/lib/signals';
-import type { SendSignalRequest, Signal } from '@armada/client/types/models';
+import type { SendSignalRequest, Signal } from 'armada-ai-client/types/models';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';

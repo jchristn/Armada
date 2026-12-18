@@ -6,11 +6,11 @@ import WorkflowCommandPreview from './WorkflowCommandPreview';
 import TemplateVariableHelp from '../fleetActions/TemplateVariableHelp';
 import VesselPickerModal from '../fleetActions/VesselPickerModal';
 import VesselHealthDetailModal from '../vessels/health/VesselHealthDetailModal';
-import { getVesselHealth, listFleets, listVesselDependencies, listVessels } from '@armada/client';
+import { getVesselHealth, listFleets, listVesselDependencies, listVessels } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { CaptainToolAccessResult } from '@armada/client/types/models';
+import type { CaptainToolAccessResult } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listVessels: vi.fn(),
   listFleets: vi.fn(),
   getVesselHealth: vi.fn(),

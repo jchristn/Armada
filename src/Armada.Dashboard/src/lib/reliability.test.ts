@@ -7,7 +7,7 @@ import batterySource from '../pages/BatteryRuns.tsx?raw';
 import hubSource from '../pages/CaptainsHub.tsx?raw';
 import libSource from './reliability.ts?raw';
 import { attemptNextStep, dispositionClass, formatDurationMs, formatRate, submissionFindings, summarizeKinds, windowStartUtc } from './reliability';
-import type { MissionAttempt, StageSubmission } from '@armada/client/types/models';
+import type { MissionAttempt, StageSubmission } from 'armada-ai-client/types/models';
 
 interface I18nCatalog {
   defaultLocale: string;

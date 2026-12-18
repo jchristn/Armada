@@ -4,7 +4,6 @@ namespace Armada.Core.Services
     using System.Globalization;
     using System.Net;
     using System.Net.Sockets;
-    using System.Text.Json.Nodes;
 
     /// <summary>
     /// Builds self-contained Armada MCP server configuration documents for the various agent runtimes.
@@ -164,159 +163,6 @@ namespace Armada.Core.Services
             return "http://" + effectiveHost + ":" + mcpPort.ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>
-        /// Split an MCP URL of the form this builder produces (<c>http://host:port/mcp</c>) into its client host and port,
-        /// so a per-launch MCP configuration can be generated for it. Returns false for any other form (https, another
-        /// path, missing port), which the per-launch planners cannot express.
-        /// </summary>
-        /// <param name="mcpUrl">MCP URL, for example the one a Harbor receives in its handshake.</param>
-        /// <param name="host">Client host when the URL is plain.</param>
-        /// <param name="port">Port when the URL is plain.</param>
-        /// <returns>True when the URL is a plain http://host:port/mcp URL.</returns>
-        public static bool TryParsePlainMcpUrl(string? mcpUrl, out string host, out int port)
-        {
-            host = String.Empty;
-            port = 0;
-            if (String.IsNullOrWhiteSpace(mcpUrl)) return false;
-            if (!Uri.TryCreate(mcpUrl.Trim(), UriKind.Absolute, out Uri? uri)) return false;
-            if (!String.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)) return false;
-            if (!String.Equals(uri.AbsolutePath.TrimEnd('/'), "/mcp", StringComparison.Ordinal)) return false;
-            if (uri.Port <= 0 || uri.Port > 65535) return false;
-            if (!String.IsNullOrEmpty(uri.Query) || !String.IsNullOrEmpty(uri.UserInfo)) return false;
-            host = uri.Host;
-            port = uri.Port;
-            return true;
-        }
-
-        /// <summary>
-        /// Build the keyed "mcpServers" document used by Claude Code, Gemini, and Cursor. The Armada
-        /// server is registered under the "armada" key with the modern HTTP transport.
-        /// </summary>
-        /// <param name="mcpPort">The Admiral MCP port.</param>
-        /// <returns>An indented JSON document string.</returns>
-        public static string BuildKeyedMcpServersJson(int mcpPort)
-        {
-            return BuildKeyedMcpServersJson(mcpPort, null, DefaultHost);
-        }
-
-        /// <summary>
-        /// Build the keyed "mcpServers" document used by Claude Code, Gemini, and Cursor, optionally carrying a session
-        /// token as an <c>X-Token</c> header so every tool call reaches the Armada MCP server as that caller (for example
-        /// a thread-scoped Ask Armada token).
-        /// </summary>
-        /// <param name="mcpPort">The Admiral MCP port.</param>
-        /// <param name="sessionToken">Session token sent as X-Token on every request, or null for none.</param>
-        /// <returns>An indented JSON document string.</returns>
-        public static string BuildKeyedMcpServersJson(int mcpPort, string? sessionToken)
-        {
-            return BuildKeyedMcpServersJson(mcpPort, sessionToken, DefaultHost);
-        }
-
-        /// <summary>
-        /// Build the keyed "mcpServers" document used by Claude Code, Gemini, and Cursor for a specific client host,
-        /// optionally carrying a session token as an <c>X-Token</c> header.
-        /// </summary>
-        /// <param name="mcpPort">The Admiral MCP port.</param>
-        /// <param name="sessionToken">Session token sent as X-Token on every request, or null for none.</param>
-        /// <param name="host">The client host (see <see cref="ClientHostFor"/>).</param>
-        /// <returns>An indented JSON document string.</returns>
-        public static string BuildKeyedMcpServersJson(int mcpPort, string? sessionToken, string host)
-        {
-            JsonObject server = new JsonObject
-            {
-                ["type"] = "http",
-                ["url"] = GetMcpUrl(mcpPort, host),
-            };
-            if (!String.IsNullOrEmpty(sessionToken))
-            {
-                server["headers"] = new JsonObject { ["X-Token"] = sessionToken };
-            }
-
-            JsonObject root = new JsonObject
-            {
-                ["mcpServers"] = new JsonObject
-                {
-                    ["armada"] = server,
-                },
-            };
-            return root.ToJsonString(_IndentedOptions);
-        }
-
-        /// <summary>
-        /// Build the "servers" array document used by Mux, which stores each server as an object carrying
-        /// its own name plus a separate transport/url/mcpPath (a different shape from the keyed clients).
-        /// </summary>
-        /// <param name="mcpPort">The Admiral MCP port.</param>
-        /// <returns>An indented JSON document string.</returns>
-        public static string BuildMuxServersJson(int mcpPort)
-        {
-            return BuildMuxServersJson(mcpPort, DefaultHost);
-        }
-
-        /// <summary>
-        /// Build the Mux "servers" array document for a specific client host.
-        /// </summary>
-        /// <param name="mcpPort">The Admiral MCP port.</param>
-        /// <param name="host">The client host (see <see cref="ClientHostFor"/>).</param>
-        /// <returns>An indented JSON document string.</returns>
-        public static string BuildMuxServersJson(int mcpPort, string host)
-        {
-            JsonObject server = new JsonObject
-            {
-                ["name"] = "armada",
-                ["transport"] = "http",
-                ["url"] = GetMcpBaseUrl(mcpPort, host),
-                ["mcpPath"] = "/mcp",
-            };
-            JsonObject root = new JsonObject
-            {
-                ["servers"] = new JsonArray(server),
-            };
-            return root.ToJsonString(_IndentedOptions);
-        }
-
-        /// <summary>
-        /// Build the TOML fragment used by Codex (~/.codex/config.toml) to register the Armada MCP server
-        /// over HTTP. Codex reads its configuration from a CODEX_HOME-scoped config.toml.
-        /// </summary>
-        /// <param name="mcpPort">The Admiral MCP port.</param>
-        /// <returns>A TOML document string.</returns>
-        public static string BuildCodexConfigToml(int mcpPort)
-        {
-            return BuildCodexConfigToml(mcpPort, null, DefaultHost);
-        }
-
-        /// <summary>
-        /// Build the Codex TOML fragment, optionally carrying a session token as an <c>X-Token</c> HTTP header.
-        /// </summary>
-        /// <param name="mcpPort">The Admiral MCP port.</param>
-        /// <param name="sessionToken">Session token sent as X-Token on every request, or null for none.</param>
-        /// <returns>A TOML document string.</returns>
-        public static string BuildCodexConfigToml(int mcpPort, string? sessionToken)
-        {
-            return BuildCodexConfigToml(mcpPort, sessionToken, DefaultHost);
-        }
-
-        /// <summary>
-        /// Build the Codex TOML fragment for a specific client host, optionally carrying a session token as an
-        /// <c>X-Token</c> HTTP header.
-        /// </summary>
-        /// <param name="mcpPort">The Admiral MCP port.</param>
-        /// <param name="sessionToken">Session token sent as X-Token on every request, or null for none.</param>
-        /// <param name="host">The client host (see <see cref="ClientHostFor"/>).</param>
-        /// <returns>A TOML document string.</returns>
-        public static string BuildCodexConfigToml(int mcpPort, string? sessionToken, string host)
-        {
-            string toml = "[mcp_servers.armada]" + Environment.NewLine
-                + "url = \"" + GetMcpUrl(mcpPort, host) + "\"" + Environment.NewLine;
-            if (!String.IsNullOrEmpty(sessionToken))
-            {
-                toml += "http_headers = { \"X-Token\" = \"" + sessionToken.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\" }" + Environment.NewLine;
-            }
-
-            return toml;
-        }
-
         #endregion
 
         #region Private-Methods
@@ -340,13 +186,6 @@ namespace Armada.Core.Services
                 || String.Equals(trimmed, "/mcp", StringComparison.OrdinalIgnoreCase)
                 || String.Equals(trimmed, "/rpc", StringComparison.OrdinalIgnoreCase);
         }
-
-        #endregion
-
-        #region Private-Members
-
-        private static readonly System.Text.Json.JsonSerializerOptions _IndentedOptions =
-            new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
 
         #endregion
     }

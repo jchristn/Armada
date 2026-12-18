@@ -1,0 +1,159 @@
+namespace Armada.Core.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services.Authority;
+
+    /// <summary>
+    /// Every kind of inbox item: its tier, how it is delivered, where it can be answered and the answers it takes (AG-2.21).
+    /// An answer that is not declared here is a person's alone and is refused.
+    /// </summary>
+    public static class InboxKindCatalog
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// The kinds, in the order the inbox lists them.
+        /// </summary>
+        public static IReadOnlyList<InboxKind> All { get; } = Build();
+
+        /// <summary>
+        /// The answer that also gives the employee the authority to do the same without asking.
+        /// </summary>
+        public const string ApproveAndAllow = "approve_and_allow";
+
+        #endregion
+
+        #region Private-Members
+
+        private const string _Comment = "comment";
+        private const string _Deployment = "deploymentId";
+        private const string _Mission = "missionId";
+        private const string _Request = "requestId";
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Find a kind.
+        /// </summary>
+        /// <param name="name">Kind.</param>
+        /// <returns>The declaration, or null.</returns>
+        public static InboxKind? Find(string? name)
+        {
+            return All.FirstOrDefault(k => String.Equals(k.Name, name, StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// The kinds an id can belong to, by its prefix.
+        /// </summary>
+        /// <param name="itemId">Item id.</param>
+        /// <returns>The kinds, empty for an id of no kind.</returns>
+        public static IReadOnlyList<InboxKind> ForId(string? itemId)
+        {
+            return String.IsNullOrEmpty(itemId) ? Array.Empty<InboxKind>() : All.Where(k => itemId.StartsWith(k.IdPrefix, StringComparison.Ordinal)).ToList();
+        }
+
+        /// <summary>
+        /// The answers one proposal takes. A request for an authority is granted or denied; there is nothing to approve once.
+        /// </summary>
+        /// <param name="toolName">Tool the proposal would call.</param>
+        /// <param name="canAllow">Whether an authority exists that would cover the act.</param>
+        /// <returns>The options.</returns>
+        public static List<InboxOption> ForProposal(string? toolName, bool canAllow = true)
+        {
+            bool isRequest = String.Equals(toolName, AuthorityDelegation.RequestTool, StringComparison.Ordinal);
+            return Find(InboxItemKinds.Proposal)!.Options.Where(o => (!isRequest || o.Name != "approve") && (canAllow || o.Name != ApproveAndAllow)).ToList();
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static IReadOnlyList<InboxKind> Build()
+        {
+            AttentionClientEnum[] everywhere = Enum.GetValues<AttentionClientEnum>().Where(c => c != AttentionClientEnum.Unknown && c != AttentionClientEnum.Harbor).ToArray();
+            return new List<InboxKind>
+            {
+                new InboxKind
+                {
+                    Name = InboxItemKinds.Review, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
+                    Options = new[]
+                    {
+                        new InboxOption { Name = "approve", PersonOnly = true, LendableKind = LendableApprovalEnum.MissionReview, Tool = "approve_mission_review", ItemArgument = _Mission, ReasonArgument = _Comment },
+                        new InboxOption { Name = "deny", Tool = "deny_mission_review", ItemArgument = _Mission, ReasonArgument = _Comment }
+                    }
+                },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.LandingFailed, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
+                    Options = new[] { new InboxOption { Name = "retry_landing", Tool = "retry_landing", ItemArgument = _Mission } }
+                },
+                new InboxKind { Name = InboxItemKinds.MergeFailed, IdPrefix = Constants.MergeEntryIdPrefix },
+                new InboxKind { Name = InboxItemKinds.DeploymentFailed, IdPrefix = Constants.DeploymentIdPrefix },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.DeploymentApproval, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.DeploymentIdPrefix, AnsweredIn = everywhere,
+                    Options = new[]
+                    {
+                        new InboxOption { Name = "approve", PersonOnly = true, LendableKind = LendableApprovalEnum.Deployment, Tool = "approve_deployment", ItemArgument = _Deployment, ReasonArgument = _Comment },
+                        new InboxOption { Name = "deny", Tool = "deny_deployment", ItemArgument = _Deployment, ReasonArgument = _Comment }
+                    }
+                },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.Proposal, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.AskActionProposalIdPrefix, AnsweredIn = everywhere,
+                    Options = new[]
+                    {
+                        new InboxOption { Name = "approve", PersonOnly = true, LendableKind = LendableApprovalEnum.Proposal, Tool = "approve_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" },
+                        new InboxOption { Name = ApproveAndAllow, PersonOnly = true, NeedsElevation = true, NeedsConfirmation = true, Tool = "approve_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" },
+                        new InboxOption { Name = "deny", Tool = "reject_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" }
+                    }
+                },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.CliPermission, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.CliPermissionRequestIdPrefix, AnsweredIn = everywhere,
+                    Options = new[]
+                    {
+                        Command("allow_once", CliPermissionDecisionEnum.AllowOnce, true, LendableApprovalEnum.CommandRequest),
+                        Command("allow_for_conversation", CliPermissionDecisionEnum.AllowForConversation, true, null),
+                        Command("allow_and_remember", CliPermissionDecisionEnum.AllowAndRemember, true, null),
+                        Command("deny", CliPermissionDecisionEnum.Deny, false, null)
+                    }
+                },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.Failed, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
+                    Options = new[] { new InboxOption { Name = "restart", Tool = "restart_mission", ItemArgument = _Mission } }
+                },
+                new InboxKind { Name = InboxItemKinds.StalledCaptain, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.CaptainIdPrefix },
+                new InboxKind { Name = InboxItemKinds.SelectionBlocked, IdPrefix = Constants.MissionIdPrefix },
+                new InboxKind { Name = InboxItemKinds.BackgroundJobFailed, IdPrefix = Constants.JobIdPrefix },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.ModelAlert, Tier = InboxTierEnum.Notice, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.ModelAlertIdPrefix, AnsweredIn = everywhere,
+                    Options = new[]
+                    {
+                        new InboxOption { Name = "apply", Tool = "apply_model_alert_action", ItemArgument = "id", ChoiceArgument = "action" },
+                        new InboxOption { Name = "ignore", Tool = "ignore_model_alert", ItemArgument = "id" }
+                    }
+                }
+            }.AsReadOnly();
+        }
+
+        private static InboxOption Command(string name, CliPermissionDecisionEnum decision, bool personOnly, LendableApprovalEnum? lendable)
+        {
+            return new InboxOption
+            {
+                Name = name, PersonOnly = personOnly, LendableKind = lendable, Tool = "decide_cli_permission_request", ItemArgument = _Request, ReasonArgument = "message",
+                ChoiceArgument = "decision", ChoiceValue = decision.ToString()
+            };
+        }
+
+        #endregion
+    }
+}

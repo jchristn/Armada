@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { getMissionAttempts, listMissionSubmissions } from '@armada/client';
-import type { Mission, MissionAttempt, MissionAttemptHistory, StageSubmission } from '@armada/client/types/models';
+import { getMissionAttempts, listMissionSubmissions } from 'armada-ai-client';
+import type { Mission, MissionAttempt, MissionAttemptHistory, StageSubmission } from 'armada-ai-client/types/models';
 import { AppText, Section, StatusBadge } from '../../../components/ui';
 import { useLiveRefresh } from '../../../data/useLiveRefresh';
 import { useQuery } from '../../../data/useQuery';

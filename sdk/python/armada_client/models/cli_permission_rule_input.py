@@ -20,6 +20,7 @@ _WIRE_NAMES = camel_names(
     "Scope",
     "VesselId",
     "CaptainId",
+    "EmployeeId",
     "Pattern",
     "Action",
     "Description",
@@ -38,6 +39,7 @@ class CliPermissionRuleInput:
         scope (CliPermissionRuleScopeEnum | Unset):
         vessel_id (None | str | Unset):
         captain_id (None | str | Unset):
+        employee_id (None | str | Unset):
         pattern (str | Unset):
         action (CliPermissionRuleActionEnum | Unset):
         description (None | str | Unset):
@@ -51,6 +53,7 @@ class CliPermissionRuleInput:
     scope: CliPermissionRuleScopeEnum | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     captain_id: None | str | Unset = UNSET
+    employee_id: None | str | Unset = UNSET
     pattern: str | Unset = UNSET
     action: CliPermissionRuleActionEnum | Unset = UNSET
     description: None | str | Unset = UNSET
@@ -83,6 +86,12 @@ class CliPermissionRuleInput:
             captain_id = UNSET
         else:
             captain_id = self.captain_id
+
+        employee_id: None | str | Unset
+        if isinstance(self.employee_id, Unset):
+            employee_id = UNSET
+        else:
+            employee_id = self.employee_id
 
         pattern = self.pattern
 
@@ -123,6 +132,8 @@ class CliPermissionRuleInput:
             field_dict["VesselId"] = vessel_id
         if captain_id is not UNSET:
             field_dict["CaptainId"] = captain_id
+        if employee_id is not UNSET:
+            field_dict["EmployeeId"] = employee_id
         if pattern is not UNSET:
             field_dict["Pattern"] = pattern
         if action is not UNSET:
@@ -177,6 +188,15 @@ class CliPermissionRuleInput:
 
         captain_id = _parse_captain_id(d.pop("CaptainId", UNSET))
 
+        def _parse_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
         pattern = d.pop("Pattern", UNSET)
 
         _action = d.pop("Action", UNSET)
@@ -224,6 +244,7 @@ class CliPermissionRuleInput:
             scope=scope,
             vessel_id=vessel_id,
             captain_id=captain_id,
+            employee_id=employee_id,
             pattern=pattern,
             action=action,
             description=description,

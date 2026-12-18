@@ -65,7 +65,7 @@ namespace Test.Shared.Suites.E2E
                         AssertStatusCode(hasDiff ? HttpStatusCode.OK : HttpStatusCode.NotFound, diff);
                         string diffBody = await diff.Content.ReadAsStringAsync(ct); AssertFalse(diffBody.Contains("SIBLING_ONLY"));
                         if (hasDiff) AssertContains(mode == "own" ? "OWN_ONLY" : "SAVED_OWN", diffBody);
-                        using McpToolClient mcp = new("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string,string> { ["X-Api-Key"] = fx.ApiKey }); await mcp.InitializeAsync();
+                        using McpToolClient mcp = new("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string,string> { ["Authorization"] = "Bearer " + fx.AdminToken }); await mcp.InitializeAsync();
                         var result = await mcp.CallToolResultAsync("get_mission_diff", JsonHelper.Serialize(new { missionId = mission.Id }));
                         AssertFalse(result.Text.Contains("SIBLING_ONLY"));
                         if (hasDiff) AssertContains(mode == "own" ? "OWN_ONLY" : "SAVED_OWN", result.Text);

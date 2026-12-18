@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import MemoriesPage from './Memories';
-import { enumerateMemories, createMemory, listVessels } from '@armada/client';
-import type { Memory } from '@armada/client/types/models';
+import { enumerateMemories, createMemory, listVessels } from 'armada-ai-client';
+import type { Memory } from 'armada-ai-client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -14,13 +14,13 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   enumerateMemories: vi.fn(),
   createMemory: vi.fn(),
   deleteMemory: vi.fn(),
   listVessels: vi.fn(),
 }));
-vi.mock('@armada/client/paging', async (importOriginal) => ({ ...(await importOriginal<typeof import('@armada/client/paging')>()), listAll: (fn: () => Promise<unknown>) => fn() }));
+vi.mock('armada-ai-client/paging', async (importOriginal) => ({ ...(await importOriginal<typeof import('armada-ai-client/paging')>()), listAll: (fn: () => Promise<unknown>) => fn() }));
 
 function LocationProbe() {
   return <div data-testid="location">{useLocation().pathname}</div>;

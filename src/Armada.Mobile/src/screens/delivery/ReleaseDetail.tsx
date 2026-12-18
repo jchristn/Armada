@@ -3,8 +3,9 @@ import { useState } from 'react';
 import {
   createRelease, deleteRelease, getRelease, getReleaseGitHubPullRequests, listCheckRuns, listDeployments, listObjectives, listVoyages,
   refreshRelease, updateRelease,
-} from '@armada/client';
-import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release, Voyage } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release, Voyage } from 'armada-ai-client/types/models';
 import { splitList } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
@@ -19,7 +20,7 @@ import { confirmOpenExternalUrl } from '../../lib/externalLinks';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { param, prefillQuery } from '../../resource/links';
-import { ALL, useNameMap, useReference, useVessels } from '../../resource/lookups';
+import { useNameMap, useReference, useVessels } from '../../resource/lookups';
 import { statusBadge } from '../../resource/status';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { useWorkflowProfiles } from './deliveryLookups';
@@ -60,9 +61,9 @@ export function ReleaseDetailView({ id, embedded, onDeleted, onChanged }: Releas
   const vesselNames = useNameMap(vessels);
   const profiles = useWorkflowProfiles();
   const profileNames = useNameMap(profiles);
-  const voyages = useReference<Voyage>(() => listVoyages(ALL));
-  const checkRuns = useReference<CheckRun>(() => listCheckRuns(ALL));
-  const deployments = useReference<Deployment>(() => listDeployments(ALL), ['deployment.']);
+  const voyages = useReference<Voyage>(() => listAll(listVoyages));
+  const checkRuns = useReference<CheckRun>(() => listAll(listCheckRuns));
+  const deployments = useReference<Deployment>(() => listAll(listDeployments), ['deployment.']);
   const { confirm, dialog } = useConfirm('release-confirm');
   const [editing, setEditing] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false);
@@ -72,7 +73,7 @@ export function ReleaseDetailView({ id, embedded, onDeleted, onChanged }: Releas
   const { data, loading, refreshing, error, reload, refresh, setData } = useLoad<ReleaseData>(async () => {
     const [release, objectives, pullRequests] = await Promise.all([
       getRelease(id),
-      listObjectives({ ...ALL, releaseId: id }).then((r) => r.objects ?? []).catch(() => [] as Objective[]),
+      listAll(listObjectives, { releaseId: id }).then((r) => r.objects ?? []).catch(() => [] as Objective[]),
       getReleaseGitHubPullRequests(id, { maxResults: PULL_REQUEST_PAGE_SIZE }).catch(() => null),
     ]);
     return { release, objectives, pullRequests: pullRequests?.objects ?? [], pullRequestTotal: pullRequests?.totalRecords ?? 0, pullRequestToken: pullRequests?.continuationToken ?? null };

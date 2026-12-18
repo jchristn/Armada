@@ -41,7 +41,7 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// Tool calls returned by every turn.
         /// </summary>
-        public List<AskMessageToolCall> ToolCalls { get; set; } = new List<AskMessageToolCall>();
+        public List<ConversationToolCall> ToolCalls { get; set; } = new List<ConversationToolCall>();
 
         /// <inheritdoc />
         public async Task<CaptainChatTurnResult> RunTurnAsync(CaptainChatTurnOptions options, CancellationToken token = default)
@@ -50,11 +50,12 @@ namespace Test.Shared.Infrastructure
             options.OnChunk?.Invoke("partial ");
             options.OnTool?.Invoke(new CaptainToolActivity { Phase = "started", Id = "call_1", Name = "mcp__armada__status" });
             BeforeGate?.Invoke(options);
-            if (Gate != null)
+            TaskCompletionSource<bool>? gate = Gate;
+            if (gate != null)
             {
-                using (token.Register(() => Gate.TrySetCanceled()))
+                using (token.Register(() => gate.TrySetCanceled()))
                 {
-                    await Gate.Task.ConfigureAwait(false);
+                    await gate.Task.ConfigureAwait(false);
                 }
             }
 
@@ -63,10 +64,10 @@ namespace Test.Shared.Infrastructure
             result.Response = Error == null
                 ? new CaptainChatResponse { Success = true, Reply = Reply, Model = "stub" }
                 : new CaptainChatResponse { Success = false, Error = Error };
-            result.ToolCalls = new List<AskMessageToolCall>();
-            foreach (AskMessageToolCall call in ToolCalls)
+            result.ToolCalls = new List<ConversationToolCall>();
+            foreach (ConversationToolCall call in ToolCalls)
             {
-                AskMessageToolCall copy = new AskMessageToolCall();
+                ConversationToolCall copy = new ConversationToolCall();
                 copy.CallId = call.CallId;
                 copy.ToolName = call.ToolName;
                 copy.ArgumentsText = call.ArgumentsText;

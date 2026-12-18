@@ -46,11 +46,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.CommandText = @"INSERT INTO token_usage (
                             id, tenant_id, user_id, model, runtime, source, source_id, vessel_id, captain_id, harbor_id,
                             input_tokens, output_tokens, cached_tokens, total_tokens, estimated, created_utc,
-                            provider, account_key, host_id, membership_id, reported_cost, cost_currency
+                            provider, account_key, host_id, membership_id, reported_cost, cost_currency" + AttributionColumns.Names(AttributionColumns.All) + @"
                         ) VALUES (
                             @id, @tenant_id, @user_id, @model, @runtime, @source, @source_id, @vessel_id, @captain_id, @harbor_id,
                             @input_tokens, @output_tokens, @cached_tokens, @total_tokens, @estimated, @created_utc,
-                            @provider, @account_key, @host_id, @membership_id, @reported_cost, @cost_currency
+                            @provider, @account_key, @host_id, @membership_id, @reported_cost, @cost_currency" + AttributionColumns.Values(AttributionColumns.All) + @"
                         );";
                     BindRecord(cmd, record);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -206,6 +206,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             cmd.Parameters.AddWithValue("@membership_id", (object?)record.MembershipId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@reported_cost", record.ReportedCost.HasValue ? (object)record.ReportedCost.Value : DBNull.Value);
             cmd.Parameters.AddWithValue("@cost_currency", (object?)record.CostCurrency ?? DBNull.Value);
+            AttributionColumns.Bind(cmd, AttributionColumns.All, record, String.Equals(record.Source, "mission", StringComparison.Ordinal) ? record.SourceId : null, record.CaptainId);
         }
 
         private static TokenUsageRecord RecordFromReader(NpgsqlDataReader reader)
@@ -236,6 +237,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             try { record.MembershipId = NullableString(reader["membership_id"]); } catch { }
             try { record.ReportedCost = NullableDouble(reader["reported_cost"]); } catch { }
             try { record.CostCurrency = NullableString(reader["cost_currency"]); } catch { }
+            AttributionColumns.Read(reader, AttributionColumns.All, record);
 
             return record;
         }

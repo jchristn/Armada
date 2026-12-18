@@ -404,7 +404,7 @@ defaults for all templates. You can customize any template and reset at any time
 | **structure** | Layout wrappers for CLAUDE.md sections | `mission.metadata`, `mission.captain_instructions_wrapper`, `mission.project_context_wrapper`, `mission.code_style_wrapper`, `mission.model_context_wrapper`, `mission.playbooks_wrapper`, `mission.existing_instructions_wrapper` |
 | **commit** | Commit message instructions (always sent) and the sentence introducing the Armada trailers (sent only when commit metadata is enabled) | `commit.instructions_preamble`, `commit.trailers_preamble` |
 | **landing** | PR creation templates | `landing.pr_body` |
-| **ask** | Ask Armada system prompt | `ask.system` |
+| **executive** | What every executive reads at the start of a turn | `executive.system` |
 | **vessel** | Vessel "Build Context" action | `vessel.build_context` |
 | **import** | Fleet recommendations for bulk-imported repositories | `import.fleet_categorization` |
 
@@ -662,3 +662,15 @@ fields are in [WEBSOCKET_API.md](WEBSOCKET_API.md).
 ### CLI
 
 `armada employee list`, `show`, `priorities`, `ladder` and `stage-time` read employees and change their captain settings.
+
+`armada executive create <name>` creates an executive, the employee that people talk to. It shows first what the executive could do
+without asking; `--dry-run` stops there.
+
+```bash
+armada executive create "Product" --template VpOfProduct                        # may do nothing without asking
+armada executive create "Product" --start dispatch --vessel my-app --dry-run    # only the preview
+armada executive create "Product" --start ship --ship-by merge --fleet Web --headcount 3
+```
+
+`--start` is `ask-first`, `dispatch`, `run-a-team` or `ship`. With any but the first, name the place (`--fleet`, `--vessel` or
+`--anywhere`); Armada then asks for your password. In the dashboard, open Organization, then Employees, and press **+ Executive**.

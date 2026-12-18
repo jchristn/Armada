@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { enumerateVesselHealth, getVesselHealthSummary, listFleets, listVessels } from '@armada/client';
-import { listAll, pageCount } from '@armada/client/paging';
+import { enumerateVesselHealth, getVesselHealthSummary, listFleets, listVessels } from 'armada-ai-client';
+import { listAll, pageCount } from 'armada-ai-client/paging';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
-import type { Fleet, Job, VesselHealth as VesselHealthRow, VesselHealthSortField, VesselHealthStatus, VesselHealthSummary } from '@armada/client/types/models';
+import type { Fleet, Job, VesselHealth as VesselHealthRow, VesselHealthSortField, VesselHealthStatus, VesselHealthSummary } from 'armada-ai-client/types/models';
 import PageHeader from '../components/shared/PageHeader';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';

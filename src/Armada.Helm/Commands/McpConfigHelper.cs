@@ -22,7 +22,13 @@ namespace Armada.Helm.Commands
             bool IsMuxServers = false,
             bool IsOpenCodeConfig = false,
             McpClientKindEnum Kind = McpClientKindEnum.ClaudeCode,
-            JsonObject? ManualConfig = null);
+            JsonObject? ManualConfig = null)
+        {
+            /// <summary>
+            /// Whether the file this target writes holds the harness token. Such a target prints a form without it.
+            /// </summary>
+            internal bool HoldsToken => ManualConfig != null;
+        }
 
         /// <summary>
         /// Where the MCP client config files live: the user's home, the project directory (Cursor), and Mux's config
@@ -57,30 +63,9 @@ namespace Armada.Helm.Commands
         private const string ManagedBlockEnd = "<!-- armada:mcp:end -->";
         private const string SourceMcpFramework = "net10.0";
 
-        internal static string GetMcpUrl(int mcpPort, string host)
-        {
-            // Voltaic serves the modern MCP Streamable HTTP transport at /mcp (POST for JSON-RPC,
-            // GET for the SSE notification stream, DELETE to terminate the session). This is the
-            // endpoint modern MCP clients (Claude Code, Gemini, Cursor, Mux) expect. The legacy
-            // /rpc + /events pair is still served for older clients but is no longer advertised.
-            // The host must be the one the MCP listener is bound with (ArmadaMcpConfigBuilder.ClientHostFor of
-            // rest.hostname): a listener bound to 127.0.0.1 answers http://localhost:<port>/mcp with HTTP 404.
-            return ArmadaMcpConfigBuilder.GetMcpUrl(mcpPort, host);
-        }
-
-        internal static string GetClaudeJsonPath()
-        {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json");
-        }
-
         internal static string GetClaudeAgentPath()
         {
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "agents", "armada.md");
-        }
-
-        internal static string GetCodexConfigPath()
-        {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex", "config.toml");
         }
 
         internal static string GetProjectAgentsPath()
@@ -91,11 +76,6 @@ namespace Armada.Helm.Commands
         internal static string GetProjectGeminiInstructionsPath()
         {
             return Path.Combine(Environment.CurrentDirectory, "GEMINI.md");
-        }
-
-        internal static string GetGeminiConfigPath()
-        {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gemini", "settings.json");
         }
 
         internal static string GetCursorConfigPath()
@@ -109,18 +89,6 @@ namespace Armada.Helm.Commands
         internal static string GetOpenCodeConfigDirectory()
         {
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "opencode");
-        }
-
-        /// <summary>
-        /// Path to OpenCode's global config file. Prefers an existing opencode.jsonc (which OpenCode reads)
-        /// so we update the active file; otherwise targets opencode.json.
-        /// </summary>
-        internal static string GetOpenCodeConfigPath()
-        {
-            string dir = GetOpenCodeConfigDirectory();
-            string jsonc = Path.Combine(dir, "opencode.jsonc");
-            if (File.Exists(jsonc)) return jsonc;
-            return Path.Combine(dir, "opencode.json");
         }
 
         /// <summary>
@@ -176,14 +144,6 @@ namespace Armada.Helm.Commands
                 return Path.GetFullPath(Environment.ExpandEnvironmentVariables(envDir.Trim()));
 
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".mux");
-        }
-
-        /// <summary>
-        /// Path to Mux's MCP servers file (mcp-servers.json) inside the active Mux config directory.
-        /// </summary>
-        internal static string GetMuxMcpServersPath()
-        {
-            return Path.Combine(GetMuxConfigDirectory(), "mcp-servers.json");
         }
 
         /// <summary>
@@ -287,153 +247,31 @@ namespace Armada.Helm.Commands
             return !String.IsNullOrEmpty(path) && RuntimeDetectionService.IsPiCommand(path!);
         }
 
-        internal static List<ConfigTarget> BuildTargets(int mcpPort, string host)
-        {
-            return BuildTargets(mcpPort, host, IsPiAvailable());
-        }
-
-        internal static List<ConfigTarget> BuildTargets(int mcpPort, string host, bool includePi)
-        {
-            string mcpUrl = GetMcpUrl(mcpPort, host);
-            string codexCommand = ResolveCliCommand("codex");
-            string geminiCommand = ResolveCliCommand("gemini");
-
-            List<ConfigTarget> targets = new List<ConfigTarget>
-            {
-                new(
-                    "Claude Code",
-                    GetClaudeJsonPath(),
-                    new JsonObject
-                    {
-                        ["type"] = "http",
-                        ["url"] = mcpUrl,
-                    },
-                    InstallAgent: true,
-                    ManualInstallCommand: BuildClaudeCliCommand(mcpPort, host),
-                    Kind: McpClientKindEnum.ClaudeCode),
-                new(
-                    "Codex",
-                    GetCodexConfigPath(),
-                    CliCommand: codexCommand,
-                    InstallArgs: BuildCodexInstallArgs(),
-                    RemoveArgs: new[] { "mcp", "remove", "armada" },
-                    RemoveBeforeInstallName: "armada",
-                    ManualInstallCommand: BuildCodexManualInstallCommand(codexCommand),
-                    ManualRemoveCommand: codexCommand + " mcp remove armada",
-                    Kind: McpClientKindEnum.Codex),
-                new(
-                    "Gemini CLI",
-                    GetGeminiConfigPath(),
-                    CliCommand: geminiCommand,
-                    InstallArgs: new[] { "mcp", "add", "--scope", "user", "--transport", "http", "armada", mcpUrl },
-                    RemoveArgs: new[] { "mcp", "remove", "armada" },
-                    ManualInstallCommand: geminiCommand + " mcp add --scope user --transport http armada " + mcpUrl,
-                    ManualRemoveCommand: geminiCommand + " mcp remove armada",
-                    Kind: McpClientKindEnum.GeminiCli),
-                new(
-                    "Cursor",
-                    GetCursorConfigPath(),
-                    new JsonObject
-                    {
-                        ["url"] = mcpUrl,
-                        ["transport"] = "http",
-                    },
-                    IsProjectScoped: true,
-                    Kind: McpClientKindEnum.Cursor),
-            };
-
-            // Mux stores MCP servers as an array in mcp-servers.json (a different shape from the other
-            // clients). Only offer it when Mux is actually present so `armada mcp install` does not
-            // create a stray ~/.mux directory on machines without Mux.
-            if (IsMuxAvailable())
-            {
-                targets.Add(new(
-                    "Mux",
-                    GetMuxMcpServersPath(),
-                    new JsonObject
-                    {
-                        ["name"] = "armada",
-                        ["transport"] = "http",
-                        ["url"] = ArmadaMcpConfigBuilder.GetMcpBaseUrl(mcpPort, host),
-                        ["mcpPath"] = "/mcp",
-                    },
-                    IsMuxServers: true,
-                    Kind: McpClientKindEnum.Mux));
-            }
-
-            // OpenCode reads MCP servers under an "mcp" object (not "mcpServers") in opencode.json, using a
-            // "remote" type for HTTP servers. Only offer it when OpenCode is present so we do not create a
-            // stray config directory on machines without OpenCode.
-            if (IsOpenCodeAvailable())
-            {
-                targets.Add(new(
-                    "OpenCode",
-                    GetOpenCodeConfigPath(),
-                    new JsonObject
-                    {
-                        ["type"] = "remote",
-                        ["url"] = mcpUrl,
-                        ["enabled"] = true,
-                    },
-                    IsOpenCodeConfig: true,
-                    Kind: McpClientKindEnum.OpenCode));
-            }
-
-            // pi keeps user MCP servers under "mcpServers" in ~/.pi/agent/mcp.json (or $PI_CODING_AGENT_DIR/mcp.json);
-            // existing entries are kept. Only offered when a pi executable is found, so no stray ~/.pi is created.
-            if (includePi)
-            {
-                targets.Add(new(
-                    "pi",
-                    GetPiConfigPath(),
-                    new JsonObject
-                    {
-                        ["type"] = "http",
-                        ["url"] = mcpUrl,
-                    },
-                    Kind: McpClientKindEnum.Pi));
-            }
-
-            // Antigravity keeps MCP servers in ~/.gemini/config/mcp_config.json, written by its own 'agy mcp add'. Only
-            // offered when agy resolves on PATH.
-            string? agyCommand = ResolveAntigravityCommand();
-            if (agyCommand != null)
-            {
-                targets.Add(new(
-                    "Antigravity",
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gemini", "config", "mcp_config.json"),
-                    CliCommand: agyCommand,
-                    InstallArgs: new[] { "mcp", "add", "--type", "http", "armada", mcpUrl },
-                    RemoveArgs: new[] { "mcp", "remove", "armada" },
-                    ManualInstallCommand: "agy mcp add --type http armada " + mcpUrl,
-                    ManualRemoveCommand: "agy mcp remove armada",
-                    Kind: McpClientKindEnum.Antigravity));
-            }
-
-            return targets;
-        }
-
         /// <summary>
-        /// Client configurations for a remote Admiral's HTTP MCP endpoint with a bearer token. Claude Code, Gemini CLI,
-        /// Cursor, OpenCode, and pi get an <c>Authorization: Bearer</c> header in their config file; Mux gets an
-        /// <c>auth</c> block sending the same header; Codex reads the token from <c>ARMADA_TOKEN</c> at runtime
-        /// (<c>codex mcp add --bearer-token-env-var</c>), so it is not written to disk. Printed snippets use
-        /// <see cref="TokenPlaceholder"/>.
+        /// The Armada entry of every client. Clients whose file belongs to the person alone get the HTTP endpoint with the
+        /// harness token in it. Codex, Cursor and Antigravity get <c>armada mcp stdio</c>, which reads the same token from the
+        /// credential store: Codex has no place for a token in its file, Cursor's file lives in a project that others may read,
+        /// and Antigravity sends headers as written. Printed snippets show <see cref="TokenPlaceholder"/>.
         /// </summary>
-        /// <param name="mcpUrl">Full MCP URL, for example <c>https://armada.example.com:7891/mcp</c>.</param>
-        /// <param name="bearerToken">Bearer token.</param>
+        /// <param name="mcpUrl">Full MCP URL, for example <c>http://localhost:7891/mcp</c>.</param>
+        /// <param name="serverUrl">Base URL of the Admiral, which the bridge finds its token by.</param>
+        /// <param name="harnessToken">Harness token, or <see cref="TokenPlaceholder"/> when nothing is written.</param>
         /// <param name="paths">Config locations.</param>
         /// <param name="includeMux">Include Mux.</param>
         /// <param name="includeOpenCode">Include OpenCode.</param>
         /// <param name="includePi">Include pi.</param>
+        /// <param name="includeAntigravity">Include Antigravity.</param>
         /// <returns>Targets.</returns>
-        internal static List<ConfigTarget> BuildRemoteTargets(string mcpUrl, string bearerToken, McpInstallPaths paths, bool includeMux, bool includeOpenCode, bool includePi = false)
+        internal static List<ConfigTarget> BuildTargets(string mcpUrl, string serverUrl, string harnessToken, McpInstallPaths paths, bool includeMux, bool includeOpenCode, bool includePi, bool includeAntigravity)
         {
             if (String.IsNullOrWhiteSpace(mcpUrl)) throw new ArgumentNullException(nameof(mcpUrl));
-            if (String.IsNullOrWhiteSpace(bearerToken)) throw new ArgumentNullException(nameof(bearerToken));
+            if (String.IsNullOrWhiteSpace(serverUrl)) throw new ArgumentNullException(nameof(serverUrl));
+            if (String.IsNullOrWhiteSpace(harnessToken)) throw new ArgumentNullException(nameof(harnessToken));
             if (paths == null) throw new ArgumentNullException(nameof(paths));
 
             string codexCommand = ResolveCliCommand("codex");
+            string[] bridge = BuildBridgeCommand(serverUrl, mcpUrl);
+            string[] codexArgs = new[] { "mcp", "add", "armada", "--" }.Concat(bridge).ToArray();
             Uri uri = new Uri(mcpUrl, UriKind.Absolute);
             string muxBase = uri.GetLeftPart(UriPartial.Authority);
             string muxPath = String.IsNullOrEmpty(uri.AbsolutePath) || uri.AbsolutePath == "/" ? "/mcp" : uri.AbsolutePath;
@@ -443,41 +281,42 @@ namespace Armada.Helm.Commands
                 new(
                     "Claude Code",
                     Path.Combine(paths.HomeDirectory, ".claude.json"),
-                    new JsonObject { ["type"] = "http", ["url"] = mcpUrl, ["headers"] = BearerHeaders(bearerToken) },
+                    new JsonObject { ["type"] = "http", ["url"] = mcpUrl, ["headers"] = BearerHeaders(harnessToken) },
                     InstallAgent: true,
                     ManualInstallCommand: "claude mcp add --transport http --scope user armada " + mcpUrl + " --header \"Authorization: Bearer " + TokenPlaceholder + "\"",
-                    Kind: McpClientKindEnum.ClaudeCode),
+                    Kind: McpClientKindEnum.ClaudeCode,
+                    ManualConfig: new JsonObject { ["type"] = "http", ["url"] = mcpUrl, ["headers"] = BearerHeaders(TokenPlaceholder) }),
                 new(
                     "Codex",
                     Path.Combine(paths.HomeDirectory, ".codex", "config.toml"),
                     CliCommand: codexCommand,
-                    InstallArgs: new[] { "mcp", "add", "armada", "--url", mcpUrl, "--bearer-token-env-var", Infrastructure.AdmiralTargetResolver.TokenEnvironmentVariable },
+                    InstallArgs: codexArgs,
                     RemoveArgs: new[] { "mcp", "remove", "armada" },
                     RemoveBeforeInstallName: "armada",
-                    ManualInstallCommand: codexCommand + " mcp add armada --url " + mcpUrl + " --bearer-token-env-var " + Infrastructure.AdmiralTargetResolver.TokenEnvironmentVariable,
+                    ManualInstallCommand: String.Join(" ", BuildCliCommandParts(codexCommand, codexArgs)),
                     ManualRemoveCommand: codexCommand + " mcp remove armada",
                     Kind: McpClientKindEnum.Codex),
                 new(
                     "Gemini CLI",
                     Path.Combine(paths.HomeDirectory, ".gemini", "settings.json"),
-                    new JsonObject { ["httpUrl"] = mcpUrl, ["headers"] = BearerHeaders(bearerToken) },
+                    new JsonObject { ["httpUrl"] = mcpUrl, ["headers"] = BearerHeaders(harnessToken) },
                     Kind: McpClientKindEnum.GeminiCli,
                     ManualConfig: new JsonObject { ["httpUrl"] = mcpUrl, ["headers"] = BearerHeaders(TokenPlaceholder) }),
                 new(
                     "Cursor",
                     Path.Combine(paths.ProjectDirectory, ".cursor", "mcp.json"),
-                    new JsonObject { ["url"] = mcpUrl, ["headers"] = BearerHeaders(bearerToken) },
+                    BridgeEntry(bridge),
                     IsProjectScoped: true,
-                    Kind: McpClientKindEnum.Cursor,
-                    ManualConfig: new JsonObject { ["url"] = mcpUrl, ["headers"] = BearerHeaders(TokenPlaceholder) }),
+                    Kind: McpClientKindEnum.Cursor),
             };
 
+            // Only offered when Mux, OpenCode, pi or Antigravity is installed, so no stray configuration directory appears.
             if (includeMux)
             {
                 targets.Add(new(
                     "Mux",
                     Path.Combine(paths.MuxConfigDirectory, "mcp-servers.json"),
-                    MuxEntry(muxBase, muxPath, bearerToken),
+                    MuxEntry(muxBase, muxPath, harnessToken),
                     IsMuxServers: true,
                     Kind: McpClientKindEnum.Mux,
                     ManualConfig: MuxEntry(muxBase, muxPath, TokenPlaceholder)));
@@ -490,7 +329,7 @@ namespace Armada.Helm.Commands
                 targets.Add(new(
                     "OpenCode",
                     File.Exists(jsonc) ? jsonc : Path.Combine(openCodeDir, "opencode.json"),
-                    new JsonObject { ["type"] = "remote", ["url"] = mcpUrl, ["enabled"] = true, ["headers"] = BearerHeaders(bearerToken) },
+                    new JsonObject { ["type"] = "remote", ["url"] = mcpUrl, ["enabled"] = true, ["headers"] = BearerHeaders(harnessToken) },
                     IsOpenCodeConfig: true,
                     Kind: McpClientKindEnum.OpenCode,
                     ManualConfig: new JsonObject { ["type"] = "remote", ["url"] = mcpUrl, ["enabled"] = true, ["headers"] = BearerHeaders(TokenPlaceholder) }));
@@ -501,23 +340,79 @@ namespace Armada.Helm.Commands
                 targets.Add(new(
                     "pi",
                     GetPiConfigPath(paths.HomeDirectory),
-                    new JsonObject { ["type"] = "http", ["url"] = mcpUrl, ["headers"] = BearerHeaders(bearerToken) },
+                    new JsonObject { ["type"] = "http", ["url"] = mcpUrl, ["headers"] = BearerHeaders(harnessToken) },
                     Kind: McpClientKindEnum.Pi,
                     ManualConfig: new JsonObject { ["type"] = "http", ["url"] = mcpUrl, ["headers"] = BearerHeaders(TokenPlaceholder) }));
+            }
+
+            if (includeAntigravity)
+            {
+                targets.Add(new(
+                    "Antigravity",
+                    Path.Combine(paths.HomeDirectory, ".gemini", "config", "mcp_config.json"),
+                    BridgeEntry(bridge),
+                    ManualRemoveCommand: "agy mcp remove armada",
+                    Kind: McpClientKindEnum.Antigravity));
             }
 
             return targets;
         }
 
         /// <summary>
-        /// Restrict a config file that now holds a bearer token to its owner (0600) on Unix. No-op on Windows, where the
-        /// file inherits the profile directory's ACL.
+        /// Targets of the clients installed on this machine, for <see cref="McpInstallPaths.Default"/>.
+        /// </summary>
+        /// <param name="mcpUrl">Full MCP URL.</param>
+        /// <param name="serverUrl">Base URL of the Admiral.</param>
+        /// <param name="harnessToken">Harness token, or <see cref="TokenPlaceholder"/>.</param>
+        /// <returns>Targets.</returns>
+        internal static List<ConfigTarget> BuildInstalledTargets(string mcpUrl, string serverUrl, string harnessToken)
+        {
+            return BuildTargets(mcpUrl, serverUrl, harnessToken, McpInstallPaths.Default(), IsMuxAvailable(), IsOpenCodeAvailable(), IsPiAvailable(), ResolveAntigravityCommand() != null);
+        }
+
+        /// <summary>
+        /// The command that starts the stdio bridge, bound to one Admiral: the installed <c>armada</c> by its path (a client
+        /// started from a desktop may not have it on PATH), or this build when it runs from a source checkout.
+        /// </summary>
+        /// <param name="serverUrl">Base URL of the Admiral.</param>
+        /// <param name="mcpUrl">Full MCP URL.</param>
+        /// <returns>Command and arguments.</returns>
+        internal static string[] BuildBridgeCommand(string serverUrl, string mcpUrl)
+        {
+            List<string> parts = new List<string>();
+            if (TryGetSourceHelmAssemblyPath(out string? helmAssemblyPath))
+            {
+                parts.Add("dotnet");
+                parts.Add(helmAssemblyPath!);
+            }
+            else
+            {
+                parts.Add(ResolveExecutableOnPath(OperatingSystem.IsWindows() ? new[] { "armada.exe", "armada.cmd" } : new[] { "armada" }) ?? "armada");
+            }
+
+            parts.AddRange(new[] { "mcp", "stdio", "--server", serverUrl, "--mcp-url", mcpUrl });
+            return parts.ToArray();
+        }
+
+        /// <summary>
+        /// Make a file that is about to hold a token readable by its owner alone (0600) on Unix, creating it when it is missing.
+        /// No-op on Windows, where the file inherits the profile directory's ACL.
         /// </summary>
         /// <param name="path">File path.</param>
-        internal static void RestrictToOwner(string path)
+        internal static void PrepareOwnerOnly(string path)
         {
-            if (OperatingSystem.IsWindows() || !File.Exists(path)) return;
-            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            if (OperatingSystem.IsWindows()) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            UnixFileMode owner = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            if (File.Exists(path)) File.SetUnixFileMode(path, owner);
+            else using (new FileStream(path, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = owner })) { }
+        }
+
+        private static JsonObject BridgeEntry(string[] command)
+        {
+            JsonArray arguments = new JsonArray();
+            foreach (string argument in command.Skip(1)) arguments.Add(argument);
+            return new JsonObject { ["command"] = command[0], ["args"] = arguments };
         }
 
         private static JsonObject BearerHeaders(string token)
@@ -598,7 +493,7 @@ namespace Armada.Helm.Commands
             bool changed = existing == null || !JsonNode.DeepEquals(existing, target.ArmadaConfig);
             mcpServers["armada"] = target.ArmadaConfig.DeepClone();
 
-            string? backupPath = await WriteInstalledConfigAsync(target.FilePath, document, changed).ConfigureAwait(false);
+            string? backupPath = await WriteInstalledConfigAsync(target, document, changed).ConfigureAwait(false);
 
             return new ApplyResult(
                 target.ClientName,
@@ -698,7 +593,7 @@ namespace Armada.Helm.Commands
                 changed = true;
             }
 
-            string? backupPath = await WriteInstalledConfigAsync(target.FilePath, document, changed).ConfigureAwait(false);
+            string? backupPath = await WriteInstalledConfigAsync(target, document, changed).ConfigureAwait(false);
 
             return new ApplyResult(
                 target.ClientName,
@@ -781,7 +676,7 @@ namespace Armada.Helm.Commands
             bool changed = existing == null || !JsonNode.DeepEquals(existing, target.ArmadaConfig);
             mcp["armada"] = target.ArmadaConfig.DeepClone();
 
-            string? backupPath = await WriteInstalledConfigAsync(target.FilePath, document, changed).ConfigureAwait(false);
+            string? backupPath = await WriteInstalledConfigAsync(target, document, changed).ConfigureAwait(false);
 
             return new ApplyResult(
                 target.ClientName,
@@ -961,44 +856,6 @@ namespace Armada.Helm.Commands
             return "Remove the `armada` object from the `mcpServers` section.";
         }
 
-        internal static string BuildClaudeCliCommand(int mcpPort, string host)
-        {
-            return $"claude mcp add --transport http --scope user armada {GetMcpUrl(mcpPort, host)}";
-        }
-
-        internal static string BuildClaudeStdioCommand()
-        {
-            return "claude mcp add --scope user armada -- armada mcp stdio";
-        }
-
-        internal static string BuildCodexManualInstallCommand(string codexCommand)
-        {
-            return String.Join(" ", BuildCliCommandParts(codexCommand, BuildCodexInstallArgs()));
-        }
-
-        private static string[] BuildCodexInstallArgs()
-        {
-            List<string> args = new List<string> { "mcp", "add", "armada", "--" };
-            args.AddRange(BuildCodexStdioCommandParts());
-            return args.ToArray();
-        }
-
-        private static IEnumerable<string> BuildCodexStdioCommandParts()
-        {
-            if (TryGetSourceHelmAssemblyPath(out string? helmAssemblyPath))
-            {
-                return new[]
-                {
-                    "dotnet",
-                    helmAssemblyPath!,
-                    "mcp",
-                    "stdio"
-                };
-            }
-
-            return new[] { "armada", "mcp", "stdio" };
-        }
-
         private static bool TryGetSourceHelmAssemblyPath(out string? helmAssemblyPath)
         {
             helmAssemblyPath = null;
@@ -1138,11 +995,14 @@ namespace Armada.Helm.Commands
             return candidate;
         }
 
-        private static async Task<string?> WriteInstalledConfigAsync(string path, McpConfigDocument document, bool changed)
+        private static async Task<string?> WriteInstalledConfigAsync(ConfigTarget target, McpConfigDocument document, bool changed)
         {
+            // Restricted before the token is written, also when the entry already matches.
+            if (target.HoldsToken) PrepareOwnerOnly(target.FilePath);
+
             // An entry that already matched needs no rewrite; skipping it keeps a JSONC file's comments.
             if (!changed && document.HasJsoncSyntax) return null;
-            return await WriteConfigAsync(path, document).ConfigureAwait(false);
+            return await WriteConfigAsync(target.FilePath, document).ConfigureAwait(false);
         }
 
         private static async Task<string?> WriteConfigAsync(string path, McpConfigDocument document)

@@ -46,11 +46,19 @@ namespace Armada.Core.Database
         #region Public-Methods
 
         /// <inheritdoc />
-        public async Task<Employee> CreateAsync(Employee employee, EmployeeRevision revision, int? maxDepth, CancellationToken token = default)
+        public Task<Employee> CreateAsync(Employee employee, EmployeeRevision revision, int? maxDepth, CancellationToken token = default)
+        {
+            return CreateAsync(employee, revision, Array.Empty<AuthorityItem>(), maxDepth, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<Employee> CreateAsync(Employee employee, EmployeeRevision revision, IReadOnlyList<AuthorityItem> authority, int? maxDepth, CancellationToken token = default)
         {
             if (employee == null) throw new ArgumentNullException(nameof(employee));
             if (revision == null) throw new ArgumentNullException(nameof(revision));
+            if (authority == null) throw new ArgumentNullException(nameof(authority));
             string tenantId = RequireTenant(employee);
+            if (authority.Any(i => i.TenantId != tenantId || i.EmployeeId != employee.Id)) throw new ArgumentException("An authority item belongs to another employee.", nameof(authority));
             employee.LastUpdateUtc = DateTime.UtcNow;
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
@@ -60,6 +68,7 @@ namespace Armada.Core.Database
                 await _Revisions.ActivateAsync(conn, tx, revision, token).ConfigureAwait(false);
                 employee.CurrentRevisionId = revision.Id;
                 await _Rows.InsertAsync(conn, tx, employee, token).ConfigureAwait(false);
+                foreach (AuthorityItem item in authority) await AuthorityItemMethods.InsertAsync(_Sql, conn, tx, item, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return employee;
         }
@@ -88,6 +97,25 @@ namespace Armada.Core.Database
             }, token).ConfigureAwait(false);
             if (written) employee.ChangeNumber++;
             return written;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> UpdateCliPermissionPolicyAsync(string tenantId, string id, CliPermissionPolicyEnum? policy, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            int written = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                written = await _Sql.ExecuteAsync(conn, tx, "UPDATE employees SET cli_permission_policy = @policy, change_number = change_number + 1, last_update_utc = @now WHERE id = @id AND tenant_id = @tenant_id;", cmd =>
+                {
+                    _Sql.Add(cmd, "@policy", policy?.ToString());
+                    _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
+                    _Sql.Add(cmd, "@id", id);
+                    _Sql.Add(cmd, "@tenant_id", tenantId);
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return written == 1;
         }
 
         /// <inheritdoc />

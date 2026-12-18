@@ -1,11 +1,9 @@
 import { useMemo } from 'react';
-import { listFleets, listVessels } from '@armada/client';
-import type { Fleet, Vessel } from '@armada/client/types/models';
+import { listFleets, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Fleet, Vessel } from 'armada-ai-client/types/models';
 import type { SelectOption } from '../components/ui/SelectSheet';
 import { useLoad } from './useLoad';
-
-/** Every record a list call returns (the dashboard's `maxResults: 9999` reference-data loads). */
-export const ALL = { maxResults: 9999 } as const;
 
 /** A reference list for pickers and name lookups; failures leave it empty (the screen still works). */
 export function useReference<T>(loader: () => Promise<{ objects?: T[] | null } | null | undefined>, live: readonly string[] = []): T[] {
@@ -21,11 +19,11 @@ export function useReference<T>(loader: () => Promise<{ objects?: T[] | null } |
 }
 
 export function useVessels(): Vessel[] {
-  return useReference<Vessel>(() => listVessels(ALL));
+  return useReference<Vessel>(() => listAll(listVessels));
 }
 
 export function useFleets(): Fleet[] {
-  return useReference<Fleet>(() => listFleets(ALL));
+  return useReference<Fleet>(() => listAll(listFleets));
 }
 
 /** id -> name map for showing related records by name. */

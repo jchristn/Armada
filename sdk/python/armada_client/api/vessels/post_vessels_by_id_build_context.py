@@ -5,16 +5,21 @@ import httpx2
 
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
+from ...models.idempotent_replay_notice import IdempotentReplayNotice
 from ...models.vessel import Vessel
 from ...models.vessel_build_context_request import VesselBuildContextRequest
+from ...types import UNSET, Unset
 
 
 def _get_kwargs(
     id: str,
     *,
     body: VesselBuildContextRequest,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -31,11 +36,16 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(response: httpx2.Response) -> Vessel:
+def _parse_response(response: httpx2.Response) -> IdempotentReplayNotice | Vessel:
     if response.status_code == 200:
         response_200 = Vessel.from_dict(response.json())
 
         return response_200
+
+    if response.status_code == 208:
+        response_208 = IdempotentReplayNotice.from_dict(response.json())
+
+        return response_208
 
     raise UnexpectedAnswerError(response.status_code, response.content)
 
@@ -45,7 +55,8 @@ def sync(
     *,
     client: ArmadaClient,
     body: VesselBuildContextRequest,
-) -> Vessel:
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | Vessel:
     """Build or refine the vessel Model Context
 
      Launches the chosen captain in a worktree of the vessel repository to analyze it and write a Model
@@ -54,6 +65,9 @@ def sync(
 
     Args:
         id (str): Vessel ID (vsl_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (VesselBuildContextRequest):
 
     """
@@ -62,6 +76,7 @@ def sync(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )
@@ -72,7 +87,8 @@ async def asyncio(
     *,
     client: ArmadaClient,
     body: VesselBuildContextRequest,
-) -> Vessel:
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | Vessel:
     """Build or refine the vessel Model Context
 
      Launches the chosen captain in a worktree of the vessel repository to analyze it and write a Model
@@ -81,6 +97,9 @@ async def asyncio(
 
     Args:
         id (str): Vessel ID (vsl_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (VesselBuildContextRequest):
 
     """
@@ -89,6 +108,7 @@ async def asyncio(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )

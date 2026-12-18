@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
-import { ApiError, getEmployeeByName } from '@armada/client';
+import { ApiError, getEmployeeByName } from 'armada-ai-client';
 import { EmptyState, ErrorState, LoadingState } from './shared/StateBlocks';
 import { useLocale } from '../context/LocaleContext';
+import { conversationPath } from '../lib/askNavigation';
 
 /**
- * Redirects for the addresses that 2.x still keeps after a page moved: personas (now employees), planning and signals.
+ * Redirects for the addresses that 2.x still keeps after a page moved: Ask Armada (now executives),
+ * personas (now employees), planning and signals.
  * The addresses that 1.2.0 folded into tabs open Not Found since 2.0.0. Plain `<Navigate>` drops the query string and
  * router state, so these keep both: a Planning handoff that carries its draft in `location.state` arrives intact.
  */
@@ -20,6 +22,13 @@ export function PlanningRedirect() {
   if (id) next.set('session', id);
   params.forEach((value, key) => next.set(key, value));
   return <Navigate to={`/dispatch?${next.toString()}`} state={location.state} replace />;
+}
+
+/** `/ask/:conversationId` -> the conversation that the thread became; it kept its id. */
+export function ConversationRedirect() {
+  const location = useLocation();
+  const { conversationId = '' } = useParams();
+  return <Navigate to={`${conversationPath(conversationId)}${location.search}${location.hash}`} state={location.state} replace />;
 }
 
 /** Retired list URLs retain filters, hashes and navigation state while opening their canonical hub. */

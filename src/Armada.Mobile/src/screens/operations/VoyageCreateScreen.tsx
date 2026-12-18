@@ -1,4 +1,5 @@
-import { createVoyage, getSettings, listPipelines, listVessels } from '@armada/client';
+import { createVoyage, getSettings, listPipelines, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { sortByName } from '@dashboard/lib/sortByName';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
 import {
@@ -11,7 +12,7 @@ import {
   type VoyageMissionRow,
 } from '@dashboard/lib/voyageForm';
 import { emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
-import type { Employee, Pipeline, Vessel } from '@armada/client/types/models';
+import type { Employee, Pipeline, Vessel } from 'armada-ai-client/types/models';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -57,8 +58,8 @@ export function VoyageCreateScreen() {
 
   useEffect(() => {
     let mounted = true;
-    listVessels({ maxResults: 1000 }).then((r) => { if (mounted) setVessels(sortByName(r?.objects)); }).catch(() => undefined);
-    listPipelines({ maxResults: 1000 }).then((r) => { if (mounted) setPipelines(r?.objects ?? []); }).catch(() => undefined);
+    listAll(listVessels).then((r) => { if (mounted) setVessels(sortByName(r?.objects)); }).catch(() => undefined);
+    listAll(listPipelines).then((r) => { if (mounted) setPipelines(r?.objects ?? []); }).catch(() => undefined);
     loadEmployees().then((r) => { if (mounted) setEmployees(r); }).catch(() => undefined);
     getSettings().then((s) => { if (mounted) setGlobalLanding(globalLandingModeFrom(s)); }).catch(() => undefined);
     return () => { mounted = false; };

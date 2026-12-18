@@ -14,11 +14,6 @@ namespace Armada.Helm.Infrastructure
         None,
 
         /// <summary>
-        /// The local Admiral's API key from settings.json (sent as X-Api-Key).
-        /// </summary>
-        LocalApiKey,
-
-        /// <summary>
         /// The <c>--token</c> option.
         /// </summary>
         Flag,

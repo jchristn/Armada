@@ -5,6 +5,7 @@ import httpx2
 
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
+from ...models.idempotent_replay_notice import IdempotentReplayNotice
 from ...models.planning_session_summary_request import PlanningSessionSummaryRequest
 from ...models.planning_session_summary_response import PlanningSessionSummaryResponse
 from ...types import UNSET, Unset
@@ -14,8 +15,11 @@ def _get_kwargs(
     id: str,
     *,
     body: PlanningSessionSummaryRequest | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -33,11 +37,16 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(response: httpx2.Response) -> PlanningSessionSummaryResponse:
+def _parse_response(response: httpx2.Response) -> IdempotentReplayNotice | PlanningSessionSummaryResponse:
     if response.status_code == 200:
         response_200 = PlanningSessionSummaryResponse.from_dict(response.json())
 
         return response_200
+
+    if response.status_code == 208:
+        response_208 = IdempotentReplayNotice.from_dict(response.json())
+
+        return response_208
 
     raise UnexpectedAnswerError(response.status_code, response.content)
 
@@ -47,7 +56,8 @@ def sync(
     *,
     client: ArmadaClient,
     body: PlanningSessionSummaryRequest | Unset = UNSET,
-) -> PlanningSessionSummaryResponse:
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | PlanningSessionSummaryResponse:
     """Summarize planning output into a dispatch draft
 
      Generates a server-owned dispatch draft from selected or inferred planning output without launching
@@ -55,6 +65,9 @@ def sync(
 
     Args:
         id (str): Planning session ID (psn_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (PlanningSessionSummaryRequest | Unset):
 
     """
@@ -63,6 +76,7 @@ def sync(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )
@@ -73,7 +87,8 @@ async def asyncio(
     *,
     client: ArmadaClient,
     body: PlanningSessionSummaryRequest | Unset = UNSET,
-) -> PlanningSessionSummaryResponse:
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | PlanningSessionSummaryResponse:
     """Summarize planning output into a dispatch draft
 
      Generates a server-owned dispatch draft from selected or inferred planning output without launching
@@ -81,6 +96,9 @@ async def asyncio(
 
     Args:
         id (str): Planning session ID (psn_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (PlanningSessionSummaryRequest | Unset):
 
     """
@@ -89,6 +107,7 @@ async def asyncio(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )

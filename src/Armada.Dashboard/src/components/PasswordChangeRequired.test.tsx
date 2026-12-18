@@ -1,14 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AuthProvider } from '../context/AuthContext';
 import ProtectedRoute from './ProtectedRoute';
-import { whoami } from '@armada/client';
+import { changePassword, signOut, whoami } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   whoami: vi.fn(),
   setAuthToken: vi.fn(),
   setOnUnauthorized: vi.fn(),
   changePassword: vi.fn(),
+  signOut: vi.fn(async () => undefined),
+  apiErrorMessage: (_: unknown, fallback: string) => fallback,
 }));
 
 const localeValue = {
@@ -26,34 +28,31 @@ function renderProtected() {
   );
 }
 
-describe('PasswordChangeRequired skip', () => {
+describe('PasswordChangeRequired', () => {
+  const me = { tenant: null, user: { id: 'usr_admin', email: 'admin@armada', isAdmin: true } };
+
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('armada_session_token', 'tok_session');
-    vi.mocked(whoami).mockResolvedValue({
-      tenant: null,
-      user: { id: 'usr_admin', email: 'admin@armada', isAdmin: true },
-      passwordChangeRequired: true,
-      defaultCredentialsInUse: true,
-    } as never);
+    vi.mocked(whoami).mockResolvedValue({ ...me, passwordChangeRequired: true } as never);
   });
 
-  it('skips the default password change only after confirming the risk, and remembers it', async () => {
-    const first = renderProtected();
-    expect(await screen.findByRole('heading', { name: 'Change the default password' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
-    expect(screen.getByRole('alertdialog', { name: 'Keep the default password?' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByText('dashboard content')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Skip and continue' }));
-    expect(await screen.findByText('dashboard content')).toBeInTheDocument();
-    first.unmount();
-
+  it('sets the first password without asking for a current one, and cannot be skipped', async () => {
     renderProtected();
+    expect(await screen.findByRole('heading', { name: 'Choose a password' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /skip/i })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'a-long-one' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'a-long-one' } });
+    vi.mocked(whoami).mockResolvedValue({ ...me, passwordChangeRequired: false } as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('dashboard content')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Change the default password' })).not.toBeInTheDocument();
+    expect(changePassword).toHaveBeenCalledWith({ NewPassword: 'a-long-one' });
+  });
+
+  it('ends the session on the Admiral when the person signs out', async () => {
+    renderProtected();
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(signOut).toHaveBeenCalled();
+    expect(localStorage.getItem('armada_session_token')).toBeNull();
   });
 });

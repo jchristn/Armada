@@ -64,11 +64,11 @@ namespace Armada.Core.Services
         {
             RetentionResult result = new RetentionResult();
 
-            try { result.AskThreadsDeleted = await DeleteInactiveAskThreadsAsync(token).ConfigureAwait(false); }
-            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "Ask thread deletion error: " + ex.Message); }
+            try { result.ConversationsDeleted = await DeleteInactiveConversationsAsync(token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "conversation deletion error: " + ex.Message); }
 
-            try { result.AskThreadsArchived = await ArchiveInactiveAskThreadsAsync(token).ConfigureAwait(false); }
-            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "Ask thread archiving error: " + ex.Message); }
+            try { result.ConversationsArchived = await ArchiveInactiveConversationsAsync(token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "conversation archiving error: " + ex.Message); }
 
             try { result.JobsDeleted = await PruneJobsAsync(token).ConfigureAwait(false); }
             catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "job pruning error: " + ex.Message); }
@@ -85,24 +85,35 @@ namespace Armada.Core.Services
             try { result.UsageSnapshotsDeleted = await PruneUsageSnapshotsAsync(token).ConfigureAwait(false); }
             catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "usage snapshot pruning error: " + ex.Message); }
 
+            try { await PruneRunsAsync(token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "run pruning error: " + ex.Message); }
+            try { result.AgentActsDeleted = await PruneAgentActsAsync(token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "agent audit pruning error: " + ex.Message); }
+
+            try { await _Database.InboxSnoozes.DeletePastAsync(_Clock(), token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "inbox snooze retention failed: " + ex.Message); }
+
+            try { await _Database.IdempotencyKeys.DeleteExpiredAsync(_Clock(), token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "idempotency key pruning error: " + ex.Message); }
+
             if (result.Total > 0)
             {
-                _Logging.Info(_Header + "archived " + result.AskThreadsArchived + " and deleted " + result.AskThreadsDeleted + " Ask thread(s); deleted " +
+                _Logging.Info(_Header + "archived " + result.ConversationsArchived + " and deleted " + result.ConversationsDeleted + " conversation(s); deleted " +
                     result.JobsDeleted + " job(s), " + result.ImportBatchesDeleted + " import batch(es), " + result.CliPermissionRequestsDeleted + " CLI permission request(s), and " +
-                    result.HarborMetricsDeleted + " Harbor metrics row(s), " + result.UsageSnapshotsDeleted + " usage snapshot(s)");
+                    result.HarborMetricsDeleted + " Harbor metrics row(s), " + result.UsageSnapshotsDeleted + " usage snapshot(s), " + result.AgentActsDeleted + " agent act(s)");
             }
 
             return result;
         }
 
         /// <summary>
-        /// Archive unpinned Ask threads inactive for <see cref="RetentionSettings.AskThreadArchiveAfterDays"/> days.
+        /// Archive unpinned conversations inactive for <see cref="RetentionSettings.ConversationArchiveAfterDays"/> days.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Threads archived.</returns>
-        public async Task<int> ArchiveInactiveAskThreadsAsync(CancellationToken token = default)
+        public async Task<int> ArchiveInactiveConversationsAsync(CancellationToken token = default)
         {
-            int days = _Settings.Retention.AskThreadArchiveAfterDays;
+            int days = _Settings.Retention.ConversationArchiveAfterDays;
             if (days <= 0) return 0;
 
             DateTime cutoff = _Clock().AddDays(-days);
@@ -110,12 +121,12 @@ namespace Armada.Core.Services
             for (int batch = 0; batch < _MaxBatchesPerPass; batch++)
             {
                 token.ThrowIfCancellationRequested();
-                List<AskThread> threads = await _Database.AskThreads.EnumerateInactiveAsync(cutoff, false, _BatchSize, token).ConfigureAwait(false);
+                List<Conversation> threads = await _Database.Conversations.EnumerateInactiveAsync(cutoff, false, _BatchSize, token).ConfigureAwait(false);
                 if (threads.Count == 0) break;
-                foreach (AskThread thread in threads)
+                foreach (Conversation thread in threads)
                 {
                     thread.Archived = true;
-                    await _Database.AskThreads.UpdateAsync(thread, token).ConfigureAwait(false);
+                    await _Database.Conversations.UpdateAsync(thread, token).ConfigureAwait(false);
                     archived++;
                 }
 
@@ -126,14 +137,14 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Delete unpinned Ask threads inactive for <see cref="RetentionSettings.AskThreadDeleteAfterDays"/> days,
+        /// Delete unpinned conversations inactive for <see cref="RetentionSettings.ConversationDeleteAfterDays"/> days,
         /// with their messages, tool calls, proposals, and tracked work.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Threads deleted.</returns>
-        public async Task<int> DeleteInactiveAskThreadsAsync(CancellationToken token = default)
+        public async Task<int> DeleteInactiveConversationsAsync(CancellationToken token = default)
         {
-            int days = _Settings.Retention.AskThreadDeleteAfterDays;
+            int days = _Settings.Retention.ConversationDeleteAfterDays;
             if (days <= 0) return 0;
 
             DateTime cutoff = _Clock().AddDays(-days);
@@ -141,13 +152,13 @@ namespace Armada.Core.Services
             for (int batch = 0; batch < _MaxBatchesPerPass; batch++)
             {
                 token.ThrowIfCancellationRequested();
-                List<AskThread> threads = await _Database.AskThreads.EnumerateInactiveAsync(cutoff, true, _BatchSize, token).ConfigureAwait(false);
+                List<Conversation> threads = await _Database.Conversations.EnumerateInactiveAsync(cutoff, true, _BatchSize, token).ConfigureAwait(false);
                 if (threads.Count == 0) break;
                 int deletedThisBatch = 0;
-                foreach (AskThread thread in threads)
+                foreach (Conversation thread in threads)
                 {
                     if (String.IsNullOrEmpty(thread.TenantId) || String.IsNullOrEmpty(thread.UserId)) continue;
-                    if (await _Database.AskThreads.DeleteAsync(thread.TenantId!, thread.UserId!, thread.Id, token).ConfigureAwait(false))
+                    if (await _Database.Conversations.DeleteAsync(thread.TenantId!, thread.UserId!, thread.Id, token).ConfigureAwait(false))
                     {
                         deleted++;
                         deletedThisBatch++;
@@ -269,6 +280,25 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Delete run tokens that expired more than a day ago, and turns that ended and inbox items that were disposed of more than
+        /// <see cref="ArmadaSettings.DataRetentionDays"/> days ago (none when that is 0).
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Rows deleted.</returns>
+        public async Task<int> PruneRunsAsync(CancellationToken token = default)
+        {
+            int deleted = await _Database.RunTokens.DeleteExpiredAsync(_Clock().AddDays(-1), token).ConfigureAwait(false);
+            if (_Settings.DataRetentionDays > 0)
+            {
+                DateTime before = _Clock().AddDays(-_Settings.DataRetentionDays);
+                deleted += await _Database.Turns.DeleteEndedAsync(before, token).ConfigureAwait(false);
+                deleted += await _Database.EmployeeInbox.DeleteDoneAsync(before, token).ConfigureAwait(false);
+            }
+
+            return deleted;
+        }
+
+        /// <summary>
         /// Delete CLI tool permission requests decided, expired, or cancelled more than
         /// <see cref="RetentionSettings.CliPermissionRequestRetentionDays"/> days ago. Pending requests are kept.
         /// </summary>
@@ -301,6 +331,26 @@ namespace Armada.Core.Services
             int metadataDeleted = await _Database.UsageSnapshots.PruneInactiveStateAsync(UsageRollupBuilder.Hour(_Clock().AddDays(-_Settings.UsageCapture.RollupRetentionDays)), token).ConfigureAwait(false);
             UsageTelemetry.Deleted("metadata", metadataDeleted);
             telemetry.Complete();
+            return total;
+        }
+
+        /// <summary>
+        /// Delete rows of the agent audit past their retention.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The number deleted.</returns>
+        public async Task<int> PruneAgentActsAsync(CancellationToken token = default)
+        {
+            DateTime cutoff = _Clock().AddDays(-_Settings.Retention.AgentAuditRetentionDays);
+            int total = 0;
+            for (int batch = 0; batch < _MaxBatchesPerPass; batch++)
+            {
+                token.ThrowIfCancellationRequested();
+                int deleted = await _Database.AgentActs.DeleteBeforeAsync(cutoff, _BatchSize, token).ConfigureAwait(false);
+                total += deleted;
+                if (deleted < _BatchSize) break;
+            }
+
             return total;
         }
 

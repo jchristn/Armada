@@ -9,14 +9,15 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { changePassword, configureClient, downloadBackup, restoreBackup, searchBlackBox } from '@armada/client';
-import type { InboxItem } from '@armada/client/types/models';
+import { changePassword, configureClient, downloadBackup, restoreBackup, searchBlackBox } from 'armada-ai-client';
+import type { InboxItem } from 'armada-ai-client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { harborDirectory, isHarborRunning } from '../../connection/endpoints';
 import { describeError } from '../../transport/errors';
 import { readHealth } from '../../transport/hostClient';
-import { NAV_REVEAL_COMMAND } from '../nav/navTree';
+import { OPS_VIEW_IDS } from './opsTrees';
 import { OpsStore } from './opsStore';
+import { inboxTitle } from './inboxWords';
 
 /** The project's home page and issue tracker. */
 const REPOSITORY_URL = 'https://github.com/jchristn/armada';
@@ -46,12 +47,12 @@ export function watchNeedsYou(store: OpsStore, enabled: () => boolean): vscode.D
     if (!fresh.length || !enabled()) return;
     if (fresh.length > 3) {
       void vscode.window.showWarningMessage(`Armada: ${fresh.length} new items need you.`, 'Show').then((choice) => {
-        if (choice === 'Show') void vscode.commands.executeCommand(NAV_REVEAL_COMMAND, 'needsYou');
+        if (choice === 'Show') void vscode.commands.executeCommand(`${OPS_VIEW_IDS.needsYou}.focus`);
       });
       return;
     }
     for (const item of fresh) {
-      void vscode.window.showWarningMessage(`Armada: ${item.title}`, 'Open').then((choice) => {
+      void vscode.window.showWarningMessage(`Armada: ${inboxTitle(item)}`, 'Open').then((choice) => {
         if (choice === 'Open') void vscode.commands.executeCommand('armada.inbox.open', item);
       });
     }
@@ -170,8 +171,8 @@ export function registerLocalCommands(connection: ConnectionManager, extensionVe
     if (currentPassword === undefined) return;
     const newPassword = await vscode.window.showInputBox({ title: 'Change Password (2/2)', prompt: 'New password', password: true, ignoreFocusOut: true, validateInput: (v) => (v.length < 8 ? 'Use at least 8 characters' : undefined) });
     if (newPassword === undefined) return;
-    await changePassword({ currentPassword, newPassword } as never);
-    void vscode.window.showInformationMessage('Armada: password changed.');
+    await changePassword({ CurrentPassword: currentPassword, NewPassword: newPassword });
+    void vscode.window.showInformationMessage('Armada: password changed. Your other sessions have ended.');
   });
   register('armada.blackbox.search', async () => {
     connection.requireActive();

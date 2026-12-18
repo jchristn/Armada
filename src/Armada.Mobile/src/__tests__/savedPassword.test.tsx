@@ -4,9 +4,9 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { act, fireEvent, render, renderHook, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, Text } from 'react-native';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import type { I18nCatalog } from '@dashboard/i18n/catalog';
-import type { WhoAmIResult } from '@armada/client/types/models';
+import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { AuthProvider, useAuth, type PasswordToRemember } from '../auth/AuthContext';
 import { biometricKindFor } from '../auth/biometrics';
 import { savedCredentialsKey } from '../auth/savedCredentials';
@@ -23,7 +23,7 @@ import { PREF_KEYS } from '../storage/prefs';
 import { tokenKey } from '../storage/secure';
 import { ThemeProvider } from '../theme/ThemeContext';
 
-jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client> & { __fireUnauthorized: () => void };
 const secureMock = SecureStore as unknown as {
@@ -331,7 +331,7 @@ describe('sign-in screen', () => {
     await renderSignIn(SAVED_PROFILE);
     await waitFor(() => expect(auth?.status).toBe('signedIn'));
     expect(secureMock.getItemAsync).toHaveBeenCalledWith(ADMIRAL_KEY, expect.objectContaining({ requireAuthentication: true }));
-    expect(api.authenticate).toHaveBeenCalledWith({ email: 'admin@armada', password: SECRET, tenantId: 'ten_1' });
+    expect(api.authenticate).toHaveBeenCalledWith({ email: 'admin@armada', password: SECRET, tenantId: 'ten_1', locale: 'en', client: 'Mobile', elevationSecret: expect.any(String) });
     expect(secureStore.get(tokenKey('prf_test'))).toBe('tok_face');
     expect(secureStore.has(ADMIRAL_KEY)).toBe(true);
   });
@@ -417,7 +417,7 @@ describe('sign-in screen', () => {
     await waitFor(() => expect(auth?.status).toBe('signedOut'));
     await screen.rerender(<><SignInScreen /><Probe /></>);
     await waitFor(() => expect(auth?.status).toBe('signedIn'));
-    expect(api.authenticate).toHaveBeenCalledWith({ email: 'admin@armada', password: SECRET, tenantId: 'ten_1' });
+    expect(api.authenticate).toHaveBeenCalledWith({ email: 'admin@armada', password: SECRET, tenantId: 'ten_1', locale: 'en', client: 'Mobile', elevationSecret: expect.any(String) });
   });
 });
 
@@ -511,7 +511,10 @@ describe('keeping and forgetting', () => {
   });
 });
 
-describe('password change', () => {
+describe('password change on a 1.x Admiral', () => {
+  beforeEach(() => { api.getHealth.mockResolvedValue({ status: 'healthy', version: '1.8.0' } as never); });
+  afterEach(() => { api.getHealth.mockReset(); });
+
   it('replaces the saved password after a successful change', async () => {
     const user = userEvent.setup();
     storeSavedAdmiral('password');

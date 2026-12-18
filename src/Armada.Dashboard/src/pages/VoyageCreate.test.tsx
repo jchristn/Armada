@@ -3,11 +3,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import VoyageCreate from './VoyageCreate';
-import { createVoyage, listPipelines, listCaptains, enumerateEmployees, listVessels, previewCaptainTargetSelection } from '@armada/client';
+import { createVoyage, listPipelines, listCaptains, enumerateEmployees, listVessels, previewCaptainTargetSelection } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { onlyCallArgs } from '../test/mockCalls';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listVessels: vi.fn(),
   listPipelines: vi.fn(),
   listCaptains: vi.fn(),

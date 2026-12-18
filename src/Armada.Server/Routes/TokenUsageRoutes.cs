@@ -88,8 +88,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("tenantId", "Optional tenant filter (admin only)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("userId", "Optional user filter (admin or tenant admin)", false))
                 .WithResponse(200, OpenApiJson.For<TokenUsageSummaryResult>("Token-usage summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/token-usage/enumerate", async (ApiRequest req) =>
             {
@@ -113,8 +112,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate token-usage records")
                 .WithDescription("One page of token-usage records scoped to the authenticated caller. The JSON body (TokenUsageQuery) carries the filters, MaxResults (1 to 1000, default 25), Skip and ContinuationToken; querystring values override it.")
                 .WithRequestBody(OpenApiJson.BodyFor<TokenUsageQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<TokenUsageRecord>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<TokenUsageRecord>>("One page")));
 
             app.Get("/api/v1/token-usage", async (ApiRequest req) =>
             {
@@ -143,8 +141,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("harborId", "Optional Harbor filter: usage of work that ran on this Harbor", false))
                 .WithParameter(OpenApiParameterMetadata.Query("fromUtc", "Optional lower bound UTC timestamp", false))
                 .WithParameter(OpenApiParameterMetadata.Query("toUtc", "Optional upper bound UTC timestamp", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<TokenUsageRecord>>("Paginated token-usage records"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<TokenUsageRecord>>("Paginated token-usage records")));
 
             app.Post<SyntheticActivityRequest>("/api/v1/activity/synthetic", async (ApiRequest req) =>
             {
@@ -164,7 +161,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Global admin only. Generates terminal missions, requests, events, read signals, and disabled screenshot Harbor metrics without executing work. Fixed profiles replay without overwriting existing records.")
                 .WithRequestBody(OpenApiJson.BodyFor<SyntheticActivityRequest>("Generation profile", true))
                 .WithResponse(200, OpenApiJson.For<SyntheticActivityResult>("Generation receipt"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post<TokenUsageSyntheticRequest>("/api/v1/token-usage/synthetic", async (ApiRequest req) =>
             {
@@ -187,8 +184,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<TokenUsageSyntheticRequest>("Synthetic batch", true))
                 .WithResponse(200, OpenApiJson.For<TokenUsageSyntheticResult>("Synthetic import receipt"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Batch identifier conflicts with existing content"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Batch identifier conflicts with existing content")));
 
             app.Post<TokenUsageQuery>("/api/v1/token-usage/delete/by-filter", async (ApiRequest req) =>
             {
@@ -208,8 +204,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Delete filtered token-usage records")
                 .WithDescription("Deletes all token-usage records matching the supplied filters within the caller's scope.")
                 .WithRequestBody(OpenApiJson.BodyFor<TokenUsageQuery>("Token-usage filter query", false))
-                .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete summary"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete summary")));
         }
 
         private static ApiErrorResponse BuildAuthError(ApiRequest req)

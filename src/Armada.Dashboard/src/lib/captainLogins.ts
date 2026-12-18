@@ -2,7 +2,7 @@
  * Login choices for a captain (1.6.0): the logins of the captain's runtime grouped by host, so the Login picker can
  * show "Admiral host" and each Harbor as a group. Pure; the picker and its tests share it.
  */
-import type { Harbor, RuntimeLogin } from '@armada/client/types/models';
+import type { Harbor, RuntimeLogin } from 'armada-ai-client/types/models';
 import { loginHostLabel, loginsForCaptain } from './runtimeLogins';
 
 type Translate = (message: string, params?: Record<string, string | number | null | undefined>) => string;

@@ -1,10 +1,10 @@
 import { duplicateDisplayName } from '../lib/duplicates';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createProjectProfile, deleteProjectProfile, listFleets, listProjectProfiles, listVessels, updateProjectProfile } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { createProjectProfile, deleteProjectProfile, listFleets, listProjectProfiles, listVessels, updateProjectProfile } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { splitList } from '../lib/configuration';
-import type { Fleet, ProjectProfile, Vessel, ScopeEnum } from '@armada/client/types/models';
+import type { Fleet, ProjectProfile, Vessel, ScopeEnum } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, resolveCreateScope, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';

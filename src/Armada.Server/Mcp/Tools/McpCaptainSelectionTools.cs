@@ -9,7 +9,7 @@ namespace Armada.Server.Mcp.Tools
     /// <summary>Configurable captain selection and scoped decision explanations shared with REST.</summary>
     public static class McpCaptainSelectionTools
     {
-        /// <summary>Register tools on both transports; unavailable services return a precise capability error.</summary>
+        /// <summary>Register tools; unavailable services return a precise capability error.</summary>
         public static void Register(RegisterToolDelegate register, CaptainSelectionAccessService? selections, UsageSelectionConfigurationService? configuration)
         {
             JsonSerializerOptions options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
@@ -107,7 +107,7 @@ namespace Armada.Server.Mcp.Tools
         private static void RequireAdministrator()
         {
             AuthContext caller = McpToolHelpers.ResolveCallerContext();
-            if (!caller.IsAuthenticated || !caller.IsAdmin || caller.MissionId != null || caller.AskThreadId != null)
+            if (!caller.IsAuthenticated || !caller.IsAdmin || caller.MissionId != null || caller.ConversationId != null)
                 throw new UnauthorizedAccessException("Global administrator access is required.");
         }
 

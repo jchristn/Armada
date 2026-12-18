@@ -6,9 +6,9 @@
  */
 
 import * as vscode from 'vscode';
-import * as api from '@armada/client';
-import type { WorkspaceTreeEntry } from '@armada/client/types/models';
-import { ApiError } from '@armada/client';
+import * as api from 'armada-ai-client';
+import type { WorkspaceTreeEntry } from 'armada-ai-client/types/models';
+import { ApiError } from 'armada-ai-client';
 import { describeError } from '../../transport/errors';
 
 /** URI scheme of vessel workspaces. */

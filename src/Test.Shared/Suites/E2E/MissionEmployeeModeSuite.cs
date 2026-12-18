@@ -73,7 +73,7 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.BadRequest, badMode);
 
                 // MCP: the same fields on the dispatch tool.
-                using McpToolClient mcp = new McpToolClient(fx.McpUrl + "/mcp", null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey });
+                using McpToolClient mcp = new McpToolClient(fx.McpUrl + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken });
                 await mcp.InitializeAsync().ConfigureAwait(false);
                 Armada.Runtimes.Mcp.McpToolCallResult dispatched = await mcp.CallToolResultAsync("dispatch", JsonHelper.Serialize(new
                 {
@@ -89,7 +89,7 @@ namespace Test.Shared.Suites.E2E
 
                 // SDK: DispatchRequest carries the fields.
                 ArmadaClientOptions options = new ArmadaClientOptions(fx.BaseUrl);
-                options.ApiKey = fx.ApiKey;
+                options.BearerToken = fx.AdminToken;
                 using ArmadaClient client = new ArmadaClient(options);
                 VoyageCreateRequest sdkRequest = new VoyageCreateRequest();
                 sdkRequest.Title = "sdk";

@@ -1,0 +1,186 @@
+# Executives
+
+An executive is the employee you talk to. You ask it what is left for the release, it reads the state of your fleet, and
+when it wants to start work it either does so, because a person gave it the authority, or it asks you first. This page
+covers what you can do with one: talk to it, create another, choose who may talk to it and who approves for it, and follow
+the work it starts. What it may do without asking is in [AUTHORITY.md](AUTHORITY.md).
+
+Every tenant starts with one executive, named Ask Armada. In 1.x that was the Ask Armada chat. It is now an employee with an
+office: conversations belong to it, its instructions come from its own definition, and its captain priorities decide which
+captain answers a turn.
+
+## Ask Armada, the built-in executive
+
+Armada creates Ask Armada for each tenant on the first start of 2.0.0, and for a new tenant when the tenant is created. The
+built-in employees sit under it in the [organization tree](EMPLOYEES.md#the-organization-tree). It cannot be retired.
+
+After an upgrade it has no owner and holds no authority. That means three things:
+
+- Everyone in the tenant may talk to it.
+- Every act that is not a read becomes a proposal, which the person who asked approves if their own role covers the act.
+  A tenant admin can approve it too.
+- A notice that would go to an owner goes to the tenant's admins.
+
+A tenant admin can name an owner, from a signed-in session:
+
+```bash
+curl -X PUT http://localhost:7890/api/v1/executives/emp_abc123 -H "X-Token: $SESSION" -H "Content-Type: application/json" \
+  -d '{ "OwnerUserId": "usr_abc123" }'
+```
+
+From then on only the owner, the members of its office and the tenant admins may talk to it, exactly as for any executive
+you create.
+
+## Talking to an executive
+
+| Client | Where |
+|---|---|
+| Dashboard | **Executives** in the sidebar (`/executives`). A conversation has its own address, `/conversations/{id}` |
+| TUI | Executives (`/ask` still opens it). See [TUI.md](TUI.md#executives) |
+| Mobile app | The Executives tab |
+| CLI | `armada executive say Product "What is left for the release?" --follow` |
+
+`armada executive list` shows the executives you may talk to, `armada executive conversations Product` your conversations
+with one, and `--conversation <id>` on `say` continues one of them.
+
+A message starts a turn: a captain runs with the executive's instructions, its organization, the work in flight and the
+conversation so far, and calls Armada's tools to read and act. A turn waits for a free captain under the same limits as a
+mission, and the conversation shows what it waits for. While a turn runs, a new message waits in the executive's queue and
+the next turn answers everything that waits. The send answers `202` with a `QueuePosition` instead of the `409` of 1.x. At
+most 50 messages wait in one conversation.
+
+A turn that was running when the Admiral stopped is marked interrupted and is never run again, because a model that repeats
+a turn makes different calls. The next turn is told what the interrupted one had already done.
+
+### Which captain answers
+
+The conversation's own captain when it names one, otherwise the first free captain of the executive's captain priorities.
+The captain must run on a runtime that can hold a tool call for approval: Claude Code, Codex, Gemini, Cursor, Mux,
+OpenCode, pi or an API endpoint. Antigravity and Custom captains cannot, so a conversation that names one is refused with a
+message that says so. `armada doctor` warns, under **Executive Captains**, about an executive that has no captain it can use.
+
+### Commands in the message box
+
+The dashboard, the mobile app and the TUI share one set of commands, opened by typing `/`:
+
+| Command | What it does |
+|---|---|
+| `/dispatch`, `/fleet-action`, `/import` | Open a form. Submitting it is the confirmation, so the act runs at once as you |
+| `/status`, `/health` | Run at once |
+| `/blackbox <missionId> [question]` | Show the black box of a failed mission, then send the question |
+| `/new` (or `/clear`), `/summarize`, `/rename <title>`, `/archive` | Manage conversations |
+| `/captain <name>`, `/thinking on\|off`, `/help` | Change the captain or the display |
+
+`/fleet-action`, `/health` and `/import` need a tenant admin. To send a message that starts with a slash, such as a file
+path, start it with `//`.
+
+### Shared conversations
+
+A conversation belongs to the person who started it, and nobody else sees it, admins included. Turn on **Shared** and the
+executive's owner and the members of its office can read it, its proposals and its work. Only the person who started it
+can write in it, change it or decide its proposals.
+
+## What the executive does with your request
+
+A read runs. An act runs too when the executive's authority covers it, and the conversation gets a line that says it was done.
+Anything else becomes a **proposal**: a card in the conversation and an item in Needs You that says what the executive
+wants to do, why you are the one asked, and what it would take for it not to ask next time.
+
+Four kinds of people may answer a proposal: the executive's owner, the members of its office who may approve, the tenant's admins,
+and the person whose message raised it. Each of them may approve only an act their own role covers. The choices are:
+
+| Choice | Effect |
+|---|---|
+| Approve | The act runs once, as the approving person |
+| Approve and allow from now on | The act runs, and the executive gets the authority item that would have covered it. Needs your password again |
+| Deny, with an optional reason | Nothing runs. The executive reads the reason |
+| Snooze | The item leaves Needs You for a while |
+
+A proposal waits until somebody answers it. When the branch, the mission run or the definition it was based on has moved
+on, approving it runs nothing and it becomes `Stale`. From the CLI: `armada inbox answer aap_abc123 approve`, or
+`deny --reason "not this week"`.
+
+An executive cannot be used to get around your own permissions. When your message started the turn, everything the
+executive does in that turn, and everything the work it hands on does later, is checked against what you could do
+yourself. A turn that answers several people's messages is held to what all of them could do.
+
+Shell commands and file writes that the captain makes with its own tools are not authority. They follow the command
+policy of the conversation, the executive and the captain, and an executive's turns default to asking in Armada
+(`permissions.turnDefaultPolicy`, `ApproveInArmada`). See [CAPTAINS.md](CAPTAINS.md#cli-tool-permissions).
+
+## Following the work
+
+Work a conversation starts is tracked in it. A voyage, a mission, a fleet action run, a health evaluation or an import shows
+as a live card, and the conversation gets a short line when something happens: work started, a mission failed or landed,
+the whole thing finished. The last line of a voyage, mission or fleet action run carries an Outcome block built from the
+records (status, landing, pull request, check runs with their test counts, the captain's last message, time taken), so it
+needs no captain. When the conversation has a captain, the executive then reports back in two to four sentences, once per
+piece of work, unless you already wrote after the work finished.
+
+The work itself is visible to the whole tenant on the usual pages. Everything one message caused is one
+[lineage](LINEAGE.md), and a [freeze](FREEZES.md) on the executive holds its turns as well as its missions.
+
+## Creating an executive
+
+Create one when a person or a team needs an executive of its own, with its own captains, members and authority.
+
+```bash
+armada executive create "Product" --template VpOfProduct
+armada executive create "Product" --start dispatch --vessel my-app --dry-run
+```
+
+`--dry-run` shows what it would be allowed to do and writes nothing. In the dashboard the form is at `/executives/new`.
+
+| Choice | Meaning |
+|---|---|
+| Name, title, description | Only the name is required |
+| Template | `VpOfProduct`, which looks after one product: decides what to work on next, turns it into missions, follows them and reports back. Without one, a blank executive with the built-in instructions |
+| Owner | The person it answers to: you, unless an admin names somebody else |
+| Captains | The captains it may use, in order. Empty means any |
+| Starting point | `ask-first` (nothing without asking, the default), `dispatch` (start work and choose its pipeline and captains), `run-a-team` (also hire, change and retire employees below it, up to 5 unless `--headcount` says otherwise), `ship` (also open pull requests, or merge with `--ship-by merge`) |
+| Reach | Where it may work: `--fleet`, `--vessel`, or `--anywhere`. Needed by every starting point but `ask-first` |
+
+Nothing is granted by default, and a template carries no authority. Creating an executive is a person's act, and giving it
+authority needs your password again, from every client. You can only give it what you could do yourself.
+
+## Owners and members
+
+An office has one owner and any number of members. Members may talk to the executive. A member with **can approve** may
+also answer its proposals.
+
+```bash
+armada executive members add Product alice@example.com --can-approve
+armada executive members list Product
+armada executive members remove Product alice@example.com
+```
+
+A tenant admin may name a person by email. Anyone else gives the user id (`usr_` prefix).
+
+The owner and tenant admins change the members, from a signed-in session. A member who is removed keeps the conversations
+they started and can no longer write in them. Retiring an executive (`armada executive retire Product`) keeps its record
+and its conversations, which then take no more messages.
+
+## Settings
+
+The `executives` group of the server settings, edited in Settings or with `PUT /api/v1/settings`. An executive may override
+each of them but the tracker interval in its own turn settings.
+
+| Setting | Default | Range | Meaning |
+|---|---|---|---|
+| `historyTurns` | 20 | 2 to 200 | Messages of the conversation placed in a turn's prompt, beside its summary |
+| `turnTimeoutMinutes` | 15 | 1 to 120 | Longest turn |
+| `narrateMilestones` | true | | The captain writes the progress lines when it is idle; otherwise a fixed sentence |
+| `narrationTimeoutSeconds` | 60 | 10 to 600 | Longest wait for such a line |
+| `reportResultsOnCompletion` | true | | The executive reports back when work finishes |
+| `trackerIntervalSeconds` | 5 | 2 to 300 | How often tracked work is checked between change events |
+
+Conversations are archived after `retention.conversationArchiveAfterDays` (90; 0 never) and deleted after
+`retention.conversationDeleteAfterDays` (0, never). Pinned conversations are kept.
+
+## For developers
+
+The routes are under [Conversations and executives](REST_API.md#conversations-and-executives) in the REST reference, the
+tools under [Conversations](MCP_API.md#conversations) in the MCP reference, and the events under
+[Conversation events](WEBSOCKET_API.md#conversation-events). What a captain's turn may call, and the text it gets back when
+an act becomes a proposal, is in [Conversation Turn Calls](MCP_API.md#conversation-turn-calls). What moved from the Ask
+Armada routes, tables and settings of 1.x is in [UPGRADING.md](UPGRADING.md#ask-threads-are-conversations).

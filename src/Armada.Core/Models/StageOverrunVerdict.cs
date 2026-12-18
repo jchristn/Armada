@@ -20,6 +20,9 @@ namespace Armada.Core.Models
         /// <summary>The stage's effective time settings and their sources.</summary>
         public StageTimeSettings Settings { get; set; } = new StageTimeSettings();
 
+        /// <summary>Whole minutes the stage had run when it was decided.</summary>
+        public int ElapsedMinutes { get; set; } = 0;
+
         /// <summary>Why, in one sentence, for example "no first response in 300 s, 2 times".</summary>
         public string Reason { get; set; } = "";
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { RequestHistorySummaryBucket, RequestHistorySummaryResult } from '@armada/client/types/models';
+import type { RequestHistorySummaryBucket, RequestHistorySummaryResult } from 'armada-ai-client/types/models';
 import { normalizeSummaryBuckets, type ActivityRangeId } from '../../lib/requestHistory';
 
 /*

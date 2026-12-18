@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Regenerate the generated part of armada-client (armada_client/api, armada_client/models and armada_client/types.py) from
+Regenerate the generated part of armada-ai-client (armada_client/api, armada_client/models and armada_client/types.py) from
 the OpenAPI document the Admiral serves.
 
 Run it through scripts/common/generate-python-sdk.sh or the script of your platform. It needs Python 3.11 or later and

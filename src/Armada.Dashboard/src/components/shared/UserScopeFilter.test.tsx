@@ -1,9 +1,9 @@
 import { nextToken, pageOf } from '../../test/asPage';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import UserScopeFilter from './UserScopeFilter';
-import { listUsers } from '@armada/client';
+import { listUsers } from 'armada-ai-client';
 
-vi.mock('@armada/client', () => ({ listUsers: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ listUsers: vi.fn() }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, isTenantAdmin: true }) }));
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => ({ t: (text: string) => text }) }));
 

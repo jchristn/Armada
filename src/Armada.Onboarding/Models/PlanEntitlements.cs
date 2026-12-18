@@ -26,6 +26,16 @@ namespace Armada.Onboarding.Models
         public int? MaxVessels { get; set; } = null;
 
         /// <summary>
+        /// Maximum employees besides the built-in ones, executives among them, or null for unlimited.
+        /// </summary>
+        public int? MaxEmployees { get; set; } = null;
+
+        /// <summary>
+        /// Maximum executives besides the built-in one, or null for unlimited.
+        /// </summary>
+        public int? MaxExecutives { get; set; } = null;
+
+        /// <summary>
         /// Maximum concurrent missions, or null for unlimited.
         /// </summary>
         public int? MaxConcurrentMissions { get; set; } = null;
@@ -47,6 +57,8 @@ namespace Armada.Onboarding.Models
                 MaxCaptains = MaxCaptains,
                 MaxHarbors = MaxHarbors,
                 MaxVessels = MaxVessels,
+                MaxEmployees = MaxEmployees,
+                MaxExecutives = MaxExecutives,
                 MaxConcurrentMissions = MaxConcurrentMissions,
                 RetentionDays = RetentionDays
             };

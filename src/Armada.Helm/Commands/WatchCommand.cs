@@ -4,6 +4,7 @@ namespace Armada.Helm.Commands
     using System.Threading;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -50,11 +51,11 @@ namespace Armada.Helm.Commands
                         {
                             // Fetch all data in parallel
                             Task<ArmadaStatus?> statusTask = GetAsync<ArmadaStatus>("/api/v1/status");
-                            Task<EnumerationResult<Captain>?> captainsTask = GetAsync<EnumerationResult<Captain>>("/api/v1/captains");
-                            Task<EnumerationResult<Mission>?> missionsTask = GetAsync<EnumerationResult<Mission>>("/api/v1/missions");
-                            Task<EnumerationResult<Vessel>?> vesselsTask = GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels");
-                            Task<EnumerationResult<Voyage>?> voyagesTask = GetAsync<EnumerationResult<Voyage>>("/api/v1/voyages");
-                            Task<EnumerationResult<ArmadaEvent>?> eventsTask = GetAsync<EnumerationResult<ArmadaEvent>>("/api/v1/events?limit=10");
+                            Task<EnumerationResult<Captain>> captainsTask = GetAllAsync<Captain>("/api/v1/captains");
+                            Task<List<Mission>> missionsTask = ReadWatchedMissionsAsync();
+                            Task<EnumerationResult<Vessel>> vesselsTask = GetAllAsync<Vessel>("/api/v1/vessels");
+                            Task<EnumerationResult<Voyage>> voyagesTask = GetAllAsync<Voyage>("/api/v1/voyages");
+                            Task<EnumerationResult<ArmadaEvent>?> eventsTask = GetAsync<EnumerationResult<ArmadaEvent>>("/api/v1/events?maxResults=10");
                             Task<EnumerationResult<VoyageProgress>?> progressTask = PostAsync<EnumerationResult<VoyageProgress>>("/api/v1/voyages/progress/enumerate", new EnumerationQuery { MaxResults = 10 });
 
                             await Task.WhenAll(statusTask, captainsTask, missionsTask, vesselsTask, voyagesTask, eventsTask, progressTask).ConfigureAwait(false);
@@ -67,10 +68,10 @@ namespace Armada.Helm.Commands
                                 continue;
                             }
 
-                            List<Captain> captains = captainsTask.Result?.Objects ?? new List<Captain>();
-                            List<Mission> missions = missionsTask.Result?.Objects ?? new List<Mission>();
-                            List<Vessel> vessels = vesselsTask.Result?.Objects ?? new List<Vessel>();
-                            List<Voyage> voyages = voyagesTask.Result?.Objects ?? new List<Voyage>();
+                            List<Captain> captains = captainsTask.Result.Objects;
+                            List<Mission> missions = missionsTask.Result;
+                            List<Vessel> vessels = vesselsTask.Result.Objects;
+                            List<Voyage> voyages = voyagesTask.Result.Objects;
                             List<ArmadaEvent> events = eventsTask.Result?.Objects ?? new List<ArmadaEvent>();
                             EnumerationResult<VoyageProgress>? progressPage = progressTask.Result;
 
@@ -159,6 +160,22 @@ namespace Armada.Helm.Commands
                 }).ConfigureAwait(false);
 
             return 0;
+        }
+
+        // Every mission the screen can show or ring the bell for: all active ones, and those that changed in the last hour
+        // (the table shows 30 minutes). One page of the newest missions left out an older one that was still running.
+        private async Task<List<Mission>> ReadWatchedMissionsAsync()
+        {
+            Dictionary<string, Mission> byId = new Dictionary<string, Mission>(StringComparer.Ordinal);
+            List<EnumerationQuery> queries = new List<EnumerationQuery> { new EnumerationQuery { UpdatedAfter = DateTime.UtcNow.AddHours(-1) } };
+            foreach (MissionStatusEnum status in new[] { MissionStatusEnum.Pending, MissionStatusEnum.Assigned, MissionStatusEnum.InProgress, MissionStatusEnum.Testing, MissionStatusEnum.Review })
+                queries.Add(new EnumerationQuery { Status = status.ToString() });
+            foreach (EnumerationQuery query in queries)
+            {
+                List<Mission> rows = await ArmadaPaging.ReadAllAsync(query, (page, ct) => PostAsync<EnumerationResult<Mission>>("/api/v1/missions/enumerate", page)).ConfigureAwait(false);
+                foreach (Mission mission in rows) byId[mission.Id] = mission;
+            }
+            return byId.Values.ToList();
         }
 
         private Table BuildDashboard(

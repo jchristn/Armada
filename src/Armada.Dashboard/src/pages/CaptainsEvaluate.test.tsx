@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Captains from './Captains';
 import { columnStorageKey } from '../lib/useColumnVisibility';
-import { evaluateCaptain, getCaptain, listBatteryPacks, listCaptains } from '@armada/client';
+import { evaluateCaptain, getCaptain, listBatteryPacks, listCaptains } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Captain, ModelProbeRun } from '@armada/client/types/models';
+import type { Captain, ModelProbeRun } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   listCaptains: vi.fn(),
   getCaptain: vi.fn(),
   listBatteryPacks: vi.fn(),

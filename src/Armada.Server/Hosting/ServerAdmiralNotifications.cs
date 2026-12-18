@@ -4,6 +4,7 @@ namespace Armada.Server.Hosting
     using System.Threading.Tasks;
     using Armada.Core.Models;
     using Armada.Core.Services.Hosting;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Services.Push;
     using Armada.Server.WebSocket;
 
@@ -57,8 +58,7 @@ namespace Armada.Server.Hosting
         }
 
         /// <inheritdoc />
-        /// <inheritdoc />
-        public void StageTimeOverrun(Mission mission, string title, string body)
+        public void StageTimeOverrun(Mission mission, ServerMessage title, ServerMessage body)
         {
             _Push()?.OnStageTimeOverrun(mission, title, body);
         }

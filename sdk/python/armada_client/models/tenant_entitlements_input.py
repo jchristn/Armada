@@ -19,6 +19,8 @@ _WIRE_NAMES = camel_names(
     "MaxCaptains",
     "MaxHarbors",
     "MaxVessels",
+    "MaxEmployees",
+    "MaxExecutives",
     "MaxConcurrentMissions",
     "RetentionDays",
     "LastUpdateUtc",
@@ -35,6 +37,8 @@ class TenantEntitlementsInput:
         max_captains (int | None | Unset):
         max_harbors (int | None | Unset):
         max_vessels (int | None | Unset):
+        max_employees (int | None | Unset):
+        max_executives (int | None | Unset):
         max_concurrent_missions (int | None | Unset):
         retention_days (int | None | Unset):
         last_update_utc (datetime.datetime | Unset):
@@ -46,6 +50,8 @@ class TenantEntitlementsInput:
     max_captains: int | None | Unset = UNSET
     max_harbors: int | None | Unset = UNSET
     max_vessels: int | None | Unset = UNSET
+    max_employees: int | None | Unset = UNSET
+    max_executives: int | None | Unset = UNSET
     max_concurrent_missions: int | None | Unset = UNSET
     retention_days: int | None | Unset = UNSET
     last_update_utc: datetime.datetime | Unset = UNSET
@@ -84,6 +90,18 @@ class TenantEntitlementsInput:
         else:
             max_vessels = self.max_vessels
 
+        max_employees: int | None | Unset
+        if isinstance(self.max_employees, Unset):
+            max_employees = UNSET
+        else:
+            max_employees = self.max_employees
+
+        max_executives: int | None | Unset
+        if isinstance(self.max_executives, Unset):
+            max_executives = UNSET
+        else:
+            max_executives = self.max_executives
+
         max_concurrent_missions: int | None | Unset
         if isinstance(self.max_concurrent_missions, Unset):
             max_concurrent_missions = UNSET
@@ -115,6 +133,10 @@ class TenantEntitlementsInput:
             field_dict["MaxHarbors"] = max_harbors
         if max_vessels is not UNSET:
             field_dict["MaxVessels"] = max_vessels
+        if max_employees is not UNSET:
+            field_dict["MaxEmployees"] = max_employees
+        if max_executives is not UNSET:
+            field_dict["MaxExecutives"] = max_executives
         if max_concurrent_missions is not UNSET:
             field_dict["MaxConcurrentMissions"] = max_concurrent_missions
         if retention_days is not UNSET:
@@ -174,6 +196,24 @@ class TenantEntitlementsInput:
 
         max_vessels = _parse_max_vessels(d.pop("MaxVessels", UNSET))
 
+        def _parse_max_employees(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_employees = _parse_max_employees(d.pop("MaxEmployees", UNSET))
+
+        def _parse_max_executives(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_executives = _parse_max_executives(d.pop("MaxExecutives", UNSET))
+
         def _parse_max_concurrent_missions(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -206,6 +246,8 @@ class TenantEntitlementsInput:
             max_captains=max_captains,
             max_harbors=max_harbors,
             max_vessels=max_vessels,
+            max_employees=max_employees,
+            max_executives=max_executives,
             max_concurrent_missions=max_concurrent_missions,
             retention_days=retention_days,
             last_update_utc=last_update_utc,

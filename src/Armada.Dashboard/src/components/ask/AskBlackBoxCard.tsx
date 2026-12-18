@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { AskBlackBoxCard as AskBlackBoxCardModel, AskBlackBoxFollowUp } from '@armada/client/types/models';
+import type { ConversationBlackBoxCard, ConversationBlackBoxFollowUp } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { getBlackBoxBrief } from '@armada/client';
+import { getBlackBoxBrief } from 'armada-ai-client';
 import { copyToClipboard } from '../shared/CopyButton';
 import { blackBoxChips, cardFollowUps, followUpArguments, shortCommit } from '../../lib/askBlackBox';
 import { useAskBlackBoxActions } from './AskBlackBoxActions';
 
 interface AskBlackBoxCardProps {
-  card: AskBlackBoxCardModel;
+  card: ConversationBlackBoxCard;
 }
 
 /**
@@ -41,7 +41,7 @@ export default function AskBlackBoxCard({ card }: AskBlackBoxCardProps) {
     }
   }
 
-  function run(followUp: AskBlackBoxFollowUp) {
+  function run(followUp: ConversationBlackBoxFollowUp) {
     if (!actions) return;
     if (followUp.toolName) void actions.propose(followUp.toolName, followUpArguments(followUp));
     else if (followUp.prompt) actions.ask(followUp.prompt);

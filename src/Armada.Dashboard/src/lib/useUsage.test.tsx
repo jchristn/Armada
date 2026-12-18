@@ -1,10 +1,10 @@
 import { nextToken, pageOf } from '../test/asPage';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { getUsageLatest } from '@armada/client';
+import { getUsageLatest } from 'armada-ai-client';
 import { USAGE_MAX_PAGES_PER_BATCH, useLatestUsageForCaptains } from './useUsage';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   getUsageLatest: vi.fn(),
 }));
 vi.mock('../context/WebSocketContext', () => ({ useUsageRevision: () => 0 }));

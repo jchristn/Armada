@@ -24,7 +24,7 @@ namespace Armada.Client.Socket
         }
 
         /// <summary>
-        /// Returns the current session token (or API key) for each connection attempt, so a refreshed token is used on
+        /// Returns the current session or personal token for each connection attempt, so a refreshed token is used on
         /// reconnect. Null or a null result connects without a token.
         /// </summary>
         public Func<string?>? TokenProvider { get; set; } = null;

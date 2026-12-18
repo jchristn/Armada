@@ -2,7 +2,7 @@
  * Client mock for the Operations screens (W2): the foundation mock plus every call those screens make as a
  * jest.fn() (each test sets the results it needs).
  *
- *   jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
+ *   jest.mock('armada-ai-client', () => require('../test/operationsClient').operationsClientMockFactory());
  */
 const OPERATIONS_CALLS = [
   'authorizeCaptainSelectionRecovery', 'getCaptainSelection', 'getCaptainSelectionHistory', 'getCaptainSelectionDecision', 'getCaptainSelectionCandidates', 'previewCaptainSelection',
@@ -34,7 +34,7 @@ const BLACKBOX_CALLS = [
 
 export function operationsClientMockFactory(): Record<string, unknown> {
   const base = (jest.requireActual('./mockClient') as { clientMockFactory: () => Record<string, unknown> }).clientMockFactory();
-  const actual = jest.requireActual('@armada/client') as Record<string, unknown>;
+  const actual = jest.requireActual('armada-ai-client') as Record<string, unknown>;
   const calls: Record<string, unknown> = {};
   for (const name of OPERATIONS_CALLS) {
     if (typeof actual[name] !== 'function') throw new Error(`operationsClient: ${name} is not a client export`);

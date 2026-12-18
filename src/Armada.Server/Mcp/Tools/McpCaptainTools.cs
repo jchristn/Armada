@@ -13,6 +13,7 @@ namespace Armada.Server.Mcp.Tools
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using Armada.Server;
 
@@ -228,8 +229,7 @@ namespace Armada.Server.Mcp.Tools
                         firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for stages this captain runs, in milliseconds, 1000 to 1800000; 0 clears it. A stage or employee setting wins over it; it wins over the endpoint and server" },
                         stageBudgetMinutes = new { type = "integer", description = "Run-time budget for stages this captain runs, in minutes, 1 to 1440; 0 clears it" },
                         overrunAction = new { type = "string", description = "What happens when a stage on this captain overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; an empty string clears it" },
-                        active = new { type = "boolean", description = "Whether this captain may accept new work. Defaults true on create; omit on update to preserve. Disabling preserves in-flight work." },
-                        autoApprove = new { type = "boolean", description = "Whether the CLI captain runs with its auto-approve or permission-bypass flag (default true). False runs it without auto-approve where the runtime supports it (Claude Code acceptEdits, Codex workspace-write sandbox, Gemini auto_edit, Cursor without --force, OpenCode without --auto, Pi without its bash and powershell tools, Mux deny)." }
+                        active = new { type = "boolean", description = "Whether this captain may accept new work. Defaults true on create; omit on update to preserve. Disabling preserves in-flight work." }
                     },
                     required = new[] { "name" }
                 },
@@ -255,7 +255,6 @@ namespace Armada.Server.Mcp.Tools
                         ? ConcurrencyClamp.CaptainLimit(request.MaxConcurrency.Value, settings?.Concurrency.MaxCaptainConcurrency ?? 256)
                         : CaptainConcurrencyDefaults.For(captain.Runtime, settings?.Concurrency);
                     captain.Active = request.Active ?? true;
-                    captain.RuntimeOptionsJson = CaptainRuntimeOptions.WithAutoApprove(captain.RuntimeOptionsJson, request.AutoApprove);
                     string? stageTimeError = ApplyStageTime(captain, request.FirstResponseTimeoutMs, request.StageBudgetMinutes, request.OverrunAction);
                     if (stageTimeError != null) return (object)McpToolError.InvalidArgument(stageTimeError);
 
@@ -309,8 +308,7 @@ namespace Armada.Server.Mcp.Tools
                         firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for stages this captain runs, in milliseconds, 1000 to 1800000; 0 clears it. A stage or employee setting wins over it; it wins over the endpoint and server" },
                         stageBudgetMinutes = new { type = "integer", description = "Run-time budget for stages this captain runs, in minutes, 1 to 1440; 0 clears it" },
                         overrunAction = new { type = "string", description = "What happens when a stage on this captain overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; an empty string clears it" },
-                        active = new { type = "boolean", description = "Whether this captain may accept new work. Defaults true on create; omit on update to preserve. Disabling preserves in-flight work." },
-                        autoApprove = new { type = "boolean", description = "Whether the CLI captain runs with its auto-approve or permission-bypass flag. Omit to keep the current value." }
+                        active = new { type = "boolean", description = "Whether this captain may accept new work. Defaults true on create; omit on update to preserve. Disabling preserves in-flight work." }
                     },
                     required = new[] { "captainId" }
                 },
@@ -347,11 +345,9 @@ namespace Armada.Server.Mcp.Tools
                         captain.LoginId = request.LoginId;
                     Armada.Core.ApiSurface.RemovedNotice? removedOption = RemovedMuxConfigDirectory.Refusal(captain);
                     if (removedOption != null) return (object)McpToolError.Removed(removedOption);
-                    bool? existingAutoApprove = CaptainRuntimeOptions.GetExplicitAutoApprove(captain.RuntimeOptionsJson);
                     try
                     {
                         ApplyMuxOptions(captain, request, captain.Runtime == AgentRuntimeEnum.Mux ? captain : null);
-                        captain.RuntimeOptionsJson = CaptainRuntimeOptions.WithAutoApprove(captain.RuntimeOptionsJson, request.AutoApprove ?? existingAutoApprove);
                     }
                     catch (Exception ex)
                     {
@@ -408,31 +404,6 @@ namespace Armada.Server.Mcp.Tools
                         await onStopCaptain(captainId).ConfigureAwait(false);
                     await admiral.RecallCaptainAsync(captainId, new OperatorStopContext(OperatorStopContext.SourceMcpStopCaptain, caller.UserId)).ConfigureAwait(false);
                     return (object)new { Status = "stopped", CaptainId = captainId };
-                });
-
-            register(
-                "stop_all",
-                "Emergency stop all running captains",
-                new { type = "object", properties = new { } },
-                async (args) =>
-                {
-                    AuthContext caller = McpToolHelpers.ResolveCallerContext();
-                    if (McpCallerScope.IsGlobal(caller))
-                    {
-                        await admiral.RecallAllAsync(new OperatorStopContext(OperatorStopContext.SourceMcpStopAll, caller.UserId)).ConfigureAwait(false);
-                        return (object)new { Status = "all_stopped" };
-                    }
-
-                    // A tenant admin stops only the working captains of their own tenant.
-                    List<Captain> working = await database.Captains.EnumerateByStateAsync(CaptainStateEnum.Working).ConfigureAwait(false);
-                    foreach (Captain captain in working)
-                    {
-                        if (!McpCallerScope.CanAccess(caller, captain.TenantId, captain.UserId)) continue;
-                        if (onStopCaptain != null)
-                            await onStopCaptain(captain.Id).ConfigureAwait(false);
-                        await admiral.RecallCaptainAsync(captain.Id, new OperatorStopContext(OperatorStopContext.SourceMcpStopAll, caller.UserId)).ConfigureAwait(false);
-                    }
-                    return (object)new { Status = "all_stopped" };
                 });
 
             register(
@@ -568,7 +539,7 @@ namespace Armada.Server.Mcp.Tools
 
                         string[] slice = allLines.Skip(offset).Take(lineCount).ToArray();
                         string log = String.Join("\n", slice);
-                        return (object)new { CaptainId = captainId, Log = log, Lines = slice.Length, TotalLines = totalLines };
+                        return (object)new { CaptainId = captainId, Log = UntrustedContent.Wrap(UntrustedSourceEnum.CaptainLog, log), Lines = slice.Length, TotalLines = totalLines };
                     });
             }
         }

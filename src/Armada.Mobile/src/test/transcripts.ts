@@ -4,7 +4,7 @@
  * describe a session by its detail (with messages) get the transcript page from that same detail: the page reader
  * awaits the detail call made alongside it.
  */
-import type { EnumerationResult } from '@armada/client/types/models';
+import type { EnumerationResult } from 'armada-ai-client/types/models';
 
 interface Sequenced {
   sequence: number;

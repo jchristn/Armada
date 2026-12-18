@@ -81,6 +81,26 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Read every page of a list and return it as one result, for a picker, a total or an export, which are wrong when
+        /// they hold one page. See <see cref="ReadAllAsync{T, TQuery}"/> for the parameters.
+        /// </summary>
+        /// <typeparam name="T">Object type.</typeparam>
+        /// <typeparam name="TQuery">Query type.</typeparam>
+        /// <param name="query">Filters and order; null reads the whole list.</param>
+        /// <param name="fetchPage">Fetches the page the query names.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>All objects, with their number as the total.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="fetchPage"/> is null.</exception>
+        public static async Task<EnumerationResult<T>?> ReadWholeAsync<T, TQuery>(
+            TQuery? query,
+            Func<TQuery, CancellationToken, Task<EnumerationResult<T>?>> fetchPage,
+            CancellationToken token = default) where TQuery : PagedQuery, new()
+        {
+            List<T> all = await ReadAllAsync(query ?? new TQuery(), fetchPage, DefaultMaxPages, token).ConfigureAwait(false);
+            return new EnumerationResult<T> { Objects = all, TotalRecords = all.Count, Skip = 0 };
+        }
+
+        /// <summary>
         /// Describe the visible window of a page for paging bars ("Showing 1-25 of 248. Page 1 of 10.").
         /// </summary>
         /// <param name="pageNumber">1-based page number.</param>

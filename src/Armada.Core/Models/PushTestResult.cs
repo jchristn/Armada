@@ -35,6 +35,11 @@ namespace Armada.Core.Models
         /// </summary>
         public string? Message { get; set; } = null;
 
+        /// <summary>
+        /// Catalog key of <see cref="Message"/>, or null when it is the push service's own text.
+        /// </summary>
+        public string? MessageKey { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

@@ -119,9 +119,8 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         protected override async Task<GridPage<Fleet>> FetchAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery all = new ArmadaPageQuery(1000);
-            Task<EnumerationResult<Fleet>?> fleets = Context.Client.Fleets.ListAsync(all, token);
-            Task<EnumerationResult<Vessel>?> vessels = Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000), token);
+            Task<EnumerationResult<Fleet>?> fleets = ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Fleets.ListAsync, token);
+            Task<EnumerationResult<Vessel>?> vessels = ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Vessels.ListAsync, token);
             Task<List<Pipeline>> pipelines = ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => Context.Client.Pipelines.ListAsync(q, ct), ArmadaPaging.DefaultMaxPages, token);
             await Task.WhenAll(fleets, vessels, pipelines).ConfigureAwait(false);
             Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);

@@ -6,20 +6,18 @@ import {
   createCaptain,
   createFleet,
   createVessel,
-  dispatchMission,
-  getMission,
-  getVesselReadiness,
   listCaptains,
-  listEnvironments,
   listFleets,
   listMuxEndpoints,
   listVessels,
-  listWorkflowProfiles,
-} from '@armada/client';
-import type { Captain, DeploymentEnvironment, Fleet, Mission, MuxEndpointInfo, Vessel, VesselReadinessResult, WorkflowProfile } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, Fleet, MuxEndpointInfo, Vessel } from 'armada-ai-client/types/models';
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, type MuxCaptainFormFields } from '@dashboard/lib/mux';
 import { SETUP_LANDING_MODES, setupLandingModeHint, setupLandingWorkingDirectoryError } from '@dashboard/lib/setupLanding';
-import { idShort, isMultiSlotRuntime, MAX_SETUP_PARALLELISM, normalizeMissionResponse, planSetupCaptains, relevantWorkflowProfiles, SETTLED_MISSION_STATUSES, SETUP_STEPS, SETUP_TOOLTIPS, setupBacklogPath, upsertById } from '@dashboard/lib/setupWizard';
+import { canHostExecutive, cannotHostText, firstQuestion, setupCaptainLabel, setupCaptains } from '@dashboard/lib/firstAnswer';
+import { isMultiSlotRuntime, MAX_SETUP_PARALLELISM, planSetupCaptains, SETUP_FIRST_ANSWER_STEP, SETUP_PARTS, SETUP_STEPS, SETUP_TOOLTIPS, upsertById } from '@dashboard/lib/setupWizard';
+import { useFirstAnswer } from '@dashboard/lib/useFirstAnswer';
 import { Field, FieldCard } from '../../components/resource/DetailParts';
 import { AppText } from '../../components/ui/AppText';
 import { Banner } from '../../components/ui/Banner';
@@ -30,19 +28,16 @@ import { SelectField } from '../../components/ui/SelectSheet';
 import { SwitchField } from '../../components/ui/SwitchField';
 import { TextField } from '../../components/ui/TextField';
 import { useLocale } from '../../i18n/LocaleContext';
-import { planningHref } from '../../navigation/hubLinks';
-import { prefillQuery } from '../../resource/links';
-import { ALL } from '../../resource/lookups';
 import { errorText } from '../../resource/useLoad';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
+import { FirstAnswerStep } from './FirstAnswerStep';
 import { captainModelPlaceholder, captainModelTooltip } from '@dashboard/lib/captainForm';
 
 type ResourceMode = 'existing' | 'new';
 type ResultKind = 'success' | 'error' | 'info';
 interface StepResult { kind: ResultKind; message: string }
 
-const FAILED_MISSION_STATUSES = new Set(['Failed', 'LandingFailed']);
 const RUNTIMES = [
   { value: 'ClaudeCode', label: 'Claude Code' },
   { value: 'Codex', label: 'Codex' },
@@ -50,8 +45,6 @@ const RUNTIMES = [
   { value: 'Cursor', label: 'Cursor' },
   { value: 'Mux', label: 'Mux' },
 ];
-/** The handoff step polls the dispatched mission at the dashboard's interval until it settles. */
-export const SETUP_MISSION_POLL_MS = 5000;
 
 function ModeToggle({ value, onChange, existingLabel, existingDisabled, testID }: { value: ResourceMode; onChange: (m: ResourceMode) => void; existingLabel: string; existingDisabled: boolean; testID: string }) {
   const { t } = useLocale();
@@ -68,8 +61,7 @@ function Context({ label, value }: { label: string; value: string }) {
 
 /**
  * The setup wizard (the dashboard's SetupWizard dialog) as a screen: choose or create a fleet, a vessel, and an idle
- * captain, dispatch a read-only onboarding mission, then follow it and hand off into onboarding, backlog, planning,
- * workspace, workflow profiles, environments, checks, and playbooks. Skip and Finish open Missions.
+ * captain, then ask the built-in executive about the vessel and read its answer. Skip and Finish open Ask.
  */
 export function SetupWizard() {
   const { t } = useLocale();
@@ -101,46 +93,38 @@ export function SetupWizard() {
     runtime: 'ClaudeCode',
     model: '',
     tier: 'Standard',
-    systemInstructions: t('For setup missions, prefer read-only repository inspection unless the mission explicitly asks for code changes.'),
+    systemInstructions: '',
     ...EMPTY_MUX_CAPTAIN_FORM,
   }));
-  const [dispatchForm, setDispatchForm] = useState(() => ({
-    title: t('Repository onboarding survey'),
-    description: t('Inspect this repository and report a concise onboarding summary. Do not modify files. Identify the project type, important directories, build/test commands, and one safe follow-up task.'),
-    priority: '100',
-  }));
+  const [question, setQuestion] = useState('');
+  const { executive, answer, ask, reset } = useFirstAnswer();
 
   const [activeFleetId, setActiveFleetId] = useState('');
   const [activeVesselId, setActiveVesselId] = useState('');
   const [activeCaptainId, setActiveCaptainId] = useState('');
-  const [mission, setMission] = useState<Mission | null>(null);
-  const [warning, setWarning] = useState('');
-  const [readiness, setReadiness] = useState<VesselReadinessResult | null>(null);
-  const [profiles, setProfiles] = useState<WorkflowProfile[]>([]);
-  const [environments, setEnvironments] = useState<DeploymentEnvironment[]>([]);
-  const [nextLoading, setNextLoading] = useState(false);
   const [muxEndpoints, setMuxEndpoints] = useState<MuxEndpointInfo[]>([]);
   const [muxHint, setMuxHint] = useState('');
 
   const activeFleet = fleets.find((f) => f.id === activeFleetId) ?? null;
   const activeVessel = vessels.find((v) => v.id === activeVesselId) ?? null;
   const activeCaptain = captains.find((c) => c.id === activeCaptainId) ?? null;
-  const idleCaptains = useMemo(() => captains.filter((c) => String(c.state || '').toLowerCase() === 'idle'), [captains]);
-  const handoffFleetId = activeFleetId || activeVessel?.fleetId || '';
+  const idleCaptains = useMemo(() => setupCaptains(captains), [captains]);
+  const selectedCaptain = idleCaptains.find((c) => c.id === selectedCaptainId) ?? null;
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [f, v, c] = await Promise.all([listFleets(ALL), listVessels(ALL), listCaptains(ALL)]);
+        const [f, v, c] = await Promise.all([listAll(listFleets), listAll(listVessels), listAll(listCaptains)]);
         if (cancelled) return;
         setFleets(f.objects);
         setVessels(v.objects);
         setCaptains(c.objects);
         if (f.objects.length > 0) { setFleetMode('existing'); setSelectedFleetId((id) => id || f.objects[0].id); }
         if (v.objects.length > 0) { setVesselMode('existing'); setSelectedVesselId((id) => id || v.objects[0].id); }
-        const idle = c.objects.filter((x) => String(x.state || '').toLowerCase() === 'idle');
-        if (idle.length > 0) { setCaptainMode('existing'); setSelectedCaptainId((id) => id || idle[0].id); }
+        const offered = setupCaptains(c.objects);
+        if (offered.length > 0) setSelectedCaptainId((id) => id || offered[0].id);
+        if (offered.some(canHostExecutive)) setCaptainMode('existing');
       } catch (e: unknown) {
         if (!cancelled) setResult({ kind: 'error', message: t('Unable to load existing Armada resources: {{message}}', { message: errorText(e, 'Request failed.') }) });
       } finally {
@@ -169,44 +153,16 @@ export function SetupWizard() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (muxRuntime) void loadMux(); }, [muxRuntime, loadMux]);
 
-  // Handoff: readiness, matching workflow profiles, and environments of the setup vessel.
+  // A new vessel gets a new suggestion; a question somebody wrote for this vessel stays.
   useEffect(() => {
-    if (current !== SETUP_STEPS.length - 1 || !activeVesselId) return undefined;
-    let mounted = true;
-    (async () => {
-      try {
-        setNextLoading(true);
-        const [r, p, e] = await Promise.all([getVesselReadiness(activeVesselId), listWorkflowProfiles(ALL), listEnvironments({ maxResults: 9999, vesselId: activeVesselId })]);
-        if (!mounted) return;
-        setReadiness(r);
-        setProfiles(relevantWorkflowProfiles(p.objects || [], activeFleetId, activeVesselId));
-        setEnvironments(e.objects || []);
-      } catch {
-        if (!mounted) return;
-        setReadiness(null);
-        setProfiles([]);
-        setEnvironments([]);
-      } finally {
-        if (mounted) setNextLoading(false);
-      }
-    })();
-    return () => { mounted = false; };
-  }, [current, activeVesselId, activeFleetId]);
-
-  // Handoff: follow the dispatched mission until it settles.
-  const missionId = mission?.id || '';
-  const missionStatus = String(mission?.status || '');
-  useEffect(() => {
-    if (current !== SETUP_STEPS.length - 1 || !missionId || SETTLED_MISSION_STATUSES.has(missionStatus)) return undefined;
-    const timer = setInterval(() => {
-      getMission(missionId).then(setMission).catch(() => undefined);
-    }, SETUP_MISSION_POLL_MS);
-    return () => clearInterval(timer);
-  }, [current, missionId, missionStatus]);
+    reset();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (activeVessel) setQuestion(firstQuestion(activeVessel, t));
+  }, [activeVessel, reset, t]);
 
   const goTo = (index: number) => { setCurrent(index); setResult(null); };
   const finishAt = (path: string) => router.replace(path as Href);
-  const finish = () => finishAt('/missions');
+  const finish = () => finishAt('/executives');
 
   async function submitFleet() {
     setResult(null);
@@ -284,6 +240,7 @@ export function SetupWizard() {
     if (captainMode === 'existing') {
       const c = idleCaptains.find((x) => x.id === selectedCaptainId);
       if (!c) { setResult({ kind: 'error', message: t('Choose a captain before continuing.') }); return; }
+      if (!canHostExecutive(c)) return;
       setActiveCaptainId(c.id);
       setResult({ kind: 'success', message: t('Using {{entity}} "{{name}}".', { entity: t('Captain').toLowerCase(), name: c.name }) });
       setCurrent(4);
@@ -324,63 +281,28 @@ export function SetupWizard() {
     }
   }
 
-  async function submitDispatch() {
+  function submitQuestion() {
     setResult(null);
-    setWarning('');
-    if (!activeVessel) { setResult({ kind: 'error', message: t('Choose or create a vessel before dispatching.') }); return; }
-    if (!activeCaptain) { setResult({ kind: 'error', message: t('Choose or create a captain before dispatching.') }); return; }
-    if (!dispatchForm.title.trim() || !dispatchForm.description.trim()) { setResult({ kind: 'error', message: t('Mission title and description are required.') }); return; }
-    try {
-      setBusy(true);
-      const parsed = parseInt(dispatchForm.priority, 10);
-      const response = await dispatchMission({ vesselId: activeVessel.id, title: dispatchForm.title.trim(), description: dispatchForm.description.trim(), priority: Number.isNaN(parsed) ? 100 : parsed });
-      const normalized = normalizeMissionResponse(response, t('usageSelection.missionWaiting'));
-      if (!normalized.mission) { setResult({ kind: 'error', message: t('Dispatch succeeded but no mission was returned.') }); return; }
-      setMission(normalized.mission);
-      setWarning(normalized.warning || '');
-      setResult({ kind: normalized.warning ? 'info' : 'success', message: normalized.warning || t('Dispatched mission "{{title}}".', { title: normalized.mission.title }) });
-      setCurrent(5);
-    } catch (e: unknown) {
-      setResult({ kind: 'error', message: t('Dispatch failed: {{message}}', { message: errorText(e, 'Request failed.') }) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function refreshMission() {
-    if (!mission) return;
-    try {
-      setBusy(true);
-      const m = await getMission(mission.id);
-      setMission(m);
-      setResult({ kind: 'success', message: t('Mission status refreshed: {{status}}.', { status: t(m.status) }) });
-    } catch (e: unknown) {
-      setResult({ kind: 'error', message: t('Mission refresh failed: {{message}}', { message: errorText(e, 'Request failed.') }) });
-    } finally {
-      setBusy(false);
-    }
+    if (!activeVessel || !activeCaptain) { setResult({ kind: 'error', message: t('Choose a vessel and a captain first.') }); return; }
+    if (!question.trim()) { setResult({ kind: 'error', message: t('Write a question first.') }); return; }
+    void ask(activeVessel.id, activeCaptain.id, question.trim());
   }
 
   const canAdvance = current === 0 ? !loading
     : current === 1 ? !!activeFleet
       : current === 2 ? !!activeVessel
-        : current === 3 ? !!activeCaptain
-          : current === 4 ? !!mission : true;
+        : !!activeCaptain;
 
   const tip = (key: keyof typeof SETUP_TOOLTIPS) => t(SETUP_TOOLTIPS[key]);
   let content: ReactNode;
   if (current === 0) {
     content = (
       <>
-        <AppText variant="heading" accessibilityRole="header">{t('Set up Armada by dispatching one first mission')}</AppText>
-        <FieldCard title={t('What this wizard will do')}>
-          <Field label={t('Pick a fleet')} value={t('Create or reuse the repository group Armada should organize work under.')} />
-          <Field label={t('Register a vessel')} value={t('Provide the target git repository and optional project context, without leaving the wizard.')} />
-          <Field label={t('Prepare captain capacity')} value={t('Create or reuse an AI runtime so Armada has a captain available for assignment.')} />
-          <Field label={t('Dispatch directly')} value={t('Send a read-only onboarding mission through the dispatch endpoint and monitor the returned mission.')} />
-          <Field label={t('Hand off into onboarding')} value={t('From there, continue in Vessel Onboarding, Backlog, Planning, Workspace, Workflow Profiles, Environments, and Checks.')} />
+        <AppText variant="heading" accessibilityRole="header">{t('From zero to your first answer')}</AppText>
+        <FieldCard title={t('What you will do')}>
+          {SETUP_PARTS.map((part) => <Field key={part.title} label={t(part.title)} value={t(part.summary)} />)}
         </FieldCard>
-        <AppText muted>{t('The default mission is intentionally low-risk: it asks the captain to inspect and summarize the repository without modifying files. The wizard stops once Armada can dispatch safely, then hands you into the richer onboarding and delivery surfaces.')}</AppText>
+        <AppText muted>{t('Each step saves as you go. You can leave at any time and come back later: what you created stays.')}</AppText>
       </>
     );
   } else if (current === 1) {
@@ -403,8 +325,8 @@ export function SetupWizard() {
   } else if (current === 2) {
     content = (
       <>
-        <AppText variant="heading" accessibilityRole="header">{t('Register the vessel Armada will dispatch to')}</AppText>
-        <AppText muted>{t('A vessel is a git repository. The setup mission will run against the vessel you choose here.')}</AppText>
+        <AppText variant="heading" accessibilityRole="header">{t('Add your repository')}</AppText>
+        <AppText muted>{t('A vessel is a git repository. Your first question will be about the one you choose here.')}</AppText>
         <Context label={t('Fleet')} value={activeFleet?.name ?? t('No fleet selected')} />
         <ModeToggle value={vesselMode} onChange={setVesselMode} existingLabel={t('Use Existing')} existingDisabled={vessels.length === 0} testID="setup-vessel-mode" />
         {vesselMode === 'existing' ? (
@@ -439,12 +361,15 @@ export function SetupWizard() {
       + ' ' + t('Up to {{max}}.', { max: MAX_SETUP_PARALLELISM });
     content = (
       <>
-        <AppText variant="heading" accessibilityRole="header">{t('Prepare a captain for dispatch')}</AppText>
-        <AppText muted>{t('A captain is an AI runtime registered with Armada. Direct dispatch assigns work to an available captain, so this step ensures the pool has capacity.')}</AppText>
+        <AppText variant="heading" accessibilityRole="header">{t('Choose who answers you')}</AppText>
+        <AppText muted>{t('A captain is an AI coding agent. The one you choose here answers your first question. It must be installed and signed in on the computer that runs it.')}</AppText>
         <Context label={t('Vessel')} value={activeVessel?.name ?? t('No vessel selected')} />
         <ModeToggle value={captainMode} onChange={setCaptainMode} existingLabel={t('Use Existing Idle')} existingDisabled={idleCaptains.length === 0} testID="setup-captain-mode" />
         {captainMode === 'existing' ? (
-          <SelectField label={t('Captain')} hint={tip('captainSelect')} value={selectedCaptainId} options={idleCaptains.map((c) => ({ value: c.id, label: `${c.name} (${c.runtime}, ${c.state})` }))} placeholder={t('No idle captains found')} onChange={setSelectedCaptainId} closeLabel={t('Close')} testID="setup-captain-select" />
+          <>
+            <SelectField label={t('Captain')} hint={tip('captainSelect')} value={selectedCaptainId} options={idleCaptains.map((c) => ({ value: c.id, label: setupCaptainLabel(c, t) }))} placeholder={t('No idle captains found')} onChange={setSelectedCaptainId} closeLabel={t('Close')} testID="setup-captain-select" />
+            {selectedCaptain && !canHostExecutive(selectedCaptain) ? <Banner tone="info" title={cannotHostText(selectedCaptain, t)} testID="setup-captain-cannot-host" /> : null}
+          </>
         ) : (
           <>
             <TextField label={t('Captain Name')} hint={tip('captainName')} value={captainForm.name} onChangeText={(name) => setCaptainForm({ ...captainForm, name })} testID="setup-captain-name" />
@@ -492,96 +417,24 @@ export function SetupWizard() {
             ) : null}
           </>
         )}
-        <Button label={busy ? t('Saving...') : captainMode === 'existing' ? t('Use Captain') : plannedCaptains.length > 1 ? t('Create {{count}} Captains', { count: plannedCaptains.length }) : t('Create Captain')} busy={busy} disabled={loading} onPress={() => void submitCaptain()} testID="setup-captain-submit" />
-      </>
-    );
-  } else if (current === 4) {
-    content = (
-      <>
-        <AppText variant="heading" accessibilityRole="header">{t('Dispatch the first mission')}</AppText>
-        <AppText muted>{t('This uses Armada\'s direct mission dispatch path. It does not create a voyage from the setup wizard.')}</AppText>
-        <FieldCard>
-          <Field label={t('Fleet')} value={activeFleet?.name ?? '-'} />
-          <Field label={t('Vessel')} value={activeVessel?.name ?? '-'} />
-          <Field label={t('Available Captain')} value={activeCaptain?.name ?? '-'} />
-        </FieldCard>
-        <TextField label={t('Mission Title')} hint={tip('missionTitle')} value={dispatchForm.title} onChangeText={(title) => setDispatchForm({ ...dispatchForm, title })} testID="setup-mission-title" />
-        <TextField label={t('Mission Description')} hint={tip('missionDescription')} value={dispatchForm.description} onChangeText={(description) => setDispatchForm({ ...dispatchForm, description })} multiline />
-        <TextField label={t('Priority')} hint={tip('priority')} value={dispatchForm.priority} onChangeText={(priority) => setDispatchForm({ ...dispatchForm, priority })} keyboardType="number-pad" />
-        <Button label={busy ? t('Dispatching...') : t('Dispatch Mission')} busy={busy} disabled={!activeVessel || !activeCaptain} onPress={() => void submitDispatch()} testID="setup-dispatch" />
+        <Button label={busy ? t('Saving...') : captainMode === 'existing' ? t('Use Captain') : plannedCaptains.length > 1 ? t('Create {{count}} Captains', { count: plannedCaptains.length }) : t('Create Captain')} busy={busy} disabled={loading || (captainMode === 'existing' && (!selectedCaptain || !canHostExecutive(selectedCaptain)))} onPress={() => void submitCaptain()} testID="setup-captain-submit" />
       </>
     );
   } else {
-    const nextItem = (readiness?.setupChecklist || []).find((i) => !i.isSatisfied) || null;
-    const wait = (value: string | number) => (nextLoading ? t('Loading...') : String(value));
     content = (
-      <>
-        <AppText variant="heading" accessibilityRole="header">{t('Mission dispatched, handoff ready')}</AppText>
-        <AppText muted>{t('Armada can dispatch safely now. Use the handoff actions below to move this vessel into onboarding, backlog, planning, workspace, workflow-profile, environment, and first-check setup.')}</AppText>
-        {warning ? <Banner tone="info" title={warning} /> : null}
-        {mission ? (
-          <FieldCard testID="setup-mission">
-            <Field label={t('Mission')} value={mission.title} />
-            <Field label={t('Mission ID')} value={mission.id} mono />
-            <Field label={t('Status')} value={t(mission.status)} />
-            <Field label={t('Captain ID')} value={idShort(mission.captainId)} mono />
-            <Field label={t('Vessel ID')} value={idShort(mission.vesselId)} mono />
-            <Field label={t('Branch')} value={mission.branchName || '-'} />
-          </FieldCard>
-        ) : <AppText muted>{t('No mission has been dispatched yet.')}</AppText>}
-        {mission && FAILED_MISSION_STATUSES.has(String(mission.status)) ? (
-          <Banner tone="danger" title={t(mission.status)} message={mission.failureReason ?? undefined} />
-        ) : null}
-        <FieldCard>
-          <Field label={t('Readiness')} value={nextLoading ? t('Loading...') : readiness ? `${readiness.setupChecklistSatisfiedCount}/${readiness.setupChecklistTotalCount}` : '-'} />
-          <Field label={t('Blocking Issues')} value={nextLoading ? t('Loading...') : readiness ? String(readiness.errorCount) : '-'} />
-          <Field label={t('Workflow Profiles')} value={wait(profiles.length)} />
-          <Field label={t('Environments')} value={wait(environments.length)} />
-        </FieldCard>
-        {nextItem ? (
-          <FieldCard title={t('Next Recommended Step')}>
-            <Field label={nextItem.title} value={nextItem.message} />
-          </FieldCard>
-        ) : null}
-        <View style={styles.actions}>
-          <Button label={busy ? t('Refreshing...') : t('Refresh Mission Status')} variant="secondary" busy={busy} disabled={!mission} onPress={() => void refreshMission()} style={styles.inline} />
-          {mission ? <Button label={t('Open Mission')} variant="secondary" onPress={() => finishAt(`/missions/${mission.id}`)} style={styles.inline} testID="setup-open-mission" /> : null}
-          {activeVessel ? (
-            <>
-              <Button label={t('Open Vessel Onboarding')} variant="secondary" onPress={() => finishAt(`/vessels/${activeVessel.id}/onboarding`)} style={styles.inline} />
-              <Button label={t('Open Backlog')} variant="secondary" onPress={() => finishAt(setupBacklogPath(handoffFleetId, activeVessel.id))} style={styles.inline} />
-              <Button
-                label={t('Open Planning')}
-                variant="secondary"
-                style={styles.inline}
-                onPress={() => finishAt(planningHref(null, {
-                  fromSetupWizard: '1',
-                  fleetId: handoffFleetId,
-                  vesselId: activeVessel.id,
-                  title: t('Repository onboarding follow-up'),
-                  initialPrompt: t('Use the onboarding findings for this vessel to produce a safe first execution plan. Summarize the setup gaps, pick one small follow-up task, and outline how Armada should approach it.'),
-                }))}
-              />
-              <Button label={t('Open Workspace')} variant="secondary" onPress={() => finishAt(`/workspace/${activeVessel.id}`)} style={styles.inline} />
-              <Button
-                label={profiles.length > 0 ? t('Open Workflow Profiles') : t('Create Workflow Profile')}
-                variant="secondary"
-                style={styles.inline}
-                onPress={() => finishAt(profiles.length > 0 ? '/configuration?tab=workflow-profiles' : `/workflow-profiles/new?scope=Vessel&vesselId=${encodeURIComponent(activeVessel.id)}`)}
-              />
-              <Button
-                label={environments.length > 0 ? t('Open Environments') : t('Create Environment')}
-                variant="secondary"
-                style={styles.inline}
-                onPress={() => finishAt(environments.length > 0 ? '/delivery?tab=environments' : `/environments/new?vesselId=${encodeURIComponent(activeVessel.id)}&kind=Development`)}
-              />
-              <Button label={t('Run First Check')} variant="secondary" style={styles.inline} onPress={() => finishAt(`/delivery${prefillQuery({ tab: 'checks', run: '1', vesselId: activeVessel.id, branchName: activeVessel.defaultBranch || '' })}`)} />
-            </>
-          ) : null}
-          <Button label={t('Open Playbooks')} variant="secondary" onPress={() => finishAt('/configuration?tab=playbooks')} style={styles.inline} />
-          <Button label={t('Finish Setup')} onPress={finish} style={styles.inline} testID="setup-finish" />
-        </View>
-      </>
+      <FirstAnswerStep
+        executive={executive}
+        vesselName={activeVessel?.name ?? '-'}
+        question={question}
+        onQuestionChange={setQuestion}
+        answer={answer}
+        ready={Boolean(activeVessel && activeCaptain)}
+        onAsk={submitQuestion}
+        onChooseCaptain={() => goTo(3)}
+        onOpenConversation={() => finishAt(`/conversations/${answer.conversationId}`)}
+        onOpenVessel={() => finishAt(`/vessels/${activeVesselId}/onboarding`)}
+        onFinish={finish}
+      />
     );
   }
 
@@ -590,7 +443,7 @@ export function SetupWizard() {
       <Stack.Screen options={{ title: t('Setup Wizard') }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.column}>
-          <AppText variant="title" accessibilityRole="header">{t('Launch Armada With One Mission')}</AppText>
+          <AppText variant="title" accessibilityRole="header">{t('Set Up Armada')}</AppText>
           <AppText variant="label" muted testID="setup-step-count">{t('Step {{current}} of {{total}}', { current: current + 1, total: SETUP_STEPS.length })}</AppText>
           <View style={styles.progress} accessibilityLabel={t('Setup progress')}>
             {SETUP_STEPS.map((step, index) => (
@@ -612,7 +465,7 @@ export function SetupWizard() {
             <Button label={t('Skip Setup')} variant="ghost" onPress={finish} style={styles.inline} testID="setup-skip" />
             <View style={styles.flex} />
             {current > 0 ? <Button label={t('Back')} variant="secondary" onPress={() => goTo(current - 1)} style={styles.inline} testID="setup-back" /> : null}
-            {current < SETUP_STEPS.length - 1 ? (
+            {current < SETUP_FIRST_ANSWER_STEP ? (
               <Button label={current === 0 ? t('Start Setup') : t('Next')} onPress={() => goTo(current + 1)} disabled={!canAdvance} style={styles.inline} testID="setup-next" />
             ) : null}
           </View>
@@ -630,7 +483,6 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row', gap: spacing.sm },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   inline: { marginBottom: 0 },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
 });

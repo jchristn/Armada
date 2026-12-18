@@ -1,10 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
-import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, getCaptainSelectionCandidates, previewCaptainSelection } from '@armada/client';
+import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, getCaptainSelectionCandidates, previewCaptainSelection } from 'armada-ai-client';
 import { selectionOutcomeKey, selectionStrategyKey } from '@dashboard/lib/usageSelection';
 import { reasonKey as selectionReasonKey } from '../../captains/logins/loginsMobile';
-import type { CaptainSelectionCandidateView, CaptainSelectionDecisionView, CaptainSelectionSummary, CaptainSelectionDecisionDetail, CaptainSelectionPreview, EnumerationResult } from '@armada/client/types/models';
+import type { CaptainSelectionCandidateView, CaptainSelectionDecisionView, CaptainSelectionSummary, CaptainSelectionDecisionDetail, CaptainSelectionPreview, EnumerationResult } from 'armada-ai-client/types/models';
 import { JsonSheet } from '../../../components/app/JsonSheet';
 import { AppText, Button, IconButton, KeyValueRow, Section, SegmentedControl } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';
@@ -15,7 +15,7 @@ import { SelectionRecoverySheet } from './SelectionRecoverySheet';
 import { SelectionExplanationView, hasExplanation } from './SelectionExplanationView';
 import { useLoginLookup } from '../../../data/useLoginLookup';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
-import { pageAt, pageCount } from '@armada/client/paging';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
 
 /** Rows per page of the history, comparison and preview lists. */
 const SELECTION_PAGE_SIZE = 10;

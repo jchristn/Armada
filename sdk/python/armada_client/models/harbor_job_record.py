@@ -7,8 +7,10 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.duty_enum import DutyEnum
 from ..models.harbor_job_kind_enum import HarborJobKindEnum
 from ..models.harbor_job_outcome_enum import HarborJobOutcomeEnum
+from ..models.work_trigger_kind_enum import WorkTriggerKindEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
@@ -35,6 +37,14 @@ _WIRE_NAMES = camel_names(
     "TimeToFirstOutputMs",
     "DurationMs",
     "ExitCode",
+    "EmployeeId",
+    "RevisionId",
+    "ExecutiveId",
+    "LineageId",
+    "ObjectiveId",
+    "Duty",
+    "TriggerKind",
+    "LoginId",
 )
 
 
@@ -62,6 +72,14 @@ class HarborJobRecord:
         time_to_first_output_ms (int | None | Unset):
         duration_ms (int | None | Unset):
         exit_code (int | None | Unset):
+        employee_id (None | str | Unset):
+        revision_id (None | str | Unset):
+        executive_id (None | str | Unset):
+        lineage_id (None | str | Unset):
+        objective_id (None | str | Unset):
+        duty (DutyEnum | None | Unset):
+        trigger_kind (None | Unset | WorkTriggerKindEnum):
+        login_id (None | str | Unset):
     """
 
     id: str
@@ -84,6 +102,14 @@ class HarborJobRecord:
     time_to_first_output_ms: int | None | Unset = UNSET
     duration_ms: int | None | Unset = UNSET
     exit_code: int | None | Unset = UNSET
+    employee_id: None | str | Unset = UNSET
+    revision_id: None | str | Unset = UNSET
+    executive_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    objective_id: None | str | Unset = UNSET
+    duty: DutyEnum | None | Unset = UNSET
+    trigger_kind: None | Unset | WorkTriggerKindEnum = UNSET
+    login_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -173,6 +199,58 @@ class HarborJobRecord:
         else:
             exit_code = self.exit_code
 
+        employee_id: None | str | Unset
+        if isinstance(self.employee_id, Unset):
+            employee_id = UNSET
+        else:
+            employee_id = self.employee_id
+
+        revision_id: None | str | Unset
+        if isinstance(self.revision_id, Unset):
+            revision_id = UNSET
+        else:
+            revision_id = self.revision_id
+
+        executive_id: None | str | Unset
+        if isinstance(self.executive_id, Unset):
+            executive_id = UNSET
+        else:
+            executive_id = self.executive_id
+
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        objective_id: None | str | Unset
+        if isinstance(self.objective_id, Unset):
+            objective_id = UNSET
+        else:
+            objective_id = self.objective_id
+
+        duty: None | str | Unset
+        if isinstance(self.duty, Unset):
+            duty = UNSET
+        elif isinstance(self.duty, DutyEnum):
+            duty = self.duty.value
+        else:
+            duty = self.duty
+
+        trigger_kind: None | str | Unset
+        if isinstance(self.trigger_kind, Unset):
+            trigger_kind = UNSET
+        elif isinstance(self.trigger_kind, WorkTriggerKindEnum):
+            trigger_kind = self.trigger_kind.value
+        else:
+            trigger_kind = self.trigger_kind
+
+        login_id: None | str | Unset
+        if isinstance(self.login_id, Unset):
+            login_id = UNSET
+        else:
+            login_id = self.login_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -209,6 +287,22 @@ class HarborJobRecord:
             field_dict["DurationMs"] = duration_ms
         if exit_code is not UNSET:
             field_dict["ExitCode"] = exit_code
+        if employee_id is not UNSET:
+            field_dict["EmployeeId"] = employee_id
+        if revision_id is not UNSET:
+            field_dict["RevisionId"] = revision_id
+        if executive_id is not UNSET:
+            field_dict["ExecutiveId"] = executive_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if objective_id is not UNSET:
+            field_dict["ObjectiveId"] = objective_id
+        if duty is not UNSET:
+            field_dict["Duty"] = duty
+        if trigger_kind is not UNSET:
+            field_dict["TriggerKind"] = trigger_kind
+        if login_id is not UNSET:
+            field_dict["LoginId"] = login_id
 
         return field_dict
 
@@ -349,6 +443,94 @@ class HarborJobRecord:
 
         exit_code = _parse_exit_code(d.pop("ExitCode", UNSET))
 
+        def _parse_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
+        def _parse_revision_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        revision_id = _parse_revision_id(d.pop("RevisionId", UNSET))
+
+        def _parse_executive_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        executive_id = _parse_executive_id(d.pop("ExecutiveId", UNSET))
+
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_objective_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        objective_id = _parse_objective_id(d.pop("ObjectiveId", UNSET))
+
+        def _parse_duty(data: object) -> DutyEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                duty_type_0 = DutyEnum(data)
+
+                return duty_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(DutyEnum | None | Unset, data)
+
+        duty = _parse_duty(d.pop("Duty", UNSET))
+
+        def _parse_trigger_kind(data: object) -> None | Unset | WorkTriggerKindEnum:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                trigger_kind_type_0 = WorkTriggerKindEnum(data)
+
+                return trigger_kind_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | WorkTriggerKindEnum, data)
+
+        trigger_kind = _parse_trigger_kind(d.pop("TriggerKind", UNSET))
+
+        def _parse_login_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        login_id = _parse_login_id(d.pop("LoginId", UNSET))
+
         harbor_job_record = cls(
             id=id,
             job_id=job_id,
@@ -370,6 +552,14 @@ class HarborJobRecord:
             time_to_first_output_ms=time_to_first_output_ms,
             duration_ms=duration_ms,
             exit_code=exit_code,
+            employee_id=employee_id,
+            revision_id=revision_id,
+            executive_id=executive_id,
+            lineage_id=lineage_id,
+            objective_id=objective_id,
+            duty=duty,
+            trigger_kind=trigger_kind,
+            login_id=login_id,
         )
 
         harbor_job_record.additional_properties = d

@@ -25,7 +25,7 @@ namespace Armada.Core.Models
         public int MissionsFailed { get; set; } = 0;
 
         /// <summary>
-        /// Other launches (Ask turns, chat, planning, refinement, context builds, other) that finished.
+        /// Other launches (conversation turns, chat, planning, refinement, context builds, other) that finished.
         /// </summary>
         public int InteractiveFinished { get; set; } = 0;
 

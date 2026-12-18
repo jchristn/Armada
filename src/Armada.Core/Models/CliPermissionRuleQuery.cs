@@ -30,6 +30,11 @@ namespace Armada.Core.Models
         /// </summary>
         public string? CaptainId { get; set; } = null;
 
+        /// <summary>
+        /// Only rules for this employee, or null for all.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

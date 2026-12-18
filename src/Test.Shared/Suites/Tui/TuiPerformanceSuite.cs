@@ -119,7 +119,7 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "Long thread"), Messages("ath_1", 5000));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AssertTrue(host.PumpUntil(() => ask.Conversation.Messages.Count == 5000, 20000), "5,000 messages loaded");
@@ -143,13 +143,13 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(rebuild.MeanMs < 100, "relayout plus frame under 100 ms (measured " + rebuild.MeanMs + " ms)");
 
                     EventPump events = host.Tui.Context.Events;
-                    events.Inject(AskFixtures.EventJson("ask.turn", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"started\"}"));
+                    events.Inject(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"started\"}"));
                     host.Pump();
                     int chunk = 0;
                     TuiPerfSample stream = TuiPerfProbe.Measure(30, () =>
                     {
                         chunk++;
-                        events.Inject(AskFixtures.EventJson("ask.chunk", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"word " + chunk + " \"}"));
+                        events.Inject(AskFixtures.EventJson("conversation.chunk", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"word " + chunk + " \"}"));
                         host.Pump();
                         RenderShell(host);
                     });
@@ -180,7 +180,7 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "Long thread"), Messages("ath_1", 5000));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/conversations/ath_1", fx.Stub))
                 {
                     AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count == 5000, 20000), "loaded");
                     double off = IdleCpu(host, false, 2000);
@@ -282,8 +282,8 @@ namespace Test.Shared.Suites.Tui
                 conv.MaxMessages = 100;
                 conv.Loaded("ath_1", null, Messages("ath_1", 100), false, DateTime.UtcNow);
                 AssertFalse(conv.HasMore, "full history loaded");
-                AskMessage live = AskFixtures.Message("amg_live", "ath_1", 1000, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "new");
-                conv.Apply(AskEventParser.Parse(AskFixtures.Event("ask.message", new AskMessageEvent { ThreadId = "ath_1", Message = live }))!, DateTime.UtcNow);
+                ConversationMessage live = AskFixtures.Message("amg_live", "ath_1", 1000, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "new");
+                conv.Apply(AskEventParser.Parse(AskFixtures.Event("conversation.message", new ConversationMessageEvent { ConversationId = "ath_1", Message = live }))!, DateTime.UtcNow);
                 AssertEqual(100, conv.Messages.Count, "capped");
                 AssertEqual("amg_live", conv.Messages[conv.Messages.Count - 1].Id, "newest kept");
                 AssertEqual("amg_00001", conv.Messages[0].Id, "oldest dropped");
@@ -314,16 +314,16 @@ namespace Test.Shared.Suites.Tui
             }).ToList();
         }
 
-        internal static AskMessage[] Messages(string threadId, int count)
+        internal static ConversationMessage[] Messages(string conversationId, int count)
         {
-            AskMessage[] messages = new AskMessage[count];
+            ConversationMessage[] messages = new ConversationMessage[count];
             for (int i = 0; i < count; i++)
             {
                 bool user = i % 2 == 0;
                 string text = user
                     ? "Question " + i + ": what is running on the fleet right now?"
                     : "Answer " + i + ":\n\n- voyage **A** is landing\n- voyage `B` is queued\n\nSee [the dashboard](http://localhost/x) for more detail about mission " + i + ".";
-                AskMessage m = AskFixtures.Message("amg_" + i.ToString("00000", CultureInfo.InvariantCulture), threadId, i + 1, user ? AskMessageRoleEnum.User : AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, text);
+                ConversationMessage m = AskFixtures.Message("amg_" + i.ToString("00000", CultureInfo.InvariantCulture), conversationId, i + 1, user ? ConversationMessageRoleEnum.User : ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, text);
                 m.CreatedUtc = DateTime.UtcNow.AddMinutes(-count + i);
                 messages[i] = m;
             }

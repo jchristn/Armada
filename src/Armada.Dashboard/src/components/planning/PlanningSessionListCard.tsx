@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PlanningSession } from '@armada/client/types/models';
+import type { PlanningSession } from 'armada-ai-client/types/models';
 import StatusBadge from '../shared/StatusBadge';
 import ActionMenu from '../shared/ActionMenu';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';

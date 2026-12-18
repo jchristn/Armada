@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ApiError, apiErrorMessage, enumerateExecutives, getExecutive } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Employee } from 'armada-ai-client/types/models';
+import ExecutiveDesk from '../components/executives/ExecutiveDesk';
+import ExecutiveMembers from '../components/executives/ExecutiveMembers';
+import { useDashboardBreadcrumbs } from '../components/shared/BreadcrumbContext';
+import { EmptyState, ErrorState, LoadingState } from '../components/shared/StateBlocks';
+import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
+import { conversationPath, executivePath, EXECUTIVES_PATH, type ExecutiveTab } from '../lib/askNavigation';
+import { employeeHref } from '../lib/employees';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
+import AskArmada from './AskArmada';
+
+/** The executive the person opened last, by user, so that one person never lands in another's office in a shared browser. */
+const LAST_EXECUTIVE_STORAGE_KEY = 'armada_last_executive';
+
+const TABS: readonly { key: ExecutiveTab; label: string; tooltip: string }[] = [
+  { key: 'conversations', label: 'Conversations', tooltip: 'Talk to this executive, and read what you talked about.' },
+  { key: 'desk', label: 'Desk', tooltip: 'What it asks you, what it works on, its team and whether its work is frozen.' },
+  { key: 'members', label: 'Members', tooltip: 'Who may talk to it, and who may answer its requests.' },
+];
+
+function readLast(userId: string): string {
+  try { return localStorage.getItem(`${LAST_EXECUTIVE_STORAGE_KEY}:${userId}`) ?? ''; } catch { return ''; }
+}
+
+function writeLast(userId: string, executiveId: string) {
+  try { localStorage.setItem(`${LAST_EXECUTIVE_STORAGE_KEY}:${userId}`, executiveId); } catch { /* storage unavailable */ }
+}
+
+/**
+ * The executives: the agents a person talks to. One element serves /executives, /executives/{id} and /conversations/{id},
+ * so a conversation stays on screen while its address changes.
+ */
+export default function Executives() {
+  const { t } = useLocale();
+  const { user } = useAuth();
+  const userId = user?.user?.id ?? '';
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { executiveId: routeExecutiveId, conversationId } = useParams();
+  const [executives, setExecutives] = useState<Employee[] | null>(null);
+  const [error, setError] = useState('');
+  // The executive of the open conversation, which its address does not name.
+  const [talkingTo, setTalkingTo] = useState<string | null>(null);
+  // An executive the list does not hold, such as a retired one.
+  const [other, setOther] = useState<Employee | null>(null);
+  const [missing, setMissing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const page = await listAll(enumerateExecutives, { excludeRetired: true });
+      setExecutives([...page.objects].sort((a, b) => Number(b.isBuiltIn) - Number(a.isBuiltIn) || a.name.localeCompare(b.name)));
+      setError('');
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, t('The executives could not be read.')));
+    }
+  }, [t]);
+  useEffect(() => { void load(); }, [load]);
+  useLiveRefresh(['employee.'], () => { void load(); });
+
+  const executiveId = routeExecutiveId ?? talkingTo;
+  useEffect(() => {
+    if (routeExecutiveId) setTalkingTo(routeExecutiveId);
+  }, [routeExecutiveId]);
+  useEffect(() => {
+    if (executiveId && userId) writeLast(userId, executiveId);
+  }, [executiveId, userId]);
+
+  const listed = executives?.find((candidate) => candidate.id === executiveId) ?? null;
+  const executive = listed ?? (other?.id === executiveId ? other : null);
+  const unlisted = executives !== null && !!executiveId && !listed;
+  useEffect(() => {
+    setMissing(false);
+    if (!unlisted || !executiveId) return undefined;
+    let active = true;
+    getExecutive(executiveId).then((found) => { if (active) setOther(found); }).catch((err: unknown) => {
+      if (active && err instanceof ApiError && (err.status === 404 || err.status === 403)) setMissing(true);
+    });
+    return () => { active = false; };
+  }, [unlisted, executiveId]);
+
+  const requested = new URLSearchParams(location.search).get('tab');
+  const tab: ExecutiveTab = conversationId ? 'conversations' : TABS.find((entry) => entry.key === requested)?.key ?? 'conversations';
+  useDashboardBreadcrumbs(executive ? [
+    { label: t('Executives'), to: EXECUTIVES_PATH },
+    { label: executive.name, to: conversationId || tab !== 'conversations' ? executivePath(executive.id) : undefined },
+    ...(tab === 'conversations' ? [] : [{ label: t(TABS.find((entry) => entry.key === tab)!.label) }]),
+  ] : undefined);
+
+  if (!executiveId && !conversationId) {
+    if (error) return <ErrorState message={error} onRetry={() => void load()} />;
+    if (!executives) return <LoadingState />;
+    const last = readLast(userId);
+    const home = executives.find((candidate) => candidate.id === last) ?? executives[0];
+    // The query and the state go along: they can carry the text of a first message.
+    if (home) return <Navigate to={executivePath(home.id) + location.search} state={location.state} replace />;
+    return <EmptyState title={t('No executives yet')} actions={<Link className="btn btn-primary" to="/executives/new">{t('New executive')}</Link>}>{t('An executive is an agent you talk to. It answers, plans and sends out work for you.')}</EmptyState>;
+  }
+  if (!routeExecutiveId && !conversationId && executiveId) return <Navigate to={executivePath(executiveId) + location.search} state={location.state} replace />;
+  if (missing && routeExecutiveId) return <EmptyState title={t('Executive not found.')} actions={<button type="button" className="btn btn-primary" onClick={() => { setTalkingTo(null); writeLast(userId, ''); navigate(EXECUTIVES_PATH); }}>{t('Open Executives')}</button>}>{t('It does not exist, or you may not see it.')}</EmptyState>;
+
+  return (
+    <>
+      <header className="executive-bar">
+        <label>
+          <span className="sr-only">{t('Executive')}</span>
+          <select className="executive-switch" value={executiveId ?? ''} title={t('Choose whom you talk to.')} onChange={(e) => { if (e.target.value) navigate(executivePath(e.target.value, tab)); }}>
+            {!executive && <option value={executiveId ?? ''}>{t('Loading...')}</option>}
+            {executive && !listed && <option value={executive.id}>{executive.name}</option>}
+            {executives?.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.title ? `${candidate.name} (${candidate.title})` : candidate.name}</option>)}
+          </select>
+        </label>
+        <nav className="executive-tabs" aria-label={t('Executive sections')}>
+          {TABS.map((entry) => (
+            <Link key={entry.key} className={`page-tab${entry.key === tab ? ' active' : ''}`} aria-current={entry.key === tab ? 'page' : undefined} title={t(entry.tooltip)}
+              to={entry.key === 'conversations' && conversationId ? conversationPath(conversationId) : executiveId ? executivePath(executiveId, entry.key) : EXECUTIVES_PATH}>{t(entry.label)}</Link>
+          ))}
+        </nav>
+        <span className="executive-bar-links">
+          {executive && <Link className="btn btn-sm" to={employeeHref(executive.id)} title={t('Its instructions, permissions and history.')}>{t('Open employee page')}</Link>}
+          <Link className="btn btn-sm" to="/executives/new" title={t('Create an agent you talk to, and choose what it may do without asking.')}>+ {t('Executive')}</Link>
+        </span>
+      </header>
+      {error && <ErrorState message={error} onRetry={() => void load()} />}
+      {tab === 'conversations' && <AskArmada executiveId={executiveId} onExecutive={setTalkingTo} />}
+      {tab === 'desk' && (executive ? <ExecutiveDesk key={executive.id} executive={executive} /> : <LoadingState />)}
+      {tab === 'members' && (executive ? <ExecutiveMembers key={executive.id} executive={executive} /> : <LoadingState />)}
+    </>
+  );
+}

@@ -1,4 +1,4 @@
-import type { FirstResponseObservation, StageOverrunAction } from '@armada/client/types/models';
+import type { FirstResponseObservation, StageOverrunAction } from 'armada-ai-client/types/models';
 
 /**
  * Stage time settings (1.7.0) as an editor holds them: the first-response timeout in seconds, the stage budget in

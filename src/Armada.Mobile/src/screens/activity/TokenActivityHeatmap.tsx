@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { getTokenUsage } from '@armada/client';
+import { getTokenUsage } from 'armada-ai-client';
 import { buildWeeks, heatLevel, TOKEN_HEATMAP_METRICS, tokenHeatmapDays, tokenHeatmapStats, tokenHeatmapWindow, type TokenHeatmapMetric } from '@dashboard/lib/tokenHeatmap';
 import { buildMonthLabels, formatIsoDay } from '@dashboard/lib/vesselHistory';
 import { formatTokens } from '@dashboard/lib/tokenUsage';

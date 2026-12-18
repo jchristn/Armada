@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getCaptainStageSpeed } from '@armada/client';
+import { getCaptainStageSpeed } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
 import { formatStageDuration } from '../../lib/stageSpeed';
-import type { CaptainStageSpeed } from '@armada/client/types/models';
+import type { CaptainStageSpeed } from 'armada-ai-client/types/models';
 import StageSpeedChip from './StageSpeedChip';
 
 interface CaptainStageSpeedFieldProps {

@@ -12,6 +12,7 @@ namespace Test.Shared.Suites.Tui
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Approvals;
+    using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
     using TUIKit.Widgets;
@@ -44,12 +45,12 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 4), "four inbox items");
                     AssertEqual(0, arrived, "first sync does not ring");
                     string frame = host.Screen();
-                    TuiCase.Contains(frame, "Approvals  (4 waiting)", "heading");
+                    TuiCase.Contains(frame, "Needs You  (5 waiting)", "heading");
                     TuiCase.Contains(frame, "Mission review", "review kind");
                     TuiCase.Contains(frame, "Failed landing", "landing kind");
                     TuiCase.Contains(frame, "Stalled captain", "captain kind");
                     TuiCase.Contains(frame, "Deployment approval", "deployment kind");
-                    TuiCase.Contains(frame, "[!4 approvals]", "header count");
+                    TuiCase.Contains(frame, "[!2 approvals]", "header count");
                     AssertEqual(ApprovalKindEnum.FailedLanding, host.Tui.Context.Approvals.Items[0].Kind, "critical first");
                     host.Tui.Context.Events.Inject(AskFixtures.EventJson("mission.changed", "{\"id\":\"msn_9\",\"title\":\"Add tests\",\"status\":\"Review\"}"));
                     host.Pump();
@@ -70,7 +71,7 @@ namespace Test.Shared.Suites.Tui
                 // Regression: the live path named the item by the deployment title and the inbox by the environment,
                 // so whichever source reported last decided the row and the confirmation text (an end-to-end test that
                 // pressed a after an inbox poll replaced the live item saw a different name than it expected).
-                using (TuiTestHost host = Host(out StubHttpHandler stub))
+                using (TuiTestHost host = Host(out StubHttpHandler stub, "[]"))
                 {
                     host.Tui.Context.Events.Inject(AskFixtures.EventJson("deployment.changed", "{\"id\":\"dpl_1\",\"title\":\"Deploy web v1.2\",\"environmentName\":\"Staging\",\"status\":\"PendingApproval\"}"));
                     host.Pump();
@@ -104,7 +105,7 @@ namespace Test.Shared.Suites.Tui
                 ApprovalItem mapped = ApprovalSources.FromInbox(typed)!;
                 AssertEqual("Deploy to Staging: Release 2.3 hotfix", mapped.Title, "row title");
                 AssertEqual("Deploy to Staging: Release 2.3 hotfix", mapped.EntityName, "confirmation name");
-                AssertEqual("Deploy to Staging: Release 2.3 hotfix", Armada.Tui.Screens.Operations.InboxScreen.TitleFor(null, typed), "Inbox screen title");
+                AssertEqual("Deploy to Staging: Release 2.3 hotfix", InboxItemText.Title(null, typed), "Inbox screen title");
 
                 InboxItem noEnvironment = new InboxItem { Kind = InboxItemKinds.DeploymentApproval, EntityName = "dpl_2", DeploymentTitle = "Ad hoc", EntityId = "dpl_2" };
                 AssertEqual("Deploy: Ad hoc", ApprovalSources.FromInbox(noEnvironment)!.Title, "no environment leads with the title");
@@ -114,7 +115,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("Deploy: dpl_4", ApprovalSources.FromInbox(legacyId)!.Title, "never \"Deploy to <id>\"");
 
                 InboxItem review = new InboxItem { Kind = InboxItemKinds.Review, Title = "Review: Fix tables", EntityName = "Fix tables", EntityId = "msn_1" };
-                AssertEqual("Review: Fix tables", Armada.Tui.Screens.Operations.InboxScreen.TitleFor(null, review), "other kinds keep the server title");
+                AssertEqual("Review: Fix tables", InboxItemText.Title(null, review), "other kinds keep the server title");
 
                 NotificationService notifications = new NotificationService(new SystemClock(), new LocalizationService(), null, null, null);
                 notifications.HandleSocketMessage(ArmadaSocketMessage.Parse("{\"type\":\"deployment.changed\",\"data\":{\"id\":\"dpl_5\",\"title\":\"Release 2.3 hotfix\",\"environmentName\":\"production\",\"status\":\"PendingApproval\"}}")!);
@@ -152,7 +153,7 @@ namespace Test.Shared.Suites.Tui
                 using (TuiTestHost host = Host(out StubHttpHandler stub))
                 {
                     Load(host);
-                    ApprovalsScreen screen = Select(host, ApprovalKindEnum.MissionReview);
+                    InboxScreen screen = Select(host, ApprovalKindEnum.MissionReview);
                     host.Press("c");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "resolve dialog");
                     TuiCase.Contains(host.Screen(), "Resolve Review", "dialog title");
@@ -226,31 +227,31 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_2", "Greeting rollout"));
-                AskActionProposal p = AskFixtures.Proposal("aap_7", "ath_2", "dispatch", AskProposalStatusEnum.Pending);
+                Proposal p = AskFixtures.Proposal("aap_7", "ath_2", "dispatch", ProposalStatusEnum.Pending);
                 fx.Decisions(p);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/approvals", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/inbox?tier=decision", fx.Stub))
                 {
                     host.PumpUntil(() => host.Tui.Ask.Threads.Count == 1);
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_2", Proposal = p }));
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = p }));
                     host.Pump();
-                    TuiCase.Contains(host.Screen(), "Ask proposal", "listed");
+                    TuiCase.Contains(host.Screen(), "Proposal ", "listed");
                     TuiCase.Contains(host.Screen(), "\"vesselId\": \"vsl_a\"", "arguments in the detail");
                     host.Press("x");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "arguments viewer");
                     host.Press("esc");
                     host.Press("a");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_2/proposals/aap_7/approve") == 1), "approve call");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve") == 1), "approve call");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 0), "left the queue");
-                    AskActionProposal q = AskFixtures.Proposal("aap_8", "ath_2", "cancel_voyage", AskProposalStatusEnum.Pending);
+                    Proposal q = AskFixtures.Proposal("aap_8", "ath_2", "cancel_voyage", ProposalStatusEnum.Pending);
                     fx.Decisions(q);
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_2", Proposal = q }));
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = q }));
                     host.Pump();
                     host.Press("r");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_2/proposals/aap_8/reject") == 1), "reject call");
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_2", Proposal = AskFixtures.Proposal("aap_9", "ath_2", "dispatch", AskProposalStatusEnum.Pending) }));
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_8/reject") == 1), "reject call");
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = AskFixtures.Proposal("aap_9", "ath_2", "dispatch", ProposalStatusEnum.Pending) }));
                     host.Pump();
                     host.Press("enter");
-                    AssertEqual("/ask/ath_2", host.Tui.Context.Router.Current!.FullPath, "Enter opens the thread");
+                    AssertEqual("/conversations/ath_2", host.Tui.Context.Router.Current!.FullPath, "Enter opens the conversation");
                 }
             }));
 
@@ -258,25 +259,25 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_3", "Docs rollout"));
-                AskActionProposal p = AskFixtures.Proposal("aap_k", "ath_3", "dispatch", AskProposalStatusEnum.Pending);
+                Proposal p = AskFixtures.Proposal("aap_k", "ath_3", "dispatch", ProposalStatusEnum.Pending);
                 fx.Decisions(p);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/approvals", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/inbox?tier=decision", fx.Stub))
                 {
                     host.PumpUntil(() => host.Tui.Ask.Threads.Count == 1);
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_3", Proposal = p }));
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_3", Proposal = p }));
                     host.Pump();
-                    ApprovalsScreen screen = Select(host, ApprovalKindEnum.AskProposal);
+                    InboxScreen screen = Select(host, ApprovalKindEnum.Proposal);
                     AssertEqual("aap_k", screen.Current()?.EntityId, "selected");
                     host.Press("x");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "arguments modal");
                     host.Press("esc");
                     AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "modal closed");
                     host.Press("enter");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/ask/ath_3"), "Enter opens the thread");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/conversations/ath_3"), "Enter opens the conversation");
                     host.Press("esc");
                     host.Press("alt+left");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/approvals"), "Alt+Left back to the center: " + host.Tui.Context.Router.Current!.FullPath);
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.AskProposal, "aap_k") != null), "the item is still queued");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/inbox"), "Alt+Left back to the center: " + host.Tui.Context.Router.Current!.FullPath);
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.Proposal, "aap_k") != null), "the item is still queued");
                 }
             }));
 
@@ -284,60 +285,60 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_4", "Two changes"));
-                AskActionProposal first = AskFixtures.Proposal("aap_h", "ath_4", "dispatch", AskProposalStatusEnum.Pending);
-                AskActionProposal second = AskFixtures.Proposal("aap_j", "ath_4", "dispatch", AskProposalStatusEnum.Pending);
+                Proposal first = AskFixtures.Proposal("aap_h", "ath_4", "dispatch", ProposalStatusEnum.Pending);
+                Proposal second = AskFixtures.Proposal("aap_j", "ath_4", "dispatch", ProposalStatusEnum.Pending);
                 fx.Decisions(first).Decisions(second);
                 using (ManualResetEventSlim releaseApprove = new ManualResetEventSlim(false))
                 {
-                    fx.Stub.On("POST", "/api/v1/ask/threads/ath_4/proposals/aap_h/approve", body =>
+                    fx.Stub.On("POST", "/api/v1/conversations/ath_4/proposals/aap_h/approve", body =>
                     {
                         releaseApprove.Wait(TimeSpan.FromSeconds(30));
-                        AskActionProposal executed = AskFixtures.Proposal("aap_h", "ath_4", "dispatch", AskProposalStatusEnum.Executed);
+                        Proposal executed = AskFixtures.Proposal("aap_h", "ath_4", "dispatch", ProposalStatusEnum.Executed);
                         return StubHttpHandler.Response(HttpStatusCode.OK, ArmadaJson.Serialize(executed));
                     });
 
-                    using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/approvals", fx.Stub))
+                    using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/inbox?tier=decision", fx.Stub))
                     {
                         host.PumpUntil(() => host.Tui.Ask.Threads.Count == 1);
-                        host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_4", Proposal = first }));
-                        host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_4", Proposal = second }));
+                        host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_4", Proposal = first }));
+                        host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_4", Proposal = second }));
                         host.Pump();
-                        ApprovalsScreen screen = SelectProposal(host, "aap_h");
+                        InboxScreen screen = SelectProposal(host, "aap_h");
                         host.Press("a");
-                        AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_4/proposals/aap_h/approve") == 1), "approve call started and is held");
+                        AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_4/proposals/aap_h/approve") == 1), "approve call started and is held");
                         AssertTrue(host.Tui.Ask.IsProposalBusy("aap_h"), "the approved proposal is busy");
 
                         SelectProposal(host, "aap_j");
                         host.Press("r");
-                        AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_4/proposals/aap_j/reject") == 1, 10000), "reject call sent while the approve is in flight");
+                        AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_4/proposals/aap_j/reject") == 1, 10000), "reject call sent while the approve is in flight");
                         AssertTrue(host.Tui.Ask.IsProposalBusy("aap_h"), "the approve is still in flight");
 
                         releaseApprove.Set();
                         AssertTrue(host.PumpUntil(() => !host.Tui.Ask.IsProposalBusy("aap_h") && !host.Tui.Ask.IsProposalBusy("aap_j")), "both calls finish");
                         AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 0), "both proposals left the queue");
-                        AssertEqual(screen, (ApprovalsScreen)host.Tui.Shell.Screen!, "still on the center");
+                        AssertEqual(screen, (InboxScreen)host.Tui.Shell.Screen!, "still on the center");
                     }
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "mouse_buttons", "Rows carry clickable [Approve] / [Reject] / [Deny] buttons that run the same confirmation and call as the keys, on their own row", () =>
+            cases.Add(TuiCase.Sync(Suite, "mouse_buttons", "Rows carry clickable [Approve] / [Deny] buttons that run the same confirmation and call as the keys, on their own row", () =>
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_2", "Greeting rollout"));
-                AskActionProposal p = AskFixtures.Proposal("aap_7", "ath_2", "dispatch", AskProposalStatusEnum.Pending);
+                Proposal p = AskFixtures.Proposal("aap_7", "ath_2", "dispatch", ProposalStatusEnum.Pending);
                 fx.Decisions(p);
                 fx.Stub.Page("/api/v1/inbox/enumerate", "[{\"Kind\":\"deployment_approval\",\"Severity\":\"Warning\",\"Title\":\"Deploy to Staging: Release 2.3 hotfix\",\"EntityName\":\"Staging\",\"EnvironmentName\":\"Staging\",\"DeploymentTitle\":\"Release 2.3 hotfix\",\"Detail\":\"v1.2\",\"EntityType\":\"deployment\",\"EntityId\":\"dpl_1\",\"Href\":\"/deployments/dpl_1\"}]");
                 fx.Stub.Json("POST", "/api/v1/deployments/dpl_1/deny", "{\"Id\":\"dpl_1\",\"Title\":\"Release 2.3 hotfix\",\"EnvironmentName\":\"Staging\"}");
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/approvals", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/inbox?tier=decision", fx.Stub))
                 {
                     host.PumpUntil(() => host.Tui.Ask.Threads.Count == 1);
                     host.Tui.ApprovalSources.SyncInbox();
                     host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_2", Proposal = p }));
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = p }));
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 2), "a deployment and a proposal are queued");
-                    ApprovalsScreen screen = (ApprovalsScreen)host.Tui.Shell.Screen!;
+                    InboxScreen screen = (InboxScreen)host.Tui.Shell.Screen!;
                     string frame = host.Screen();
-                    TuiCase.Contains(frame, "[Approve] a  [Reject] r  [Arguments] x", "proposal row buttons with their keys");
+                    TuiCase.Contains(frame, "[Approve] a  [Deny] d  [Details] x", "proposal row buttons with their keys");
                     TuiCase.Contains(frame, "[Approve] a  [Deny] d", "deployment row buttons with their keys");
 
                     // Each button is a TUIKit click region over "[Label] key"; the gap after it is not a button.
@@ -351,7 +352,7 @@ namespace Test.Shared.Suites.Tui
                     // Keyboard focus is in the sidebar and the cursor is on the other row: the click still acts on the
                     // button's own row.
                     host.Tui.Shell.FocusPane("sidebar");
-                    ApprovalItem proposal = host.Tui.Context.Approvals.Items.First(i => i.Kind == ApprovalKindEnum.AskProposal);
+                    ApprovalItem proposal = host.Tui.Context.Approvals.Items.First(i => i.Kind == ApprovalKindEnum.Proposal);
                     ApprovalItem deployment = host.Tui.Context.Approvals.Items.First(i => i.Kind == ApprovalKindEnum.DeploymentApproval);
                     ClickButton(host, screen, deployment.Key, 'd');
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "Deny asks for the same confirmation as d");
@@ -361,8 +362,8 @@ namespace Test.Shared.Suites.Tui
 
                     host.Pump();
                     ClickButton(host, screen, proposal.Key, 'a');
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_2/proposals/aap_7/approve") == 1), "Approve sends the approve call");
-                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_2/proposals/aap_7/reject"), "no reject");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve") == 1), "Approve sends the approve call");
+                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/reject"), "no reject");
                 }
             }));
 
@@ -377,7 +378,7 @@ namespace Test.Shared.Suites.Tui
                 alert.SuggestedActions.Add(new ModelAlertSuggestedAction { Action = ModelAlertActionEnum.Ignore, Label = "Ignore for 7 days", Available = true });
 
                 List<ModelAlertSuggestedAction> applied = new List<ModelAlertSuggestedAction>();
-                List<ActionMenuItem> rows = Armada.Tui.Screens.Operations.InboxScreen.ModelAlertMenuItems(null, alert, a => applied.Add(a));
+                List<ActionMenuItem> rows = ModelAlertActions.MenuItems(null, alert, a => applied.Add(a));
                 AssertEqual(3, rows.Count, "one row per suggested action");
                 AssertEqual("Move captains down (Recommended)", rows[0].Label, "recommended label");
                 AssertTrue(rows[0].Enabled, "available action is enabled");
@@ -388,7 +389,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(ModelAlertActionEnum.Ignore, applied.Single().Action, "a row applies its own action");
 
                 InboxItem inbox = new InboxItem { Kind = InboxItemKinds.ModelAlert, Severity = InboxSeverityEnum.Info, Title = alert.Title, Detail = "First pass 4 of 11 is below 50%.", EntityType = "model_alert", EntityId = "mal_1", Href = "/inbox?modelAlert=mal_1", ModelAlert = alert };
-                AssertEqual("First pass 4 of 11 is below 50%. | Last action: Queued probe run mpr_1.", Armada.Tui.Screens.Operations.InboxScreen.DetailFor(null, inbox), "detail carries the latest applied action");
+                AssertEqual("First pass 4 of 11 is below 50%. | Last action: Queued probe run mpr_1.", InboxItemText.Detail(null, inbox), "detail carries the latest applied action");
                 AssertNull(ApprovalSources.FromInbox(inbox, null), "a model alert is not an approval");
 
                 StubHttpHandler stub = TuiFixtures.SignedInServer();
@@ -489,13 +490,13 @@ namespace Test.Shared.Suites.Tui
             AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(kind, entityId) == null), what + "\n" + host.Screen());
         }
 
-        private static ApprovalsScreen SelectSettled(TuiTestHost host, ApprovalKindEnum kind)
+        private static InboxScreen SelectSettled(TuiTestHost host, ApprovalKindEnum kind)
         {
             AssertTrue(host.SettleRequests(), "requests settled");
             return Select(host, kind);
         }
 
-        private static void ClickButton(TuiTestHost host, ApprovalsScreen screen, string itemKey, char decision)
+        private static void ClickButton(TuiTestHost host, InboxScreen screen, string itemKey, char decision)
         {
             host.Screen();
             ClickRegion<ApprovalButton>? button = screen.Buttons().FirstOrDefault(b => b.Action.ItemKey == itemKey && b.Action.DecisionKey == decision);
@@ -504,7 +505,7 @@ namespace Test.Shared.Suites.Tui
             host.Click(main.X + button.Area.X + 1, main.Y + button.Area.Y);
         }
 
-        private static TuiTestHost Host(out StubHttpHandler stub)
+        private static TuiTestHost Host(out StubHttpHandler stub, string? inbox = null)
         {
             stub = TuiFixtures.SignedInServer();
             stub.Page("/api/v1/inbox/enumerate", "[" +
@@ -522,7 +523,8 @@ namespace Test.Shared.Suites.Tui
             stub.Json("GET", "/api/v1/captains/cpt_s", "{\"Id\":\"cpt_s\",\"Name\":\"slow\",\"Runtime\":\"ClaudeCode\"}");
             stub.On("DELETE", "/api/v1/captains/cpt_s", body => StubHttpHandler.Response(HttpStatusCode.NoContent, ""));
             stub.Json("POST", "/api/v1/captains", "{\"Id\":\"cpt_t\",\"Name\":\"slow\",\"Runtime\":\"ClaudeCode\"}");
-            return TuiCase.SignedIn(140, 45, "/approvals", stub);
+            if (inbox != null) stub.Page("/api/v1/inbox/enumerate", inbox);
+            return TuiCase.SignedIn(140, 45, "/inbox", stub);
         }
 
         private static void Load(TuiTestHost host)
@@ -546,24 +548,24 @@ namespace Test.Shared.Suites.Tui
             host.Pump();
         }
 
-        private static ApprovalsScreen SelectProposal(TuiTestHost host, string proposalId)
+        private static InboxScreen SelectProposal(TuiTestHost host, string proposalId)
         {
-            ApprovalsScreen screen = (ApprovalsScreen)host.Tui.Shell.Screen!;
+            InboxScreen screen = (InboxScreen)host.Tui.Shell.Screen!;
             host.Pump();
             host.Press("home");
             for (int i = 0; i < 20; i++)
             {
                 ApprovalItem? current = screen.Current();
-                if (current != null && current.Kind == ApprovalKindEnum.AskProposal && current.EntityId == proposalId) return screen;
+                if (current != null && current.Kind == ApprovalKindEnum.Proposal && current.EntityId == proposalId) return screen;
                 host.Press("down");
             }
 
             throw new AssertionException("could not select proposal " + proposalId + "\n" + host.Screen());
         }
 
-        private static ApprovalsScreen Select(TuiTestHost host, ApprovalKindEnum kind)
+        private static InboxScreen Select(TuiTestHost host, ApprovalKindEnum kind)
         {
-            ApprovalsScreen screen = (ApprovalsScreen)host.Tui.Shell.Screen!;
+            InboxScreen screen = (InboxScreen)host.Tui.Shell.Screen!;
             host.Pump();
             for (int i = 0; i < 10; i++)
             {

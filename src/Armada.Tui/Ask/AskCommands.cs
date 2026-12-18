@@ -72,7 +72,7 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="quickActions">Merged quick actions.</param>
         /// <returns>Catalog.</returns>
-        public static List<AskCommandItem> Catalog(IEnumerable<AskQuickAction>? quickActions)
+        public static List<AskCommandItem> Catalog(IEnumerable<ConversationAction>? quickActions)
         {
             List<AskLocalCommand> locals = LocalCommands();
             HashSet<string> reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -83,7 +83,7 @@ namespace Armada.Tui.Ask
             }
 
             List<AskCommandItem> items = new List<AskCommandItem>();
-            foreach (AskQuickAction action in quickActions ?? Enumerable.Empty<AskQuickAction>())
+            foreach (ConversationAction action in quickActions ?? Enumerable.Empty<ConversationAction>())
             {
                 if (action == null) continue;
                 string command = AskQuickActions.CommandOf(action);

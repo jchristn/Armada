@@ -19,13 +19,13 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Tool calls observed during the turn, merged by call id (MessageId, ThreadId, and TenantId are left for the
+        /// Tool calls observed during the turn, merged by call id (MessageId, ConversationId, and TenantId are left for the
         /// caller to fill in).
         /// </summary>
-        public List<AskMessageToolCall> ToolCalls
+        public List<ConversationToolCall> ToolCalls
         {
             get => _ToolCalls;
-            set => _ToolCalls = value ?? new List<AskMessageToolCall>();
+            set => _ToolCalls = value ?? new List<ConversationToolCall>();
         }
 
         #endregion
@@ -33,7 +33,7 @@ namespace Armada.Core.Models
         #region Private-Members
 
         private CaptainChatResponse _Response = new CaptainChatResponse();
-        private List<AskMessageToolCall> _ToolCalls = new List<AskMessageToolCall>();
+        private List<ConversationToolCall> _ToolCalls = new List<ConversationToolCall>();
 
         #endregion
 

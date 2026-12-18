@@ -9,7 +9,7 @@ namespace Armada.Server.Mcp.Tools
 
     /// <summary>
     /// Registers the submit tools (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2): armada_submit_plan, armada_submit_verdict and
-    /// armada_submit_result, which a captain calls with its mission-scoped token to submit its stage output as typed JSON,
+    /// armada_submit_result, which a captain calls with its run token to submit its stage output as typed JSON,
     /// and get_mission_submissions, which reads what a mission submitted. A submission is checked in the same call; the
     /// errors come back in the result (accepted false) so the model can fix them and call again.
     /// </summary>

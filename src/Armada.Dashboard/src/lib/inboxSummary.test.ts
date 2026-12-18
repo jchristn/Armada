@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { InboxItem } from '@armada/client/types/models';
+import type { InboxItem } from 'armada-ai-client/types/models';
 import { INBOX_SOCKET_REFRESH_THROTTLE_MS, shouldRefreshInboxOnSocket, summarizeInbox } from './inboxSummary';
 
 function item(severity: InboxItem['severity']): InboxItem {

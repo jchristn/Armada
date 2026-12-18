@@ -50,10 +50,10 @@ def sync(
 
      Changes the fields the body carries and keeps the rest. Null or an empty string clears
     ParentEmployeeId (the employee becomes a root) and DefaultCaptainId; null clears SelectionStrategy,
-    FirstResponseTimeoutMs, StageBudgetMinutes and OverrunAction; an empty string clears Title and
-    Description; an empty list clears CaptainPriorities and Ladder. A change to the definition writes a
-    revision, with Reason and Evidence. A change to the name, title, scope or place in the tree does
-    not.
+    FirstResponseTimeoutMs, StageBudgetMinutes, OverrunAction and TurnSettings; an empty string clears
+    Title and Description; an empty list clears CaptainPriorities and Ladder. A change to the definition
+    writes a revision, with Reason and Evidence. A change to the name, title, scope or place in the tree
+    does not. Only a signed-in person may send OwnerUserId, or move an executive.
 
     Args:
         id (str): Employee ID (emp_ prefix)
@@ -80,10 +80,10 @@ async def asyncio(
 
      Changes the fields the body carries and keeps the rest. Null or an empty string clears
     ParentEmployeeId (the employee becomes a root) and DefaultCaptainId; null clears SelectionStrategy,
-    FirstResponseTimeoutMs, StageBudgetMinutes and OverrunAction; an empty string clears Title and
-    Description; an empty list clears CaptainPriorities and Ladder. A change to the definition writes a
-    revision, with Reason and Evidence. A change to the name, title, scope or place in the tree does
-    not.
+    FirstResponseTimeoutMs, StageBudgetMinutes, OverrunAction and TurnSettings; an empty string clears
+    Title and Description; an empty list clears CaptainPriorities and Ladder. A change to the definition
+    writes a revision, with Reason and Evidence. A change to the name, title, scope or place in the tree
+    does not. Only a signed-in person may send OwnerUserId, or move an executive.
 
     Args:
         id (str): Employee ID (emp_ prefix)

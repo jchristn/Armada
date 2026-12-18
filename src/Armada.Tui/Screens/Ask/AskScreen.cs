@@ -18,8 +18,8 @@ namespace Armada.Tui.Screens.Ask
     using TUIKit.Widgets;
 
     /// <summary>
-    /// Ask Armada (W2, route <c>/ask/:threadId?</c>): the conversation list, the conversation header (title edit,
-    /// captain picker including "No captain (quick actions only)", auto-approve with its warning and banner, Summarize,
+    /// Executives (routes <c>/executives</c>, <c>/executives/:executiveId</c> and <c>/conversations/:conversationId</c>): the conversation list, the conversation header (title edit,
+    /// captain picker including "No captain (quick actions only)", Summarize,
     /// More), the no-MCP note, the work strip, the transcript, inline quick-action forms, and the composer. All state
     /// lives in <see cref="AskController"/>, so leaving and returning keeps the conversation, its live turn, and the
     /// draft. Below 100 columns the list becomes an overlay toggled with <c>Ctrl+T</c>. <c>Esc</c> in the composer moves
@@ -92,7 +92,7 @@ namespace Armada.Tui.Screens.Ask
         /// <inheritdoc />
         public override string Title
         {
-            get { return "Ask Armada"; }
+            get { return "Executives"; }
         }
 
         /// <summary>
@@ -164,7 +164,9 @@ namespace Armada.Tui.Screens.Ask
         public override void OnActivated()
         {
             Ask.Viewing = true;
-            Ask.Open(Route.Param("threadId"));
+            string? executiveId = Route.Param("executiveId");
+            if (executiveId != null) Ask.ChooseExecutive(executiveId);
+            Ask.Open(Route.Param("conversationId"));
             // The composer shows this conversation's own draft (empty for a new conversation).
             Composer.Text = Ask.ComposerDraft;
             Scope.Focus(Composer);
@@ -196,9 +198,9 @@ namespace Armada.Tui.Screens.Ask
             List<ArmadaCommand> list = new List<ArmadaCommand>();
             Func<bool> hasThread = () => Ask.Conversation.Thread != null;
             list.Add(Cmd("ask.screen.new", "New conversation", () => StartNewConversation(false), null, "n"));
+            list.Add(Cmd("ask.screen.employee", "Open the executive's page", () => Context.Navigate("/employees/" + Uri.EscapeDataString(Ask.ConversationExecutiveId!) + "?tab=authority"), () => Ask.ConversationExecutiveId != null));
             list.Add(Cmd("ask.screen.rename", "Rename conversation", () => BeginTitleEdit(), hasThread, "e"));
             list.Add(Cmd("ask.screen.captain", "Choose captain...", () => PickCaptain(), () => !Ask.Conversation.TurnActive, "c"));
-            list.Add(Cmd("ask.screen.auto-approve", "Toggle auto-approve", () => Ask.ToggleAutoApprove(), hasThread, "ctrl+y"));
             list.Add(Cmd("ask.screen.cli-policy", "CLI tools permission policy...", () => PickCliPolicy(), hasThread, "p"));
             list.Add(Cmd("ask.screen.summarize", "Summarize conversation", () => { if (Ask.Conversation.Thread != null) Ask.Summarize(Ask.Conversation.Thread); }, hasThread, "s"));
             list.Add(Cmd("ask.screen.more", "More conversation actions...", () => ShowMoreMenu(), hasThread, "."));
@@ -213,9 +215,9 @@ namespace Armada.Tui.Screens.Ask
             list.Add(Cmd("ask.screen.quick", "Commands...", () => { Scope.Focus(Composer); Composer.Text = "/"; }, null));
             list.Add(Cmd("ask.screen.copy", "Copy conversation as Markdown", () => Context.Clipboard.Copy(Transcript.ConversationMarkdown(), "Conversation"), hasThread));
             list.Add(Cmd("ask.screen.mcp-help", "How to connect a captain over MCP", () => Context.External.OpenUrl(AskController.InstructionsUrl(Ask.ActiveCaptain?.Runtime)), null));
-            foreach (AskQuickAction action in Ask.QuickActions)
+            foreach (ConversationAction action in Ask.QuickActions)
             {
-                AskQuickAction a = action;
+                ConversationAction a = action;
                 ArmadaCommand qa = Cmd("ask.screen.qa." + a.Name, AskQuickActions.CommandOf(a) + " " + (String.IsNullOrEmpty(a.Title) ? a.Name : a.Title), () => { Scope.Focus(Composer); Composer.Choose(a); }, null);
                 qa.SlashAliases.Add(AskQuickActions.CommandOf(a));
                 list.Add(qa);
@@ -243,7 +245,7 @@ namespace Armada.Tui.Screens.Ask
         /// <returns>Outcome.</returns>
         public AskCommandOutcome RunLocalCommand(AskLocalCommand command, string args)
         {
-            AskThread? thread = Ask.Conversation.Thread;
+            Conversation? thread = Ask.Conversation.Thread;
             string text = (args ?? "").Trim();
             switch (command.Name)
             {
@@ -299,7 +301,7 @@ namespace Armada.Tui.Screens.Ask
         /// </summary>
         /// <param name="action">Action.</param>
         /// <returns>The form, or null for actions without one.</returns>
-        public AskQuickActionForm? OpenForm(AskQuickAction action)
+        public AskQuickActionForm? OpenForm(ConversationAction action)
         {
             AskQuickActionFormEnum kind = AskQuickActions.FormFor(action);
             AskQuickActionForm? form = kind == AskQuickActionFormEnum.Dispatch ? new AskDispatchFormView(Context, Ask, action)
@@ -354,7 +356,7 @@ namespace Armada.Tui.Screens.Ask
                 if (Transcript.Searching) return HintList.Of("Esc", "Cancel search").Add("Enter", "Find");
                 HintList hints = new HintList();
                 AskBlock? block = Transcript.Selected();
-                AskActionProposal? proposal = block?.Proposal;
+                Proposal? proposal = block?.Proposal;
                 List<AskPendingDecision> decisions = Transcript.SelectedDecisions();
                 if (decisions.Count > 0)
                 {
@@ -497,7 +499,7 @@ namespace Armada.Tui.Screens.Ask
         /// <returns>True when editing.</returns>
         public bool BeginTitleEdit()
         {
-            AskThread? thread = Ask.Conversation.Thread;
+            Conversation? thread = Ask.Conversation.Thread;
             if (thread == null) return false;
             EditingTitle = true;
             TitleInput.Value = thread.Title ?? "";
@@ -546,7 +548,7 @@ namespace Armada.Tui.Screens.Ask
         /// <returns>The picker, or null without a conversation.</returns>
         public PickerModal<string>? PickCliPolicy()
         {
-            AskThread? thread = Ask.Conversation.Thread;
+            Conversation? thread = Ask.Conversation.Thread;
             if (thread == null) return null;
             bool allowBypass = Context.Session.IsGlobalAdmin || Context.Session.IsTenantAdmin;
             CliPermissionPolicyEnum? current = thread.CliPermissionPolicy;
@@ -723,7 +725,7 @@ namespace Armada.Tui.Screens.Ask
 
         private int RenderHeader(ISurface surface, int x0, int cw)
         {
-            AskThread? thread = Ask.Conversation.Thread;
+            Conversation? thread = Ask.Conversation.Thread;
             int y = 0;
             SurfaceText.FillRow(surface, x0, y, cw, Theme.Header);
             string captainLabel;
@@ -738,10 +740,7 @@ namespace Armada.Tui.Screens.Ask
             int limit = Math.Max(10, cw * 2 / 3);
             if (thread != null)
             {
-                // Each later segment shows whole or not at all, so a key is never cut off mid-hint. Auto-approve on
-                // is a warning and always stays.
-                string approve = "   " + T("Auto-approve") + ": " + (thread.AutoApprove ? T("on") + " !" : T("off")) + " [Ctrl+Y]";
-                if (thread.AutoApprove || TextCells.Width(right + approve) <= limit) right += approve;
+                // Each later segment shows whole or not at all, so a key is never cut off mid-hint.
                 string more = "   [s] " + T("Summarize") + "  [.] " + T("More");
                 if (TextCells.Width(right + more) <= limit) right += more;
             }
@@ -760,15 +759,16 @@ namespace Armada.Tui.Screens.Ask
                 if (thread != null && tx + 4 < titleWidth) SurfaceText.Draw(surface, x0 + 1 + tx + 1, y, "[e]", Theme.Header.WithForeground(Theme.Muted.Foreground), 3);
             }
 
-            CellStyle rightStyle = thread != null && thread.AutoApprove ? Theme.Header.WithForeground(Theme.Warning.Foreground) : Theme.Header;
-            SurfaceText.Draw(surface, x0 + cw - rw, y, right, rightStyle, rw);
+            SurfaceText.Draw(surface, x0 + cw - rw, y, right, Theme.Header, rw);
             y++;
             // While the title is edited its field is a focus region; the row under it is its box's bottom line.
             if (EditingTitle) y++;
-            if (thread != null && thread.AutoApprove)
+
+            string executiveLine = Ask.ExecutiveLine();
+            if (executiveLine.Length > 0)
             {
-                SurfaceText.FillRow(surface, x0, y, cw, Theme.Warning.WithAttribute(CellAttributes.Reverse, true));
-                SurfaceText.Draw(surface, x0 + 1, y++, "! " + T("Auto-approve is on: actions the captain proposes run immediately. Every action is still recorded below."), Theme.Warning.WithAttribute(CellAttributes.Reverse, true), cw - 2);
+                SurfaceText.FillRow(surface, x0, y, cw, Theme.Text);
+                SurfaceText.Draw(surface, x0 + 1, y++, executiveLine, Theme.Accent, cw - 2);
             }
 
             _CliPolicyRow = -1;
@@ -803,7 +803,7 @@ namespace Armada.Tui.Screens.Ask
                     SurfaceText.Draw(surface, x0 + 1, y++, line, Theme.Link, cw - 2);
             }
 
-            List<AskTrackedWork> work = Ask.Conversation.TrackedWork;
+            List<TrackedWork> work = Ask.Conversation.TrackedWork;
             if (work.Count > 0)
             {
                 int active = work.Count(w => AskWorkLogic.IsActive(w));
@@ -814,7 +814,7 @@ namespace Armada.Tui.Screens.Ask
                 x += SurfaceText.Draw(surface, x, y, label, Theme.Muted, cw - 2);
                 for (int i = 0; i < work.Count && x < x0 + cw - 4; i++)
                 {
-                    AskTrackedWork item = work[i];
+                    TrackedWork item = work[i];
                     string chip = (AskWorkLogic.IsActive(item) ? "* " : "") + T(AskWorkLogic.EntityLabel(item.EntityType)) + " " + (String.IsNullOrEmpty(item.Title) ? item.EntityId : item.Title) + " " + StatusBadge.Label(item.Status ?? "");
                     CellStyle style = i == WorkIndex ? Theme.Selection : StatusBadge.Style(item.Status, Theme);
                     x += SurfaceText.Draw(surface, x, y, "[" + chip.Trim() + "]", style, x0 + cw - x) + 1;
@@ -866,7 +866,7 @@ namespace Armada.Tui.Screens.Ask
 
         private void ShowMoreMenu()
         {
-            AskThread? thread = Ask.Conversation.Thread;
+            Conversation? thread = Ask.Conversation.Thread;
             if (thread == null) return;
             List<ActionMenuItem> items = new List<ActionMenuItem>
             {
@@ -880,10 +880,10 @@ namespace Armada.Tui.Screens.Ask
 
         private void NextWork()
         {
-            List<AskTrackedWork> work = Ask.Conversation.TrackedWork;
+            List<TrackedWork> work = Ask.Conversation.TrackedWork;
             if (work.Count == 0) return;
             WorkIndex = (WorkIndex + 1) % work.Count;
-            AskTrackedWork item = work[WorkIndex];
+            TrackedWork item = work[WorkIndex];
             if (Transcript.ScrollToWork(item.Id))
             {
                 Scope.Focus(Transcript);

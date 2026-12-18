@@ -1,3 +1,4 @@
+import datetime
 from typing import Any
 
 import httpx2
@@ -6,6 +7,7 @@ from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
 from ...models.enumeration_result_of_objective import EnumerationResultOfObjective
 from ...types import UNSET, Unset
+from ...wire import utc_text
 
 
 def _get_kwargs(
@@ -33,6 +35,8 @@ def _get_kwargs(
     effort: str | Unset = UNSET,
     target_version: str | Unset = UNSET,
     search: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -83,6 +87,16 @@ def _get_kwargs(
 
     params["search"] = search
 
+    json_from_utc: str | Unset = UNSET
+    if not isinstance(from_utc, Unset):
+        json_from_utc = utc_text(from_utc)
+    params["fromUtc"] = json_from_utc
+
+    json_to_utc: str | Unset = UNSET
+    if not isinstance(to_utc, Unset):
+        json_to_utc = utc_text(to_utc)
+    params["toUtc"] = json_to_utc
+
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
     _kwargs: dict[str, Any] = {
@@ -129,6 +143,8 @@ def sync(
     effort: str | Unset = UNSET,
     target_version: str | Unset = UNSET,
     search: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
 ) -> EnumerationResultOfObjective:
     """List backlog items
 
@@ -161,6 +177,8 @@ def sync(
         effort (str | Unset): Optional effort filter
         target_version (str | Unset): Optional target-version filter
         search (str | Unset): Optional free-text search
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
 
     """
 
@@ -189,6 +207,8 @@ def sync(
             effort=effort,
             target_version=target_version,
             search=search,
+            from_utc=from_utc,
+            to_utc=to_utc,
         ),
         _parse_response,
     )
@@ -220,6 +240,8 @@ async def asyncio(
     effort: str | Unset = UNSET,
     target_version: str | Unset = UNSET,
     search: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
 ) -> EnumerationResultOfObjective:
     """List backlog items
 
@@ -252,6 +274,8 @@ async def asyncio(
         effort (str | Unset): Optional effort filter
         target_version (str | Unset): Optional target-version filter
         search (str | Unset): Optional free-text search
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
 
     """
 
@@ -280,6 +304,8 @@ async def asyncio(
             effort=effort,
             target_version=target_version,
             search=search,
+            from_utc=from_utc,
+            to_utc=to_utc,
         ),
         _parse_response,
     )

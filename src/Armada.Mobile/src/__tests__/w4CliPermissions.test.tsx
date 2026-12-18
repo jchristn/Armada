@@ -1,13 +1,13 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { CliPermissionRequest, CliPermissionRule } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { CliPermissionRequest, CliPermissionRule } from 'armada-ai-client/types/models';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ServerRoute from '../app/(app)/(more)/server';
 import { ruleDraftError, ruleTarget } from '../screens/system/CliPermissionsHub';
 import { emit, page, renderW4Routes, resetW4 } from '../test/w4';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 const t = (text: string, params?: Record<string, string | number | null | undefined>) =>
@@ -38,8 +38,8 @@ describe('rule helpers', () => {
     expect(ruleDraftError(t, { pattern: 'Bash(ls)', scope: 'Vessel', vesselId: '' })).toBe('Choose a vessel.');
     expect(ruleDraftError(t, { pattern: 'Bash(ls)', scope: 'Captain', captainId: '' })).toBe('Choose a captain.');
     expect(ruleDraftError(t, { pattern: 'Bash(ls)', scope: 'Global' })).toBeNull();
-    expect(ruleTarget(t, RULE, new Map([['vsl_1', 'armada']]), new Map())).toBe('Vessel armada');
-    expect(ruleTarget(t, { ...RULE, scope: 'Global' }, new Map(), new Map())).toBe('Global');
+    expect(ruleTarget(t, RULE, new Map([['vsl_1', 'armada']]), new Map(), new Map())).toBe('Vessel armada');
+    expect(ruleTarget(t, { ...RULE, scope: 'Global' }, new Map(), new Map(), new Map())).toBe('Global');
   });
 });
 
@@ -70,7 +70,7 @@ describe('CLI Tool Permissions', () => {
     await waitFor(() => expect(screen.getByTestId('cli-rule-form-pattern')).toBeTruthy());
     await fireEvent.changeText(screen.getByTestId('cli-rule-form-pattern'), 'Bash(npm test)');
     await act(async () => { await fireEvent.press(screen.getByTestId('cli-rule-form-submit')); });
-    expect(api.createCliPermissionRule).toHaveBeenCalledWith({ pattern: 'Bash(npm test)', action: 'Allow', scope: 'Global', vesselId: null, captainId: null, description: null });
+    expect(api.createCliPermissionRule).toHaveBeenCalledWith({ pattern: 'Bash(npm test)', action: 'Allow', scope: 'Global', vesselId: null, captainId: null, employeeId: null, description: null });
   });
 
   it('opens a rule, edits it, and deletes it after confirmation', async () => {

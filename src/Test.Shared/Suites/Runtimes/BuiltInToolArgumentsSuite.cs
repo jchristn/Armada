@@ -368,7 +368,7 @@ namespace Test.Shared.Suites.Runtimes
 
             cases.Add(CaseAsync("run_process_does_not_pass_initial_admin_password", "run_process does not pass the initial admin password to the child process", TestTags.Positive, async () =>
             {
-                string variableName = DefaultCredentialService.InitialAdminPasswordEnvironmentVariable;
+                string variableName = FirstCredentialService.InitialAdminPasswordEnvironmentVariable;
                 string? previousValue = Environment.GetEnvironmentVariable(variableName);
                 string dir = NewTempDir();
                 try

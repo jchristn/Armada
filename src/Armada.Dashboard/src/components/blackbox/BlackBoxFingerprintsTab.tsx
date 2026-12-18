@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { enumerateBlackBoxFingerprints, getBlackBoxFingerprintTrend } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { BlackBoxFingerprintSummary, BlackBoxFingerprintTrend, BlackBoxResolution } from '@armada/client/types/blackbox';
-import type { Vessel } from '@armada/client/types/models';
+import { enumerateBlackBoxFingerprints, getBlackBoxFingerprintTrend } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { BlackBoxFingerprintSummary, BlackBoxFingerprintTrend, BlackBoxResolution } from 'armada-ai-client/types/blackbox';
+import type { Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { BLACKBOX_RESOLUTIONS } from '../../lib/blackbox';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';

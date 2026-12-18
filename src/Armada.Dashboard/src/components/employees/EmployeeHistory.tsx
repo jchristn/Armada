@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiErrorMessage, enumerateEmployeeRevisions, getEmployeeRevision, rollbackEmployee } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { Employee, EmployeeRevision } from '@armada/client/types/models';
+import { apiErrorMessage, enumerateEmployeeRevisions, getEmployeeRevision, rollbackEmployee } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { Employee, EmployeeRevision } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import type { PrioritySummaryNames } from '../../lib/employeePriorities';

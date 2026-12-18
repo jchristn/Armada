@@ -107,6 +107,8 @@ namespace Armada.Core.Services
         {
             CaptainEligibilityContext context = new CaptainEligibilityContext();
             context.RoutingEmployeeName = RoutingEmployeeName(mission);
+            if (!String.IsNullOrEmpty(mission.AllowedCaptainSetId))
+                context.AllowedCaptainIds = (await _Database.DispatchTerms.ReadSetAsync(mission.AllowedCaptainSetId, token).ConfigureAwait(false)).ToHashSet(StringComparer.Ordinal);
             if (!String.IsNullOrEmpty(mission.RequestedCaptainId))
             {
                 Captain? requested = await _Context.MissionDispatchPass.PassCaptainAsync(mission.RequestedCaptainId, token).ConfigureAwait(false);
@@ -171,6 +173,8 @@ namespace Armada.Core.Services
             CaptainEligibilityFailure Failure(string code, string summary) => new CaptainEligibilityFailure { Code = code, Summary = summary };
             // The selector, diagnostics and repair admission all apply this predicate. Requested and employee-default
             // captains bypass the ordinary employee/tier fence; safety, scope, authorship and envelopes still apply.
+            // What the employee that asked for the work was given goes before every choice, a requested captain included.
+            if (context.AllowedCaptainIds != null && !context.AllowedCaptainIds.Contains(captain.Id)) return Failure(UsageSelectionReasonCodes.NotInAllowedSet, "not among the captains the work may use");
             if (context.InactiveRequestedCaptain && (!context.UsageFallbackAuthorized || captain.Id == mission.RequestedCaptainId)) return Failure("RequestedCaptainInactive", "requested captain is inactive; enable Active before assigning new work");
             if (!captain.Active) return Failure("CaptainInactive", "inactive; enable Active before assigning new work");
             if (context.ExcludedAuthors.Contains(captain.Id)) return Failure("ReviewAuthorExcluded", "authored an earlier stage");
@@ -396,8 +400,8 @@ namespace Armada.Core.Services
         // A captain running as many missions as its limit allows (not one that is idle, inactive or in a session).
         internal static bool IsAtOwnCapacity(Captain captain)
         {
-            return captain.Active && captain.CurrentSessionId == null && captain.ActiveMissionCount > 0
-                && captain.ActiveMissionCount >= captain.MaxConcurrency;
+            return captain.Active && captain.CurrentSessionId == null && captain.ActiveMissionCount + captain.ActiveTurnCount > 0
+                && captain.ActiveMissionCount + captain.ActiveTurnCount >= captain.MaxConcurrency;
         }
 
         // The ordered routing buckets for a pool of eligible captains: requested captain or target, employee default,
@@ -621,7 +625,7 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private static string LoginBlockSummary(string reason, RuntimeLoginRoutingFact login)
+        internal static string LoginBlockSummary(string reason, RuntimeLoginRoutingFact login)
         {
             if (reason == UsageSelectionReasonCodes.LoginCooldown)
                 return "login " + login.Label + " is cooling down until " + login.CooldownUntilUtc!.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";

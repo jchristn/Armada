@@ -1,3 +1,6 @@
+import type { Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
+import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
+import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models.ts';
@@ -24,6 +27,13 @@ import type {
   TenantCreateRequest,
   TenantCreateResult,
   Credential,
+  CredentialIssueRequest,
+  CredentialRotation,
+  LentApprovalRequest,
+  LentApprovals,
+  OneTimeCode,
+  Reveal,
+  RevealedCredential,
   EnumerationResult,
   Job,
   Fleet,
@@ -86,7 +96,9 @@ import type {
   SendSignalRequest,
   SettingsData,
   BatchDeleteResult,
+  CredentialClient,
   DoctorCheck,
+  UpgradeReportPage,
   StatusSnapshot,
   PromptTemplate,
   Pipeline,
@@ -112,7 +124,11 @@ import type {
   PasswordChangeRequest,
   CaptainChatRequest,
   CaptainChatResponse,
+  InboxAnswer,
+  InboxAnswerRequest,
   InboxItem,
+  InboxItemDetail,
+  InboxSnooze,
   CheckRun,
   CheckRunImportRequest,
   CheckRunRequest,
@@ -193,20 +209,23 @@ import type {
   VesselHealthEvaluationStart,
   VesselHealthStatus,
   VesselHealthSummary,
-  AskThread,
-  AskThreadDeleteMultipleResult,
-  AskThreadDetail,
-  AskThreadEnumerateQuery,
-  AskThreadUpdateRequest,
-  AskMessagePage,
-  AskSendMessageResult,
-  AskActionProposal,
-  AskWorkSnapshot,
-  AskQuickAction,
-  AskTrackedWork,
-  AskMissionSnapshot,
-  AskTargetSnapshot,
-  AskToolCall,
+  Conversation,
+  ConversationDeleteMultipleResult,
+  ConversationCreateRequest,
+  ConversationDetail,
+  ConversationToolCallQuery,
+  OfficeMember,
+  ConversationQuery,
+  ConversationUpdateRequest,
+  ConversationMessagePage,
+  ConversationMessageSendResult,
+  Proposal,
+  TrackedWorkSnapshot,
+  ConversationAction,
+  TrackedWork,
+  TrackedWorkMissionSnapshot,
+  TrackedWorkTargetSnapshot,
+  ConversationToolCall,
   PagedQuery,
   PlanningSessionMessage,
   ObjectiveRefinementMessage,
@@ -289,7 +308,7 @@ import type {
   MissionOverlapPreviewRequest,
   VesselReservationPage,
 } from '../types/blackbox.ts';
-import { BATTERY_RESULTS_PAGE_SIZE, MAX_PAGE_SIZE, pageAt, readPages } from './paging.ts';
+import { BATTERY_RESULTS_PAGE_SIZE, fetchAllPages, MAX_PAGE_SIZE, pageAt, readPages } from './paging.ts';
 import { compareContract, CONTRACT_HEADER, CONTRACT_MISMATCH_CODE, CONTRACT_VERSION, type ContractProblem, type ContractSide } from '../contract.ts';
 
 /**
@@ -323,7 +342,7 @@ export interface ClientConfig {
   /**
    * Extra headers sent with every request to the server (null clears them). The mobile app sets
    * `X-Armada-Proxy-Session` here when it reaches an Admiral through Armada.Proxy; the browser dashboard sets none.
-   * They never replace the client's own Content-Type, X-Token or X-Armada-Contract.
+   * They never replace the client's own Content-Type, X-Token, X-Armada-Elevation or X-Armada-Contract.
    */
   headers?: Record<string, string> | null;
   /**
@@ -339,7 +358,30 @@ export interface ClientConfig {
   mapResponse?: ((data: unknown) => unknown) | null;
   /** The counterpart of mapResponse: rewrites the path (with its query) and body of every request before it is sent (null clears it). */
   mapRequest?: ((path: string, body: unknown) => { path: string; body: unknown }) | null;
+  /**
+   * Asks the signed-in person for the password when the Admiral answers that an act needs an elevation. The client then
+   * elevates the session, keeps the elevation in memory and sends the refused request again, once. Calls that are refused
+   * together share one question. After a wrong answer it is asked again and told why. A null answer gives up, and the
+   * call throws the Admiral's refusal. Unset or null never asks. A host that registered an elevation secret at sign-in
+   * (AuthenticateRequest.elevationSecret) may answer with that instead of a password.
+   */
+  askPassword?: ((failure: PasswordFailure | null) => Promise<ElevationAnswer | null>) | null;
+  /** The message an error carries for a refusal code (PersonOnly, ElevationRequired), in the person's language. Null keeps the Admiral's. */
+  refusalMessage?: ((code: string) => string | null) | null;
 }
+
+/** Proof that the person is present: their password, or the secret this client registered when they signed in. */
+export type ElevationAnswer = string | { elevationSecret: string };
+
+/** Why the password is asked for again: it was wrong, or there were too many wrong ones and the account waits. */
+export type PasswordFailure = 'wrong' | 'locked';
+
+/** The code of an answer that wants fresh proof that the person is present. */
+export const ELEVATION_REQUIRED_CODE = 'ElevationRequired';
+/** The code of an answer that only a signed-in person, and no token, gets more than. */
+export const PERSON_ONLY_CODE = 'PersonOnly';
+/** The header that carries a session's elevation. */
+export const ELEVATION_HEADER = 'X-Armada-Elevation';
 
 // The client is host-agnostic: no import.meta, window, or document here. The host calls configureClient once at
 // startup (the dashboard from main.tsx with VITE_ARMADA_SERVER_URL; the mobile app per active server profile).
@@ -348,24 +390,31 @@ let platformAdapter: ClientPlatformAdapter | null = null;
 let extraHeaders: Record<string, string> = {};
 let mapResponse: ((data: unknown) => unknown) | null = null;
 let mapRequest: ClientConfig['mapRequest'] = null;
+let askPassword: ClientConfig['askPassword'] = null;
+let refusalMessage: ClientConfig['refusalMessage'] = null;
 
 /** Configure the API client for this host. Trailing slashes on the base URL are removed. */
 export function configureClient(config: ClientConfig): void {
   if (config.baseUrl !== undefined) {
     const next = (config.baseUrl || '').replace(/\/+$/, '');
-    if (next !== BASE_URL) resetContractCheck();
+    if (next !== BASE_URL) {
+      resetContractCheck();
+      clearElevation();
+    }
     BASE_URL = next;
   }
   if (config.checkContract !== undefined) contractCheckEnabled = config.checkContract;
   if (config.mapResponse !== undefined) mapResponse = config.mapResponse;
   if (config.mapRequest !== undefined) mapRequest = config.mapRequest;
+  if (config.askPassword !== undefined) askPassword = config.askPassword;
+  if (config.refusalMessage !== undefined) refusalMessage = config.refusalMessage;
   if (config.platform !== undefined) platformAdapter = config.platform;
   if (config.headers !== undefined) extraHeaders = { ...(config.headers ?? {}) };
 }
 
 /** Request headers: the host's extra headers first, then the client's own (which win on a name clash). */
 function withExtraHeaders(own: Record<string, string>): Record<string, string> {
-  return { ...extraHeaders, ...own, [CONTRACT_HEADER]: CONTRACT_VERSION };
+  return { ...extraHeaders, ...own, ...elevationHeaders(), [CONTRACT_HEADER]: CONTRACT_VERSION };
 }
 
 /** The base URL the client currently sends requests to ('' for same origin). */
@@ -414,10 +463,25 @@ export class ContractMismatchError extends ApiError {
   }
 }
 
+/**
+ * Error thrown when an act needs fresh proof that the person is present (the code ElevationRequired): call
+ * `elevate` with the password and retry, or let the client ask through its password callback.
+ */
+export class ElevationRequiredError extends ApiError {
+  constructor(message: string, status: number, data: unknown) {
+    super(message, status, data);
+    this.name = 'ElevationRequiredError';
+  }
+}
+
 /** The error for a failed response: a ContractMismatchError when the Admiral refused this client's contract. */
 function responseError(message: string, status: number, data: unknown): ApiError {
   const fields = data && typeof data === 'object' ? (data as { code?: unknown; admiralContract?: unknown }) : null;
-  if (fields?.code !== CONTRACT_MISMATCH_CODE) return new ApiError(message, status, data);
+  if (fields?.code !== CONTRACT_MISMATCH_CODE) {
+    const told = typeof fields?.code === 'string' ? refusalMessage?.(fields.code) : null;
+    if (fields?.code === ELEVATION_REQUIRED_CODE) return new ElevationRequiredError(told || message, status, data);
+    return new ApiError(told || message, status, data);
+  }
   resetContractCheck();
   const serverContract = typeof fields.admiralContract === 'string' ? fields.admiralContract : null;
   const side = serverContract ? compareContract(serverContract)?.side ?? 'unknown' : 'unknown';
@@ -469,6 +533,21 @@ async function fetchOrNetworkError(url: string, init: RequestInit): Promise<Resp
   }
 }
 
+/** A key for one creating call. randomUUID exists only on secure origins, and an Admiral on a home network is not one. */
+function newIdempotencyKey(): string {
+  const source = globalThis.crypto;
+  if (typeof source?.randomUUID === 'function') return source.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (typeof source?.getRandomValues === 'function') source.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Whether a call can create something. A page is a POST too, and reads only. */
+function mayCreate(method: string, path: string): boolean {
+  return method === 'POST' && !path.split('?')[0].endsWith('/enumerate');
+}
+
 /**
  * Error thrown when the caller's own abort signal cancelled the request (for example the chat Stop button).
  * Its `name` stays 'AbortError' for compatibility with code that checks the conventional abort name.
@@ -512,7 +591,68 @@ let authToken: string | null = null;
 let onUnauthorized: (() => void) | null = null;
 
 export function setAuthToken(token: string | null) {
+  if (token !== authToken) clearElevation();
   authToken = token;
+}
+
+// The elevation belongs to one session. It is never stored, logged or handed to a caller.
+let elevation: string | null = null;
+let elevating: Promise<boolean> | null = null;
+/** Counts sessions, so a password typed for one that has ended elevates nothing. */
+let elevationEpoch = 0;
+
+/** Forget the elevation, for a host that changes the session in another way than setAuthToken. */
+export function clearElevation(): void {
+  elevation = null;
+  elevating = null;
+  elevationEpoch += 1;
+}
+
+function elevationHeaders(): Record<string, string> {
+  return elevation ? { [ELEVATION_HEADER]: elevation } : {};
+}
+
+async function askAndElevate(ask: NonNullable<ClientConfig['askPassword']>): Promise<boolean> {
+  const epoch = elevationEpoch;
+  let failure: PasswordFailure | null = null;
+  for (;;) {
+    const answer = await ask(failure);
+    if (!answer || epoch !== elevationEpoch) return false;
+    try {
+      const result = await requestOnce<{ elevation: string | null }>('POST', '/api/v1/account/elevate', typeof answer === 'string' ? { Password: answer } : { ElevationSecret: answer.elevationSecret });
+      if (epoch !== elevationEpoch) return false;
+      elevation = result.elevation || null;
+      return elevation !== null;
+    } catch (err) {
+      if (!isApiStatus(err, 403) && !isApiStatus(err, 429)) throw err;
+      failure = isApiStatus(err, 429) ? 'locked' : 'wrong';
+    }
+  }
+}
+
+/** Answer a refusal for want of an elevation. `sent` is the elevation the refused request carried. */
+function elevate(sent: string | null): Promise<boolean> {
+  if (elevation && elevation !== sent) return Promise.resolve(true);
+  if (!askPassword) return Promise.resolve(false);
+  if (!elevating) {
+    const asked: Promise<boolean> = askAndElevate(askPassword).finally(() => { if (elevating === asked) elevating = null; });
+    elevating = asked;
+  }
+  return elevating;
+}
+
+/**
+ * Send a request that a host makes with its own fetch and treat it like the client's own calls: `send` gets the headers of
+ * the elevation the session holds, and runs a second time after the person proved to be present. The answer is the
+ * Admiral's, also when the person gave up.
+ */
+export async function sendElevated(send: (headers: Record<string, string>) => Promise<Response>): Promise<Response> {
+  const sent = elevation;
+  const res = await send(elevationHeaders());
+  if (res.status !== 403) return res;
+  const body = await res.clone().json().catch(() => null) as { Data?: { Code?: unknown } } | null;
+  if (body?.Data?.Code !== ELEVATION_REQUIRED_CODE || !(await elevate(sent))) return res;
+  return send(elevationHeaders());
 }
 
 export function setOnUnauthorized(cb: () => void) {
@@ -635,6 +775,16 @@ const PLANNING_CREATE_TIMEOUT_MS = 5 * 60 * 1000;
 const PLANNING_SUMMARIZE_TIMEOUT_MS = 3 * 60 * 1000;
 
 async function request<T>(method: string, path: string, body?: unknown, opts?: RequestOptions): Promise<T> {
+  const sent = elevation;
+  try {
+    return await requestOnce<T>(method, path, body, opts);
+  } catch (err) {
+    if (!isApiStatus(err, 403) || apiErrorCode(err) !== ELEVATION_REQUIRED_CODE || !(await elevate(sent))) throw err;
+  }
+  return requestOnce<T>(method, path, body, opts);
+}
+
+async function requestOnce<T>(method: string, path: string, body?: unknown, opts?: RequestOptions): Promise<T> {
   const own: Record<string, string> = { 'Content-Type': 'application/json' };
   if (authToken) own['X-Token'] = authToken;
   const headers = withExtraHeaders(own);
@@ -658,12 +808,19 @@ async function request<T>(method: string, path: string, body?: unknown, opts?: R
     const check = path === HEALTH_PATH ? null : pendingContractCheck(controller.signal);
     if (check) await check;
     const sent = mapRequest ? mapRequest(path, body) : { path, body };
-    const res = await fetchOrNetworkError(`${BASE_URL}${sent.path}`, {
-      method,
-      headers,
-      body: sent.body ? JSON.stringify(sent.body) : undefined,
-      signal: controller.signal,
-    });
+    const url = `${BASE_URL}${sent.path}`;
+    const init: RequestInit = { method, headers, body: sent.body ? JSON.stringify(sent.body) : undefined, signal: controller.signal };
+    let res: Response;
+    if (mayCreate(method, sent.path)) {
+      // A connection that broke may have delivered the call. With its key the second one does nothing twice.
+      headers['Idempotency-Key'] = newIdempotencyKey();
+      res = await fetchOrNetworkError(url, init).catch(err => {
+        if (!(err instanceof NetworkError)) throw err;
+        return fetchOrNetworkError(url, init);
+      });
+    } else {
+      res = await fetchOrNetworkError(url, init);
+    }
 
     if (res.status === 401) {
       onUnauthorized?.();
@@ -812,22 +969,14 @@ function buildQuery(params?: PageParams & { filters?: Record<string, string> }):
   return parts.length ? '?' + parts.join('&') : '';
 }
 
-/**
- * Every row of a paged enumerate route, collected page by page. Each request returns at most one page; use this where a
- * screen needs the whole set (pickers, maps), and the route itself for one page.
- */
 /** One page (default the first, of the largest size) of a POST .../enumerate route, with its true totals. */
 async function enumeratePage<T>(path: string, params: PageParams = {}, body: Record<string, unknown> = {}): Promise<EnumerationResult<T>> {
   return post<EnumerationResult<T>>(path, { ...body, ...pageBody(params, MAX_PAGE_SIZE) });
 }
 
-/**
- * One bounded page (the first MAX_PAGE_SIZE rows) of an enumerate route, for the array-returning list helpers below.
- * It never loops over pages: a caller that needs more pages the route itself, explicitly (see api/paging.ts).
- */
-async function enumerateFirstPage<T>(path: string, body: Record<string, unknown> = {}): Promise<T[]> {
-  const result = await post<EnumerationResult<T>>(path, { ...body, MaxResults: MAX_PAGE_SIZE });
-  return result?.objects ?? [];
+/** Every row of an enumerate route, read page by page, for the array-returning list helpers below. */
+async function enumerateEvery<T>(path: string, body: Record<string, unknown> = {}): Promise<T[]> {
+  return (await fetchAllPages<T>((page) => enumeratePage<T>(path, page, body))).objects ?? [];
 }
 
 function buildRequestHistoryQuery(params?: RequestHistoryQuery): string {
@@ -881,7 +1030,6 @@ function buildObjectiveQuery(params?: ObjectiveQuery): string {
 
   const search = new URLSearchParams();
   setPaging(search, params);
-  if (params.userId) search.set('userId', params.userId);
   if (params.owner) search.set('owner', params.owner);
   if (params.category) search.set('category', params.category);
   if (params.parentObjectiveId) search.set('parentObjectiveId', params.parentObjectiveId);
@@ -1018,6 +1166,8 @@ export const whoami = () => get<WhoAmIResult>('/api/v1/whoami');
 
 /** Change the signed-in user's password (required before a default-password session can use the API). */
 export const changePassword = (req: PasswordChangeRequest) => put<WhoAmIResult>('/api/v1/account/password', req);
+/** End the session of the signed-in person on the Admiral. A 1.x Admiral has no such route and answers 404. */
+export const signOut = () => del<void>('/api/v1/account/session');
 
 export async function getProxySessionContext(): Promise<ProxySessionContext | null> {
   try {
@@ -1066,6 +1216,28 @@ export const listCredentials = (params?: PageParams & { filters?: Record<string,
 export const createCredential = (data: Partial<Credential>) => post<Credential>('/api/v1/credentials', data);
 export const updateCredential = (id: string, data: Partial<Credential>) => put<Credential>(`/api/v1/credentials/${id}`, data);
 export const deleteCredential = (id: string) => del<void>(`/api/v1/credentials/${id}`);
+/** Create a token for the Armada tools of an agent harness (MCP only). */
+export const createHarnessCredential = (data: CredentialIssueRequest) => post<Credential>('/api/v1/credentials/harness', data);
+/** Create the credential of the Harbor named by `harborId`. */
+export const createHarborCredential = (data: CredentialIssueRequest) => post<Credential>('/api/v1/credentials/harbor', data);
+/** Create the credential of the service that signs people up (hosted mode, global administrators). */
+export const createProvisioningCredential = (data: CredentialIssueRequest) => post<Credential>('/api/v1/credentials/provisioning', data);
+/** Create a code that yields one personal token, or the credential of `harborId`, once. */
+export const createEnrollmentCode = (data: CredentialIssueRequest) => post<OneTimeCode>('/api/v1/credentials/enrollment-codes', data);
+/** Exchange a one-time enrollment code for a token. Needs no credential. */
+export const enroll = (body: EnrollRequest) => post<Credential>('/api/v1/credentials/enroll', { Code: body.code, ...(body.name ? { Name: body.name } : {}) });
+/** Give a token a new value. The old one stops working at once. */
+export const rotateCredential = (id: string) => post<Credential>(`/api/v1/credentials/${encodeURIComponent(id)}/rotate`);
+/** Replace up to 1,000 tokens that a 1.x release issued. Call again while `remaining` is not 0. */
+export const rotateCredentialsIssuedBeforeUpgrade = () => post<CredentialRotation>('/api/v1/credentials/rotate-issued-before-upgrade');
+/** Show the value of a stored token again. The Admiral records who asked and why. */
+export const revealCredential = (id: string, reason: string) => post<RevealedCredential>(`/api/v1/credentials/${encodeURIComponent(id)}/reveal`, { Reason: reason });
+/** Who revealed which token, when and why, newest first. */
+export const listReveals = (params?: PageParams) => get<EnumerationResult<Reveal>>(`/api/v1/reveals${buildQuery(params)}`);
+/** The kinds of approval the owner lent to a token. */
+export const getCredentialApprovals = (id: string) => get<LentApprovals>(`/api/v1/credentials/${encodeURIComponent(id)}/approvals`);
+/** Replace the kinds of approval lent to a token of one's own. */
+export const updateCredentialApprovals = (id: string, approvals: LentApprovalRequest[]) => put<LentApprovals>(`/api/v1/credentials/${encodeURIComponent(id)}/approvals`, { Approvals: approvals });
 
 // ==================== Fleets ====================
 export const listFleets = (params?: PageParams & { filters?: Record<string, string> }) =>
@@ -1431,7 +1603,6 @@ export const stopCaptain = (id: string) => post<void>(`/api/v1/captains/${id}/st
 export const unquarantineCaptain = (id: string) => post<Captain>(`/api/v1/captains/${id}/unquarantine`);
 /** Recall a captain: the server's stop route kills its process and returns it to Idle. */
 export const recallCaptain = (id: string) => post<void>(`/api/v1/captains/${encodeURIComponent(id)}/stop`);
-export const stopAllCaptains = () => post<void>('/api/v1/captains/stop-all');
 
 // Background jobs
 /**
@@ -1923,7 +2094,7 @@ export const getConcurrencyMetrics = (params: { from?: string; to?: string; vess
 /** The voyage with its mission counts, as raw JSON for the status view. */
 export const getVoyageStatus = (id: string) => get<Record<string, unknown>>(`/api/v1/voyages/${encodeURIComponent(id)}`);
 /** One page of voyages with progress; with no status filter, the active voyages (InProgress, then Open). */
-/** With includeBlockers each voyage carries its blockers (R17-6.3); maxResults is then at most 100, and more is refused. */
+/** With includeBlockers each voyage carries its blockers (R17-6.3); maxResults is then at most 100, and more is lowered to it. */
 export const enumerateVoyageProgress = (query?: PageParams & { status?: string; order?: string }, options?: { includeBlockers?: boolean }) =>
   post<EnumerationResult<VoyageProgress>>(`/api/v1/voyages/progress/enumerate${options?.includeBlockers ? '?includeBlockers=true' : ''}`, query ?? {}, { dictionaryKeys: ['missionCountsByStatus'] });
 export const createVoyage = (data: VoyageCreateRequest) => post<Voyage>('/api/v1/voyages', data);
@@ -2020,7 +2191,7 @@ export const updateSkill = (id: string, data: Partial<Skill>) => put<Skill>(`/ap
 export const deleteSkill = (id: string) => del<void>(`/api/v1/skills/${encodeURIComponent(id)}`);
 
 // Harbors (host runners)
-export const listHarbors = () => enumerateFirstPage<Harbor>('/api/v1/harbors/enumerate');
+export const listHarbors = () => enumerateEvery<Harbor>('/api/v1/harbors/enumerate');
 /** One page of Harbors with true totals (default: the first page of 1000). */
 export const enumerateHarbors = (params: PageParams = {}) =>
   enumeratePage<Harbor>('/api/v1/harbors/enumerate', params);
@@ -2042,7 +2213,7 @@ export const stopHarborJob = (id: string, jobId: string) =>
   post<HarborJobStopResult>(`/api/v1/harbors/${encodeURIComponent(id)}/jobs/${encodeURIComponent(jobId)}/stop`, {});
 
 // Model endpoints (embedding/inference)
-export const listModelEndpoints = () => enumerateFirstPage<ModelEndpoint>('/api/v1/model-endpoints/enumerate');
+export const listModelEndpoints = () => enumerateEvery<ModelEndpoint>('/api/v1/model-endpoints/enumerate');
 /** One page of model endpoints with true totals (default: the first page of 1000). */
 export const enumerateModelEndpoints = (params: PageParams = {}) =>
   enumeratePage<ModelEndpoint>('/api/v1/model-endpoints/enumerate', params);
@@ -2072,7 +2243,7 @@ export const updateMemory = (id: string, data: Partial<Memory>) =>
   put<Memory>(`/api/v1/memories/${encodeURIComponent(id)}`, data);
 export const deleteMemory = (id: string) => del<void>(`/api/v1/memories/${encodeURIComponent(id)}`);
 
-// Ask Armada
+// Captain chat
 export const chatWithCaptain = (captainId: string, body: CaptainChatRequest, opts?: { signal?: AbortSignal }) =>
   // A chat turn launches the captain's CLI runtime headlessly, which can take minutes for slower
   // agents (e.g. Codex). Allow more than the default 30s so the reply is not aborted client-side;
@@ -2080,113 +2251,192 @@ export const chatWithCaptain = (captainId: string, body: CaptainChatRequest, opt
   // An optional signal lets the Stop button abort the request (the server then cancels the runtime).
   post<CaptainChatResponse>('/api/v1/captains/' + captainId + '/chat', body, { timeout: 330000, signal: opts?.signal });
 
-// ==================== Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md) ====================
-// Every Ask endpoint the dashboard uses lives here so integration fixes stay one-line changes. Request bodies
-// are PascalCase for the C# server; responses are camelized by `request`.
+// ==================== Conversations (docs/ASK_ARMADA_HOME_BASE.md) ====================
+// Request bodies are PascalCase for the C# server; responses are camelized by `request`.
 
-const ASK = '/api/v1/ask';
-const askThreadPath = (id: string) => `${ASK}/threads/${encodeURIComponent(id)}`;
+const CONVERSATIONS = '/api/v1/conversations';
+const conversationPath = (id: string) => `${CONVERSATIONS}/${encodeURIComponent(id)}`;
 
-/** Threads ordered pinned first, then most recent message; `search` is matched server-side. */
-export const enumerateAskThreads = (query?: AskThreadEnumerateQuery) =>
-  post<EnumerationResult<AskThread>>(`${ASK}/threads/enumerate`, {
+/** Conversations ordered pinned first, then most recent message; `search` is matched server-side. */
+export const enumerateConversations = (query?: ConversationQuery) =>
+  post<EnumerationResult<Conversation>>(`${CONVERSATIONS}/enumerate`, {
     ...pageBody(query, 50),
     ...(query?.search ? { Search: query.search } : {}),
     IncludeArchived: query?.includeArchived ?? false,
+    ...(query?.sharedWithMe ? { SharedWithMe: true } : {}),
+    ...(query?.employeeId ? { EmployeeId: query.employeeId } : {}),
+    ...(query?.vesselId ? { VesselId: query.vesselId } : {}),
+    ...(query?.objectiveId ? { ObjectiveId: query.objectiveId } : {}),
   });
 
-export const createAskThread = (data?: { title?: string; captainId?: string | null; autoApprove?: boolean; harborId?: string | null; workingDirectory?: string | null }) =>
-  post<AskThread>(`${ASK}/threads`, {
+export const createConversation = (data?: ConversationCreateRequest) =>
+  post<Conversation>(`${CONVERSATIONS}`, {
     ...(data?.title ? { Title: data.title } : {}),
+    ...(data?.employeeId ? { EmployeeId: data.employeeId } : {}),
+    ...(data?.vesselId ? { VesselId: data.vesselId } : {}),
+    ...(data?.objectiveId ? { ObjectiveId: data.objectiveId } : {}),
+    ...(data?.shared !== undefined ? { Shared: data.shared } : {}),
     ...(data?.captainId ? { CaptainId: data.captainId } : {}),
-    ...(data?.autoApprove !== undefined ? { AutoApprove: data.autoApprove } : {}),
     ...(data?.harborId ? { HarborId: data.harborId } : {}),
     ...(data?.workingDirectory ? { WorkingDirectory: data.workingDirectory } : {}),
   });
 
-export const getAskThread = (id: string) => get<AskThreadDetail>(askThreadPath(id));
+export const getConversation = (id: string) => get<ConversationDetail>(conversationPath(id));
 
-export const updateAskThread = (id: string, data: AskThreadUpdateRequest) => {
+export const updateConversation = (id: string, data: ConversationUpdateRequest) => {
   const body: Record<string, unknown> = {};
   if (data.title !== undefined) body.Title = data.title;
+  if (data.vesselId !== undefined) body.VesselId = data.vesselId;
+  if (data.objectiveId !== undefined) body.ObjectiveId = data.objectiveId;
+  if (data.shared !== undefined) body.Shared = data.shared;
+  if (data.cliPermissionPolicy !== undefined) body.CliPermissionPolicy = data.cliPermissionPolicy;
   if (data.captainId !== undefined) body.CaptainId = data.captainId;
-  if (data.autoApprove !== undefined) body.AutoApprove = data.autoApprove;
   if (data.pinned !== undefined) body.Pinned = data.pinned;
   if (data.archived !== undefined) body.Archived = data.archived;
   if (data.harborId !== undefined) body.HarborId = data.harborId;
   if (data.workingDirectory !== undefined) body.WorkingDirectory = data.workingDirectory;
-  return put<AskThread>(askThreadPath(id), body);
+  return put<Conversation>(conversationPath(id), body);
 };
 
-export const deleteAskThread = (id: string) => del<void>(askThreadPath(id));
+export const deleteConversation = (id: string) => del<void>(conversationPath(id));
 
 /** Bulk delete the caller's conversations; returns the deleted IDs and the skipped IDs with reasons. */
-export const deleteAskThreads = (ids: string[]) =>
-  post<AskThreadDeleteMultipleResult>('/api/v1/ask/threads/delete/multiple', { Ids: ids });
+export const deleteConversations = (ids: string[]) =>
+  post<ConversationDeleteMultipleResult>('/api/v1/conversations/delete/multiple', { Ids: ids });
 
 /** One page of messages, newest page when `beforeSequence` is omitted. */
-export const enumerateAskMessages = (id: string, query?: PageParams & { beforeSequence?: number | null }) =>
-  post<AskMessagePage>(`${askThreadPath(id)}/messages/enumerate`, {
+export const enumerateConversationMessages = (id: string, query?: PageParams & { beforeSequence?: number | null }) =>
+  post<ConversationMessagePage>(`${conversationPath(id)}/messages/enumerate`, {
     ...(query?.beforeSequence != null ? { BeforeSequence: query.beforeSequence } : {}),
     ...pageBody(query, 30),
   });
 
-/** Persist a user message and start a captain turn in the background (202). */
-export const sendAskMessage = (id: string, content: string, showThinking?: boolean) =>
-  post<AskSendMessageResult>(`${askThreadPath(id)}/messages`, { Content: content, ShowThinking: !!showThinking });
+/** Persist a user message (202). A turn answers it in the background, or it waits in the queue while another turn runs. */
+export const sendConversationMessage = (id: string, content: string, showThinking?: boolean) =>
+  post<ConversationMessageSendResult>(`${conversationPath(id)}/messages`, { Content: content, ShowThinking: !!showThinking });
 
-export const cancelAskTurn = (id: string) => post<void>(`${askThreadPath(id)}/cancel`, {});
-export const summarizeAskThread = (id: string) => post<void>(`${askThreadPath(id)}/summarize`, {});
-export const markAskThreadRead = (id: string) => post<void>(`${askThreadPath(id)}/read`, {});
+export const cancelTurn = (id: string) => post<void>(`${conversationPath(id)}/cancel`, {});
+export const summarizeConversation = (id: string) => post<void>(`${conversationPath(id)}/summarize`, {});
+export const markConversationRead = (id: string) => post<void>(`${conversationPath(id)}/read`, {});
 /** Mark a conversation unread: the server sets its unread count to one when it is zero. */
-export const markAskThreadUnread = (id: string) => post<AskThread>(`${askThreadPath(id)}/unread`, {});
+export const markConversationUnread = (id: string) => post<Conversation>(`${conversationPath(id)}/unread`, {});
 
-/** Run a quick action; the submitted form is the confirmation, so the result is already executed. */
 /** Run a quick action, or with `propose` create a Pending proposal the user approves (black box card buttons). */
-export const runAskQuickAction = (id: string, toolName: string, args: Record<string, unknown>, options?: { propose?: boolean }) =>
-  post<AskActionProposal>(`${askThreadPath(id)}/actions`, options?.propose ? { ToolName: toolName, Arguments: args, Propose: true } : { ToolName: toolName, Arguments: args }, { timeout: 120000 });
+export const runConversationAction = (id: string, toolName: string, args: Record<string, unknown>, options?: { propose?: boolean }) =>
+  post<Proposal>(`${conversationPath(id)}/actions`, options?.propose ? { ToolName: toolName, Arguments: args, Propose: true } : { ToolName: toolName, Arguments: args }, { timeout: 120000 });
 
-export const approveAskProposal = (id: string, proposalId: string) =>
-  post<AskActionProposal>(`${askThreadPath(id)}/proposals/${encodeURIComponent(proposalId)}/approve`, {}, { timeout: 120000 });
+/** Approve a proposal; `reason` is for the executive to read. */
+export const approveProposal = (id: string, proposalId: string, reason?: string | null) =>
+  post<Proposal>(`${conversationPath(id)}/proposals/${encodeURIComponent(proposalId)}/approve`, reason ? { Reason: reason } : {}, { timeout: 120000 });
 
-export const rejectAskProposal = (id: string, proposalId: string) =>
-  post<AskActionProposal>(`${askThreadPath(id)}/proposals/${encodeURIComponent(proposalId)}/reject`, {});
+/** Deny a proposal; `reason` is for the executive to read. */
+export const rejectProposal = (id: string, proposalId: string, reason?: string | null) =>
+  post<Proposal>(`${conversationPath(id)}/proposals/${encodeURIComponent(proposalId)}/reject`, reason ? { Reason: reason } : {});
 
-export const getAskWorkSnapshot = (id: string, workId: string) =>
-  get<AskWorkSnapshot>(`${askThreadPath(id)}/work/${encodeURIComponent(workId)}`);
+export const getTrackedWork = (id: string, workId: string) =>
+  get<TrackedWorkSnapshot>(`${conversationPath(id)}/work/${encodeURIComponent(workId)}`);
 
 /** One page of the work a conversation tracks (each with a counts-only snapshot); `status` filters by state. */
-export const enumerateAskWork = (id: string, query?: PagedQuery) =>
-  post<EnumerationResult<AskTrackedWork>>(`${askThreadPath(id)}/work/enumerate`, pagedBody(query));
+export const enumerateTrackedWork = (id: string, query?: PagedQuery) =>
+  post<EnumerationResult<TrackedWork>>(`${conversationPath(id)}/work/enumerate`, pagedBody(query));
 /** One page of the mission rows of tracked work (voyage or mission work). */
-export const enumerateAskWorkMissions = (id: string, workId: string, query?: PagedQuery) =>
-  post<EnumerationResult<AskMissionSnapshot>>(`${askThreadPath(id)}/work/${encodeURIComponent(workId)}/missions/enumerate`, pagedBody(query));
+export const enumerateTrackedWorkMissions = (id: string, workId: string, query?: PagedQuery) =>
+  post<EnumerationResult<TrackedWorkMissionSnapshot>>(`${conversationPath(id)}/work/${encodeURIComponent(workId)}/missions/enumerate`, pagedBody(query));
 /** One page of the target rows of a tracked fleet action run. */
-export const enumerateAskWorkTargets = (id: string, workId: string, query?: PagedQuery) =>
-  post<EnumerationResult<AskTargetSnapshot>>(`${askThreadPath(id)}/work/${encodeURIComponent(workId)}/targets/enumerate`, pagedBody(query));
+export const enumerateTrackedWorkTargets = (id: string, workId: string, query?: PagedQuery) =>
+  post<EnumerationResult<TrackedWorkTargetSnapshot>>(`${conversationPath(id)}/work/${encodeURIComponent(workId)}/targets/enumerate`, pagedBody(query));
 /** One page of a conversation's proposals; `status` filters (for example Pending). */
-export const enumerateAskProposals = (id: string, query?: PagedQuery) =>
-  post<EnumerationResult<AskActionProposal>>(`${askThreadPath(id)}/proposals/enumerate`, pagedBody(query));
-/** One page of one message's tool calls. */
-export const enumerateAskToolCalls = (id: string, messageId: string, query?: PagedQuery) =>
-  post<EnumerationResult<AskToolCall>>(`${askThreadPath(id)}/messages/${encodeURIComponent(messageId)}/tool-calls/enumerate`, pagedBody(query));
-/** One page of the tool calls the running turn has made so far (empty when no turn runs). */
-export const enumerateAskTurnToolCalls = (id: string, query?: PagedQuery) =>
-  post<EnumerationResult<AskToolCall>>(`${askThreadPath(id)}/turn/tool-calls/enumerate`, pagedBody(query));
+export const enumerateProposals = (id: string, query?: PagedQuery) =>
+  post<EnumerationResult<Proposal>>(`${conversationPath(id)}/proposals/enumerate`, pagedBody(query));
+/** One page of one message's tool calls, or of those the running turn has made so far (empty when that turn no longer runs). */
+export const enumerateConversationToolCalls = (id: string, query: ConversationToolCallQuery) =>
+  post<EnumerationResult<ConversationToolCall>>(`${conversationPath(id)}/tool-calls/enumerate`, {
+    ...pagedBody(query),
+    ...(query.messageId ? { MessageId: query.messageId } : {}),
+    ...(query.turnId ? { TurnId: query.turnId } : {}),
+  });
 
 /** The quick-action catalog; tolerates a bare array or an `{ QuickActions | Actions | Objects }` wrapper. */
-export const getAskQuickActions = async (): Promise<AskQuickAction[]> => {
-  const result = await get<unknown>(`${ASK}/quick-actions`);
-  if (Array.isArray(result)) return result as AskQuickAction[];
+export const getConversationActions = async (): Promise<ConversationAction[]> => {
+  const result = await get<unknown>(`${CONVERSATIONS}/actions`);
+  if (Array.isArray(result)) return result as ConversationAction[];
   if (result && typeof result === 'object') {
-    const wrapped = result as { quickActions?: AskQuickAction[]; actions?: AskQuickAction[]; objects?: AskQuickAction[] };
+    const wrapped = result as { quickActions?: ConversationAction[]; actions?: ConversationAction[]; objects?: ConversationAction[] };
     return wrapped.quickActions ?? wrapped.actions ?? wrapped.objects ?? [];
   }
   return [];
 };
 
+// ==================== Executives ====================
+// An executive is an employee with an office: a person talks to it, and its owner and members share the office.
+
+const EXECUTIVES = '/api/v1/executives';
+const executivePath = (id: string) => `${EXECUTIVES}/${encodeURIComponent(id)}`;
+const officeMemberPath = (id: string, userId: string) => `${executivePath(id)}/members/${encodeURIComponent(userId)}`;
+
+export const enumerateExecutives = (query: EmployeeQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Employee>>(`${EXECUTIVES}/enumerate`, query, opts);
+export const getExecutive = (id: string, opts?: RequestOptions) => get<Employee>(executivePath(id), opts);
+/** What an executive can be created from. A template carries no authority. */
+export const listExecutiveTemplates = (opts?: RequestOptions) => get<ExecutiveTemplateList>(`${EXECUTIVES}/templates`, opts);
+/** What the executive of a request could do without asking, before it exists. Writes nothing. */
+export const previewExecutive = (body: ExecutiveCreateRequest, opts?: RequestOptions) => post<ExecutivePreview>(`${EXECUTIVES}/preview`, body, opts);
+/** Create an executive with its authority. It takes a signed-in person, and a password again when it gives authority. */
+export const createExecutive = (body: ExecutiveCreateRequest) => post<Employee>(`${EXECUTIVES}`, body);
+/** What an employee may do without asking, with drafts and one call judged when the request names them. Writes nothing. */
+export const previewAuthority = (employeeId: string, body: AuthorityPreviewRequest = {}, opts?: RequestOptions) =>
+  post<AuthorityPreview>(`/api/v1/employees/${encodeURIComponent(employeeId)}/authority/preview`, body, opts);
+const authorityPath = (employeeId: string) => `/api/v1/employees/${encodeURIComponent(employeeId)}/authority`;
+/** One page of the authority an employee holds, with what its chain holds above it. */
+export const enumerateAuthority = (employeeId: string, query: AuthorityItemQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<AuthorityItem>>(`${authorityPath(employeeId)}/enumerate`, { ...pageBody(query, 100), ...(query.order ? { Order: query.order } : {}) }, opts);
+/** Grant an employee an authority. It takes a signed-in person and a password again (ElevationRequired). */
+export const grantAuthority = (employeeId: string, body: AuthorityGrantRequest) =>
+  post<AuthorityItem>(authorityPath(employeeId), {
+    Kind: body.kind,
+    Scopes: (body.scopes ?? []).map((s) => ({ Kind: s.kind, Value: s.value })),
+    Delegable: !!body.delegable,
+    ParallelLimit: body.parallelLimit ?? null,
+    HeadcountLimit: body.headcountLimit ?? null,
+    DepthLimit: body.depthLimit ?? null,
+    ExpiresUtc: body.expiresUtc ?? null,
+    Reason: body.reason ?? null,
+  });
+/** Take an authority item back. What was passed down from it stops too. */
+export const revokeAuthority = (employeeId: string, itemId: string) =>
+  del<AuthorityItem>(`${authorityPath(employeeId)}/${encodeURIComponent(itemId)}`);
+
+/** Change the fields that are set. `ownerUserId` names the person it answers to, which only a signed-in admin may change. */
+export const updateExecutive = (id: string, body: EmployeeUpdateRequest) => put<Employee>(executivePath(id), body);
+export const retireExecutive = (id: string, successorId?: string | null) =>
+  del<Employee>(`${executivePath(id)}${cliQuery({ successorId })}`);
+/** One page of the people in the office besides its owner. */
+export const enumerateOfficeMembers = (id: string, query?: PagedQuery) =>
+  post<EnumerationResult<OfficeMember>>(`${executivePath(id)}/members/enumerate`, pagedBody(query));
+/** Add a person to the office, or change whether the person may approve what the executive proposes. */
+export const setOfficeMember = (id: string, userId: string, canApprove = false) =>
+  put<OfficeMember>(officeMemberPath(id, userId), { CanApprove: canApprove });
+export const removeOfficeMember = (id: string, userId: string) => del<void>(officeMemberPath(id, userId));
+
 // Needs-you inbox
-export const getInbox = () => enumerateFirstPage<InboxItem>('/api/v1/inbox/enumerate');
+export const getInbox = () => enumerateEvery<InboxItem>('/api/v1/inbox/enumerate');
+
+/** The answers an item takes, and for a proposal what approving it would allow. `id` is the item's entityId. */
+export const getInboxItem = (id: string, opts?: RequestOptions) => get<InboxItemDetail>(`/api/v1/inbox/${encodeURIComponent(id)}`, opts);
+
+/** Answer an item with one of its options. An approval runs the act, so this waits up to two minutes. */
+export const answerInboxItem = (id: string, answer: InboxAnswerRequest) =>
+  post<InboxAnswer>(`/api/v1/inbox/${encodeURIComponent(id)}/answer`, {
+    Option: answer.option,
+    ...(answer.reason ? { Reason: answer.reason } : {}),
+    ...(answer.choice ? { Choice: answer.choice } : {}),
+    ...(answer.confirm ? { Confirm: true } : {}),
+    ...(answer.expiresUtc ? { ExpiresUtc: answer.expiresUtc } : {}),
+  }, { timeout: 120000 });
+
+/** Hide an item from your own inbox for some minutes (default one day); 0 shows it again. */
+export const snoozeInboxItem = (id: string, minutes = 1440) =>
+  post<InboxSnooze>(`/api/v1/inbox/${encodeURIComponent(id)}/snooze`, { Minutes: minutes });
 
 // ==================== CLI tool permissions ====================
 // Requests are CLI tool calls (shell, edit, fetch) a captain asked Armada to approve; rules allow or deny them by
@@ -2207,7 +2457,7 @@ function cliQuery(params: Record<string, string | number | null | undefined>): s
  */
 export const listCliPermissionRequests = (query?: CliPermissionRequestQuery) =>
   post<EnumerationResult<CliPermissionRequest>>(`${CLI_PERMISSIONS}/requests/enumerate`, {
-    Status: query?.status ?? undefined, MissionId: query?.missionId ?? undefined, ThreadId: query?.threadId ?? undefined,
+    Status: query?.status ?? undefined, MissionId: query?.missionId ?? undefined, ConversationId: query?.conversationId ?? undefined,
     CaptainId: query?.captainId ?? undefined, VesselId: query?.vesselId ?? undefined,
     ...pageBody(query, 100),
   });
@@ -2225,11 +2475,11 @@ export const decideCliPermissionRequest = (id: string, body: CliPermissionDecisi
 };
 
 /** Rules visible to the caller (own tenant plus all-tenant rules). */
-export const listCliPermissionRules = (query?: { scope?: CliPermissionRuleScope | null; vesselId?: string | null; captainId?: string | null }) =>
-  enumerateFirstPage<CliPermissionRule>(`${CLI_PERMISSIONS}/rules/enumerate${cliQuery({ scope: query?.scope, vesselId: query?.vesselId, captainId: query?.captainId })}`);
+export const listCliPermissionRules = (query?: { scope?: CliPermissionRuleScope | null; vesselId?: string | null; captainId?: string | null; employeeId?: string | null }) =>
+  enumerateEvery<CliPermissionRule>(`${CLI_PERMISSIONS}/rules/enumerate${cliQuery({ scope: query?.scope, vesselId: query?.vesselId, captainId: query?.captainId, employeeId: query?.employeeId })}`);
 /** One page of the rules visible to the caller with true totals (default: the first page of 1000). */
-export const enumerateCliPermissionRules = (query?: { scope?: CliPermissionRuleScope | null; vesselId?: string | null; captainId?: string | null }, params: PageParams = {}) =>
-  enumeratePage<CliPermissionRule>(`${CLI_PERMISSIONS}/rules/enumerate${cliQuery({ scope: query?.scope, vesselId: query?.vesselId, captainId: query?.captainId })}`, params);
+export const enumerateCliPermissionRules = (query?: { scope?: CliPermissionRuleScope | null; vesselId?: string | null; captainId?: string | null; employeeId?: string | null }, params: PageParams = {}) =>
+  enumeratePage<CliPermissionRule>(`${CLI_PERMISSIONS}/rules/enumerate${cliQuery({ scope: query?.scope, vesselId: query?.vesselId, captainId: query?.captainId, employeeId: query?.employeeId })}`, params);
 
 export const getCliPermissionRule = (id: string) =>
   get<CliPermissionRule>(`${CLI_PERMISSIONS}/rules/${encodeURIComponent(id)}`);
@@ -2238,6 +2488,7 @@ export const createCliPermissionRule = (rule: CliPermissionRuleCreateRequest) =>
   const payload: Record<string, unknown> = { Pattern: rule.pattern, Action: rule.action, Scope: rule.scope };
   if (rule.vesselId) payload.VesselId = rule.vesselId;
   if (rule.captainId) payload.CaptainId = rule.captainId;
+  if (rule.employeeId) payload.EmployeeId = rule.employeeId;
   if (rule.tenantId) payload.TenantId = rule.tenantId;
   if (rule.description) payload.Description = rule.description;
   return post<CliPermissionRule>(`${CLI_PERMISSIONS}/rules`, payload);
@@ -2259,9 +2510,13 @@ export const deleteCliPermissionRule = (id: string) =>
 export const setCaptainCliPermissionPolicy = (captainId: string, policy: CliPermissionPolicy | null) =>
   put<Captain>(`/api/v1/captains/${encodeURIComponent(captainId)}/cli-permission-policy`, { Policy: policy });
 
-/** Set (or clear with null) an Ask thread's CLI tool permission override. Owner only; Bypass requires an admin. */
-export const setAskThreadCliPermissionPolicy = (threadId: string, policy: CliPermissionPolicy | null) =>
-  put<AskThread>(`${askThreadPath(threadId)}/cli-permission-policy`, { Policy: policy });
+/** Set (or clear with null) an employee's CLI tool permission policy. Admins only; Bypass requires a person. */
+export const setEmployeeCliPermissionPolicy = (employeeId: string, policy: CliPermissionPolicy | null) =>
+  put<Employee>(`/api/v1/employees/${encodeURIComponent(employeeId)}/cli-permission-policy`, { Policy: policy });
+
+/** Set (or clear with null) a conversation's own command policy. Only the person who started it; Bypass requires an admin. */
+export const setConversationCommandPolicy = (conversationId: string, policy: CliPermissionPolicy | null) =>
+  put<Conversation>(`${conversationPath(conversationId)}`, { CliPermissionPolicy: policy });
 
 // ==================== Stage outcomes and failure-cause rules ====================
 // One outcome per stage attempt with its suspected cause; rules assign the cause. Bodies are PascalCase for the C#
@@ -2607,6 +2862,12 @@ export const deleteSignalsBatch = (ids: string[]) => post<BatchDeleteResult>('/a
 export const getStatus = () => get<StatusSnapshot>('/api/v1/status', { dictionaryKeys: ['missionsByStatus', 'missionCountsByStatus'] });
 export const getHealth = () => get<Record<string, unknown>>('/api/v1/status/health');
 export const getDoctor = () => get<DoctorCheck[]>('/api/v1/doctor');
+/** What the last upgrade changed. `show` says whether this client should open the page by itself. */
+export const getUpgradeReport = (client?: CredentialClient) =>
+  get<UpgradeReportPage>(`/api/v1/upgrade-report${client ? `?client=${client}` : ''}`);
+/** The page was shown to the signed-in person in this client. */
+export const markUpgradeReportSeen = (client: CredentialClient) =>
+  post<UpgradeReportPage>('/api/v1/upgrade-report/seen', { Client: client });
 
 // ==================== Settings ====================
 export const getSettings = () => get<SettingsData>('/api/v1/settings');
@@ -2647,6 +2908,18 @@ export const getRebuildStatus = () => get<RebuildStatus>('/api/v1/server/rebuild
 export const rollbackServer = () => post<RebuildStatus>('/api/v1/server/rollback');
 
 // ==================== Backup / Restore ====================
+/** The error of a failed answer of a raw request: the Admiral's message when it sent one, else `fallback`. */
+async function rawResponseError(res: Response, fallback: string): Promise<ApiError> {
+  const text = await res.text();
+  try {
+    const body = JSON.parse(text) as Record<string, unknown>;
+    const message = body.Message ?? body.Error;
+    return responseError(typeof message === 'string' ? message : fallback, res.status, camelizeKeys(body.Data ?? null));
+  } catch {
+    return responseError(text || fallback, res.status, null);
+  }
+}
+
 /**
  * Download a backup ZIP and hand it to the host's platform adapter (a browser download in the dashboard, the share
  * sheet on mobile). The server endpoint is GET and returns binary.
@@ -2655,9 +2928,9 @@ export async function downloadBackup(): Promise<void> {
   const own: Record<string, string> = {};
   if (authToken) own['X-Token'] = authToken;
   await pendingContractCheck();
-  const res = await fetchOrNetworkError(`${BASE_URL}/api/v1/backup`, { method: 'GET', headers: withExtraHeaders(own) });
+  const res = await sendElevated(() => fetchOrNetworkError(`${BASE_URL}/api/v1/backup`, { method: 'GET', headers: withExtraHeaders(own) }));
   if (res.status === 401) { onUnauthorized?.(); throw unauthorizedError(); }
-  if (!res.ok) throw new Error(`Backup failed: ${res.status}`);
+  if (!res.ok) throw await rawResponseError(res, `Backup failed: ${res.status}`);
   const blob = await res.blob();
   const disposition = res.headers.get('Content-Disposition') || '';
   const match = disposition.match(/filename="?([^"]+)"?/);
@@ -2673,9 +2946,9 @@ export async function restoreBackup(file: UploadFile): Promise<Record<string, un
   own['X-Original-Filename'] = file.name;
   const bytes = await file.arrayBuffer();
   await pendingContractCheck();
-  const res = await fetchOrNetworkError(`${BASE_URL}/api/v1/restore`, { method: 'POST', headers: withExtraHeaders(own), body: bytes });
+  const res = await sendElevated(() => fetchOrNetworkError(`${BASE_URL}/api/v1/restore`, { method: 'POST', headers: withExtraHeaders(own), body: bytes }));
   if (res.status === 401) { onUnauthorized?.(); throw unauthorizedError(); }
-  if (!res.ok) { const text = await res.text(); throw new Error(text || `Restore failed: ${res.status}`); }
+  if (!res.ok) throw await rawResponseError(res, `Restore failed: ${res.status}`);
   const json = await res.json();
   return camelizeKeys(json) as Record<string, unknown>;
 }
@@ -2821,7 +3094,6 @@ export const enumerateFleetActionRunTargets = (
   post<EnumerationResult<FleetActionRunTargetSummary>>(`/api/v1/fleet-action-runs/${encodeURIComponent(runId)}/targets/enumerate`, {
     ...pageBody(query, 25),
     ...(query?.status ? { Status: query.status } : {}),
-    ...(query?.includeOutput ? { IncludeOutput: true } : {}),
   });
 
 /** One target including rendered text and captured output; the only endpoint that returns output. */
@@ -3007,3 +3279,61 @@ export const getOrganizationSubtree = (employeeId: string, includeRetired = fals
 /** How many captains each priority of an employee matches, can take and has free right now; never writes. */
 export const previewEmployeePriorities = (body: EmployeePriorityPreviewRequest, signal?: AbortSignal) =>
   post<EmployeePriorityPreview>('/api/v1/captain-selection/employee-priorities/preview', body, { signal });
+
+// ==================== Agent audit (2.0.0) ====================
+function agentActBody(query: AgentActQuery): Record<string, unknown> {
+  return {
+    ...pageBody(query, 100),
+    ...(query.employeeId ? { EmployeeId: query.employeeId } : {}),
+    ...(query.userId ? { UserId: query.userId } : {}),
+    ...(query.turnId ? { TurnId: query.turnId } : {}),
+    ...(query.missionId ? { MissionId: query.missionId } : {}),
+    ...(query.lineageId ? { LineageId: query.lineageId } : {}),
+    ...(query.tool ? { Tool: query.tool } : {}),
+    ...(query.decision ? { Decision: query.decision } : {}),
+    ...(query.result ? { Result: query.result } : {}),
+    ...(query.includeReads ? { IncludeReads: true } : {}),
+    ...(query.createdAfter ? { CreatedAfter: query.createdAfter } : {}),
+    ...(query.createdBefore ? { CreatedBefore: query.createdBefore } : {}),
+    ...(query.order ? { Order: query.order } : {}),
+  };
+}
+/** One page of what employees did through their tools, and what allowed or stopped each act. Newest first. */
+export const enumerateAgentActs = (query: AgentActQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<AgentAct>>('/api/v1/audit/agents/enumerate', agentActBody(query), opts);
+export const getAgentAct = (id: string, opts?: RequestOptions) => get<AgentAct>(`/api/v1/audit/agents/${encodeURIComponent(id)}`, opts);
+/** The audit as CSV, with the same filters. */
+export const exportAgentActs = (query: AgentActQuery = {}) => {
+  const body = agentActBody(query);
+  const params: Record<string, string | number | null | undefined> = {};
+  for (const [key, value] of Object.entries(body)) if (key !== 'MaxResults' && key !== 'Skip') params[key.charAt(0).toLowerCase() + key.slice(1)] = String(value);
+  return get<string>(`/api/v1/audit/agents/export${cliQuery(params)}`, { rawText: true });
+};
+
+// ==================== Account notices (2.0.0) ====================
+/** One page of the account emails Armada owes, for an admin to send when no mail server is set. */
+export const enumerateAccountNotices = (query?: PageParams, opts?: RequestOptions) =>
+  post<EnumerationResult<AccountNotice>>('/api/v1/account-notices/enumerate', pageBody(query, 100), opts);
+/** Record that the emails of a notice were sent. */
+export const markAccountNoticeSent = (id: string) => post<AccountNotice>(`/api/v1/account-notices/${encodeURIComponent(id)}/sent`, {});
+
+// ==================== Lineages and freezes (2.0.0) ====================
+/** One page of the lineages the caller may see, newest first. */
+export const enumerateLineages = (query: LineageQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Lineage>>('/api/v1/lineages/enumerate', query, opts);
+/** A lineage with its work, the totals of its root and the freeze that holds it. */
+export const getLineage = (id: string, opts?: RequestOptions) => get<LineageDetail>(`/api/v1/lineages/${encodeURIComponent(id)}`, opts);
+/** Close a lineage whose work is finished. */
+export const closeLineage = (id: string) => post<Lineage>(`/api/v1/lineages/${encodeURIComponent(id)}/close`, {});
+/** Hold an employee, subtree, lineage, tenant or the server until the freeze is released. With `cancel` the running work stops too. */
+export const createFreeze = (body: FreezeRequest) => post<FreezeDetail>('/api/v1/freezes', body, { timeout: 120000 });
+/** The work a freeze would hold, and the running work that `cancel` would stop. Writes nothing. */
+export const previewFreeze = (body: FreezeRequest) => post<FreezePreview>('/api/v1/freezes/preview', body);
+/** One page of freezes, newest first, released ones included. */
+export const enumerateFreezes = (query: FreezeQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Freeze>>('/api/v1/freezes/enumerate', query, opts);
+/** A freeze with the work it holds. */
+export const getFreeze = (id: string, opts?: RequestOptions) => get<FreezeDetail>(`/api/v1/freezes/${encodeURIComponent(id)}`, opts);
+/** Release a freeze, so that the work it holds starts again. */
+export const releaseFreeze = (id: string, reason?: string | null) =>
+  post<Freeze>(`/api/v1/freezes/${encodeURIComponent(id)}/release`, { reason: reason ?? null });

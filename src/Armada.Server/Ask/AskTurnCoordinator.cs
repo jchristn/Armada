@@ -13,42 +13,29 @@ namespace Armada.Server.Ask
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Localization;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
 
     /// <summary>
-    /// Runs captain turns for Ask Armada threads: one running turn per thread, prompt history built server-side from the
-    /// thread's persisted messages (last Ask.HistoryTurns messages plus the thread summary), a thread-scoped Armada MCP
-    /// token so state-changing tool calls become proposals, owner-scoped streaming (ask.chunk, ask.thinking, ask.tool,
-    /// ask.turn), persistence of the reply and its tool calls, cancellation, summaries, follow-up turns after an
-    /// approval, short milestone narration when the captain is idle, and the captain's report of finished work
-    /// (<see cref="ScheduleReportAsync"/>), queued behind a running turn and run at most once per tracked item.
+    /// Runs the turns of executives in conversations: one running turn per conversation, started for what waits in the
+    /// <see cref="OfficeQueue"/>, a prompt written by <see cref="ExecutiveTurnBuilder"/>, a run token of
+    /// the turn so state-changing tool calls become proposals, owner-scoped streaming (conversation.chunk, conversation.thinking, conversation.tool,
+    /// turn.changed), persistence of the reply and its tool calls, cancellation, summaries, follow-up turns after an
+    /// approval, short milestone narration when the captain is idle, and the report of finished work. What arrives while a turn
+    /// runs waits in the queue, and the next turn reads it together.
+    /// Every turn a captain answers is stored (<see cref="Turn"/>), runs as the conversation's executive, and starts when the
+    /// Admiral's dispatcher admits it, under the limits missions have.
     /// </summary>
-    /// <remarks>Thread safety: running turns and captain usage are tracked in concurrent dictionaries; all public
+    /// <remarks>Thread safety: running turns are tracked in a concurrent dictionary; all public
     /// methods may be called concurrently.</remarks>
     public class AskTurnCoordinator
     {
         #region Public-Members
 
         /// <summary>
-        /// Instructions appended to the system prompt of every thread turn.
-        /// </summary>
-        public const string ThreadInstructions =
-            "You are answering in an Ask Armada conversation. Use Armada's MCP tools (server \"armada\") to look things up and to start work. "
-            + "When the user asks for changes or other work on a repository, strongly prefer dispatching missions (dispatch or create_mission) over doing the work yourself in this conversation. "
-            + "Read-only tools run immediately. Any tool that changes state is not executed right away: it becomes a proposal that the user approves or rejects in this conversation. "
-            + "When a tool result says \"Proposed as aap_... and waiting for the user's approval\", do not retry the call; tell the user in one or two sentences what you proposed and that it is waiting for their approval. "
-            + "Work started from this conversation is tracked here automatically, so you do not need to poll it. Keep answers short and concrete.";
-
-        /// <summary>
-        /// Instructions of a report turn, after the results of the finished work.
-        /// </summary>
-        public const string ReportInstructions =
-            "Tell the user the outcome in two to four sentences: lead with the result (for example how many tests passed, what failed and why, or where the change landed). "
-            + "Suggest one next step only if something failed. Do not start new work or propose actions; use a read-only tool only if you need one more detail.";
-
-        /// <summary>
-        /// CLI permission service: pending permission prompts of a thread are cancelled when its turn ends. Null leaves
+        /// CLI permission service: pending permission prompts of a conversation are cancelled when its turn ends. Null leaves
         /// them to expire.
         /// </summary>
         public CliPermissionService? CliPermissions { get; set; } = null;
@@ -64,7 +51,26 @@ namespace Armada.Server.Ask
         /// mentions can be linked (<see cref="AskActionService.LinkMentionedBlackBoxesAsync"/>). Null links none. Errors
         /// are logged and never fail the turn.
         /// </summary>
-        public Func<AskThread, string, Task>? OnConversationText { get; set; } = null;
+        public Func<Conversation, string, Task>? OnConversationText { get; set; } = null;
+
+        /// <summary>
+        /// Where the acts of an interrupted turn are read from, to tell the turn after it. The default reads the proposals
+        /// of the conversation.
+        /// </summary>
+        public ITurnActReader TurnActs
+        {
+            get => _Turns.Acts;
+            set => _Turns.Acts = value ?? throw new ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>
+        /// Lineages that the turns of conversations join, or null for turns without one.
+        /// </summary>
+        public LineageContext? Lineages
+        {
+            get => _Turns.Lineages;
+            set => _Turns.Lineages = value;
+        }
 
         #endregion
 
@@ -72,17 +78,23 @@ namespace Armada.Server.Ask
 
         private readonly string _Header = "[AskTurnCoordinator] ";
         private readonly DatabaseDriver _Database;
-        private readonly AskThreadService _Threads;
+        private readonly ConversationService _Conversations;
+        private readonly OfficeService _Offices;
         private readonly IAskCaptainTurnRunner _Runner;
-        private readonly ISessionTokenService? _Tokens;
-        private readonly IPromptTemplateService? _Templates;
+        private readonly ITurnDispatcher _Dispatcher;
+        private readonly RunTokenService? _Tokens;
+        private readonly TurnService _Turns;
+        private readonly OfficeQueue _Queue;
+        private readonly ExecutiveTurnBuilder _Builder;
         private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
         private readonly ConcurrentDictionary<string, AskTurnHandle> _Running = new ConcurrentDictionary<string, AskTurnHandle>(StringComparer.Ordinal);
-        private readonly ConcurrentDictionary<string, int> _CaptainUsage = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
-        private readonly ConcurrentDictionary<string, DateTime> _ReportedWork = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
-        private readonly Dictionary<string, List<AskReportRequest>> _PendingReports = new Dictionary<string, List<AskReportRequest>>(StringComparer.Ordinal);
-        private readonly object _ReportLock = new object();
+
+        // A milestone is worded only when the captain is free now; otherwise the plain sentence is posted.
+        private static readonly TimeSpan _NarrationAdmissionWait = TimeSpan.FromSeconds(2);
+
+        // How soon a conversation is told that its turn cannot start, and how often the reason is looked at again.
+        private static readonly TimeSpan _WaitNotice = TimeSpan.FromSeconds(2);
 
         #endregion
 
@@ -92,22 +104,27 @@ namespace Armada.Server.Ask
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database driver.</param>
-        /// <param name="threads">Thread service.</param>
+        /// <param name="conversations">Conversation service.</param>
         /// <param name="runner">Captain turn runner.</param>
-        /// <param name="tokens">Session token service used to mint thread-scoped MCP tokens; null disables MCP tools.</param>
-        /// <param name="templates">Prompt templates (ask.system); may be null.</param>
+        /// <param name="dispatcher">Admits queued turns.</param>
+        /// <param name="tokens">Run token service; null disables MCP tools.</param>
+        /// <param name="templates">Prompt templates (executive.system); may be null.</param>
         /// <param name="settings">Application settings.</param>
         /// <param name="logging">Logging module.</param>
         /// <exception cref="ArgumentNullException">Thrown when a required argument is null.</exception>
-        public AskTurnCoordinator(DatabaseDriver database, AskThreadService threads, IAskCaptainTurnRunner runner, ISessionTokenService? tokens, IPromptTemplateService? templates, ArmadaSettings settings, LoggingModule logging)
+        public AskTurnCoordinator(DatabaseDriver database, ConversationService conversations, IAskCaptainTurnRunner runner, ITurnDispatcher dispatcher, RunTokenService? tokens, IPromptTemplateService? templates, ArmadaSettings settings, LoggingModule logging)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
-            _Threads = threads ?? throw new ArgumentNullException(nameof(threads));
+            _Conversations = conversations ?? throw new ArgumentNullException(nameof(conversations));
+            _Offices = new OfficeService(_Database);
             _Runner = runner ?? throw new ArgumentNullException(nameof(runner));
+            _Dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _Tokens = tokens;
-            _Templates = templates;
+            _Queue = new OfficeQueue(database, conversations, logging);
+            _Builder = new ExecutiveTurnBuilder(database, templates, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _Turns = new TurnService(database, logging);
         }
 
         #endregion
@@ -115,240 +132,258 @@ namespace Armada.Server.Ask
         #region Public-Methods
 
         /// <summary>
-        /// The id of the turn running in a thread, or null.
+        /// Settle the turns the previous Admiral process left open: each becomes Interrupted, and its conversation says so
+        /// where the reply would have been. No turn is run again. Call once at startup, before turns can be started.
         /// </summary>
-        /// <param name="threadId">Thread identifier.</param>
-        /// <returns>Turn identifier, or null.</returns>
-        public string? ActiveTurnId(string threadId)
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Number of turns settled.</returns>
+        public async Task<int> RecoverAsync(CancellationToken token = default)
         {
-            if (String.IsNullOrEmpty(threadId)) return null;
-            return _Running.TryGetValue(threadId, out AskTurnHandle? handle) ? handle.TurnId : null;
+            List<Turn> settled = await _Turns.RecoverAsync(ExplainInterruptionAsync, token).ConfigureAwait(false);
+            return settled.Count;
         }
 
         /// <summary>
-        /// What the turn running in a thread has streamed so far (reply text, thinking, tool calls), or null when no turn
+        /// Start a turn in every conversation in which something waits. Call it after <see cref="RecoverAsync"/>, once the
+        /// dispatcher runs.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Number of turns started.</returns>
+        public async Task<int> ResumeAsync(CancellationToken token = default)
+        {
+            int started = 0;
+            foreach (string conversationId in await _Queue.ResumeAsync(token).ConfigureAwait(false))
+            {
+                try
+                {
+                    if (await StartNextAsync(conversationId, token).ConfigureAwait(false)) started++;
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+                {
+                    _Logging.Warn(_Header + "could not resume the queue of conversation " + conversationId + ": " + ex.Message);
+                }
+            }
+
+            return started;
+        }
+
+        /// <summary>
+        /// The id of the turn running in a conversation, or null.
+        /// </summary>
+        /// <param name="conversationId">Conversation identifier.</param>
+        /// <returns>Turn identifier, or null.</returns>
+        public string? ActiveTurnId(string conversationId)
+        {
+            if (String.IsNullOrEmpty(conversationId)) return null;
+            return _Running.TryGetValue(conversationId, out AskTurnHandle? handle) ? handle.TurnId : null;
+        }
+
+        /// <summary>
+        /// What the turn running in a conversation has streamed so far (reply text, thinking, tool calls), or null when no turn
         /// is running.
         /// </summary>
-        /// <param name="threadId">Thread identifier.</param>
+        /// <param name="conversationId">Conversation identifier.</param>
         /// <returns>Progress, or null.</returns>
-        public AskTurnProgress? ActiveTurnProgress(string threadId)
+        public ConversationTurnProgress? ActiveTurnProgress(string conversationId)
         {
-            if (String.IsNullOrEmpty(threadId)) return null;
-            return _Running.TryGetValue(threadId, out AskTurnHandle? handle) ? handle.Live.Snapshot(handle) : null;
+            if (String.IsNullOrEmpty(conversationId)) return null;
+            return _Running.TryGetValue(conversationId, out AskTurnHandle? handle) ? handle.Live.Snapshot(handle) : null;
         }
 
         /// <summary>
-        /// Persist the caller's message and, when the thread has a captain, start a captain turn in the background.
+        /// Persist the caller's message and, when the conversation has a captain, start a captain turn in the background.
         /// </summary>
-        /// <param name="auth">Caller (thread owner).</param>
-        /// <param name="threadId">Thread identifier.</param>
+        /// <param name="auth">Caller (conversation owner).</param>
+        /// <param name="conversationId">Conversation identifier.</param>
         /// <param name="request">Message content and options.</param>
         /// <param name="token">Cancellation token for the request (the turn itself runs on its own token).</param>
-        /// <returns>202 with MessageId and TurnId; 400 for an empty or oversized message; 404 when the thread is not
-        /// found; 409 when a turn is already running in the thread.</returns>
-        public async Task<AskTurnStart> SendMessageAsync(AuthContext auth, string threadId, AskMessageSendRequest? request, CancellationToken token = default)
+        /// <returns>202 with MessageId and TurnId; 400 for an empty or oversized message; 404 when the conversation is not
+        /// found; 409 when the executive is retired or too many messages wait. TurnId is null and QueuePosition is set when the message waits for the turn under way.</returns>
+        public async Task<AskTurnStart> SendMessageAsync(AuthContext auth, string conversationId, ConversationMessageSendRequest? request, CancellationToken token = default)
         {
             string content = request?.Content?.Trim() ?? String.Empty;
             if (content.Length == 0) return new AskTurnStart(400, null, "Content is required");
             if (content.Length > 32000) return new AskTurnStart(400, null, "Content exceeds 32000 characters");
 
-            AskThread? thread = await _Threads.GetThreadAsync(auth, threadId, token).ConfigureAwait(false);
-            if (thread == null) return new AskTurnStart(404, null, "Thread not found");
-            if (!String.IsNullOrEmpty(thread.CaptainId))
+            Conversation? conversation = await _Conversations.GetForPostingAsync(auth, conversationId, token).ConfigureAwait(false);
+            if (conversation == null) return new AskTurnStart(404, null, "Conversation not found");
+            AskTurnStart? closed = await RefuseAsync(auth, conversation, token).ConfigureAwait(false);
+            if (closed != null) return closed;
+
+            ConversationMessageSendResponse response = new ConversationMessageSendResponse();
+            using (await _Queue.LockAsync(conversation.Id, token).ConfigureAwait(false))
             {
-                Captain? chosen = await _Database.Captains.ReadAsync(thread.CaptainId, token).ConfigureAwait(false);
-                if (chosen?.Active == false) return new AskTurnStart(409, null, "Captain is inactive. Enable Active before starting new work.");
+                List<QueuedMessage> before = await ConversationService.ReadQueueAsync(_Database, conversation.Id, token).ConfigureAwait(false);
+                if (before.Count >= OfficeQueue.MaxWaiting) return new AskTurnStart(409, null, OfficeQueue.MaxWaiting + " messages already wait in this conversation. Wait for the next answer.");
+                conversation = await _Conversations.ApplyAutoTitleAsync(conversation, content, token).ConfigureAwait(false);
+                ConversationMessage message = new ConversationMessage { UserId = auth.UserId, Role = ConversationMessageRoleEnum.User, Kind = ConversationMessageKindEnum.Text, ContentText = content };
+                EmployeeInboxItem item = await _Queue.FileMessageAsync(conversation, message, request?.ShowThinking == true, token).ConfigureAwait(false);
+                response.MessageId = message.Id;
+                AskTurnHandle? handle = await TryStartAsync(conversation, TurnKindEnum.Message, item).ConfigureAwait(false);
+                if (handle != null) response.TurnId = handle.TurnId;
+                else response.QueuePosition = before.Count + 1;
             }
 
-            AskTurnHandle? handle = null;
-            if (!String.IsNullOrEmpty(thread.CaptainId))
-            {
-                handle = new AskTurnHandle(thread.Id, thread.CaptainId, "Message");
-                if (!_Running.TryAdd(thread.Id, handle)) return new AskTurnStart(409, null, "A captain turn is already running in this conversation");
-            }
-
-            AskMessage userMessage;
-            try
-            {
-                thread = await _Threads.ApplyAutoTitleAsync(thread, content, token).ConfigureAwait(false);
-                AskMessage message = new AskMessage();
-                message.Role = AskMessageRoleEnum.User;
-                message.Kind = AskMessageKindEnum.Text;
-                message.ContentText = content;
-                userMessage = await _Threads.AppendMessageAsync(thread, message, false, null, token).ConfigureAwait(false);
-            }
-            catch
-            {
-                if (handle != null) Release(handle);
-                throw;
-            }
-
-            await NotifyConversationTextAsync(thread, content).ConfigureAwait(false);
-            AskMessageSendResponse response = new AskMessageSendResponse();
-            response.MessageId = userMessage.Id;
-            if (handle == null) return new AskTurnStart(202, response, null);
-
-            response.TurnId = handle.TurnId;
-            bool showThinking = request?.ShowThinking == true;
-            AskThread turnThread = thread;
-            _ = Task.Run(() => RunTurnAsync(turnThread, handle, userMessage.Sequence, null, showThinking, AskMessageKindEnum.Text, null));
+            if (response.QueuePosition != null) await _Queue.AnnounceAsync(conversation, RunningTurn(conversation.Id)).ConfigureAwait(false);
+            await NotifyConversationTextAsync(conversation, content).ConfigureAwait(false);
             return new AskTurnStart(202, response, null);
         }
 
         /// <summary>
-        /// Stop the turn running in one of the caller's threads.
+        /// Stop the turn running in one of the caller's conversations.
         /// </summary>
         /// <param name="auth">Caller.</param>
-        /// <param name="threadId">Thread identifier.</param>
+        /// <param name="conversationId">Conversation identifier.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>404 when the thread is not found, 409 when no turn is running, 200 when the turn was asked to stop.</returns>
-        public async Task<int> CancelAsync(AuthContext auth, string threadId, CancellationToken token = default)
+        /// <returns>404 when the conversation is not found, 409 when no turn is running, 200 when the turn was asked to stop.</returns>
+        public async Task<int> CancelAsync(AuthContext auth, string conversationId, CancellationToken token = default)
         {
-            AskThread? thread = await _Threads.GetThreadAsync(auth, threadId, token).ConfigureAwait(false);
-            if (thread == null) return 404;
-            if (!_Running.TryGetValue(thread.Id, out AskTurnHandle? handle)) return 409;
+            Conversation? conversation = await _Conversations.GetForPostingAsync(auth, conversationId, token).ConfigureAwait(false);
+            if (conversation == null) return 404;
+            if (!_Running.TryGetValue(conversation.Id, out AskTurnHandle? handle)) return 409;
             try { handle.Cancellation.Cancel(); }
             catch (ObjectDisposedException) { }
             return 200;
         }
 
         /// <summary>
-        /// Summarize one of the caller's threads in the background: the captain writes the summary when the thread has
-        /// one, otherwise a deterministic summary is posted. Uses the thread's turn slot.
+        /// Stop one turn, whoever owns its conversation. Used by a freeze that cancels running work.
+        /// </summary>
+        /// <param name="turn">Turn.</param>
+        /// <param name="reason">Why, for the record.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <exception cref="ArgumentNullException">Thrown when turn is null.</exception>
+        public async Task StopAsync(Turn turn, string reason, CancellationToken token = default)
+        {
+            if (turn == null) throw new ArgumentNullException(nameof(turn));
+            // The stored end comes first: it revokes the token, so the captain can do nothing more while its process stops.
+            await _Turns.EndAsync(turn.Id, TurnStateEnum.Cancelled, reason, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(turn.ConversationId) || !_Running.TryGetValue(turn.ConversationId, out AskTurnHandle? handle) || handle.TurnId != turn.Id) return;
+            try { handle.Cancellation.Cancel(); }
+            catch (ObjectDisposedException) { }
+        }
+
+        /// <summary>
+        /// Summarize one of the caller's conversations in the background: the captain writes the summary when the conversation has
+        /// one, otherwise a deterministic summary is posted. Uses the conversation's turn slot.
         /// </summary>
         /// <param name="auth">Caller.</param>
-        /// <param name="threadId">Thread identifier.</param>
+        /// <param name="conversationId">Conversation identifier.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>202 (with TurnId when a captain writes it), 404 when not found, 409 when a turn is running.</returns>
-        public async Task<AskTurnStart> SummarizeAsync(AuthContext auth, string threadId, CancellationToken token = default)
+        public async Task<AskTurnStart> SummarizeAsync(AuthContext auth, string conversationId, CancellationToken token = default)
         {
-            AskThread? thread = await _Threads.GetThreadAsync(auth, threadId, token).ConfigureAwait(false);
-            if (thread == null) return new AskTurnStart(404, null, "Thread not found");
-            if (!String.IsNullOrEmpty(thread.CaptainId))
-            {
-                Captain? chosen = await _Database.Captains.ReadAsync(thread.CaptainId, token).ConfigureAwait(false);
-                if (chosen?.Active == false) return new AskTurnStart(409, null, "Captain is inactive. Enable Active before starting new work.");
-            }
+            Conversation? conversation = await _Conversations.GetConversationAsync(auth, conversationId, token).ConfigureAwait(false);
+            if (conversation == null) return new AskTurnStart(404, null, "Conversation not found");
+            AskTurnStart? closed = await RefuseAsync(auth, conversation, token).ConfigureAwait(false);
+            if (closed != null) return closed;
 
-            AskTurnHandle handle = new AskTurnHandle(thread.Id, thread.CaptainId, "Summary");
-            if (!_Running.TryAdd(thread.Id, handle)) return new AskTurnStart(409, null, "A captain turn is already running in this conversation");
+            AskTurnHandle handle = new AskTurnHandle(conversation, TurnKindEnum.Summary);
+            // Without a captain that may answer, the summary is written without a model.
+            bool modelled = (await ExecutiveCaptainRouter.ReadCandidatesAsync(_Database, _Settings, handle.Turn, token).ConfigureAwait(false)).Count > 0;
+            if (!_Running.TryAdd(conversation.Id, handle)) return new AskTurnStart(409, null, "A captain turn is already running in this conversation");
+            if (modelled) await StoreAsync(handle).ConfigureAwait(false);
 
-            AskMessageSendResponse response = new AskMessageSendResponse();
-            response.TurnId = String.IsNullOrEmpty(thread.CaptainId) ? null : handle.TurnId;
-            AskThread summaryThread = thread;
+            ConversationMessageSendResponse response = new ConversationMessageSendResponse();
+            response.TurnId = modelled ? handle.TurnId : null;
+            Conversation summaryThread = conversation;
             _ = Task.Run(() => RunSummaryAsync(summaryThread, handle));
             return new AskTurnStart(202, response, null);
         }
 
         /// <summary>
-        /// After the user approved a captain proposal, run a short follow-up turn so the captain can continue the
-        /// conversation. Skipped when the thread has no captain or a turn is already running.
+        /// Tell the executive of a conversation something, and start a turn that reads it when the conversation is free.
         /// </summary>
-        /// <param name="thread">Thread.</param>
-        /// <param name="proposal">The executed (or failed) proposal.</param>
-        /// <returns>Task.</returns>
-        public Task StartFollowUpAsync(AskThread thread, AskActionProposal proposal)
+        /// <param name="conversationId">Conversation id.</param>
+        /// <param name="note">What it is told.</param>
+        /// <param name="dedupeKey">Key under which it is told once, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when the conversation is gone or the key was used before.</returns>
+        public async Task<bool> WakeAsync(string conversationId, string note, string? dedupeKey, CancellationToken token = default)
         {
-            if (thread == null || proposal == null || String.IsNullOrEmpty(thread.CaptainId)) return Task.CompletedTask;
-            AskTurnHandle handle = new AskTurnHandle(thread.Id, thread.CaptainId, "FollowUp");
-            if (!_Running.TryAdd(thread.Id, handle)) return Task.CompletedTask;
-
-            string outcome = proposal.Status == AskProposalStatusEnum.Executed
-                ? "It ran successfully. Result: " + Clip(proposal.ResultText, 2000)
-                : "It failed: " + Clip(proposal.ErrorText ?? proposal.ResultText, 1000);
-            string note = "The user approved " + proposal.Id + " (" + proposal.SummaryText + "). " + outcome
-                + " Continue the conversation: tell the user in one or two sentences what happened and what to expect next. Do not repeat the action.";
-            _ = Task.Run(() => RunTurnAsync(thread, handle, null, note, false, AskMessageKindEnum.Text, null));
-            return Task.CompletedTask;
-        }
-
-        /// <summary>
-        /// Schedule the captain's report of finished tracked work (after its final milestone was posted): a follow-up
-        /// turn whose reply is a WorkReport message linked to the work. Not scheduled when Ask.ReportResultsOnCompletion
-        /// is off, the thread has no captain, or a report for the work was already scheduled. A scheduled report waits
-        /// while another turn runs in the thread and starts when that turn ends; when it is about to start it is skipped
-        /// if the setting was turned off, the thread was archived or deleted or lost its captain, the user posted a
-        /// message after the final milestone, or a report for the work is already in the thread. The turn follows the
-        /// thread's CLI permission policy and records its telemetry like any turn.
-        /// </summary>
-        /// <param name="request">The finished work and its final milestone.</param>
-        /// <returns>True when the report was queued (it may still be skipped when it is about to start).</returns>
-        /// <exception cref="ArgumentNullException">Thrown when request is null.</exception>
-        public async Task<bool> ScheduleReportAsync(AskReportRequest request)
-        {
-            if (request == null) throw new ArgumentNullException(nameof(request));
-            if (!_Settings.Ask.ReportResultsOnCompletion) return false;
-            if (String.IsNullOrEmpty(request.Thread.CaptainId)) return false;
-            if (!_ReportedWork.TryAdd(request.Work.Id, DateTime.UtcNow)) return false;
-
-            lock (_ReportLock)
-            {
-                if (!_PendingReports.TryGetValue(request.Thread.Id, out List<AskReportRequest>? queue))
-                {
-                    queue = new List<AskReportRequest>();
-                    _PendingReports[request.Thread.Id] = queue;
-                }
-
-                queue.Add(request);
-            }
-
-            await DrainReportsAsync(request.Thread.Id).ConfigureAwait(false);
+            Conversation? conversation = String.IsNullOrEmpty(conversationId) ? null : await _Conversations.ReadConversationInternalAsync(conversationId).ConfigureAwait(false);
+            if (conversation == null || !await _Queue.FileNoteAsync(conversation, note, dedupeKey, token).ConfigureAwait(false)) return false;
+            await StartNextAsync(conversation.Id, token).ConfigureAwait(false);
             return true;
         }
 
         /// <summary>
-        /// Number of reports waiting in a thread (queued behind a running turn).
+        /// Stop the running turn of a conversation because a person has to answer a permission prompt first. The answer wakes
+        /// the executive (<see cref="TurnCliPermissionParking"/>).
         /// </summary>
-        /// <param name="threadId">Thread identifier.</param>
-        /// <returns>The count.</returns>
-        public int PendingReportCount(string threadId)
+        /// <param name="conversationId">Conversation id.</param>
+        /// <param name="toolName">Tool the prompt is about.</param>
+        /// <returns>False when no turn runs there.</returns>
+        public bool Park(string conversationId, string toolName)
         {
-            if (String.IsNullOrEmpty(threadId)) return 0;
-            lock (_ReportLock)
+            if (String.IsNullOrEmpty(conversationId) || !_Running.TryGetValue(conversationId, out AskTurnHandle? handle)) return false;
+            handle.ParkedOn = toolName;
+            try { handle.Cancellation.Cancel(); }
+            catch (ObjectDisposedException) { return false; }
+            return true;
+        }
+
+        /// <summary>
+        /// Start the turn that reads what waits in a conversation: its messages and notes, else the oldest notice of work
+        /// that ended. Nothing starts while another turn is under way; that turn's end calls this again.
+        /// </summary>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when a turn was started.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversationId is null.</exception>
+        public async Task<bool> StartNextAsync(string conversationId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(conversationId);
+            using (await _Queue.LockAsync(conversationId, token).ConfigureAwait(false))
             {
-                return _PendingReports.TryGetValue(threadId, out List<AskReportRequest>? queue) ? queue.Count : 0;
+                if (_Running.ContainsKey(conversationId)) return false;
+                Conversation? conversation = await _Conversations.ReadConversationInternalAsync(conversationId).ConfigureAwait(false);
+                if (conversation == null)
+                {
+                    foreach (EmployeeInboxItem orphan in await _Database.EmployeeInbox.EnumeratePendingAsync(conversationId, 1000, token).ConfigureAwait(false))
+                        await _Database.EmployeeInbox.CompleteAsync(orphan.Id, InboxItemOutcomeEnum.Skipped, token).ConfigureAwait(false);
+                    return false;
+                }
+
+                List<EmployeeInboxItem> waiting = await _Queue.WaitingAsync(conversation, token).ConfigureAwait(false);
+                EmployeeInboxItem? next = waiting.Find(i => i.Kind == InboxItemKindEnum.Message);
+                if (next != null) return await TryStartAsync(conversation, TurnKindEnum.Message, next).ConfigureAwait(false) != null;
+                next = waiting.Find(i => i.Kind == InboxItemKindEnum.Note);
+                if (next != null) return await TryStartAsync(conversation, TurnKindEnum.FollowUp, next).ConfigureAwait(false) != null;
+                foreach (EmployeeInboxItem notice in waiting)
+                {
+                    string? skip = await NoReportReasonAsync(conversation, notice, token).ConfigureAwait(false);
+                    if (skip == null) return await TryStartAsync(conversation, TurnKindEnum.Report, notice).ConfigureAwait(false) != null;
+                    _Logging.Debug(_Header + "report of " + notice.TrackedWorkId + " in conversation " + conversationId + " skipped: " + skip);
+                    await _Database.EmployeeInbox.CompleteAsync(notice.Id, InboxItemOutcomeEnum.Skipped, token).ConfigureAwait(false);
+                }
+
+                return false;
             }
         }
 
         /// <summary>
-        /// The note given to the captain in a report turn: the results of the finished work and
-        /// <see cref="ReportInstructions"/>.
+        /// Ask the conversation's captain to word a milestone update, only when the captain is idle: Ask.NarrateMilestones is
+        /// on, the conversation has a captain whose state is Idle, no turn is running in the conversation, and the dispatcher admits the
+        /// narration at once. It holds one slot of the captain while it runs and is bounded by Ask.NarrationTimeoutSeconds.
         /// </summary>
-        /// <param name="snapshot">Final snapshot of the work.</param>
-        /// <param name="result">Result of the work, or null.</param>
-        /// <returns>The note.</returns>
-        public static string BuildReportNote(AskWorkSnapshot snapshot, AskWorkResult? result)
-        {
-            if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
-            StringBuilder builder = new StringBuilder();
-            builder.AppendLine("Work this conversation started has finished. Results:");
-            builder.AppendLine(AskWorkOutcomeFormatter.FormatReportContext(snapshot, result));
-            builder.AppendLine();
-            builder.Append(ReportInstructions);
-            return builder.ToString();
-        }
-
-        /// <summary>
-        /// Ask the thread's captain to word a milestone update, only when the captain is idle: Ask.NarrateMilestones is
-        /// on, the thread has a captain whose state is Idle, no turn is running in the thread, and no other Ask turn or
-        /// narration is using the captain. The narration has no say over the captain's state (missions and planning are
-        /// never blocked) and is bounded by Ask.NarrationTimeoutSeconds.
-        /// </summary>
-        /// <param name="thread">Thread.</param>
+        /// <param name="conversation">Conversation.</param>
         /// <param name="milestoneText">Deterministic milestone sentence.</param>
         /// <param name="snapshot">Current work snapshot.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The captain's wording, or null to use the deterministic sentence.</returns>
-        public async Task<string?> NarrateAsync(AskThread thread, string milestoneText, AskWorkSnapshot snapshot, CancellationToken token = default)
+        public async Task<string?> NarrateAsync(Conversation conversation, string milestoneText, TrackedWorkSnapshot snapshot, CancellationToken token = default)
         {
-            if (!_Settings.Ask.NarrateMilestones) return null;
-            if (thread == null || String.IsNullOrEmpty(thread.CaptainId)) return null;
-            if (_Running.ContainsKey(thread.Id)) return null;
+            if (conversation == null || _Running.ContainsKey(conversation.Id)) return null;
+            ExecutiveSettings limits = await LimitsAsync(conversation.EmployeeId, token).ConfigureAwait(false);
+            if (!limits.NarrateMilestones) return null;
 
-            Captain? captain = await _Database.Captains.ReadAsync(thread.CaptainId!, token).ConfigureAwait(false);
-            if (captain == null || !captain.Active || captain.State != CaptainStateEnum.Idle) return null;
-            if (!TryReserveCaptain(captain.Id)) return null;
-
+            AskTurnHandle handle = new AskTurnHandle(conversation, TurnKindEnum.Narration);
+            Captain? captain = (await ExecutiveCaptainRouter.ReadCandidatesAsync(_Database, _Settings, handle.Turn, token).ConfigureAwait(false)).Find(c => c.Active && c.State == CaptainStateEnum.Idle);
+            if (captain == null) return null;
+            handle.Turn.CaptainId = captain.Id;
+            string state = "failed";
+            string? error = null;
             try
             {
                 StringBuilder prompt = new StringBuilder();
@@ -358,122 +393,49 @@ namespace Armada.Server.Ask
                 prompt.AppendLine("Work: " + AskMilestoneDetector.Describe(snapshot));
 
                 CaptainChatTurnOptions options = new CaptainChatTurnOptions();
-                ApplyCliPermissions(options, thread, captain, false);
+                await ApplyCliPermissionsAsync(options, conversation, captain, false).ConfigureAwait(false);
                 options.Prompt = prompt.ToString();
-                options.TenantId = thread.TenantId;
-                options.UserId = thread.UserId;
-                options.McpSessionToken = MintToken(thread);
-                options.TimeoutMs = _Settings.Ask.NarrationTimeoutSeconds * 1000;
-                options.Display = HarborLaunchDisplayBuilder.ForAskTurn(thread.Id, null, captain);
+                options.TenantId = conversation.TenantId;
+                options.UserId = conversation.UserId;
+                options.EmployeeId = handle.Turn.EmployeeId;
+                options.TimeoutMs = limits.NarrationTimeoutSeconds * 1000;
+                options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, null, captain);
 
+                await _Turns.CreateAsync(handle.Turn, token).ConfigureAwait(false);
+                handle.Stored = true;
+                using (CancellationTokenSource admission = CancellationTokenSource.CreateLinkedTokenSource(token))
+                {
+                    admission.CancelAfter(_NarrationAdmissionWait);
+                    await WaitForAdmissionAsync(handle, admission.Token).ConfigureAwait(false);
+                }
+
+                options.McpSessionToken = await MintTokenAsync(handle, TimeSpan.FromSeconds(limits.NarrationTimeoutSeconds + 60)).ConfigureAwait(false);
                 using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
                 {
-                    timeout.CancelAfter(TimeSpan.FromSeconds(_Settings.Ask.NarrationTimeoutSeconds + 5));
+                    timeout.CancelAfter(TimeSpan.FromSeconds(limits.NarrationTimeoutSeconds + 5));
                     CaptainChatTurnResult result = await _Runner.RunTurnAsync(options, timeout.Token).ConfigureAwait(false);
                     if (!result.Response.Success || String.IsNullOrWhiteSpace(result.Response.Reply)) return null;
                     string reply = result.Response.Reply.Trim();
+                    state = "completed";
                     return reply.Length > 1000 ? reply.Substring(0, 1000) + "..." : reply;
                 }
             }
             catch (OperationCanceledException)
             {
+                state = "cancelled";
                 return null;
             }
             catch (Exception ex)
             {
-                _Logging.Debug(_Header + "narration for thread " + thread.Id + " failed: " + ex.Message);
+                error = ex.Message;
+                _Logging.Debug(_Header + "narration for conversation " + conversation.Id + " failed: " + ex.Message);
                 return null;
             }
             finally
             {
-                ReleaseCaptain(captain.Id);
+                await EndTurnAsync(handle, state, error, null).ConfigureAwait(false);
+                handle.Cancellation.Dispose();
             }
-        }
-
-        /// <summary>
-        /// Build the prompt for a thread turn: system prompt, thread instructions, summary, recent history, and the new
-        /// input (the latest user message or a server note).
-        /// </summary>
-        /// <param name="thread">Thread.</param>
-        /// <param name="captain">Captain.</param>
-        /// <param name="history">Recent messages, oldest first (the last user message last when present).</param>
-        /// <param name="note">Server note appended after the history (follow-up turns), or null.</param>
-        /// <param name="systemPrompt">Ask system prompt, or null.</param>
-        /// <returns>The prompt.</returns>
-        public static string BuildPrompt(AskThread thread, Captain captain, List<AskMessage> history, string? note, string? systemPrompt)
-        {
-            return BuildPrompt(thread, captain, history, note, systemPrompt, null);
-        }
-
-        /// <summary>
-        /// Build the prompt for a thread turn, including the conversation focus: the work this conversation started
-        /// and the vessels involved, so follow-up questions such as "what's running?" can be scoped to them. The black
-        /// box section (<see cref="AskBlackBoxGuidance.Section"/>) is appended to a system prompt that lacks it.
-        /// </summary>
-        /// <param name="thread">Thread.</param>
-        /// <param name="captain">Captain.</param>
-        /// <param name="history">Recent messages, oldest first (the last user message last when present).</param>
-        /// <param name="note">Server note appended after the history (follow-up turns), or null.</param>
-        /// <param name="systemPrompt">Ask system prompt, or null.</param>
-        /// <param name="focus">Conversation focus block (see <see cref="BuildFocusText"/>), or null when the conversation has started no work.</param>
-        /// <returns>The prompt.</returns>
-        public static string BuildPrompt(AskThread thread, Captain captain, List<AskMessage> history, string? note, string? systemPrompt, string? focus)
-        {
-            StringBuilder builder = new StringBuilder();
-            // A customized ask.system template that predates the black box guidance still gets it (appended once).
-            builder.AppendLine(AskBlackBoxGuidance.WithSection(systemPrompt?.Trim())).AppendLine();
-            if (captain != null && !String.IsNullOrWhiteSpace(captain.SystemInstructions)) builder.AppendLine(captain.SystemInstructions.Trim()).AppendLine();
-            builder.AppendLine(ThreadInstructions).AppendLine();
-
-            if (!String.IsNullOrWhiteSpace(focus)) builder.AppendLine(focus!.Trim()).AppendLine();
-
-            if (!String.IsNullOrWhiteSpace(thread.SummaryText))
-            {
-                builder.AppendLine("Summary of the conversation so far:");
-                builder.AppendLine(thread.SummaryText!.Trim()).AppendLine();
-            }
-
-            if (history.Count > 0)
-            {
-                builder.AppendLine("Conversation:");
-                foreach (AskMessage message in history)
-                {
-                    if (String.IsNullOrWhiteSpace(message.ContentText)) continue;
-                    builder.AppendLine(Speaker(message) + ": " + Clip(message.ContentText.Trim(), 8000));
-                }
-
-                builder.AppendLine();
-            }
-
-            if (!String.IsNullOrWhiteSpace(note)) builder.AppendLine("Armada: " + note!.Trim());
-            return builder.ToString().TrimEnd();
-        }
-
-        /// <summary>
-        /// Render the conversation focus block from the work a conversation started (most recent first) and the
-        /// vessels that work touched. Returns null when there is nothing to report.
-        /// </summary>
-        /// <param name="work">Tracked work, most recent first.</param>
-        /// <param name="workVessels">Vessel display text per tracked work id (for example "TUIKit (vsl_...)"), may be empty.</param>
-        /// <param name="vessels">Distinct vessels involved, most recent first, as display text.</param>
-        /// <returns>The focus block, or null.</returns>
-        public static string? BuildFocusText(List<AskTrackedWork> work, Dictionary<string, string> workVessels, List<string> vessels)
-        {
-            if (work == null || work.Count < 1) return null;
-            StringBuilder builder = new StringBuilder();
-            builder.AppendLine("Conversation focus (work started in this conversation, most recent first):");
-            foreach (AskTrackedWork item in work.Take(10))
-            {
-                string line = "- " + item.EntityType + " \"" + Clip(item.Title, 120) + "\" (" + item.EntityId + ")";
-                if (workVessels != null && workVessels.TryGetValue(item.Id, out string? on) && !String.IsNullOrEmpty(on)) line += " on " + on;
-                line += ": " + (String.IsNullOrEmpty(item.Status) ? item.State.ToString() : item.Status) + (item.State == AskTrackedWorkStateEnum.Active ? " (active)" : "");
-                builder.AppendLine(line);
-            }
-
-            if (vessels != null && vessels.Count > 0)
-                builder.AppendLine("Vessels this conversation is working with: " + String.Join(", ", vessels.Take(10)) + ".");
-            builder.Append("Scope follow-up questions to this focus unless the user asks about the whole fleet (see Conversation scope).");
-            return builder.ToString();
         }
 
         #endregion
@@ -482,163 +444,109 @@ namespace Armada.Server.Ask
 
         // Run the turn where the conversation asks: on its Harbor (pinned, named in messages) and in its folder, and tell
         // the captain where that is.
-        private async Task ApplyRunLocationAsync(CaptainChatTurnOptions options, AskThread thread)
+        private async Task ApplyRunLocationAsync(CaptainChatTurnOptions options, Conversation conversation)
         {
             options.DescribeRunLocation = true;
-            options.WorkingDirectory = thread.WorkingDirectory;
-            options.HarborId = thread.HarborId;
-            if (String.IsNullOrEmpty(thread.HarborId)) return;
+            options.WorkingDirectory = conversation.WorkingDirectory;
+            options.HarborId = conversation.HarborId;
+            if (String.IsNullOrEmpty(conversation.HarborId)) return;
 
             try
             {
-                Armada.Core.Models.Harbor? harbor = await _Database.Harbors.ReadAsync(thread.HarborId!).ConfigureAwait(false);
+                Armada.Core.Models.Harbor? harbor = await _Database.Harbors.ReadAsync(conversation.HarborId!).ConfigureAwait(false);
                 if (harbor != null && !String.IsNullOrWhiteSpace(harbor.Name)) options.HarborName = harbor.Name;
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
-                _Logging.Debug(_Header + "could not read Harbor " + thread.HarborId + " for thread " + thread.Id + ": " + ex.Message);
+                _Logging.Debug(_Header + "could not read Harbor " + conversation.HarborId + " for conversation " + conversation.Id + ": " + ex.Message);
             }
         }
 
-        private async Task<string?> BuildFocusAsync(AskThread thread)
-        {
-            try
-            {
-                List<AskTrackedWork> work = await _Database.AskTrackedWork.EnumerateByThreadAsync(thread.TenantId!, thread.Id).ConfigureAwait(false);
-                if (work.Count < 1) return null;
-                work = work.OrderByDescending(w => w.CreatedUtc).ToList();
-
-                Dictionary<string, string> vesselNames = new Dictionary<string, string>(StringComparer.Ordinal);
-                Dictionary<string, string> workVessels = new Dictionary<string, string>(StringComparer.Ordinal);
-                List<string> ordered = new List<string>();
-
-                foreach (AskTrackedWork item in work.Take(10))
-                {
-                    List<string> ids = new List<string>();
-                    if (item.EntityType == AskTrackedEntityTypeEnum.Voyage)
-                    {
-                        List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(thread.TenantId!, item.EntityId).ConfigureAwait(false);
-                        ids.AddRange(missions.Where(m => !String.IsNullOrEmpty(m.VesselId)).Select(m => m.VesselId!));
-                    }
-                    else if (item.EntityType == AskTrackedEntityTypeEnum.Mission)
-                    {
-                        Mission? mission = await _Database.Missions.ReadAsync(thread.TenantId!, item.EntityId).ConfigureAwait(false);
-                        if (mission != null && !String.IsNullOrEmpty(mission.VesselId)) ids.Add(mission.VesselId!);
-                    }
-                    else if (item.EntityType == AskTrackedEntityTypeEnum.FleetActionRun)
-                    {
-                        List<FleetActionRunTarget> targets = await _Database.FleetActionRunTargets.ReadAllByRunAsync(item.EntityId).ConfigureAwait(false);
-                        ids.AddRange(targets.Where(t => String.Equals(t.TenantId, thread.TenantId, StringComparison.Ordinal)).Select(t => t.VesselId));
-                    }
-
-                    List<string> labels = new List<string>();
-                    foreach (string id in ids.Distinct(StringComparer.Ordinal).Take(10))
-                    {
-                        if (!vesselNames.TryGetValue(id, out string? label))
-                        {
-                            Vessel? vessel = await _Database.Vessels.ReadAsync(thread.TenantId!, id).ConfigureAwait(false);
-                            label = vessel != null ? vessel.Name + " (" + id + ")" : id;
-                            vesselNames[id] = label;
-                            ordered.Add(label);
-                        }
-
-                        labels.Add(label);
-                    }
-
-                    if (labels.Count > 0) workVessels[item.Id] = String.Join(", ", labels.Take(3)) + (labels.Count > 3 ? " and " + (labels.Count - 3) + " more" : "");
-                }
-
-                return BuildFocusText(work, workVessels, ordered);
-            }
-            catch (Exception ex) when (!(ex is OperationCanceledException))
-            {
-                _Logging.Debug(_Header + "could not build conversation focus for thread " + thread.Id + ": " + ex.Message);
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// The user message a turn answers: the one at <paramref name="userSequence"/>, else the latest user message.
-        /// </summary>
-        private static string? QuestionOf(List<AskMessage> history, int? userSequence)
-        {
-            AskMessage? question = null;
-            foreach (AskMessage message in history)
-            {
-                if (message.Role != AskMessageRoleEnum.User) continue;
-                if (userSequence.HasValue && message.Sequence == userSequence.Value) return message.ContentText;
-                question = message;
-            }
-
-            return question?.ContentText;
-        }
-
-        private async Task RunTurnAsync(AskThread thread, AskTurnHandle handle, int? userSequence, string? note, bool showThinking, AskMessageKindEnum replyKind, string? trackedWorkId)
+        private async Task RunTurnAsync(Conversation conversation, AskTurnHandle handle)
         {
             string state = "failed";
             string? messageId = null;
             string? error = null;
-            bool reserved = false;
+            InterruptedTurnNote? told = null;
             // Set once the reply is being stored with the runner's tool calls; a failure after that must not store them twice.
             bool finishing = false;
-            AskMessage? placeholder = null;
+            ConversationMessage? placeholder = null;
+            ConversationMessageKindEnum replyKind = ConversationMessageKindEnum.Text;
             try
             {
-                Emit(thread, "ask.turn", new { threadId = thread.Id, turnId = handle.TurnId, state = "started", messageId = (string?)null });
+                Emit(conversation, "turn.changed", new { conversationId = conversation.Id, turnId = handle.TurnId, state = "started", messageId = (string?)null });
 
-                // Reserve the reply's place in the thread now. Confirm cards, approvals, and work updates can be
+                await WaitForAdmissionAsync(handle, conversation, handle.Cancellation.Token).ConfigureAwait(false);
+                using IDisposable logScope = RunLogScope.Push(handle.Turn.LineageId);
+                Conversation current = await _Conversations.ReadConversationInternalAsync(conversation.Id).ConfigureAwait(false) ?? conversation;
+
+                // Everything that waits by now is read by this turn; what arrives from here on is the next turn's.
+                List<EmployeeInboxItem> held;
+                using (await _Queue.LockAsync(conversation.Id).ConfigureAwait(false))
+                    held = await _Queue.DeliverAsync(current, handle.Turn).ConfigureAwait(false);
+                if (held.Count == 0) throw new OperationCanceledException("Nothing is left to answer.");
+                await _Queue.AnnounceAsync(current, handle.Turn).ConfigureAwait(false);
+                List<ConversationMessage> messages = await ReadMessagesAsync(held).ConfigureAwait(false);
+                await RecordSpeakersAsync(handle.Turn, messages).ConfigureAwait(false);
+                bool reports = messages.Count == 0 && held.All(i => i.Kind == InboxItemKindEnum.CompletionNotice);
+                replyKind = reports ? ConversationMessageKindEnum.WorkReport : ConversationMessageKindEnum.Text;
+
+                // Reserve the reply's place in the conversation now. Confirm cards, approvals, and work updates can be
                 // posted while the captain is still writing; reserving the sequence keeps them after the reply
                 // that introduced them instead of above it.
-                AskMessage reservation = new AskMessage();
-                reservation.Role = AskMessageRoleEnum.Assistant;
+                ConversationMessage reservation = new ConversationMessage();
+                reservation.Role = ConversationMessageRoleEnum.Assistant;
                 reservation.Kind = replyKind;
                 reservation.CaptainId = handle.CaptainId;
-                reservation.TrackedWorkId = trackedWorkId;
+                reservation.TrackedWorkId = reports ? held[0].TrackedWorkId : null;
                 reservation.ContentText = String.Empty;
-                // Not unread yet: the user is usually still looking at the thread when the turn starts. The reply
+                // Not unread yet: the user is usually still looking at the conversation when the turn starts. The reply
                 // counts as unread when FinishReplyAsync fills it in, so one that lands after they left shows a badge.
-                placeholder = await _Threads.AppendMessageAsync(thread, reservation, false).ConfigureAwait(false);
+                placeholder = await _Conversations.AppendMessageAsync(conversation, reservation, false).ConfigureAwait(false);
                 messageId = placeholder.Id;
                 handle.Live.MessageId = placeholder.Id;
+                await _Database.Turns.SetReplyMessageAsync(handle.TurnId, placeholder.Id).ConfigureAwait(false);
+                handle.Turn.ReplyMessageId = placeholder.Id;
 
                 Captain? captain = await _Database.Captains.ReadAsync(handle.CaptainId!).ConfigureAwait(false);
                 if (captain == null) throw new InvalidOperationException("The conversation's captain no longer exists.");
                 Armada.Core.Services.CaptainEligibility.RequireActive(captain);
-                AcquireCaptain(captain.Id);
-                reserved = true;
+                told = await _Turns.DescribeInterruptedAsync(handle.Turn).ConfigureAwait(false);
+                List<string> notes = held.Where(i => !String.IsNullOrWhiteSpace(i.Body)).Select(i => i.Body!).ToList();
+                if (told != null) notes.Insert(0, told.Text);
+                string? note = notes.Count == 0 ? null : String.Join("\n\n", notes);
 
-                AskThread current = await _Threads.ReadThreadInternalAsync(thread.Id).ConfigureAwait(false) ?? thread;
-                List<AskMessage> history = await _Threads.ReadRecentMessagesAsync(current, _Settings.Ask.HistoryTurns).ConfigureAwait(false);
-                if (placeholder != null) history.RemoveAll(m => String.Equals(m.Id, placeholder.Id, StringComparison.Ordinal));
-                string? systemPrompt = await ResolveSystemPromptAsync().ConfigureAwait(false);
+                ExecutiveSettings limits = await LimitsAsync(handle.Turn.EmployeeId, CancellationToken.None).ConfigureAwait(false);
+                List<ConversationMessage> history = await ReadHistoryAsync(current, limits.HistoryTurns, messages, placeholder.Id).ConfigureAwait(false);
 
                 CaptainChatTurnOptions options = new CaptainChatTurnOptions();
-                ApplyCliPermissions(options, current, captain, true);
-                options.Prompt = BuildPrompt(current, captain, history, note, systemPrompt, await BuildFocusAsync(current).ConfigureAwait(false));
-                options.ShowThinking = showThinking;
-                options.TenantId = thread.TenantId;
-                options.UserId = thread.UserId;
-                options.McpSessionToken = MintToken(thread);
-                options.TimeoutMs = _Settings.Ask.TurnTimeoutMinutes * 60000;
-                options.Display = HarborLaunchDisplayBuilder.ForAskTurn(thread.Id, QuestionOf(history, userSequence), captain);
+                await ApplyCliPermissionsAsync(options, current, captain, true).ConfigureAwait(false);
+                options.Prompt = await _Builder.BuildAsync(handle.Turn, current, captain, history, note, handle.Cancellation.Token).ConfigureAwait(false);
+                options.ShowThinking = held.Any(i => i.ShowThinking);
+                options.TenantId = conversation.TenantId;
+                options.UserId = handle.Turn.UserId;
+                options.EmployeeId = handle.Turn.EmployeeId;
+                options.McpSessionToken = await MintTokenAsync(handle, TimeSpan.FromMinutes(limits.TurnTimeoutMinutes + 5)).ConfigureAwait(false);
+                options.TimeoutMs = limits.TurnTimeoutMinutes * 60000;
+                options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, messages.Count > 0 ? messages[messages.Count - 1].ContentText : history.FindLast(m => m.Role == ConversationMessageRoleEnum.User)?.ContentText, captain);
                 await ApplyRunLocationAsync(options, current).ConfigureAwait(false);
                 HarborCheckoutDirectory? harborCheckouts = HarborCheckouts;
                 if (harborCheckouts != null)
-                    options.HarborContext = (harborId, cancel) => AskHarborCheckoutContext.BuildAsync(_Database, harborCheckouts, _Threads, current, harborId, cancel);
+                    options.HarborContext = (harborId, cancel) => AskHarborCheckoutContext.BuildAsync(_Database, harborCheckouts, _Conversations, current, harborId, cancel);
                 string turnId = handle.TurnId;
-                // Every streamed event is also recorded on the handle: a client that opens the thread mid-turn restores the
-                // live reply from thread detail, and a turn that is stopped or crashes still persists its tool calls.
-                options.OnChunk = delta => { handle.Live.AppendText(delta); Emit(thread, "ask.chunk", new { threadId = thread.Id, turnId, delta }); };
-                options.OnThinking = delta => { handle.Live.AppendThinking(delta); Emit(thread, "ask.thinking", new { threadId = thread.Id, turnId, delta }); };
-                options.OnTool = activity => { handle.Live.ObserveTool(activity); Emit(thread, "ask.tool", new { threadId = thread.Id, turnId, phase = activity.Phase, id = activity.Id, name = activity.Name, arguments = activity.Arguments, ok = activity.Ok, elapsedMs = activity.ElapsedMs, result = activity.Result, permissionDenied = activity.PermissionDenied }); };
+                // Every streamed event is also recorded on the handle: a client that opens the conversation mid-turn restores the
+                // live reply from conversation detail, and a turn that is stopped or crashes still persists its tool calls.
+                options.OnChunk = delta => { handle.Live.AppendText(delta); Emit(conversation, "conversation.chunk", new { conversationId = conversation.Id, turnId, delta }); };
+                options.OnThinking = delta => { handle.Live.AppendThinking(delta); Emit(conversation, "conversation.thinking", new { conversationId = conversation.Id, turnId, delta }); };
+                options.OnTool = activity => { handle.Live.ObserveTool(activity); Emit(conversation, "conversation.tool", new { conversationId = conversation.Id, turnId, phase = activity.Phase, id = activity.Id, name = activity.Name, arguments = activity.Arguments, ok = activity.Ok, elapsedMs = activity.ElapsedMs, result = activity.Result, permissionDenied = activity.PermissionDenied }); };
 
                 CaptainChatTurnResult result = await _Runner.RunTurnAsync(options, handle.Cancellation.Token).ConfigureAwait(false);
-                AskMessage reply = new AskMessage();
+                ConversationMessage reply = new ConversationMessage();
                 reply.CaptainId = captain.Id;
                 reply.DurationMs = result.Response.Metrics?.TotalMs.HasValue == true ? (long)Math.Round(result.Response.Metrics.TotalMs!.Value) : (long?)null;
                 if (result.Response.Success)
                 {
-                    reply.Role = AskMessageRoleEnum.Assistant;
+                    reply.Role = ConversationMessageRoleEnum.Assistant;
                     reply.Kind = replyKind;
                     reply.ContentText = result.Response.Reply;
                     reply.ThinkingText = result.Response.Thinking;
@@ -647,16 +555,17 @@ namespace Armada.Server.Ask
                 }
                 else
                 {
-                    reply.Role = AskMessageRoleEnum.System;
-                    reply.Kind = AskMessageKindEnum.Error;
+                    reply.Role = ConversationMessageRoleEnum.System;
+                    reply.Kind = ConversationMessageKindEnum.Error;
                     reply.ContentText = result.Response.Error ?? "The captain did not respond.";
                     error = reply.ContentText;
                 }
 
                 finishing = true;
-                reply = await FinishReplyAsync(thread, placeholder, reply, result.ToolCalls).ConfigureAwait(false);
+                reply = await FinishReplyAsync(conversation, placeholder, reply, result.ToolCalls).ConfigureAwait(false);
                 messageId = reply.Id;
-                if (reply.Role == AskMessageRoleEnum.Assistant) await NotifyConversationTextAsync(thread, reply.ContentText).ConfigureAwait(false);
+                CrashPoints.Hit(CrashPointNames.TurnReplyStored);
+                if (reply.Role == ConversationMessageRoleEnum.Assistant) await NotifyConversationTextAsync(conversation, reply.ContentText).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -665,11 +574,11 @@ namespace Armada.Server.Ask
                 {
                     if (placeholder != null)
                     {
-                        AskMessage stopped = new AskMessage();
-                        stopped.Role = AskMessageRoleEnum.System;
-                        stopped.Kind = AskMessageKindEnum.Error;
-                        stopped.ContentText = "Stopped before the captain finished replying.";
-                        await FinishReplyAsync(thread, placeholder, stopped, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false);
+                        ConversationMessage stopped = new ConversationMessage();
+                        stopped.Role = ConversationMessageRoleEnum.System;
+                        stopped.Kind = handle.ParkedOn == null ? ConversationMessageKindEnum.Error : ConversationMessageKindEnum.Text;
+                        stopped.ContentText = handle.ParkedOn == null ? "Stopped before the captain finished replying." : "Waiting for an answer to the permission prompt for " + handle.ParkedOn + ". The answer continues this conversation.";
+                        await FinishReplyAsync(conversation, placeholder, stopped, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false);
                     }
                 }
                 catch { }
@@ -678,36 +587,37 @@ namespace Armada.Server.Ask
             {
                 state = "failed";
                 error = ex.Message;
-                _Logging.Warn(_Header + "turn " + handle.TurnId + " in thread " + thread.Id + " failed: " + ex.ToString());
+                _Logging.Warn(_Header + "turn " + handle.TurnId + " in conversation " + conversation.Id + " failed: " + ex.ToString());
                 try
                 {
-                    AskMessage failure = new AskMessage();
-                    failure.Role = AskMessageRoleEnum.System;
-                    failure.Kind = AskMessageKindEnum.Error;
+                    ConversationMessage failure = new ConversationMessage();
+                    failure.Role = ConversationMessageRoleEnum.System;
+                    failure.Kind = ConversationMessageKindEnum.Error;
                     failure.ContentText = ex.Message;
                     failure = placeholder != null
-                        ? await FinishReplyAsync(thread, placeholder, failure, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false)
-                        : await _Threads.AppendMessageAsync(thread, failure, true).ConfigureAwait(false);
+                        ? await FinishReplyAsync(conversation, placeholder, failure, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false)
+                        : await _Conversations.AppendMessageAsync(conversation, failure, true).ConfigureAwait(false);
                     messageId = failure.Id;
                 }
                 catch { }
             }
             finally
             {
-                if (reserved && handle.CaptainId != null) ReleaseCaptain(handle.CaptainId);
-                await CancelPendingCliPermissionsAsync(thread.Id).ConfigureAwait(false);
+                await DisposeItemsAsync(handle, state).ConfigureAwait(false);
+                await EndTurnAsync(handle, state, error, told).ConfigureAwait(false);
+                await CancelPendingCliPermissionsAsync(conversation.Id).ConfigureAwait(false);
                 Release(handle);
-                Emit(thread, "ask.turn", new { threadId = thread.Id, turnId = handle.TurnId, state, messageId, error });
-                try { await _Threads.EmitThreadAsync(thread.Id).ConfigureAwait(false); }
+                Emit(conversation, "turn.changed", new { conversationId = conversation.Id, turnId = handle.TurnId, state, messageId, error });
+                try { await _Conversations.EmitConversationAsync(conversation.Id).ConfigureAwait(false); }
                 catch { }
-                StartQueuedReports(thread.Id);
+                ContinueQueue(conversation.Id);
             }
         }
 
-        private async Task<AskMessage> FinishReplyAsync(AskThread thread, AskMessage? placeholder, AskMessage reply, List<AskMessageToolCall>? toolCalls)
+        private async Task<ConversationMessage> FinishReplyAsync(Conversation conversation, ConversationMessage? placeholder, ConversationMessage reply, List<ConversationToolCall>? toolCalls)
         {
             if (placeholder == null)
-                return await _Threads.AppendMessageAsync(thread, reply, true, toolCalls).ConfigureAwait(false);
+                return await _Conversations.AppendMessageAsync(conversation, reply, true, toolCalls).ConfigureAwait(false);
 
             placeholder.Role = reply.Role;
             placeholder.Kind = reply.Kind;
@@ -716,35 +626,39 @@ namespace Armada.Server.Ask
             placeholder.CaptainId = reply.CaptainId ?? placeholder.CaptainId;
             placeholder.DurationMs = reply.DurationMs;
             placeholder.Metrics = reply.Metrics;
-            return await _Threads.CompleteMessageAsync(thread, placeholder, true, toolCalls).ConfigureAwait(false);
+            return await _Conversations.CompleteMessageAsync(conversation, placeholder, true, toolCalls).ConfigureAwait(false);
         }
 
-        private async Task RunSummaryAsync(AskThread thread, AskTurnHandle handle)
+        private async Task RunSummaryAsync(Conversation conversation, AskTurnHandle handle)
         {
             string state = "failed";
             string? messageId = null;
             string? error = null;
             try
             {
-                Emit(thread, "ask.turn", new { threadId = thread.Id, turnId = handle.TurnId, state = "started", messageId = (string?)null });
-                List<AskMessage> history = await _Threads.ReadRecentMessagesAsync(thread, 200).ConfigureAwait(false);
+                Emit(conversation, "turn.changed", new { conversationId = conversation.Id, turnId = handle.TurnId, state = "started", messageId = (string?)null });
+                List<ConversationMessage> history = await _Conversations.ReadRecentMessagesAsync(conversation, 200).ConfigureAwait(false);
 
                 string? summary = null;
                 string? captainId = null;
-                if (!String.IsNullOrEmpty(thread.CaptainId))
+                if (handle.Stored)
                 {
-                    Captain? captain = await _Database.Captains.ReadAsync(thread.CaptainId!).ConfigureAwait(false);
+                    await WaitForAdmissionAsync(handle, conversation, handle.Cancellation.Token).ConfigureAwait(false);
+                    Captain? captain = await _Database.Captains.ReadAsync(handle.CaptainId!).ConfigureAwait(false);
                     if (captain != null && captain.Active)
                     {
+                        ExecutiveSettings limits = await LimitsAsync(handle.Turn.EmployeeId, CancellationToken.None).ConfigureAwait(false);
                         CaptainChatTurnOptions options = new CaptainChatTurnOptions();
-                        ApplyCliPermissions(options, thread, captain, false);
-                        options.Prompt = BuildPrompt(thread, captain, history,
-                            "Summarize this conversation for the user in 3 to 6 short bullet points: what was asked, what was decided or started (with ids), and what is still open. Do not call any tools.", null);
-                        options.TenantId = thread.TenantId;
-                        options.UserId = thread.UserId;
-                        options.McpSessionToken = MintToken(thread);
-                        options.TimeoutMs = _Settings.Ask.TurnTimeoutMinutes * 60000;
-                        options.Display = HarborLaunchDisplayBuilder.ForAskTurn(thread.Id, null, captain);
+                        await ApplyCliPermissionsAsync(options, conversation, captain, false).ConfigureAwait(false);
+                        options.Prompt = ExecutiveTurnBuilder.BuildPrompt(conversation, captain, history,
+                            "Summarize this conversation for the user in 3 to 6 short bullet points: what was asked, what was decided or started (with ids), and what is still open. Do not call any tools.", null, null,
+                            await PersonLocale.PromptLineForAsync(_Database, conversation.UserId).ConfigureAwait(false));
+                        options.TenantId = conversation.TenantId;
+                        options.UserId = conversation.UserId;
+                        options.EmployeeId = handle.Turn.EmployeeId;
+                        options.McpSessionToken = await MintTokenAsync(handle, TimeSpan.FromMinutes(limits.TurnTimeoutMinutes + 5)).ConfigureAwait(false);
+                        options.TimeoutMs = limits.TurnTimeoutMinutes * 60000;
+                        options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, null, captain);
                         CaptainChatTurnResult result = await _Runner.RunTurnAsync(options, handle.Cancellation.Token).ConfigureAwait(false);
                         if (result.Response.Success && !String.IsNullOrWhiteSpace(result.Response.Reply))
                         {
@@ -755,7 +669,7 @@ namespace Armada.Server.Ask
                 }
 
                 if (summary == null) summary = BuildDeterministicSummary(history);
-                AskMessage message = await _Threads.SetSummaryAsync(thread, summary, captainId).ConfigureAwait(false);
+                ConversationMessage message = await _Conversations.SetSummaryAsync(conversation, summary, captainId).ConfigureAwait(false);
                 messageId = message.Id;
                 state = "completed";
             }
@@ -766,179 +680,332 @@ namespace Armada.Server.Ask
             catch (Exception ex)
             {
                 error = ex.Message;
-                _Logging.Warn(_Header + "summary of thread " + thread.Id + " failed: " + ex.Message);
+                _Logging.Warn(_Header + "summary of conversation " + conversation.Id + " failed: " + ex.Message);
             }
             finally
             {
+                await EndTurnAsync(handle, state, error, null).ConfigureAwait(false);
                 Release(handle);
-                Emit(thread, "ask.turn", new { threadId = thread.Id, turnId = handle.TurnId, state, messageId, error });
-                try { await _Threads.EmitThreadAsync(thread.Id).ConfigureAwait(false); }
+                Emit(conversation, "turn.changed", new { conversationId = conversation.Id, turnId = handle.TurnId, state, messageId, error });
+                try { await _Conversations.EmitConversationAsync(conversation.Id).ConfigureAwait(false); }
                 catch { }
-                StartQueuedReports(thread.Id);
+                ContinueQueue(conversation.Id);
             }
         }
 
         /// <summary>
         /// A summary written without a captain: message counts, the first and latest requests, and the actions taken.
         /// </summary>
-        private static string BuildDeterministicSummary(List<AskMessage> history)
+        private static string BuildDeterministicSummary(List<ConversationMessage> history)
         {
-            List<AskMessage> userMessages = history.Where(m => m.Role == AskMessageRoleEnum.User).ToList();
-            List<AskMessage> results = history.Where(m => m.Kind == AskMessageKindEnum.ActionResult).ToList();
+            List<ConversationMessage> userMessages = history.Where(m => m.Role == ConversationMessageRoleEnum.User).ToList();
+            List<ConversationMessage> results = history.Where(m => m.Kind == ConversationMessageKindEnum.ActionResult).ToList();
             StringBuilder builder = new StringBuilder();
             builder.AppendLine("- " + history.Count + " message(s), " + userMessages.Count + " from you.");
             if (userMessages.Count > 0) builder.AppendLine("- First request: " + Clip(userMessages.First().ContentText, 200));
             if (userMessages.Count > 1) builder.AppendLine("- Latest request: " + Clip(userMessages.Last().ContentText, 200));
-            foreach (AskMessage result in results.TakeLast(5)) builder.AppendLine("- " + Clip(result.ContentText, 200));
+            foreach (ConversationMessage result in results.TakeLast(5)) builder.AppendLine("- " + Clip(result.ContentText, 200));
             return builder.ToString().TrimEnd();
         }
 
-        private void StartQueuedReports(string threadId)
+        private void ContinueQueue(string conversationId)
         {
-            if (PendingReportCount(threadId) < 1) return;
-            _ = Task.Run(() => DrainReportsAsync(threadId));
-        }
-
-        private async Task DrainReportsAsync(string threadId)
-        {
-            while (true)
+            _ = Task.Run(async () =>
             {
-                if (_Running.ContainsKey(threadId)) return;
-                AskReportRequest? next = null;
-                lock (_ReportLock)
-                {
-                    if (!_PendingReports.TryGetValue(threadId, out List<AskReportRequest>? queue) || queue.Count < 1) return;
-                    next = queue[0];
-                    queue.RemoveAt(0);
-                    if (queue.Count < 1) _PendingReports.Remove(threadId);
-                }
-
-                AskReportOutcomeEnum outcome;
                 try
                 {
-                    outcome = await TryStartReportAsync(next).ConfigureAwait(false);
+                    await StartNextAsync(conversationId).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
-                    _Logging.Warn(_Header + "report of " + next.Work.Id + " in thread " + threadId + " could not start: " + ex.Message);
-                    outcome = AskReportOutcomeEnum.Skipped;
+                    _Logging.Warn(_Header + "could not continue the queue of conversation " + conversationId + ": " + ex.Message);
                 }
-
-                if (outcome == AskReportOutcomeEnum.Started) return;
-                if (outcome == AskReportOutcomeEnum.Busy)
-                {
-                    // A turn started meanwhile: put the report back at the front; that turn's end starts it.
-                    lock (_ReportLock)
-                    {
-                        if (!_PendingReports.TryGetValue(threadId, out List<AskReportRequest>? queue))
-                        {
-                            queue = new List<AskReportRequest>();
-                            _PendingReports[threadId] = queue;
-                        }
-
-                        queue.Insert(0, next);
-                    }
-
-                    // The turn may have ended between the failed reservation and the re-queue.
-                    if (_Running.ContainsKey(threadId)) return;
-                }
-            }
+            });
         }
 
-        private async Task<AskReportOutcomeEnum> TryStartReportAsync(AskReportRequest request)
+        // Start the turn that answers an item. Null when a turn is under way; the item then waits for its end.
+        private async Task<AskTurnHandle?> TryStartAsync(Conversation conversation, TurnKindEnum kind, EmployeeInboxItem item)
         {
-            string workId = request.Work.Id;
-            if (!_Settings.Ask.ReportResultsOnCompletion) return Skip(request, "reports are turned off");
-            AskThread? thread = await _Threads.ReadThreadInternalAsync(request.Thread.Id).ConfigureAwait(false);
-            if (thread == null) return Skip(request, "the thread was deleted");
-            if (thread.Archived) return Skip(request, "the thread is archived");
-            if (String.IsNullOrEmpty(thread.CaptainId)) return Skip(request, "the thread has no captain");
-
-            List<AskMessage> recent = await _Threads.ReadRecentMessagesAsync(thread, 200).ConfigureAwait(false);
-            if (recent.Any(m => m.Role == AskMessageRoleEnum.User && m.Sequence > request.MilestoneSequence))
-                return Skip(request, "the user posted after the work finished");
-            if (recent.Any(m => m.Kind == AskMessageKindEnum.WorkReport && String.Equals(m.TrackedWorkId, workId, StringComparison.Ordinal)))
-                return Skip(request, "a report already exists");
-
-            AskTurnHandle handle = new AskTurnHandle(thread.Id, thread.CaptainId, "Report");
-            if (!_Running.TryAdd(thread.Id, handle))
+            AskTurnHandle handle = new AskTurnHandle(conversation, kind);
+            if (item.SenderUserId != null) handle.Turn.UserId = item.SenderUserId;
+            handle.Turn.InboxItemId = item.Id;
+            handle.Turn.LineageId = item.LineageId;
+            if (!_Running.TryAdd(conversation.Id, handle))
             {
-                try { handle.Cancellation.Dispose(); }
-                catch { }
-                return AskReportOutcomeEnum.Busy;
-            }
-
-            string note = BuildReportNote(request.Snapshot, request.Result);
-            AskThread reportThread = thread;
-            _ = Task.Run(() => RunTurnAsync(reportThread, handle, null, note, false, AskMessageKindEnum.WorkReport, workId));
-            return AskReportOutcomeEnum.Started;
-        }
-
-        private AskReportOutcomeEnum Skip(AskReportRequest request, string reason)
-        {
-            _Logging.Debug(_Header + "report of " + request.Work.Id + " in thread " + request.Thread.Id + " skipped: " + reason);
-            return AskReportOutcomeEnum.Skipped;
-        }
-
-        private string? MintToken(AskThread thread)
-        {
-            if (_Tokens == null || String.IsNullOrEmpty(thread.TenantId) || String.IsNullOrEmpty(thread.UserId)) return null;
-            try
-            {
-                AuthenticateResult minted = _Tokens.CreateThreadScopedToken(thread.TenantId!, thread.UserId!, thread.Id, TimeSpan.FromMinutes(_Settings.Ask.TurnTimeoutMinutes + 5));
-                return minted.Token;
-            }
-            catch (Exception ex)
-            {
-                _Logging.Warn(_Header + "could not mint a thread-scoped token for " + thread.Id + ": " + ex.Message);
+                handle.Cancellation.Dispose();
                 return null;
             }
-        }
 
-        private async Task NotifyConversationTextAsync(AskThread thread, string? text)
-        {
-            Func<AskThread, string, Task>? notify = OnConversationText;
-            if (notify == null || String.IsNullOrWhiteSpace(text)) return;
+            await StoreAsync(handle).ConfigureAwait(false);
             try
             {
-                await notify(thread, text!).ConfigureAwait(false);
+                await _Database.EmployeeInbox.TryBindAsync(item.Id, handle.TurnId).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                _Logging.Debug(_Header + "conversation text handling for thread " + thread.Id + " failed: " + ex.Message);
+                // Unbound, the item is still read by this turn, with everything else that waits.
+                _Logging.Warn(_Header + "could not bind " + item.Id + " to turn " + handle.TurnId + ": " + ex.Message);
+            }
+
+            _ = Task.Run(() => RunTurnAsync(conversation, handle));
+            return handle;
+        }
+
+        private async Task<string?> NoReportReasonAsync(Conversation conversation, EmployeeInboxItem notice, CancellationToken token)
+        {
+            if (!(await LimitsAsync(conversation.EmployeeId, token).ConfigureAwait(false)).ReportResultsOnCompletion) return "reports are turned off";
+            if (conversation.Archived) return "the conversation is archived";
+            AskTurnHandle probe = new AskTurnHandle(conversation, TurnKindEnum.Report);
+            probe.Cancellation.Dispose();
+            if ((await ExecutiveCaptainRouter.ReadCandidatesAsync(_Database, _Settings, probe.Turn, token).ConfigureAwait(false)).Count == 0) return "no captain may write it";
+            List<ConversationMessage> recent = await _Conversations.ReadRecentMessagesAsync(conversation, 200).ConfigureAwait(false);
+            if (recent.Any(m => m.Role == ConversationMessageRoleEnum.User && m.Sequence > (notice.AfterSequence ?? Int32.MaxValue))) return "the user posted after the work finished";
+            if (recent.Any(m => m.Kind == ConversationMessageKindEnum.WorkReport && String.Equals(m.TrackedWorkId, notice.TrackedWorkId, StringComparison.Ordinal))) return "a report already exists";
+            return null;
+        }
+
+        private Turn? RunningTurn(string conversationId)
+        {
+            return _Running.TryGetValue(conversationId, out AskTurnHandle? handle) ? handle.Turn : null;
+        }
+
+        private async Task<ExecutiveSettings> LimitsAsync(string? employeeId, CancellationToken token)
+        {
+            Employee? executive = String.IsNullOrEmpty(employeeId) ? null : await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+            return ExecutiveTurnSettings.Resolve(_Settings.Executives, executive);
+        }
+
+        private async Task<List<ConversationMessage>> ReadMessagesAsync(List<EmployeeInboxItem> held)
+        {
+            List<ConversationMessage> messages = new List<ConversationMessage>();
+            foreach (EmployeeInboxItem item in held.Where(i => i.MessageId != null))
+            {
+                ConversationMessage? message = await _Database.ConversationMessages.ReadAsync(item.TenantId, item.MessageId!).ConfigureAwait(false);
+                if (message != null) messages.Add(message);
+            }
+
+            return messages.OrderBy(m => m.Sequence).ToList();
+        }
+
+        // The last messages of the conversation with every one this turn answers, and without those that wait for the next.
+        private async Task<List<ConversationMessage>> ReadHistoryAsync(Conversation conversation, int count, List<ConversationMessage> answered, string placeholderId)
+        {
+            HashSet<string> waiting = new HashSet<string>((await ConversationService.ReadQueueAsync(_Database, conversation.Id).ConfigureAwait(false)).Select(q => q.MessageId), StringComparer.Ordinal);
+            List<ConversationMessage> history = await _Conversations.ReadRecentMessagesAsync(conversation, count).ConfigureAwait(false);
+            history.RemoveAll(m => m.Id == placeholderId || waiting.Contains(m.Id));
+            history.AddRange(answered.Where(a => !history.Any(m => m.Id == a.Id)));
+            return history.OrderBy(m => m.Sequence).ToList();
+        }
+
+        // Who speaks in the turn. It acts for the one who may do the least, and its lineage remembers all of them.
+        private async Task RecordSpeakersAsync(Turn turn, List<ConversationMessage> messages)
+        {
+            List<string> speakers = messages.Where(m => !String.IsNullOrEmpty(m.UserId)).Select(m => m.UserId!).Distinct(StringComparer.Ordinal).ToList();
+            if (speakers.Count == 0) return;
+            string least = speakers[0];
+            int rank = Int32.MaxValue;
+            foreach (string speaker in speakers)
+            {
+                await _Database.EmployeeInbox.AddSpeakerAsync(turn.Id, speaker).ConfigureAwait(false);
+                if (turn.LineageId != null && speaker != turn.UserId) await _Database.Lineages.AddUserAsync(turn.LineageId, turn.TenantId, speaker).ConfigureAwait(false);
+                UserMaster? user = await _Database.Users.ReadByIdAsync(speaker).ConfigureAwait(false);
+                int own = user == null || !user.Active ? 0 : user.IsAdmin ? 3 : user.IsTenantAdmin ? 2 : 1;
+                if (own >= rank) continue;
+                rank = own;
+                least = speaker;
+            }
+
+            if (String.Equals(least, turn.UserId, StringComparison.Ordinal)) return;
+            await _Database.Turns.SetUserAsync(turn.Id, least).ConfigureAwait(false);
+            turn.UserId = least;
+        }
+
+        private async Task DisposeItemsAsync(AskTurnHandle handle, string state)
+        {
+            try
+            {
+                await _Queue.CompleteAsync(handle.TurnId, state == "completed" ? InboxItemOutcomeEnum.Answered : state == "cancelled" ? InboxItemOutcomeEnum.Cancelled : InboxItemOutcomeEnum.Failed).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "could not dispose of what turn " + handle.TurnId + " held: " + ex.Message);
             }
         }
 
-        private async Task<string?> ResolveSystemPromptAsync()
+        // Store the turn of a handle that already holds its conversation; a failure frees the conversation again.
+        private async Task StoreAsync(AskTurnHandle handle)
         {
-            if (_Templates == null) return null;
             try
             {
-                PromptTemplate? template = await _Templates.ResolveAsync("ask.system").ConfigureAwait(false);
-                return template?.Content;
+                await _Turns.CreateAsync(handle.Turn).ConfigureAwait(false);
+                handle.Stored = true;
             }
             catch
             {
-                return null;
+                Release(handle);
+                throw;
+            }
+        }
+
+        // Wait for the dispatcher, and tell the conversation why the turn cannot start while it cannot.
+        private async Task WaitForAdmissionAsync(AskTurnHandle handle, Conversation conversation, CancellationToken token)
+        {
+            using CancellationTokenSource over = CancellationTokenSource.CreateLinkedTokenSource(token);
+            Task telling = TellWaitAsync(handle, conversation, over.Token);
+            try
+            {
+                await WaitForAdmissionAsync(handle, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                over.Cancel();
+                await telling.ConfigureAwait(false);
+            }
+        }
+
+        private async Task TellWaitAsync(AskTurnHandle handle, Conversation conversation, CancellationToken token)
+        {
+            string? told = null;
+            try
+            {
+                while (true)
+                {
+                    await Task.Delay(_WaitNotice, token).ConfigureAwait(false);
+                    string? reason = handle.Turn.WaitReason == null ? null : handle.Turn.WaitReason + handle.Turn.WaitDetail;
+                    if (reason == null || reason == told) continue;
+                    told = reason;
+                    await _Queue.AnnounceAsync(conversation, handle.Turn).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        private async Task WaitForAdmissionAsync(AskTurnHandle handle, CancellationToken token)
+        {
+            TurnAdmission admission = await _Dispatcher.WaitForAdmissionAsync(handle.Turn, token).ConfigureAwait(false);
+            if (!admission.Admitted) throw new InvalidOperationException(admission.Refusal);
+            CrashPoints.Hit(CrashPointNames.TurnAdmitted);
+        }
+
+        // End the stored turn and give its slot back. The slot is held until the row says so, so a write that fails is tried again.
+        private async Task EndTurnAsync(AskTurnHandle handle, string state, string? error, InterruptedTurnNote? told)
+        {
+            if (!handle.Stored) return;
+            TurnStateEnum end = state == "completed" ? TurnStateEnum.Finished : state == "cancelled" ? TurnStateEnum.Cancelled : TurnStateEnum.Failed;
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                try
+                {
+                    Turn? stored = await _Database.Turns.ReadAsync(handle.TurnId).ConfigureAwait(false);
+                    // A summary whose captain is gone is written without the model, so its turn never ran.
+                    if (end == TurnStateEnum.Finished && stored?.State == TurnStateEnum.Queued)
+                    {
+                        end = TurnStateEnum.Cancelled;
+                        error = "The turn was answered without its captain.";
+                    }
+
+                    await _Turns.EndAsync(handle.TurnId, end, end == TurnStateEnum.Cancelled && error == null ? (handle.ParkedOn == null ? "Stopped." : "Waits for an answer to the permission prompt for " + handle.ParkedOn + ".") : error).ConfigureAwait(false);
+                    if (end == TurnStateEnum.Finished) await _Turns.MarkToldAsync(told, handle.TurnId).ConfigureAwait(false);
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    _Logging.Warn(_Header + "could not store the end of turn " + handle.TurnId + " (attempt " + attempt + "): " + ex.Message);
+                    if (attempt < 3) await Task.Delay(500 * attempt).ConfigureAwait(false);
+                }
+            }
+
+            _Dispatcher.SlotFreed();
+        }
+
+        // Say in the conversation that a turn was cut off by a restart. Safe to run twice.
+        private async Task ExplainInterruptionAsync(Turn turn, TurnRecoveryRule rule)
+        {
+            if (String.IsNullOrEmpty(turn.ConversationId) || turn.Kind == TurnKindEnum.Narration || turn.Kind == TurnKindEnum.Summary) return;
+            Conversation? conversation = await _Conversations.ReadConversationInternalAsync(turn.ConversationId!).ConfigureAwait(false);
+            ConversationMessage? placeholder = String.IsNullOrEmpty(turn.ReplyMessageId) ? null : await _Database.ConversationMessages.ReadAsync(turn.TenantId, turn.ReplyMessageId!).ConfigureAwait(false);
+            // A reply that was stored before the Admiral stopped stays as it is.
+            ConversationMessage? reply = placeholder == null || String.IsNullOrEmpty(placeholder.ContentText) ? null : placeholder;
+            QueueRecoveryEnum say = await _Queue.RecoverAsync(turn, reply).ConfigureAwait(false);
+            if (conversation == null || reply != null || say == QueueRecoveryEnum.Nothing) return;
+
+            ConversationMessage notice = new ConversationMessage();
+            notice.Role = ConversationMessageRoleEnum.System;
+            notice.Kind = ConversationMessageKindEnum.Error;
+            notice.CaptainId = turn.CaptainId;
+            notice.ContentText = say == QueueRecoveryEnum.Retried ? TurnRecoveryTable.RetriedExplanation : rule.Explanation;
+            if (placeholder != null)
+            {
+                await FinishReplyAsync(conversation, placeholder, notice, null).ConfigureAwait(false);
+            }
+            else
+            {
+                List<ConversationMessage> latest = await _Conversations.ReadRecentMessagesAsync(conversation, 1).ConfigureAwait(false);
+                if (latest.Count > 0 && latest[latest.Count - 1].Role == ConversationMessageRoleEnum.User)
+                    await _Conversations.AppendMessageAsync(conversation, notice, true).ConfigureAwait(false);
+            }
+
+            if (say == QueueRecoveryEnum.Explain) await _Queue.CompleteAsync(turn.Id, InboxItemOutcomeEnum.Interrupted).ConfigureAwait(false);
+        }
+
+        // A person taken out of an office keeps the old conversations and starts no more turns in them.
+        private async Task<AskTurnStart?> RefuseAsync(AuthContext auth, Conversation conversation, CancellationToken token)
+        {
+            Employee? executive = String.IsNullOrEmpty(conversation.EmployeeId) ? null : await _Database.Employees.ReadAsync(conversation.EmployeeId, token).ConfigureAwait(false);
+            if (!String.IsNullOrEmpty(conversation.CaptainId))
+            {
+                Captain? chosen = await _Database.Captains.ReadAsync(conversation.CaptainId, token).ConfigureAwait(false);
+                if (chosen?.Active == false) return new AskTurnStart(409, null, "Captain is inactive. Enable Active before starting new work.");
+                if (chosen != null && !CaptainThreadMcpPlanner.SupportsApprovalGating(chosen.Runtime)) return new AskTurnStart(409, null, chosen.Name + " runs " + chosen.Runtime + ", which cannot hold a tool call for approval. Choose another captain for this conversation.");
+            }
+
+            if (executive == null) return null;
+            if (executive.Status == EmployeeStatusEnum.Retired) return new AskTurnStart(409, null, executive.Name + " is retired. Start a conversation with another executive.");
+            return await _Offices.CanConverseAsync(auth, executive, token).ConfigureAwait(false) ? null : new AskTurnStart(403, null, "You are no longer a member of this office. Ask the executive's owner to add you.");
+        }
+
+        private async Task<string?> MintTokenAsync(AskTurnHandle handle, TimeSpan lifetime)
+        {
+            if (_Tokens == null) return null;
+            // A failure ends the turn: without the token the captain could reach Armada as someone else.
+            MintedRunToken minted = await _Tokens.MintForTurnAsync(handle.Turn, lifetime).ConfigureAwait(false);
+            CrashPoints.Hit(CrashPointNames.TurnTokenMinted);
+            return minted.Value;
+        }
+
+        private async Task NotifyConversationTextAsync(Conversation conversation, string? text)
+        {
+            Func<Conversation, string, Task>? notify = OnConversationText;
+            if (notify == null || String.IsNullOrWhiteSpace(text)) return;
+            try
+            {
+                await notify(conversation, text!).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Debug(_Header + "conversation text handling for conversation " + conversation.Id + " failed: " + ex.Message);
             }
         }
 
         /// <summary>
-        /// Apply the CLI tool permission policy of an Ask turn (see <see cref="CliPermissionPolicyResolver.ResolveForAsk(ArmadaSettings, AskThread?, Captain, bool, bool)"/>):
+        /// Apply the CLI tool permission policy of a conversation turn (see <see cref="CliPermissionPolicyResolver.ResolveForAsk(ArmadaSettings, Conversation?, Captain, bool, bool, Employee?)"/>):
         /// the launched captain is a copy whose auto-approve option is on only for Bypass (so the CLI's own shell and
-        /// file tools are never pre-approved for whoever can post to a thread unless an admin chose Bypass, O-02), and
+        /// file tools are never pre-approved for whoever can post to a conversation unless an admin chose Bypass, O-02), and
         /// ApproveInArmada sends Claude Code's and Mux's permission prompts to Armada (on the Admiral host, or on a Harbor
         /// that can). Narrations and summaries never prompt
         /// (nobody is waiting for them), so ApproveInArmada runs them as Refuse.
         /// </summary>
-        private void ApplyCliPermissions(CaptainChatTurnOptions options, AskThread thread, Captain captain, bool interactive)
+        private async Task ApplyCliPermissionsAsync(CaptainChatTurnOptions options, Conversation conversation, Captain captain, bool interactive)
         {
-            CliPermissionResolution permission = CliPermissionPolicyResolver.ResolveForAsk(_Settings, thread, captain, _Tokens != null, _Threads.HarborCanPrompt(thread, captain.Runtime));
+            Employee? executive = String.IsNullOrEmpty(conversation.EmployeeId) ? null : await _Database.Employees.ReadAsync(conversation.EmployeeId).ConfigureAwait(false);
+            CliPermissionResolution permission = CliPermissionPolicyResolver.ResolveForAsk(_Settings, conversation, captain, _Tokens != null, _Conversations.HarborCanPrompt(conversation, captain.Runtime), executive);
             CliPermissionPolicyEnum effective = permission.Effective;
             if (!interactive && effective == CliPermissionPolicyEnum.ApproveInArmada) effective = CliPermissionPolicyEnum.Refuse;
             options.Captain = CaptainRuntimeOptions.WithEffectiveAutoApprove(captain, effective == CliPermissionPolicyEnum.Bypass);
             options.CliPermissionPolicy = effective;
-            options.PermissionPromptTimeoutSeconds = _Settings.Permissions.PromptTimeoutSeconds;
+            options.PermissionPromptTimeoutSeconds = _Settings.Permissions.PromptParkSeconds;
 
             // API-endpoint captains run their shell tool in-process: their prompts go straight to the service.
             CliPermissionService? permissions = CliPermissions;
@@ -946,67 +1013,42 @@ namespace Armada.Server.Ask
             {
                 CliPermissionPromptContext context = new CliPermissionPromptContext
                 {
-                    TenantId = thread.TenantId,
-                    UserId = thread.UserId,
-                    ThreadId = thread.Id,
+                    TenantId = conversation.TenantId,
+                    UserId = conversation.UserId,
+                    ConversationId = conversation.Id,
                     CaptainId = captain.Id,
+                    EmployeeId = executive?.Id,
+                    ExecutiveId = executive?.Id,
                     Runtime = captain.Runtime
                 };
                 options.PermissionPrompt = (tool, input, cancel) => permissions.PromptAsync(context, tool, input, cancel);
             }
         }
 
-        private async Task CancelPendingCliPermissionsAsync(string threadId)
+        private async Task CancelPendingCliPermissionsAsync(string conversationId)
         {
             CliPermissionService? permissions = CliPermissions;
             if (permissions == null) return;
             try
             {
-                await permissions.CancelPendingAsync(threadId, null).ConfigureAwait(false);
+                await permissions.CancelPendingAsync(conversationId, null).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                _Logging.Debug(_Header + "could not cancel CLI permission requests of thread " + threadId + ": " + ex.Message);
+                _Logging.Debug(_Header + "could not cancel CLI permission requests of conversation " + conversationId + ": " + ex.Message);
             }
-        }
-
-                private bool TryReserveCaptain(string captainId)
-        {
-            while (true)
-            {
-                int current = _CaptainUsage.GetOrAdd(captainId, 0);
-                if (current > 0) return false;
-                if (_CaptainUsage.TryUpdate(captainId, 1, 0)) return true;
-            }
-        }
-
-        private void AcquireCaptain(string captainId)
-        {
-            _CaptainUsage.AddOrUpdate(captainId, 1, (key, value) => value + 1);
-        }
-
-        private void ReleaseCaptain(string captainId)
-        {
-            _CaptainUsage.AddOrUpdate(captainId, 0, (key, value) => value > 0 ? value - 1 : 0);
         }
 
         private void Release(AskTurnHandle handle)
         {
-            _Running.TryRemove(new KeyValuePair<string, AskTurnHandle>(handle.ThreadId, handle));
+            _Running.TryRemove(new KeyValuePair<string, AskTurnHandle>(handle.ConversationId, handle));
             try { handle.Cancellation.Dispose(); }
             catch { }
         }
 
-        private void Emit(AskThread thread, string eventType, object payload)
+        private void Emit(Conversation conversation, string eventType, object payload)
         {
-            _Threads.Emit(thread, eventType, payload);
-        }
-
-        private static string Speaker(AskMessage message)
-        {
-            if (message.Role == AskMessageRoleEnum.User) return "User";
-            if (message.Role == AskMessageRoleEnum.Assistant) return "Assistant";
-            return "Armada";
+            _Conversations.Emit(conversation, eventType, payload);
         }
 
         private static string Clip(string? text, int max)

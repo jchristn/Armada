@@ -92,6 +92,17 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Whether a stored value says that the account has no password.
+        /// </summary>
+        /// <param name="stored">Stored value.</param>
+        /// <returns>True for <see cref="UserMaster.PasswordNeverSet"/> and <see cref="UserMaster.PasswordDisabled"/>.</returns>
+        public static bool IsNoPassword(string? stored)
+        {
+            return String.Equals(stored, UserMaster.PasswordNeverSet, StringComparison.Ordinal)
+                || String.Equals(stored, UserMaster.PasswordDisabled, StringComparison.Ordinal);
+        }
+
+        /// <summary>
         /// Convert any value about to be written to the password column into the stored format: a value already in the
         /// PBKDF2 format is kept, anything else is treated as a hex SHA-256 of the password and stretched. Every database
         /// driver calls this on user create and update, so an unsalted hash never reaches storage.
@@ -101,7 +112,7 @@ namespace Armada.Core.Services
         public static string ToStorageFormat(string value)
         {
             if (String.IsNullOrEmpty(value)) throw new ArgumentNullException(nameof(value));
-            if (IsAdaptiveHash(value)) return value;
+            if (IsAdaptiveHash(value) || IsNoPassword(value)) return value;
             return HashSha256Hex(value);
         }
 
@@ -113,7 +124,7 @@ namespace Armada.Core.Services
         /// <returns>True when the password matches.</returns>
         public static bool Verify(string? plainText, string? stored)
         {
-            if (String.IsNullOrEmpty(plainText) || String.IsNullOrEmpty(stored)) return false;
+            if (String.IsNullOrEmpty(plainText) || String.IsNullOrEmpty(stored) || IsNoPassword(stored)) return false;
             string candidateHex = UserMaster.ComputePasswordHash(plainText);
 
             if (TryParse(stored, out int iterations, out byte[]? salt, out byte[]? expected))
@@ -135,6 +146,7 @@ namespace Armada.Core.Services
         /// <returns>True when a rehash is due.</returns>
         public static bool NeedsRehash(string? stored)
         {
+            if (IsNoPassword(stored)) return false;
             if (!TryParse(stored, out int iterations, out byte[]? _, out byte[]? _)) return true;
             return iterations < Iterations;
         }

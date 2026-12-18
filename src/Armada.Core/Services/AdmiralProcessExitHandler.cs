@@ -15,6 +15,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
     using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -105,6 +106,8 @@ namespace Armada.Core.Services
                 _Logging.Warn(_Header + "mission " + missionId + " not found during process exit handling");
                 return;
             }
+
+            using IDisposable logScope = RunLogScope.Push(mission.LineageId);
 
             // A fast in-process captain (an ApiEndpoint loop against a quick or failing endpoint) can exit before
             // the launch path records the mission as InProgress. Assigned cannot move to WorkProduced or Failed, and
@@ -629,13 +632,10 @@ namespace Armada.Core.Services
             if (dock == null || String.IsNullOrEmpty(dock.WorktreePath)) return false;
 
             int attempt = captain.RecoveryAttempts + 1;
-            string note = "## Earlier attempt " + attempt + " stopped\n" + failureReason.Trim()
-                + "\nYour work so far is still in the working tree. Run git status and git diff to see it, keep what is right, and continue the mission from there. Do not start over."
-                + " Every line in git diff was written by you during this mission: you may change or remove it, even where the instructions say not to change existing lines (that means lines that were there before the mission started)."
-                + " Write files with plain content only, never with the line numbers that read_file shows.";
+            string note = ResumeNote(attempt, failureReason);
             // An outage ridden out over many resumes repeats one failure; record it once instead of once per attempt.
             string? earlier = MissionNotes.Get(mission, MissionNoteKindEnum.Resume);
-            if (earlier == null || !earlier.Contains(failureReason.Trim(), StringComparison.Ordinal))
+            if (earlier == null || !earlier.Contains(FailureReasonText.ForPrompt(failureReason.Trim()), StringComparison.Ordinal))
                 MissionNotes.Set(mission, MissionNoteKindEnum.Resume, earlier == null ? note : earlier + "\n\n" + note);
             DateTime resumeVersion = mission.LastUpdateUtc;
             mission.ProcessId = null;
@@ -660,6 +660,15 @@ namespace Armada.Core.Services
             else await _Captains.TryRecoverAsync(captain, token).ConfigureAwait(false);
             Mission? after = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
             return after != null && after.Status != MissionStatusEnum.Failed;
+        }
+
+        // What the relaunched captain reads about the attempt that stopped.
+        internal static string ResumeNote(int attempt, string failureReason)
+        {
+            return "## Earlier attempt " + attempt + " stopped\n" + FailureReasonText.ForPrompt(failureReason.Trim())
+                + "\nYour work so far is still in the working tree. Run git status and git diff to see it, keep what is right, and continue the mission from there. Do not start over."
+                + " Every line in git diff was written by you during this mission: you may change or remove it, even where the instructions say not to change existing lines (that means lines that were there before the mission started)."
+                + " Write files with plain content only, never with the line numbers that read_file shows.";
         }
 
         internal static TierUpMemory TierUpTrigger(string reason, RuntimeExitInfo exitInfo)

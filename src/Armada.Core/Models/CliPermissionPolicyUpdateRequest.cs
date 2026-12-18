@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Body of a CLI permission policy change on a captain or an Ask thread. A null policy clears the override, so the
+    /// Body of a CLI permission policy change on a captain or a conversation. A null policy clears the override, so the
     /// next level of the resolution order applies.
     /// </summary>
     public class CliPermissionPolicyUpdateRequest

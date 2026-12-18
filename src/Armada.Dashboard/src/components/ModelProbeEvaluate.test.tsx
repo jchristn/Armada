@@ -8,12 +8,12 @@ import dialogSource from './ModelEvaluateDialog.tsx?raw';
 import captainDetailSource from '../pages/CaptainDetail.tsx?raw';
 import endpointsSource from '../pages/Endpoints.tsx?raw';
 import ModelProbeEvaluate from './ModelProbeEvaluate';
-import { cancelModelProbeRun, evaluateCaptain, evaluateModelEndpoint, getCaptain, getModelProbeRun, listBatteryPacks, listCaptains, listModelProbeRuns } from '@armada/client';
+import { cancelModelProbeRun, evaluateCaptain, evaluateModelEndpoint, getCaptain, getModelProbeRun, listBatteryPacks, listCaptains, listModelProbeRuns } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import type { I18nCatalog } from '../i18n/runtime';
-import type { Duty, BatteryPackInfo, Captain, EnumerationResult, ModelProbeRun } from '@armada/client/types/models';
+import type { Duty, BatteryPackInfo, Captain, EnumerationResult, ModelProbeRun } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listModelProbeRuns: vi.fn(),
   cancelModelProbeRun: vi.fn(),
   evaluateCaptain: vi.fn(),

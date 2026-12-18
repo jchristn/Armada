@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { observedFirstResponseHint, stageTimeFormError, stageTimeFormFrom, stageTimePayload, emptyStageTimeForm } from './stageTime';
 import { buildPipelineStagesPayload, emptyStageForm, pipelineStagesError, stageFormFromStage } from './pipelineStageTargets';
 import { buildCaptainCreatePayload, buildCaptainPayload, captainFormError, captainFormFromCaptain } from './captainForm';
-import type { Captain, PipelineStage } from '@armada/client/types/models';
+import type { Captain, PipelineStage } from 'armada-ai-client/types/models';
 
 describe('stage time form', () => {
   it('reads stored values as seconds and minutes and writes them back as milliseconds', () => {

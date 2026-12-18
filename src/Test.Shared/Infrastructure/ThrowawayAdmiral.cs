@@ -61,7 +61,7 @@ namespace Test.Shared.Infrastructure
             ArgumentException.ThrowIfNullOrEmpty(path);
             ArgumentNullException.ThrowIfNull(input);
             E2EServerFixture fixture = await E2EServerFixture.AcquireAsync(new object()).ConfigureAwait(false);
-            ThrowawayAdmiralInfo info = new ThrowawayAdmiralInfo { BaseUrl = fixture.BaseUrl, ApiKey = fixture.ApiKey };
+            ThrowawayAdmiralInfo info = new ThrowawayAdmiralInfo { BaseUrl = fixture.BaseUrl, AdminToken = fixture.AdminToken };
             using (ArmadaClient admin = LiveServerSetup.Admin(fixture))
             {
                 VesselSetup setup = await LiveServerSetup.CreateVesselAsync(admin, "sdk").ConfigureAwait(false);

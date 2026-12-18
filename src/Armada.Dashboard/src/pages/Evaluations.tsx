@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { evaluateCaptain, listCaptains, listModelProbeRuns } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { Captain, ModelEvaluationOptions, ModelProbeDepth, ModelProbeRun } from '@armada/client/types/models';
+import { evaluateCaptain, listCaptains, listModelProbeRuns } from 'armada-ai-client';
+import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
+import type { Captain, ModelEvaluationOptions, ModelProbeDepth, ModelProbeRun } from 'armada-ai-client/types/models';
 import ModelEvaluateDialog from '../components/ModelEvaluateDialog';
 import { useAuth } from '../context/AuthContext';
 import { useOptionalNotifications } from '../context/NotificationContext';
@@ -47,7 +47,7 @@ export default function Evaluations() {
 
   useEffect(() => {
     let disposed = false;
-    listCaptains({ maxResults: 1000 })
+    listAll(listCaptains)
       .then((page) => { if (!disposed) setCaptains(page.objects ?? []); })
       // The filter still works by id when the captain list cannot be read.
       .catch(() => undefined);

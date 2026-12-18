@@ -147,9 +147,9 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         protected override async Task<GridPage<Captain>> FetchAsync(GridQuery query, CancellationToken token)
         {
-            ArmadaPageQuery q = new ArmadaPageQuery(1000);
+            ArmadaPageQuery q = new ArmadaPageQuery();
             q.With("userId", UserScope?.Value);
-            EnumerationResult<Captain>? result = await Context.Client.Captains.ListAsync(q, token).ConfigureAwait(false);
+            EnumerationResult<Captain>? result = await ArmadaPaging.ReadWholeAsync(q, Context.Client.Captains.ListAsync, token).ConfigureAwait(false);
             List<Captain> rows = result?.Objects ?? new List<Captain>();
             return new GridPage<Captain>(rows, rows.Count);
         }
@@ -181,7 +181,7 @@ namespace Armada.Tui.Screens.Build
         {
             List<string> ids = FilterLocal(_UsageCaptains).Skip((Grid.PageNumber - 1) * Grid.PageSize).Take(Math.Min(100, Grid.PageSize)).Select(c => c.Id).ToList();
             if (ids.Count == 0) return;
-            Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainIds = ids, MaxResults = 100 }, token), result => { _UsageViews = result?.Objects ?? new List<UsageSnapshotView>(); _UsageError = null; }, null, error => { _UsageError = Tr("Usage could not be loaded."); });
+            Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainIds = ids, MaxResults = 100 }, token), result => { _UsageViews = result?.Objects ?? new List<UsageSnapshotView>(); _UsageError = null; }, null, error => { _UsageError = FailureText.Of(Context.Loc, "Usage could not be loaded.", error); });
         }
 
         /// <inheritdoc />
@@ -242,7 +242,7 @@ namespace Armada.Tui.Screens.Build
                 {
                     Toast(NotificationSeverityEnum.Warning, Tr("Captain \"{{name}}\" stopped.", LocalizationArgs.Of("name", captain.Name)));
                     Refresh();
-                }, null, ex => ShowMessage(Tr("Stop failed.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Stop failed.", ex)));
             }, "Stop");
         }
 
@@ -254,7 +254,7 @@ namespace Armada.Tui.Screens.Build
                 {
                     Toast(NotificationSeverityEnum.Warning, Tr("Captain \"{{name}}\" recalled.", LocalizationArgs.Of("name", captain.Name)));
                     Refresh();
-                }, null, ex => ShowMessage(Tr("Recall failed.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Recall failed.", ex)));
             }, "Recall");
         }
 
@@ -266,7 +266,7 @@ namespace Armada.Tui.Screens.Build
                 {
                     Toast(NotificationSeverityEnum.Success, Tr("Captain \"{{name}}\" restarted.", LocalizationArgs.Of("name", captain.Name)));
                     Refresh();
-                }, null, ex => ShowMessage(Tr("Restart failed.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Restart failed.", ex)));
             }, "Restart");
         }
 
@@ -282,16 +282,37 @@ namespace Armada.Tui.Screens.Build
             }, "Delete");
         }
 
+        // Stops everything with a freeze of the tenant. While one holds it, the same action releases it.
         private void StopAll()
         {
-            Confirm("Stop All Captains", Tr("Stop ALL captains? All captain processes will be terminated. This cannot be undone."), () =>
+            Call((c, t) => c.Freezes.EnumerateAsync(new FreezeEnumerateRequest { Status = nameof(FreezeStateEnum.Active), MaxResults = 100 }, t), page =>
             {
-                Run((c, t) => c.Captains.StopAllAsync(t), () =>
+                List<Freeze> active = (page?.Objects ?? new List<Freeze>()).Where(f => f.Scope == FreezeScopeEnum.Tenant || f.Scope == FreezeScopeEnum.Server).ToList();
+                if (active.Count > 0)
                 {
-                    Toast(NotificationSeverityEnum.Warning, Tr("All captains stopped."));
-                    Refresh();
-                }, null, ex => ShowMessage(Tr("Stop all failed.")));
-            }, "Stop All");
+                    Confirm("Release Freeze", Tr("All work is frozen. Release it? Waiting missions start again."), () =>
+                    {
+                        Run(async (c, t) =>
+                        {
+                            foreach (Freeze freeze in active) await c.Freezes.ReleaseAsync(freeze.Id, null, t).ConfigureAwait(false);
+                        }, () =>
+                        {
+                            Toast(NotificationSeverityEnum.Success, Tr("Freeze released."));
+                            Refresh();
+                        }, "Release failed.");
+                    }, "Release");
+                    return;
+                }
+
+                Confirm("Stop All Captains", Tr("Stop ALL captains? Running missions are cancelled, with what they did kept on their branches. All other work waits until the freeze is released."), () =>
+                {
+                    Call((c, t) => c.Freezes.CreateAsync(new FreezeRequest { Scope = FreezeScopeEnum.Tenant, Cancel = true, Reason = "Stop All in the terminal UI" }, t), placed =>
+                    {
+                        Toast(NotificationSeverityEnum.Warning, placed != null && placed.Failures.Count > 0 ? String.Join(" ", placed.Failures) : Tr("All captains stopped. New work waits until you release the freeze."));
+                        Refresh();
+                    }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Stop all failed.", ex)));
+                }, "Stop All");
+            }, "Stop all failed.");
         }
 
         private void BulkDelete()

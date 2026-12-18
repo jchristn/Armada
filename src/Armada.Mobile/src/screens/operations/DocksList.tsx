@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteDock, listDocks } from '@armada/client';
-import type { Dock } from '@armada/client/types/models';
+import { deleteDock, listDocks } from 'armada-ai-client';
+import type { Dock } from 'armada-ai-client/types/models';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';
 import { PagedList } from '../../components/app/PagedList';

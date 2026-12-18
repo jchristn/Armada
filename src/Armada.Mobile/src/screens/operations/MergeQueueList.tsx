@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   deleteMergeEntry, enqueueMerge, listMergeQueue, processAllMergeQueue, processMergeEntry, cancelMergeEntry,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { buildEnqueueMergeRequest, emptyEnqueueMergeForm, type EnqueueMergeForm } from '@dashboard/lib/mergeQueueForm';
-import type { MergeEntry } from '@armada/client/types/models';
+import type { MergeEntry } from 'armada-ai-client/types/models';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';

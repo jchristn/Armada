@@ -42,6 +42,11 @@ namespace Armada.Core.Models
         public string? CaptainId { get; set; } = null;
 
         /// <summary>
+        /// Employee the rule applies to (Employee scope), or null.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
         /// Rule in Claude Code permission rule syntax.
         /// </summary>
         public string Pattern

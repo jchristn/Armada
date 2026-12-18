@@ -61,6 +61,8 @@ namespace Armada.Core.Services
                 case TenantLimitKindEnum.Captains: return "captains";
                 case TenantLimitKindEnum.Harbors: return "Harbors";
                 case TenantLimitKindEnum.Vessels: return "vessels";
+                case TenantLimitKindEnum.Employees: return "employees besides the built-in ones";
+                case TenantLimitKindEnum.Executives: return "executives besides the built-in one";
                 default: return kind.ToString().ToLowerInvariant();
             }
         }

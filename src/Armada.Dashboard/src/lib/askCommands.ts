@@ -1,4 +1,4 @@
-import type { AskQuickAction, Captain } from '@armada/client/types/models';
+import type { ConversationAction, Captain } from 'armada-ai-client/types/models';
 
 /**
  * Ask Armada slash commands, shared by the dashboard and the mobile app (the TUI mirrors these rules in
@@ -46,7 +46,7 @@ export interface AskCommandItem {
   /** Set for a local command. */
   local: AskLocalCommand | null;
   /** Set for a quick action. */
-  action: AskQuickAction | null;
+  action: ConversationAction | null;
 }
 
 /** What Return or Send does with the composer text. */
@@ -88,7 +88,7 @@ function slashed(raw: string): string {
   return raw.startsWith('/') ? raw : `/${raw}`;
 }
 
-function quickCommand(action: AskQuickAction): string {
+function quickCommand(action: ConversationAction): string {
   return slashed(action.command || action.name);
 }
 
@@ -98,7 +98,7 @@ function spellings(item: AskCommandItem): string[] {
 
 /** The `/` menu catalog: quick actions first (server order), then the local commands. A quick action whose command
  * collides with a local command is left out, so `/new`, `/clear` and the rest always mean the same thing. */
-export function buildCommandCatalog(quickActions: AskQuickAction[]): AskCommandItem[] {
+export function buildCommandCatalog(quickActions: ConversationAction[]): AskCommandItem[] {
   const reserved = new Set(LOCAL_COMMANDS.flatMap((c) => [c.command, ...c.aliases]));
   const items: AskCommandItem[] = [];
   for (const action of quickActions) {

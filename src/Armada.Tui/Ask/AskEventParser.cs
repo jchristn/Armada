@@ -21,24 +21,26 @@ namespace Armada.Tui.Ask
         /// <returns>Event or null.</returns>
         public static AskEvent? Parse(ArmadaSocketMessage? message)
         {
-            if (message == null || String.IsNullOrEmpty(message.Type) || !message.Type.StartsWith("ask.", StringComparison.Ordinal)) return null;
+            if (message == null || String.IsNullOrEmpty(message.Type)) return null;
             if (message.Data == null || !(message.Data is JsonObject)) return null;
             switch (message.Type)
             {
-                case ArmadaEventTypes.AskChunk:
-                case ArmadaEventTypes.AskThinking:
+                case ArmadaEventTypes.ConversationChunk:
+                case ArmadaEventTypes.ConversationThinking:
                     return ParseDelta(message);
-                case ArmadaEventTypes.AskTool:
+                case ArmadaEventTypes.ConversationTool:
                     return ParseTool(message);
-                case ArmadaEventTypes.AskTurn:
+                case ArmadaEventTypes.TurnChanged:
                     return ParseTurn(message);
-                case ArmadaEventTypes.AskMessage:
+                case ArmadaEventTypes.ConversationMessage:
                     return ParseMessage(message);
-                case ArmadaEventTypes.AskProposal:
+                case ArmadaEventTypes.EmployeeInboxChanged:
+                    return ParseInbox(message);
+                case ArmadaEventTypes.ProposalChanged:
                     return ParseProposal(message);
-                case ArmadaEventTypes.AskWork:
+                case ArmadaEventTypes.ConversationWork:
                     return ParseWork(message);
-                case ArmadaEventTypes.AskThread:
+                case ArmadaEventTypes.ConversationChanged:
                     return ParseThread(message);
                 default:
                     return null;
@@ -63,11 +65,11 @@ namespace Armada.Tui.Ask
 
         private static AskEvent? ParseDelta(ArmadaSocketMessage message)
         {
-            AskDeltaEvent? data = message.GetData<AskDeltaEvent>();
-            if (data == null || String.IsNullOrEmpty(data.ThreadId) || String.IsNullOrEmpty(data.TurnId) || String.IsNullOrEmpty(data.Delta)) return null;
+            ConversationDeltaEvent? data = message.GetData<ConversationDeltaEvent>();
+            if (data == null || String.IsNullOrEmpty(data.ConversationId) || String.IsNullOrEmpty(data.TurnId) || String.IsNullOrEmpty(data.Delta)) return null;
             AskEvent e = new AskEvent();
             e.Type = message.Type;
-            e.ThreadId = data.ThreadId!;
+            e.ConversationId = data.ConversationId!;
             e.TurnId = data.TurnId!;
             e.Delta = data.Delta!;
             return e;
@@ -75,11 +77,11 @@ namespace Armada.Tui.Ask
 
         private static AskEvent? ParseTool(ArmadaSocketMessage message)
         {
-            AskToolEvent? data = message.GetData<AskToolEvent>();
-            if (data == null || String.IsNullOrEmpty(data.ThreadId) || String.IsNullOrEmpty(data.TurnId)) return null;
+            ConversationToolEvent? data = message.GetData<ConversationToolEvent>();
+            if (data == null || String.IsNullOrEmpty(data.ConversationId) || String.IsNullOrEmpty(data.TurnId)) return null;
             AskEvent e = new AskEvent();
             e.Type = message.Type;
-            e.ThreadId = data.ThreadId!;
+            e.ConversationId = data.ConversationId!;
             e.TurnId = data.TurnId!;
             e.ToolPhase = data.Phase;
             e.ToolId = data.Id;
@@ -94,58 +96,65 @@ namespace Armada.Tui.Ask
 
         private static AskEvent? ParseTurn(ArmadaSocketMessage message)
         {
-            AskTurnEvent? data = message.GetData<AskTurnEvent>();
-            if (data == null || String.IsNullOrEmpty(data.ThreadId) || String.IsNullOrEmpty(data.TurnId)) return null;
+            TurnChangedEvent? data = message.GetData<TurnChangedEvent>();
+            if (data == null || String.IsNullOrEmpty(data.ConversationId) || String.IsNullOrEmpty(data.TurnId)) return null;
             AskEvent e = new AskEvent();
             e.Type = message.Type;
-            e.ThreadId = data.ThreadId!;
+            e.ConversationId = data.ConversationId!;
             e.TurnId = data.TurnId!;
-            e.State = data.State ?? AskTurnStateEnum.Started;
+            e.State = data.State ?? TurnPhaseEnum.Started;
             e.MessageId = String.IsNullOrEmpty(data.MessageId) ? null : data.MessageId;
             e.Error = !String.IsNullOrEmpty(data.Error) ? data.Error : (String.IsNullOrEmpty(data.ErrorText) ? null : data.ErrorText);
             return e;
         }
 
+        private static AskEvent? ParseInbox(ArmadaSocketMessage message)
+        {
+            EmployeeInboxEvent? data = message.GetData<EmployeeInboxEvent>();
+            if (data == null || String.IsNullOrEmpty(data.ConversationId)) return null;
+            return new AskEvent { Type = message.Type!, ConversationId = data.ConversationId!, QueuedMessageIds = data.QueuedMessageIds ?? new System.Collections.Generic.List<string>(), WaitDetail = data.WaitDetail };
+        }
+
         private static AskEvent? ParseMessage(ArmadaSocketMessage message)
         {
-            AskMessageEvent? data = message.GetData<AskMessageEvent>();
+            ConversationMessageEvent? data = message.GetData<ConversationMessageEvent>();
             if (data == null || data.Message == null) return null;
-            string threadId = First(data.ThreadId, data.Message.ThreadId);
-            if (threadId.Length == 0) return null;
-            if (String.IsNullOrEmpty(data.Message.ThreadId)) data.Message.ThreadId = threadId;
+            string conversationId = First(data.ConversationId, data.Message.ConversationId);
+            if (conversationId.Length == 0) return null;
+            if (String.IsNullOrEmpty(data.Message.ConversationId)) data.Message.ConversationId = conversationId;
             AskEvent e = new AskEvent();
             e.Type = message.Type;
-            e.ThreadId = threadId;
+            e.ConversationId = conversationId;
             e.Message = data.Message;
             return e;
         }
 
         private static AskEvent? ParseProposal(ArmadaSocketMessage message)
         {
-            AskProposalEvent? data = message.GetData<AskProposalEvent>();
+            ProposalEvent? data = message.GetData<ProposalEvent>();
             if (data == null || data.Proposal == null) return null;
-            string threadId = First(data.ThreadId, data.Proposal.ThreadId);
-            if (threadId.Length == 0) return null;
-            if (String.IsNullOrEmpty(data.Proposal.ThreadId)) data.Proposal.ThreadId = threadId;
+            string conversationId = First(data.ConversationId, data.Proposal.ConversationId);
+            if (conversationId.Length == 0) return null;
+            if (String.IsNullOrEmpty(data.Proposal.ConversationId)) data.Proposal.ConversationId = conversationId;
             AskEvent e = new AskEvent();
             e.Type = message.Type;
-            e.ThreadId = threadId;
+            e.ConversationId = conversationId;
             e.Proposal = data.Proposal;
             return e;
         }
 
         private static AskEvent? ParseWork(ArmadaSocketMessage message)
         {
-            AskWorkEvent? data = message.GetData<AskWorkEvent>();
+            TrackedWorkEvent? data = message.GetData<TrackedWorkEvent>();
             if (data == null) return null;
-            string threadId = First(data.ThreadId, data.TrackedWork?.ThreadId);
-            if (threadId.Length == 0) threadId = First(data.Snapshot?.ThreadId, null);
-            if (threadId.Length == 0) return null;
+            string conversationId = First(data.ConversationId, data.TrackedWork?.ConversationId);
+            if (conversationId.Length == 0) conversationId = First(data.Snapshot?.ConversationId, null);
+            if (conversationId.Length == 0) return null;
             string workId = First(data.TrackedWorkId, First(data.Snapshot?.TrackedWorkId, data.TrackedWork?.Id));
             if (workId.Length == 0) return null;
             AskEvent e = new AskEvent();
             e.Type = message.Type;
-            e.ThreadId = threadId;
+            e.ConversationId = conversationId;
             e.TrackedWorkId = workId;
             e.Snapshot = data.Snapshot;
             e.TrackedWork = data.TrackedWork;
@@ -154,15 +163,15 @@ namespace Armada.Tui.Ask
 
         private static AskEvent? ParseThread(ArmadaSocketMessage message)
         {
-            AskThreadEvent? data = message.GetData<AskThreadEvent>();
-            if (data == null || data.Thread == null) return null;
-            string threadId = First(data.ThreadId, data.Thread.Id);
-            if (threadId.Length == 0) return null;
-            if (String.IsNullOrEmpty(data.Thread.Id)) data.Thread.Id = threadId;
+            ConversationChangedEvent? data = message.GetData<ConversationChangedEvent>();
+            if (data == null || data.Conversation == null) return null;
+            string conversationId = First(data.ConversationId, data.Conversation.Id);
+            if (conversationId.Length == 0) return null;
+            if (String.IsNullOrEmpty(data.Conversation.Id)) data.Conversation.Id = conversationId;
             AskEvent e = new AskEvent();
             e.Type = message.Type;
-            e.ThreadId = threadId;
-            e.Thread = data.Thread;
+            e.ConversationId = conversationId;
+            e.Thread = data.Conversation;
             return e;
         }
 

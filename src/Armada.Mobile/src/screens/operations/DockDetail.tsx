@@ -1,7 +1,7 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
-import { deleteDock, getDock } from '@armada/client';
+import { deleteDock, getDock } from 'armada-ai-client';
 import { parseDockGitAnchors } from '@dashboard/lib/dockAnchors';
 import { JsonSheet } from '../../components/app/JsonSheet';
 import { useConfirm } from '../../components/app/useConfirm';

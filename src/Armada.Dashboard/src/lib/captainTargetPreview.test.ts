@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTargetPreviewRequest, previewBlockAdvice, summarizePreview } from './captainTargetPreview';
 import { buildPipelineStagesPayload, emptyStageForm, stageFormFromStage, stagesWithTarget } from './pipelineStageTargets';
 import { emptyTargetDraft } from './captainTarget';
-import type { Captain, CaptainSelectionPreview, PipelineStage, RuntimeLogin } from '@armada/client/types/models';
+import type { Captain, CaptainSelectionPreview, PipelineStage, RuntimeLogin } from 'armada-ai-client/types/models';
 
 const captains = [
   { id: 'cpt_a', name: 'claude-1', runtime: 'ClaudeCode', loginId: 'rlg_p', login: null },

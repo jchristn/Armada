@@ -14,9 +14,9 @@ namespace Armada.Onboarding.Database.Implementations
     public class PlanMethods : IPlanMethods
     {
         private const string _Table = "plans";
-        private const string _Columns = "name, display_name, description, monthly_price_cents, currency, provider_price_id, public, max_users, max_captains, max_harbors, max_vessels, max_concurrent_missions, retention_days, created_utc, last_update_utc";
-        private const string _InsertSql = "INSERT INTO plans (name, display_name, description, monthly_price_cents, currency, provider_price_id, public, max_users, max_captains, max_harbors, max_vessels, max_concurrent_missions, retention_days, created_utc, last_update_utc) VALUES (@name, @display_name, @description, @monthly_price_cents, @currency, @provider_price_id, @public, @max_users, @max_captains, @max_harbors, @max_vessels, @max_concurrent_missions, @retention_days, @created_utc, @last_update_utc)";
-        private const string _UpdateSql = "UPDATE plans SET display_name = @display_name, description = @description, monthly_price_cents = @monthly_price_cents, currency = @currency, provider_price_id = @provider_price_id, public = @public, max_users = @max_users, max_captains = @max_captains, max_harbors = @max_harbors, max_vessels = @max_vessels, max_concurrent_missions = @max_concurrent_missions, retention_days = @retention_days, created_utc = @created_utc, last_update_utc = @last_update_utc WHERE name = @name";
+        private const string _Columns = "name, display_name, description, monthly_price_cents, currency, provider_price_id, public, max_users, max_captains, max_harbors, max_vessels, max_employees, max_executives, max_concurrent_missions, retention_days, created_utc, last_update_utc";
+        private const string _InsertSql = "INSERT INTO plans (name, display_name, description, monthly_price_cents, currency, provider_price_id, public, max_users, max_captains, max_harbors, max_vessels, max_employees, max_executives, max_concurrent_missions, retention_days, created_utc, last_update_utc) VALUES (@name, @display_name, @description, @monthly_price_cents, @currency, @provider_price_id, @public, @max_users, @max_captains, @max_harbors, @max_vessels, @max_employees, @max_executives, @max_concurrent_missions, @retention_days, @created_utc, @last_update_utc)";
+        private const string _UpdateSql = "UPDATE plans SET display_name = @display_name, description = @description, monthly_price_cents = @monthly_price_cents, currency = @currency, provider_price_id = @provider_price_id, public = @public, max_users = @max_users, max_captains = @max_captains, max_harbors = @max_harbors, max_vessels = @max_vessels, max_employees = @max_employees, max_executives = @max_executives, max_concurrent_missions = @max_concurrent_missions, retention_days = @retention_days, created_utc = @created_utc, last_update_utc = @last_update_utc WHERE name = @name";
         private readonly SqlRunner _Runner;
 
         /// <summary>
@@ -34,7 +34,7 @@ namespace Armada.Onboarding.Database.Implementations
         {
             ArgumentNullException.ThrowIfNull(plan);
             Dictionary<string, object?> p = Params(plan);
-            string sql = _InsertSql + " ON CONFLICT (name) DO UPDATE SET display_name = @display_name, description = @description, monthly_price_cents = @monthly_price_cents, currency = @currency, provider_price_id = @provider_price_id, public = @public, max_users = @max_users, max_captains = @max_captains, max_harbors = @max_harbors, max_vessels = @max_vessels, max_concurrent_missions = @max_concurrent_missions, retention_days = @retention_days, last_update_utc = @last_update_utc";
+            string sql = _InsertSql + " ON CONFLICT (name) DO UPDATE SET display_name = @display_name, description = @description, monthly_price_cents = @monthly_price_cents, currency = @currency, provider_price_id = @provider_price_id, public = @public, max_users = @max_users, max_captains = @max_captains, max_harbors = @max_harbors, max_vessels = @max_vessels, max_employees = @max_employees, max_executives = @max_executives, max_concurrent_missions = @max_concurrent_missions, retention_days = @retention_days, last_update_utc = @last_update_utc";
             return _Runner.ExecuteAsync(sql, p, token);
         }
 
@@ -67,6 +67,8 @@ namespace Armada.Onboarding.Database.Implementations
                     MaxCaptains = Row.IntOrNull(r, "max_captains"),
                     MaxHarbors = Row.IntOrNull(r, "max_harbors"),
                     MaxVessels = Row.IntOrNull(r, "max_vessels"),
+                    MaxEmployees = Row.IntOrNull(r, "max_employees"),
+                    MaxExecutives = Row.IntOrNull(r, "max_executives"),
                     MaxConcurrentMissions = Row.IntOrNull(r, "max_concurrent_missions"),
                     RetentionDays = Row.IntOrNull(r, "retention_days")
                 }
@@ -88,6 +90,8 @@ namespace Armada.Onboarding.Database.Implementations
                 { "max_captains", x.Entitlements.MaxCaptains },
                 { "max_harbors", x.Entitlements.MaxHarbors },
                 { "max_vessels", x.Entitlements.MaxVessels },
+                { "max_employees", x.Entitlements.MaxEmployees },
+                { "max_executives", x.Entitlements.MaxExecutives },
                 { "max_concurrent_missions", x.Entitlements.MaxConcurrentMissions },
                 { "retention_days", x.Entitlements.RetentionDays },
                 { "created_utc", DateTime.UtcNow },

@@ -1,7 +1,9 @@
 namespace Armada.Core.Settings
 {
+    using System;
+
     /// <summary>
-    /// Retention for data that otherwise grows without bound: Ask Armada threads, finished background jobs, finished
+    /// Retention for data that otherwise grows without bound: conversations, finished background jobs, finished
     /// vessel import batches, and decided CLI tool permission requests. Pruning runs in the Admiral's health-check loop on its slow cadence (every
     /// 100 health-check cycles). All values apply live. For every setting, 0 means never; values are clamped to
     /// 0..3650 days. Fleet action runs are governed by <see cref="FleetActionSettings.RunRetentionDays"/> and
@@ -12,25 +14,25 @@ namespace Armada.Core.Settings
         #region Public-Members
 
         /// <summary>
-        /// Archive Ask threads with no activity (last message, or creation when empty) for this many days. Pinned
+        /// Archive conversations with no activity (last message, or creation when empty) for this many days. Pinned
         /// threads are never archived. Archived threads stay readable and searchable. Default 90; 0 never archives;
         /// maximum 3650.
         /// </summary>
-        public int AskThreadArchiveAfterDays
+        public int ConversationArchiveAfterDays
         {
-            get => _AskThreadArchiveAfterDays;
-            set => _AskThreadArchiveAfterDays = Clamp(value);
+            get => _ConversationArchiveAfterDays;
+            set => _ConversationArchiveAfterDays = Clamp(value);
         }
 
         /// <summary>
-        /// Permanently delete Ask threads (with their messages, tool calls, proposals, and tracked work) that have had
+        /// Permanently delete conversations (with their messages, tool calls, proposals, and tracked work) that have had
         /// no activity for this many days, archived or not. Pinned threads are never deleted. Default 0 (never);
         /// maximum 3650.
         /// </summary>
-        public int AskThreadDeleteAfterDays
+        public int ConversationDeleteAfterDays
         {
-            get => _AskThreadDeleteAfterDays;
-            set => _AskThreadDeleteAfterDays = Clamp(value);
+            get => _ConversationDeleteAfterDays;
+            set => _ConversationDeleteAfterDays = Clamp(value);
         }
 
         /// <summary>
@@ -66,15 +68,26 @@ namespace Armada.Core.Settings
             set => _CliPermissionRequestRetentionDays = Clamp(value);
         }
 
+        /// <summary>
+        /// Delete rows of the agent audit older than this many days. Export them first to keep them longer. Default 90;
+        /// 1 to 3650.
+        /// </summary>
+        public int AgentAuditRetentionDays
+        {
+            get => _AgentAuditRetentionDays;
+            set => _AgentAuditRetentionDays = Math.Max(1, Clamp(value));
+        }
+
         #endregion
 
         #region Private-Members
 
-        private int _AskThreadArchiveAfterDays = 90;
-        private int _AskThreadDeleteAfterDays = 0;
+        private int _ConversationArchiveAfterDays = 90;
+        private int _ConversationDeleteAfterDays = 0;
         private int _JobRetentionDays = 30;
         private int _ImportBatchRetentionDays = 90;
         private int _CliPermissionRequestRetentionDays = 90;
+        private int _AgentAuditRetentionDays = 90;
 
         #endregion
 

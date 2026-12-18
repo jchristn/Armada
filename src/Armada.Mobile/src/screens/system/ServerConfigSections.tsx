@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { updateSettings } from '@armada/client';
-import type { Vessel } from '@armada/client/types/models';
+import { updateSettings } from 'armada-ai-client';
+import type { Vessel } from 'armada-ai-client/types/models';
 import { mergeServerSettings, type ServerSettings } from '@dashboard/lib/serverSettings';
 import { DEFAULT_GLOBAL_LANDING_MODE, findLandingMode, getGlobalLandingModes } from '@dashboard/lib/vesselForm';
 import { SelectField } from '../../components/ui/SelectSheet';

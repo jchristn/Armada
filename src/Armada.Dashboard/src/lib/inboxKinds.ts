@@ -1,4 +1,4 @@
-import type { InboxItem } from '@armada/client/types/models';
+import type { InboxItem } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
 
 // The Needs You inbox kinds (Armada.Core.Models.InboxItemKinds) and how the inbox groups and labels them. Shared
@@ -13,7 +13,7 @@ export const INBOX_KINDS = {
   mergeFailed: 'merge_failed',
   deploymentApproval: 'deployment_approval',
   deploymentFailed: 'deployment_failed',
-  askProposal: 'ask_proposal',
+  askProposal: 'proposal',
   cliPermission: 'cli_permission',
   /** A model scorecard threshold was crossed; advisory, with suggested actions (not an approval). */
   modelAlert: 'model_alert',

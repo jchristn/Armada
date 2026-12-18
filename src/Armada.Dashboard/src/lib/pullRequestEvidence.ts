@@ -1,5 +1,5 @@
-import { enumerateMissionPullRequestChecks, enumerateMissionPullRequestReviews, getMissionGitHubPullRequest } from '@armada/client';
-import type { GitHubPullRequestCheck, GitHubPullRequestDetail, GitHubPullRequestReview } from '@armada/client/types/models';
+import { enumerateMissionPullRequestChecks, enumerateMissionPullRequestReviews, getMissionGitHubPullRequest } from 'armada-ai-client';
+import type { GitHubPullRequestCheck, GitHubPullRequestDetail, GitHubPullRequestReview } from 'armada-ai-client/types/models';
 
 /** Reviews and checks shown per pull request; the detail's counts say how many there are in all. */
 export const PULL_REQUEST_LIST_PAGE_SIZE = 10;

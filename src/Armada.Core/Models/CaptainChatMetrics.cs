@@ -1,7 +1,7 @@
 namespace Armada.Core.Models
 {
     /// <summary>
-    /// Timing and token statistics for a single captain chat turn (Ask Armada, captain chat, planning), surfaced in
+    /// Timing and token statistics for a single captain chat turn (conversations, captain chat, planning), surfaced in
     /// the dashboard, the mobile app, and the TUI so an operator can see how the model performed. Durations are
     /// measured by the server on the monotonic clock (see <see cref="Armada.Core.Services.ChatTurnTelemetryRecorder"/>);
     /// token counts and cost come from the runtime's own usage report where it has one (Claude Code's stream-json

@@ -374,7 +374,7 @@ namespace Test.Shared.Suites.E2E
                 using (McpToolClient a = Mcp(fx, userA))
                 using (McpToolClient admin = Mcp(fx, adminA))
                 using (McpToolClient b = Mcp(fx, userB))
-                using (McpToolClient global = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }))
+                using (McpToolClient global = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }))
                 {
                     await a.InitializeAsync().ConfigureAwait(false);
                     await admin.InitializeAsync().ConfigureAwait(false);

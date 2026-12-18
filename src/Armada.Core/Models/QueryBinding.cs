@@ -35,7 +35,7 @@ namespace Armada.Core.Models
         internal static string Of(PagedQuery query, string?[]? scope = null)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            StringBuilder text = new StringBuilder(query.Scope);
+            StringBuilder text = new StringBuilder(query.ListScope);
             foreach (string? part in scope ?? Array.Empty<string?>()) text.Append(JsonSerializer.Serialize(part)).Append('\n');
             foreach (PropertyInfo member in _Members.GetOrAdd(query.GetType(), Read))
             {

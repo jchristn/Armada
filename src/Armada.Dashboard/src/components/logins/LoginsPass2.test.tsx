@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DrainLoginDialog from './DrainLoginDialog';
 import VerifyPoller from './VerifyPoller';
-import { ApiError, drainRuntimeLogin, listRuntimeLoginCaptains, verifyRuntimeLogin } from '@armada/client';
-import type { Captain, RuntimeLogin } from '@armada/client/types/models';
+import { ApiError, drainRuntimeLogin, listRuntimeLoginCaptains, verifyRuntimeLogin } from 'armada-ai-client';
+import type { Captain, RuntimeLogin } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   drainRuntimeLogin: vi.fn(),
   listRuntimeLoginCaptains: vi.fn(),
   verifyRuntimeLogin: vi.fn(),

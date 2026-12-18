@@ -74,7 +74,7 @@ namespace Armada.Helm.Commands
         {
             if (identifier.StartsWith("msn_")) return identifier;
 
-            EnumerationResult<Mission>? missionResult = await GetAsync<EnumerationResult<Mission>>("/api/v1/missions").ConfigureAwait(false);
+            EnumerationResult<Mission>? missionResult = await GetAllAsync<Mission>("/api/v1/missions").ConfigureAwait(false);
             List<Mission>? missions = missionResult?.Objects;
             if (missions != null)
             {

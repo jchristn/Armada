@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, CaptainTarget, RuntimeLogin } from '@armada/client/types/models';
+import type { Captain, CaptainTarget, RuntimeLogin } from 'armada-ai-client/types/models';
 import { buildCaptainTarget, targetDraftError, targetDraftFromTarget, type CaptainTargetDraft } from '../../lib/captainTarget';
 import CaptainTargetPicker from './CaptainTargetPicker';
 

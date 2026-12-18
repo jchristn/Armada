@@ -9,11 +9,11 @@ import VesselFormModal from '../components/vessels/VesselFormModal';
 import {
   ApiError, NetworkError, createFleet, createEmployee, createPipeline, createVessel, listFleets, enumerateEmployees,
   listPipelines, listPromptTemplates, listVessels,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 
-vi.mock('@armada/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@armada/client')>();
+vi.mock('armada-ai-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('armada-ai-client')>();
   return {
     ...actual,
     listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), enumerateEmployees: vi.fn(), listPromptTemplates: vi.fn(),

@@ -1,9 +1,9 @@
 /*
- * A fetch mock for the shared client (@armada/client), which calls the global fetch. Install it with
+ * A fetch mock for the shared client (armada-ai-client), which calls the global fetch. Install it with
  * useMock(): it replaces globalThis.fetch and points the shared client at BASE with a test credential. Responses are
  * real Response objects; mocked server bodies are written in the server's PascalCase, as the Admiral sends them.
  */
-import { configureClient } from '@armada/client';
+import { configureClient } from 'armada-ai-client';
 import { HostCredential, useAdmiral } from '../../src/transport/hostClient';
 
 /** Base URL every test client talks to. */

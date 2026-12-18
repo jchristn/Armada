@@ -1,4 +1,4 @@
-import type { WorkflowProfileCommandPreview } from '@armada/client/types/models';
+import type { WorkflowProfileCommandPreview } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DataTable from './DataTable';
 

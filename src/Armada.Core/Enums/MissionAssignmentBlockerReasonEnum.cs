@@ -147,6 +147,27 @@ namespace Armada.Core.Enums
         /// The mission's tenant already runs its entitlements' MaxConcurrentMissions (2.0.0). It starts when one of the
         /// tenant's missions finishes.
         /// </summary>
-        TenantConcurrencyLimit
+        TenantConcurrencyLimit,
+
+        /// <summary>
+        /// A freeze holds the mission's employee, lineage, tenant or the server (2.0.0). It starts when the freeze is released.
+        /// </summary>
+        Frozen,
+
+        /// <summary>
+        /// None of the captains that the dispatching employee may use can take the mission (2.0.0). It starts when one of them
+        /// can, or when a person restarts it with a captain of their choice.
+        /// </summary>
+        NoCaptainInAllowedSet,
+
+        /// <summary>
+        /// The login of every captain that could run it is signed out, expired, unreachable or gone.
+        /// </summary>
+        LoginSignedOut,
+
+        /// <summary>
+        /// The vendor allowance of every captain that could run it is used up until it resets.
+        /// </summary>
+        AllowanceExhausted
     }
 }

@@ -169,11 +169,11 @@ namespace Armada.Tui.Screens.Admin
             Grid.SetLoading();
             ScreenOps.Run(Context, async () =>
             {
-                EnumerationResult<UserMaster>? users = await Context.Client.Users.ListAsync().ConfigureAwait(false);
+                EnumerationResult<UserMaster>? users = await ArmadaPaging.ReadWholeAsync(new PagedQuery(), Context.Client.Users.ListAsync).ConfigureAwait(false);
                 List<TenantMetadata> tenants;
                 if (Context.Session.IsGlobalAdmin)
                 {
-                    EnumerationResult<TenantMetadata>? t = await Context.Client.Tenants.ListAsync().ConfigureAwait(false);
+                    EnumerationResult<TenantMetadata>? t = await ArmadaPaging.ReadWholeAsync(new PagedQuery(), Context.Client.Tenants.ListAsync).ConfigureAwait(false);
                     tenants = t?.Objects ?? new List<TenantMetadata>();
                 }
                 else
@@ -192,7 +192,7 @@ namespace Armada.Tui.Screens.Admin
                 _Tenants = load.Tenants;
                 SetTenantOptions();
                 Apply();
-            }, "Failed to load users.", ex => Grid.SetError(Context.Loc.T("Failed to load users.")));
+            }, "Failed to load users.", ex => Grid.SetError(FailureText.Of(Context.Loc, "Failed to load users.", ex)));
         }
 
         /// <summary>

@@ -33,40 +33,10 @@ namespace Test.Shared.Suites.Services
             string scoped = Path.Combine(Path.GetTempPath(), "armada-isolation-test");
 
             // ---- MCP config builder ----
-            cases.Add(Case("mcp_url_matches_installer", "MCP URL matches the installer endpoint", TestTags.Positive, () =>
-            {
-                AssertEqual("http://localhost:7891/mcp", ArmadaMcpConfigBuilder.GetMcpUrl(7891));
-            }));
-
-            cases.Add(Case("keyed_config_registers_armada_http", "Keyed config registers the armada HTTP server", TestTags.Positive, () =>
-            {
-                string json = ArmadaMcpConfigBuilder.BuildKeyedMcpServersJson(7891);
-                McpKeyedConfigFile config = JsonSerializer.Deserialize<McpKeyedConfigFile>(json)!;
-                AssertNotNull(config.McpServers, "expected mcpServers key");
-                AssertTrue(config.McpServers!.ContainsKey("armada"), "expected armada server key");
-                McpKeyedServerEntry armada = config.McpServers["armada"];
-                AssertEqual("http://localhost:7891/mcp", armada.Url, "expected mcp url");
-                AssertEqual("http", armada.Type, "expected http transport");
-                AssertNull(armada.Headers, "no headers without a session token");
-            }));
-
-            cases.Add(Case("mux_config_uses_servers_array", "Mux config uses a named servers array with mcpPath", TestTags.Positive, () =>
-            {
-                string json = ArmadaMcpConfigBuilder.BuildMuxServersJson(7891);
-                MuxServersFile config = JsonSerializer.Deserialize<MuxServersFile>(json)!;
-                AssertNotNull(config.Servers, "expected servers array");
-                AssertEqual(1, config.Servers!.Count, "one server");
-                MuxServerEntry server = config.Servers[0];
-                AssertEqual("armada", server.Name, "expected armada name");
-                AssertEqual("/mcp", server.McpPath, "expected mcpPath");
-                AssertEqual("http://localhost:7891", server.Url, "expected base url");
-                AssertEqual("http", server.Transport, "expected http transport");
-            }));
-
             // ---- Planner: Claude Code ----
             cases.Add(Case("plan_claude_injects_strict_mcp", "Claude plan injects strict MCP config + scoped file", TestTags.Positive, () =>
             {
-                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.ClaudeCode, 7891, scoped);
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.ClaudeCode, scoped, "tok"));
                 AssertFalse(plan.IsEmpty, "expected a non-empty plan");
                 AssertTrue(plan.ExtraArguments.Contains("--strict-mcp-config"), "expected --strict-mcp-config");
                 AssertTrue(plan.ExtraArguments.Contains("--mcp-config"), "expected --mcp-config");
@@ -82,7 +52,7 @@ namespace Test.Shared.Suites.Services
             // ---- Planner: Codex ----
             cases.Add(Case("plan_codex_disables_host_servers_by_override", "Codex plan disables every host server and adds Armada through -c overrides, without moving CODEX_HOME", TestTags.Positive, () =>
             {
-                CaptainThreadMcpPlanRequest request = IsolationRequest(AgentRuntimeEnum.Codex, scoped, null);
+                CaptainThreadMcpPlanRequest request = IsolationRequest(AgentRuntimeEnum.Codex, scoped, "tok");
                 request.HostCodexConfigToml = "[mcp_servers.armada]\nurl = \"http://localhost:7891/mcp\"\n\n[mcp_servers.docs]\ncommand = \"docs-mcp\"\n";
                 CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(request);
                 AssertFalse(plan.IsEmpty, "expected a non-empty plan");
@@ -104,7 +74,7 @@ namespace Test.Shared.Suites.Services
             // ---- Planner: Gemini / Cursor (credential location kept) ----
             cases.Add(Case("plan_gemini_uses_system_settings", "Gemini plan adds Armada through a scoped system settings file and keeps HOME", TestTags.Positive, () =>
             {
-                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.Gemini, scoped, null));
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.Gemini, scoped, "tok"));
                 AssertFalse(plan.EnvironmentOverrides.ContainsKey("HOME"), "HOME holds the login and must not move");
                 AssertFalse(plan.EnvironmentOverrides.ContainsKey("GEMINI_CLI_HOME"), "GEMINI_CLI_HOME holds the login and must not move");
                 AssertEqual(Path.Combine(scoped, CaptainLaunchIsolationPlanner.GeminiSystemSettingsFileName), plan.EnvironmentOverrides[CaptainLaunchIsolationPlanner.GeminiSystemSettingsVariable]);
@@ -116,7 +86,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("plan_cursor_uses_project_file", "Cursor plan writes a git-excluded project mcp.json that is removed after exit and keeps HOME", TestTags.Positive, () =>
             {
-                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.Cursor, scoped, null));
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.Cursor, scoped, "tok"));
                 AssertFalse(plan.EnvironmentOverrides.ContainsKey("HOME"), "HOME holds the login and must not move");
                 AssertEqual(Path.Combine(".cursor", "mcp.json"), plan.FilesToWrite[0].RelativePath);
                 AssertTrue(plan.FilesToWrite[0].RelativeToWorkingDirectory && plan.FilesToWrite[0].ExcludeFromGit && plan.FilesToWrite[0].RemoveAfterExit, "project file, excluded and removed");
@@ -125,7 +95,7 @@ namespace Test.Shared.Suites.Services
             // ---- Planner: Mux ----
             cases.Add(Case("plan_mux_uses_strict_mcp_config", "Mux plan passes a strict scoped server document and keeps MUX_CONFIG_DIR", TestTags.Positive, () =>
             {
-                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Mux, 7891, scoped);
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.Mux, scoped, "tok"));
                 AssertFalse(plan.EnvironmentOverrides.ContainsKey("MUX_CONFIG_DIR"), "MUX_CONFIG_DIR holds the endpoints and must not move");
                 AssertEqual("mcp-servers.json", plan.FilesToWrite[0].RelativePath);
                 int idx = plan.ExtraArguments.IndexOf("--mcp-config");
@@ -140,13 +110,9 @@ namespace Test.Shared.Suites.Services
                 {
                     foreach (string? token in new string?[] { null, "tok_launch" })
                     {
-                        CaptainLaunchIsolationPlan viaRequest = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(runtime, scoped, token));
-                        CaptainLaunchIsolationPlan viaOverload = CaptainLaunchIsolationPlanner.Plan(runtime, 7891, scoped, token);
-                        foreach (CaptainLaunchIsolationPlan plan in new[] { viaRequest, viaOverload })
-                        {
-                            foreach (string variable in _CredentialLocationVariables)
-                                AssertFalse(plan.EnvironmentOverrides.ContainsKey(variable), runtime + " isolation must not redirect " + variable);
-                        }
+                        CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(runtime, scoped, token));
+                        foreach (string variable in _CredentialLocationVariables)
+                            AssertFalse(plan.EnvironmentOverrides.ContainsKey(variable), runtime + " isolation must not redirect " + variable);
                     }
                 }
             }));
@@ -177,18 +143,90 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            // ---- Negative cases ----
-            cases.Add(Case("plan_empty_for_invalid_port", "Invalid/zero port yields an empty plan", TestTags.Negative, () =>
+            // ---- No token: no Armada server, and the person's own entry stays out (AG-2.9) ----
+            cases.Add(Case("no_token_means_no_armada_server", "A launch without a token gets no Armada server, keeps the host's entry out and says so in the environment", TestTags.Negative, () =>
             {
-                AssertTrue(CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.ClaudeCode, 0, scoped).IsEmpty, "port 0 should be empty");
-                AssertTrue(CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.ClaudeCode, -5, scoped).IsEmpty, "negative port should be empty");
-                AssertTrue(CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.ClaudeCode, 70000, scoped).IsEmpty, "out-of-range port should be empty");
+                string hostJson = "{ \"mcpServers\": { \"armada\": { \"url\": \"http://localhost:7891/mcp\", \"headers\": { \"Authorization\": \"Bearer host-secret\" } }, \"docs\": { \"command\": \"docs\" } } }";
+                foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini, AgentRuntimeEnum.Cursor, AgentRuntimeEnum.Mux, AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi })
+                {
+                    CaptainThreadMcpPlanRequest request = IsolationRequest(runtime, scoped, null);
+                    request.HostCodexConfigToml = "[mcp_servers.armada]\ncommand = \"armada\"\nargs = [\"mcp\", \"stdio\"]\n[mcp_servers.docs]\ncommand = \"docs\"\n";
+                    request.HostCursorMcpJson = hostJson;
+                    request.HostOpenCodeConfigDocuments = new List<string> { hostJson.Replace("mcpServers", "mcp") };
+                    request.HostPiMcpConfigDocuments = new List<string> { hostJson };
+                    CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(request);
+                    AssertEqual(String.Empty, plan.EnvironmentOverrides[CaptainThreadMcpPlanner.TokenEnvironmentVariable], runtime + ": the token variable is there and empty");
+                    AssertEqual(0, plan.UnavoidableHostEntries.Count, runtime + " can be isolated");
+                    foreach (IsolationConfigFile file in plan.FilesToWrite)
+                        AssertFalse(file.Contents.Contains("host-secret", StringComparison.Ordinal), runtime + ": the person's token is not copied");
+
+                    switch (runtime)
+                    {
+                        case AgentRuntimeEnum.ClaudeCode:
+                            AssertTrue(plan.ExtraArguments.Contains("--strict-mcp-config"), "strict");
+                            AssertEqual(0, JsonHelper.Deserialize<KeyedMcpServersDocument>(plan.FilesToWrite[0].Contents).McpServers!.Count);
+                            break;
+                        case AgentRuntimeEnum.Mux:
+                            AssertTrue(plan.ExtraArguments.Contains("--strict-mcp-config"), "strict");
+                            AssertEqual(0, JsonHelper.Deserialize<MuxServersDocument>(plan.FilesToWrite[0].Contents).Servers!.Count);
+                            break;
+                        case AgentRuntimeEnum.Codex:
+                            AssertEqual("-c mcp_servers.armada.enabled=false -c mcp_servers.docs.enabled=false", String.Join(" ", plan.ExtraArguments));
+                            break;
+                        case AgentRuntimeEnum.Gemini:
+                            AssertEqual(0, plan.FilesToWrite.Count);
+                            AssertTrue(plan.ExtraArguments[1] != CaptainThreadMcpPlanner.ServerName, "a name no server has: " + plan.ExtraArguments[1]);
+                            break;
+                        case AgentRuntimeEnum.OpenCode:
+                            KeyedMcpServersDocument openCode = JsonHelper.Deserialize<KeyedMcpServersDocument>(plan.EnvironmentOverrides["OPENCODE_CONFIG_CONTENT"]);
+                            AssertEqual("armada,docs", String.Join(",", openCode.Mcp!.Keys));
+                            AssertFalse(plan.EnvironmentOverrides["OPENCODE_CONFIG_CONTENT"].Contains("\"enabled\":true", StringComparison.Ordinal), "every host server is off");
+                            break;
+                        default:
+                            AssertEqual("armada", String.Join(",", JsonHelper.Deserialize<KeyedMcpServersDocument>(plan.FilesToWrite.Single().Contents).McpServers!.Keys), runtime + " replaces the host's entry");
+                            break;
+                    }
+                }
+
+                foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.Cursor, AgentRuntimeEnum.Pi })
+                    AssertEqual(0, CaptainLaunchIsolationPlanner.Plan(IsolationRequest(runtime, scoped, null)).FilesToWrite.Count, runtime + ": nothing to keep out, nothing written");
+            }));
+
+            cases.Add(Case("unavoidable_entries_are_named", "Antigravity's Armada entries, and a Codex entry that no override can reach, are reported instead of loaded", TestTags.Negative, () =>
+            {
+                CaptainThreadMcpPlanRequest antigravity = IsolationRequest(AgentRuntimeEnum.Antigravity, scoped, "tok");
+                AssertEqual(0, CaptainLaunchIsolationPlanner.Plan(antigravity).UnavoidableHostEntries.Count, "no profile file");
+                antigravity.HostAntigravityMcpJson = "{ \"mcpServers\": { \"fleet\": { \"command\": \"armada\", \"args\": [\"mcp\", \"stdio\"] }, \"docs\": { \"command\": \"docs\" }, \"other\": { \"serverUrl\": \"https://a.example.com/x\", \"headers\": { \"Authorization\": \"Bearer armada_harness_abc\" } } } }";
+                AssertEqual("fleet,other", String.Join(",", CaptainLaunchIsolationPlanner.Plan(antigravity).UnavoidableHostEntries));
+
+                CaptainThreadMcpPlanRequest codex = IsolationRequest(AgentRuntimeEnum.Codex, scoped, "tok");
+                codex.HostCodexConfigToml = "[mcp_servers.\"my armada\"]\nurl = \"http://localhost:7891/mcp\"\n[mcp_servers.\"my docs\"]\ncommand = \"docs\"\n";
+                AssertEqual("my armada", String.Join(",", CaptainLaunchIsolationPlanner.Plan(codex).UnavoidableHostEntries));
+            }));
+
+            cases.Add(Case("web_ports_do_not_make_a_server_armada", "With an https MCP address, other people's https /mcp servers are not taken for Armada", TestTags.Negative, () =>
+            {
+                string json = "{ \"mcpServers\": { \"tracker\": { \"url\": \"https://mcp.example.com/mcp\" }, \"fleet\": { \"url\": \"https://admiral.example.com/mcp\" } } }";
+                AssertEqual("fleet", String.Join(",", CaptainThreadMcpPlanner.FindKeyedArmadaServerNames(json, 443, "admiral.example.com")));
+            }));
+
+            cases.Add(Case("explicit_url_is_used", "A full MCP URL replaces host and port for every runtime", TestTags.Positive, () =>
+            {
+                CaptainThreadMcpPlanRequest claude = IsolationRequest(AgentRuntimeEnum.ClaudeCode, scoped, "tok");
+                claude.McpUrl = "https://admiral.example.com/base/mcp";
+                AssertEqual(claude.McpUrl, JsonHelper.Deserialize<KeyedMcpServersDocument>(CaptainLaunchIsolationPlanner.Plan(claude).FilesToWrite[0].Contents).McpServers!["armada"].Url);
+                CaptainThreadMcpPlanRequest mux = IsolationRequest(AgentRuntimeEnum.Mux, scoped, "tok");
+                mux.McpUrl = claude.McpUrl;
+                MuxServerEntry server = JsonHelper.Deserialize<MuxServersDocument>(CaptainLaunchIsolationPlanner.Plan(mux).FilesToWrite[0].Contents).Servers![0];
+                AssertEqual("https://admiral.example.com", server.Url);
+                AssertEqual("/base/mcp", server.McpPath);
             }));
 
             cases.Add(Case("plan_empty_for_missing_scoped_dir", "Missing scoped directory yields an empty plan", TestTags.Negative, () =>
             {
-                AssertTrue(CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.ClaudeCode, 7891, "").IsEmpty, "empty scoped dir should be empty");
-                AssertTrue(CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.ClaudeCode, 7891, "   ").IsEmpty, "whitespace scoped dir should be empty");
+                AssertTrue(CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.ClaudeCode, "", "tok")).IsEmpty, "empty scoped dir should be empty");
+                AssertTrue(CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.ClaudeCode, "   ", "tok")).IsEmpty, "whitespace scoped dir should be empty");
+                AssertTrue(CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.ApiEndpoint, scoped, "tok")).IsEmpty, "an in-process agent has no CLI configuration");
             }));
 
             return new TestSuiteDescriptor(

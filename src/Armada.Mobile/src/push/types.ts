@@ -5,7 +5,7 @@
 
 /** PushCategoryEnum, in the order the settings list them. */
 export const PUSH_CATEGORIES = [
-  'AskProposal',
+  'Proposal',
   'CliPermission',
   'MissionReview',
   'DeploymentApproval',
@@ -23,13 +23,13 @@ export type PushCategory = (typeof PUSH_CATEGORIES)[number];
 
 export type PushPlatform = 'Ios' | 'Android';
 
-/** What an Admiral on 1.x calls the tier-up category; also in registrations stored before this app was updated. */
-export const LEGACY_TIER_UP_CATEGORY = 'MissionEscalated';
+/** What an Admiral on 1.x calls the categories that 2.0 renamed; also in registrations stored before this app was updated. */
+export const LEGACY_CATEGORIES: Partial<Record<PushCategory, string>> = { MissionTieredUp: 'MissionEscalated', Proposal: 'AskProposal' };
 
 /** Pure: the categories a server or an older build listed, under their present names; unknown ones are dropped. */
 export function pushCategories(values: unknown): PushCategory[] {
   if (!Array.isArray(values)) return [];
-  return values.map((value) => (value === LEGACY_TIER_UP_CATEGORY ? 'MissionTieredUp' : value)).filter(isPushCategory);
+  return values.map((value) => PUSH_CATEGORIES.find((category) => LEGACY_CATEGORIES[category] === value) ?? value).filter(isPushCategory);
 }
 
 export function isPushCategory(value: unknown): value is PushCategory {
@@ -71,6 +71,8 @@ export interface PushTestResult {
   ticketId?: string | null;
   error?: string | null;
   message?: string | null;
+  /** Catalog key of the message; null when it is the push service's own text. */
+  messageKey?: string | null;
 }
 
 /** What the app keeps per server profile after registering (secure storage; the server masks the token). */

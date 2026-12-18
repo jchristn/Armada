@@ -9,8 +9,8 @@ import {
   getVoyageBlackBox,
   resolveBlackBox,
   runBlackBoxRecovery,
-} from '@armada/client';
-import type { BlackBoxEntry, BlackBoxRecoveryPath, BlackBoxResolveRequest } from '@armada/client/types/blackbox';
+} from 'armada-ai-client';
+import type { BlackBoxEntry, BlackBoxRecoveryPath, BlackBoxResolveRequest } from 'armada-ai-client/types/blackbox';
 import { Markdown } from '../../components/ask/Markdown';
 import { AppText, BottomSheet, Button, CodeBlock, ErrorState, KeyValueRow, ListRow, LoadingState, Section, StatusBadge } from '../../components/ui';
 import { errorMessage } from '../../data/errors';
@@ -68,9 +68,9 @@ export interface BlackBoxPanelProps {
  * The black box of a failed mission or voyage (MISSION_BLACKBOX_PLAN.md 11.5): the summary (what
  * happened, where, how, status before and after, why, conflicting missions, files and directories), the recorded
  * recovery paths (dry run, then a confirmation with a data-loss acknowledgement; runs are recorded as Operator),
- * Resolve, Add note, Share, Copy FIX THIS and Full report (all the entry's single FIX THIS brief), and Ask Armada
+ * Resolve, Add note, Share, Copy FIX THIS and Full report (all the entry's single FIX THIS brief), and Ask an executive
  * about this failure. The Armada resilience section follows the summary (a "Suspected Armada defect" badge marks an
- * ArmadaDefect triage), with Draft Armada fix mission (Ask Armada prefilled) and Copy fix brief. Follows the entry
+ * ArmadaDefect triage), with Draft Armada fix mission (a conversation prefilled) and Copy fix brief. Follows the entry
  * live over the socket (blackbox.* events).
  */
 export function BlackBoxPanel({ source, fallback = null, standalone = false, after }: BlackBoxPanelProps) {
@@ -366,7 +366,7 @@ export function BlackBoxPanel({ source, fallback = null, standalone = false, aft
       <View style={styles.actions}>
         <Button label={t('Copy FIX THIS')} icon="copy-outline" variant="secondary" busy={busy === 'copy'} disabled={busy !== null} onPress={() => void copy()} testID="bbx-copy" />
         <Button label={t('Share')} icon="share-outline" variant="secondary" busy={busy === 'share'} disabled={busy !== null} onPress={() => void share()} testID="bbx-share" />
-        <Button label={t('Ask Armada about this failure')} icon="chatbubbles-outline" variant="secondary" onPress={ask} testID="bbx-ask" />
+        <Button label={t('Ask an executive about this failure')} icon="chatbubbles-outline" variant="secondary" onPress={ask} accessibilityHint={t('Open a conversation with a prompt about this failure; nothing is sent until you press Send.')} testID="bbx-ask" />
         <Button label={t('Full report')} icon="document-text-outline" variant="ghost" busy={busy === 'report'} disabled={busy !== null} onPress={() => void viewReport()} testID="bbx-report" />
         {entry.resolution === 'Open' ? (
           <Button label={t('Resolve')} icon="checkmark-done-outline" variant="secondary" onPress={() => setResolveOpen(true)} testID="bbx-resolve" />

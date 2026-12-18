@@ -154,7 +154,7 @@ namespace Test.Shared.Infrastructure
         // The record's id, or its vessel, or the whole record when it has neither.
         private static List<string> Rows(JsonObject body)
         {
-            return Array(body)!.Select(row => (row as JsonObject)?["Id"]?.ToJsonString() ?? (row as JsonObject)?["VesselId"]?.ToJsonString() ?? row?.ToJsonString() ?? "null").ToList();
+            return Array(body)!.Select(row => (row as JsonObject)?["Id"]?.ToJsonString() ?? (row as JsonObject)?["Voyage"]?["Id"]?.ToJsonString() ?? (row as JsonObject)?["VesselId"]?.ToJsonString() ?? row?.ToJsonString() ?? "null").ToList();
         }
 
         private static string Short(string text)

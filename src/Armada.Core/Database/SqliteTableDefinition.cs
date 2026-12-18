@@ -3,6 +3,7 @@ namespace Armada.Core.Database
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Text.RegularExpressions;
 
     /// <summary>
     /// A SQLite table as <c>sqlite_master</c> stores it, split into its column and constraint clauses (AG-1.4), so that the
@@ -98,6 +99,22 @@ namespace Armada.Core.Database
             if (user != null)
                 throw new InvalidOperationException("Column '" + Name + "." + column + "' cannot be dropped: the definition of column '" + FirstWord(user) + "' uses it.");
             List<string> clauses = columns.Concat(_Constraints.Where(constraint => !Uses(constraint, column))).ToList();
+            return "CREATE TABLE " + SqlIdentifiers.Quote(newName) + " (" + string.Join(", ", clauses) + ")" + (_Options.Length > 0 ? " " + _Options : "") + ";";
+        }
+
+        /// <summary>
+        /// CREATE TABLE statement of the same table with one column that may be null.
+        /// </summary>
+        /// <param name="column">Column that loses its NOT NULL.</param>
+        /// <param name="newName">Name of the table to create.</param>
+        /// <returns>The statement.</returns>
+        /// <exception cref="InvalidOperationException">The table has no such column, or the column is in the primary key.</exception>
+        internal string CreateWithNullable(string column, string newName)
+        {
+            string present = ColumnClause(column);
+            if (InPrimaryKey(column)) throw new InvalidOperationException("Column '" + Name + "." + column + "' is in the primary key and cannot be null.");
+            string nullable = Regex.Replace(present, "\\bNOT\\s+NULL\\b", "", RegexOptions.IgnoreCase).Trim();
+            List<string> clauses = _Columns.Select(clause => ReferenceEquals(clause, present) ? nullable : clause).Concat(_Constraints).ToList();
             return "CREATE TABLE " + SqlIdentifiers.Quote(newName) + " (" + string.Join(", ", clauses) + ")" + (_Options.Length > 0 ? " " + _Options : "") + ";";
         }
 

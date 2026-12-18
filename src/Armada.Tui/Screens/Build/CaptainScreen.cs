@@ -133,7 +133,7 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         public override void Load()
         {
-            Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainId = CaptainId }, token), result => { _UsageViews = result?.Objects ?? new List<UsageSnapshotView>(); _UsageError = null; _Usage.Invalidate(); }, null, error => { _UsageError = Tr("Usage could not be loaded."); _Usage.Invalidate(); });
+            Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainId = CaptainId }, token), result => { _UsageViews = result?.Objects ?? new List<UsageSnapshotView>(); _UsageError = null; _Usage.Invalidate(); }, null, error => { _UsageError = FailureText.Of(Context.Loc, "Usage could not be loaded.", error); _Usage.Invalidate(); });
             // R17-5.20: observed stage speed is advisory; a failed read shows no speed rows.
             Call((client, token) => client.Captains.GetStageSpeedAsync(CaptainId, token: token), result => { _Speed = result; Overview.Invalidate(); }, null, error => { _Speed = null; Overview.Invalidate(); });
             bool initial = !Loaded;
@@ -149,9 +149,9 @@ namespace Armada.Tui.Screens.Build
 
                 try
                 {
-                    ArmadaPageQuery q = new ArmadaPageQuery(100);
+                    ArmadaPageQuery q = new ArmadaPageQuery();
                     q.With("captainId", CaptainId);
-                    result.Missions = (await c.Missions.ListSummariesAsync(q, t).ConfigureAwait(false))?.Objects ?? new List<MissionSummary>();
+                    result.Missions = (await ArmadaPaging.ReadWholeAsync(q, c.Missions.ListSummariesAsync, t).ConfigureAwait(false))?.Objects ?? new List<MissionSummary>();
                 }
                 catch (ArmadaApiException)
                 {
@@ -179,7 +179,7 @@ namespace Armada.Tui.Screens.Build
                 Overview.Invalidate();
             }, null, ex =>
             {
-                if (initial) LoadError = Tr("Failed to load captain.");
+                if (initial) LoadError = FailureText.Of(Context.Loc, "Failed to load captain.", ex);
             });
         }
 
@@ -232,7 +232,7 @@ namespace Armada.Tui.Screens.Build
             {
                 Toast(NotificationSeverityEnum.Success, Tr("Quarantine lifted for \"{{name}}\".", LocalizationArgs.Of("name", name)));
                 Load();
-            }, null, ex => ShowMessage(Tr("Failed to lift quarantine.")));
+            }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Failed to lift quarantine.", ex)));
         }
 
         private void Stop()
@@ -245,7 +245,7 @@ namespace Armada.Tui.Screens.Build
                 {
                     Toast(NotificationSeverityEnum.Warning, Tr("Captain \"{{name}}\" stopped.", LocalizationArgs.Of("name", name)));
                     Load();
-                }, null, ex => ShowMessage(Tr("Failed to stop captain.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Failed to stop captain.", ex)));
             }, "Stop");
         }
 
@@ -259,7 +259,7 @@ namespace Armada.Tui.Screens.Build
                 {
                     Toast(NotificationSeverityEnum.Warning, Tr("Captain \"{{name}}\" recalled.", LocalizationArgs.Of("name", name)));
                     Load();
-                }, null, ex => ShowMessage(Tr("Failed to recall captain.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Failed to recall captain.", ex)));
             }, "Recall");
         }
 
@@ -306,7 +306,7 @@ namespace Armada.Tui.Screens.Build
             doc.Field("Name", c.Name);
             doc.Field("Tenant ID", String.IsNullOrEmpty(c.TenantId) ? "-" : c.TenantId);
             doc.Field("Runtime", c.Runtime.ToString());
-            doc.Field("CLI tool permissions", c.CliPermissionPolicy.HasValue ? Armada.Tui.Approvals.CliPermissionText.Policy(Context.Loc, c.CliPermissionPolicy) : Tr("Inherit (auto-approve option, then server default)"),
+            doc.Field("CLI tool permissions", c.CliPermissionPolicy.HasValue ? Armada.Tui.Approvals.CliPermissionText.Policy(Context.Loc, c.CliPermissionPolicy) : Tr("Inherit (server default)"),
                 c.CliPermissionPolicy == CliPermissionPolicyEnum.Bypass ? doc.Theme.Warning : (TUIKit.CellStyle?)null);
             if (c.Runtime == AgentRuntimeEnum.Mux)
             {

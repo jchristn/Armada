@@ -105,7 +105,7 @@ namespace Armada.Server
         /// <param name="method">HTTP method.</param>
         /// <param name="path">Request path without its query string.</param>
         /// <returns>The reason, or null.</returns>
-        public string? RefuseRoute(string? method, string? path)
+        public static string? RefuseRoute(string? method, string? path)
         {
             RelayedRouteDecision decision = RelayedRoutePolicy.Evaluate(method, path);
             return decision.Allowed ? null : decision.Message + " Open the Admiral directly to do this.";
@@ -117,7 +117,7 @@ namespace Armada.Server
         /// </summary>
         /// <param name="action">Command action.</param>
         /// <returns>The reason, or null.</returns>
-        public string? RefuseCommand(string? action)
+        public static string? RefuseCommand(string? action)
         {
             if (String.IsNullOrWhiteSpace(action) || !_CommandRoutes.TryGetValue(action.Trim(), out string[]? route)) return null;
             return RefuseRoute(route[0], route[1]);

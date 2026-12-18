@@ -39,10 +39,11 @@ namespace Armada.Core.Database.Interfaces
         /// <summary>
         /// Page Pending missions whose latest decision is an Enforce-mode Waiting decision for one of <paramref name="reasonCodes"/> since before
         /// <paramref name="waitingSinceBeforeUtc"/>, oldest first. A null tenant spans all tenants (global administrators).
+        /// The missions of <paramref name="excludeMissionIds"/> are left out.
         /// </summary>
         /// <exception cref="ArgumentException">A user scope is given without its tenant, or paging is invalid.</exception>
         Task<EnumerationResult<CaptainSelectionWaitingItem>> EnumerateActionableWaitsAsync(string? tenantId, string? userId, IReadOnlyList<string> reasonCodes,
-            DateTime waitingSinceBeforeUtc, PagedQuery? page = null, CancellationToken token = default);
+            DateTime waitingSinceBeforeUtc, PagedQuery? page = null, CancellationToken token = default, IReadOnlyCollection<string>? excludeMissionIds = null);
         /// <summary>Preserve legacy routing while tracking an unmeasured execution on its actual credential host, without selection history.</summary>
         Task<bool> TryAdmitLegacyAsync(string captainId, string missionId, string? executionHostId, int ceiling = 256, CancellationToken token = default);
         /// <summary>Readmit a legacy verification repair and track operational uncertainty on its credential host.</summary>

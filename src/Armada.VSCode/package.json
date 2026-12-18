@@ -59,7 +59,7 @@
         "armada.dashboardUrl": {
           "type": "string",
           "default": "",
-          "description": "Armada dashboard URL used for dashboard links and Ask Armada. Empty means Harbor's configured dashboard for Harbor's Admiral, else the connected Admiral followed by /dashboard."
+          "description": "Armada dashboard URL used for dashboard links. Empty means Harbor's configured dashboard for Harbor's Admiral, else the connected Admiral followed by /dashboard."
         },
         "armada.fixThis.openPreview": {
           "type": "boolean",
@@ -186,8 +186,14 @@
     "views": {
       "armada": [
         {
+          "id": "armadaNeedsYou",
+          "name": "Needs You",
+          "icon": "media/icon.png",
+          "contextualTitle": "Armada: Needs You"
+        },
+        {
           "id": "armadaAsk",
-          "name": "Ask Armada",
+          "name": "Executives",
           "type": "webview",
           "contextualTitle": "Armada",
           "icon": "media/icon.png"
@@ -196,13 +202,20 @@
           "id": "armadaConversations",
           "name": "Conversations",
           "icon": "media/icon.png",
-          "contextualTitle": "Ask Armada"
+          "contextualTitle": "Executives"
         },
         {
           "id": "armadaOrganization",
           "name": "Organization",
           "icon": "media/icon.png",
           "contextualTitle": "Armada: Organization",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "armadaMissions",
+          "name": "Missions",
+          "icon": "media/icon.png",
+          "contextualTitle": "Armada: Missions",
           "visibility": "collapsed"
         },
         {
@@ -229,7 +242,7 @@
       },
       {
         "view": "armadaFailuresExplorer",
-        "contents": "Not connected to an Armada Admiral. The extension uses the Admiral of a running Harbor, the local Admiral (~/.armada/settings.json) or a TUI profile, with the credentials already on this machine.\n[Connect](command:armada.connect)\n[Show Output](command:armada.showOutput)",
+        "contents": "Not connected to an Armada Admiral. The extension uses the Admiral of a running Harbor, a TUI profile or the local Admiral, and the sign-in already on this machine.\n[Connect](command:armada.connect)\n[Show Output](command:armada.showOutput)",
         "when": "!armada.connected && armada.connectionState != connecting"
       },
       {
@@ -239,7 +252,7 @@
       },
       {
         "view": "armadaNav",
-        "contents": "Not connected to an Armada Admiral. The extension uses the Admiral of a running Harbor, the local Admiral (~/.armada/settings.json) or a TUI profile, with the credentials already on this machine.\n[Connect](command:armada.connect)\n[Show Output](command:armada.showOutput)",
+        "contents": "Not connected to an Armada Admiral. The extension uses the Admiral of a running Harbor, a TUI profile or the local Admiral, and the sign-in already on this machine.\n[Connect](command:armada.connect)\n[Show Output](command:armada.showOutput)",
         "when": "!armada.connected && armada.connectionState != connecting"
       },
       {
@@ -250,12 +263,12 @@
       {
         "view": "armadaConversations",
         "when": "!armada.connected && armada.connectionState != connecting",
-        "contents": "Connect to an Armada Admiral to see your Ask Armada conversations.\n[Connect](command:armada.connect)"
+        "contents": "Connect to an Armada Admiral to see your conversations with executives.\n[Connect](command:armada.connect)"
       },
       {
         "view": "armadaConversations",
         "when": "armada.connected && !armada.conversations.filtered",
-        "contents": "No conversations yet. Ask Armada anything in the chat above.\n[New Conversation](command:armada.conversations.new)"
+        "contents": "No conversations yet. Write to an executive in the chat above.\n[New Conversation](command:armada.conversations.new)"
       },
       {
         "view": "armadaOrganization",
@@ -265,6 +278,26 @@
       {
         "view": "armadaOrganization",
         "contents": "Connect to an Armada Admiral to see its employees and who reports to whom.\n[Connect](command:armada.connect)",
+        "when": "!armada.connected && armada.connectionState != connecting"
+      },
+      {
+        "view": "armadaNeedsYou",
+        "contents": "Connecting to the Armada Admiral...",
+        "when": "armada.connectionState == connecting"
+      },
+      {
+        "view": "armadaNeedsYou",
+        "contents": "Connect to an Armada Admiral to see what waits for your answer, problems to fix and what is good to know.\n[Connect](command:armada.connect)",
+        "when": "!armada.connected && armada.connectionState != connecting"
+      },
+      {
+        "view": "armadaMissions",
+        "contents": "Connecting to the Armada Admiral...",
+        "when": "armada.connectionState == connecting"
+      },
+      {
+        "view": "armadaMissions",
+        "contents": "Connect to an Armada Admiral to see the missions that wait for review, run and wait in the queue.\n[Connect](command:armada.connect)",
         "when": "!armada.connected && armada.connectionState != connecting"
       }
     ],
@@ -372,7 +405,7 @@
       },
       {
         "command": "armada.askArmada",
-        "title": "Ask Armada About This Failure",
+        "title": "Ask an Executive About This Failure",
         "category": "Armada",
         "icon": "$(question)"
       },
@@ -562,19 +595,19 @@
       },
       {
         "command": "armada.ask.open",
-        "title": "Ask Armada",
+        "title": "Open Executives",
         "category": "Armada",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "armada.ask.new",
-        "title": "New Ask Armada Conversation",
+        "title": "New Conversation",
         "category": "Armada",
         "icon": "$(add)"
       },
       {
         "command": "armada.ask.history",
-        "title": "Ask Armada: Earlier Conversations",
+        "title": "Earlier Conversations",
         "category": "Armada",
         "icon": "$(history)"
       },
@@ -847,9 +880,48 @@
       },
       {
         "command": "armada.ask.openInEditor",
-        "title": "Ask Armada in an Editor Tab",
+        "title": "Executives in an Editor Tab",
         "category": "Armada",
         "icon": "$(link-external)"
+      },
+      {
+        "command": "armada.executive.pick",
+        "title": "Change Executive",
+        "category": "Armada",
+        "icon": "$(person)"
+      },
+      {
+        "command": "armada.executive.open",
+        "title": "Open an Executive",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.needsYou.more",
+        "title": "Show More in Needs You",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.inbox.approve",
+        "title": "Approve",
+        "category": "Armada",
+        "icon": "$(check)"
+      },
+      {
+        "command": "armada.inbox.deny",
+        "title": "Deny...",
+        "category": "Armada",
+        "icon": "$(close)"
+      },
+      {
+        "command": "armada.inbox.allow",
+        "title": "Approve and Allow From Now On...",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.inbox.snooze",
+        "title": "Snooze...",
+        "category": "Armada",
+        "icon": "$(clock)"
       },
       {
         "command": "armada.tab.open",
@@ -1608,6 +1680,34 @@
         {
           "command": "armada.employee.retire",
           "when": "armada.connected"
+        },
+        {
+          "command": "armada.executive.open",
+          "when": "false"
+        },
+        {
+          "command": "armada.needsYou.more",
+          "when": "false"
+        },
+        {
+          "command": "armada.inbox.approve",
+          "when": "false"
+        },
+        {
+          "command": "armada.inbox.deny",
+          "when": "false"
+        },
+        {
+          "command": "armada.inbox.allow",
+          "when": "false"
+        },
+        {
+          "command": "armada.inbox.snooze",
+          "when": "false"
+        },
+        {
+          "command": "armada.executive.pick",
+          "when": "armada.connected"
         }
       ],
       "view/title": [
@@ -1615,6 +1715,11 @@
           "command": "armada.page.pick",
           "when": "view == armadaNav && armada.connected",
           "group": "navigation@1"
+        },
+        {
+          "command": "armada.executive.pick",
+          "when": "view == armadaAsk && armada.connected",
+          "group": "navigation@2"
         },
         {
           "command": "armada.ask.new",
@@ -1825,6 +1930,16 @@
           "command": "armada.organization.refresh",
           "when": "view == armadaOrganization && armada.connected",
           "group": "navigation@2"
+        },
+        {
+          "command": "armada.ops.refresh",
+          "when": "view == armadaNeedsYou && armada.connected",
+          "group": "navigation@1"
+        },
+        {
+          "command": "armada.ops.refresh",
+          "when": "view == armadaMissions && armada.connected",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
@@ -2287,6 +2402,36 @@
           "command": "armada.employee.retire",
           "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.own\\b/",
           "group": "9_retire@1"
+        },
+        {
+          "command": "armada.inbox.approve",
+          "when": "viewItem =~ /armadaInbox\\.proposal\\b/",
+          "group": "inline@1"
+        },
+        {
+          "command": "armada.inbox.deny",
+          "when": "viewItem =~ /armadaInbox\\.proposal\\b/",
+          "group": "inline@2"
+        },
+        {
+          "command": "armada.inbox.approve",
+          "when": "viewItem =~ /armadaInbox\\.proposal\\b/",
+          "group": "1_answer@1"
+        },
+        {
+          "command": "armada.inbox.deny",
+          "when": "viewItem =~ /armadaInbox\\.proposal\\b/",
+          "group": "1_answer@2"
+        },
+        {
+          "command": "armada.inbox.allow",
+          "when": "viewItem =~ /armadaInbox\\.proposal\\b/",
+          "group": "1_answer@3"
+        },
+        {
+          "command": "armada.inbox.snooze",
+          "when": "viewItem =~ /armadaInbox\\.answerable\\b/",
+          "group": "1_answer@4"
         }
       ]
     }
@@ -2304,7 +2449,7 @@
     "vscode:prepublish": "npm run build"
   },
   "devDependencies": {
-    "@armada/client": "file:../../sdk/typescript",
+    "armada-ai-client": "file:../../sdk/typescript",
     "@types/node": "22.20.4",
     "@types/vscode": "1.101.0",
     "@typescript-eslint/eslint-plugin": "8.71.1",

@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Activity
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
@@ -151,7 +152,7 @@ namespace Armada.Tui.Screens.Activity
             AddFill(Grid);
             Scope.Focus(Grid);
             Grid.Reload();
-            ScreenOps.Quiet(context, () => context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)), r =>
+            ScreenOps.Quiet(context, () => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), context.Client.Captains.ListAsync), r =>
             {
                 _Captains = r?.Objects ?? new List<Captain>();
                 SetCaptainOptions();

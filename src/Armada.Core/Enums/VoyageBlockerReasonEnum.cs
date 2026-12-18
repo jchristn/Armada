@@ -15,6 +15,8 @@ namespace Armada.Core.Enums
         WaitingOnDependency,
         /// <summary>The stage finished and waits for a person to approve or deny its review.</summary>
         HeldForReview,
+        /// <summary>The stage was stopped with its work kept and waits for a person to answer a command prompt (2.0.0).</summary>
+        WaitingForApproval,
         /// <summary>The stage produced work that waits in the merge queue or for its pull request to merge.</summary>
         AwaitingLanding,
         /// <summary>The stage's work is landing: the merge queue is testing or merging it.</summary>

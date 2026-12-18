@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.Tui
                     AssertFalse(layout.Dock.IsEmpty, "dock shown");
                     CellBuffer frame = Render(host);
                     AssertTrue(Perimeter(frame, layout.Dock, shell.Theme).All(c => !c.Focused), "dock dim before it has focus");
-                    TuiCase.Contains(Text(frame), "Ask Armada", "dock title inside its border");
+                    TuiCase.Contains(Text(frame), "Executive: ", "dock title inside its border");
                     AssertTrue(PressUntil(host, "tab", () => ReferenceEquals(shell.Scope.Focused, shell.Dock)), "Tab reaches the dock");
                     frame = Render(host);
                     AssertTrue(Perimeter(frame, layout.Dock, shell.Theme).All(c => c.Focused), "whole dock border lit");
@@ -114,7 +114,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(Perimeter(frame, layout.Sidebar, shell.Theme).All(c => !c.Focused), "sidebar dim");
                 }
 
-                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/ask"))
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/executives"))
                 {
                     ShellView shell = host.Tui.Shell;
                     AskScreen screen = (AskScreen)shell.Screen!;
@@ -229,7 +229,7 @@ namespace Test.Shared.Suites.Tui
                     frame = Render(host);
                     AssertTrue(Perimeter(frame, layout.Dock, shell.Theme).All(c => c.Focused), "dock lit");
                     AssertTrue(Perimeter(frame, layout.Main, shell.Theme).All(c => !c.Focused), "main dim");
-                    TuiCase.Contains(Text(frame), "Ask Armada", "dock title shown");
+                    TuiCase.Contains(Text(frame), "Executive: ", "dock title shown");
                 }
             }));
 

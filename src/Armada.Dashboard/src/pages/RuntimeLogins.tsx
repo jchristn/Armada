@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, getRuntimeLoginsSummary, listCaptains, listHarbors, listRuntimeLogins } from '@armada/client';
-import { pageCount, readPages } from '@armada/client/paging';
-import type { Harbor, RuntimeLogin, RuntimeLoginOverview } from '@armada/client/types/models';
+import { apiErrorMessage, getRuntimeLoginsSummary, listCaptains, listHarbors, listRuntimeLogins } from 'armada-ai-client';
+import { pageCount, readPages } from 'armada-ai-client/paging';
+import type { Harbor, RuntimeLogin, RuntimeLoginOverview } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu, { type ActionMenuItem } from '../components/shared/ActionMenu';
 import CopyButton from '../components/shared/CopyButton';

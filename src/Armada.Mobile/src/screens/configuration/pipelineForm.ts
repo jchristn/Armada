@@ -1,10 +1,13 @@
-import type { PipelineStage } from '@armada/client/types/models';
+import type { PipelineStage } from 'armada-ai-client/types/models';
 import { bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';
 import type { Translate } from '../../i18n/LocaleContext';
 
 /** A stage as the pipeline forms edit it (no ids or order; order is the list position). */
 export interface StageEntry {
   employeeName: string;
+  /** Employee and duty the stage was stored with; both belong to that employee and go when it changes. */
+  employeeId: string | null;
+  duty: PipelineStage['duty'];
   isOptional: boolean;
   description: string;
   requiresReview: boolean;
@@ -14,6 +17,8 @@ export interface StageEntry {
 export function stageEntries(stages: PipelineStage[]): StageEntry[] {
   return [...(stages ?? [])].sort((a, b) => a.order - b.order).map((s) => ({
     employeeName: s.employeeName,
+    employeeId: s.employeeId ?? null,
+    duty: s.duty ?? null,
     isOptional: s.isOptional,
     description: s.description ?? '',
     requiresReview: s.requiresReview,
@@ -25,7 +30,7 @@ export function stageEntries(stages: PipelineStage[]): StageEntry[] {
 export function stagesPayload(stages: StageEntry[]): Partial<PipelineStage>[] {
   return stages
     .filter((s) => s.employeeName.trim() !== '')
-    .map((s, i) => ({ employeeName: s.employeeName.trim(), isOptional: s.isOptional, description: s.description || null, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1 }));
+    .map((s, i) => ({ employeeName: s.employeeName.trim(), ...(s.employeeId ? { employeeId: s.employeeId } : {}), ...(s.duty ? { duty: s.duty } : {}), isOptional: s.isOptional, description: s.description || null, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1 }));
 }
 
 /** Moves a stage up (-1) or down (+1); out-of-range moves return the list unchanged. */
@@ -40,16 +45,21 @@ export function moveStage(stages: StageEntry[], index: number, direction: number
 }
 
 export function blankStage(): StageEntry {
-  return { employeeName: '', isOptional: false, description: '', requiresReview: false, reviewDenyAction: 'RetryStage' };
+  return { employeeName: '', employeeId: null, duty: null, isOptional: false, description: '', requiresReview: false, reviewDenyAction: 'RetryStage' };
 }
 
 export function stageValues(s: StageEntry): FormValues {
   return { employeeName: s.employeeName, description: s.description, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction };
 }
 
-export function stageFromValues(v: FormValues): StageEntry {
+/** The stage a form describes. `before` is the stage being edited: its employee id and duty stay while the employee does. */
+export function stageFromValues(v: FormValues, before?: StageEntry): StageEntry {
+  const employeeName = str(v, 'employeeName');
+  const same = before?.employeeName === employeeName;
   return {
-    employeeName: str(v, 'employeeName'),
+    employeeName,
+    employeeId: same ? before?.employeeId ?? null : null,
+    duty: same ? before?.duty ?? null : null,
     description: str(v, 'description'),
     isOptional: bool(v, 'isOptional'),
     requiresReview: bool(v, 'requiresReview'),

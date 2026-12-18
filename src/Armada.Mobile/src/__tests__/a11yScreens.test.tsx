@@ -9,14 +9,14 @@ import fs from 'fs';
 import path from 'path';
 import { act, screen, waitFor } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import { DASHBOARD_ROUTES } from '../navigation/dashboardRoutes.generated';
 import { ApprovalsProvider } from '../notifications/ApprovalsContext';
 import { PushProvider } from '../push/PushContext';
 import { auditAccessibility, formatIssues } from '../test/a11y';
 import { renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 const SYNC = new Set(['configureClient', 'setAuthToken', 'setOnUnauthorized']);
 
@@ -41,7 +41,7 @@ const APP_DIR = path.join(__dirname, '..', 'app', '(app)');
 const PARAMS: Record<string, string> = {
   id: 'x_1',
   name: 'x',
-  threadId: 'thr_1',
+  conversationId: 'thr_1',
   vesselId: 'vsl_1',
   panel: 'branches',
   operationId: 'GetHealth',
@@ -67,10 +67,14 @@ interface SweepRoute {
 
 // Retired addresses whose redirect is worked out from the link (navigation/retiredRedirects), so the route table
 // names no target for them.
-const RETIRED_REDIRECTS = ['(work)/planning/index', '(work)/planning/[id]', '(work)/personas/[name]'];
+// /ask/:conversationId goes on to /conversations/:conversationId, which the dashboard works out in a component as well.
+const RETIRED_REDIRECTS = ['(work)/planning/index', '(work)/planning/[id]', '(work)/personas/[name]', '(approvals)/approvals', '(ask)/ask/[conversationId]'];
+// Redirects unless the link names a tab of the executive's own page (swept by the executives tests).
+const SOMETIMES_REDIRECTS = ['(ask)/executives/[executiveId]'];
 const REDIRECTS = new Set([
   ...DASHBOARD_ROUTES.filter((r) => r.redirect).map((r) => r.file.replace(/^\(app\)\//, '').replace(/\.tsx$/, '')),
   ...RETIRED_REDIRECTS,
+  ...SOMETIMES_REDIRECTS,
 ]);
 
 const ALL_ROUTES: SweepRoute[] = routeFiles(APP_DIR).sort().map((file) => {

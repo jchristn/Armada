@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { getUsageLatest, listCaptains } from '@armada/client';
-import { fetchAllPages } from '@armada/client/paging';
+import { getUsageLatest, listCaptains } from 'armada-ai-client';
+import { fetchAllPages } from 'armada-ai-client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { usageAccountLabel } from '../../lib/usageAccounts';
 import { useRuntimeLoginOptions } from '../../lib/useRuntimeLoginOptions';
-import type { Captain, UsageSnapshotView } from '@armada/client/types/models';
+import type { Captain, UsageSnapshotView } from 'armada-ai-client/types/models';
 
 interface CaptainOrAccountSelectProps {
   captainId: string;

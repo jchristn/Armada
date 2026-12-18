@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { CliPermissionRequest } from '@armada/client/types/models';
+import type { CliPermissionRequest } from 'armada-ai-client/types/models';
 import { prettyJson } from '@dashboard/lib/askFormat';
 import { decisionSourceText, isPendingRequest, requestStatusLabel } from '@dashboard/lib/cliPermissions';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -19,7 +19,7 @@ import { CliPermissionDecisionControls } from './CliPermissionDecisionControls';
 interface CliPermissionCardProps {
   request: CliPermissionRequest;
   onDecided?: (updated: CliPermissionRequest) => void;
-  /** Show the conversation title (the approvals center, where the request is out of context). */
+  /** Show the conversation title (Needs You, where the request is out of context). */
   showThread?: boolean;
   /** Let a decided card collapse to its header and command (Ask); tapping the header toggles it. */
   collapsible?: boolean;
@@ -62,7 +62,7 @@ export function CliPermissionCard({ request, onDecided, showThread, collapsible 
       <AppText variant="label">{pending ? t('Permission needed') : t('CLI permission')}</AppText>
       <AppText variant="mono">{request.toolName || t('tool')}</AppText>
       <StatusBadge label={requestStatusLabel(t, status)} tone={pending ? 'warning' : statusTone(status)} />
-      <CliPermissionCountdown expiresUtc={request.expiresUtc} active={pending} timeoutDecision={request.timeoutDecision} />
+      <CliPermissionCountdown expiresUtc={request.expiresUtc} active={pending} timeoutDecision={request.timeoutDecision} parkedUtc={request.parkedUtc} />
     </>
   );
 
@@ -100,8 +100,8 @@ export function CliPermissionCard({ request, onDecided, showThread, collapsible 
         ) : null}
         {request.vesselId ? <Fact label={t('Vessel')} value={request.vesselName || request.vesselId} onPress={go(`/vessels/${encodeURIComponent(request.vesselId)}`)} /> : null}
         {request.missionId ? <Fact label={t('Mission')} value={request.missionTitle || request.missionId} onPress={go(`/missions/${encodeURIComponent(request.missionId)}`)} /> : null}
-        {showThread && request.threadId ? (
-          <Fact label={t('Conversation')} value={request.threadTitle || request.threadId} onPress={go(`/ask/${encodeURIComponent(request.threadId)}`)} />
+        {showThread && request.conversationId ? (
+          <Fact label={t('Conversation')} value={request.conversationTitle || request.conversationId} onPress={go(`/conversations/${encodeURIComponent(request.conversationId)}`)} />
         ) : null}
         {request.createdUtc ? <Fact label={t('Asked')} value={formatRelativeTime(request.createdUtc)} /> : null}
       </View>

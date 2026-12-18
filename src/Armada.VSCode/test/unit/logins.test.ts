@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
-import { ApiError } from '@armada/client';
+import { ApiError } from 'armada-ai-client';
 import { isDashboardRoute, KIND_ROUTES, routeForId } from '../../src/surfaces/dashboard/routes';
 import { dashboardHubs } from '../../src/surfaces/nav/navLayout';
 import {

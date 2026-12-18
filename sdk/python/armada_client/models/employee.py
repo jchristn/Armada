@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.captain_selection_strategy_enum import CaptainSelectionStrategyEnum
+from ..models.cli_permission_policy_enum import CliPermissionPolicyEnum
 from ..models.duty_enum import DutyEnum
 from ..models.employee_exposure_enum import EmployeeExposureEnum
 from ..models.employee_priority_availability_enum import EmployeePriorityAvailabilityEnum
@@ -21,6 +22,7 @@ from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
     from ..models.employee_captain_priority import EmployeeCaptainPriority
+    from ..models.executive_turn_settings import ExecutiveTurnSettings
 
 
 T = TypeVar("T", bound="Employee")
@@ -47,6 +49,7 @@ _WIRE_NAMES = camel_names(
     "UserId",
     "Title",
     "Description",
+    "CliPermissionPolicy",
     "ParentEmployeeId",
     "OwnerUserId",
     "CreatedByEmployeeId",
@@ -57,6 +60,7 @@ _WIRE_NAMES = camel_names(
     "FirstResponseTimeoutMs",
     "StageBudgetMinutes",
     "OverrunAction",
+    "TurnSettings",
 )
 
 
@@ -85,6 +89,7 @@ class Employee:
         user_id (None | str | Unset):
         title (None | str | Unset):
         description (None | str | Unset):
+        cli_permission_policy (CliPermissionPolicyEnum | None | Unset):
         parent_employee_id (None | str | Unset):
         owner_user_id (None | str | Unset):
         created_by_employee_id (None | str | Unset):
@@ -95,6 +100,7 @@ class Employee:
         first_response_timeout_ms (int | None | Unset):
         stage_budget_minutes (int | None | Unset):
         overrun_action (None | StageOverrunActionEnum | Unset):
+        turn_settings (ExecutiveTurnSettings | None | Unset):
     """
 
     id: str
@@ -118,6 +124,7 @@ class Employee:
     user_id: None | str | Unset = UNSET
     title: None | str | Unset = UNSET
     description: None | str | Unset = UNSET
+    cli_permission_policy: CliPermissionPolicyEnum | None | Unset = UNSET
     parent_employee_id: None | str | Unset = UNSET
     owner_user_id: None | str | Unset = UNSET
     created_by_employee_id: None | str | Unset = UNSET
@@ -128,9 +135,12 @@ class Employee:
     first_response_timeout_ms: int | None | Unset = UNSET
     stage_budget_minutes: int | None | Unset = UNSET
     overrun_action: None | StageOverrunActionEnum | Unset = UNSET
+    turn_settings: ExecutiveTurnSettings | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.executive_turn_settings import ExecutiveTurnSettings  # noqa: PLC0415
+
         id = self.id
 
         scope = self.scope.value
@@ -198,6 +208,14 @@ class Employee:
         else:
             description = self.description
 
+        cli_permission_policy: None | str | Unset
+        if isinstance(self.cli_permission_policy, Unset):
+            cli_permission_policy = UNSET
+        elif isinstance(self.cli_permission_policy, CliPermissionPolicyEnum):
+            cli_permission_policy = self.cli_permission_policy.value
+        else:
+            cli_permission_policy = self.cli_permission_policy
+
         parent_employee_id: None | str | Unset
         if isinstance(self.parent_employee_id, Unset):
             parent_employee_id = UNSET
@@ -262,6 +280,14 @@ class Employee:
         else:
             overrun_action = self.overrun_action
 
+        turn_settings: dict[str, Any] | None | Unset
+        if isinstance(self.turn_settings, Unset):
+            turn_settings = UNSET
+        elif isinstance(self.turn_settings, ExecutiveTurnSettings):
+            turn_settings = self.turn_settings.to_dict()
+        else:
+            turn_settings = self.turn_settings
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -293,6 +319,8 @@ class Employee:
             field_dict["Title"] = title
         if description is not UNSET:
             field_dict["Description"] = description
+        if cli_permission_policy is not UNSET:
+            field_dict["CliPermissionPolicy"] = cli_permission_policy
         if parent_employee_id is not UNSET:
             field_dict["ParentEmployeeId"] = parent_employee_id
         if owner_user_id is not UNSET:
@@ -313,12 +341,15 @@ class Employee:
             field_dict["StageBudgetMinutes"] = stage_budget_minutes
         if overrun_action is not UNSET:
             field_dict["OverrunAction"] = overrun_action
+        if turn_settings is not UNSET:
+            field_dict["TurnSettings"] = turn_settings
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.employee_captain_priority import EmployeeCaptainPriority  # noqa: PLC0415
+        from ..models.executive_turn_settings import ExecutiveTurnSettings  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         id = d.pop("Id")
@@ -405,6 +436,23 @@ class Employee:
             return cast(None | str | Unset, data)
 
         description = _parse_description(d.pop("Description", UNSET))
+
+        def _parse_cli_permission_policy(data: object) -> CliPermissionPolicyEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                cli_permission_policy_type_0 = CliPermissionPolicyEnum(data)
+
+                return cli_permission_policy_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(CliPermissionPolicyEnum | None | Unset, data)
+
+        cli_permission_policy = _parse_cli_permission_policy(d.pop("CliPermissionPolicy", UNSET))
 
         def _parse_parent_employee_id(data: object) -> None | str | Unset:
             if data is None:
@@ -512,6 +560,23 @@ class Employee:
 
         overrun_action = _parse_overrun_action(d.pop("OverrunAction", UNSET))
 
+        def _parse_turn_settings(data: object) -> ExecutiveTurnSettings | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                turn_settings_type_0 = ExecutiveTurnSettings.from_dict(data)
+
+                return turn_settings_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ExecutiveTurnSettings | None | Unset, data)
+
+        turn_settings = _parse_turn_settings(d.pop("TurnSettings", UNSET))
+
         employee = cls(
             id=id,
             scope=scope,
@@ -534,6 +599,7 @@ class Employee:
             user_id=user_id,
             title=title,
             description=description,
+            cli_permission_policy=cli_permission_policy,
             parent_employee_id=parent_employee_id,
             owner_user_id=owner_user_id,
             created_by_employee_id=created_by_employee_id,
@@ -544,6 +610,7 @@ class Employee:
             first_response_timeout_ms=first_response_timeout_ms,
             stage_budget_minutes=stage_budget_minutes,
             overrun_action=overrun_action,
+            turn_settings=turn_settings,
         )
 
         employee.additional_properties = d

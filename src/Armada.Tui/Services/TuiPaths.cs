@@ -33,7 +33,7 @@ namespace Armada.Tui.Services
         public const string ServerUrlEnvironmentVariable = "ARMADA_URL";
 
         /// <summary>
-        /// Environment variable with a token or API key for scripted starts.
+        /// Environment variable with a token for scripted starts.
         /// </summary>
         public const string TokenEnvironmentVariable = "ARMADA_TOKEN";
 

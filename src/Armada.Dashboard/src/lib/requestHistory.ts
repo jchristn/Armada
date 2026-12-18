@@ -1,5 +1,5 @@
-import { pageAt } from '@armada/client/paging';
-import type { RequestHistoryQuery, RequestHistoryRecord, RequestHistorySummaryBucket, RequestHistorySummaryResult } from '@armada/client/types/models';
+import { pageAt } from 'armada-ai-client/paging';
+import type { RequestHistoryQuery, RequestHistoryRecord, RequestHistorySummaryBucket, RequestHistorySummaryResult } from 'armada-ai-client/types/models';
 import { parseJsonString } from './format';
 
 export type ActivityRangeId = 'lastHour' | 'lastDay' | 'lastWeek' | 'lastMonth';

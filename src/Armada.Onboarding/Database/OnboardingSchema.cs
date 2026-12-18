@@ -65,6 +65,11 @@ namespace Armada.Onboarding.Database
                 "CREATE TABLE IF NOT EXISTS job_leases (name TEXT PRIMARY KEY, holder TEXT NOT NULL, expires_utc TEXT NOT NULL)",
                 "CREATE TABLE IF NOT EXISTS service_keys (name TEXT PRIMARY KEY, value TEXT NOT NULL, created_utc TEXT NOT NULL)"
             }));
+            list.Add(new SchemaMigration(2, "Employee limits of a plan", new List<string>
+            {
+                "ALTER TABLE plans ADD COLUMN max_employees BIGINT NULL",
+                "ALTER TABLE plans ADD COLUMN max_executives BIGINT NULL"
+            }));
             return list;
         }
 

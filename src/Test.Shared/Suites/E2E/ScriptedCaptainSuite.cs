@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.E2E
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
@@ -52,8 +53,8 @@ namespace Test.Shared.Suites.E2E
                 {
                     Captain captain = await LiveServerSetup.CreateCaptainAsync(client, "scripted-" + i).ConfigureAwait(false);
                     captains.Add(captain);
-                    organization.Play(captain.Name, new ScriptedCaptainScript()
-                        .Call("enumerate", new { entityType = "missions", maxResults = 10 })
+                    organization.Play(captain.Name, run => new ScriptedCaptainScript()
+                        .Call("mission_status", new { missionId = Regex.Match(run.Prompt, "msn_[0-9A-Za-z_]+").Value })
                         .CommitFile("work/" + captain.Name + ".txt", "By " + captain.Name + "\n")
                         .SubmitResult("Wrote one file."));
                 }
@@ -66,7 +67,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     ScriptedCaptainRun run = organization.RunsOf(captain.Name).Single();
                     AssertTrue(run.IsMission, "a mission launch");
-                    AssertEqual("enumerate,armada_submit_result", String.Join(",", run.Calls.Select(c => c.Tool)), captain.Name + " calls");
+                    AssertEqual("mission_status,armada_submit_result", String.Join(",", run.Calls.Select(c => c.Tool)), captain.Name + " calls");
                     AssertFalse(run.Calls.Any(c => c.IsError), captain.Name + ": " + String.Join("; ", run.Calls.Select(c => c.Text)));
                 }
             }));
@@ -87,7 +88,7 @@ namespace Test.Shared.Suites.E2E
 
                 await Task.WhenAll(captains.Select(async captain =>
                 {
-                    AskThread thread = (await client.Ask.CreateThreadAsync(new AskThreadCreateRequest { Title = captain.Name, CaptainId = captain.Id }).ConfigureAwait(false))!;
+                    Conversation thread = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = captain.Name, CaptainId = captain.Id }).ConfigureAwait(false))!;
                     for (int turn = 1; turn <= 3; turn++)
                         await AskAsync(client, thread, "Question " + turn, "Answer " + turn + " from " + captain.Name).ConfigureAwait(false);
                 })).ConfigureAwait(false);
@@ -133,7 +134,7 @@ namespace Test.Shared.Suites.E2E
                     ? new ScriptedCaptainScript().Exit(1)
                     : new ScriptedCaptainScript().Call("enumerate", new { entityType = "captains", maxResults = 10 }).Say("One captain reports to me."));
 
-                AskThread thread = (await client.Ask.CreateThreadAsync(new AskThreadCreateRequest { Title = "Office", CaptainId = captain.Id }).ConfigureAwait(false))!;
+                Conversation thread = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Office", CaptainId = captain.Id }).ConfigureAwait(false))!;
                 await AskAsync(client, thread, "Who reports to you?", "One captain reports to me.").ConfigureAwait(false);
                 AssertNoErrors(organization);
                 ScriptedCaptainRun turn = organization.RunsOf(captain.Name)[0];
@@ -165,12 +166,12 @@ namespace Test.Shared.Suites.E2E
             AssertTrue(organization.Errors.IsEmpty, "scripts ran without errors: " + String.Join("; ", organization.Errors));
         }
 
-        private static async Task AskAsync(ArmadaClient client, AskThread thread, string question, string answer)
+        private static async Task AskAsync(ArmadaClient client, Conversation thread, string question, string answer)
         {
-            await client.Ask.SendMessageAsync(thread.Id, question).ConfigureAwait(false);
+            await client.Conversations.SendMessageAsync(thread.Id, question).ConfigureAwait(false);
             bool replied = await LiveServerSetup.WaitUntilAsync(async () =>
             {
-                AskMessagePage? page = await client.Ask.EnumerateMessagesAsync(thread.Id).ConfigureAwait(false);
+                ConversationMessagePage? page = await client.Conversations.EnumerateMessagesAsync(thread.Id).ConfigureAwait(false);
                 return page != null && page.Messages.Any(m => m.ContentText == answer);
             }, TimeoutMs).ConfigureAwait(false);
             AssertTrue(replied, "the captain answered: " + answer);
@@ -211,7 +212,7 @@ namespace Test.Shared.Suites.E2E
                 using (InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDirectory, database).ConfigureAwait(false))
                 {
                     ArmadaClientOptions options = new ArmadaClientOptions(server.BaseUrl);
-                    options.ApiKey = server.Settings.ApiKey;
+                    options.BearerToken = server.AdminToken;
                     using (ArmadaClient client = new ArmadaClient(options))
                     {
                         await body(client, server).ConfigureAwait(false);

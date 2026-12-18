@@ -384,11 +384,12 @@ namespace Armada.Core.Storage
                 ["DataDays"] = _Settings.DataRetentionDays,
                 ["RequestHistoryDays"] = _Settings.RequestHistoryRetentionDays,
                 ["PlanningSessionDays"] = _Settings.PlanningSessionRetentionDays,
-                ["AskArchiveDays"] = _Settings.Retention.AskThreadArchiveAfterDays,
-                ["AskDeleteDays"] = _Settings.Retention.AskThreadDeleteAfterDays,
+                ["ConversationArchiveDays"] = _Settings.Retention.ConversationArchiveAfterDays,
+                ["ConversationDeleteDays"] = _Settings.Retention.ConversationDeleteAfterDays,
                 ["JobDays"] = _Settings.Retention.JobRetentionDays,
                 ["ImportDays"] = _Settings.Retention.ImportBatchRetentionDays,
                 ["CliPermissionDays"] = _Settings.Retention.CliPermissionRequestRetentionDays,
+                ["AgentAuditDays"] = _Settings.Retention.AgentAuditRetentionDays,
                 ["FleetActionDays"] = _Settings.FleetActions.RunRetentionDays,
                 ["BuildSlots"] = _Settings.RebuildSlotRetentionCount
             };

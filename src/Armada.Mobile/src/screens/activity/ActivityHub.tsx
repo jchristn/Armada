@@ -1,10 +1,14 @@
 import { useEffect } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { lineageHref } from '@dashboard/lib/lineages';
 import { HubScreen, type HubTab } from '../../components/resource/Hub';
 import { useLocale } from '../../i18n/LocaleContext';
 import { param } from '../../resource/links';
+import type { OperationsListProps } from '../operations/listTypes';
 import { EventDetail } from '../operations/EventDetail';
 import { EventsList } from '../operations/EventsList';
+import { LineageDetail } from '../operations/LineageDetail';
+import { LineagesList } from '../operations/LineagesList';
 import { SignalDetail } from '../operations/SignalDetail';
 import { SignalsList } from '../operations/SignalsList';
 import { ConcurrencyTab } from './ConcurrencyTab';
@@ -17,9 +21,10 @@ import { TokenUsageTab } from './TokenUsageTab';
 
 const eventRoute = (id: string) => `/events/${id}`;
 const signalRoute = (id: string) => `/signals/${id}`;
+const LineagesSource = ({ onSelect, selectedId }: OperationsListProps) => <LineagesList onOpen={onSelect} selectedId={selectedId} />;
 
 /**
- * The Activity hub (/activity): All Activity (history), API Requests, Events, Signals, Token Usage, Concurrency (slot and gate waits), and Jobs (background
+ * The Activity hub (/activity): All Activity (history), API Requests, Events, Signals, Lineages, Token Usage, Concurrency (slot and gate waits), and Jobs (background
  * jobs; /jobs redirects to ?source=jobs), the active source in ?source= as on the dashboard (Needs You and the dashboard link here pre-filtered). All Activity also
  * takes the History page's query filters (?objectiveId=, ?vesselId=, ?sourceType=, ?postmortemOnly=, ?text=, ?actor=).
  */
@@ -45,6 +50,7 @@ export function ActivityHub() {
     { key: 'requests', label: 'API Requests', render: () => <RequestsTab /> },
     { key: 'events', label: 'Events', render: () => <OperationsTab List={EventsList} Detail={EventDetail} route={eventRoute} /> },
     { key: 'signals', label: 'Signals', render: () => <OperationsTab List={SignalsList} Detail={SignalDetail} route={signalRoute} /> },
+    { key: 'lineages', label: 'Lineages', render: () => <OperationsTab List={LineagesSource} Detail={LineageDetail} route={lineageHref} /> },
     { key: 'usage-limits', label: 'Account Limits', render: () => <UsageView /> },
     { key: 'tokens', label: 'Token Usage', render: () => <TokenUsageTab /> },
     { key: 'concurrency', label: 'Concurrency', render: () => <ConcurrencyTab /> },

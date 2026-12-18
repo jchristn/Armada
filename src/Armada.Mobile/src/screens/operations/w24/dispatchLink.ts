@@ -1,5 +1,5 @@
 import type { DispatchPrefillState } from '@dashboard/lib/dispatchRequest';
-import type { PlaybookDeliveryMode, SelectedPlaybook } from '@armada/client/types/models';
+import type { PlaybookDeliveryMode, SelectedPlaybook } from 'armada-ai-client/types/models';
 
 /**
  * Dispatch prefill links. The dashboard opens /dispatch with router state ({ fromVessel: true, vesselId } and so on);

@@ -36,6 +36,7 @@ def _get_kwargs(
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
     order: str | Unset = UNSET,
+    user_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -92,6 +93,8 @@ def _get_kwargs(
 
     params["order"] = order
 
+    params["userId"] = user_id
+
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
     _kwargs: dict[str, Any] = {
@@ -141,6 +144,7 @@ def sync(
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
     order: str | Unset = UNSET,
+    user_id: str | Unset = UNSET,
 ) -> EnumerationResultOfBlackBoxEntrySummary:
     """List black box entries
 
@@ -180,6 +184,7 @@ def sync(
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
         order (str | Unset): CreatedDescending (default) or CreatedAscending
+        user_id (str | Unset): Owner filter for an administrator
 
     """
 
@@ -211,6 +216,7 @@ def sync(
             skip=skip,
             continuation_token=continuation_token,
             order=order,
+            user_id=user_id,
         ),
         _parse_response,
     )
@@ -245,6 +251,7 @@ async def asyncio(
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
     order: str | Unset = UNSET,
+    user_id: str | Unset = UNSET,
 ) -> EnumerationResultOfBlackBoxEntrySummary:
     """List black box entries
 
@@ -284,6 +291,7 @@ async def asyncio(
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
         order (str | Unset): CreatedDescending (default) or CreatedAscending
+        user_id (str | Unset): Owner filter for an administrator
 
     """
 
@@ -315,6 +323,7 @@ async def asyncio(
             skip=skip,
             continuation_token=continuation_token,
             order=order,
+            user_id=user_id,
         ),
         _parse_response,
     )

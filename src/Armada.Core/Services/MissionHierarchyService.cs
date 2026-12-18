@@ -117,14 +117,14 @@ namespace Armada.Core.Services
             List<Mission> scope = !String.IsNullOrEmpty(mission.VoyageId)
                 ? await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false)
                 : await _Database.Missions.EnumerateByVesselAsync(mission.VesselId!, token).ConfigureAwait(false);
-            // WorkProduced work may still be landing from its worktree; only with landing mode None is nothing waiting on it.
+            // WorkProduced work may still be landing from its worktree; only with landing mode None, or a held
+            // landing, is nothing waiting on it.
             Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId!, token).ConfigureAwait(false);
             Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId!, token).ConfigureAwait(false);
-            bool noLanding = (voyage?.LandingMode ?? vessel?.LandingMode ?? _Context.Settings.LandingMode ?? LandingModeEnum.MergeAndPush) == LandingModeEnum.None;
             int released = 0;
             foreach (Mission holder in scope.Where(m => m.Id != mission.Id && !String.IsNullOrEmpty(m.DockId)
                 && String.Equals(m.BranchName, mission.BranchName, StringComparison.Ordinal)
-                && (m.Status == MissionStatusEnum.Complete || (noLanding && m.Status == MissionStatusEnum.WorkProduced))))
+                && (m.Status == MissionStatusEnum.Complete || (m.Status == MissionStatusEnum.WorkProduced && EffectiveLanding.For(m, voyage, vessel, _Context.Settings) == LandingModeEnum.None))))
             {
                 Dock? dock = await _Database.Docks.ReadAsync(holder.DockId!, token).ConfigureAwait(false);
                 if (dock == null || !dock.Active) continue;

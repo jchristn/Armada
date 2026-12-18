@@ -51,8 +51,7 @@ namespace Armada.Tui.Screens.Configuration
             choices.Endpoints = await client.ModelEndpoints.ListAsync(token).ConfigureAwait(false) ?? new List<ModelEndpoint>();
             try
             {
-                ArmadaPageQuery query = new ArmadaPageQuery(1000);
-                choices.Captains = (await client.Captains.ListAsync(query, token).ConfigureAwait(false))?.Objects ?? new List<Captain>();
+                choices.Captains = (await ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), client.Captains.ListAsync, token).ConfigureAwait(false))?.Objects ?? new List<Captain>();
             }
             catch (ArmadaApiException)
             {
@@ -63,7 +62,7 @@ namespace Armada.Tui.Screens.Configuration
             {
                 RuntimeLoginQuery query = new RuntimeLoginQuery();
                 query.MaxResults = 1000;
-                choices.Logins = (await client.RuntimeLogins.ListAsync(query, token).ConfigureAwait(false))?.Objects ?? new List<RuntimeLogin>();
+                choices.Logins = (await ArmadaPaging.ReadWholeAsync(query, client.RuntimeLogins.ListAsync, token).ConfigureAwait(false))?.Objects ?? new List<RuntimeLogin>();
             }
             catch (ArmadaApiException)
             {

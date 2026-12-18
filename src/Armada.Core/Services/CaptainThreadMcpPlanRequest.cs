@@ -5,7 +5,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Inputs for <see cref="CaptainThreadMcpPlanner"/>: which runtime is launching, where the Admiral's MCP server listens,
+    /// Inputs for <see cref="CaptainLaunchIsolationPlanner"/>: which runtime is launching, where the Admiral's MCP server listens,
     /// where per-launch files may be written, the session token the connection must carry, and the parts of the host
     /// user's own client configuration the planner needs to read (never write) so it can override or disable the host's
     /// Armada entries without touching the CLI's login.
@@ -20,7 +20,7 @@ namespace Armada.Core.Services
         public AgentRuntimeEnum Runtime { get; set; } = AgentRuntimeEnum.ClaudeCode;
 
         /// <summary>
-        /// The Admiral MCP port. Values outside 1-65535 produce an empty plan.
+        /// The Admiral MCP port. Without a valid port or <see cref="McpUrl"/> the process gets no Armada server.
         /// </summary>
         public int McpPort { get; set; } = 0;
 
@@ -55,20 +55,13 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The thread-scoped session token the connection must carry. An empty token produces an empty plan.
+        /// The run token the connection must carry. An empty token produces an empty plan.
         /// </summary>
         public string SessionToken
         {
             get => _SessionToken;
             set => _SessionToken = value ?? String.Empty;
         }
-
-        /// <summary>
-        /// Whether the plan may write client configuration into <see cref="WorkingDirectory"/> (Gemini, Cursor). True for
-        /// Ask turns, whose working directory is a throwaway directory. Mission launches set false because the working
-        /// directory is a real repository worktree; Gemini and Cursor then get an empty plan.
-        /// </summary>
-        public bool AllowWorkingDirectoryFiles { get; set; } = true;
 
         /// <summary>
         /// Contents of the host user's Codex <c>config.toml</c> (read from <c>CODEX_HOME</c> or <c>~/.codex</c>), or null.
@@ -128,6 +121,27 @@ namespace Armada.Core.Services
         /// no plan ever redirects it.
         /// </summary>
         public string? LoginConfigDirectory { get; set; } = null;
+
+        /// <summary>
+        /// Contents of the <c>config/mcp_config.json</c> in the Antigravity profile this launch runs with, or null.
+        /// </summary>
+        public string? HostAntigravityMcpJson { get; set; } = null;
+
+        /// <summary>
+        /// Full MCP URL when it is not <c>http://host:port/mcp</c>, for example the https address a Harbor was given; null to
+        /// build it from <see cref="McpHost"/> and <see cref="McpPort"/>.
+        /// </summary>
+        public string? McpUrl { get; set; } = null;
+
+        /// <summary>
+        /// Armada's MCP URL, or null when neither a URL nor a valid port is set.
+        /// </summary>
+        /// <returns>The URL, or null.</returns>
+        public string? ResolveMcpUrl()
+        {
+            if (!String.IsNullOrWhiteSpace(McpUrl)) return McpUrl.Trim();
+            return McpPort > 0 && McpPort <= 65535 ? ArmadaMcpConfigBuilder.GetMcpUrl(McpPort, McpHost) : null;
+        }
 
         #endregion
 

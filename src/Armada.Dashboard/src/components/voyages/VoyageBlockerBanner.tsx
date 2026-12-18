@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { approveMissionReview, restartMission, retryMissionLanding, transitionMission } from '@armada/client';
+import { approveMissionReview, restartMission, retryMissionLanding, transitionMission } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
 import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, parseBudgetMinutes } from '../../lib/voyageBlockers';
-import type { Captain, VoyageBlocker, VoyageBlockerAction, VoyageBlockerReport } from '@armada/client/types/models';
+import type { Captain, VoyageBlocker, VoyageBlockerAction, VoyageBlockerReport } from 'armada-ai-client/types/models';
 
 interface VoyageBlockerBannerProps {
   report: VoyageBlockerReport | null;

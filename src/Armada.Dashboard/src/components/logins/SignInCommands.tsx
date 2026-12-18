@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
-import { apiErrorMessage, openRuntimeLoginTerminal } from '@armada/client';
+import { apiErrorMessage, openRuntimeLoginTerminal } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
-import type { RuntimeLoginSignIn } from '@armada/client/types/models';
+import type { RuntimeLoginSignIn } from 'armada-ai-client/types/models';
 import { HOST_PLATFORM_LABELS, SHELL_LABELS, localizedSignInNotes, orderSignInCommands, runtimeLoginErrorDetail, signInHints } from '../../lib/runtimeLogins';
 import CopyButton from '../shared/CopyButton';
 import './LoginsPages.css';

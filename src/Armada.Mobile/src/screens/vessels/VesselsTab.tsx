@@ -1,8 +1,9 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteVessel, listFleets, listPipelines, listUsers, listVessels } from '@armada/client';
-import type { Fleet, Pipeline, UserMaster, Vessel } from '@armada/client/types/models';
+import { deleteVessel, listFleets, listPipelines, listUsers, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Fleet, Pipeline, UserMaster, Vessel } from 'armada-ai-client/types/models';
 import { findLandingMode, getLandingModes } from '@dashboard/lib/vesselForm';
 import { useResourceTable } from '@dashboard/lib/useResourceTable';
 import { useVesselSyncStatus } from '@dashboard/lib/useVesselSyncStatus';
@@ -63,9 +64,9 @@ export function VesselsTab() {
 
   const data = useLiveResource<VesselsData>(async () => {
     const [v, f, p] = await Promise.all([
-      listVessels({ maxResults: 9999, filters: userScope ? { userId: userScope } : undefined }),
-      listFleets({ maxResults: 9999 }),
-      listPipelines({ maxResults: 9999 }),
+      listAll(listVessels, { filters: userScope ? { userId: userScope } : undefined }),
+      listAll(listFleets),
+      listAll(listPipelines),
     ]);
     return { vessels: v.objects, fleets: f.objects, pipelines: p.objects };
   }, [userScope]);
@@ -77,7 +78,7 @@ export function VesselsTab() {
   useEffect(() => {
     if (!canScope) return undefined;
     let live = true;
-    listUsers().then((r) => { if (live) setUsers(r.objects || []); }).catch(() => { /* the user filter stays minimal */ });
+    listAll(listUsers).then((r) => { if (live) setUsers(r.objects || []); }).catch(() => { /* the user filter stays minimal */ });
     return () => { live = false; };
   }, [canScope]);
 

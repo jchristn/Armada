@@ -101,12 +101,19 @@ namespace Armada.Core.Database.Sqlite
             TokenUsage = new TokenUsageMethods(this, _Settings, _Logging);
             Tenants = new TenantMethods(this, _Settings, _Logging);
             Users = new UserMethods(this, _Settings, _Logging);
-            Credentials = new CredentialMethods(this, _Settings, _Logging);
+            Credentials = new CredentialMethods(this);
+            OneTimeCodes = new OneTimeCodeMethods(this);
+            Reveals = new RevealMethods(this);
+            AccountNotices = new AccountNoticeMethods(this);
+            InboxSnoozes = new InboxSnoozeMethods(this);
             PromptTemplates = new PromptTemplateMethods(this, _Settings, _Logging);
             Playbooks = new PlaybookMethods(this, _Settings, _Logging);
             Employees = new EmployeeMethods(this);
             EmployeeRevisions = new EmployeeRevisionMethods(this);
             UpgradeReports = new UpgradeReportMethods(new SqliteBlackBoxSqlDialect(this), DatabaseTypeEnum.Sqlite);
+            RunTokens = new RunTokenMethods(new SqliteBlackBoxSqlDialect(this));
+            Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -123,11 +130,11 @@ namespace Armada.Core.Database.Sqlite
             VesselImportBatches = new VesselImportBatchMethods(this, _Settings, _Logging);
             VesselImportItems = new VesselImportItemMethods(this, _Settings, _Logging);
             VesselImportFleetRecommendations = new VesselImportFleetRecommendationMethods(this, _Settings, _Logging);
-            AskThreads = new AskThreadMethods(this, _Settings, _Logging);
-            AskMessages = new AskMessageMethods(this, _Settings, _Logging);
-            AskMessageToolCalls = new AskMessageToolCallMethods(this, _Settings, _Logging);
-            AskActionProposals = new AskActionProposalMethods(this, _Settings, _Logging);
-            AskTrackedWork = new AskTrackedWorkMethods(this, _Settings, _Logging);
+            Conversations = new ConversationMethods(this, _Settings, _Logging);
+            ConversationMessages = new ConversationMessageMethods(this, _Settings, _Logging);
+            ConversationToolCalls = new ConversationToolCallMethods(this, _Settings, _Logging);
+            Proposals = new ProposalMethods(this);
+            TrackedWork = new TrackedWorkMethods(this, _Settings, _Logging);
             CliPermissionRequests = new CliPermissionRequestMethods(this, _Settings, _Logging);
             CliPermissionRules = new CliPermissionRuleMethods(this, _Settings, _Logging);
             StageOutcomes = new StageOutcomeMethods(this, _Settings, _Logging);
@@ -137,7 +144,17 @@ namespace Armada.Core.Database.Sqlite
             BlackBoxLinks = new BlackBoxLinkMethods(this);
             BlackBoxNotes = new BlackBoxNoteMethods(this);
             RecoveryState = new RecoveryStateMethods(this);
+            Lineages = new LineageMethods(new SqliteBlackBoxSqlDialect(this));
+            Freezes = new FreezeMethods(new SqliteBlackBoxSqlDialect(this));
+            DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
+            GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
+            AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
+            CredentialApprovals = new CredentialApprovalMethods(new SqliteBlackBoxSqlDialect(this));
+            OfficeMembers = new OfficeMemberMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentActs = new AgentActMethods(new SqliteBlackBoxSqlDialect(this));
+            AttentionEvents = new AttentionEventMethods(new SqliteBlackBoxSqlDialect(this));
+            IdempotencyKeys = new IdempotencyMethods(new SqliteBlackBoxSqlDialect(this));
             StageSubmissions = new StageSubmissionMethods(this);
             BlackBoxMigrations = new BlackBoxMigrationMethods(this);
             BlackBoxSuccesses = new BlackBoxSuccessMethods(this);
@@ -204,12 +221,19 @@ namespace Armada.Core.Database.Sqlite
             TokenUsage = new TokenUsageMethods(this, _Settings, _Logging);
             Tenants = new TenantMethods(this, _Settings, _Logging);
             Users = new UserMethods(this, _Settings, _Logging);
-            Credentials = new CredentialMethods(this, _Settings, _Logging);
+            Credentials = new CredentialMethods(this);
+            OneTimeCodes = new OneTimeCodeMethods(this);
+            Reveals = new RevealMethods(this);
+            AccountNotices = new AccountNoticeMethods(this);
+            InboxSnoozes = new InboxSnoozeMethods(this);
             PromptTemplates = new PromptTemplateMethods(this, _Settings, _Logging);
             Playbooks = new PlaybookMethods(this, _Settings, _Logging);
             Employees = new EmployeeMethods(this);
             EmployeeRevisions = new EmployeeRevisionMethods(this);
             UpgradeReports = new UpgradeReportMethods(new SqliteBlackBoxSqlDialect(this), DatabaseTypeEnum.Sqlite);
+            RunTokens = new RunTokenMethods(new SqliteBlackBoxSqlDialect(this));
+            Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -226,11 +250,11 @@ namespace Armada.Core.Database.Sqlite
             VesselImportBatches = new VesselImportBatchMethods(this, _Settings, _Logging);
             VesselImportItems = new VesselImportItemMethods(this, _Settings, _Logging);
             VesselImportFleetRecommendations = new VesselImportFleetRecommendationMethods(this, _Settings, _Logging);
-            AskThreads = new AskThreadMethods(this, _Settings, _Logging);
-            AskMessages = new AskMessageMethods(this, _Settings, _Logging);
-            AskMessageToolCalls = new AskMessageToolCallMethods(this, _Settings, _Logging);
-            AskActionProposals = new AskActionProposalMethods(this, _Settings, _Logging);
-            AskTrackedWork = new AskTrackedWorkMethods(this, _Settings, _Logging);
+            Conversations = new ConversationMethods(this, _Settings, _Logging);
+            ConversationMessages = new ConversationMessageMethods(this, _Settings, _Logging);
+            ConversationToolCalls = new ConversationToolCallMethods(this, _Settings, _Logging);
+            Proposals = new ProposalMethods(this);
+            TrackedWork = new TrackedWorkMethods(this, _Settings, _Logging);
             CliPermissionRequests = new CliPermissionRequestMethods(this, _Settings, _Logging);
             CliPermissionRules = new CliPermissionRuleMethods(this, _Settings, _Logging);
             StageOutcomes = new StageOutcomeMethods(this, _Settings, _Logging);
@@ -240,7 +264,17 @@ namespace Armada.Core.Database.Sqlite
             BlackBoxLinks = new BlackBoxLinkMethods(this);
             BlackBoxNotes = new BlackBoxNoteMethods(this);
             RecoveryState = new RecoveryStateMethods(this);
+            Lineages = new LineageMethods(new SqliteBlackBoxSqlDialect(this));
+            Freezes = new FreezeMethods(new SqliteBlackBoxSqlDialect(this));
+            DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
+            GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
+            AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
+            CredentialApprovals = new CredentialApprovalMethods(new SqliteBlackBoxSqlDialect(this));
+            OfficeMembers = new OfficeMemberMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentActs = new AgentActMethods(new SqliteBlackBoxSqlDialect(this));
+            AttentionEvents = new AttentionEventMethods(new SqliteBlackBoxSqlDialect(this));
+            IdempotencyKeys = new IdempotencyMethods(new SqliteBlackBoxSqlDialect(this));
             StageSubmissions = new StageSubmissionMethods(this);
             BlackBoxMigrations = new BlackBoxMigrationMethods(this);
             BlackBoxSuccesses = new BlackBoxSuccessMethods(this);
@@ -319,6 +353,9 @@ namespace Armada.Core.Database.Sqlite
                     await fkCmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
 
+                // An upgrade moves secrets out of columns. What it frees is overwritten, or the file would still hold them.
+                await ExecutePragmaAsync(conn, "secure_delete=ON", token).ConfigureAwait(false);
+
                 // Create migration tracking table
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
@@ -389,7 +426,12 @@ namespace Armada.Core.Database.Sqlite
                         tx.Commit();
                         _Logging.Info(_Header + "upgrade verified, dropped: " + String.Join(", ", dropped.Select(r => r.Label)));
                     }
+
+                    // The write-ahead log holds the pages as they were.
+                    await ExecutePragmaAsync(conn, "wal_checkpoint(TRUNCATE)", token).ConfigureAwait(false);
                 }
+
+                await ExecutePragmaAsync(conn, "secure_delete=OFF", token).ConfigureAwait(false);
 
                 if (applied > 0)
                     _Logging.Info(_Header + "applied " + applied + " migration(s), schema now at v" + migrations[migrations.Count - 1].Version);
@@ -403,7 +445,7 @@ namespace Armada.Core.Database.Sqlite
             bool anyTenants = await Tenants.ExistsAnyAsync(token).ConfigureAwait(false);
             if (!anyTenants)
             {
-                _Logging.Info(_Header + "first boot detected, seeding default tenant, user, and credential");
+                _Logging.Info(_Header + "first boot detected, seeding the default tenant and its administrator");
 
                 TenantMetadata defaultTenant = new TenantMetadata();
                 defaultTenant.Id = Constants.DefaultTenantId;
@@ -412,30 +454,22 @@ namespace Armada.Core.Database.Sqlite
                 await Tenants.CreateAsync(defaultTenant, token).ConfigureAwait(false);
             }
 
-            // Ensure default user and credential exist (migration may have seeded tenant without user)
+            // Ensure the default user exists (migration may have seeded tenant without user)
             UserMaster? existingUser = await Users.ReadByIdAsync(Constants.DefaultUserId, token).ConfigureAwait(false);
             if (existingUser == null)
             {
-                _Logging.Info(_Header + "seeding default user and credential");
+                _Logging.Info(_Header + "seeding the default administrator");
 
                 UserMaster defaultUser = new UserMaster();
                 defaultUser.Id = Constants.DefaultUserId;
                 defaultUser.TenantId = Constants.DefaultTenantId;
                 defaultUser.Email = Constants.DefaultUserEmail;
-                defaultUser.PasswordSha256 = UserMaster.ComputePasswordHash(Constants.DefaultUserPassword);
+                // Nobody can sign in with this; the Admiral gives the account its first password (FirstCredentialService).
+                defaultUser.PasswordSha256 = UserMaster.PasswordNeverSet;
                 defaultUser.IsAdmin = true;
                 defaultUser.IsTenantAdmin = true;
                 defaultUser.IsProtected = true;
                 await Users.CreateAsync(defaultUser, token).ConfigureAwait(false);
-
-                Credential defaultCred = new Credential();
-                defaultCred.Id = Constants.DefaultCredentialId;
-                defaultCred.Name = Constants.DefaultCredentialName;
-                defaultCred.TenantId = Constants.DefaultTenantId;
-                defaultCred.UserId = Constants.DefaultUserId;
-                defaultCred.BearerToken = Constants.DefaultBearerToken;
-                defaultCred.IsProtected = true;
-                await Credentials.CreateAsync(defaultCred, token).ConfigureAwait(false);
 
                 _Logging.Info(_Header + "default data seeded successfully");
             }
@@ -501,6 +535,15 @@ namespace Armada.Core.Database.Sqlite
         internal override Task ApplyMigrationAsync(System.Data.Common.DbConnection connection, System.Data.Common.DbTransaction transaction, SchemaMigration migration, CancellationToken token)
         {
             return ExecuteMigrationAsync((SqliteConnection)connection, (SqliteTransaction)transaction, migration, token);
+        }
+
+        private static async Task ExecutePragmaAsync(SqliteConnection connection, string pragma, CancellationToken token)
+        {
+            using (SqliteCommand command = connection.CreateCommand())
+            {
+                command.CommandText = "PRAGMA " + pragma + ";";
+                await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc />
@@ -689,8 +732,6 @@ namespace Armada.Core.Database.Sqlite
                 vessel.BranchCleanupPolicy = bcp;
             try { vessel.RequirePassingChecksToLand = Convert.ToInt64(reader["require_passing_checks_to_land"]) == 1; }
             catch { vessel.RequirePassingChecksToLand = false; }
-            try { object autoApproveValue = reader["auto_approve"]; vessel.AutoApprove = autoApproveValue == null || autoApproveValue == DBNull.Value ? (bool?)null : Convert.ToInt64(autoApproveValue) == 1; }
-            catch { vessel.AutoApprove = null; }
             vessel.MaxParallelVoyages = Convert.ToInt32(reader["max_parallel_voyages"]);
             vessel.MaxParallelMissionsPerVoyage = Convert.ToInt32(reader["max_parallel_missions_per_voyage"]);
             try { vessel.DefaultPipelineId = NullableString(reader["default_pipeline_id"]); } catch { }
@@ -849,6 +890,8 @@ namespace Armada.Core.Database.Sqlite
             mission.CaptainId = NullableString(reader["captain_id"]);
             try { mission.RequestedCaptainId = NullableString(reader["requested_captain_id"]); } catch { }
             Armada.Core.Database.CaptainTargetColumns.ReadMission(reader, mission);
+            Armada.Core.Database.LineageColumns.ReadMission(reader, mission);
+            Armada.Core.Database.DispatchTermsColumns.ReadMission(reader, mission);
             Armada.Core.Database.StageTimeColumns.ReadMission(reader, mission);
             Armada.Core.Database.PromptSizeColumns.ReadMission(reader, mission);
             try { mission.AssignedHarborId = NullableString(reader["assigned_harbor_id"]); } catch { }
@@ -967,6 +1010,8 @@ namespace Armada.Core.Database.Sqlite
             try { voyage.JudgeStrength = Armada.Core.Services.JudgeStrengthRule.Parse(reader["judge_strength"]); } catch { }
             try { voyage.MaxArchitectSlices = reader["max_architect_slices"] == DBNull.Value ? null : Convert.ToInt32(reader["max_architect_slices"], System.Globalization.CultureInfo.InvariantCulture); } catch { }
             try { voyage.MaxParallelSlices = reader["max_parallel_slices"] == DBNull.Value ? null : Convert.ToInt32(reader["max_parallel_slices"], System.Globalization.CultureInfo.InvariantCulture); } catch { }
+            Armada.Core.Database.LineageColumns.ReadVoyage(reader, voyage);
+            Armada.Core.Database.DispatchTermsColumns.ReadVoyage(reader, voyage);
             try { voyage.LastBlackBoxEntryId = NullableString(reader["last_blackbox_entry_id"]); } catch { }
             return voyage;
         }
@@ -1100,6 +1145,7 @@ namespace Armada.Core.Database.Sqlite
             evt.Message = reader["message"].ToString()!;
             evt.Payload = NullableString(reader["payload"]);
             evt.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
+            AttributionColumns.Read(reader, AttributionColumns.All, evt);
             return evt;
         }
 
@@ -1155,6 +1201,7 @@ namespace Armada.Core.Database.Sqlite
             user.PasswordSha256 = reader["password_sha256"].ToString()!;
             user.FirstName = NullableString(reader["first_name"]);
             user.LastName = NullableString(reader["last_name"]);
+            user.Locale = NullableString(reader["locale"]);
             user.IsAdmin = Convert.ToInt64(reader["is_admin"]) == 1;
             user.IsTenantAdmin = Convert.ToInt64(reader["is_tenant_admin"]) == 1;
             user.IsProtected = Convert.ToInt64(reader["is_protected"]) == 1;
@@ -1162,21 +1209,6 @@ namespace Armada.Core.Database.Sqlite
             user.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
             user.LastUpdateUtc = FromIso8601(reader["last_update_utc"].ToString()!);
             return user;
-        }
-
-        internal static Credential CredentialFromReader(SqliteDataReader reader)
-        {
-            Credential cred = new Credential();
-            cred.Id = reader["id"].ToString()!;
-            cred.TenantId = reader["tenant_id"].ToString()!;
-            cred.UserId = reader["user_id"].ToString()!;
-            cred.Name = NullableString(reader["name"]);
-            cred.BearerToken = reader["bearer_token"].ToString()!;
-            cred.Active = Convert.ToInt64(reader["active"]) == 1;
-            cred.IsProtected = Convert.ToInt64(reader["is_protected"]) == 1;
-            cred.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
-            cred.LastUpdateUtc = FromIso8601(reader["last_update_utc"].ToString()!);
-            return cred;
         }
 
         #endregion
@@ -1205,7 +1237,7 @@ namespace Armada.Core.Database.Sqlite
                 }
             }
 
-            SchemaStepContext context = new SchemaStepContext(conn, tx, DatabaseTypeEnum.Sqlite);
+            SchemaStepContext context = new SchemaStepContext(conn, tx, DatabaseTypeEnum.Sqlite) { Secrets = Secrets };
             for (int i = 0; i < migration.Statements.Count; i++)
             {
                 string sql = migration.Statements[i];

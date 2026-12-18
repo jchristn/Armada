@@ -268,7 +268,7 @@ namespace Armada.Server
 
         private static void RequireAdmin(AuthContext caller)
         {
-            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.AskThreadId))
+            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.ConversationId))
                 throw new UnauthorizedAccessException("A captain session cannot change model profiles.");
             if (!caller.IsAdmin && !caller.IsTenantAdmin) throw new UnauthorizedAccessException("Only an admin can change a model profile.");
         }

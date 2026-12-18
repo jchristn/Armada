@@ -74,8 +74,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of fixture battery packs (each a fixture repository plus its tasks, defined as data in battery/<pack>/battery-pack.json), ordered by pack directory name (only the page's manifests are read), with each task's employee, grader and toolchain. Malformed packs are listed with valid false and their validation errors; only valid packs can run.")
                 .WithPaging(100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryPackInfo>>("One page of packs"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/battery/packs/enumerate", async (ApiRequest req) =>
             {
@@ -103,8 +102,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of the fixture battery packs the Admiral found. The JSON body (EnumerationQuery) carries MaxResults (1-1000), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryPackInfo>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/battery/packs/{packId}", async (ApiRequest req) =>
             {
@@ -125,8 +123,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
             app.Get("/api/v1/battery/packs/{packId}/files", async (ApiRequest req) =>
             {
@@ -148,8 +145,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
             app.Post("/api/v1/battery/packs", async (ApiRequest req) =>
             {
@@ -170,8 +166,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
             app.Put("/api/v1/battery/packs/{packId}/manifest", async (ApiRequest req) =>
             {
@@ -193,8 +188,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
             app.Put("/api/v1/battery/packs/{packId}/files", async (ApiRequest req) =>
             {
@@ -217,8 +211,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
             app.Delete("/api/v1/battery/packs/{packId}/files", async (ApiRequest req) =>
             {
@@ -240,8 +233,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
             app.Delete("/api/v1/battery/packs/{packId}", async (ApiRequest req) =>
             {
@@ -262,8 +254,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
             app.Post("/api/v1/battery/packs/{packId}/validate", async (ApiRequest req) =>
             {
@@ -284,8 +275,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
             app.Post("/api/v1/battery/runs", async (ApiRequest req) =>
             {
@@ -312,8 +302,7 @@ namespace Armada.Server.Routes
                 .WithResponse(201, OpenApiJson.For<BatteryRun>("The queued run"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/battery/runs", async (ApiRequest req) =>
             {
@@ -338,8 +327,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Queued, Running, Completed, Failed or Cancelled", false))
                 .WithPaging(25)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryRun>>("One page of runs"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/battery/runs/enumerate", async (ApiRequest req) =>
             {
@@ -361,8 +349,7 @@ namespace Armada.Server.Routes
                 .WithDescription("The POST form of GET /api/v1/battery/runs: one page of battery runs, newest first, without their per-task results. The JSON body (BatteryRunQuery) carries TenantId (global admins only), CaptainId, Status, MaxResults (1-1000, default 25), Skip and ContinuationToken; an empty body returns the first page. Captain sessions are refused.")
                 .WithRequestBody(OpenApiJson.BodyFor<BatteryRunQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryRun>>("One page of runs"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/battery/runs/{id}/cancel", async (ApiRequest req) =>
             {
@@ -388,8 +375,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<BatteryRun>("The run after the stop"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/battery/runs/{id}", async (ApiRequest req) =>
             {
@@ -411,8 +397,7 @@ namespace Armada.Server.Routes
                 .WithDescription("The run with its provenance (seed, sampling settings, battery version, configuration revision) and outcome counts. The per-task results are not embedded: page them with GET /api/v1/battery/runs/{id}/results or POST /api/v1/battery/runs/{id}/results/enumerate. 404 when the run does not exist or belongs to another tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Run ID (bat_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<BatteryRun>("The run"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/battery/runs/{id}/results", async (ApiRequest req) =>
             {
@@ -444,8 +429,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedDescending (default) or CreatedAscending", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryTaskResult>>("One page of results"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<EnumerationQuery>("/api/v1/battery/runs/{id}/results/enumerate", async (ApiRequest req) =>
             {
@@ -475,8 +459,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging, order and outcome filter (Status)", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BatteryTaskResult>>("One page of results"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

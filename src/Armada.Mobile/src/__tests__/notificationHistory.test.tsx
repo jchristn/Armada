@@ -2,9 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, waitFor } from '@testing-library/react-native';
 import { useEffect, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import type { I18nCatalog } from '@dashboard/i18n/catalog';
-import type { WhoAmIResult } from '@armada/client/types/models';
+import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { AuthProvider, useAuth, type AuthState } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { combineAuthHooks } from '../lib/authHooks';
@@ -21,7 +21,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { socketFactory, type FakeSocket } from '../test/fakeSocket';
 import { ThemeProvider } from '../theme/ThemeContext';
 
-jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 const EMPTY_CATALOG: I18nCatalog = { defaultLocale: 'en', supportedLocales: [], locales: {} };

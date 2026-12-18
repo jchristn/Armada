@@ -1,40 +1,31 @@
-import { useMemo, useState } from 'react';
-import { createCredential } from '../api/client';
-import type { CredentialCreateResult } from '../api/types';
+import { useEffect, useMemo, useState } from 'react';
+import { getExecutives } from '../api/client';
+import type { PortalExecutives } from '../api/types';
 import { Alert } from '../components/Alert';
 import { CopyField } from '../components/CopyButton';
 import { HarborDownloads } from '../components/HarborDownloads';
-import { OneTimeSecret } from '../components/OneTimeSecret';
 import { PageHeader } from '../components/PageHeader';
 import { useSession } from '../context/SessionContext';
 import { dashboardUrl, harborLinkUrl } from '../lib/admiral';
-import { errorMessage } from '../lib/format';
 import { detectPlatform, type VisitorPlatform } from '../lib/os';
 
 export function GettingStarted({ platform }: { platform?: VisitorPlatform }) {
   const { session, config } = useSession();
   const visitor = useMemo(() => platform ?? detectPlatform(), [platform]);
-  const [credential, setCredential] = useState<CredentialCreateResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [executives, setExecutives] = useState<PortalExecutives | null>(null);
 
   const admiralUrl = session?.AdmiralUrl || config?.DefaultAdmiralUrl || '';
   const linkUrl = harborLinkUrl(admiralUrl);
   const dashUrl = dashboardUrl(admiralUrl);
   const restricted = Boolean(session?.Restricted);
-  const credentialName = `Harbor on ${visitor.os ?? 'my computer'}`;
 
-  async function onCreate() {
-    setBusy(true);
-    setError(null);
-    try {
-      setCredential(await createCredential(credentialName));
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
+  useEffect(() => {
+    if (restricted) return undefined;
+    let current = true;
+    // The step reads well without the name, so a failure is not shown.
+    getExecutives().then((found) => { if (current) setExecutives(found); }).catch(() => undefined);
+    return () => { current = false; };
+  }, [restricted]);
 
   return (
     <div className="getting-started">
@@ -65,41 +56,52 @@ export function GettingStarted({ platform }: { platform?: VisitorPlatform }) {
         <h2 id="gs-setup">3. Connect Harbor to your account</h2>
         <ol className="steps">
           <li>
-            <p>Create a credential for this Harbor. It is a token that lets Harbor act as you.</p>
-            {restricted ? (
-              <Alert tone="warning">Credentials cannot be created while the account is suspended or scheduled for deletion.</Alert>
-            ) : credential ? (
-              <OneTimeSecret id="harbor-token" label={`Access key for ${credential.Name}`} value={credential.BearerToken} />
-            ) : (
-              <button type="button" className="btn btn-primary" onClick={onCreate} disabled={busy}>
-                {busy ? 'Creating...' : `Create credential "${credentialName}"`}
-              </button>
-            )}
-            {error && <Alert tone="error">{error}</Alert>}
-          </li>
-          <li>
             <p>Open Harbor, then <strong>Settings &gt; General</strong>.</p>
           </li>
           <li>
-            <p>Set the Admiral link URL (<code>ServerLinkUrl</code>) to:</p>
+            <p>Set <strong>Admiral address</strong> to:</p>
             {linkUrl ? <CopyField id="link-url" label="Harbor link URL" value={linkUrl} /> : <p className="dim">Not available.</p>}
-          </li>
-          <li>
-            <p>Paste the credential into <strong>Access key</strong> (<code>AccessKey</code>).</p>
           </li>
           {dashUrl && (
             <li>
-              <p>Optional: set the dashboard address (<code>DashboardUrl</code>) to <code className="break">{dashUrl}</code>.</p>
+              <p>Optional: set <strong>Dashboard address</strong> to <code className="break">{dashUrl}</code>.</p>
             </li>
           )}
           <li>
-            <p>Save. Harbor reconnects and shows the link as connected. Missions you start in the app now run on this computer.</p>
+            <p>Choose <strong>Pair This Harbor</strong> and sign in with the email and password of this account.</p>
+            {restricted && <Alert tone="warning">A Harbor cannot be paired while the account is suspended or scheduled for deletion.</Alert>}
+          </li>
+          <li>
+            <p>Harbor gets a credential of its own, reconnects and shows the link as connected. Work you start now runs on this computer.</p>
           </li>
         </ol>
         <p className="dim small">
-          Harbor keeps these settings in <code>~/.armada-harbor/settings.json</code> (on Windows,
-          <code> %USERPROFILE%\.armada-harbor\settings.json</code>). Repeat these steps on each computer, with its own credential.
+          Pair each computer once. The credential opens the link of that one Harbor and nothing else, and Harbor keeps it in
+          <code> ~/.armada-harbor/settings.json</code> (on Windows, <code>%USERPROFILE%\.armada-harbor\settings.json</code>).
         </p>
+      </section>
+
+      <section className="card" aria-labelledby="gs-executive">
+        <h2 id="gs-executive">4. Talk to an executive</h2>
+        <p>
+          An executive is an agent you talk to. It answers questions about your work and starts work when you ask.{' '}
+          {executives?.BuiltInName
+            ? <>Your account starts with one, <strong>{executives.BuiltInName}</strong>, and everyone in the account can talk to it.</>
+            : 'Your account starts with one that everyone in the account can talk to.'}
+        </p>
+        {executives && executives.Others === 0 && (
+          <p>You can also create your own first executive, and choose what it may do without asking you.</p>
+        )}
+        {dashUrl && !restricted && (
+          <p>
+            <a className="btn btn-primary" href={`${dashUrl}/ask`} target="_blank" rel="noreferrer">
+              {executives?.BuiltInName ? `Talk to ${executives.BuiltInName}` : 'Open the conversation'}
+            </a>{' '}
+            <a className="btn" href={`${dashUrl}/executives/new`} target="_blank" rel="noreferrer">
+              {executives && executives.Others > 0 ? 'Create another executive' : 'Create your first executive'}
+            </a>
+          </p>
+        )}
       </section>
     </div>
   );

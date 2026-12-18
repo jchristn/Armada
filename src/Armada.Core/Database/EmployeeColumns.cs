@@ -37,6 +37,15 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Reads the employee name of a row that is configuration, not history: the present name from the joined
+        /// current_employee_name, which follows a rename, else the stored one.
+        /// </summary>
+        internal static string ReadCurrentName(DbDataReader reader)
+        {
+            return CaptainTargetColumns.Text(reader, "current_employee_name") ?? reader["employee_name"].ToString()!;
+        }
+
+        /// <summary>
         /// Reads the duty of a row.
         /// </summary>
         internal static DutyEnum? ReadDuty(DbDataReader reader)

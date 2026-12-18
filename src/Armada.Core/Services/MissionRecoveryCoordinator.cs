@@ -11,6 +11,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -70,10 +71,16 @@ namespace Armada.Core.Services
             MissionStatusEnum.InProgress,
             MissionStatusEnum.Testing,
             MissionStatusEnum.Verifying,
+            MissionStatusEnum.WaitingForApproval,
             MissionStatusEnum.Review,
             MissionStatusEnum.WorkProduced,
             MissionStatusEnum.PullRequestOpen
         };
+
+        /// <summary>
+        /// Counts a rescue in the lineage of the mission it rescues.
+        /// </summary>
+        public LineageContext Lineages { get; set; }
 
         #endregion
 
@@ -92,6 +99,7 @@ namespace Armada.Core.Services
             Transitions = new MissionTransitions(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Incidents = new IncidentService(_Database);
+            Lineages = new LineageContext(database, settings, logging);
         }
 
         #endregion
@@ -389,6 +397,8 @@ namespace Armada.Core.Services
             rescue.Tier = original.Tier;
             rescue.Priority = Math.Max(0, original.Priority - 50);
             rescue.Title = "[Rescue] " + original.Title;
+            // Before the tier-up below, which may only choose among the captains the work is allowed to use.
+            LineageContext.Inherit(original, new[] { rescue });
 
             // RS-5.8: the first rescue retries at the original's tier. From the second on, the captain whose rescue just
             // failed is excluded: the rescue is pinned to the tier-up selector's choice (the Worker ladder, or a
@@ -422,6 +432,7 @@ namespace Armada.Core.Services
             string lastAttemptSection = await RenderLastAttemptAsync(lastAttempt, token).ConfigureAwait(false);
             rescue.Description = HasRecordedWork(original) ? BuildIntegrationRescueBrief(original, incident, lastAttemptSection) : BuildRescueBrief(original, incident, lastAttemptSection);
             rescue = await _Database.Missions.CreateAsync(rescue, token).ConfigureAwait(false);
+            await Lineages.CountAsync(LineageContext.Of(original), 1, 0, token).ConfigureAwait(false);
             CrashPoints.Hit(CrashPointNames.RecoveryRescueCreated);
             return rescue;
         }
@@ -447,7 +458,7 @@ namespace Armada.Core.Services
             return !String.IsNullOrWhiteSpace(original.CommitHash) && !String.IsNullOrWhiteSpace(original.BranchName);
         }
 
-        private static string BuildIntegrationRescueBrief(Mission original, Incident incident, string lastAttemptSection)
+        internal static string BuildIntegrationRescueBrief(Mission original, Incident incident, string lastAttemptSection)
         {
             string commit = original.CommitHash!.Trim();
             string branch = original.BranchName!.Trim();
@@ -463,7 +474,7 @@ namespace Armada.Core.Services
                 (String.IsNullOrWhiteSpace(MissionNotes.EffectiveDescription(original)) ? "" : BoundRescueDescription(MissionNotes.EffectiveDescription(original)) + "\n\n") +
                 "## Failure To Fix\n" +
                 "Classified kind: " + (incident.FailureKind ?? "Unknown") + "\n" +
-                "Reason: " + Trim(original.FailureReason, 1500) + "\n\n" + lastAttemptSection;
+                "Reason: " + FailureReasonText.ForPrompt(Trim(original.FailureReason, 1500)) + "\n\n" + lastAttemptSection;
 
             if (!String.IsNullOrWhiteSpace(original.DiffSnapshot))
             {
@@ -474,7 +485,7 @@ namespace Armada.Core.Services
             return brief;
         }
 
-        private static string BuildRescueBrief(Mission original, Incident incident, string lastAttemptSection)
+        internal static string BuildRescueBrief(Mission original, Incident incident, string lastAttemptSection)
         {
             string brief =
                 "This is an autonomous RESCUE mission. A prior attempt at the work below failed and needs a " +
@@ -485,7 +496,7 @@ namespace Armada.Core.Services
                 (String.IsNullOrWhiteSpace(MissionNotes.EffectiveDescription(original)) ? "" : BoundRescueDescription(MissionNotes.EffectiveDescription(original)) + "\n\n") +
                 "## Failure To Fix\n" +
                 "Classified kind: " + (incident.FailureKind ?? "Unknown") + "\n" +
-                "Reason: " + Trim(original.FailureReason, 1500) + "\n\n" + lastAttemptSection;
+                "Reason: " + FailureReasonText.ForPrompt(Trim(original.FailureReason, 1500)) + "\n\n" + lastAttemptSection;
 
             if (!String.IsNullOrWhiteSpace(original.DiffSnapshot))
             {
@@ -513,7 +524,7 @@ namespace Armada.Core.Services
             string facts = TierUpMemoryRenderer.RenderFacts(memory);
             if (facts.Length == 0) return String.Empty;
             string who = memory.FromCaptainName == null ? "" : " by " + memory.FromCaptainName + (memory.FromModel == null ? "" : " (" + memory.FromModel + ")");
-            string header = "## Last Failed Attempt\n" + (attempt.IsRescue ? "Rescue " + attempt.Id + who + " failed: " + Trim(attempt.FailureReason, 1500) + "\n" : "Mission " + attempt.Id + who + ".\n");
+            string header = "## Last Failed Attempt\n" + (attempt.IsRescue ? "Rescue " + attempt.Id + who + " failed: " + FailureReasonText.ForPrompt(Trim(attempt.FailureReason, 1500)) + "\n" : "Mission " + attempt.Id + who + ".\n");
             return header + facts + "\n\n";
         }
 
@@ -587,11 +598,11 @@ namespace Armada.Core.Services
 
             // Match the marker plus its Mission line so task text that only imitates the heading is still trimmed.
             int handoffAt = text.IndexOf(PipelineHandoffContext.SectionMarker + "\nMission: ", StringComparison.Ordinal);
-            if (handoffAt < 0) return Trim(text, MaxRescueTaskChars);
+            if (handoffAt < 0) return UntrustedContent.KeepBoundaries(Trim(text, MaxRescueTaskChars));
 
             string task = text.Substring(0, handoffAt);
             string handoff = text.Substring(handoffAt);
-            if (task.Length > MaxRescueTaskChars) task = task.Substring(0, MaxRescueTaskChars);
+            if (task.Length > MaxRescueTaskChars) task = UntrustedContent.KeepBoundaries(task.Substring(0, MaxRescueTaskChars));
             return task + handoff;
         }
 

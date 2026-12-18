@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { listBlackBoxNearbySuccesses } from '@armada/client';
-import { pageAt } from '@armada/client/paging';
-import type { BlackBoxNearbySuccess } from '@armada/client/types/blackbox';
-import type { EnumerationResult } from '@armada/client/types/models';
+import { listBlackBoxNearbySuccesses } from 'armada-ai-client';
+import { pageAt } from 'armada-ai-client/paging';
+import type { BlackBoxNearbySuccess } from 'armada-ai-client/types/blackbox';
+import type { EnumerationResult } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { usePagedInsight } from '../../lib/usePagedInsight';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';

@@ -83,6 +83,8 @@ export const dashboardHubs = [
       { key: 'tokens', label: 'Token Usage' },
       { key: 'usage-overview', label: 'Captain Usage' },
       { key: 'concurrency', label: 'Concurrency' },
+      { key: 'agent-acts', label: 'Agent Acts' },
+      { key: 'lineages', label: 'Lineages' },
     ],
   },
   {
@@ -94,7 +96,9 @@ export const dashboardHubs = [
       { key: 'diagnostics', label: 'Diagnostics' },
       { key: 'tenants', label: 'Tenants' },
       { key: 'users', label: 'Users' },
-      { key: 'credentials', label: 'Credentials' },
+      { key: 'access', label: 'Access' },
+      { key: 'guards', label: 'Guards' },
+      { key: 'what-changed', label: 'What Changed' },
     ],
   },
   {
@@ -130,6 +134,9 @@ export const dashboardCollections: Record<string, { label: string; to: string }>
   releases: { label: 'Releases', to: '/delivery?tab=releases' },
   incidents: { label: 'Incidents', to: '/delivery?tab=incidents' },
   runbooks: { label: 'Runbooks', to: '/delivery?tab=runbooks' },
+  executives: { label: 'Executives', to: '/executives' },
+  conversations: { label: 'Executives', to: '/executives' },
+  lineages: { label: 'Lineages', to: '/activity?source=lineages' },
   employees: { label: 'Employees', to: '/organization?tab=employees' },
   pipelines: { label: 'Pipelines', to: '/configuration?tab=pipelines' },
   'prompt-templates': { label: 'Prompt Templates', to: '/configuration?tab=prompts' },
@@ -166,7 +173,7 @@ function collectionTrail(to: string, t: Translate): BreadcrumbItem[] {
   }
   if (url.pathname === '/evaluations') return [home(t), { label: t('Captains'), to: '/captains' }, { label: t('Evaluations'), to: canonical }];
   if (url.pathname === '/') return [home(t)];
-  const topLevel: Record<string, string> = { '/ask': 'Ask Armada', '/inbox': 'Needs You', '/api-explorer': 'API Explorer' };
+  const topLevel: Record<string, string> = { '/executives': 'Executives', '/inbox': 'Needs You', '/api-explorer': 'API Explorer' };
   if (topLevel[url.pathname]) return [home(t), { label: t(topLevel[url.pathname]), to: canonical }];
   if (dashboardBreadcrumbRoutes.some(path => matchPath({ path, end: true }, url.pathname))) {
     const result = dashboardBreadcrumbs(url.pathname, url.search, t);
@@ -208,6 +215,11 @@ export const dashboardBreadcrumbRoutes = [
   "/model-profiles/:id",
   "/configuration",
   "/employees/:id",
+  "/executives",
+  "/executives/new",
+  "/executives/:executiveId",
+  "/conversations/:conversationId",
+  "/lineages/:id",
   "/pipelines/:name",
   "/prompt-templates/create",
   "/prompt-templates/:name",
@@ -215,7 +227,6 @@ export const dashboardBreadcrumbRoutes = [
   "/workflow-profiles/:id",
   "/project-profiles/:id",
   "/skills/:id",
-  "/ask/:threadId?",
   "/inbox",
   "/blackbox/:id",
   "/delivery",
@@ -250,6 +261,7 @@ export function dashboardBreadcrumbs(pathname: string, search = '', t: Translate
     return collectionTrail(hub.path + (tab ? `?${hub.param}=${tab.key}` : ''), t);
   }
   if (pathname === '/vessels/health') return [home(t), { label: t('Vessels'), to: '/vessels' }, { label: t('Health') }];
+  if (pathname === '/executives/new') return [...collectionTrail('/executives', t), { label: t('New executive') }];
   if (pathname === '/vessels/import') return [home(t), { label: t('Vessels'), to: '/vessels' }, { label: t('Import') }];
   if (pathname === '/evaluations') {
     const captainId = params.get('captainId');
@@ -263,8 +275,8 @@ export function dashboardBreadcrumbs(pathname: string, search = '', t: Translate
   if (section === 'fleet-actions') trail = [home(t), { label: t('Fleet Actions'), to: '/fleet-actions' }, { label: t('Runs'), to: '/fleet-actions?tab=runs' }];
   if (section === 'workspace') {
     trail.push({ label: match.params.vesselId ?? t('Workspace') });
-  } else if (match.params.id || match.params.name || match.params.threadId || match.params.operationId) {
-    const id = match.params.id ?? match.params.name ?? match.params.threadId ?? match.params.operationId!;
+  } else if (match.params.id || match.params.name || match.params.conversationId || match.params.operationId) {
+    const id = match.params.id ?? match.params.name ?? match.params.conversationId ?? match.params.operationId!;
     trail.push({ label: id });
   } else if (pathname.endsWith('/create') || pathname.endsWith('/new')) {
     trail.push({ label: t('Create') });

@@ -76,8 +76,7 @@ namespace Armada.Server.Routes
                 .WithTag("Prompt Templates")
                 .WithSummary("List all prompt templates")
                 .WithDescription("Returns all prompt templates with optional querystring filtering.")
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<PromptTemplate>>("Paginated prompt template list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<PromptTemplate>>("Paginated prompt template list")));
 
             // Enumerate prompt templates
             app.Post<EnumerationQuery>("/api/v1/prompt-templates/enumerate", async (ApiRequest req) =>
@@ -102,8 +101,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate prompt templates")
                 .WithDescription("Paginated enumeration of prompt templates with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<PromptTemplate>>("Paginated prompt templates visible to the caller"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<PromptTemplate>>("Paginated prompt templates visible to the caller")));
 
             // Create prompt template
             app.Post<PromptTemplate>("/api/v1/prompt-templates", async (ApiRequest req) =>
@@ -165,8 +163,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<PromptTemplate>("Prompt template data (Name, Category, Description, Content)", true))
                 .WithResponse(201, OpenApiJson.For<PromptTemplate>("Created prompt template"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A prompt template with that name already exists (Data: DuplicateEntityErrorDetail)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A prompt template with that name already exists (Data: DuplicateEntityErrorDetail)")));
 
             // Get prompt template by name
             app.Get("/api/v1/prompt-templates/{name}", async (ApiRequest req) =>
@@ -188,8 +185,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single prompt template by its unique name.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Template name (e.g. mission.rules)"))
                 .WithResponse(200, OpenApiJson.For<PromptTemplate>("Prompt template details"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             // Update prompt template by name
             app.Put<PromptTemplate>("/api/v1/prompt-templates/{name}", async (ApiRequest req) =>
@@ -221,8 +217,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Template name (e.g. mission.rules)"))
                 .WithRequestBody(OpenApiJson.BodyFor<PromptTemplate>("Updated template data (Content and Description fields)", true))
                 .WithResponse(200, OpenApiJson.For<PromptTemplate>("Updated prompt template"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             // Reset prompt template to default
             app.Post("/api/v1/prompt-templates/{name}/reset", async (ApiRequest req) =>
@@ -248,8 +243,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Resets a prompt template to its embedded resource default content.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Template name (e.g. mission.rules)"))
                 .WithResponse(200, OpenApiJson.For<PromptTemplate>("Reset prompt template"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static PromptTemplateQuery VisibleQuery(AuthContext ctx, EnumerationQuery query)

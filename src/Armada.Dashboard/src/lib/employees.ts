@@ -1,6 +1,6 @@
-import { enumerateEmployees } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Employee, EmployeeCreateRequest, EmployeeRevisionDefinition, EmployeeStatus, EmployeeUpdateRequest, OrganizationTreeNode, ScopeEnum } from '@armada/client/types/models';
+import { enumerateEmployees } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Employee, EmployeeCreateRequest, EmployeeRevisionDefinition, EmployeeStatus, EmployeeUpdateRequest, OrganizationTreeNode, ScopeEnum } from 'armada-ai-client/types/models';
 import { STRATEGY_TEXT } from './captainTarget';
 import { dutyName } from './duties';
 import { employeeRoutingForm, prioritySummary, validateEmployeePriorities, type EmployeeRoutingForm, type PrioritySummaryNames } from './employeePriorities';
@@ -21,6 +21,9 @@ export async function listWorkingEmployees(): Promise<Employee[]> {
 export function employeeNames(employees: readonly Pick<Employee, 'name'>[]): string[] {
   return [...new Set(employees.map((e) => e.name))].sort((a, b) => a.localeCompare(b));
 }
+
+/** English tooltip for the CLI tool permissions of an employee. */
+export const EMPLOYEE_CLI_POLICY_TOOLTIP = 'How this employee handles shell commands, file edits, and fetches that need permission. Inherit uses the policy of its captain, then the server default.';
 
 /** Address of an employee's page. */
 export function employeeHref(id: string): string {

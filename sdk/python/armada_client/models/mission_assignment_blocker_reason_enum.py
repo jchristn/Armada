@@ -2,6 +2,7 @@ from ..enums import OpenStrEnum
 
 
 class MissionAssignmentBlockerReasonEnum(OpenStrEnum):
+    ALLOWANCE_EXHAUSTED = "AllowanceExhausted"
     AWAITING_DISPATCH = "AwaitingDispatch"
     BRANCH_IN_USE = "BranchInUse"
     BROAD_SCOPE_WAITING_FOR_VESSEL = "BroadScopeWaitingForVessel"
@@ -10,12 +11,15 @@ class MissionAssignmentBlockerReasonEnum(OpenStrEnum):
     DEPENDENCY_NOT_FINISHED = "DependencyNotFinished"
     ENDPOINT_MISSION_LIMIT = "EndpointMissionLimit"
     ENDPOINT_UNAVAILABLE = "EndpointUnavailable"
+    FROZEN = "Frozen"
     GLOBAL_MISSION_LIMIT = "GlobalMissionLimit"
     HARBOR_LACKS_RUNTIME_LOGINS = "HarborLacksRuntimeLogins"
     LAUNCH_FAILING = "LaunchFailing"
     LOGIN_CONCURRENCY_LIMIT = "LoginConcurrencyLimit"
     LOGIN_INACTIVE = "LoginInactive"
+    LOGIN_SIGNED_OUT = "LoginSignedOut"
     NO_CAPTAINS = "NoCaptains"
+    NO_CAPTAIN_IN_ALLOWED_SET = "NoCaptainInAllowedSet"
     NO_ELIGIBLE_CAPTAIN = "NoEligibleCaptain"
     NO_IDLE_CAPTAIN = "NoIdleCaptain"
     PARENT_NOT_FINISHED = "ParentNotFinished"

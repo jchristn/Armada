@@ -102,8 +102,7 @@ namespace Armada.Server.Routes
         private static OpenApiRouteMetadata Metadata(string path, string kind, HttpMethod method)
         {
             OpenApiRouteMetadata metadata = OpenApiRouteMetadata.Create(kind == "recovery" ? "Authorize captain selection recovery" : "Read captain selection " + kind, new[] { "Captain selection" })
-                .WithParameter(OpenApiParameterMetadata.Path("id", "Mission or decision identifier"))
-                .WithSecurity("ApiKey");
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Mission or decision identifier"));
             if (kind == "recovery") metadata.WithRequestBody(OpenApiJson.BodyFor<UsageSelectionRecoveryRequest>("Administrator permission, expected revision and required audit reason", true));
             if (method == HttpMethod.POST && (kind == "history" || kind == "candidates"))
                 metadata.WithRequestBody(OpenApiJson.BodyFor<CaptainSelectionHistoryQuery>("Scoped filters and pagination; tenant scope comes from the authenticated caller and path", false));

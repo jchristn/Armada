@@ -7,9 +7,9 @@ import {
   type VesselCleanupInventory,
   type VesselCleanupItemResult,
   type VesselCleanupResource,
-} from '@armada/client';
-import { readPages } from '@armada/client/paging';
-import type { EnumerationResult } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { readPages } from 'armada-ai-client/paging';
+import type { EnumerationResult } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { formatBytes } from '../../lib/format';
 import ConfirmDialog from '../shared/ConfirmDialog';

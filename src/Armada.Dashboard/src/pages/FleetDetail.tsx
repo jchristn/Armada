@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getFleet, listVessels, listPipelines, createFleet, updateFleet, deleteFleet, apiErrorMessage } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Fleet, Vessel, Pipeline } from '@armada/client/types/models';
+import { getFleet, listVessels, listPipelines, createFleet, updateFleet, deleteFleet, apiErrorMessage } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Fleet, Vessel, Pipeline } from 'armada-ai-client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';

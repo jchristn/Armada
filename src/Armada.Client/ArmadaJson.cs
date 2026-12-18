@@ -2,10 +2,12 @@ namespace Armada.Client
 {
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using Armada.Core.Client;
 
     /// <summary>
     /// JSON settings shared by the client and socket. Requests are serialized with the server's PascalCase property
-    /// names; responses are read case-insensitively with string enums.
+    /// names; responses are read case-insensitively with string enums; a value
+    /// this build does not know does not fail the read (see <see cref="OpenEnumConverterFactory"/>).
     /// </summary>
     public static class ArmadaJson
     {
@@ -53,7 +55,7 @@ namespace Armada.Client
             options.PropertyNameCaseInsensitive = true;
             options.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
             options.NumberHandling = JsonNumberHandling.AllowReadingFromString;
-            options.Converters.Add(new JsonStringEnumConverter());
+            options.Converters.Add(new OpenEnumConverterFactory());
             return options;
         }
 

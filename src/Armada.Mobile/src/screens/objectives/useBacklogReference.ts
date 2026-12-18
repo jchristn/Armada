@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { listBacklog, listCaptains, listFleets, listPipelines, listVessels } from '@armada/client';
-import type { Captain, Fleet, Objective, Pipeline, Vessel } from '@armada/client/types/models';
+import { listBacklog, listCaptains, listFleets, listPipelines, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, Fleet, Objective, Pipeline, Vessel } from 'armada-ai-client/types/models';
 import { sortByName } from '@dashboard/lib/sortByName';
 import { useLiveResource } from '../../build/useLiveResource';
 
@@ -17,7 +18,6 @@ export interface BacklogReference {
   error: string | null;
 }
 
-const ALL = { maxResults: 9999 };
 
 /**
  * Loads the backlog reference data once per screen (the dashboard's ObjectiveDetail does the same five calls) and
@@ -27,11 +27,11 @@ export function useBacklogReference(options: { captains?: boolean; pipelines?: b
   const { captains = true, pipelines = true, objectives = true } = options;
   const resource = useLiveResource(async () => {
     const [fleetResult, vesselResult, captainResult, pipelineResult, objectiveResult] = await Promise.all([
-      listFleets(ALL),
-      listVessels(ALL),
-      captains ? listCaptains(ALL) : Promise.resolve(null),
-      pipelines ? listPipelines(ALL) : Promise.resolve(null),
-      objectives ? listBacklog(ALL) : Promise.resolve(null),
+      listAll(listFleets),
+      listAll(listVessels),
+      captains ? listAll(listCaptains) : Promise.resolve(null),
+      pipelines ? listAll(listPipelines) : Promise.resolve(null),
+      objectives ? listAll(listBacklog) : Promise.resolve(null),
     ]);
     return {
       fleets: fleetResult?.objects ?? [],

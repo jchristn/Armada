@@ -66,9 +66,9 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="work">Tracked work, or null.</param>
         /// <returns>True when active.</returns>
-        public static bool IsActive(AskTrackedWork? work)
+        public static bool IsActive(TrackedWork? work)
         {
-            return work != null && work.State == AskTrackedWorkStateEnum.Active;
+            return work != null && work.State == TrackedWorkStateEnum.Active;
         }
 
         /// <summary>
@@ -76,9 +76,9 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="snapshot">Snapshot, or null.</param>
         /// <returns>True when active.</returns>
-        public static bool IsActive(AskWorkSnapshot? snapshot)
+        public static bool IsActive(TrackedWorkSnapshot? snapshot)
         {
-            return snapshot != null && snapshot.State == AskTrackedWorkStateEnum.Active;
+            return snapshot != null && snapshot.State == TrackedWorkStateEnum.Active;
         }
 
         /// <summary>
@@ -87,7 +87,7 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="snapshot">Snapshot.</param>
         /// <returns>Progress or null.</returns>
-        public static AskWorkProgress? Progress(AskWorkSnapshot? snapshot)
+        public static AskWorkProgress? Progress(TrackedWorkSnapshot? snapshot)
         {
             if (snapshot == null) return null;
             int total = 0;
@@ -137,7 +137,7 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="snapshot">Snapshot.</param>
         /// <returns>Counts. Never null.</returns>
-        public static List<AskStatusCount> StatusCounts(AskWorkSnapshot? snapshot)
+        public static List<AskStatusCount> StatusCounts(TrackedWorkSnapshot? snapshot)
         {
             List<AskStatusCount> result = new List<AskStatusCount>();
             if (snapshot == null) return result;
@@ -169,17 +169,17 @@ namespace Armada.Tui.Ask
         /// <param name="entityType">Entity type.</param>
         /// <param name="entityId">Entity id.</param>
         /// <returns>Route.</returns>
-        public static string Route(AskTrackedEntityTypeEnum entityType, string entityId)
+        public static string Route(TrackedEntityTypeEnum entityType, string entityId)
         {
             string id = Uri.EscapeDataString(entityId ?? "");
             switch (entityType)
             {
-                case AskTrackedEntityTypeEnum.Voyage: return "/voyages/" + id;
-                case AskTrackedEntityTypeEnum.Mission: return "/missions/" + id;
-                case AskTrackedEntityTypeEnum.FleetActionRun: return "/fleet-actions/runs/" + id;
-                case AskTrackedEntityTypeEnum.VesselImportBatch: return "/vessels/import?batch=" + id;
-                case AskTrackedEntityTypeEnum.Job: return TabLinks.JobsPath;
-                case AskTrackedEntityTypeEnum.BlackBox: return "/blackbox/" + id;
+                case TrackedEntityTypeEnum.Voyage: return "/voyages/" + id;
+                case TrackedEntityTypeEnum.Mission: return "/missions/" + id;
+                case TrackedEntityTypeEnum.FleetActionRun: return "/fleet-actions/runs/" + id;
+                case TrackedEntityTypeEnum.VesselImportBatch: return "/vessels/import?batch=" + id;
+                case TrackedEntityTypeEnum.Job: return TabLinks.JobsPath;
+                case TrackedEntityTypeEnum.BlackBox: return "/blackbox/" + id;
                 default: return "/activity";
             }
         }
@@ -189,16 +189,16 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="entityType">Entity type.</param>
         /// <returns>English label.</returns>
-        public static string EntityLabel(AskTrackedEntityTypeEnum entityType)
+        public static string EntityLabel(TrackedEntityTypeEnum entityType)
         {
             switch (entityType)
             {
-                case AskTrackedEntityTypeEnum.Voyage: return "Voyage";
-                case AskTrackedEntityTypeEnum.Mission: return "Mission";
-                case AskTrackedEntityTypeEnum.FleetActionRun: return "Fleet action run";
-                case AskTrackedEntityTypeEnum.Job: return "Background job";
-                case AskTrackedEntityTypeEnum.VesselImportBatch: return "Vessel import";
-                case AskTrackedEntityTypeEnum.BlackBox: return "Black box";
+                case TrackedEntityTypeEnum.Voyage: return "Voyage";
+                case TrackedEntityTypeEnum.Mission: return "Mission";
+                case TrackedEntityTypeEnum.FleetActionRun: return "Fleet action run";
+                case TrackedEntityTypeEnum.Job: return "Background job";
+                case TrackedEntityTypeEnum.VesselImportBatch: return "Vessel import";
+                case TrackedEntityTypeEnum.BlackBox: return "Black box";
                 default: return entityType.ToString();
             }
         }
@@ -208,7 +208,7 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="work">Tracked row (modified in place).</param>
         /// <param name="snapshot">Snapshot.</param>
-        public static void ApplySnapshot(AskTrackedWork work, AskWorkSnapshot snapshot)
+        public static void ApplySnapshot(TrackedWork work, TrackedWorkSnapshot snapshot)
         {
             if (work == null || snapshot == null) return;
             if (!String.IsNullOrEmpty(snapshot.Status)) work.Status = snapshot.Status;
@@ -223,7 +223,7 @@ namespace Armada.Tui.Ask
 
         #region Private-Methods
 
-        private static List<string> ChildStatuses(AskWorkSnapshot snapshot)
+        private static List<string> ChildStatuses(TrackedWorkSnapshot snapshot)
         {
             if (snapshot.Missions != null && snapshot.Missions.Count > 0) return snapshot.Missions.Select(m => m.Status ?? "").ToList();
             if (snapshot.Targets != null && snapshot.Targets.Count > 0) return snapshot.Targets.Select(t => t.Status ?? "").ToList();

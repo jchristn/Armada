@@ -4,22 +4,24 @@ import {
   createCliPermissionRule,
   deleteCliPermissionRule,
   getCliPermissionRequest,
+  enumerateEmployees,
   listCaptains,
   listCliPermissionRequests,
   enumerateCliPermissionRules,
   listVessels,
   updateCliPermissionRule,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import type {
   Captain,
+  Employee,
   CliPermissionRequest,
   CliPermissionRequestStatus,
   CliPermissionRule,
   CliPermissionRuleAction,
   CliPermissionRuleScope,
   Vessel,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -28,7 +30,7 @@ import ConfirmDialog from '../components/shared/ConfirmDialog';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ErrorModal from '../components/shared/ErrorModal';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
-import CliPermissionCard from '../components/cliPermissions/CliPermissionCard';
+import CommandApproval from '../components/approvals/CommandApproval';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { CLI_PERMISSION_EVENT_PREFIX, mergeCliRequest, requestStatusLabel } from '../lib/cliPermissions';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
@@ -116,7 +118,7 @@ function RequestsPanel() {
       ) : (
         <div className="cli-perm-list">
           {requests.map((request) => (
-            <CliPermissionCard key={request.id} request={request} onDecided={decided} highlighted={request.id === highlightId} showThread />
+            <CommandApproval key={request.id} request={request} onDecided={decided} highlighted={request.id === highlightId} showThread />
           ))}
         </div>
       )}
@@ -130,10 +132,11 @@ interface RuleDraft {
   scope: CliPermissionRuleScope;
   vesselId: string;
   captainId: string;
+  employeeId: string;
   description: string;
 }
 
-const EMPTY_RULE: RuleDraft = { pattern: '', action: 'Allow', scope: 'Global', vesselId: '', captainId: '', description: '' };
+const EMPTY_RULE: RuleDraft = { pattern: '', action: 'Allow', scope: 'Global', vesselId: '', captainId: '', employeeId: '', description: '' };
 
 /** Rules section: list (filter by scope), create, edit, and delete allow / deny rules. */
 function RulesPanel() {
@@ -147,6 +150,7 @@ function RulesPanel() {
   const [ruleTotal, setRuleTotal] = useState(0);
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [captains, setCaptains] = useState<Captain[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [draft, setDraft] = useState<RuleDraft>(EMPTY_RULE);
@@ -175,14 +179,17 @@ function RulesPanel() {
   useEffect(() => {
     listAll(listVessels).then((r) => setVessels(r?.objects ?? [])).catch(() => setVessels([]));
     listAll(listCaptains).then((r) => setCaptains(r?.objects ?? [])).catch(() => setCaptains([]));
+    listAll(enumerateEmployees, { excludeRetired: true }).then((r) => setEmployees(r?.objects ?? [])).catch(() => setEmployees([]));
   }, []);
 
   const vesselNames = useMemo(() => new Map(vessels.map((v) => [v.id, v.name])), [vessels]);
   const captainNames = useMemo(() => new Map(captains.map((c) => [c.id, c.name])), [captains]);
+  const employeeNames = useMemo(() => new Map(employees.map((e) => [e.id, e.name])), [employees]);
 
   function target(rule: CliPermissionRule): string {
     if (rule.scope === 'Vessel') return t('Vessel {{name}}', { name: (rule.vesselId && vesselNames.get(rule.vesselId)) || rule.vesselId || '-' });
     if (rule.scope === 'Captain') return t('Captain {{name}}', { name: (rule.captainId && captainNames.get(rule.captainId)) || rule.captainId || '-' });
+    if (rule.scope === 'Employee') return t('Employee {{name}}', { name: (rule.employeeId && employeeNames.get(rule.employeeId)) || rule.employeeId || '-' });
     return t('Global');
   }
 
@@ -192,6 +199,8 @@ function RulesPanel() {
       ? t('Choose a vessel.')
       : draft.scope === 'Captain' && !draft.captainId
         ? t('Choose a captain.')
+        : draft.scope === 'Employee' && !draft.employeeId
+          ? t('Choose an employee.')
         : null;
 
   function startEdit(rule: CliPermissionRule) {
@@ -202,6 +211,7 @@ function RulesPanel() {
       scope: rule.scope,
       vesselId: rule.vesselId ?? '',
       captainId: rule.captainId ?? '',
+      employeeId: rule.employeeId ?? '',
       description: rule.description ?? '',
     });
     document.getElementById('cli-rule-pattern')?.focus();
@@ -241,6 +251,7 @@ function RulesPanel() {
         scope: draft.scope,
         vesselId: draft.scope === 'Vessel' ? draft.vesselId : null,
         captainId: draft.scope === 'Captain' ? draft.captainId : null,
+        employeeId: draft.scope === 'Employee' ? draft.employeeId : null,
         description: draft.description.trim() || null,
       });
       pushToast('success', t('Rule created.'));
@@ -273,7 +284,7 @@ function RulesPanel() {
       render: (rule) => <span className={`tag cli-rule-${String(rule.action).toLowerCase()}`} title={rule.action === 'Deny' ? t('Matching calls are refused without asking.') : t('Matching calls run without asking.')}>{rule.action === 'Deny' ? t('Deny') : t('Allow')}</span>,
     },
     {
-      key: 'target', label: t('Applies to'), headerTitle: t('The captain, vessel, or whole tenant the rule covers. (all tenants) means a global admin made it apply everywhere.'), cellClassName: 'cell-nowrap',
+      key: 'target', label: t('Applies to'), headerTitle: t('The captain, employee, vessel, or whole tenant the rule covers. (all tenants) means a global admin made it apply everywhere.'), cellClassName: 'cell-nowrap',
       render: (rule) => <>{target(rule)}{!rule.tenantId && <span className="text-dim"> {t('(all tenants)')}</span>}</>,
     },
     {
@@ -308,11 +319,12 @@ function RulesPanel() {
       <div className="cli-perm-toolbar">
         <label>
           <span className="text-dim">{t('Scope')}</span>{' '}
-          <select value={scopeFilter} onChange={(e) => setScopeFilter(e.target.value as CliPermissionRuleScope | '')} aria-label={t('Scope')} title={t('Show only rules of one scope: Global (the whole tenant), Vessel, or Captain.')}>
+          <select value={scopeFilter} onChange={(e) => setScopeFilter(e.target.value as CliPermissionRuleScope | '')} aria-label={t('Scope')} title={t('Show only rules of one scope: Global (the whole tenant), Vessel, Captain, or Employee.')}>
             <option value="">{t('All')}</option>
             <option value="Global">{t('Global')}</option>
             <option value="Vessel">{t('Vessel')}</option>
             <option value="Captain">{t('Captain')}</option>
+            <option value="Employee">{t('Employee')}</option>
           </select>
         </label>
       </div>
@@ -346,11 +358,12 @@ function RulesPanel() {
               </select>
             </div>
             <div className="form-group">
-              <label htmlFor="cli-rule-scope" title={t('Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and Ask turns).')}>{t('Scope')}</label>
-              <select id="cli-rule-scope" disabled={!!editingId} title={t('Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and Ask turns).')} value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value as CliPermissionRuleScope })}>
+              <label htmlFor="cli-rule-scope" title={t('Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and Ask turns), Employee covers one employee on every captain.')}>{t('Scope')}</label>
+              <select id="cli-rule-scope" disabled={!!editingId} title={t('Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and Ask turns), Employee covers one employee on every captain.')} value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value as CliPermissionRuleScope })}>
                 <option value="Global">{t('Global')}</option>
                 <option value="Vessel">{t('Vessel')}</option>
                 <option value="Captain">{t('Captain')}</option>
+                <option value="Employee">{t('Employee')}</option>
               </select>
             </div>
             {draft.scope === 'Vessel' && (
@@ -368,6 +381,15 @@ function RulesPanel() {
                 <select id="cli-rule-captain" disabled={!!editingId} title={t('The captain this rule applies to, in both its missions and its Ask turns.')} value={draft.captainId} onChange={(e) => setDraft({ ...draft, captainId: e.target.value })}>
                   <option value="">{t('Select a captain...')}</option>
                   {captains.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+            )}
+            {draft.scope === 'Employee' && (
+              <div className="form-group">
+                <label htmlFor="cli-rule-employee" title={t('The employee this rule applies to, on whichever captain it runs.')}>{t('Employee')}</label>
+                <select id="cli-rule-employee" disabled={!!editingId} title={t('The employee this rule applies to, on whichever captain it runs.')} value={draft.employeeId} onChange={(e) => setDraft({ ...draft, employeeId: e.target.value })}>
+                  <option value="">{t('Select an employee...')}</option>
+                  {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
                 </select>
               </div>
             )}

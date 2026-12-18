@@ -1,4 +1,4 @@
-import type { TokenUsageSummaryResult } from '@armada/client/types/models';
+import type { TokenUsageSummaryResult } from 'armada-ai-client/types/models';
 import { addDays, buildWeeks, heatLevel } from './vesselHistory';
 
 export type TokenHeatmapMetric = 'total' | 'input' | 'output' | 'cached';

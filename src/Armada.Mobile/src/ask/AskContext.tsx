@@ -1,36 +1,42 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import {
-  deleteAskThread,
-  enumerateAskThreads,
-  getAskQuickActions,
+  deleteConversation,
+  enumerateConversations,
+  enumerateExecutives,
+  getConversationActions,
   getCaptainTools,
+  getExecutive,
   listCaptains,
-  markAskThreadRead,
-  setAskThreadCliPermissionPolicy,
-  summarizeAskThread,
-  updateAskThread,
-} from '@armada/client';
+  markConversationRead,
+  setConversationCommandPolicy,
+  summarizeConversation,
+  updateConversation,
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import type {
-  AskQuickAction,
-  AskThread,
-  AskThreadUpdateRequest,
+  ConversationAction,
+  Conversation,
+  ConversationUpdateRequest,
   Captain,
   CaptainToolAccessResult,
   CliPermissionPolicy,
+  Employee,
   WebSocketMessage,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { DEFAULT_QUICK_ACTIONS, mergeQuickActions } from '@dashboard/lib/askQuickActions';
 import { applyActivityEvent, applyThreadUpdate, sortThreads, type ThreadActivityMap, type ThreadListFilter } from '@dashboard/lib/askThreads';
+import { useAuth } from '../auth/AuthContext';
 import { useLocale } from '../i18n/LocaleContext';
 import { useNotifications } from '../notifications/NotificationContext';
 import { useSocket } from '../socket/SocketContext';
 import { readPref, writePref } from '../storage/prefs';
 import { setOpenAskThread } from './openThread';
 
-/** Preference keys of Ask Armada (non-secret, per device). */
+/** Preference keys of the executives and their conversations (non-secret, per device). */
 export const ASK_PREF_KEYS = {
+  executive: 'armada.ask.executive',
   captain: 'armada.ask.captain',
   showThinking: 'armada.ask.showThinking',
   lastThread: 'armada.ask.lastThread',
@@ -44,6 +50,17 @@ export function errorText(err: unknown, fallback: string): string {
 }
 
 export interface AskState {
+  /** The executive the person talks to: the last one picked on this device, or the built-in one. Null until known. */
+  executive: Employee | null;
+  /** True once the executive was read, or could not be. */
+  executiveLoaded: boolean;
+  /** Talk to another executive: its conversations are listed and a new one is with it. */
+  selectExecutive: (executive: Employee) => void;
+  /** The same by id, for an open conversation that is with another one. */
+  showExecutive: (id: string) => void;
+  /** Read the executive again (it was frozen, renamed or retired). */
+  reloadExecutive: () => void;
+
   captains: Captain[];
   /** True once the captain list has loaded (or failed to), so an empty list means the server has none. */
   captainsLoaded: boolean;
@@ -51,38 +68,41 @@ export interface AskState {
   /** Captain for a conversation that does not exist yet (remembered on the device, like the dashboard). */
   draftCaptainId: string;
   setDraftCaptainId: (id: string) => void;
-  quickActions: AskQuickAction[];
+  quickActions: ConversationAction[];
   showThinking: boolean;
   setShowThinking: (value: boolean) => void;
   /** Tool access of a captain (cached); resolves null when it cannot be read. */
   loadCaptainTools: (captainId: string) => Promise<CaptainToolAccessResult | null>;
 
-  threads: AskThread[];
+  threads: Conversation[];
   listLoading: boolean;
   listError: string | null;
   search: string;
   setSearch: (value: string) => void;
   includeArchived: boolean;
   setIncludeArchived: (value: boolean) => void;
+  /** The list holds what other people share in this office, instead of the person's own conversations. */
+  sharedList: boolean;
+  setSharedList: (value: boolean) => void;
   listHasMore: boolean;
   loadMoreThreads: () => void;
   reloadThreads: () => void;
   activity: ThreadActivityMap;
 
   /** The conversation on screen (unread stays zero, the last one reopens on the next launch). */
-  openThreadId: string | null;
-  setOpenThreadId: (id: string | null) => void;
+  openConversationId: string | null;
+  setOpenConversationId: (id: string | null) => void;
   /** The conversation that was open when the app last closed (null until read, or when there is none). */
-  lastThreadId: string | null;
+  lastConversationId: string | null;
   lastThreadLoaded: boolean;
   markRead: (id: string) => void;
   /** Fold a created or updated thread into the list. */
-  upsertThread: (thread: AskThread) => void;
+  upsertThread: (thread: Conversation) => void;
   /** Change a thread; resolves the merged thread, or null after reporting the error. */
-  updateThread: (target: AskThread, patch: AskThreadUpdateRequest) => Promise<AskThread | null>;
-  changeCliPolicy: (target: AskThread, policy: CliPermissionPolicy | null) => Promise<AskThread | null>;
-  summarize: (target: AskThread) => Promise<void>;
-  deleteThread: (target: AskThread) => Promise<boolean>;
+  updateThread: (target: Conversation, patch: ConversationUpdateRequest) => Promise<Conversation | null>;
+  changeCliPolicy: (target: Conversation, policy: CliPermissionPolicy | null) => Promise<Conversation | null>;
+  summarize: (target: Conversation) => Promise<void>;
+  deleteThread: (target: Conversation) => Promise<boolean>;
   /** Report a failure (an error toast, the mobile form of the dashboard's error modal). */
   reportError: (message: string) => void;
 }
@@ -90,8 +110,8 @@ export interface AskState {
 const AskContext = createContext<AskState | null>(null);
 
 /**
- * Session state of Ask Armada shared by the thread list and the conversation (the dashboard keeps it in the
- * AskArmada page): captains, the quick-action catalog, the server-searched thread list kept live from `ask.*`
+ * Session state of the executives, shared by the conversation list and the conversation (the dashboard keeps it in the
+ * AskArmada page): the executive on screen, captains, the quick-action catalog, the server-searched thread list kept live from `ask.*`
  * events, per-thread activity (working / replying), and the thread actions (rename, pin, archive, CLI policy,
  * summarize, delete). The logic is the dashboard's shared lib (askThreads, askEvents, askQuickActions).
  */
@@ -99,35 +119,77 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const { t } = useLocale();
   const { subscribe, reconnectCount } = useSocket();
   const { pushToast } = useNotifications();
+  const { user } = useAuth();
+  const userId = user?.user?.id ?? null;
 
+  const [executive, setExecutive] = useState<Employee | null>(null);
+  const [executiveLoaded, setExecutiveLoaded] = useState(false);
+  const [executiveRead, setExecutiveRead] = useState(0);
   const [captains, setCaptains] = useState<Captain[]>([]);
   const [captainsLoaded, setCaptainsLoaded] = useState(false);
   const [draftCaptainId, setDraftCaptainIdState] = useState('');
-  const [quickActions, setQuickActions] = useState<AskQuickAction[]>(DEFAULT_QUICK_ACTIONS);
+  const [quickActions, setQuickActions] = useState<ConversationAction[]>(DEFAULT_QUICK_ACTIONS);
   const [showThinking, setShowThinkingState] = useState(false);
   const toolsCache = useRef<Record<string, CaptainToolAccessResult>>({});
 
-  const [threads, setThreads] = useState<AskThread[]>([]);
+  const [threads, setThreads] = useState<Conversation[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [sharedList, setSharedList] = useState(false);
   const [listToken, setListToken] = useState<string | null>(null);
   const [activity, setActivity] = useState<ThreadActivityMap>({});
-  const [openThreadId, setOpenThreadIdState] = useState<string | null>(null);
-  const [lastThreadId, setLastThreadId] = useState<string | null>(null);
+  const [openConversationId, setOpenThreadIdState] = useState<string | null>(null);
+  const [lastConversationId, setLastConversationId] = useState<string | null>(null);
   const [lastThreadLoaded, setLastThreadLoaded] = useState(false);
 
-  const filterRef = useRef<ThreadListFilter>({ search: '', includeArchived: false });
+  const executiveRef = useRef<Employee | null>(null);
+  const filterRef = useRef<ThreadListFilter & { shared: boolean; userId: string | null }>({ search: '', includeArchived: false, shared: false, userId: null });
   const openRef = useRef<string | null>(null);
   const tRef = useRef(t);
   useLayoutEffect(() => {
-    filterRef.current = { search: query, includeArchived };
+    filterRef.current = { search: query, includeArchived, shared: sharedList, userId };
     tRef.current = t;
-  }, [query, includeArchived, t]);
+  }, [query, includeArchived, sharedList, userId, t]);
 
   const reportError = useCallback((message: string) => pushToast('error', message), [pushToast]);
+
+  const selectExecutive = useCallback((next: Employee) => {
+    executiveRef.current = next;
+    setExecutive(next);
+    setExecutiveLoaded(true);
+    void writePref(ASK_PREF_KEYS.executive, next.id);
+  }, []);
+
+  const showExecutive = useCallback((id: string) => {
+    if (executiveRef.current?.id === id) return;
+    getExecutive(id).then((found) => { if (found) selectExecutive(found); }).catch(() => { /* retired or out of reach: the conversation still opens */ });
+  }, [selectExecutive]);
+
+  const reloadExecutive = useCallback(() => setExecutiveRead((count) => count + 1), []);
+
+  // The executive picked last on this device, and the built-in one when there is none (or it can no longer be read).
+  useEffect(() => {
+    let cancelled = false;
+    const started = executiveRef.current;
+    (async () => {
+      const id = started?.id ?? await readPref<string>(ASK_PREF_KEYS.executive);
+      const last = typeof id === 'string' && id ? await getExecutive(id).catch(() => null) : null;
+      return last ?? (await enumerateExecutives({ isBuiltIn: true, excludeRetired: true, maxResults: 1 }))?.objects?.[0] ?? null;
+    })()
+      .then((found) => {
+        // A person who picked another one while this was read keeps their choice.
+        if (cancelled || executiveRef.current !== started) return;
+        executiveRef.current = found;
+        setExecutive(found);
+      })
+      .catch(() => { /* conversations still list and open without it */ })
+      .finally(() => { if (!cancelled) setExecutiveLoaded(true); });
+    return () => { cancelled = true; };
+  }, [reconnectCount, executiveRead]);
+  const executiveId = executive?.id ?? null;
 
   // Remembered choices.
   useEffect(() => {
@@ -140,7 +202,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
       if (typeof captain === 'string') setDraftCaptainIdState((current) => current || captain);
       if (thinking === true) setShowThinkingState(true);
-      setLastThreadId(typeof last === 'string' && last ? last : null);
+      setLastConversationId(typeof last === 'string' && last ? last : null);
       setLastThreadLoaded(true);
     });
     return () => { cancelled = true; };
@@ -156,19 +218,19 @@ export function AskProvider({ children }: { children: ReactNode }) {
     void writePref(ASK_PREF_KEYS.showThinking, value);
   }, []);
 
-  const setOpenThreadId = useCallback((id: string | null) => {
+  const setOpenConversationId = useCallback((id: string | null) => {
     openRef.current = id;
     setOpenThreadIdState(id);
     setOpenAskThread(id);
     if (id) {
-      setLastThreadId(id);
+      setLastConversationId(id);
       void writePref(ASK_PREF_KEYS.lastThread, id);
     }
   }, []);
 
   // Captains and quick actions (once per session; the captain list also refreshes after a reconnect).
   useEffect(() => {
-    listCaptains({ maxResults: 200 })
+    listAll(listCaptains)
       .then((result) => {
         const list = result?.objects || [];
         setCaptains(list);
@@ -176,7 +238,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => setCaptains([]))
       .finally(() => setCaptainsLoaded(true));
-    getAskQuickActions()
+    getConversationActions()
       .then((catalog) => setQuickActions(mergeQuickActions(catalog)))
       .catch(() => setQuickActions(DEFAULT_QUICK_ACTIONS));
   }, [reconnectCount]);
@@ -203,7 +265,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
     setListLoading(true);
     setListError(null);
     try {
-      const result = await enumerateAskThreads({ maxResults: THREAD_PAGE_SIZE, continuationToken, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived });
+      const result = await enumerateConversations({ employeeId: executiveRef.current?.id, maxResults: THREAD_PAGE_SIZE, continuationToken, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived, ...(filterRef.current.shared ? { sharedWithMe: true } : {}) });
       const openId = openRef.current;
       const incoming = (result?.objects || []).map((th) => (th.id === openId ? { ...th, unreadCount: 0 } : th));
       setThreads((prev) => (!continuationToken ? incoming : sortThreads([...prev.filter((p) => !incoming.some((i) => i.id === p.id)), ...incoming])));
@@ -217,12 +279,20 @@ export function AskProvider({ children }: { children: ReactNode }) {
 
   // Reload the first page when the filter changes and after every reconnect (the dashboard's behavior).
   // eslint-disable-next-line react-hooks/set-state-in-effect -- a fetch keyed on the filter; it sets loading state first
-  useEffect(() => { void loadThreads(null); }, [query, includeArchived, reconnectCount, loadThreads]);
+  useEffect(() => { if (executiveLoaded) void loadThreads(null); }, [executiveLoaded, executiveId, query, includeArchived, sharedList, reconnectCount, loadThreads]);
+
+  /** The list shows one executive's conversations, the person's own or the shared ones; an event about another leaves it alone. */
+  const listed = useCallback((thread: Conversation) => {
+    const shown = executiveRef.current;
+    const { shared, userId: me } = filterRef.current;
+    if (me && thread.userId && shared === (thread.userId === me)) return false;
+    return !shown || !thread.employeeId || thread.employeeId === shown.id;
+  }, []);
 
   const markRead = useCallback((id: string) => {
     if (AppState.currentState !== 'active') return;
     setThreads((prev) => prev.map((th) => (th.id === id && th.unreadCount ? { ...th, unreadCount: 0 } : th)));
-    markAskThreadRead(id).catch(() => { /* best effort; the badge resyncs on the next ask.thread */ });
+    markConversationRead(id).catch(() => { /* best effort; the badge resyncs on the next ask.thread */ });
   }, []);
 
   // Thread list and activity follow every ask.* event (the conversation hook handles its own thread's events).
@@ -230,12 +300,12 @@ export function AskProvider({ children }: { children: ReactNode }) {
     const event = parseAskEvent(msg);
     if (!event) return;
     setActivity((prev) => applyActivityEvent(prev, event));
-    if (event.type === 'ask.thread') {
+    if (event.type === 'conversation.changed') {
       const openId = openRef.current;
-      setThreads((prev) => applyThreadUpdate(prev, event.thread, filterRef.current, openId));
-      if (event.threadId === openId && (event.thread.unreadCount ?? 0) > 0) markRead(event.threadId);
+      if (listed(event.thread)) setThreads((prev) => applyThreadUpdate(prev, event.thread, filterRef.current, openId));
+      if (event.conversationId === openId && (event.thread.unreadCount ?? 0) > 0) markRead(event.conversationId);
     }
-  }), [subscribe, markRead]);
+  }), [subscribe, markRead, listed]);
 
   // Returning to the app marks the open conversation read (the dashboard does it on tab visibility).
   useEffect(() => {
@@ -245,14 +315,14 @@ export function AskProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [markRead]);
 
-  const upsertThread = useCallback((thread: AskThread) => {
-    setThreads((prev) => applyThreadUpdate(prev, thread, filterRef.current, openRef.current));
-  }, []);
+  const upsertThread = useCallback((thread: Conversation) => {
+    if (listed(thread)) setThreads((prev) => applyThreadUpdate(prev, thread, filterRef.current, openRef.current));
+  }, [listed]);
 
-  const updateThread = useCallback(async (target: AskThread, patch: AskThreadUpdateRequest): Promise<AskThread | null> => {
+  const updateThread = useCallback(async (target: Conversation, patch: ConversationUpdateRequest): Promise<Conversation | null> => {
     try {
-      const updated = await updateAskThread(target.id, patch);
-      const merged = { ...target, ...patch, ...updated } as AskThread;
+      const updated = await updateConversation(target.id, patch);
+      const merged = { ...target, ...patch, ...updated } as Conversation;
       setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, openRef.current));
       if (patch.captainId) setDraftCaptainId(patch.captainId);
       return merged;
@@ -262,10 +332,10 @@ export function AskProvider({ children }: { children: ReactNode }) {
     }
   }, [reportError, setDraftCaptainId]);
 
-  const changeCliPolicy = useCallback(async (target: AskThread, policy: CliPermissionPolicy | null): Promise<AskThread | null> => {
+  const changeCliPolicy = useCallback(async (target: Conversation, policy: CliPermissionPolicy | null): Promise<Conversation | null> => {
     try {
-      const updated = await setAskThreadCliPermissionPolicy(target.id, policy);
-      const merged = { ...target, ...updated, cliPermissionPolicy: updated?.cliPermissionPolicy ?? policy } as AskThread;
+      const updated = await setConversationCommandPolicy(target.id, policy);
+      const merged = { ...target, ...updated, cliPermissionPolicy: updated?.cliPermissionPolicy ?? policy } as Conversation;
       setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, openRef.current));
       if (policy === 'Bypass') pushToast('warning', tRef.current('CLI tools bypass is on: the captain runs any command in this conversation without asking.'));
       return merged;
@@ -275,21 +345,21 @@ export function AskProvider({ children }: { children: ReactNode }) {
     }
   }, [pushToast, reportError]);
 
-  const summarize = useCallback(async (target: AskThread) => {
+  const summarize = useCallback(async (target: Conversation) => {
     try {
-      await summarizeAskThread(target.id);
+      await summarizeConversation(target.id);
       pushToast('info', tRef.current('Summarizing "{{title}}". The summary will appear in the conversation.', { title: target.title || tRef.current('New conversation') }));
     } catch (err: unknown) {
       reportError(errorText(err, tRef.current('The conversation could not be summarized.')));
     }
   }, [pushToast, reportError]);
 
-  const deleteThread = useCallback(async (target: AskThread): Promise<boolean> => {
+  const deleteThread = useCallback(async (target: Conversation): Promise<boolean> => {
     try {
-      await deleteAskThread(target.id);
+      await deleteConversation(target.id);
       setThreads((prev) => prev.filter((th) => th.id !== target.id));
       pushToast('success', tRef.current('Conversation deleted.'));
-      setLastThreadId((current) => (current === target.id ? null : current));
+      setLastConversationId((current) => (current === target.id ? null : current));
       return true;
     } catch (err: unknown) {
       reportError(errorText(err, tRef.current('The conversation could not be deleted.')));
@@ -300,15 +370,16 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const captainNames = useMemo(() => Object.fromEntries(captains.map((c) => [c.id, c.name])), [captains]);
 
   const value = useMemo<AskState>(() => ({
+    executive, executiveLoaded, selectExecutive, showExecutive, reloadExecutive,
     captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
-    threads, listLoading, listError, search, setSearch, includeArchived, setIncludeArchived, listHasMore: !!listToken,
+    threads, listLoading, listError, search, setSearch, includeArchived, setIncludeArchived, sharedList, setSharedList, listHasMore: !!listToken,
     loadMoreThreads: () => { if (listToken) void loadThreads(listToken); },
     reloadThreads: () => { void loadThreads(null); },
-    activity, openThreadId, setOpenThreadId, lastThreadId, lastThreadLoaded, markRead, upsertThread, updateThread,
+    activity, openConversationId, setOpenConversationId, lastConversationId, lastThreadLoaded, markRead, upsertThread, updateThread,
     changeCliPolicy, summarize, deleteThread, reportError,
-  }), [captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
-    threads, listLoading, listError, search, includeArchived, loadThreads, listToken, activity, openThreadId,
-    setOpenThreadId, lastThreadId, lastThreadLoaded, markRead, upsertThread, updateThread, changeCliPolicy, summarize,
+  }), [executive, executiveLoaded, selectExecutive, showExecutive, reloadExecutive, captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
+    threads, listLoading, listError, search, includeArchived, sharedList, loadThreads, listToken, activity, openConversationId,
+    setOpenConversationId, lastConversationId, lastThreadLoaded, markRead, upsertThread, updateThread, changeCliPolicy, summarize,
     deleteThread, reportError]);
 
   return <AskContext.Provider value={value}>{children}</AskContext.Provider>;

@@ -16,7 +16,7 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, CaptainUpdateSettings settings, CancellationToken cancellationToken)
         {
-            EnumerationResult<Captain>? captainResult = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains").ConfigureAwait(false);
+            EnumerationResult<Captain>? captainResult = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
             List<Captain> captains = captainResult?.Objects ?? new List<Captain>();
 
             Captain? captain = settings.Captain.StartsWith("cpt_", StringComparison.OrdinalIgnoreCase)

@@ -2,6 +2,7 @@ namespace Armada.Core.Services.Hosting
 {
     using System.Threading.Tasks;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Outcomes the Admiral announces to the host (R17-3.1): a finished voyage, an applied tier-up, and a recorded
@@ -37,7 +38,7 @@ namespace Armada.Core.Services.Hosting
         /// <param name="mission">The stage.</param>
         /// <param name="title">Short title, for example "Stage rerouted".</param>
         /// <param name="body">One sentence with the reason.</param>
-        void StageTimeOverrun(Mission mission, string title, string body)
+        void StageTimeOverrun(Mission mission, ServerMessage title, ServerMessage body)
         {
         }
     }

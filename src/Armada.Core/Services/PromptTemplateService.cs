@@ -11,6 +11,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// Service for resolving and rendering prompt templates.
@@ -149,7 +150,19 @@ namespace Armada.Core.Services
         /// tool for what the operator asked -- rather than hallucinating tool access -- and how to answer from a
         /// mission's black box (<see cref="Armada.Core.Services.Ask.AskBlackBoxGuidance.Section"/>).
         /// </summary>
-        private const string _AskSystemDefault = _AskSystemOwnershipRecap + "\n" + Armada.Core.Services.Ask.AskBlackBoxGuidance.Section;
+        internal static readonly string ExecutiveSystemDefault = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal);
+
+        private const string _AskSystemOpening = "You are an AI captain in Armada's \"Ask Armada\" chat.\n";
+        private const string _ExecutiveSystemOpening =
+            "You are an executive in Armada. People talk to you to get work done, and you run the work through your team and Armada's tools.\n" +
+            "Your organization is listed under \"Your organization\": your team with what each member does, the objectives you own, the proposals that wait for an answer and what is frozen. It is current as of this turn. " +
+            "Work that someone else asked for may be named there; say who asked for it, and say that you cannot share what was said in a private conversation.\n";
+
+        // The 2.0.0 development default before ask.system became executive.system.
+        internal const string AskSystemLastDefault = _AskSystemOwnershipDefault + "\n" + UntrustedContent.AskSection;
+
+        // The 2.0.0 development default before the untrusted content section.
+        private const string _AskSystemOwnershipDefault = _AskSystemOwnershipRecap + "\n" + Armada.Core.Services.Ask.AskBlackBoxGuidance.Section;
 
         /// <summary>The Ask Armada system prompt before the v1.3 mission-splitting guidance. Upgraded in place when untouched.</summary>
         private const string _AskSystemSplitDefault = _AskSystemRecapDefault + "\n" + Armada.Core.Services.Ask.AskBlackBoxGuidance.Section;
@@ -599,7 +612,7 @@ namespace Armada.Core.Services
                 string improved = EmployeePromptImprovements.Apply(previous.Key, previous.Value);
                 string recallBeforeImprovement = EmployeePromptImprovements.Apply(previous.Key, previous.Value + recall);
                 List<string> shippedVersions = new List<string> { previous.Value, previous.Value + recall, improved, improved + recall, recallBeforeImprovement };
-                foreach (IReadOnlyDictionary<string, string> snapshot in new[] { EmployeePromptImprovements.PreviousBriefs, EmployeePromptImprovements.RecentBriefs, EmployeePromptImprovements.EvidenceBriefs, EmployeePromptImprovements.ScopedBriefs, EmployeePromptImprovements.DecisionBriefs, EmployeePromptImprovements.ConcurrencyBriefs, EmployeePromptImprovements.ContractBriefs, EmployeePromptImprovements.Briefs })
+                foreach (IReadOnlyDictionary<string, string> snapshot in new[] { EmployeePromptImprovements.PreviousBriefs, EmployeePromptImprovements.RecentBriefs, EmployeePromptImprovements.EvidenceBriefs, EmployeePromptImprovements.ScopedBriefs, EmployeePromptImprovements.DecisionBriefs, EmployeePromptImprovements.ConcurrencyBriefs, EmployeePromptImprovements.ContractBriefs, EmployeePromptImprovements.OwnershipBriefs, EmployeePromptImprovements.Briefs })
                 {
                     if (!snapshot.TryGetValue(previous.Key, out string? brief)) continue;
                     // Both the brief as written and the content a seeded install stored from it count as untouched.
@@ -645,7 +658,7 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         private async Task UpgradeBuiltInAskSystemAsync(CancellationToken token)
         {
-            PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync("ask.system", token).ConfigureAwait(false);
+            PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync("executive.system", token).ConfigureAwait(false);
             if (existing == null || !existing.IsBuiltIn) return;
             if (!String.Equals(existing.Content, _AskSystemPreviousDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, _AskSystemScopeDefault, StringComparison.Ordinal)
@@ -653,12 +666,14 @@ namespace Armada.Core.Services
                 && !String.Equals(existing.Content, _AskSystemDispatchDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, _AskSystemRecapDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, _AskSystemBlackBoxDefault, StringComparison.Ordinal)
-                && !String.Equals(existing.Content, _AskSystemSplitDefault, StringComparison.Ordinal)) return;
+                && !String.Equals(existing.Content, _AskSystemOwnershipDefault, StringComparison.Ordinal)
+                && !String.Equals(existing.Content, _AskSystemSplitDefault, StringComparison.Ordinal)
+                && !String.Equals(existing.Content, AskSystemLastDefault, StringComparison.Ordinal)) return;
 
-            existing.Content = _AskSystemDefault;
+            existing.Content = ExecutiveSystemDefault;
             existing.LastUpdateUtc = DateTime.UtcNow;
             await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
-            _Logging.Debug(_Header + "upgraded built-in ask.system prompt to the current default");
+            _Logging.Debug(_Header + "upgraded built-in executive.system prompt to the current default");
         }
 
         /// <summary>
@@ -809,12 +824,20 @@ namespace Armada.Core.Services
         {
             Dictionary<string, EmbeddedTemplate> defaults = new Dictionary<string, EmbeddedTemplate>();
 
-            defaults["ask.system"] = new EmbeddedTemplate
+            defaults["executive.system"] = new EmbeddedTemplate
             {
-                Name = "ask.system",
-                Description = "System prompt prepended to every Ask Armada dashboard chat turn.",
-                Category = "ask",
-                Content = _AskSystemDefault
+                Name = "executive.system",
+                Description = "What every executive reads at the start of a turn, before its own instructions, its organization and the conversation.",
+                Category = "executive",
+                Content = ExecutiveSystemDefault
+            };
+
+            defaults[ExecutiveTemplateCatalog.VpOfProductPrompt] = new EmbeddedTemplate
+            {
+                Name = ExecutiveTemplateCatalog.VpOfProductPrompt,
+                Description = "Instructions of an executive created from the VP of Product template.",
+                Category = "executive",
+                Content = ExecutivePrompts.VpOfProduct
             };
 
             defaults["vessel.build_context"] = new EmbeddedTemplate

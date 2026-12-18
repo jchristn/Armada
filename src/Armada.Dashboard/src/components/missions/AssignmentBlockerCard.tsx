@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
-import type { MissionAssignmentBlocker } from '@armada/client/types/models';
+import type { MissionAssignmentBlocker } from 'armada-ai-client/types/models';
 import { assignmentAdviceTarget, loginBlockerActions } from '../../lib/assignmentAdvice';
 import { selectionReasonKey } from '../../lib/usageSelection';
 import { assignmentBlockerTitle } from '../../lib/missionActions';

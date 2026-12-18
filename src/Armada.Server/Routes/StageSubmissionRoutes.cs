@@ -12,7 +12,7 @@ namespace Armada.Server.Routes
 
     /// <summary>
     /// REST read of stage submissions (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2): the plans, verdicts and results a mission's
-    /// captains submitted through the submit tools. Submitting is MCP only (a captain's mission-scoped token). The same
+    /// captains submitted through the submit tools. Submitting is MCP only (a captain's run token). The same
     /// rules as MCP apply through <see cref="StageSubmissionAccessService"/>.
     /// </summary>
     public class StageSubmissionRoutes
@@ -67,8 +67,7 @@ namespace Armada.Server.Routes
                 .WithDescription("The newest 200 plans, verdicts or results the mission's captains submitted through armada_submit_plan, armada_submit_verdict or armada_submit_result, newest first, with attempt id, source (Mcp or Native) and the typed submission. The latest submission of an attempt decided that attempt. A global admin sees every tenant, everyone else their own tenant; a captain session sees its own voyage. 404 when the mission does not exist or is out of scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<List<StageSubmission>>("Submissions"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

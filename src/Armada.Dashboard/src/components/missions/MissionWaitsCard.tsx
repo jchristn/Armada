@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getMissionWaits } from '@armada/client';
-import type { MissionWaitInterval } from '@armada/client/types/models';
+import { getMissionWaits } from 'armada-ai-client';
+import { fetchAllPages } from 'armada-ai-client/paging';
+import type { MissionWaitInterval } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { formatWaitDuration, slotWaitSeconds, summarizeWaits, waitBreakdown, waitDetailText, waitGateLabel } from '../../lib/missionWaits';
 
@@ -23,7 +24,7 @@ export default function MissionWaitsCard({ missionId, revision, readyUtc, assign
 
   const load = useCallback(async () => {
     try {
-      const page = await getMissionWaits(missionId, { maxResults: 100 });
+      const page = await fetchAllPages((paging) => getMissionWaits(missionId, paging));
       setWaits(page.objects || []);
       setTotal(page.totalRecords || 0);
     } catch {

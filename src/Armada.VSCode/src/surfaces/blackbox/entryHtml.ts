@@ -1,4 +1,4 @@
-import type { BlackBoxDoctorPage, BlackBoxEntry, BlackBoxNote, BlackBoxProposedChange, BlackBoxRecord, BlackBoxRecoveryPath, BlackBoxResilience } from '@armada/client/types/blackbox';
+import type { BlackBoxDoctorPage, BlackBoxEntry, BlackBoxNote, BlackBoxProposedChange, BlackBoxRecord, BlackBoxRecoveryPath, BlackBoxResilience } from 'armada-ai-client/types/blackbox';
 import { dashboardPageUrl } from '../../transport/hostClient';
 import { directoryPath, entryKind, entryLabel, filePath, formatDate, isOpen } from '../../util/format';
 
@@ -184,7 +184,7 @@ li > button { margin-top: 4px; }
 <button data-action="runRecovery" class="secondary">Run Recovery Path...</button>
 ${open ? '<button data-action="resolve" class="secondary">Resolve</button>' : ''}
 <button data-action="addNote" class="secondary">Add Note</button>
-<button data-action="askArmada" class="secondary">Ask Armada About This Failure</button>
+<button data-action="askArmada" class="secondary">Ask an Executive About This Failure</button>
 ${(resilience?.proposedChanges ?? []).length ? '<button data-action="draftFix" class="secondary">Draft Armada Fix Mission</button>' : ''}
 <button data-action="timeline" class="secondary">Timeline</button>
 <button data-action="compareAttempts" class="secondary">Compare Attempts</button>

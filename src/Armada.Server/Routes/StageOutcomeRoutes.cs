@@ -87,8 +87,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("toUtc", "Ended before (ISO 8601 UTC)", false))
                 .WithPaging(100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<StageOutcome>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/stage-outcomes/enumerate", async (ApiRequest req) =>
             {
@@ -110,8 +109,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of stage outcomes visible to the caller, newest first. The JSON body (StageOutcomeQuery) carries the same filters as GET /api/v1/stage-outcomes plus MaxResults (1-1000, default 100), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<StageOutcomeQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<StageOutcome>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/stage-outcomes/reclassify", async (ApiRequest req) =>
             {
@@ -135,8 +133,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<StageOutcomeQuery>("Filter (every field optional)", false))
                 .WithResponse(200, OpenApiJson.For<StageOutcomeReclassifyResult>("What was examined and changed"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin")));
 
             app.Get("/api/v1/stage-outcomes/{id}", async (ApiRequest req) =>
             {
@@ -158,8 +155,7 @@ namespace Armada.Server.Routes
                 .WithDescription("404 when the outcome does not exist or belongs to another tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Outcome ID (sto_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<StageOutcome>("The outcome"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/stage-outcomes/{id}/cause", async (ApiRequest req) =>
             {
@@ -184,8 +180,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<StageOutcomeClassifyRequest>("Cause (null to hand back to the rules) and note", true))
                 .WithResponse(200, OpenApiJson.For<StageOutcome>("The updated outcome"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/stage-outcomes/{id}/rule", async (ApiRequest req) =>
             {
@@ -208,8 +203,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Outcome ID (sto_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FailureCauseRule>("The unsaved draft"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The outcome has no cause"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The outcome has no cause")));
 
             app.Get("/api/v1/failure-cause-rules", async (ApiRequest req) =>
             {
@@ -232,8 +226,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List failure-cause rules")
                 .WithDescription("One page of the rules visible to the caller in evaluation order (priority ascending, then name): the caller's tenant plus the rules for every tenant (tenantId null), built-in rules included; global admins see every rule. The first enabled matching rule assigns a stage outcome's suspected cause.")
                 .WithPaging()
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<FailureCauseRule>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<FailureCauseRule>>("One page")));
 
             app.Post("/api/v1/failure-cause-rules/enumerate", async (ApiRequest req) =>
             {
@@ -255,8 +248,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of the failure-cause rules visible to the caller in evaluation order (priority ascending, then name). The JSON body (EnumerationQuery) carries MaxResults (1-1000, default 10), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<FailureCauseRule>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/failure-cause-rules", async (ApiRequest req) =>
             {
@@ -282,8 +274,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<FailureCauseRule>("Rule", true))
                 .WithResponse(201, OpenApiJson.For<FailureCauseRule>("The created rule"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Duplicate name"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Duplicate name")));
 
             app.Get("/api/v1/failure-cause-rules/{id}", async (ApiRequest req) =>
             {
@@ -305,8 +296,7 @@ namespace Armada.Server.Routes
                 .WithDescription("404 when the rule does not exist or belongs to another tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Rule ID (fcr_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FailureCauseRule>("The rule"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/failure-cause-rules/{id}", async (ApiRequest req) =>
             {
@@ -333,8 +323,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("A rule for every tenant or a built-in rule, and not a global admin"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Duplicate name"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Duplicate name")));
 
             app.Delete("/api/v1/failure-cause-rules/{id}", async (ApiRequest req) =>
             {
@@ -359,8 +348,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Rule ID (fcr_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.Create("Deleted"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("A rule for every tenant or a built-in rule, and not a global admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         /// <summary>

@@ -69,8 +69,7 @@ namespace Armada.Server.Routes
                 .WithTag("Pipelines")
                 .WithSummary("List all pipelines")
                 .WithDescription("Returns all pipelines including their stages with optional querystring filtering.")
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Pipeline>>("Paginated pipeline list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Pipeline>>("Paginated pipeline list")));
 
             // Enumerate pipelines
             app.Post<EnumerationQuery>("/api/v1/pipelines/enumerate", async (ApiRequest req) =>
@@ -95,8 +94,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate pipelines")
                 .WithDescription("Paginated enumeration of pipelines with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Pipeline>>("Paginated pipelines visible to the caller"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Pipeline>>("Paginated pipelines visible to the caller")));
 
             // Get pipeline by name
             app.Get("/api/v1/pipelines/{name}", async (ApiRequest req) =>
@@ -118,8 +116,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single pipeline by its unique name, including its stages.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Pipeline name (e.g. WorkerOnly, FullPipeline)"))
                 .WithResponse(200, OpenApiJson.For<Pipeline>("Pipeline details with stages"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             // Create pipeline
             app.Post<Pipeline>("/api/v1/pipelines", async (ApiRequest req) =>
@@ -140,6 +137,7 @@ namespace Armada.Server.Routes
                 CollectionBounds.Validate(pipeline);
                 string? createTargetError = await new CaptainReferenceValidator(_database).CheckStagesAsync(ctx.IsAdmin ? null : ctx.TenantId, pipeline.Stages).ConfigureAwait(false);
                 if (createTargetError != null) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = createTargetError }; }
+                await PipelineStageEmployees.BindAsync(_database, pipeline, pipeline.Stages).ConfigureAwait(false);
                 await DuplicateEntityGuard.EnsurePipelineNameAvailableAsync(_database, pipeline).ConfigureAwait(false);
                 pipeline = await _database.Pipelines.CreateAsync(pipeline).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 201;
@@ -151,8 +149,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Creates a new pipeline with stages defining the employee workflow. A stage may carry a CaptainTarget (1.6.0: a captain, a login or a runtime with optional Model, Strategy and Strict); an invalid target is 400.")
                 .WithRequestBody(OpenApiJson.BodyFor<Pipeline>("Pipeline data (Name, Description, Stages array)", true))
                 .WithResponse(201, OpenApiJson.For<Pipeline>("Created pipeline"))
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A pipeline with that name already exists (Data: DuplicateEntityErrorDetail)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A pipeline with that name already exists (Data: DuplicateEntityErrorDetail)")));
 
             // Update pipeline by name
             app.Put<Pipeline>("/api/v1/pipelines/{name}", async (ApiRequest req) =>
@@ -178,6 +175,7 @@ namespace Armada.Server.Routes
                 {
                     // A stage member the caller omitted (description, target, review settings) keeps its stored value.
                     PipelineStageMerge.PreserveOmitted(existing.Stages, body.Stages, sent?.Stages);
+                    await PipelineStageEmployees.BindAsync(_database, existing, body.Stages).ConfigureAwait(false);
                     existing.Stages = body.Stages;
                 }
                 if (body.JudgeStrength.HasValue) existing.JudgeStrength = body.JudgeStrength;
@@ -194,12 +192,11 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Pipelines")
                 .WithSummary("Update a pipeline")
-                .WithDescription("Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member the caller omitted (Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same employee; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
+                .WithDescription("Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member the caller omitted (Duty, Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same employee; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Pipeline name (e.g. WorkerOnly, FullPipeline)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Pipeline>("Updated pipeline data", true))
                 .WithResponse(200, OpenApiJson.For<Pipeline>("Updated pipeline"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             // Delete pipeline by name
             app.Delete("/api/v1/pipelines/{name}", async (ApiRequest req) =>
@@ -228,8 +225,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Pipeline name (e.g. WorkerOnly, FullPipeline)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
     }
 }

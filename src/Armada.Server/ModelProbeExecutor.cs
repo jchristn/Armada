@@ -127,6 +127,8 @@ namespace Armada.Server
                     CaptainLaunchContext launch = new CaptainLaunchContext(captain, "Evaluate probe (" + request.Label + ")")
                     {
                         Kind = HarborJobKindEnum.ModelProbe,
+                        LineageRootKind = Armada.Core.Enums.LineageRootKindEnum.Person,
+                        LineageRootReference = request.RunId,
                         TenantId = request.TenantId,
                         UserId = request.UserId,
                         AllowScratchWorkingDirectory = true,

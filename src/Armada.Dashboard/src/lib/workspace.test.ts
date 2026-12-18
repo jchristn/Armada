@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Vessel, WorkspaceTreeEntry } from '@armada/client/types/models';
+import type { Vessel, WorkspaceTreeEntry } from 'armada-ai-client/types/models';
 import {
   buildWorkspaceAskDraft,
   collapseWorkspacePathMap,

@@ -8,7 +8,7 @@ import type {
   FleetActionTargetStatus,
   FleetActionUpsertRequest,
   MissionMode,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { findUnknownTemplateVariables } from './fleetActionTemplate';
 
 /**

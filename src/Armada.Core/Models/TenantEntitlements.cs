@@ -57,6 +57,17 @@ namespace Armada.Core.Models
         public int? MaxVessels { get => _MaxVessels; set => _MaxVessels = CheckLimit(value, nameof(MaxVessels)); }
 
         /// <summary>
+        /// Most employees, or null for unlimited. The ones Armada creates for every tenant and retired ones do not count;
+        /// executives do.
+        /// </summary>
+        public int? MaxEmployees { get => _MaxEmployees; set => _MaxEmployees = CheckLimit(value, nameof(MaxEmployees)); }
+
+        /// <summary>
+        /// Most executives, or null for unlimited. Counted as employees are.
+        /// </summary>
+        public int? MaxExecutives { get => _MaxExecutives; set => _MaxExecutives = CheckLimit(value, nameof(MaxExecutives)); }
+
+        /// <summary>
         /// Most missions assigned or in progress at once, or null for unlimited.
         /// </summary>
         public int? MaxConcurrentMissions { get => _MaxConcurrentMissions; set => _MaxConcurrentMissions = CheckLimit(value, nameof(MaxConcurrentMissions)); }
@@ -90,6 +101,8 @@ namespace Armada.Core.Models
         private int? _MaxCaptains = null;
         private int? _MaxHarbors = null;
         private int? _MaxVessels = null;
+        private int? _MaxEmployees = null;
+        private int? _MaxExecutives = null;
         private int? _MaxConcurrentMissions = null;
         private int? _RetentionDays = null;
 

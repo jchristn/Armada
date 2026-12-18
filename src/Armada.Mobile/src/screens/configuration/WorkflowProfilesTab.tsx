@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createWorkflowProfile, deleteWorkflowProfile, listWorkflowProfiles, resolveWorkflowProfile, updateWorkflowProfile } from '@armada/client';
-import type { WorkflowProfile } from '@armada/client/types/models';
+import { createWorkflowProfile, deleteWorkflowProfile, listWorkflowProfiles, resolveWorkflowProfile, updateWorkflowProfile } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { WorkflowProfile } from 'armada-ai-client/types/models';
 import { countProfileCapabilities } from '@dashboard/lib/configuration';
 import { buildWorkflowProfileDuplicatePayload } from '@dashboard/lib/duplicates';
 import { useAuth } from '../../auth/AuthContext';
@@ -12,7 +13,7 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL, useFleets, useVessels } from '../../resource/lookups';
+import { useFleets, useVessels } from '../../resource/lookups';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { canEditProfile, scopeBadge, useViewer } from './common';
 import { applyWorkflowValues, blankWorkflowProfile, workflowFields, workflowPayload, workflowValues } from './profileForms';
@@ -32,7 +33,7 @@ export function WorkflowProfilesTab() {
   const vessels = useVessels();
   const { confirm, dialog } = useConfirm('workflow-confirm');
   const selection = useSelection((id) => `/workflow-profiles/${id}`);
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listWorkflowProfiles(ALL)).objects ?? [], [], { fallbackError: t('Failed to load workflow profiles.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listWorkflowProfiles)).objects ?? [], [], { fallbackError: t('Failed to load workflow profiles.') });
   useReloadOnFocus(reload);
   const profiles = useMemo(() => data ?? [], [data]);
   const [search, setSearch] = useState('');

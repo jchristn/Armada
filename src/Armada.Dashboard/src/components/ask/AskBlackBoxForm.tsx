@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { listBlackBox } from '@armada/client';
-import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
+import { listBlackBox } from 'armada-ai-client';
+import type { BlackBoxEntrySummary } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 
 interface AskBlackBoxFormProps {

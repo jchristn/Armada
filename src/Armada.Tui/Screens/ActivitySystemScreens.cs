@@ -31,9 +31,14 @@ namespace Armada.Tui.Screens
             screens.Register("ServerSettingsScreen", (m, c) => new ServerSettingsScreen(m, c));
             screens.Register("StorageScreen", (m, c) => new StorageScreen(m, c));
             screens.Register("DiagnosticsScreen", (m, c) => new DiagnosticsScreen(m, c));
+            screens.Register("WhatChangedScreen", (m, c) => new WhatChangedScreen(m, c));
             screens.Register("TenantsScreen", (m, c) => new TenantsScreen(m, c));
             screens.Register("UsersScreen", (m, c) => new UsersScreen(m, c));
-            screens.Register("CredentialsScreen", (m, c) => new CredentialsScreen(m, c));
+            screens.Register("AccessScreen", (m, c) => new AccessScreen(m, c));
+            screens.Register("FreezesScreen", (m, c) => new FreezesScreen(m, c));
+            screens.Register("AgentActsScreen", (m, c) => new AgentActsScreen(m, c));
+            screens.Register("LineagesScreen", (m, c) => new LineagesScreen(m, c));
+            screens.Register("LineageScreen", (m, c) => new LineageScreen(m, c));
             screens.Register("CliPermissionRequestsScreen", (m, c) => new CliPermissionRequestsScreen(m, c));
             screens.Register("CliPermissionRulesScreen", (m, c) => new CliPermissionRulesScreen(m, c));
             screens.Register("CliPermissionsScreen", (m, c) => new CliPermissionsScreen(m, c));

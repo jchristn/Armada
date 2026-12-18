@@ -4,12 +4,15 @@ namespace Armada.Core.Services.Push
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Channels;
     using System.Threading.Tasks;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Authority;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -25,7 +28,7 @@ namespace Armada.Core.Services.Push
     /// raised the occurrence.
     /// </para>
     /// <para>
-    /// Recipients follow the inbox's visibility rules within the entity's tenant: Ask proposals go to the thread owner
+    /// Recipients follow the inbox's visibility rules within the entity's tenant: Ask proposals go to the conversation's owner
     /// only; CLI permission requests, mission reviews, and deployment approvals go to the owner and the tenant's admins
     /// (users of the tenant with the tenant admin or global admin flag); failures, stalled captains, and finished
     /// voyages go to the owner, or to the tenant's admins when the entity has no active owner. Users of other tenants
@@ -74,6 +77,11 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
+        /// Translations of the push title and body, which the phone shows without starting the app. Null sends English.
+        /// </summary>
+        public Lazy<ServerMessageCatalog?>? Catalog { get; set; } = null;
+
+        /// <summary>
         /// Number of tickets whose receipt has not been checked yet.
         /// </summary>
         public int PendingReceiptCount => _PendingReceipts.Count;
@@ -112,7 +120,7 @@ namespace Armada.Core.Services.Push
 
         private static readonly HashSet<string> _ApprovalKinds = new HashSet<string>(StringComparer.Ordinal)
         {
-            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.AskProposal, InboxItemKinds.CliPermission
+            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission
         };
 
         #endregion
@@ -251,7 +259,7 @@ namespace Armada.Core.Services.Push
         {
             if (voyage == null) return;
             PushOccurrence? occurrence = FromVoyage(voyage, status);
-            if (IsNewState("voyage:" + voyage.Id, occurrence == null ? null : occurrence.Title)) Enqueue(occurrence);
+            if (IsNewState("voyage:" + voyage.Id, occurrence?.TitleMessage?.Key)) Enqueue(occurrence);
         }
 
         /// <summary>
@@ -320,19 +328,19 @@ namespace Armada.Core.Services.Push
         /// <param name="mission">The stage.</param>
         /// <param name="title">Short title.</param>
         /// <param name="body">One sentence with the reason.</param>
-        public void OnStageTimeOverrun(Mission? mission, string title, string body)
+        public void OnStageTimeOverrun(Mission? mission, ServerMessage title, ServerMessage body)
         {
             if (mission == null || String.IsNullOrEmpty(mission.Id)) return;
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.MissionTieredUp;
             occurrence.Kind = PushNotificationKinds.TieredUp;
-            occurrence.Title = title;
-            occurrence.Body = body;
+            occurrence.TitleMessage = title;
+            occurrence.BodyMessage = body;
             occurrence.EntityId = mission.Id;
             occurrence.TenantId = mission.TenantId;
             occurrence.OwnerUserId = mission.UserId;
             occurrence.Url = "/missions/" + mission.Id;
-            if (IsNewState("stage_time:" + mission.Id, title + ":" + mission.StageReroutes.ToString(CultureInfo.InvariantCulture) + ":" + mission.TierUpCount.ToString(CultureInfo.InvariantCulture)))
+            if (IsNewState("stage_time:" + mission.Id, title.Key + ":" + mission.StageReroutes.ToString(CultureInfo.InvariantCulture) + ":" + mission.TierUpCount.ToString(CultureInfo.InvariantCulture)))
                 Enqueue(occurrence);
         }
 
@@ -376,12 +384,12 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
-        /// Hook for a new Ask proposal: a pending proposal is announced to the thread owner.
+        /// Hook for a new Ask proposal: a pending proposal is announced to the conversation's owner.
         /// </summary>
         /// <param name="proposal">Proposal.</param>
-        public void OnAskProposalCreated(AskActionProposal? proposal)
+        public void OnAskProposalCreated(Proposal? proposal)
         {
-            if (proposal == null || proposal.Status != AskProposalStatusEnum.Pending) return;
+            if (proposal == null || proposal.Status != ProposalStatusEnum.Pending) return;
             Enqueue(FromAskProposal(proposal));
         }
 
@@ -419,7 +427,7 @@ namespace Armada.Core.Services.Push
                 int? badge = await CountPendingApprovalsAsync(recipient, token).ConfigureAwait(false);
                 foreach (PushDevice device in userDevices)
                 {
-                    messages.Add(BuildMessage(occurrence, recipient, device, badge));
+                    messages.Add(BuildMessage(occurrence, recipient, device, badge, Catalog?.Value));
                     targets.Add(device);
                 }
             }
@@ -452,10 +460,18 @@ namespace Armada.Core.Services.Push
             List<UserMaster> chosen = new List<UserMaster>();
             switch (occurrence.Category)
             {
-                case PushCategoryEnum.AskProposal:
-                    if (owner != null) chosen.Add(owner);
+                case PushCategoryEnum.Proposal:
+                    Proposal? proposal = String.IsNullOrEmpty(occurrence.EntityId) ? null : await _Database.Proposals.ReadAsync(tenantId, occurrence.EntityId, token).ConfigureAwait(false);
+                    if (proposal == null) break;
+                    AuthorityService authority = new AuthorityService(_Database) { LineagePeople = new RecordedLineagePeople(_Database), Settings = _Settings };
+                    List<AuthorityApprover> approvers = await new ProposalRules(_Database, authority).ListApproversAsync(proposal, true, token).ConfigureAwait(false);
+                    chosen.AddRange(users.Where(u => approvers.Any(a => a.Id == u.Id)));
                     break;
                 case PushCategoryEnum.CliPermission:
+                    if (owner != null) chosen.Add(owner);
+                    chosen.AddRange(admins);
+                    if (occurrence.CliPermission != null) chosen.AddRange(users.Where(u => occurrence.CliPermission.ApproverUserIds.Contains(u.Id)));
+                    break;
                 case PushCategoryEnum.MissionReview:
                 case PushCategoryEnum.DeploymentApproval:
                 case PushCategoryEnum.RecoveryExhausted:
@@ -478,11 +494,12 @@ namespace Armada.Core.Services.Push
                 recipient.TenantId = tenantId;
                 recipient.UserId = user.Id;
                 recipient.IsAdmin = user.IsAdmin;
+                recipient.Locale = user.Locale;
                 recipient.IsTenantAdmin = user.IsTenantAdmin;
                 recipient.IsOwner = owner != null && String.Equals(owner.Id, user.Id, StringComparison.Ordinal);
-                if (occurrence.Category == PushCategoryEnum.AskProposal)
+                if (occurrence.Category == PushCategoryEnum.Proposal)
                 {
-                    recipient.CanAct = recipient.IsOwner;
+                    recipient.CanAct = !String.IsNullOrEmpty(occurrence.ConversationId);
                 }
                 else if (occurrence.Category == PushCategoryEnum.CliPermission && occurrence.CliPermission != null)
                 {
@@ -504,26 +521,26 @@ namespace Armada.Core.Services.Push
         /// <param name="recipient">Recipient.</param>
         /// <param name="device">Device.</param>
         /// <param name="badge">Badge count, or null.</param>
+        /// <param name="catalog">Translations for the title and body, or null for English.</param>
         /// <returns>The message.</returns>
-        public static PushMessage BuildMessage(PushOccurrence occurrence, PushRecipient recipient, PushDevice device, int? badge)
+        public static PushMessage BuildMessage(PushOccurrence occurrence, PushRecipient recipient, PushDevice device, int? badge, ServerMessageCatalog? catalog = null)
         {
             if (occurrence == null) throw new ArgumentNullException(nameof(occurrence));
             if (recipient == null) throw new ArgumentNullException(nameof(recipient));
             if (device == null) throw new ArgumentNullException(nameof(device));
             PushMessage message = new PushMessage();
             message.To = device.ExpoPushToken;
-            message.Title = PushContentFormatter.Title(occurrence.Title);
-            message.Body = PushContentFormatter.Body(occurrence.Body);
+            Say(message, occurrence.TitleMessage, occurrence.BodyMessage, device.Locale ?? recipient.Locale, catalog);
             message.Data.Url = !recipient.IsOwner && !String.IsNullOrEmpty(occurrence.ApproverUrl) ? occurrence.ApproverUrl! : occurrence.Url;
             message.Data.Kind = occurrence.Kind;
             message.Data.EntityId = occurrence.EntityId;
             message.Data.Category = occurrence.Category.ToString();
-            message.Data.ThreadId = recipient.IsOwner ? occurrence.ThreadId : null;
+            message.Data.ConversationId = recipient.IsOwner ? occurrence.ConversationId : null;
             message.Data.DeviceId = String.IsNullOrEmpty(device.Id) ? null : device.Id;
             message.Sound = "default";
             message.Badge = badge;
             bool actionable = recipient.CanAct
-                && (occurrence.Category == PushCategoryEnum.AskProposal || occurrence.Category == PushCategoryEnum.CliPermission);
+                && (occurrence.Category == PushCategoryEnum.Proposal || occurrence.Category == PushCategoryEnum.CliPermission);
             message.CategoryId = actionable ? PushNotificationKinds.ApproveDenyCategoryId : null;
             message.Priority = _ApprovalKinds.Contains(occurrence.Kind) ? "high" : "default";
             return message;
@@ -543,28 +560,30 @@ namespace Armada.Core.Services.Push
             if (!_Settings.Push.Enabled)
             {
                 result.Status = PushTestStatusEnum.Disabled;
-                result.Message = "Push notifications are disabled in the server settings";
+                Say(result, ServerMessages.PushDisabled);
                 return result;
             }
 
             if (!device.Active)
             {
                 result.Status = PushTestStatusEnum.DeviceInactive;
-                result.Message = "The device is inactive; open the app to register it again";
+                Say(result, ServerMessages.PushDeviceInactive);
                 return result;
             }
 
             if (!TryAdmitRate(device.UserId ?? String.Empty, _Settings.Push))
             {
                 result.Status = PushTestStatusEnum.RateLimited;
-                result.Message = "Too many pushes for this user in the last minute";
+                Say(result, ServerMessages.PushRateLimited);
                 return result;
             }
 
             PushMessage message = new PushMessage();
             message.To = device.ExpoPushToken;
-            message.Title = "Armada test notification";
-            message.Body = PushContentFormatter.Body("Push notifications from this Admiral reach " + (String.IsNullOrEmpty(device.DeviceName) ? "this device" : device.DeviceName) + ".");
+            ServerMessage body = String.IsNullOrEmpty(device.DeviceName)
+                ? new ServerMessage(ServerMessages.TestPushUnnamedBody)
+                : new ServerMessage(ServerMessages.TestPushBody, "device", device.DeviceName);
+            Say(message, new ServerMessage(ServerMessages.TestPush), body, device.Locale, Catalog?.Value);
             message.Data.Url = "/";
             message.Data.Kind = PushNotificationKinds.Test;
             message.Data.EntityId = device.Id;
@@ -580,7 +599,7 @@ namespace Armada.Core.Services.Push
                 {
                     result.Status = PushTestStatusEnum.Sent;
                     result.TicketId = ticket.TicketId;
-                    result.Message = "Accepted by the Expo Push Service";
+                    Say(result, ServerMessages.PushAccepted);
                 }
                 else
                 {
@@ -692,27 +711,24 @@ namespace Armada.Core.Services.Push
         public static PushOccurrence? FromMission(Mission mission, MissionStatusEnum? status = null)
         {
             if (mission == null) return null;
-            string name = Quote(mission.Title);
+            string name = PushContentFormatter.Name(mission.Title);
             PushOccurrence occurrence = new PushOccurrence();
             switch (status ?? mission.Status)
             {
                 case MissionStatusEnum.Review:
                     occurrence.Category = PushCategoryEnum.MissionReview;
                     occurrence.Kind = PushNotificationKinds.Review;
-                    occurrence.Title = "Review needed";
-                    occurrence.Body = "Mission " + name + " is awaiting review.";
+                    Say(occurrence, ServerMessages.ReviewNeeded, ServerMessages.ReviewNeededBody, "mission", name);
                     break;
                 case MissionStatusEnum.LandingFailed:
                     occurrence.Category = PushCategoryEnum.LandingFailed;
                     occurrence.Kind = PushNotificationKinds.LandingFailed;
-                    occurrence.Title = "Landing failed";
-                    occurrence.Body = "The work of mission " + name + " could not be landed.";
+                    Say(occurrence, ServerMessages.LandingFailed, ServerMessages.LandingFailedBody, "mission", name);
                     break;
                 case MissionStatusEnum.Failed:
                     occurrence.Category = PushCategoryEnum.MissionFailed;
                     occurrence.Kind = PushNotificationKinds.Failed;
-                    occurrence.Title = "Mission failed";
-                    occurrence.Body = "Mission " + name + " failed.";
+                    Say(occurrence, ServerMessages.MissionFailed, ServerMessages.MissionFailedBody, "mission", name);
                     break;
                 default:
                     return null;
@@ -738,10 +754,8 @@ namespace Armada.Core.Services.Push
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.MissionTieredUp;
             occurrence.Kind = PushNotificationKinds.TieredUp;
-            occurrence.Title = "Mission tiered up";
-            occurrence.Body = String.IsNullOrEmpty(toCaptainName)
-                ? "Mission " + Quote(mission.Title) + " moved up its ladder."
-                : "Mission " + Quote(mission.Title) + " moved to captain " + Quote(toCaptainName) + ".";
+            if (String.IsNullOrEmpty(toCaptainName)) Say(occurrence, ServerMessages.TieredUp, ServerMessages.TieredUpBody, "mission", PushContentFormatter.Name(mission.Title));
+            else Say(occurrence, ServerMessages.TieredUp, ServerMessages.TieredUpToBody, "mission", PushContentFormatter.Name(mission.Title), "captain", PushContentFormatter.Name(toCaptainName));
             occurrence.EntityId = mission.Id;
             occurrence.TenantId = mission.TenantId;
             occurrence.OwnerUserId = mission.UserId;
@@ -762,8 +776,8 @@ namespace Armada.Core.Services.Push
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.RecoveryExhausted;
             occurrence.Kind = PushNotificationKinds.RecoveryExhausted;
-            occurrence.Title = "Recovery exhausted";
-            occurrence.Body = "Mission " + Quote(original.Title) + " used " + attempts + " rescue attempt(s) without landing and needs a human.";
+            Say(occurrence, ServerMessages.RecoveryExhausted, ServerMessages.RecoveryExhaustedBody, "mission", PushContentFormatter.Name(original.Title),
+                "attempts", attempts.ToString(CultureInfo.InvariantCulture));
             occurrence.EntityId = original.Id;
             occurrence.TenantId = original.TenantId;
             occurrence.OwnerUserId = original.UserId;
@@ -785,8 +799,9 @@ namespace Armada.Core.Services.Push
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.VoyageFinished;
             occurrence.Kind = PushNotificationKinds.VoyageFinished;
-            occurrence.Title = effective == VoyageStatusEnum.Complete ? "Voyage complete" : "Voyage failed";
-            occurrence.Body = "Voyage " + Quote(voyage.Title) + (effective == VoyageStatusEnum.Complete ? " finished." : " finished with failures.");
+            bool complete = effective == VoyageStatusEnum.Complete;
+            Say(occurrence, complete ? ServerMessages.VoyageComplete : ServerMessages.VoyageFailed,
+                complete ? ServerMessages.VoyageCompleteBody : ServerMessages.VoyageFailedBody, "voyage", PushContentFormatter.Name(voyage.Title));
             occurrence.EntityId = voyage.Id;
             occurrence.TenantId = voyage.TenantId;
             occurrence.OwnerUserId = voyage.UserId;
@@ -805,8 +820,7 @@ namespace Armada.Core.Services.Push
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.CaptainStalled;
             occurrence.Kind = PushNotificationKinds.StalledCaptain;
-            occurrence.Title = "Captain stalled";
-            occurrence.Body = "Captain " + Quote(captain.Name) + " is stalled and may need recovery.";
+            Say(occurrence, ServerMessages.CaptainStalled, ServerMessages.CaptainStalledBody, "captain", PushContentFormatter.Name(captain.Name));
             occurrence.EntityId = captain.Id;
             occurrence.TenantId = captain.TenantId;
             occurrence.OwnerUserId = captain.UserId;
@@ -826,8 +840,7 @@ namespace Armada.Core.Services.Push
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.DeploymentApproval;
             occurrence.Kind = PushNotificationKinds.DeploymentApproval;
-            occurrence.Title = "Deployment approval";
-            occurrence.Body = "A deployment to " + Quote(target) + " is waiting for approval.";
+            Say(occurrence, ServerMessages.DeploymentApproval, ServerMessages.DeploymentApprovalBody, "environment", PushContentFormatter.Name(target));
             occurrence.EntityId = deployment.Id;
             occurrence.TenantId = deployment.TenantId;
             occurrence.OwnerUserId = deployment.UserId;
@@ -849,19 +862,22 @@ namespace Armada.Core.Services.Push
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.CliPermission;
             occurrence.Kind = PushNotificationKinds.CliPermission;
-            occurrence.Title = "Permission requested";
-            occurrence.Body = (String.IsNullOrEmpty(request.CaptainName) ? "A captain" : "Captain " + Quote(request.CaptainName))
-                + " wants to use " + (String.IsNullOrEmpty(tool) ? "a tool" : tool)
-                + (String.IsNullOrEmpty(summary) ? "." : ": " + summary);
+            if (String.IsNullOrEmpty(tool)) tool = "CLI";
+            bool named = !String.IsNullOrEmpty(request.CaptainName);
+            string captain = PushContentFormatter.Name(request.CaptainName);
+            if (named && summary.Length > 0) Say(occurrence, ServerMessages.PermissionRequested, ServerMessages.PermissionCaptainSummaryBody, "captain", captain, "tool", tool, "summary", summary);
+            else if (named) Say(occurrence, ServerMessages.PermissionRequested, ServerMessages.PermissionCaptainBody, "captain", captain, "tool", tool);
+            else if (summary.Length > 0) Say(occurrence, ServerMessages.PermissionRequested, ServerMessages.PermissionSummaryBody, "tool", tool, "summary", summary);
+            else Say(occurrence, ServerMessages.PermissionRequested, ServerMessages.PermissionBody, "tool", tool);
             occurrence.EntityId = request.Id;
             occurrence.TenantId = request.TenantId;
             occurrence.OwnerUserId = request.UserId;
             string pageUrl = "/server?tab=cli-permissions&request=" + request.Id;
-            if (!String.IsNullOrEmpty(request.ThreadId))
+            if (!String.IsNullOrEmpty(request.ConversationId))
             {
-                occurrence.Url = "/ask/" + request.ThreadId;
+                occurrence.Url = "/ask/" + request.ConversationId;
                 occurrence.ApproverUrl = pageUrl;
-                occurrence.ThreadId = request.ThreadId;
+                occurrence.ConversationId = request.ConversationId;
             }
             else
             {
@@ -883,8 +899,8 @@ namespace Armada.Core.Services.Push
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.ModelAlert;
             occurrence.Kind = PushNotificationKinds.ModelAlert;
-            occurrence.Title = "Model alert";
-            occurrence.Body = PushContentFormatter.Clean(alert.Title, 200);
+            occurrence.TitleMessage = new ServerMessage(ServerMessages.ModelAlert);
+            occurrence.BodyMessage = ModelAlertMessages.Title(alert);
             occurrence.EntityId = alert.Id;
             occurrence.TenantId = alert.TenantId;
             occurrence.Url = "/inbox?modelAlert=" + alert.Id;
@@ -903,8 +919,8 @@ namespace Armada.Core.Services.Push
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.RuntimeLogin;
             occurrence.Kind = PushNotificationKinds.LoginSignedOut;
-            occurrence.Title = login.Status == RuntimeLoginStatusEnum.Expired ? "Runtime login expired" : "Runtime login signed out";
-            occurrence.Body = "Login " + Quote(login.Name) + " (" + login.Runtime + ") needs a new sign-in; its idle captains are held until it verifies.";
+            Say(occurrence, login.Status == RuntimeLoginStatusEnum.Expired ? ServerMessages.LoginExpired : ServerMessages.LoginSignedOut,
+                ServerMessages.LoginSignedOutBody, "login", PushContentFormatter.Name(login.Name), "runtime", login.Runtime.ToString());
             occurrence.EntityId = login.Id;
             occurrence.TenantId = login.TenantId;
             occurrence.OwnerUserId = login.UserId;
@@ -925,8 +941,7 @@ namespace Armada.Core.Services.Push
             PushOccurrence occurrence = new PushOccurrence();
             occurrence.Category = PushCategoryEnum.RuntimeLogin;
             occurrence.Kind = PushNotificationKinds.LoginRenewalFailed;
-            occurrence.Title = "Runtime login renewal failing";
-            occurrence.Body = PushContentFormatter.Clean(evt.Message, 200);
+            Say(occurrence, ServerMessages.LoginRenewalFailing, ServerMessages.LoginRenewalFailingBody, "login", PushContentFormatter.Name(LoginName(evt)));
             occurrence.EntityId = evt.EntityId ?? String.Empty;
             occurrence.TenantId = evt.TenantId;
             occurrence.OwnerUserId = evt.UserId;
@@ -935,24 +950,23 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
-        /// Occurrence for a pending Ask proposal (announced to the thread owner).
+        /// Occurrence for a pending Ask proposal (announced to the conversation's owner).
         /// </summary>
         /// <param name="proposal">Proposal.</param>
         /// <returns>The occurrence.</returns>
-        public static PushOccurrence FromAskProposal(AskActionProposal proposal)
+        public static PushOccurrence FromAskProposal(Proposal proposal)
         {
             if (proposal == null) throw new ArgumentNullException(nameof(proposal));
             string summary = PushContentFormatter.Summary(String.IsNullOrWhiteSpace(proposal.SummaryText) ? proposal.ToolName : proposal.SummaryText);
             PushOccurrence occurrence = new PushOccurrence();
-            occurrence.Category = PushCategoryEnum.AskProposal;
-            occurrence.Kind = PushNotificationKinds.AskProposal;
-            occurrence.Title = "Approval needed";
-            occurrence.Body = "Ask Armada proposes: " + summary;
+            occurrence.Category = PushCategoryEnum.Proposal;
+            occurrence.Kind = PushNotificationKinds.Proposal;
+            Say(occurrence, ServerMessages.ApprovalNeeded, ServerMessages.AskProposalBody, "summary", summary);
             occurrence.EntityId = proposal.Id;
             occurrence.TenantId = proposal.TenantId;
             occurrence.OwnerUserId = proposal.UserId;
-            occurrence.Url = "/ask/" + proposal.ThreadId;
-            occurrence.ThreadId = proposal.ThreadId;
+            occurrence.Url = ProposalRules.HrefOf(proposal);
+            occurrence.ConversationId = proposal.ConversationId.Length > 0 ? proposal.ConversationId : null;
             return occurrence;
         }
 
@@ -1226,10 +1240,44 @@ namespace Armada.Core.Services.Push
             return String.IsNullOrWhiteSpace(token) ? null : token;
         }
 
-        private static string Quote(string? text)
+        private static void Say(PushOccurrence occurrence, string titleKey, string bodyKey, params string?[] namesAndValues)
         {
-            string clean = PushContentFormatter.Summary(text);
-            return "\"" + (String.IsNullOrEmpty(clean) ? "(untitled)" : clean) + "\"";
+            occurrence.TitleMessage = new ServerMessage(titleKey);
+            occurrence.BodyMessage = new ServerMessage(bodyKey, namesAndValues);
+        }
+
+        private static void Say(PushTestResult result, string key)
+        {
+            result.MessageKey = key;
+            result.Message = new ServerMessage(key).Text;
+        }
+
+        private static void Say(PushMessage message, ServerMessage? title, ServerMessage? body, string? locale, ServerMessageCatalog? catalog)
+        {
+            message.Title = PushContentFormatter.Title(Word(title, locale, catalog));
+            message.Body = PushContentFormatter.Body(Word(body, locale, catalog));
+            message.Data.TitleKey = title?.Key;
+            message.Data.MessageKey = body?.Key;
+            message.Data.MessageParams = body?.CopyParams();
+        }
+
+        private static string Word(ServerMessage? message, string? locale, ServerMessageCatalog? catalog)
+        {
+            if (message == null) return String.Empty;
+            return catalog == null ? message.Text : catalog.Word(message, locale);
+        }
+
+        private static string LoginName(ArmadaEvent evt)
+        {
+            if (String.IsNullOrEmpty(evt.Payload)) return evt.EntityId ?? String.Empty;
+            try
+            {
+                return JsonSerializer.Deserialize<RuntimeLoginChange>(evt.Payload)?.Name ?? String.Empty;
+            }
+            catch (JsonException)
+            {
+                return evt.EntityId ?? String.Empty;
+            }
         }
 
         #endregion

@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { createPipeline, createVoyage, deletePipeline, getPipeline, updatePipeline } from '@armada/client';
-import type { Pipeline } from '@armada/client/types/models';
+import { createPipeline, createVoyage, deletePipeline, getPipeline, updatePipeline } from 'armada-ai-client';
+import type { Pipeline } from 'armada-ai-client/types/models';
 import { buildPipelineDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit } from '@dashboard/lib/scoping';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet } from '../../components/resource/DetailParts';
@@ -170,7 +170,7 @@ export function PipelineDetailView({ name, embedded, onDeleted, onChanged }: Pip
         onClose={() => setStage(null)}
         onSubmit={async (v) => {
           if (!stage) return;
-          const entry = stageFromValues(v);
+          const entry = stageFromValues(v, stage?.entry);
           const next = stage.index < stages.length ? stages.map((s, i) => (i === stage.index ? entry : s)) : [...stages, entry];
           setStage(null);
           await saveStages(next);

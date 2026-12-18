@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createMemory, deleteMemory, getMemory, listMemories, updateMemory } from '@armada/client';
-import type { EnumerationResult, Memory, MemoryType } from '@armada/client/types/models';
+import { createMemory, deleteMemory, getMemory, listMemories, updateMemory } from 'armada-ai-client';
+import type { EnumerationResult, Memory, MemoryType } from 'armada-ai-client/types/models';
 import { MEMORY_TYPES, splitList } from '@dashboard/lib/configuration';
 import { canEdit, resolveCreateScope, type ScopeViewer } from '@dashboard/lib/scoping';
 import { ActionBar, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';

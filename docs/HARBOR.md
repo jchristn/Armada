@@ -90,7 +90,8 @@ If the desktop UI cannot start, Harbor keeps the link without it. On a Mac whose
 start its render timer (`Native error code is: -6661`); Harbor then runs headless, with no window or menu bar icon, and
 logs `running headless: the desktop UI could not start` in `harbor.log`. Work keeps flowing to the computer; quit and
 start Harbor again once the display is awake to get the window back. `--headless` starts this mode on purpose, for a
-machine that only runs jobs. A headless Harbor stops on SIGTERM or Ctrl-C.
+machine that only runs jobs. A headless Harbor stops on SIGTERM or Ctrl-C. To run it under a second account, so that captains
+cannot read the Admiral's data, follow [CONTAINMENT.md](CONTAINMENT.md).
 
 On first run the app writes a settings file to `~/.armada-harbor/settings.json` (on Windows,
 `%USERPROFILE%\.armada-harbor\settings.json`), generating a Harbor id and defaulting the name to the machine
@@ -106,13 +107,13 @@ PascalCase and case-sensitive: a camelCase key is ignored and replaced with the 
 | `DashboardUrl` | Dashboard URL opened by the app's "Open Dashboard" action. Default `http://127.0.0.1:7890/dashboard`. |
 | `HarborId` | Harbor identifier (`hbr_` prefix). Generated on first run when empty. |
 | `Name` | Human-facing Harbor name. Defaults to the machine name. |
-| `UserId` / `TenantId` | Sent at connect as `x-user-guid` and `x-tenant-guid`. The Admiral does not read `x-user-guid`: the owning user always comes from the `AccessKey` credential (none without one), so set `AccessKey` to one of your credentials when the Harbor must count as yours for `requireHarborForLaunch`. `TenantId` applies only to a credential-less loopback Harbor or when the credential is a global admin; otherwise the credential's tenant applies. |
+| `UserId` / `TenantId` | Sent at connect as `x-user-guid` and `x-tenant-guid`. The Admiral does not read `x-user-guid`: the owning user always comes from the `AccessKey` credential (none without one). `TenantId` applies only to a Harbor without a credential; otherwise the credential's tenant applies. |
 | `Capabilities` | Runtimes and host tools advertised at handshake (e.g. `git`, `claude`). Default `["git"]`. Drives capability-based routing. |
 | `Appearance` | Window color scheme: `System` (default), `Light`, or `Dark`. |
 | `ShowActivityDetails` | Whether the main window's Activity log shows every request and result with request IDs and full paths (`true`) or the summary (`false`, the default). Set by the Activity log's **Show details** box. |
 | `MaxConcurrentJobs` | Maximum concurrent jobs this Harbor will accept, advertised at handshake. Default 16. |
 | `HeartbeatIntervalMs` | Heartbeat interval in milliseconds; `0` disables heartbeats. Default 15000. |
-| `AccessKey` / `Secret` | `AccessKey` is an Armada credential (a bearer token from Server > Credentials, or the local API key); the Harbor registers under that credential's tenant and user. Leave it empty only for a Harbor on the same machine as a localhost-bound Admiral; a Harbor connecting from another host is refused without one. `Secret` is sent as `x-secret-key` but not used for authentication today, and is never logged. |
+| `AccessKey` / `Secret` | `AccessKey` is the credential of this Harbor, on the Admiral's machine too. **Pair This Harbor...** in **Settings > General** creates it and stores it here. Without the app, create it with `armada token create --kind harbor --harbor <HarborId>` (the app shows the id and the command); the Harbor registers under the tenant and user who created it. It opens this Harbor's link and answers the Status window's questions about this Harbor, and nothing else. A personal token is refused. `Secret` is sent as `x-secret-key` but not used for authentication today, and is never logged. |
 
 To increase capacity, open Harbor **Settings > General > Jobs at once**, change the limit (1–64),
 and **Save**. Saving reconnects the link to advertise the new `MaxConcurrentJobs`. Change the setting
@@ -159,6 +160,9 @@ Overview:
   activity. These come from the launch's display fields (see [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md)); with an older
   Admiral that sends none, the row shows the kind of job and the captain's ID instead. When the launch names an
   employee, the captain's line starts with the employee's name and duty ("Ada  -  Judge duty") in place of the stage.
+- When the launch names a lineage, the row also says which executive the work is for ("Executive Ada"), or "Direct" for
+  work a person started without one, and shows the lineage ID with a copy button. A freeze or a closed lineage names the
+  same IDs, so you can tell which jobs it reaches.
 - The `>` line is the captain's latest activity (a tool call with its command or path, text it wrote, or reasoning),
   read from the runtime's structured output (Claude Code stream-json, Codex exec --json) and refreshed every second.
   Missions stream it (see [Mission progress streaming](CAPTAINS.md#mission-progress-streaming)); Ask and chat turns,
@@ -203,7 +207,7 @@ The Settings window:
 |---|---|
 | **General** | This machine's Harbor settings in `~/.armada-harbor/settings.json`: name and id, the connection to the Admiral (address, dashboard address, access key, secret, tenant and user ids), work (jobs at once, tools offered, heartbeat), and the color scheme (follow the system, light, or dark; applied at once and kept on Save). Save validates the values, writes the file atomically keeping the previous version as `settings.json.bak-<timestamp>`, and reconnects the link when a connection setting changed. |
 | **Repositories** | Where this machine keeps vessel checkouts and mission docks (see [Where docks live](#dock-affinity-and-routing)): **Vessel checkouts** (a vessel name or ID and its checkout folder, which must contain `.git`), **Root folders** searched for checkouts by remote URL, the **Docks folder** (default `~/.armada-harbor/docks`, not inside a checkout), and the **Clones folder** (default `~/.armada-harbor/repos`). Saved in `settings.json` as `Repositories`, `RepositoryRoots`, `DocksDirectory`, and `ReposDirectory`; validated on save and applied to new missions without reconnecting. |
-| **Admiral** | The Admiral's own settings, not this machine's. **Change live**: the common Admiral settings (captain limits, heartbeat and stall timing, planning-session timeouts, landing mode, ports), read from and applied to the running Admiral through `GET`/`PUT /api/v1/settings`, so they take effect at once (ports after a restart). **Edit file (settings.json)**, when the Admiral is on this machine: its whole `settings.json` as JSON. Save refuses text the Admiral would not load (with the line and column of a syntax error, or the setting that is out of range), asks before overwriting a file that changed on disk, and keeps the previous version as a backup. The Admiral reads this file only at startup, so the tab offers **Restart Admiral** after a save. Until it restarts, a settings change made from the dashboard or Change live rewrites the file from the running settings and discards edits made here. **Restart Admiral** requires administrator privileges (see below). |
+| **Admiral** | The Admiral's own settings, not this machine's. **Change live**: the common Admiral settings (captain limits, heartbeat and stall timing, planning-session timeouts, landing mode, ports), read from and applied to the running Admiral, once you choose **Sign in**, through `GET`/`PUT /api/v1/settings`, so they take effect at once (ports after a restart). **Edit file (settings.json)**, when the Admiral is on this machine: its whole `settings.json` as JSON. Save refuses text the Admiral would not load (with the line and column of a syntax error, or the setting that is out of range), asks before overwriting a file that changed on disk, and keeps the previous version as a backup. The Admiral reads this file only at startup, so the tab offers **Restart Admiral** after a save. Until it restarts, a settings change made from the dashboard or Change live rewrites the file from the running settings and discards edits made here. **Restart Admiral** requires administrator privileges (see below). |
 
 #### The Logins tab
 
@@ -225,8 +229,8 @@ Where the rows come from:
   location of each harness CLI installed here, and each directory under the managed root
   (`RuntimeLogins.ManagedRoot` in `~/.armada-harbor/settings.json`, default `~/.armada/logins`, or `<ARMADA_HARBOR_HOME>/logins` when `ARMADA_HARBOR_HOME` is set) whose contents identify
   a harness. It probes each one with the harness's own status command, as Verify does.
-- **The Admiral.** When the Admiral can be asked (the link address maps to its REST address and the access key may
-  read captains), Harbor also lists the logins the Admiral tracks on this Harbor, with their usage
+- **The Admiral.** When the Admiral can be asked (the link address maps to its REST address and the Harbor
+  credential is accepted), Harbor also lists the logins the Admiral tracks on this Harbor, with their usage
   (`GET /api/v1/runtime-logins?harborId=&includeUsage=true`).
   Each record is joined to the local row with the same harness and directory, compared under this computer's case
   rules. A tracked login that discovery did not find, such as a directory outside the managed root, is probed here on
@@ -241,8 +245,8 @@ Actions on a row:
 | Action | What it does |
 |---|---|
 | **Sign in** | Opens a terminal on this desktop in the login's directory with the harness's sign-in command running, built by the same code as the dashboard's sign-in instructions (for example `CLAUDE_CONFIG_DIR=<dir> claude auth login`). A missing directory is created owner-only first. macOS: Terminal, through a launcher script in `~/.armada-harbor/launchers/` (owner-only; it holds the directory variables and the command, never a token or key). Windows: Windows Terminal (`wt.exe`), else a PowerShell window; the command is passed as `-EncodedCommand`, so nothing is written. Linux: the first of `x-terminal-emulator`, `gnome-terminal`, `konsole`, and `xterm` that starts, running `sh -c`. Every value is quoted for its shell and every program gets its arguments one at a time. Signing in to a host default login asks first, because it changes the account that every captain without its own login uses. API-key and Mux logins have no Sign in. When no terminal can be opened (no desktop session, or no terminal installed), the tab says why and copies the command to the clipboard. |
-| **Verify** | Probes the login here. When the Admiral tracks it, Harbor also asks the Admiral to verify it (`POST /api/v1/runtime-logins/{id}/verify`), so the Admiral records the result. That needs a tenant admin credential. |
-| **Adopt default** / **Adopt** | For an untracked login, while the Admiral's records are shown: asks the Admiral to track it on this Harbor in place (`POST /api/v1/runtime-logins/adopt`, tenant admin). A host default login is named "Host default"; a directory is named after its account or folder. |
+| **Verify** | Probes the login here. When the Admiral tracks it, Harbor also asks the Admiral to verify it (`POST /api/v1/runtime-logins/{id}/verify`), so the Admiral records the result. That needs a tenant administrator who is signed in (see **Authorization** below). |
+| **Adopt default** / **Adopt** | For an untracked login, while the Admiral's records are shown: asks the Admiral to track it on this Harbor in place (`POST /api/v1/runtime-logins/adopt`, a signed-in tenant administrator). A host default login is named "Host default"; a directory is named after its account or folder. |
 
 What an action is doing (Verify says how long the check can take) and how it ended appear under the row it was used
 on. A failed scan of this computer shows in red under the summary.
@@ -271,11 +275,16 @@ credentials: no access key, secret, API key, or cookie, and a user name or passw
 that answers 401 or 403 is reported as reachable and asking for credentials. The test gives up after 10 seconds, and
 Cancel stops it. The probe is `Armada.Core.Connectivity.UrlProbe`.
 
+**Pair This Harbor...** (in General, at the access key) gives this Harbor its own credential. Set the Admiral address
+first. Harbor saves the page, asks you to sign in if nobody is signed in, asks for your password again when your last
+proof of presence is too old, and has the Admiral create a credential for this Harbor ID in your name, so you become the
+Harbor's owner. It then stores the credential as the access key and reconnects. The credential is never shown. Pair again
+to replace it, and revoke the old one on the dashboard (**Server > Credentials**).
+
 **Restarting the Admiral requires an administrator.** Restart Admiral sends `POST /api/v1/server/restart`, which the
-Admiral allows only for a global administrator (the local API key, or a user with `IsAdmin`); a tenant administrator or
-an ordinary user gets 403 and nothing restarts. Harbor asks the Admiral up front (`GET /api/v1/whoami`) who its
-credential belongs to: when it is not an administrator, or the Admiral cannot be reached, the button is disabled and
-the reason is shown under it. The confirmation says "This operation requires administrator privileges", and Harbor
+Admiral allows only for a global administrator. A Harbor credential is not one, so sign in on this tab first. Harbor asks
+the Admiral (`GET /api/v1/whoami`) who is signed in: without an administrator, or when the Admiral cannot be reached, the
+button is disabled and the reason is shown under it. The confirmation says "This operation requires administrator privileges", and Harbor
 checks again just before sending the request.
 
 **Restore Previous Version.** General and the Admiral's settings file each have **Restore Previous Version...**, which
@@ -295,9 +304,11 @@ unavailable and say so; Harbor's own log and its jobs' logs are always available
 work over the network.
 
 **Authorization.** Status and Change live call the Admiral's REST API at the link URL's host and port (`ws://` becomes
-`http://`, `wss://` becomes `https://`). For a same-machine Admiral, Harbor uses the local API key from its
-`settings.json`; otherwise it uses the Harbor's `AccessKey`. Reading and changing settings and restarting need an admin
-credential, the captain and mission counts need any credential, and the health line needs none.
+`http://`, `wss://` becomes `https://`). Harbor sends its `AccessKey`, which may read
+what concerns this Harbor. Changing the Admiral's settings, restarting it, and recording a verified or adopted login need
+a person. Choose **Sign in** under Settings > Admiral, with your email and password or a one-time code. Harbor keeps the
+session in memory only and forgets it when it quits or you choose **Sign out**; it asks for the password again where the
+Admiral does. The link itself always uses the Harbor credential. The health line needs no credential.
 
 **The Activity log.** The main window's Activity log tells the story at a glance by default (the summary view):
 
@@ -345,7 +356,7 @@ that turns split mode on or off. Whenever at least one Harbor is connected, each
 | `harbor.linkPath` | `/v1.0/harbor/connect` | WebSocket path Harbors connect to, on the REST port. Restart required. |
 | `harbor.requireAuth` | `false` | When true, every Harbor must present a credential. When false, a Harbor without a credential is still accepted only if the Admiral listens on a loopback hostname and the Harbor connects from loopback. |
 | `harbor.advertisedMcpBaseUrl` | Derived: `http://<rest.hostname>:<mcpPort>/mcp` (`localhost` when listening on all interfaces) | MCP URL sent to Harbors in `handshakeAck` so captains can call home. When the file leaves it empty, the Admiral derives it from its own MCP port and hostname and writes it to `settings.json` at startup, which is right in Local mode; in split mode change it to a URL the Harbor host can reach. Ask turns and other interactive launches on a Harbor also bind their token to this URL, so it must be a plain `http://host:port/mcp` URL the Harbor host can reach (for an Admiral in Docker, use the published host port, not the container's 7891). Left at the derived value with a Harbor on another machine, captains get the Admiral's `localhost` URL and report that the Armada MCP server failed to connect. |
-| `requireHarborForLaunch` | `false` | When true, a mission is assigned only while an eligible Harbor owned by the mission's user is connected; it stays Pending otherwise and never runs on the Admiral host or another user's Harbor. A Harbor's owner comes only from its `AccessKey` credential: a credential-less loopback Harbor has no owner and never counts for a mission that has a user. |
+| `requireHarborForLaunch` | `false` | When true, a mission is assigned only while an eligible Harbor owned by the mission's user is connected; it stays Pending otherwise and never runs on the Admiral host or another user's Harbor. A Harbor's owner is the user who created its `AccessKey` credential. |
 | `deploymentMode` | `Local` | `Local` or `Split`. Reserved and informational in 1.0: nothing reads it. Routing to a Harbor happens whenever one is connected; `requireHarborForLaunch` is what keeps captains off the Admiral host. |
 
 `harbor.defaultMaxJobsPerHarbor` (4) is the capacity given to a Harbor that registers through its handshake without
@@ -385,6 +396,10 @@ captain points at any more, list the Harbor's open jobs (`GET /api/v1/harbors/{i
 `list_harbor_jobs` with `openOnly`) and stop one by its job ID (`POST /api/v1/harbors/{id}/jobs/{jobId}/stop`, or MCP
 `stop_harbor_job`; TenantAdmin). A disconnected Harbor cannot receive the stop, but it stops every job this Admiral no
 longer owns when it reconnects.
+
+A freeze with cancel stops the jobs of its scope the same way: the missions and turns of the frozen employee, subtree,
+lineage or tenant are killed on their Harbors, and other jobs run on. The Admiral tries again when a Harbor did not
+confirm the exit.
 
 ## Harbor metrics
 
@@ -428,16 +443,15 @@ table for the selected Harbor (see [TUI.md](TUI.md)).
 
 **In the Harbor app.** The Status window's Overview shows the last 24 hours in three small charts and its Activity tab
 shows every series (see [the Status window](#managing-harbor-and-armada-from-the-app)). Harbor asks the Admiral for its
-own ID with its own credential (the local Admiral's API key when the Admiral is on this machine, else the access key in
-Settings > General). The charts are drawn by the app itself and follow the light and dark color scheme; hovering a bar,
+own ID with its own credential (the access key in Settings > General). The charts are drawn by the app itself and follow the light and dark color scheme; hovering a bar,
 point, or stretch shows its time and values, and each chart's accessible name summarizes what it shows (for example
 "Jobs over time, last 24 hours: Missions finished 51, Missions failed 5, ..."). When the Admiral cannot answer, the tab
 says why and keeps the last charts it had:
 
 | Situation | What Harbor says |
 |---|---|
-| 401 | The Admiral did not accept Harbor's credential; set an access key (for a local Admiral: its `settings.json` has no API key Harbor can use). |
-| 403 | The credential may not read this Harbor; use an access key of the Harbor's owner or a tenant administrator. |
+| 401 | The Admiral did not accept Harbor's credential; set the access key to this Harbor's credential. |
+| 403 | The credential belongs to another Harbor, or is not a Harbor credential. |
 | 404, and the Admiral knows the Harbor | The Admiral needs updating: it is older than this Harbor and has no metrics endpoint. |
 | 404, and the Admiral does not know the Harbor | The Harbor has not connected to this Admiral yet. |
 | No connection, timeout, 502, 503, 504 | Cannot reach the Admiral; the charts load again when it is back. |
@@ -641,7 +655,7 @@ Diagnostics** hold the whole reason.
 |---|---|
 | The Harbor speaks protocol 1.x | Install Armada Harbor 2.0.0 or later on this computer. A 1.x Harbor shows "Disconnected", and gives the reason only in the **Activity** list of its window and in its log |
 | The Admiral is a 1.x release, or speaks an older protocol | Install Armada 2.0.0 or later on the Admiral's computer, or use the Harbor release that matches the Admiral |
-| The access key is missing or not valid | Set the access key in **Settings** > **General** |
+| The access key is missing or not valid | Choose **Pair This Harbor...** in **Settings** > **General** |
 | The Harbor ID is registered to a different tenant or user | Use that tenant's credential, or give this Harbor its own ID |
 | The tenant is at its limit of Harbors | Remove a Harbor, or ask for a higher limit |
 

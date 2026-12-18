@@ -28,14 +28,15 @@ namespace Armada.Core.Enums
         DenyRule,
 
         /// <summary>
-        /// The request's Ask conversation was set to Bypass (Allow for this conversation), so the call was allowed
+        /// The request's conversation was set to Bypass (Allow for this conversation), so the call was allowed
         /// without asking.
         /// </summary>
         [EnumMember(Value = "ConversationBypass")]
         ConversationBypass,
 
         /// <summary>
-        /// No decision before the timeout.
+        /// Nobody decided in time and the run was dispatched with Approve as its answer for that case. Also on older rows
+        /// that were denied for it.
         /// </summary>
         [EnumMember(Value = "Timeout")]
         Timeout,

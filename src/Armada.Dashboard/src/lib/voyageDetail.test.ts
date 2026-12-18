@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Mission, Voyage, VoyageProgress } from '@armada/client/types/models';
+import type { Mission, Voyage, VoyageProgress } from 'armada-ai-client/types/models';
 import { formatDeliveryMode, isVoyageActive, voyageCaptainAssignments, retryMissionPayload, splitVoyageResponse, voyageProgress, voyageProgressFromDetail } from './voyageDetail';
 
 describe('voyage detail helpers', () => {

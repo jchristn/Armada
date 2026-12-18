@@ -16,8 +16,8 @@ namespace Test.Shared.Suites.E2E
 
     /// <summary>
     /// Approve in Armada for pi, end to end against the real server: the shipped pi permission gate extension (run under
-    /// node) calls cli_permission_prompt with an Ask thread's scoped token; the request shows up pending in the approvals
-    /// list and as a card in the Ask conversation; an admin's allow lets the command run and a deny blocks it with the
+    /// node) calls cli_permission_prompt with a conversation's scoped token; the request shows up pending in the approvals
+    /// list and as a card in the conversation; an admin's allow lets the command run and a deny blocks it with the
     /// approver's message. Skipped when node is not on PATH.
     /// </summary>
     public sealed class PiPermissionGateE2ESuite : IArmadaTestSuite
@@ -42,7 +42,7 @@ namespace Test.Shared.Suites.E2E
             cases.Add(new TestCaseDescriptor(
                 suiteId: SuiteId,
                 caseId: "pi_gate_prompt_reaches_dashboard_and_ask",
-                displayName: "The pi gate's prompt appears in Approvals and the Ask thread; allow runs the command, deny blocks it with the approver's message",
+                displayName: "The pi gate's prompt appears in Approvals and the conversation; allow runs the command, deny blocks it with the approver's message",
                 executeAsync: (CancellationToken ct) => RunAsync(),
                 tags: new List<string> { TestTags.EndToEnd },
                 skip: skip != null,
@@ -60,10 +60,10 @@ namespace Test.Shared.Suites.E2E
             E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
             E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "pig-admin", true).ConfigureAwait(false);
             E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "pig-owner", false, admin.TenantId).ConfigureAwait(false);
-            using HttpClient a = admin.CreateClient(fx.BaseUrl);
+            using HttpClient a = admin.CreateSessionClient(fx);
             using HttpClient o = owner.CreateClient(fx.BaseUrl);
-            AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await o.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
-            string token = new SessionTokenService(fx.SessionTokenEncryptionKey).CreateThreadScopedToken(owner.TenantId, owner.UserId, thread.Id, TimeSpan.FromMinutes(10)).Token!;
+            Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await o.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+            string token = await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id).ConfigureAwait(false);
             string url = "http://127.0.0.1:" + fx.McpPort + "/mcp";
 
             // Allow.
@@ -71,12 +71,12 @@ namespace Test.Shared.Suites.E2E
             CliPermissionRequest first = await WaitForPendingAsync(a, thread.Id, "git status --short", allowRun).ConfigureAwait(false);
             AssertEqual("Bash", first.ToolName, "pi's bash is reported as Bash");
             AssertTrue(first.CanDecide, "the tenant admin can decide it");
-            AskThreadDetail detail = await JsonHelper.DeserializeAsync<AskThreadDetail>(await o.GetAsync("/api/v1/ask/threads/" + thread.Id).ConfigureAwait(false)).ConfigureAwait(false);
-            AssertTrue(detail.PendingCliPermissionCount >= 1, "pending counted on the Ask thread");
-            EnumerationResult<CliPermissionRequest> threadPending = await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await o.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ThreadId = thread.Id, Status = "Pending" })).ConfigureAwait(false)).ConfigureAwait(false);
-            AssertTrue(threadPending.Objects.Any(p => p.Id == first.Id), "pending on the Ask thread");
-            AskMessagePage page = await JsonHelper.DeserializeAsync<AskMessagePage>(await o.PostAsync("/api/v1/ask/threads/" + thread.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
-            AssertTrue(page.Messages.Any(m => m.Kind == AskMessageKindEnum.CliPermission && m.CliPermissionRequest?.Id == first.Id), "the Ask conversation shows the approval card");
+            ConversationDetail detail = await JsonHelper.DeserializeAsync<ConversationDetail>(await o.GetAsync("/api/v1/conversations/" + thread.Id).ConfigureAwait(false)).ConfigureAwait(false);
+            AssertTrue(detail.PendingCliPermissionCount >= 1, "pending counted on the conversation");
+            EnumerationResult<CliPermissionRequest> threadPending = await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await o.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ConversationId = thread.Id, Status = "Pending" })).ConfigureAwait(false)).ConfigureAwait(false);
+            AssertTrue(threadPending.Objects.Any(p => p.Id == first.Id), "pending on the conversation");
+            ConversationMessagePage page = await JsonHelper.DeserializeAsync<ConversationMessagePage>(await o.PostAsync("/api/v1/conversations/" + thread.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+            AssertTrue(page.Messages.Any(m => m.Kind == ConversationMessageKindEnum.CliPermission && m.CliPermissionRequest?.Id == first.Id), "the conversation shows the approval card");
             AssertFalse(allowRun.IsCompleted, "the tool waits for the decision");
             AssertStatusCode(HttpStatusCode.OK, await a.PostAsync("/api/v1/cli-permissions/requests/" + first.Id + "/decide", JsonHelper.ToJsonContent(new { Decision = "AllowOnce" })).ConfigureAwait(false));
             List<PiGateOutcome> allowed = await allowRun.ConfigureAwait(false);
@@ -90,12 +90,12 @@ namespace Test.Shared.Suites.E2E
             AssertFalse(denied[0].Allowed, "denied: the command does not run");
             AssertContains("no pushes from captains", denied[0].Result!.Reason ?? "", "the approver's message reaches the model");
 
-            List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ThreadId = thread.Id, MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
+            List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ConversationId = thread.Id, MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
             AssertEqual(CliPermissionRequestStatusEnum.Allowed, recorded.Single(r => r.Id == first.Id).Status);
             AssertEqual(CliPermissionRequestStatusEnum.Denied, recorded.Single(r => r.Id == second.Id).Status);
         }
 
-        private static async Task<CliPermissionRequest> WaitForPendingAsync(HttpClient client, string threadId, string summary, Task run)
+        private static async Task<CliPermissionRequest> WaitForPendingAsync(HttpClient client, string conversationId, string summary, Task run)
         {
             DateTime deadline = DateTime.UtcNow.AddSeconds(30);
             while (DateTime.UtcNow < deadline)
@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.E2E
                     AssertTrue(false, "the gate finished before its request was pending: " + detail);
                 }
 
-                HttpResponseMessage resp = await client.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { Status = "Pending", ThreadId = threadId, MaxResults = 1000 })).ConfigureAwait(false);
+                HttpResponseMessage resp = await client.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { Status = "Pending", ConversationId = conversationId, MaxResults = 1000 })).ConfigureAwait(false);
                 if (resp.StatusCode == HttpStatusCode.OK)
                 {
                     List<CliPermissionRequest> rows = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(resp).ConfigureAwait(false)).Objects;

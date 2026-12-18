@@ -1,4 +1,4 @@
-# armada-client
+# armada-ai-client
 
 The Python client of an Armada Admiral: one typed function for each REST call, the types they take and return, whole lists
 without page arithmetic, typed errors, and a socket for events and commands. Every call has a plain and an `asyncio` form.
@@ -26,12 +26,15 @@ session = client.sign_in(os.environ["ARMADA_EMAIL"], os.environ["ARMADA_PASSWORD
 print("signed in until", session.expires_utc)
 ```
 
-`sign_in` keeps the session token and sends it with every call that follows. Before the session ends, `renew_session()`
-trades it for a new one. When `session.password_change_required` is true, the Admiral refuses everything else until the
-password has changed (`api.authentication.put_account_password`). The first administrator of a new installation starts so.
+`sign_in` keeps the session token and sends it with every call that follows. When the session ends,
+sign in again. When `session.password_change_required` is true, the Admiral refuses everything else until the
+password has changed (`api.authentication.put_account_password`).
 
-A program that runs on its own uses the bearer token of a credential and does not sign in:
-`ArmadaClient(url, token="...")`. Close a client with `close()`, or use it in a `with` block.
+A few acts, such as creating a token, ask for the password again (the error code `ElevationRequired`). Call
+`client.elevate(password)` first. The client keeps the proof in memory only.
+
+A program that runs on its own uses a personal token (`armada token create`) and does not sign in:
+`ArmadaClient(url, token="...")`. A token cannot do what is left to a person. Close a client with `close()`, or use it in a `with` block.
 
 ## List
 

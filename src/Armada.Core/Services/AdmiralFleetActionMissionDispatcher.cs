@@ -161,7 +161,8 @@ namespace Armada.Core.Services
             List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false);
             foreach (Mission mission in missions)
             {
-                if (mission.Status != MissionStatusEnum.Pending && mission.Status != MissionStatusEnum.Assigned && mission.Status != MissionStatusEnum.Blocked) continue;
+                if (mission.Status != MissionStatusEnum.Pending && mission.Status != MissionStatusEnum.Assigned && mission.Status != MissionStatusEnum.Blocked
+                    && mission.Status != MissionStatusEnum.WaitingForApproval) continue;
 
                 MissionStatusEnum missionStatusBefore = mission.Status;
                 mission.CompletedUtc = DateTime.UtcNow;

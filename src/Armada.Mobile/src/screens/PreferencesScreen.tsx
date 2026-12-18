@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
+import { AccountLanguagePicker } from '../components/app/AccountLanguagePicker';
 import { LocalePicker } from '../components/app/LocalePicker';
 import { SignInSecuritySection } from '../components/app/SignInSecurity';
 import { ThemePicker } from '../components/app/ThemePicker';
@@ -27,6 +28,7 @@ export function PreferencesScreen() {
       <Section title={t('Language')} footer={catalogSource === 'server' ? t('Translations come from the connected server.') : undefined}>
         <LocalePicker />
       </Section>
+      <AccountLanguagePicker />
       <SignInSecuritySection />
       <NotificationSettingsSection />
       <Section title={t('About')}>

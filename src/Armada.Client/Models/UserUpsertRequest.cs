@@ -46,6 +46,12 @@ namespace Armada.Client.Models
         public string? LastName { get; set; } = null;
 
         /// <summary>
+        /// Language as a catalog locale code such as "de". Null keeps the stored one (omitted from the body); an empty
+        /// string clears it; an unknown one is refused with 400.
+        /// </summary>
+        public string? Locale { get; set; } = null;
+
+        /// <summary>
         /// Global admin flag (global admins only).
         /// </summary>
         public bool IsAdmin { get; set; } = false;

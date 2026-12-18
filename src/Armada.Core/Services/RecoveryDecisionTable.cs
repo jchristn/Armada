@@ -34,9 +34,14 @@ namespace Armada.Core.Services
         };
 
         /// <summary>
+        /// Statuses of a stage that waits for something other than a captain. It has no process to lose, so no cause touches it.
+        /// </summary>
+        public static readonly IReadOnlyList<MissionStatusEnum> WaitingStatuses = new[] { MissionStatusEnum.WaitingForApproval };
+
+        /// <summary>
         /// Every status the table covers.
         /// </summary>
-        public static readonly IReadOnlyList<MissionStatusEnum> Statuses = StoppedStatuses.Concat(UnlandedStatuses).ToArray();
+        public static readonly IReadOnlyList<MissionStatusEnum> Statuses = StoppedStatuses.Concat(UnlandedStatuses).Concat(WaitingStatuses).ToArray();
 
         /// <summary>
         /// The rows.
@@ -167,6 +172,10 @@ namespace Armada.Core.Services
                 new RecoveryTableRow("host_lost_exhausted", stopped, _AllModes, hostLost, _Exhausted, _AnyKind,
                     WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp),
                 new RecoveryTableRow("no_op_not_yet_complete", stopped, _AllModes, noOp, _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.NoAction, null, null),
+
+                // A stage that waits for an answer: the answer starts it again, and nothing else does.
+                new RecoveryTableRow("waiting_for_answer", WaitingStatuses.ToArray(), _AllModes, Enum.GetValues<RecoveryCauseEnum>(), _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.NoAction, null, null),
 
                 // Work that exists but is not landed.

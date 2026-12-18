@@ -17,6 +17,7 @@ from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.employee_captain_priority_input import EmployeeCaptainPriorityInput
+    from ..models.executive_turn_settings_input import ExecutiveTurnSettingsInput
 
 
 T = TypeVar("T", bound="EmployeeUpdateRequest")
@@ -40,6 +41,7 @@ _WIRE_NAMES = camel_names(
     "FirstResponseTimeoutMs",
     "StageBudgetMinutes",
     "OverrunAction",
+    "TurnSettings",
     "Reason",
     "Evidence",
 )
@@ -67,6 +69,7 @@ class EmployeeUpdateRequest:
         first_response_timeout_ms (int | None | Unset):
         stage_budget_minutes (int | None | Unset):
         overrun_action (None | StageOverrunActionEnum | Unset):
+        turn_settings (ExecutiveTurnSettingsInput | None | Unset):
         reason (None | str | Unset):
         evidence (list[str] | None | Unset):
     """
@@ -89,11 +92,14 @@ class EmployeeUpdateRequest:
     first_response_timeout_ms: int | None | Unset = UNSET
     stage_budget_minutes: int | None | Unset = UNSET
     overrun_action: None | StageOverrunActionEnum | Unset = UNSET
+    turn_settings: ExecutiveTurnSettingsInput | None | Unset = UNSET
     reason: None | str | Unset = UNSET
     evidence: list[str] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.executive_turn_settings_input import ExecutiveTurnSettingsInput  # noqa: PLC0415
+
         name: None | str | Unset
         if isinstance(self.name, Unset):
             name = UNSET
@@ -230,6 +236,14 @@ class EmployeeUpdateRequest:
         else:
             overrun_action = self.overrun_action
 
+        turn_settings: dict[str, Any] | None | Unset
+        if isinstance(self.turn_settings, Unset):
+            turn_settings = UNSET
+        elif isinstance(self.turn_settings, ExecutiveTurnSettingsInput):
+            turn_settings = self.turn_settings.to_dict()
+        else:
+            turn_settings = self.turn_settings
+
         reason: None | str | Unset
         if isinstance(self.reason, Unset):
             reason = UNSET
@@ -284,6 +298,8 @@ class EmployeeUpdateRequest:
             field_dict["StageBudgetMinutes"] = stage_budget_minutes
         if overrun_action is not UNSET:
             field_dict["OverrunAction"] = overrun_action
+        if turn_settings is not UNSET:
+            field_dict["TurnSettings"] = turn_settings
         if reason is not UNSET:
             field_dict["Reason"] = reason
         if evidence is not UNSET:
@@ -294,6 +310,7 @@ class EmployeeUpdateRequest:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.employee_captain_priority_input import EmployeeCaptainPriorityInput  # noqa: PLC0415
+        from ..models.executive_turn_settings_input import ExecutiveTurnSettingsInput  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
 
@@ -540,6 +557,23 @@ class EmployeeUpdateRequest:
 
         overrun_action = _parse_overrun_action(d.pop("OverrunAction", UNSET))
 
+        def _parse_turn_settings(data: object) -> ExecutiveTurnSettingsInput | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                turn_settings_type_0 = ExecutiveTurnSettingsInput.from_dict(data)
+
+                return turn_settings_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ExecutiveTurnSettingsInput | None | Unset, data)
+
+        turn_settings = _parse_turn_settings(d.pop("TurnSettings", UNSET))
+
         def _parse_reason(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -585,6 +619,7 @@ class EmployeeUpdateRequest:
             first_response_timeout_ms=first_response_timeout_ms,
             stage_budget_minutes=stage_budget_minutes,
             overrun_action=overrun_action,
+            turn_settings=turn_settings,
             reason=reason,
             evidence=evidence,
         )

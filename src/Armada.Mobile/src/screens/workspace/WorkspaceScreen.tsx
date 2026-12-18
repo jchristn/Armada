@@ -12,8 +12,9 @@ import {
   listVessels,
   renameWorkspaceEntry,
   saveWorkspaceFile,
-} from '@armada/client';
-import type { Vessel, VesselReadinessResult, WorkspaceActiveMission, WorkspaceFileResponse, WorkspaceStatusResult, WorkspaceTreeEntry } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Vessel, VesselReadinessResult, WorkspaceActiveMission, WorkspaceFileResponse, WorkspaceStatusResult, WorkspaceTreeEntry } from 'armada-ai-client/types/models';
 import { readinessLabel, readinessTone, readinessBranchSummary, readinessDriftSummary } from '@dashboard/lib/readiness';
 import {
   buildWorkspaceContextSnippet,
@@ -124,7 +125,7 @@ export function WorkspaceScreen({ vesselId, initialPanel = 'files' }: { vesselId
   useEffect(() => {
     let cancelled = false;
     void rememberWorkspaceVessel(vesselId);
-    listVessels({ maxResults: 9999 }).then((r) => { if (!cancelled) setVessels(r?.objects ?? []); }).catch((e: unknown) => { if (!cancelled) setError(errorMessage(e)); });
+    listAll(listVessels).then((r) => { if (!cancelled) setVessels(r?.objects ?? []); }).catch((e: unknown) => { if (!cancelled) setError(errorMessage(e)); });
     getVesselReadiness(vesselId).then((r) => { if (!cancelled) setReadiness(r ?? null); }).catch(() => { if (!cancelled) setReadiness(null); });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the first load of the vessel's workspace; status and tree are set from the fetch
     void refresh().finally(() => { if (!cancelled) setLoading(false); });

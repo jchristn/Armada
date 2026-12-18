@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listBlackBox } from '@armada/client';
-import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
+import { listBlackBox } from 'armada-ai-client';
+import type { BlackBoxEntrySummary } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
 import { AppText } from '../ui/AppText';

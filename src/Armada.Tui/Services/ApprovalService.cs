@@ -15,6 +15,14 @@ namespace Armada.Tui.Services
         #region Public-Members
 
         /// <summary>
+        /// How many items wait for a decision. Problems such as a failed landing are not counted.
+        /// </summary>
+        public int DecisionCount
+        {
+            get { return _Items.Values.Count(i => i.Tier == Armada.Core.Enums.InboxTierEnum.Decision); }
+        }
+
+        /// <summary>
         /// Pending item count.
         /// </summary>
         public int Count
@@ -71,7 +79,7 @@ namespace Armada.Tui.Services
         {
             if (item == null) throw new ArgumentNullException(nameof(item));
             bool isNew = !_Items.TryGetValue(item.Key, out ApprovalItem? previous);
-            if (previous != null) item.CreatedUtc = previous.CreatedUtc;
+            if (previous != null) Keep(previous, item);
             _Items[item.Key] = item;
             if (isNew && notify) Arrived?.Invoke(this, item);
             Changed?.Invoke(this, EventArgs.Empty);
@@ -99,7 +107,7 @@ namespace Armada.Tui.Services
             List<ApprovalItem> arrived = new List<ApprovalItem>();
             foreach (ApprovalItem item in incoming)
             {
-                if (_Items.TryGetValue(item.Key, out ApprovalItem? previous)) item.CreatedUtc = previous.CreatedUtc;
+                if (_Items.TryGetValue(item.Key, out ApprovalItem? previous)) Keep(previous, item);
                 else arrived.Add(item);
                 _Items[item.Key] = item;
                 changed = true;
@@ -141,6 +149,17 @@ namespace Armada.Tui.Services
             if (_Items.Count == 0) return;
             _Items.Clear();
             Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static void Keep(ApprovalItem previous, ApprovalItem item)
+        {
+            item.CreatedUtc = previous.CreatedUtc;
+            item.Inbox ??= previous.Inbox;
+            item.Proposal ??= previous.Proposal;
         }
 
         #endregion

@@ -1,4 +1,4 @@
-import type { Duty, Employee, EmployeeCreateRequest, EmployeeUpdateRequest } from '@armada/client/types/models';
+import type { Duty, Employee, EmployeeCreateRequest, EmployeeUpdateRequest } from 'armada-ai-client/types/models';
 import { duplicateDisplayName } from '@dashboard/lib/duplicates';
 import { bool, str, strOrNull, type FormField, type FormValues } from '../../components/resource/FormSheet';
 import type { Translate } from '../../i18n/LocaleContext';

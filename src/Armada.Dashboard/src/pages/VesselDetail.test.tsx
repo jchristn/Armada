@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import VesselDetail from './VesselDetail';
-import { getVessel, listFleets, listMissionSummaries, listPipelines, getVesselReadiness, getVesselLandingPreview, updateVessel } from '@armada/client';
+import { getVessel, listFleets, listMissionSummaries, listPipelines, getVesselReadiness, getVesselLandingPreview, updateVessel } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Vessel } from '@armada/client/types/models';
+import type { Vessel } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getVessel: vi.fn(),
   listFleets: vi.fn(),
   listMissionSummaries: vi.fn(),
@@ -39,7 +39,7 @@ const vessel = {
   protectedBranchPatterns: ['main'], releaseBranchPrefix: 'rel/', hotfixBranchPrefix: 'fix/',
   requirePullRequestForProtectedBranches: false, requireMergeQueueForReleaseBranches: true,
   autoLandEnabled: true, autoLandMaxFiles: 5, autoLandMaxLines: 0, autoLandPathAllowGlobs: ['src/**'], autoLandPathDenyGlobs: [],
-  maxParallelVoyages: 0, maxParallelMissionsPerVoyage: 0, autoApprove: false, defaultPipelineId: null, active: true,
+  maxParallelVoyages: 0, maxParallelMissionsPerVoyage: 0, defaultPipelineId: null, active: true,
   preferredHarborId: 'hbr_1',
   createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z',
 } as unknown as Vessel;
@@ -68,7 +68,7 @@ describe('VesselDetail Edit (F13)', () => {
     expect(form).toBeInTheDocument();
     expect(screen.getByLabelText(/Landing Mode/)).toHaveValue('MergeQueue');
     expect(screen.getByLabelText(/Branch Cleanup/)).toHaveValue('LocalOnly');
-    expect(screen.getByLabelText(/Agent Auto-Approve/)).toHaveValue('off');
+    expect(screen.queryByLabelText(/Auto-Approve/)).not.toBeInTheDocument();
     expect(screen.getByLabelText('Parallel voyages')).toHaveValue(0);
     expect(screen.getByLabelText('Parallel missions per voyage')).toHaveValue(0);
     expect(screen.getByLabelText('Auto-land small changes')).toBeChecked();
@@ -83,7 +83,6 @@ describe('VesselDetail Edit (F13)', () => {
     expect(payload).toMatchObject({
       landingMode: 'PullRequest',
       branchCleanupPolicy: 'LocalOnly',
-      autoApprove: false,
       autoLandEnabled: true,
       autoLandMaxFiles: 5,
       autoLandPathAllowGlobs: ['src/**'],

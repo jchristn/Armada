@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { listCaptains, listHarbors } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { listCaptains, listHarbors } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import {
   HARNESS_RUNTIMES, LOGIN_ATTENTION_TEXT, LOGIN_STATUSES, loginAttention, loginHostLabel, loginIdentity, loginSecondary,
   runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText, type LoginUsageHeadline,
 } from '@dashboard/lib/runtimeLogins';
 import { emptyLoginFilters, loginListQuery, type LoginFilters } from '@dashboard/lib/loginsTab';
-import type { Harbor, RuntimeLogin } from '@armada/client/types/models';
+import type { Harbor, RuntimeLogin } from 'armada-ai-client/types/models';
 import { useSplitSelection } from '../../../components/app/useSplitSelection';
 import { PagedList } from '../../../components/app/PagedList';
 import { AppText, BottomSheet, Button, EmptyState, IconButton, SearchField, SelectField, SplitView } from '../../../components/ui';

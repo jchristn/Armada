@@ -4,7 +4,7 @@ import type {
   HarborMetrics,
   HarborMetricsRange,
   HarborTokenBucket,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 /**
  * Pure helpers for the per-Harbor charts (GET /api/v1/harbors/{id}/metrics). The Admiral computes every number; these

@@ -41,17 +41,17 @@ namespace Test.Shared.Suites.Client
                 Captain captain = await LiveServerSetup.CreateCaptainAsync(c, "contract-ask");
                 await LiveServerSetup.CreateCaptainAsync(c, "contract-ask-worker");
                 _Behavior.OnTurn = turn => Task.FromResult("Contract reply.");
-                AskThread thread = (await c.Ask.CreateThreadAsync(new AskThreadCreateRequest { Title = "Contract ask", CaptainId = captain.Id }))!;
+                Conversation thread = (await c.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Contract ask", CaptainId = captain.Id }))!;
 
-                AskSendMessageResult? sent = await c.Ask.SendMessageAsync(thread.Id, "Hello captain");
+                ConversationSendMessageResult? sent = await c.Conversations.SendMessageAsync(thread.Id, "Hello captain");
                 AssertFalse(String.IsNullOrEmpty(sent?.MessageId), "message id");
-                AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => ((await c.Ask.EnumerateMessagesAsync(thread.Id))?.Messages ?? new List<AskMessage>()).Any(m => m.ContentText == "Contract reply."), LiveTimeoutMs), "captain replied");
-                AssertEqual(thread.Id, (await c.Ask.MarkThreadUnreadAsync(thread.Id))?.Id, "mark unread");
-                await c.Ask.MarkThreadReadAsync(thread.Id);
-                await c.Ask.SummarizeThreadAsync(thread.Id);
+                AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => ((await c.Conversations.EnumerateMessagesAsync(thread.Id))?.Messages ?? new List<ConversationMessage>()).Any(m => m.ContentText == "Contract reply."), LiveTimeoutMs), "captain replied");
+                AssertEqual(thread.Id, (await c.Conversations.MarkUnreadAsync(thread.Id))?.Id, "mark unread");
+                await c.Conversations.MarkReadAsync(thread.Id);
+                await c.Conversations.SummarizeAsync(thread.Id);
                 try
                 {
-                    await c.Ask.CancelTurnAsync(thread.Id);
+                    await c.Conversations.CancelTurnAsync(thread.Id);
                 }
                 catch (ArmadaApiException ex)
                 {
@@ -59,8 +59,8 @@ namespace Test.Shared.Suites.Client
                 }
 
                 ArmadaRawJson args = new ArmadaRawJson(JsonSerializer.Serialize(new StubDispatchArguments { Title = "Contract quick dispatch", VesselId = setup.Vessel.Id, Missions = new List<MissionDescription> { new MissionDescription("Contract quick dispatch", "Add a file.") } }));
-                AskActionProposal? quick = await c.Ask.RunQuickActionAsync(thread.Id, "dispatch", args);
-                AssertEqual(AskProposalStatusEnum.Executed, quick?.Status, "a user's quick action runs at once");
+                Proposal? quick = await c.Conversations.RunActionAsync(thread.Id, "dispatch", args);
+                AssertEqual(ProposalStatusEnum.Executed, quick?.Status, "a user's quick action runs at once");
 
                 _Behavior.OnTurn = async turn =>
                 {
@@ -70,29 +70,40 @@ namespace Test.Shared.Suites.Client
                     await turn.CallToolAsync("dispatch", JsonSerializer.Serialize(proposed)).ConfigureAwait(false);
                     return "Proposed.";
                 };
-                AskActionProposal toReject = await ProposeAsync(c, thread.Id);
-                AssertEqual(AskProposalStatusEnum.Rejected, (await c.Ask.RejectProposalAsync(thread.Id, toReject.Id))?.Status, "captain proposal rejected");
-                AskActionProposal toApprove = await ProposeAsync(c, thread.Id);
-                AskActionProposal? executed = await c.Ask.ApproveProposalAsync(thread.Id, toApprove.Id);
-                AssertTrue(executed?.Status == AskProposalStatusEnum.Executed || executed?.Status == AskProposalStatusEnum.Approved, "captain proposal approved: " + executed?.Status);
-                AskTrackedWork? work = null;
+                Proposal toReject = await ProposeAsync(c, thread.Id);
+                AssertEqual(ProposalStatusEnum.Rejected, (await c.Conversations.RejectProposalAsync(thread.Id, toReject.Id))?.Status, "captain proposal rejected");
+                Proposal toDeny = await ProposeAsync(c, thread.Id);
+                InboxItemDetail? item = await c.Inbox.GetItemAsync(toDeny.Id);
+                AssertEqual(toDeny.Id, item?.Proposal?.Id, "the inbox item is the proposal");
+                AssertTrue(item!.Options.Any(o => o.Name == "deny"), "with its answers");
+                AssertNotNull(await c.Inbox.SnoozeAsync(toDeny.Id, 30), "snoozed");
+                AssertFalse((await c.Inbox.GetAsync())!.Any(i => i.Id == toDeny.Id), "a snoozed item is hidden");
+                await c.Inbox.SnoozeAsync(toDeny.Id, 0);
+                AssertTrue((await c.Inbox.GetAsync())!.Any(i => i.Id == toDeny.Id), "and shown again");
+                InboxAnswer? denied = await c.Inbox.AnswerAsync(toDeny.Id, new InboxAnswerRequest { Option = "deny", Reason = "Not now" });
+                AssertEqual(ProposalStatusEnum.Rejected, denied?.Proposal?.Status, "denied from the inbox");
+                AssertEqual("Not now", denied!.Proposal!.DecisionReason, "with its reason");
+                Proposal toApprove = await ProposeAsync(c, thread.Id);
+                Proposal? executed = await c.Conversations.ApproveProposalAsync(thread.Id, toApprove.Id);
+                AssertTrue(executed?.Status == ProposalStatusEnum.Executed || executed?.Status == ProposalStatusEnum.Approved, "captain proposal approved: " + executed?.Status);
+                TrackedWork? work = null;
                 AssertTrue(await LiveServerSetup.WaitUntilAsync(async () =>
                 {
-                    work = (await c.Ask.EnumerateWorkAsync(thread.Id))?.Objects.FirstOrDefault();
+                    work = (await c.Conversations.EnumerateWorkAsync(thread.Id))?.Objects.FirstOrDefault();
                     return work != null;
-                }, LiveTimeoutMs), "dispatch tracked in the thread");
-                AskWorkSnapshot? snapshot = await c.Ask.GetWorkSnapshotAsync(thread.Id, work!.Id);
+                }, LiveTimeoutMs), "dispatch tracked in the conversation");
+                TrackedWorkSnapshot? snapshot = await c.Conversations.GetWorkSnapshotAsync(thread.Id, work!.Id);
                 AssertEqual(work.Id, snapshot?.TrackedWorkId, "work snapshot");
-                AssertEqual((long)(snapshot?.MissionCount ?? -1), (await c.Ask.EnumerateWorkMissionsAsync(thread.Id, work.Id))?.TotalRecords, "mission rows paged with the snapshot's count");
-                await ClientContract.ExpectErrorAsync(() => c.Ask.EnumerateWorkTargetsAsync(thread.Id, work.Id), "a voyage has mission rows, not targets");
-                AskMessage? withCalls = ((await c.Ask.EnumerateMessagesAsync(thread.Id))?.Messages ?? new List<AskMessage>()).FirstOrDefault(m => m.ToolCallCount > 0);
-                if (withCalls != null) AssertEqual((long)withCalls.ToolCallCount, (await c.Ask.EnumerateToolCallsAsync(thread.Id, withCalls.Id))?.TotalRecords, "tool calls paged with the message's count");
-                else await ClientContract.ExpectErrorAsync(() => c.Ask.EnumerateToolCallsAsync(thread.Id, "amg_none"), "an unknown message has no tool calls");
-                AssertNotNull(await c.Ask.EnumerateTurnToolCallsAsync(thread.Id), "running turn tool calls page");
+                AssertEqual((long)(snapshot?.MissionCount ?? -1), (await c.Conversations.EnumerateWorkMissionsAsync(thread.Id, work.Id))?.TotalRecords, "mission rows paged with the snapshot's count");
+                await ClientContract.ExpectErrorAsync(() => c.Conversations.EnumerateWorkTargetsAsync(thread.Id, work.Id), "a voyage has mission rows, not targets");
+                ConversationMessage? withCalls = ((await c.Conversations.EnumerateMessagesAsync(thread.Id))?.Messages ?? new List<ConversationMessage>()).FirstOrDefault(m => m.ToolCallCount > 0);
+                if (withCalls != null) AssertEqual((long)withCalls.ToolCallCount, (await c.Conversations.EnumerateToolCallsAsync(thread.Id, new ConversationToolCallQuery { MessageId = withCalls.Id }))?.TotalRecords, "tool calls paged with the message's count");
+                else await ClientContract.ExpectErrorAsync(() => c.Conversations.EnumerateToolCallsAsync(thread.Id, new ConversationToolCallQuery { MessageId = "amg_none" }), "an unknown message has no tool calls");
+                AssertNotNull(await c.Conversations.EnumerateToolCallsAsync(thread.Id, new ConversationToolCallQuery { TurnId = "trn_none" }), "running turn tool calls page");
 
                 CaptainChatRequest chat = new CaptainChatRequest();
                 chat.Message = "Status?";
-                CaptainChatResponse? reply = await c.Ask.ChatWithCaptainAsync(captain.Id, chat);
+                CaptainChatResponse? reply = await c.Captains.ChatAsync(captain.Id, chat);
                 AssertTrue(reply?.Success == true, "chat succeeded: " + reply?.Error);
                 AssertFalse(String.IsNullOrEmpty(reply!.Reply), "chat reply");
             }));
@@ -182,15 +193,15 @@ namespace Test.Shared.Suites.Client
 
         #region Private-Methods
 
-        private static async Task<AskActionProposal> ProposeAsync(ArmadaClient c, string threadId)
+        private static async Task<Proposal> ProposeAsync(ArmadaClient c, string conversationId)
         {
-            List<string> before = ((await c.Ask.EnumerateProposalsAsync(threadId, new EnumerationQuery { Status = "Pending", MaxResults = 1000 }))?.Objects ?? new List<AskActionProposal>()).Select(p => p.Id).ToList();
-            // A turn may still be running (the follow-up after a decision); the server refuses a second one with 409.
+            List<string> before = ((await c.Conversations.EnumerateProposalsAsync(conversationId, new EnumerationQuery { Status = "Pending", MaxResults = 1000 }))?.Objects ?? new List<Proposal>()).Select(p => p.Id).ToList();
+            // A turn may still be running (the follow-up after a decision); the message then waits for the next one.
             bool sent = await LiveServerSetup.WaitUntilAsync(async () =>
             {
                 try
                 {
-                    await c.Ask.SendMessageAsync(threadId, "Please PROPOSE-DISPATCH now");
+                    await c.Conversations.SendMessageAsync(conversationId, "Please PROPOSE-DISPATCH now");
                     return true;
                 }
                 catch (ArmadaApiException ex) when (ex.StatusCode == 409)
@@ -198,11 +209,11 @@ namespace Test.Shared.Suites.Client
                     return false;
                 }
             }, LiveTimeoutMs);
-            if (!sent) throw new AssertionException("the thread stayed busy");
-            AskActionProposal? found = null;
+            if (!sent) throw new AssertionException("the conversation stayed busy");
+            Proposal? found = null;
             bool ok = await LiveServerSetup.WaitUntilAsync(async () =>
             {
-                found = ((await c.Ask.EnumerateProposalsAsync(threadId, new EnumerationQuery { Status = "Pending", MaxResults = 1000 }))?.Objects ?? new List<AskActionProposal>()).FirstOrDefault(p => !before.Contains(p.Id));
+                found = ((await c.Conversations.EnumerateProposalsAsync(conversationId, new EnumerationQuery { Status = "Pending", MaxResults = 1000 }))?.Objects ?? new List<Proposal>()).FirstOrDefault(p => !before.Contains(p.Id));
                 return found != null;
             }, LiveTimeoutMs);
             if (!ok) throw new AssertionException("the captain did not propose");

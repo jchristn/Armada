@@ -124,12 +124,8 @@ namespace Armada.Core.Services
                 userCreated = true;
                 if (createCredential)
                 {
-                    credential = new Credential(tenant.Id, user.Id)
-                    {
-                        Name = String.IsNullOrWhiteSpace(credentialName) ? "Credential for " + email : credentialName.Trim(),
-                        IsProtected = false
-                    };
-                    credential = await _Database.Credentials.CreateAsync(credential, token).ConfigureAwait(false);
+                    CredentialService credentials = new CredentialService(_Database, _Database.Secrets ?? throw new InvalidOperationException("The database driver has no secret protector."));
+                    credential = await credentials.CreateAsync(tenant.Id, user.Id, CredentialKindEnum.Personal, String.IsNullOrWhiteSpace(credentialName) ? "Credential for " + email : credentialName, null, null, token).ConfigureAwait(false);
                 }
             }
             catch (Exception)
@@ -143,7 +139,7 @@ namespace Armada.Core.Services
             TenantCreateResult result = TenantCreateResult.From(tenant);
             result.OwnerUserId = user.Id;
             result.OwnerEmail = user.Email;
-            if (credential != null) result.Credential = new TenantCreateCredential { Id = credential.Id, Name = credential.Name, BearerToken = credential.BearerToken };
+            if (credential != null) result.Credential = new TenantCreateCredential { Id = credential.Id, Name = credential.Name, BearerToken = credential.BearerToken! };
             return result;
         }
 
@@ -244,6 +240,8 @@ namespace Armada.Core.Services
             summary.HarborsConnected = harbors.Count(h => h.ConnectionStatus == HarborConnectionStatusEnum.Connected);
             summary.Vessels = await _Database.Tenants.CountRowsAsync(tenantId, "vessels", null, null, token).ConfigureAwait(false);
             summary.Fleets = await _Database.Tenants.CountRowsAsync(tenantId, "fleets", null, null, token).ConfigureAwait(false);
+            summary.Employees = await TenantEntitlementGuard.CountAsync(_Database, tenantId, TenantLimitKindEnum.Employees, token).ConfigureAwait(false);
+            summary.Executives = await TenantEntitlementGuard.CountAsync(_Database, tenantId, TenantLimitKindEnum.Executives, token).ConfigureAwait(false);
             summary.MissionsTotal = await _Database.Tenants.CountRowsAsync(tenantId, "missions", null, null, token).ConfigureAwait(false);
             summary.MissionsInRange = await _Database.Tenants.CountRowsAsync(tenantId, "missions", from, to, token).ConfigureAwait(false);
             summary.VoyagesTotal = await _Database.Tenants.CountRowsAsync(tenantId, "voyages", null, null, token).ConfigureAwait(false);

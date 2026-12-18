@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { VesselReadinessResult } from '@armada/client/types/models';
+import type { VesselReadinessResult } from 'armada-ai-client/types/models';
 import { readinessCheckout, readinessCheckoutText, readinessLabel, readinessTone } from '../../lib/readiness';
 import { useLocale } from '../../context/LocaleContext';
 import CopyButton from '../shared/CopyButton';

@@ -132,7 +132,7 @@ namespace Armada.Core.Database
                 throw new InvalidOperationException("The rebuild of table '" + table + "' broke " + (brokenAfter - brokenBefore) + " foreign keys.");
         }
 
-        private static async Task RequireUnreferencedAsync(SchemaStepContext context, string table, CancellationToken token)
+        internal static async Task RequireUnreferencedAsync(SchemaStepContext context, string table, CancellationToken token)
         {
             List<string> users = await context.ReadColumnAsync(
                 "SELECT DISTINCT m.name FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND f.\"table\" = '" + table + "' COLLATE NOCASE ORDER BY m.name",

@@ -1,4 +1,4 @@
-// Jest resolver: mirrors metro.config.js. The `armada-source` condition picks the source of @armada/client. Bare imports made from shared dashboard modules (react, @babel/runtime
+// Jest resolver: mirrors metro.config.js. The `armada-source` condition picks the source of armada-ai-client. Bare imports made from shared dashboard modules (react, @babel/runtime
 // helpers injected by the transform, ...) resolve as if they were made from this project, so the tests never depend
 // on the dashboard's own node_modules being installed (CI installs only this project) and never load a second copy.
 const path = require('path');
@@ -12,7 +12,7 @@ function isBare(request) {
 }
 
 function resolveRequest(request, options) {
-  if (request === '@armada/client' || request.startsWith('@armada/client/')) {
+  if (request === 'armada-ai-client' || request.startsWith('armada-ai-client/')) {
     return options.defaultResolver(request, { ...options, basedir: projectRoot, conditions: ['armada-source', ...(options.conditions || [])] });
   }
   const fromShared = typeof options.basedir === 'string' && sharedPrefixes.some((prefix) => (options.basedir + path.sep).startsWith(prefix));

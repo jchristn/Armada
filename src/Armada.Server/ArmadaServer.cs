@@ -327,15 +327,18 @@ namespace Armada.Server
                         + " email(s) belong to users in more than one tenant: " + String.Join(", ", duplicates));
             }
 
-            // Ensure a local API key exists so trusted local clients (the armada CLI) can authenticate
-            // to the REST API, and a session token encryption key exists so sign-ins survive a restart.
-            // Both are generated once and persisted to settings.json (which the CLI also reads) in one save.
-            Maintenance.EnsureLocalSecrets();
+            Maintenance.WriteSettingsBack();
 
-            // Safe defaults: apply an initial admin password from the environment (headless installs), retire the
-            // seeded "default" bearer token once the default password is gone, and refuse to listen on a non-loopback
-            // hostname while default credentials are still in use unless explicitly allowed.
-            await Maintenance.EnforceDefaultCredentialPolicyAsync().ConfigureAwait(false);
+            // Credentials: the driver got the installation's master key before it migrated.
+            _Components.Secrets = _Components.Database.Secrets ?? throw new InvalidOperationException("The database driver has no secret protector.");
+            _Components.Credentials = new CredentialService(_Components.Database, _Components.Secrets);
+            _Components.Elevation = new ElevationService(_Components.Settings.Access);
+            _Components.AccountChanges = new AccountChangeService(_Components.Database, _Components.Settings, _Components.Logging)
+            {
+                OnChanged = evt => _Components.WebSocketHub?.BroadcastAccountChangedFromOutside(evt)
+            };
+            _Components.FirstCredential = new FirstCredentialService(_Components.Database, _Components.Logging, _Components.Settings.DataDirectory);
+            await Maintenance.EnsureFirstCredentialAsync().ConfigureAwait(false);
 
             // Initialize services
             _Components.UsageSelectionConfiguration = new UsageSelectionConfigurationService(_Components.Settings, _Components.Database, _Components.Logging, enforcementAvailable: true);
@@ -365,7 +368,15 @@ namespace Armada.Server
             _Components.BlackBox = Armada.Core.BlackBox.BlackBoxRuntime.Create(_Components.Database, _Components.Settings, _Components.Logging, new BuildIdentityBlackBoxVersionProvider(), blackBoxEvents);
             _Components.OrganizationTree = new OrganizationTreeService(_Components.Database);
             _Components.Employees = new EmployeeService(_Components.Database, _Components.OrganizationTree);
-            _Components.Employees.OnEmployeeChanged = change => _Components.WebSocketHub?.BroadcastEmployeeChange(change);
+            _Components.Offices = new OfficeService(_Components.Database);
+            _Components.Employees.OnEmployeeChanged = change =>
+            {
+                _Components.Offices.OnOfficeChanged?.Invoke(change.EmployeeId);
+                _Components.WebSocketHub?.BroadcastEmployeeChange(change);
+            };
+            _Components.Authority = new Armada.Core.Services.Authority.AuthorityService(_Components.Database) { LineagePeople = new Armada.Core.Services.Authority.RecordedLineagePeople(_Components.Database), Usage = new Armada.Core.Services.Authority.RecordedAuthorityUsage(_Components.Database), Settings = _Components.Settings };
+            _Components.Containment = new Armada.Core.Services.Containment.ContainmentService(_Components.Database, _Components.Settings, () => _Components.HarborConnectionManager?.ReadHosts() ?? new List<Armada.Core.Services.Containment.ContainmentHarbor>());
+            _Components.AuthorityGrants = new Armada.Core.Services.Authority.AuthorityGrantService(_Components.Database, _Components.Authority) { Containment = _Components.Containment };
             _Components.EmployeeSeeds = new EmployeeSeedService(_Components.Database, _Components.Employees, _Components.Logging);
             _Components.TenantProvisioning = new TenantProvisioningService(_Components.Database, _Components.Settings, _Components.Logging) { EmployeeSeeds = _Components.EmployeeSeeds };
             _Components.TenantExports = new TenantExportService(_Components.Database, _Components.Settings, _Components.Logging);
@@ -392,6 +403,14 @@ namespace Armada.Server
             // One dispatcher (RS-4.5): status changes wake it, and background launches stop with the server.
             missionService.ShutdownToken = _Components.TokenSource.Token;
             _Components.Transitions.DispatchWake = admiralService.RequestDispatch;
+            // Lineages and freezes: one context for the Admiral, the mission services and the surfaces.
+            _Components.FreezeGate = missionService.Lineages.Gate;
+            _Components.LineageContext = missionService.Lineages;
+            missionService.Lineages.Events = new WebSocketLineageEvents(() => _Components.WebSocketHub);
+            _Components.Lineages = new LineageService(_Components.Database, missionService.Lineages);
+            _Components.Freezes = new FreezeService(_Components.Database, _Components.Logging, missionService.Lineages) { DispatchRequested = admiralService.RequestDispatch };
+            _Components.Freezes.Register(new FreezableMissions(_Components.Database, captainService, missionService, admiralService.LandingHolds));
+            admiralService.Freezes = _Components.Freezes;
             // Concurrency limit overruns reach the owning tenant's sockets; one without a tenant reaches only global admins.
             _Components.Admiral = admiralService;
             _Components.MergeQueue = new MergeQueueService(_Components.Logging, _Components.Database, _Components.Settings, _Components.Git);
@@ -400,6 +419,7 @@ namespace Armada.Server
             _Components.VesselService = new VesselService(_Components.Database);
             _Components.MissionRecovery = new Armada.Core.Services.MissionRecoveryCoordinator(_Components.Logging, _Components.Database, _Components.Settings);
             _Components.MissionRecovery.Transitions = _Components.Transitions;
+            _Components.MissionRecovery.Lineages = missionService.Lineages;
             _Components.MissionRecovery.Escalation = escalationService;
             _Components.LandingService = new LandingService(_Components.Logging, _Components.Database, _Components.Settings, _Components.Git);
             _Components.LandingService.Transitions = _Components.Transitions;
@@ -457,6 +477,7 @@ namespace Armada.Server
             }
             _Components.EnvironmentService = new DeploymentEnvironmentService(_Components.Database, _Components.WorkflowProfileService, _Components.Logging);
             _Components.CheckRunService = new CheckRunService(_Components.Database, _Components.WorkflowProfileService, _Components.VesselReadinessService, _Components.Logging);
+            _Components.Freezes.Register(new FreezableCheckRuns(_Components.Database, _Components.CheckRunService));
 
             // Vessel health: evaluator (pluggable criteria) plus the service that owns evaluation jobs and overrides.
             Armada.Core.Services.Health.DependencyScanner healthDependencyScanner = new Armada.Core.Services.Health.DependencyScanner(
@@ -563,8 +584,8 @@ namespace Armada.Server
                 _Components.HarborConnectionManager,
                 _Components.Settings.Harbor,
                 _Components.Logging,
-                (authHeader, tokenHeader, apiKeyHeader) => _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader, apiKeyHeader),
-                DefaultCredentialService.IsLoopbackHostname(_Components.Settings.Rest.Hostname));
+                (authHeader, tokenHeader) => _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader),
+                FirstCredentialService.IsLoopbackHostname(_Components.Settings.Rest.Hostname));
             _Components.RemoteTunnel = new RemoteTunnelManager(_Components.Logging, _Components.Settings);
             _Components.RemoteDashboardRelay = new RemoteDashboardRelayService(_Components.Logging, _Components.Settings, _Components.RemoteTunnel.PublishEventAsync, _Components.RelayedTraffic);
             // Seed built-in prompt templates, employees, and pipelines
@@ -593,6 +614,7 @@ namespace Armada.Server
             // Fleet actions: runner (owned here, started below) and service; seed built-ins into every tenant.
             FleetActionSeedService fleetActionSeeder = new FleetActionSeedService(_Components.Database, _Components.Logging);
             _Components.FleetActionRunner = new FleetActionRunner(_Components.Database, _Components.Settings, _Components.Logging, new AdmiralFleetActionMissionDispatcher(_Components.Database, _Components.Admiral) { Transitions = _Components.Transitions }, new LocalHostCommandExecutor(), _Components.HarborConnectionManager);
+            _Components.Freezes.Register(new FreezableFleetActionRuns(_Components.Database, _Components.FleetActionRunner));
 
             // Account usage capture (disabled by default): the Admiral host runs the probe helper in-process
             // for local captures, Harbor captures go over the link, and every attempt owns its own dedicated
@@ -660,15 +682,14 @@ namespace Armada.Server
             }
 
             // Initialize authentication services
-            // The key was generated and persisted by Maintenance.EnsureLocalSecrets, so session tokens stay valid across restarts.
-            _Components.SessionTokenService = new SessionTokenService(_Components.Settings.SessionTokenEncryptionKey);
-            _Components.AuthenticationService = new AuthenticationService(_Components.Database, _Components.SessionTokenService, _Components.Settings, _Components.Logging);
+            _Components.RunTokens = new RunTokenService(_Components.Database, _Components.Logging, _Components.FreezeGate);
+            _Components.AuthenticationService = new AuthenticationService(_Components.Database, _Components.Logging, _Components.RunTokens);
             _Components.LoginRateLimiter = new LoginRateLimiter(_Components.Settings.LoginRateLimit);
             _Components.TenantRateLimiter = new TenantRequestRateLimiter(_Components.Settings.TenantRateLimit);
             _Components.AuthorizationService = new AuthorizationService();
 
-            // Seed synthetic admin identity if API key is configured
-            if (!string.IsNullOrEmpty(_Components.Settings.ApiKey))
+            // The identity of the Admiral's own work. A hosted Admiral has none.
+            if (!_Components.Settings.HostedMode)
             {
                 await Maintenance.SeedSyntheticAdminAsync().ConfigureAwait(false);
             }
@@ -683,6 +704,7 @@ namespace Armada.Server
             _Components.MissionLanding = new MissionLandingHandler(
                 _Components.Logging, _Components.Database, _Components.Settings, _Components.Git, _Components.MergeQueue, _Components.TemplateService, _Components.PromptTemplateService, _Components.Docks, null);
             _Components.MissionLanding.Transitions = _Components.Transitions;
+            _Components.MissionLanding.HeldLandings = admiralService.HeldLandings;
 
             _Components.AgentLifecycle = new AgentLifecycleHandler(
                 _Components.Logging, _Components.Database, _Components.Settings, _Components.RuntimeFactory, _Components.Admiral, _Components.TemplateService, _Components.PromptTemplateService, null, Events.EmitEventAsync);
@@ -692,13 +714,13 @@ namespace Armada.Server
 
             // Delegate captain launches to a connected Harbor by default; falls back to local when none is eligible.
             _Components.AgentLifecycle.SetHarborConnections(_Components.HarborConnectionManager);
-            _Components.AgentLifecycle.SetSessionTokenService(_Components.SessionTokenService);
+            _Components.AgentLifecycle.SetRunTokenService(_Components.RunTokens);
             // Enable API-endpoint captains delegated to a Harbor to carry their resolved inference endpoint.
             _Components.AgentLifecycle.SetEndpointResolver(Mcp.ResolveInferenceEndpoint);
 
-            // Interactive captain launches (chat, Ask turns, planning, refinement, vessel context) route to a connected
+            // Interactive captain launches (chat, conversation turns, planning, refinement, vessel context) route to a connected
             // Harbor with the same policy as missions, including requireHarborForLaunch.
-            _Components.LaunchRouter = new CaptainLaunchRouter(_Components.Settings, _Components.RuntimeFactory, _Components.HarborConnectionManager, Mcp.ResolveInferenceEndpoint, _Components.Logging);
+            _Components.LaunchRouter = new CaptainLaunchRouter(_Components.Settings, _Components.RuntimeFactory, _Components.HarborConnectionManager, Mcp.ResolveInferenceEndpoint, _Components.Logging) { Lineages = _Components.LineageContext };
 
             // Wire up agent lifecycle events
             _Components.Admiral.Captains.OnLaunchAgent = _Components.AgentLifecycle.HandleLaunchAgentAsync;
@@ -803,6 +825,7 @@ namespace Armada.Server
                 OverrideSource = () => BatteryTaskDispatcherOverride
             };
             _Components.BatteryRunService = new BatteryRunService(_Components.Database, _Components.Logging, batteryCatalog, batteryFixtures, batteryDispatcher, () => _Components.Settings.Evaluation, _Components.ModelProbeService.Gate);
+            _Components.Freezes.Register(new FreezableBatteryRuns(_Components.Database, _Components.BatteryRunService));
             _Components.BatteryAccess = new BatteryAccessService(_Components.Database, _Components.BatteryRunService, _Components.Logging);
             // Full Evaluate runs its battery through this service, under the Evaluate run's evaluation slot.
             _Components.ModelProbeService.Battery = _Components.BatteryRunService;
@@ -835,13 +858,14 @@ namespace Armada.Server
             _Components.LandingService.OnPerformLanding = _Components.MissionLanding.HandleMissionCompleteAsync;
 
             // Initialize REST API (Watson7)
+            Web.CreateRecords();
             _Components.App = Web.BuildWebserver();
 
             // Initialize WebSocket hub (before routes so it's available for injection)
             _Components.WebSocketHub = new ArmadaWebSocketHub(
                 _Components.Logging, _Components.Admiral, _Components.Settings,
                 new WebSocketCommandDispatcher(_Components.Logging, _Components.Settings, _Components.Database, _Components.SocketCommandOrigin, _Components.RelayedTraffic),
-                (authHeader, tokenHeader, apiKeyHeader) => _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader, apiKeyHeader));
+                (authHeader, tokenHeader) => _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader));
             _Components.WebSocketHub.RelayedTraffic = _Components.RelayedTraffic;
             _Components.AgentLifecycle.SetWebSocketHub(_Components.WebSocketHub);
             _Components.WebSocketHub.MissionActivityLookup = _Components.AgentLifecycle.MissionActivity.Get;
@@ -870,6 +894,8 @@ namespace Armada.Server
                 _Components.RuntimeFactory,
                 Events.EmitEventAsync,
                 _Components.WebSocketHub);
+            _Components.Freezes.Register(new FreezablePlanningSessions(_Components.Database, _Components.PlanningSessions));
+            _Components.Freezes.Register(new FreezableRefinementSessions(_Components.Database, _Components.ObjectiveRefinementSessions));
             _Components.PlanningSessions.LaunchRouter = _Components.LaunchRouter;
             _Components.PlanningSessions.PlaceDockAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
             _Components.ObjectiveRefinementSessions.LaunchRouter = _Components.LaunchRouter;
@@ -886,29 +912,43 @@ namespace Armada.Server
 
             _Components.RemoteTunnel.OnHandleRequest = Maintenance.HandleRemoteTunnelRequestAsync;
 
-            // Ask Armada threads: thread store, approval gate / action executor, turn coordinator, and work tracker.
+            // conversations: thread store, approval gate / action executor, turn coordinator, and work tracker.
             // Thread events go only to the owner's sockets.
-            _Components.CaptainChat = new CaptainChatService(_Components.Database, _Components.RuntimeFactory, _Components.WebSocketHub, _Components.PromptTemplateService, _Components.SessionTokenService, _Components.Settings.McpPort, _Components.Logging, ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname));
+            _Components.CaptainChat = new CaptainChatService(_Components.Database, _Components.RuntimeFactory, _Components.WebSocketHub, _Components.Settings.McpPort, _Components.Logging, ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname));
             _Components.CaptainChat.LaunchRouter = _Components.LaunchRouter;
-            _Components.AskThreads = new Armada.Core.Services.Ask.AskThreadService(_Components.Database, _Components.Settings, _Components.Logging);
-            _Components.AskActions = new Armada.Server.Ask.AskActionService(_Components.Database, _Components.AskThreads, _Components.Settings, _Components.Logging);
-            _Components.AskTurns = new Armada.Server.Ask.AskTurnCoordinator(_Components.Database, _Components.AskThreads, _Components.CaptainChat, _Components.SessionTokenService, _Components.PromptTemplateService, _Components.Settings, _Components.Logging);
-            _Components.AskTracker = new Armada.Server.Ask.AskWorkTracker(_Components.Database, _Components.AskThreads, _Components.Settings, _Components.Logging);
-            _Components.AskThreads.OnUserEvent = (tenantId, userId, eventType, payload) => _Components.WebSocketHub.SendToUser(tenantId, userId, eventType, payload);
-            _Components.AskThreads.ActiveTurnResolver = _Components.AskTurns.ActiveTurnId;
-            _Components.AskThreads.ActiveTurnProgressResolver = _Components.AskTurns.ActiveTurnProgress;
+            _Components.Conversations = new Armada.Core.Services.Ask.ConversationService(_Components.Database, _Components.Settings, _Components.Logging, _Components.Offices);
+            _Components.AskActions = new Armada.Server.Ask.AskActionService(_Components.Database, _Components.Conversations, _Components.Settings, _Components.Logging);
+            _Components.AskTurns = new Armada.Server.Ask.AskTurnCoordinator(_Components.Database, _Components.Conversations, _Components.CaptainChat, admiralService.Turns, _Components.RunTokens, _Components.PromptTemplateService, _Components.Settings, _Components.Logging);
+            admiralService.Turns.Freezes = _Components.FreezeGate;
+            _Components.AskTurns.Lineages = missionService.Lineages;
+            _Components.AskTurns.TurnActs = new AuditTurnActReader(_Components.AgentAudit, new ProposalTurnActReader(_Components.Database));
+            _Components.Freezes.Register(new Armada.Server.Ask.FreezableTurns(_Components.Database, _Components.AskTurns));
+            admiralService.Turns.Placement = new TurnPlacement(_Components.Database, _Components.LaunchRouter);
+            await _Components.AskTurns.RecoverAsync(_Components.TokenSource.Token).ConfigureAwait(false);
+            _Components.AskTracker = new Armada.Server.Ask.LineageTracker(_Components.Database, _Components.Conversations, _Components.Settings, _Components.Logging);
+            _Components.Conversations.OnUserEvent = (tenantId, userId, eventType, payload) => _Components.WebSocketHub.SendToUser(tenantId, userId, eventType, payload);
+            _Components.Conversations.ActiveTurnResolver = _Components.AskTurns.ActiveTurnId;
+            _Components.Conversations.ActiveTurnProgressResolver = _Components.AskTurns.ActiveTurnProgress;
             _Components.AskActions.OnWorkLinked = _Components.AskTracker.OnWorkLinkedAsync;
-            _Components.AskActions.OnProposalApproved = _Components.AskTurns.StartFollowUpAsync;
+            _Components.AskActions.Authority = _Components.Authority;
+            _Components.AskActions.Decisions.Grants = _Components.AuthorityGrants;
+            _Components.ExecutiveWaker = new Armada.Server.Ask.ExecutiveWaker(_Components.AskTurns);
+            _Components.AskActions.Decisions.Wake = _Components.ExecutiveWaker;
+            _Components.AskActions.Decisions.Parking = admiralService.ProposalParking;
+            _Components.AskActions.Decisions.Landing = _Components.LandingService;
+            admiralService.HeldLandings.Proposals = new Armada.Server.Ask.LandingProposalService(_Components.Database, _Components.Conversations, _Components.Authority);
             _Components.AskTracker.Narrate = _Components.AskTurns.NarrateAsync;
-            _Components.AskTracker.ReportResult = request => _Components.AskTurns.ScheduleReportAsync(request);
+            _Components.AskTracker.NoticeFiled = conversationId => _Components.AskTurns.StartNextAsync(conversationId);
             _Components.WebSocketHub.EntityChanged += _Components.AskTracker.OnEntityChanged;
 
             // CLI tool permissions: captains' permission prompts become requests that approvers decide; events reach the
             // request's approvers (global admins and the tenant's tenant admins) and its owner.
             _Components.CliPermissions = new CliPermissionService(_Components.Database, _Components.Settings, _Components.Logging);
-            _Components.CliPermissions.AskThreads = _Components.AskThreads;
+            _Components.CliPermissions.Conversations = _Components.Conversations;
+            _Components.CliPermissions.Missions = admiralService.ApprovalParking;
             _Components.CliPermissions.OnRequestEvent = (eventType, request) => _Components.WebSocketHub.BroadcastCliPermission(eventType, request);
             _Components.AskTurns.CliPermissions = _Components.CliPermissions;
+            _Components.CliPermissions.Turns = new Armada.Server.Ask.TurnCliPermissionParking(_Components.Database, _Components.AskTurns, _Components.ExecutiveWaker);
             if (_Components.VesselHosts != null)
             {
                 HarborCheckoutDirectory harborCheckouts = new HarborCheckoutDirectory(_Components.Database, _Components.VesselHosts, _Components.Logging);
@@ -936,17 +976,17 @@ namespace Armada.Server
             };
             _Components.AgentLifecycle.SetCliPermissionService(_Components.CliPermissions);
 
-            // Ask Armada black box cards: read as the thread's owner; mentioned missions with an entry link their card.
-            _Components.AskThreads.Snapshots.BlackBox = _Components.BlackBox?.Service;
+            // Ask Armada black box cards: read as the conversation's owner; mentioned missions with an entry link their card.
+            _Components.Conversations.Snapshots.BlackBox = _Components.BlackBox?.Service;
             _Components.AskActions.BlackBox = _Components.BlackBox?.Service;
             _Components.AskTurns.OnConversationText = (thread, text) => _Components.AskActions.LinkMentionedBlackBoxesAsync(thread, text);
-            _Components.AskThreads.SessionTokensAvailable = _Components.SessionTokenService != null;
-            _Components.AskThreads.HarborPromptSupport = (tenantId, runtime) => _Components.HarborConnectionManager != null && _Components.HarborConnectionManager.AnyHarborCanPrompt(tenantId, runtime);
+            _Components.Conversations.HarborPromptSupport = (tenantId, runtime) => _Components.HarborConnectionManager != null && _Components.HarborConnectionManager.AnyHarborCanPrompt(tenantId, runtime);
 
             // Push notifications to the mobile apps: fed from the hub's broadcast points and new Ask proposals; delivery
             // runs on a background worker and never blocks or fails the operation that raised it.
             if (PushTransport == null) PushTransport = new Armada.Core.Services.Push.ExpoPushTransport();
             _Components.PushNotifications = new Armada.Core.Services.Push.PushNotificationService(_Components.Database, _Components.Settings, _Components.Logging, PushTransport);
+            _Components.PushNotifications.Catalog = ServerCatalogResource.Load(_Components.Logging);
             _Components.PushDevices = new Armada.Core.Services.Push.PushDeviceService(_Components.Database, _Components.Settings, _Components.Logging);
             _Components.WebSocketHub.SetPushNotificationService(_Components.PushNotifications);
             Armada.Core.Services.Push.PushNotificationService pushNotifications = _Components.PushNotifications;
@@ -954,12 +994,12 @@ namespace Armada.Server
             {
                 if (_Components.Settings.ModelAlerts.PushEnabled) pushNotifications.OnModelAlertRaised(alert);
             };
-            _Components.AskThreads.OnProposalCreated = proposal => pushNotifications.OnAskProposalCreated(proposal);
+            _Components.Conversations.OnProposalCreated = proposal => pushNotifications.OnAskProposalCreated(proposal);
             _Components.MissionRecovery.OnRecoveryExhausted = (original, incident) => pushNotifications.OnRecoveryExhausted(original, incident.Id, incident.RecoveryAttempts);
             _Components.PushNotifications.Start();
             _Components.AskTracker.ExpireProposals = async (CancellationToken expireToken) =>
             {
-                int expired = await _Components.AskActions.ExpireDueAsync(expireToken).ConfigureAwait(false);
+                int expired = await _Components.AskActions.Decisions.LapseDueAsync(expireToken).ConfigureAwait(false);
                 try { await _Components.CliPermissions.SweepAsync(expireToken).ConfigureAwait(false); }
                 catch (Exception sweepEx) when (!(sweepEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "CLI permission sweep failed: " + sweepEx.Message); }
                 return expired;
@@ -1032,6 +1072,8 @@ namespace Armada.Server
             // error (-32602), not an isError tool result. Other tools keep Voltaic's default dispatch unchanged.
             if (!Armada.Server.Mcp.McpRequiredArgumentGuard.Install(_Components.McpServer, Armada.Server.Mcp.Tools.McpUsageTools.ProtocolRequiredArguments))
                 _Components.Logging.Warn(_Header + "MCP required-argument guard not installed; the MCP library's tools/call dispatcher could not be captured");
+            if (!Armada.Server.Mcp.McpToolListFilter.Install(_Components.McpServer, _Components.Authority))
+                _Components.Logging.Warn(_Header + "MCP tool list filter not installed; every caller sees every tool, and the check at each call still applies");
             // Black box resources and prompts (Voltaic resource templates and prompts; plan 8.2).
             if (_Components.BlackBox != null) Armada.Server.Mcp.Tools.McpBlackBoxResources.Register(_Components.McpServer, _Components.BlackBox.Service);
             // Black box recovery runs and recommendation applies execute their recorded action through the registered
@@ -1042,7 +1084,9 @@ namespace Armada.Server
             _Components.Logging.Info(_Header + "MCP server started on port " + _Components.Settings.McpPort);
 
             _Components.AskTracker.Start(_Components.TokenSource.Token);
-            _Components.Logging.Debug(_Header + "Ask Armada work tracker started");
+            _Components.Logging.Debug(_Header + "lineage tracker started");
+            // What people said before the last stop, and what Armada still has to tell an executive, is answered now.
+            await _Components.AskTurns.ResumeAsync(_Components.TokenSource.Token).ConfigureAwait(false);
 
             _Components.RemoteTunnel.Start(_Components.TokenSource.Token);
             _Components.Logging.Info(_Header + "remote tunnel manager started");
@@ -1194,6 +1238,7 @@ namespace Armada.Server
             _Components.RemoteTunnel?.StopAsync().GetAwaiter().GetResult();
             _Components.RemoteDashboardRelay?.DisposeAsync().GetAwaiter().GetResult();
             _Components.McpServer?.Stop();
+            _Components.AgentAudit?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             _Components.StorageInventory?.Dispose();
             _Components.UsageSelectionConfiguration?.Dispose();
             _Components.Database?.Dispose();

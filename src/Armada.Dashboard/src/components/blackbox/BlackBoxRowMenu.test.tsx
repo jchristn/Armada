@@ -10,14 +10,14 @@ import {
   reanalyzeBlackBox,
   resolveBlackBox,
   unpinBlackBox,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { browserPlatform } from '../../platform/browserPlatform';
 import { translateTemplate } from '../../i18n/runtime';
-import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { BlackBoxEntrySummary } from 'armada-ai-client/types/blackbox';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { blackBoxAttemptsFixture, blackBoxEntryFixture, page } from '../../test/fixtures/blackbox';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   deleteBlackBox: vi.fn(),
   enumerateBlackBox: vi.fn(),
   getBlackBox: vi.fn(),
@@ -43,7 +43,7 @@ vi.mock('../../context/NotificationContext', () => ({ useNotifications: () => ({
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../../context/WebSocketContext', () => ({ useWebSocket: () => socket }));
 
-const ALL_ACTIONS = ['View', 'Download Markdown', 'View JSON', 'Ask Armada', 'Resolve', 'Pin', 'Reanalyze', 'Delete'];
+const ALL_ACTIONS = ['View', 'Download Markdown', 'View JSON', 'Ask an executive', 'Resolve', 'Pin', 'Reanalyze', 'Delete'];
 
 function WhereAmI() {
   const location = useLocation();
@@ -56,7 +56,7 @@ function renderTab() {
       <Routes>
         <Route path="/missions" element={<BlackBoxEntriesTab vessels={[]} />} />
         <Route path="/blackbox/:id" element={<WhereAmI />} />
-        <Route path="/ask" element={<WhereAmI />} />
+        <Route path="/executives" element={<WhereAmI />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -117,7 +117,7 @@ describe('Black box entries row menu', () => {
     auth.isTenantAdmin = false;
     renderTab();
     const items = await openMenu('bbx_1');
-    expect(items.map((i) => i.textContent)).toEqual(['View', 'Download Markdown', 'View JSON', 'Ask Armada', 'Resolve', 'Pin', 'Delete']);
+    expect(items.map((i) => i.textContent)).toEqual(['View', 'Download Markdown', 'View JSON', 'Ask an executive', 'Resolve', 'Pin', 'Delete']);
     const del = items[6] as HTMLButtonElement;
     expect(del).toBeDisabled();
     expect(del.title).toMatch(/Tenant admins only/);
@@ -168,18 +168,18 @@ describe('Black box entries row menu', () => {
     expect(screen.queryByText('Black box entry')).not.toBeInTheDocument();
   });
 
-  it('Ask Armada opens Ask with the mission prompt in the URL and router state', async () => {
+  it('Ask an executive opens Ask with the mission prompt in the URL and router state', async () => {
     renderTab();
-    await choose('bbx_1', 'Ask Armada');
+    await choose('bbx_1', 'Ask an executive');
     const prompt = 'Show me the pertinent details from the black box for mission msn_1 and give me your opinion on why it failed and what could have been done differently';
     const where = await screen.findByTestId('where');
-    expect(where.textContent).toContain(`/ask?prompt=${encodeURIComponent(prompt)}`);
+    expect(where.textContent).toContain(`/executives?prompt=${encodeURIComponent(prompt)}`);
     expect(where.textContent).toContain(JSON.stringify({ draft: prompt, prompt }));
   });
 
-  it('Ask Armada uses the voyage wording for a voyage entry', async () => {
+  it('Ask an executive uses the voyage wording for a voyage entry', async () => {
     renderTab();
-    await choose('bbx_v', 'Ask Armada');
+    await choose('bbx_v', 'Ask an executive');
     expect(await screen.findByTestId('where')).toHaveTextContent('black box for voyage vyg_9 and give me your opinion');
   });
 

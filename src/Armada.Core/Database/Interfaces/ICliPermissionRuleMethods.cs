@@ -53,14 +53,15 @@ namespace Armada.Core.Database.Interfaces
 
         /// <summary>
         /// The rules that apply to a captain launch: rules for every tenant, Global rules of the tenant, Vessel rules of
-        /// the vessel (when given), and Captain rules of the captain.
+        /// the vessel (when given), Captain rules of the captain, and Employee rules of the employee (when given).
         /// </summary>
-        /// <param name="tenantId">Tenant of the mission or thread.</param>
+        /// <param name="tenantId">Tenant of the mission or conversation.</param>
         /// <param name="captainId">Captain.</param>
         /// <param name="vesselId">Vessel, or null.</param>
+        /// <param name="employeeId">Employee the run is for, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Applicable rules.</returns>
-        Task<List<CliPermissionRule>> EnumerateApplicableAsync(string? tenantId, string? captainId, string? vesselId, CancellationToken token = default);
+        Task<List<CliPermissionRule>> EnumerateApplicableAsync(string? tenantId, string? captainId, string? vesselId, string? employeeId, CancellationToken token = default);
 
         /// <summary>
         /// One page of the rules matching the query (the same filters as <see cref="EnumerateAsync"/>), counted and cut in

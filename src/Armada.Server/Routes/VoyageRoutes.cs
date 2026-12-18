@@ -98,8 +98,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List all voyages")
                 .WithDescription("Returns all voyages, optionally filtered by status (Active, Complete, Cancelled).")
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Filter by voyage status", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Voyage>>("Paginated voyage list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Voyage>>("Paginated voyage list")));
 
             app.Post<EnumerationQuery>("/api/v1/voyages/enumerate", async (ApiRequest req) =>
             {
@@ -121,8 +120,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate voyages")
                 .WithDescription("Paginated enumeration of voyages with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Voyage>>("Paginated voyage list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Voyage>>("Paginated voyage list")));
 
             app.Post<EnumerationQuery>("/api/v1/voyages/progress/enumerate", async (ApiRequest req) =>
             {
@@ -134,11 +132,8 @@ namespace Armada.Server.Routes
                 }
                 EnumerationQuery query = EnumerationRequestReader.Read(req, _jsonOptions);
                 bool includeBlockers = IncludeBlockers(req);
-                if (includeBlockers && query.Limit > MaxBlockerPageSize)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "includeBlockers explains at most " + MaxBlockerPageSize + " voyages per page; lower maxResults." };
-                }
+                // A page size over the maximum is lowered, as on every list.
+                if (includeBlockers && query.Limit > MaxBlockerPageSize) query.MaxResults = MaxBlockerPageSize;
                 try
                 {
                     EnumerationResult<VoyageProgress> page = await VoyageProgressReader.EnumerateAsync(_database, ctx, query).ConfigureAwait(false);
@@ -159,8 +154,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("includeBlockers", "true to add each voyage's Blockers (VoyageBlockerReport); maxResults at most 100", false))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VoyageProgress>>("One page of voyage progress"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post<VoyageRequest>("/api/v1/voyages", async (ApiRequest req) =>
             {
@@ -217,8 +211,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<VoyageRequest>("Voyage with missions", true))
                 .WithResponse(201, OpenApiJson.For<Voyage>("Created voyage"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/voyages/{id}", async (ApiRequest req) =>
             {
@@ -248,8 +241,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a voyage with counts of its missions (VoyageProgress: TotalMissions, CompletedMissions, FailedMissions, InProgressMissions, MissionCountsByStatus, VesselId, VesselCount). The missions are not embedded: read them one page at a time with GET /api/v1/missions?voyageId= or POST /api/v1/missions/enumerate with VoyageId; a Pending mission's AssignmentBlocker comes from GET /api/v1/missions/{id}. With includeBlockers=true the voyage carries Blockers (VoyageBlockerReport, as GET /api/v1/voyages/{id}/blockers).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("includeBlockers", "true to add Blockers (VoyageBlockerReport)", false))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/voyages/{id}/blockers", async (ApiRequest req) =>
             {
@@ -274,8 +266,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Every blocker of the voyage (VoyageBlockerReport, R17-6.3), computed from current state: one per unfinished stage that is not simply running, with its reason (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), since when, an estimate when computable, a sentence, and suggested actions (each an existing mission endpoint). The stage holding the voyage longest comes first; stages that only wait on another stage come after. A finished voyage has none. Read only.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<VoyageBlockerReport>("The voyage's blockers"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/voyages/{id}", async (ApiRequest req) =>
             {
@@ -311,8 +302,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Cancel a voyage")
                 .WithDescription("Cancels a voyage and its Pending, Assigned, and Blocked missions. Returns the voyage with CancelledMissions and NotCancelledMissions counts (and FirstNotCancelledReason); which missions remain is read through the missions enumeration filtered by voyageId and status.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/voyages/{id}/purge", async (ApiRequest req) =>
             {
@@ -374,8 +364,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<VoyageDeleteResult>("Deleted voyage and missions"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Voyage cannot be deleted while active"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Voyage cannot be deleted while active")));
 
             app.Post<DeleteMultipleRequest>("/api/v1/voyages/delete/multiple", async (ApiRequest req) =>
             {
@@ -443,8 +432,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes multiple voyages and their associated missions from the database by ID (at most 1000 ids; more is a 400 with Data.Code CollectionLimitExceeded). Voyages that are Open/InProgress or have active missions are skipped. Returns a summary of deleted and skipped entries. This cannot be undone.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeleteMultipleRequest>("List of voyage IDs to delete"))
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
 
         private static bool IncludeBlockers(ApiRequest req)

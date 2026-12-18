@@ -1,4 +1,4 @@
-import type { VesselHealthStatus } from '@armada/client/types/models';
+import type { VesselHealthStatus } from 'armada-ai-client/types/models';
 import { statusLabel } from '@dashboard/lib/health/healthText';
 import { StatusBadge, type StatusTone } from '../../../components/ui/StatusBadge';
 import { useLocale } from '../../../i18n/LocaleContext';

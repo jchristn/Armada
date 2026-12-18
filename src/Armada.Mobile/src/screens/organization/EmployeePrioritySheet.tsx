@@ -6,9 +6,9 @@ import { EMPLOYEE_STRATEGIES, employeeRoutingForm, employeeStrategyPayload, vali
 import { STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
 import { loginIdentity, runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
-import { enumerateModelEndpoints, listCaptains } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Captain, ModelEndpoint, Employee, EmployeeCaptainPriority } from '@armada/client/types/models';
+import { enumerateModelEndpoints, listCaptains } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, ModelEndpoint, Employee, EmployeeCaptainPriority } from 'armada-ai-client/types/models';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { FormActions } from '../../components/ui/StickyFooter';
 import { AppText } from '../../components/ui/AppText';

@@ -167,7 +167,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 HttpResponseMessage put = await fx.AuthClient.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new
                 {
-                    Push = new { Enabled = true, ExpoAccessToken = "expo-secret-access-token", Categories = new[] { "AskProposal", "MissionFailed" }, MaxPerUserPerMinute = 5000, DedupeWindowSeconds = 60 }
+                    Push = new { Enabled = true, ExpoAccessToken = "expo-secret-access-token", Categories = new[] { "Proposal", "MissionFailed" }, MaxPerUserPerMinute = 5000, DedupeWindowSeconds = 60 }
                 })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, put);
                 string putBody = await put.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -176,7 +176,7 @@ namespace Test.Shared.Suites.E2E
                 PushSettingsEnvelope settings = JsonHelper.Deserialize<PushSettingsEnvelope>(await (await fx.AuthClient.GetAsync("/api/v1/settings").ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false));
                 AssertNotNull(settings.Push, "push settings present");
                 AssertEqual("********", settings.Push!.ExpoAccessToken, "GET redacts the token");
-                AssertEqual("AskProposal,MissionFailed", String.Join(",", settings.Push.Categories));
+                AssertEqual("Proposal,MissionFailed", String.Join(",", settings.Push.Categories));
                 AssertEqual(600, settings.Push.MaxPerUserPerMinute, "clamped");
                 AssertEqual(60, settings.Push.DedupeWindowSeconds);
 
@@ -186,7 +186,7 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient u = user.CreateClient(fx.BaseUrl);
                 string token = NewToken();
                 PushDevice device = await JsonHelper.DeserializeAsync<PushDevice>(await u.PostAsync("/api/v1/push/devices", JsonHelper.ToJsonContent(new { Platform = "Ios", ExpoPushToken = token })).ConfigureAwait(false)).ConfigureAwait(false);
-                AssertEqual("AskProposal,MissionFailed", String.Join(",", device.Categories), "new devices use the configured defaults");
+                AssertEqual("Proposal,MissionFailed", String.Join(",", device.Categories), "new devices use the configured defaults");
 
                 HttpResponseMessage test = await u.PostAsync("/api/v1/push/devices/" + device.Id + "/test", null).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, test);

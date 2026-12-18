@@ -296,10 +296,10 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="proposal">Proposal.</param>
         /// <param name="approve">Approve (true) or reject (false).</param>
         /// <returns>True when the decision was sent.</returns>
-        public bool Decide(AskActionProposal proposal, bool approve)
+        public bool Decide(Proposal proposal, bool approve)
         {
-            if (proposal == null || proposal.Status != AskProposalStatusEnum.Pending || _Ask.Conversation.ThreadId == null) return false;
-            _Ask.Decide(_Ask.Conversation.ThreadId, proposal.Id, approve);
+            if (proposal == null || proposal.Status != ProposalStatusEnum.Pending || _Ask.Conversation.ConversationId == null) return false;
+            _Ask.Decide(_Ask.Conversation.ConversationId, proposal.Id, approve);
             ReturnToTail();
             return true;
         }
@@ -340,7 +340,7 @@ namespace Armada.Tui.Screens.Ask
         public static bool IsPendingCard(AskBlock? block)
         {
             if (block == null) return false;
-            if (block.Proposal != null && block.Proposal.Status == AskProposalStatusEnum.Pending) return true;
+            if (block.Proposal != null && block.Proposal.Status == ProposalStatusEnum.Pending) return true;
             return block.CliRequest != null && block.CliRequest.Status == CliPermissionRequestStatusEnum.Pending && block.CliRequest.CanDecide;
         }
 
@@ -370,7 +370,7 @@ namespace Armada.Tui.Screens.Ask
             AskConversation conv = _Ask.Conversation;
             if (block.Proposal != null)
             {
-                if (block.Proposal.Status == AskProposalStatusEnum.Pending && !_Ask.IsProposalBusy(block.Proposal.Id)) decisions.Add(new AskPendingDecision(block.Proposal));
+                if (block.Proposal.Status == ProposalStatusEnum.Pending && !_Ask.IsProposalBusy(block.Proposal.Id)) decisions.Add(new AskPendingDecision(block.Proposal));
                 return decisions;
             }
 
@@ -396,24 +396,24 @@ namespace Armada.Tui.Screens.Ask
             }
 
             bool reply = block.Kind == AskBlockKindEnum.Stream
-                || (block.Message != null && block.Message.Role == AskMessageRoleEnum.Assistant && block.Message.Kind == AskMessageKindEnum.Text);
+                || (block.Message != null && block.Message.Role == ConversationMessageRoleEnum.Assistant && block.Message.Kind == ConversationMessageKindEnum.Text);
             if (!reply) return decisions;
-            List<AskMessage> messages = conv.Messages;
+            List<ConversationMessage> messages = conv.Messages;
             int index = block.Message != null ? messages.FindIndex(m => m.Id == block.Message.Id) : messages.Count;
             int start = index;
-            while (start > 0 && messages[start - 1].Role != AskMessageRoleEnum.User) start--;
+            while (start > 0 && messages[start - 1].Role != ConversationMessageRoleEnum.User) start--;
             int end = index;
-            while (end + 1 < messages.Count && messages[end + 1].Role != AskMessageRoleEnum.User) end++;
+            while (end + 1 < messages.Count && messages[end + 1].Role != ConversationMessageRoleEnum.User) end++;
             for (int i = start; i <= end && i < messages.Count; i++)
             {
                 if (i == index) continue;
-                AskMessage m = messages[i];
-                if (m.Kind == AskMessageKindEnum.ActionProposal)
+                ConversationMessage m = messages[i];
+                if (m.Kind == ConversationMessageKindEnum.ActionProposal)
                 {
-                    AskActionProposal? proposal = conv.ProposalFor(m);
-                    if (proposal != null && proposal.Status == AskProposalStatusEnum.Pending && !_Ask.IsProposalBusy(proposal.Id)) decisions.Add(new AskPendingDecision(proposal));
+                    Proposal? proposal = conv.ProposalFor(m);
+                    if (proposal != null && proposal.Status == ProposalStatusEnum.Pending && !_Ask.IsProposalBusy(proposal.Id)) decisions.Add(new AskPendingDecision(proposal));
                 }
-                else if (m.Kind == AskMessageKindEnum.CliPermission)
+                else if (m.Kind == ConversationMessageKindEnum.CliPermission)
                 {
                     CliPermissionRequest? request = conv.CliPermissionFor(m);
                     if (request != null && Decidable(request)) decisions.Add(new AskPendingDecision(request));
@@ -490,12 +490,12 @@ namespace Armada.Tui.Screens.Ask
             StringBuilder sb = new StringBuilder();
             string title = _Ask.Conversation.Thread?.Title ?? T("New conversation");
             sb.Append("# ").Append(title).Append("\n\n");
-            foreach (AskMessage m in _Ask.Conversation.Messages)
+            foreach (ConversationMessage m in _Ask.Conversation.Messages)
             {
-                string who = m.Role == AskMessageRoleEnum.User ? T("You") : m.Role == AskMessageRoleEnum.System ? T("System") : (_Ask.CaptainName(m.CaptainId) ?? T("Captain"));
-                string kind = m.Kind == AskMessageKindEnum.Text ? "" : " (" + m.Kind + ")";
+                string who = m.Role == ConversationMessageRoleEnum.User ? T("You") : m.Role == ConversationMessageRoleEnum.System ? T("System") : (_Ask.CaptainName(m.CaptainId) ?? T("Captain"));
+                string kind = m.Kind == ConversationMessageKindEnum.Text ? "" : " (" + m.Kind + ")";
                 sb.Append("**").Append(who).Append("**").Append(kind).Append(": ").Append(m.ContentText).Append("\n\n");
-                AskActionProposal? p = _Ask.Conversation.ProposalFor(m);
+                Proposal? p = _Ask.Conversation.ProposalFor(m);
                 if (p != null) sb.Append("```json\n").Append(Approvals.ApprovalActions.Pretty(p.ArgumentsText)).Append("\n```\n").Append(p.ToolName).Append(": ").Append(p.Status).Append("\n\n");
             }
 
@@ -712,7 +712,7 @@ namespace Armada.Tui.Screens.Ask
                 return Act(new AskPendingDecision(request), 'd');
             }
 
-            AskActionProposal? proposal = block.Proposal;
+            Proposal? proposal = block.Proposal;
             if (proposal == null || proposal.Id != button.ProposalId) return false;
             if (button.Action == AskCardActionEnum.Arguments)
             {
@@ -865,15 +865,15 @@ namespace Armada.Tui.Screens.Ask
 
         private bool HasStatistics(AskBlock? block)
         {
-            AskMessage? message = block?.Message;
+            ConversationMessage? message = block?.Message;
             if (message == null || block!.Kind != AskBlockKindEnum.Message) return false;
-            if (message.Role != AskMessageRoleEnum.Assistant || message.Kind != AskMessageKindEnum.Text) return false;
+            if (message.Role != ConversationMessageRoleEnum.Assistant || message.Kind != ConversationMessageKindEnum.Text) return false;
             return AskTurnStatistics.Rows(message, _Ask.Conversation.ToolCallsFor(message)).Count > 0;
         }
 
         private void OpenWork(string workId)
         {
-            AskTrackedWork? work = _Ask.Conversation.Work(workId);
+            TrackedWork? work = _Ask.Conversation.Work(workId);
             if (work == null) return;
             _Context.Navigate(AskWorkLogic.Route(work.EntityType, work.EntityId));
         }

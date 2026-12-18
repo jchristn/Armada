@@ -133,8 +133,13 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (query.Duty.HasValue) conditions.Add("duty = @duty");
             if (query.NotIgnoredAtUtc.HasValue) conditions.Add("(ignored_until_utc IS NULL OR ignored_until_utc <= @now)");
 
+            Dictionary<string, string> excluded = new Dictionary<string, string>();
+            string? exclusion = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => excluded[name] = value);
+            if (exclusion != null) conditions.Add(exclusion);
+
             Action<SqliteCommand> bind = cmd =>
             {
+                foreach (KeyValuePair<string, string> id in excluded) SqliteCommandHelper.Add(cmd, id.Key, id.Value);
                 if (query.TenantId != null) SqliteCommandHelper.Add(cmd, "@tenant_id", query.TenantId);
                 if (query.Status.HasValue) SqliteCommandHelper.Add(cmd, "@status", query.Status.Value.ToString());
                 if (query.ProfileId != null) SqliteCommandHelper.Add(cmd, "@profile_id", query.ProfileId);

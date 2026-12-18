@@ -114,6 +114,73 @@ to `null` is sent as null and clears the value, and one left out stays.
 `employee.changed` (`ArmadaEventTypes.EmployeeChanged`, payload `EmployeeChange`) is raised after each stored change. See
 [WEBSOCKET_API.md](WEBSOCKET_API.md#employeechanged).
 
+## Conversations and executives
+
+`AskClient` is now `ConversationsClient` (`client.Conversations`), and `ExecutivesClient` (`client.Executives`) is new. Chat with a
+captain is `Captains.ChatAsync`. What an Ask thread became is in [UPGRADING.md](UPGRADING.md#ask-threads-are-conversations).
+
+```csharp
+Conversation conversation = (await client.Conversations.CreateAsync(new ConversationCreateRequest { EmployeeId = executiveId, VesselId = vesselId, Shared = true }))!;
+await client.Conversations.SendMessageAsync(conversation.Id, "What failed last night?");
+```
+
+| `client.Executives` | Route |
+|---|---|
+| `EnumerateAsync(EmployeeEnumerateRequest?)` | `POST /api/v1/executives/enumerate` |
+| `GetTemplatesAsync()` | `GET /api/v1/executives/templates` |
+| `PreviewAsync(ExecutiveCreateRequest)` | `POST /api/v1/executives/preview` |
+| `CreateAsync(ExecutiveCreateRequest)` | `POST /api/v1/executives` (a person's session) |
+| `GetAsync(id)` | `GET /api/v1/executives/{id}` |
+| `UpdateAsync(id, EmployeeUpdateRequest)` | `PUT /api/v1/executives/{id}` |
+| `RetireAsync(id, successorId)` | `DELETE /api/v1/executives/{id}` |
+| `EnumerateMembersAsync(id, EnumerationQuery?)` | `POST /api/v1/executives/{id}/members/enumerate` |
+| `SetMemberAsync(id, userId, canApprove)` | `PUT /api/v1/executives/{id}/members/{userId}` |
+| `RemoveMemberAsync(id, userId)` | `DELETE /api/v1/executives/{id}/members/{userId}` |
+
+| 1.x type | 2.0.0 |
+|---|---|
+| `AskThread`, `AskThreadDetail` | `Conversation`, `ConversationDetail` |
+| `AskMessage`, `AskMessageToolCall` | `ConversationMessage`, `ConversationToolCall` |
+| `AskActionProposal` | `Proposal` |
+| `AskTrackedWork`, `AskWorkSnapshot` | `TrackedWork`, `TrackedWorkSnapshot` |
+| `AskQuickAction` | `ConversationAction` |
+| `AskSettings` (`ArmadaSettings.Ask`) | `ExecutiveSettings` (`ArmadaSettings.Executives`) |
+| `CliPermissionRequest.ThreadId`, `ThreadTitle` | `ConversationId`, `ConversationTitle` |
+
+`ArmadaEventTypes` has `ConversationChanged`, `ConversationMessage`, `ConversationChunk`, `ConversationThinking`,
+`ConversationTool`, `ConversationWork`, `TurnChanged` and `ProposalChanged`. The TypeScript client has the same types;
+its functions are `enumerateConversations`, `getConversation`, `createConversation`, `sendConversationMessage` and so on, and
+`enumerateExecutives` through `removeOfficeMember`.
+
+Authority and the agent audit have their own clients. Granting authority takes a person's session and an elevation.
+
+| .NET | TypeScript | Route |
+|---|---|---|
+| `client.Authority.EnumerateAsync(employeeId)` | `enumerateAuthority` | `POST /api/v1/employees/{id}/authority/enumerate` |
+| `client.Authority.GrantAsync(employeeId, AuthorityGrantRequest)` | `grantAuthority` | `POST /api/v1/employees/{id}/authority` |
+| `client.Authority.RevokeAsync(employeeId, itemId)` | `revokeAuthority` | `DELETE /api/v1/employees/{id}/authority/{itemId}` |
+| `client.Authority.PreviewAsync(employeeId, AuthorityPreviewRequest)` | `previewAuthority` | `POST /api/v1/employees/{id}/authority/preview` |
+| `client.AgentAudit.EnumerateAsync(AgentActQuery)` | `enumerateAgentActs` | `POST /api/v1/audit/agents/enumerate` |
+| `client.AgentAudit.GetAsync(id)` | `getAgentAct` | `GET /api/v1/audit/agents/{id}` |
+| `client.AgentAudit.ExportAsync(AgentActQuery)` | `exportAgentActs` | `GET /api/v1/audit/agents/export` |
+| `client.Inbox.AnswerAsync`, `SnoozeAsync` | `answerInboxItem`, `snoozeInboxItem` | `POST /api/v1/inbox/{id}/answer`, `/snooze` |
+
+`Proposal.DecidedByEmployeeId` names the manager that took a request on (the MCP tool `act_for_team`).
+
+## Freezes instead of stop all
+
+`client.Captains.StopAllAsync()` is removed, as is `stopAllCaptains` of the TypeScript client. A freeze with `Cancel` stops
+the same work. Unlike stop all, it also holds everything else until you release it:
+
+```csharp
+FreezeDetail placed = (await client.Freezes.CreateAsync(new FreezeRequest { Scope = FreezeScopeEnum.Tenant, Cancel = true, Reason = "wrong branch" }))!;
+await client.Freezes.ReleaseAsync(placed.Freeze.Id, "fixed");
+```
+
+Stop all answered `409` when a captain did not confirm its stop. A freeze answers `201` and names such work in `Failures`.
+`client.Lineages` reads what one piece of work caused (`Mission.LineageId`). The events are `lineage.changed` and
+`freeze.changed`.
+
 ## Renamed types and members
 
 | 1.x | 2.0.0 |
@@ -130,7 +197,39 @@ to `null` is sent as null and clears the value, and one left out stays.
 | `StageOverrunActionEnum.RerouteThenEscalate`, `StageDispositionEnum.Escalated` | `RerouteThenTierUp`, `TieredUp` |
 | `EscalateAfterResumes`, `MaxEscalations`, `EscalateOnOpenEndpointBreaker` | `TierUpAfterResumes`, `MaxTierUps`, `TierUpOnOpenEndpointBreaker` |
 | `ModelAlertRuleEnum.EscalationsInARow`, `ModelAlertActionEnum.RemoveFromPersona` | `TierUpsInARow`, `RemoveFromEmployee` |
+| `Vessel.AutoApprove`, `autoApprove` in `Captain.RuntimeOptionsJson` | `client.CliPermissions.SetEmployeePolicyAsync` or `SetCaptainPolicyAsync`, or a `CliPermissionRule` with scope `Vessel` and pattern `*` |
+| `Conversation.AutoApprove`, and the same field of the create and update requests | An authority of the executive (`client.Authority`) |
+| `ExecutiveSettings.ProposalExpiryMinutes` | Nothing. `Proposal.ExpiresUtc` is set only when the employee chose a deadline |
+| `Conversations.ApproveProposalAsync(id, proposalId, token)`, `RejectProposalAsync(id, proposalId, token)` | An optional `reason` comes before the token: name the argument (`token: token`) |
+| Nothing | `client.Inbox.GetItemAsync`, `AnswerAsync`, `SnoozeAsync` |
+| `CliPermissionSettings.AskDefaultPolicy`, `PromptTimeoutSeconds`, `TimeoutDecision` | `TurnDefaultPolicy`, `PromptParkSeconds`; nothing replaces `TimeoutDecision` |
+| `CliPermissionRequest.TimeoutDecision` | Nullable: `Approve` or null. `ParkedUtc` says when the run was stopped to wait for the answer |
+| `MissionStatusEnum` without a waiting status | `WaitingForApproval`: handle it where code waits for a mission to end |
 | WebSocket events `mission.escalated`, `mission.stage_escalated_for_time` | `mission.tiered_up`, `mission.stage_tiered_up_for_time` |
+
+## Credentials
+
+| 1.8.0 | 2.0.0 |
+|---|---|
+| `ArmadaClientOptions.ApiKey`, `X-Api-Key` | Removed. `BearerToken` for a token, `Token` for the session of `client.Auth.AuthenticateAsync` |
+| `ArmadaApiClient(baseUrl, apiKey)` | `ArmadaApiClient(baseUrl, token)`, sent as `Authorization: Bearer` |
+| `armada_client` (Python): `api_key`, `renew_session` | Removed. `token`, or a new sign-in when the session ends |
+| `Credential.BearerToken`, masked to its last characters | The value where a token is made or replaced, `********` elsewhere |
+| `client.Users.CreateAsync` also made a token | It does not. The person makes one, or an administrator does with `client.Credentials.CreateAsync` |
+
+Making, replacing or showing a token needs a session and fresh proof that its person is present:
+
+```csharp
+ElevationResult? proof = await client.Auth.ElevateAsync(new ElevateRequest { Password = password });
+client.Options.Elevation = proof?.Elevation;
+Credential? created = await client.Credentials.CreateAsync(new Credential { TenantId = tenantId, UserId = userId, Name = "my-agents" });
+```
+
+Without it the call fails with `403` and the code `ElevationRequired`, raised as its own type:
+`ArmadaElevationRequiredException` (.NET), `ElevationRequiredError` (TypeScript) and `ElevationRequiredError` (Python), each a
+kind of the client's usual API error. With a token in place of a session the code is `PersonOnly`. Keep the elevation in memory, and never write it to a file. The .NET client (`ArmadaClientOptions.AskPassword`)
+and the TypeScript client (`configureClient({ askPassword })`) can do all of it: they ask, elevate and repeat the call.
+`WhoAmIResult.DefaultCredentialsInUse` is gone.
 
 ## Paging in `Armada.Client`
 
@@ -159,7 +258,7 @@ do
 while (query.MoveNext(page));
 ```
 
-## Paging in `@armada/client` (TypeScript)
+## Paging in `armada-ai-client` (TypeScript)
 
 A list takes `maxResults` with either `skip` or the `continuationToken` of the last reply. `pageNumber`, `pageSize` and
 `totalPages` are gone from every request and reply type. Some lists return fewer records at once than others. The reply's
@@ -175,7 +274,7 @@ A list takes `maxResults` with either `skip` or the `continuationToken` of the l
 | `listCliPermissionRequests({ limit })`, which returned an array | `listCliPermissionRequests({ maxResults })`, which returns the page; the records are in `objects` |
 
 ```ts
-import { listMissions } from '@armada/client';
+import { listMissions } from 'armada-ai-client';
 
 let continuationToken: string | null | undefined;
 do {
@@ -184,3 +283,12 @@ do {
   continuationToken = page.continuationToken;
 } while (continuationToken);
 ```
+
+## Repeating a creating call
+
+The .NET and TypeScript clients send an `Idempotency-Key` with every `POST` that creates something or starts work, and repeat the
+call once with the same key when the connection is lost. You need to change nothing. To repeat such a call yourself, for example
+after a restart of your program, choose the key: in .NET set `ArmadaRequestOptions.IdempotencyKey`. An answer that held a
+credential is not repeated: its repeat has status `208`, the `Id` of what was made and `ValueShownOnce`. This is new for
+`Tenants.CreateAsync` with `CreateCredential`, whose repeat returned the bearer token in earlier builds of 2.0. See
+[REST_API.md](REST_API.md#idempotency-keys).

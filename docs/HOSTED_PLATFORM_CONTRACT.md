@@ -12,7 +12,31 @@ rest of the Admiral API. Timestamps are UTC ISO 8601. Errors use the Admiral's `
 ## Admiral additions
 
 Authenticated as today: `Authorization: Bearer <token>` (a credential) or `X-Token: <session token>`. "Sysadmin" is
-a user with `IsAdmin = true`; the onboarding service uses a dedicated sysadmin user's bearer token.
+a user with `IsAdmin = true`; the onboarding service uses a provisioning credential of a dedicated sysadmin user
+(`POST /api/v1/credentials/provisioning`).
+
+### The provisioning credential
+
+It is accepted for these calls, which are the ones the portal makes with it, and `403` for every other:
+
+| Call | For |
+|---|---|
+| `POST /tenants` | Sign-up |
+| `GET /tenants/{id}` | Reconciliation, names in emails |
+| `PUT /tenants/{id}/state`, `PUT /tenants/{id}/entitlements` | Billing and staff |
+| `GET /tenants/{id}/usage` | Plan limits, staff |
+| `GET` and `POST /tenants/{id}/exports`, `GET /tenants/{id}/exports/{exportId}/download` | Data export of a suspended tenant |
+| `DELETE /tenants/{id}?purge=true` | Deletion. Without `purge=true` it is `403` |
+| `POST /users/verify-password` | Sign-in to a suspended tenant |
+| `POST /users` | An accepted invitation |
+| `GET /users/{id}`, `PUT /users/{id}` | Password reset, email change, and the changes of a person signed in to the portal |
+| `POST /credentials` | A personal token for the person signed in to the portal. A Harbor does not take one: it is paired in its own app |
+| `GET /account-notices`, `POST /account-notices/{id}/sent` | Emails about [accounts changed from outside](HOSTED_MODE.md#accounts-changed-from-outside) |
+
+It never creates or changes a global admin, makes nobody one, and does nothing in the tenants `default` and `ten_system`.
+The rest of what the portal does uses the person's own session. The portal's session is not elevated, so a change to a user
+goes out with this credential, after the portal has checked with `GET /whoami` that the session is good and belongs to that
+user or to an administrator of the same tenant.
 
 ### Tenant model
 
@@ -40,8 +64,9 @@ Existing request (`Name`, optional `AdminPassword`) plus:
 
 - With `Owner`, the owner is created as tenant admin and `admin@armada` is not seeded. Without it, behavior is
   unchanged.
-- Header `Idempotency-Key` (1 to 128 characters): a repeat with the same key within 24 hours returns the first
-  response (status 201, same body, bearer token included) and creates nothing.
+- Header `Idempotency-Key` (1 to 128 characters): a repeat with the same key within 24 hours creates nothing. The bearer
+  token is never stored, so a repeat of a call with `CreateCredential` is `208` with `Id` and `ValueShownOnce` `true`. A
+  service that lost the first answer creates another credential for the owner with `POST /api/v1/credentials`.
 - Tenant, owner and credential are created as one unit; a failure removes what was created and returns the error.
 - `409` when the owner's email is taken and `UniqueEmailAcrossTenants` is on.
 
@@ -66,6 +91,7 @@ protected tenant (`ten_system`, `default`) cannot leave `Active` (`403`). Emits 
   "TenantId": "ten_...",
   "PlanName": "Team",
   "MaxUsers": 10, "MaxCaptains": 20, "MaxHarbors": 5, "MaxVessels": 50,
+  "MaxEmployees": 25, "MaxExecutives": 3,
   "MaxConcurrentMissions": 8, "RetentionDays": 90,
   "LastUpdateUtc": "2026-12-15T00:00:00Z"
 }
@@ -75,7 +101,9 @@ A null limit means unlimited. A tenant with no row has every limit null.
 
 - `GET /api/v1/tenants/{id}/entitlements`: sysadmin, or a tenant admin of that tenant.
 - `PUT /api/v1/tenants/{id}/entitlements`: sysadmin; replaces the row (omitted limits become null).
-- Enforcement: creating a user, captain or vessel over its limit returns `409` with `Error` `Conflict` and a message
+- `MaxEmployees` counts executives too. Neither it nor `MaxExecutives` counts the employees Armada creates for every tenant,
+  or retired ones.
+- Enforcement: creating a user, captain, vessel, employee or executive over its limit returns `409` with `Error` `Conflict` and a message
   naming the limit; a Harbor handshake over `MaxHarbors` is refused with that reason; missions over
   `MaxConcurrentMissions` stay `Pending` with a typed wait reason; `RetentionDays` caps the tenant's retention.
 
@@ -87,6 +115,7 @@ Sysadmin, or a tenant admin of that tenant. Range defaults to the last 30 days.
 {
   "TenantId": "ten_...", "FromUtc": "...", "ToUtc": "...",
   "Users": 3, "Captains": 4, "Harbors": 1, "HarborsConnected": 1, "Vessels": 6, "Fleets": 2,
+  "Employees": 5, "Executives": 1,
   "MissionsTotal": 120, "MissionsInRange": 40, "VoyagesTotal": 30, "VoyagesInRange": 9,
   "InputTokensInRange": 123456, "OutputTokensInRange": 23456
 }
@@ -115,8 +144,7 @@ missions, voyages, signals, events, employees, pipelines) and a `manifest.json` 
 ### Tenant housekeeping
 
 Every 5 minutes the Admiral purges each `PendingDeletion` tenant whose `DeletionScheduledUtc` has passed (the same
-purge as `DELETE ?purge=true`), deletes `Idempotency-Key` records older than 24 hours, and deletes expired export
-archives. The onboarding service's own purge job may therefore find the tenant already gone (`404`) and treats that
+purge as `DELETE ?purge=true`) and deletes expired export archives. The retention pass deletes expired idempotency keys. The onboarding service's own purge job may therefore find the tenant already gone (`404`) and treats that
 as done.
 
 ### Mission admission
@@ -138,8 +166,9 @@ sign-in, and records nothing on success.
 |---|---|---|
 | `UniqueEmailAcrossTenants` | `false` | An email can belong to one user across all tenants (`409` otherwise) |
 | `HostedMode` | `false` | Forces `UniqueEmailAcrossTenants`, `requireHarborForLaunch`, `harbor.requireAuth`, `AllowSelfRegistration = false`; refuses the legacy `ApiKey`; tenant work never runs on the Admiral host; only sysadmins change server settings; per-tenant rate limits |
-| `TenantRateLimit.RequestsPerMinute` | `600` | Per-tenant REST and MCP budget in hosted mode (`429` with `Retry-After` over it) |
-
+| `TenantRateLimit.RequestsPerMinute` | `600` | Per-tenant REST and MCP budget of people in hosted mode (`429` with `Retry-After` over it) |
+| `TenantRateLimit.EmployeeRequestsPerMinute` | `3000` | The same for the calls of employees' runs |
+| `Access.OutsideChangeHoldHours` | 24 in hosted mode, else 0 | How long an administrator's account changed from outside its tenant waits before it can reveal or lend |
 | `PortalUrl` | null | Public URL of the onboarding portal; reported in health and in a suspended sign-in answer |
 
 `GET /api/v1/status` and `GET /api/v1/status/health` report `HostedMode`; health also reports `PortalUrl`.
@@ -221,6 +250,7 @@ the subscription, payment method, billing details and invoice routes, the `/data
 | `DELETE /invitations/{id}` | TenantAdmin | | `204` |
 | `GET /invitations/lookup?token=` | public | | `{ Email, TenantName, ExpiresUtc }` |
 | `POST /invitations/accept` | public | `{ Token, FirstName, LastName, Password }` | `SessionInfo`, signed in |
+| `GET /executives` | User | | `{ BuiltInName, Others }`: the name of the tenant's built-in executive and how many others the person can talk to, read with the person's session for Getting started. `403` in a restricted session |
 | `GET /credentials` | User | | `[ { Id, Name, Active, CreatedUtc, UserId, UserEmail } ]` (tenant admins see the tenant's) |
 | `POST /credentials` | User | `{ Name }` | `{ Id, Name, BearerToken }` (the only time the token is returned) |
 | `DELETE /credentials/{id}` | User | | `204` |

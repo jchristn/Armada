@@ -305,7 +305,7 @@ namespace Test.Shared.Suites.Services
                 });
             }));
 
-            cases.Add(CaseAsync("rest_url_and_local_api_key", "The REST URL follows the link URL; the local API key comes from settings.json", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("rest_url_and_local_directories", "The REST URL follows the link URL; the log directory comes from settings.json", TestTags.Positive, async () =>
             {
                 AssertEqual("http://127.0.0.1:7890", LocalAdmiralInfo.RestBaseUrl("ws://127.0.0.1:7890/v1.0/harbor/connect"));
                 AssertEqual("https://admiral.example.com", LocalAdmiralInfo.RestBaseUrl("wss://admiral.example.com/v1.0/harbor/connect"));
@@ -318,22 +318,16 @@ namespace Test.Shared.Suites.Services
 
                 string data = TestTemp.NewDirectory("admiral-files");
                 LocalAdmiralInfo none = await LocalAdmiralInfo.ResolveAsync("ws://127.0.0.1:7890/v1.0/harbor/connect", data).ConfigureAwait(false);
-                AssertNull(none.LocalApiKey);
                 AssertEqual(Path.Combine(data, "backups"), none.BackupsDirectory);
                 AssertEqual(Path.Combine(data, "tui.json"), none.TuiPreferencesFile);
                 AssertEqual(none.LogDirectory, none.Logs.LogDirectory);
 
-                await File.WriteAllTextAsync(Path.Combine(data, "settings.json"), "{ \"apiKey\": \"  local-key  \" }").ConfigureAwait(false);
-                LocalAdmiralInfo keyed = await LocalAdmiralInfo.ResolveAsync("ws://127.0.0.1:7890/v1.0/harbor/connect", data).ConfigureAwait(false);
-                AssertEqual("local-key", keyed.LocalApiKey);
-
-                // A value the Admiral would reject elsewhere in the file does not hide the key or the log directory.
+                // A value the Admiral would reject elsewhere in the file does not hide the log directory.
                 string customLogs = Path.Combine(data, "elsewhere");
                 await File.WriteAllTextAsync(Path.Combine(data, "settings.json"),
-                    "{ \"maxCaptains\": -3, \"apiKey\": \"k2\", \"logDirectory\": \"" + customLogs.Replace("\\", "\\\\") + "\" }").ConfigureAwait(false);
+                    "{ \"maxCaptains\": -3, \"logDirectory\": \"" + customLogs.Replace("\\", "\\\\") + "\" }").ConfigureAwait(false);
                 AssertNotNull(SettingsTextValidator.ValidateArmadaSettings(await File.ReadAllTextAsync(Path.Combine(data, "settings.json")).ConfigureAwait(false)), "the file is invalid");
                 LocalAdmiralInfo lenient = await LocalAdmiralInfo.ResolveAsync("ws://127.0.0.1:7890/v1.0/harbor/connect", data).ConfigureAwait(false);
-                AssertEqual("k2", lenient.LocalApiKey);
                 AssertEqual(customLogs, lenient.LogDirectory);
             }));
 

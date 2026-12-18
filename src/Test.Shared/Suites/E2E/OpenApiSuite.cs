@@ -159,14 +159,15 @@ namespace Test.Shared.Suites.E2E
                 NoProblems(problems, "query parameters with the wrong declaration");
             }));
 
-            cases.Add(Case("security_follows_the_authorization_registry", "The bearer and key schemes are declared, and a route needs one of them exactly when the registry asks for a caller", async (fx, token) =>
+            cases.Add(Case("security_follows_the_authorization_registry", "The bearer and session schemes are declared, and a route needs one of them exactly when the registry asks for a caller", async (fx, token) =>
             {
                 await Task.CompletedTask.ConfigureAwait(false);
                 JsonObject document = Document(fx);
                 JsonObject schemes = document["components"]!["securitySchemes"]!.AsObject();
                 AssertEqual("http", Text(schemes["Bearer"]!["type"]), "bearer type");
                 AssertEqual("bearer", Text(schemes["Bearer"]!["scheme"]), "bearer scheme");
-                AssertEqual("X-Api-Key", Text(schemes["ApiKey"]!["name"]), "key header");
+                AssertEqual("X-Token", Text(schemes["Session"]!["name"]), "session header");
+                AssertFalse(schemes.ContainsKey("ApiKey"), "no API key");
 
                 List<string> problems = new List<string>();
                 foreach (KeyValuePair<string, JsonObject> operation in Operations(document).Where(o => o.Key.Contains("/api/v1/", StringComparison.Ordinal)))
@@ -175,7 +176,7 @@ namespace Test.Shared.Suites.E2E
                     bool found = RouteAuthorizationRegistry.TryGetByTemplate(parts[0], parts[1], out AuthorizationRequirement? requirement);
                     bool open = found && requirement!.Level == PermissionLevel.NoAuthRequired;
                     string declared = String.Join(",", operation.Value["security"]!.AsArray().Select(s => s!.AsObject().Single().Key));
-                    if (declared != (open ? "" : "Bearer,ApiKey")) problems.Add(operation.Key + ": " + declared);
+                    if (declared != (open ? "" : "Bearer,Session")) problems.Add(operation.Key + ": " + declared);
                     if (!open && (!operation.Value["responses"]!.AsObject().ContainsKey("401") || !operation.Value["responses"]!.AsObject().ContainsKey("403"))) problems.Add(operation.Key + ": 401 or 403 is missing");
                 }
 

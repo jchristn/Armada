@@ -1,9 +1,9 @@
 import VesselConcurrencyCard from '../components/vessels/VesselConcurrencyCard';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { getVessel, listFleets, listMissionSummaries, listPipelines, createVessel, deleteVessel, getVesselReadiness, getVesselLandingPreview } from '@armada/client';
-import { listAll, pageAt, pageCount } from '@armada/client/paging';
-import type { Fleet, Vessel, MissionSummary, Pipeline, VesselReadinessResult, LandingPreviewResult } from '@armada/client/types/models';
+import { getVessel, listFleets, listMissionSummaries, listPipelines, createVessel, deleteVessel, getVesselReadiness, getVesselLandingPreview } from 'armada-ai-client';
+import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
+import type { Fleet, Vessel, MissionSummary, Pipeline, VesselReadinessResult, LandingPreviewResult } from 'armada-ai-client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import VesselCleanupModal from '../components/vessels/VesselCleanupModal';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -382,7 +382,6 @@ export default function VesselDetail() {
         <div className="detail-field"><span className="detail-label" title={t('Branches starting with the Release Branch Prefix may only land through the merge queue. Off by default.')}>{t('Require Merge Queue For Release Branches')}</span><span>{vessel.requireMergeQueueForReleaseBranches ? t('Yes') : t('No')}</span></div>
         <div className="detail-field"><span className="detail-label">{t('Parallel voyages')}</span><span>{vessel.maxParallelVoyages === 0 ? t('Unlimited') : vessel.maxParallelVoyages ?? 1}</span></div>
         <div className="detail-field"><span className="detail-label">{t('Parallel missions per voyage')}</span><span>{vessel.maxParallelMissionsPerVoyage === 0 ? t('Unlimited') : vessel.maxParallelMissionsPerVoyage ?? 4}</span></div>
-        <div className="detail-field"><span className="detail-label" title={t('Whether CLI captains run here with their auto-approve (permission bypass) flags. Use captain setting keeps each captain as configured; On or Off overrides every captain on this vessel.')}>{t('Agent Auto-Approve')}</span><span>{vessel.autoApprove === true ? t('On for this vessel') : vessel.autoApprove === false ? t('Off for this vessel') : t('Use captain setting')}</span></div>
         <div className="detail-field"><span className="detail-label" title={t('When on, a passing mission lands unattended only if it meets the file, line and path limits below; anything larger holds for your review. Off uses the normal landing and review rules.')}>{t('Auto-Land Gate')}</span><span>{vessel.autoLandEnabled ? t('Enabled') : t('Disabled')}</span></div>
         {vessel.autoLandEnabled && (
           <>

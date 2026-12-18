@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { apiErrorMessage, cancelBatteryRun, listBatteryRuns } from '@armada/client';
-import type { BatteryRun } from '@armada/client/types/reliability';
+import { apiErrorMessage, cancelBatteryRun, listBatteryRuns } from 'armada-ai-client';
+import type { BatteryRun } from 'armada-ai-client/types/reliability';
 import { useAuth } from '../../auth/AuthContext';
 import { PagedList } from '../../components/app/PagedList';
 import { ConfirmDialog, ListRow, SelectField, StatusBadge } from '../../components/ui';

@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import AskMessageView from './AskMessageView';
 import AskMessageList from './AskMessageList';
 import { translateTemplate } from '../../i18n/runtime';
-import type { AskMessage } from '@armada/client/types/models';
+import type { ConversationMessage } from 'armada-ai-client/types/models';
 
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),
@@ -13,10 +13,10 @@ const localeValue = {
 };
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 
-function reply(overrides: Partial<AskMessage> = {}): AskMessage {
+function reply(overrides: Partial<ConversationMessage> = {}): ConversationMessage {
   return {
     id: 'amg_1',
-    threadId: 'ath_1',
+    conversationId: 'ath_1',
     sequence: 2,
     role: 'Assistant',
     kind: 'Text',
@@ -29,7 +29,7 @@ function reply(overrides: Partial<AskMessage> = {}): AskMessage {
   };
 }
 
-const handlers = { proposal: null, proposalBusy: false, onApprove: () => undefined, onReject: () => undefined };
+const handlers = { proposal: null, onProposalDecided: () => undefined };
 
 function popoverRows(): string[][] {
   const dialog = screen.getByRole('dialog', { name: 'Turn statistics' });
@@ -171,17 +171,15 @@ describe('AskMessageList with work reports', () => {
     waitingText: '',
     captainName: 'Ada',
     captainNames: {},
-    busyProposalId: null,
-    onApprove: () => undefined,
-    onReject: () => undefined,
+    onProposalDecided: () => undefined,
     highlightedWorkId: null,
     emptyState: null,
     turnError: null,
   };
-  const work = { id: 'atw_1', threadId: 'ath_1', entityType: 'Voyage', entityId: 'vyg_1', title: 'Run tests', status: 'Complete', state: 'Finished' };
+  const work = { id: 'atw_1', conversationId: 'ath_1', entityType: 'Voyage', entityId: 'vyg_1', title: 'Run tests', status: 'Complete', state: 'Finished' };
 
   it('keeps the live card on the message that started the work, not on the report', () => {
-    const messages: AskMessage[] = [
+    const messages: ConversationMessage[] = [
       reply({ id: 'amg_r', sequence: 3, kind: 'ActionResult', toolCalls: null, durationMs: null, trackedWorkId: 'atw_1', contentText: 'Voyage started.' }),
       reply({ id: 'amg_u', sequence: 4, kind: 'WorkUpdate', toolCalls: null, durationMs: null, trackedWorkId: 'atw_1', contentText: OUTCOME }),
       reply({ id: 'amg_w', sequence: 5, kind: 'WorkReport', trackedWorkId: 'atw_1', contentText: 'All 412 tests passed.' }),
@@ -211,7 +209,7 @@ describe('AskMessageList with work reports', () => {
   });
 
   it('an older transcript without reports renders as before, and an unknown kind falls back to assistant text', () => {
-    const messages: AskMessage[] = [
+    const messages: ConversationMessage[] = [
       reply({ id: 'amg_q', sequence: 1, role: 'User', toolCalls: null, durationMs: null, contentText: 'How are the tests?' }),
       reply({ id: 'amg_a', sequence: 2, contentText: 'Starting a run.' }),
       reply({ id: 'amg_u', sequence: 3, kind: 'WorkUpdate', toolCalls: null, durationMs: null, contentText: 'Voyage "Run tests" finished.' }),

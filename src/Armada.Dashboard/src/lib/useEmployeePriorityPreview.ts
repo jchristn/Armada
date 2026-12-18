@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { previewEmployeePriorities } from '@armada/client';
-import type { EmployeeCaptainPriority, EmployeePriorityAvailability, EmployeePriorityExhaustion, EmployeePriorityPreview } from '@armada/client/types/models';
+import { previewEmployeePriorities } from 'armada-ai-client';
+import type { EmployeeCaptainPriority, EmployeePriorityAvailability, EmployeePriorityExhaustion, EmployeePriorityPreview } from 'armada-ai-client/types/models';
 
 /** How long the editor waits after the last change before it asks the router again. */
 export const EMPLOYEE_PREVIEW_DEBOUNCE_MS = 400;

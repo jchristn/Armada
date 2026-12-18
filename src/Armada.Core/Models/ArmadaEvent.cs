@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// A recorded event representing a state change in the system.
     /// </summary>
-    public class ArmadaEvent
+    public class ArmadaEvent : AttributedRecord
     {
         #region Public-Members
 

@@ -128,9 +128,10 @@ namespace Test.Shared.Suites.E2E
                     server.Settings.LoginRateLimit.MaxFailuresPerAccount = 100;
                     await server.StartAsync().ConfigureAwait(false);
                     using (HttpClient rest = server.CreateRestClient(false))
-                    using (HttpClient keyed = server.CreateRestClient(true))
+                    using (HttpClient keyed = server.CreateRestClient(false))
                     using (HttpClient mcp = server.CreateMcpClient(true))
                     {
+                        keyed.DefaultRequestHeaders.Add("Authorization", "Bearer " + server.AdminToken);
                         HttpResponseMessage login = await LoginAsync(rest, Constants.DefaultUserEmail, AdminPassword).ConfigureAwait(false);
                         AssertEqual(200, (int)login.StatusCode);
                         AuthenticateResult session = JsonHelper.Deserialize<AuthenticateResult>(await login.Content.ReadAsStringAsync().ConfigureAwait(false));
@@ -144,11 +145,11 @@ namespace Test.Shared.Suites.E2E
                         }
 
                         HttpResponseMessage keyedLocked = await keyed.GetAsync("/api/v1/fleets").ConfigureAwait(false);
-                        AssertEqual(429, (int)keyedLocked.StatusCode, "valid API key from a locked address");
+                        AssertEqual(429, (int)keyedLocked.StatusCode, "valid token from a locked address");
                         AssertTrue(RetryAfterSeconds(keyedLocked) > 0, "Retry-After on REST");
 
                         HttpResponseMessage mcpLocked = await InitializeMcpAsync(mcp).ConfigureAwait(false);
-                        AssertEqual(429, (int)mcpLocked.StatusCode, "valid API key on MCP from a locked address");
+                        AssertEqual(429, (int)mcpLocked.StatusCode, "valid token on MCP from a locked address");
                         AssertTrue(RetryAfterSeconds(mcpLocked) > 0, "Retry-After on MCP");
 
                         HttpResponseMessage passwordLocked = await LoginAsync(rest, Constants.DefaultUserEmail, AdminPassword).ConfigureAwait(false);

@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Configuration
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Approvals;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Organization;
@@ -106,6 +107,11 @@ namespace Armada.Tui.Screens.Configuration
             form.View.AddField(StageTimeInputs.FirstResponseLabel, stageTime.FirstResponse, StageTimeInputs.FirstResponseHint);
             form.View.AddField(StageTimeInputs.BudgetLabel, stageTime.Budget, StageTimeInputs.BudgetHint);
             form.View.AddField(StageTimeInputs.ActionLabel, stageTime.Action, StageTimeInputs.ActionHint);
+            bool canManagePolicy = context.Session.IsGlobalAdmin || context.Session.IsTenantAdmin;
+            SelectField<string> policy = form.Select("CLI tool permissions", CliPermissionPolicyChoice.Options(context.Loc, true, null, canManagePolicy, employee.CliPermissionPolicy), CliPermissionPolicyChoice.ValueOf(employee.CliPermissionPolicy), null, false,
+                "How this employee handles shell commands, file edits, and fetches that need permission. Inherit uses the policy of its captain, then the server default.");
+            policy.CanFocus = canManagePolicy;
+            CliPermissionPolicyChoice.GuardBypass(context, policy, () => canManagePolicy);
             form.MarkClean();
             EntityUi.ShowForm(context, "Edit Employee", form, "Save", async ct =>
             {
@@ -119,6 +125,8 @@ namespace Armada.Tui.Screens.Configuration
                 body.StageBudgetMinutes = stageTime.StageBudgetMinutes;
                 body.OverrunAction = stageTime.OverrunAction;
                 await context.Client.Employees.UpdateAsync(employee.Id, UpdateOf(body), ct).ConfigureAwait(false);
+                CliPermissionPolicyEnum? chosen = CliPermissionPolicyChoice.Parse(policy.Value);
+                if (canManagePolicy && chosen != employee.CliPermissionPolicy) await context.Client.CliPermissions.SetEmployeePolicyAsync(employee.Id, chosen, ct).ConfigureAwait(false);
                 return null;
             }, () =>
             {

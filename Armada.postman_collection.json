@@ -2,7 +2,7 @@
     "info": {
         "_postman_id": "armada-api-collection",
         "name": "Armada API",
-        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. For bearer token auth, set `bearerToken` (the default credential token is `default`)\n3. For session token auth, use the Authenticate request and set `sessionToken` from the response\n4. Legacy: If API key authentication is enabled, set the `apiKey` variable (deprecated)\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, signals, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, a mission-scoped token for mission captains, or the default tenant's tenant admin for unauthenticated loopback callers when Mcp.AllowUnauthenticatedLoopback is on), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
+        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. For bearer token auth, set `bearerToken` to a personal token (`armada token create`). There is no default token\n3. For session token auth, use the Authenticate request and set `sessionToken` from the response\n4. Creating, rotating or revealing a token needs an elevated session: call POST /api/v1/account/elevate, then send the secret it returns as `X-Armada-Elevation`\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, signals, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, or a mission-scoped token for mission captains; every call needs a credential), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -23,19 +23,13 @@
         },
         {
             "key": "bearerToken",
-            "value": "default",
+            "value": "",
             "type": "string"
         },
         {
             "key": "sessionToken",
             "value": "",
             "type": "string"
-        },
-        {
-            "key": "apiKey",
-            "value": "",
-            "type": "string",
-            "description": "Deprecated. Use bearerToken instead."
         },
         {
             "key": "tenantId",
@@ -283,28 +277,40 @@
             "value": ""
         },
         {
-            "key": "askThreadId",
+            "key": "executiveId",
             "value": "",
             "type": "string",
-            "description": "Ask thread ID (ath_ prefix), captured by Create Ask Thread."
+            "description": "Executive ID (emp_ prefix)."
         },
         {
-            "key": "askProposalId",
+            "key": "conversationId",
             "value": "",
             "type": "string",
-            "description": "Ask action proposal ID (aap_ prefix)."
+            "description": "Conversation ID (ath_ prefix), captured by Create Conversation."
         },
         {
-            "key": "askTrackedWorkId",
+            "key": "inboxItemId",
             "value": "",
             "type": "string",
-            "description": "Ask tracked work ID (atw_ prefix)."
+            "description": "Id of an inbox item, from Enumerate Inbox."
         },
         {
-            "key": "askMessageId",
+            "key": "proposalId",
             "value": "",
             "type": "string",
-            "description": "Ask message ID (amg_ prefix), for reading one message's tool calls."
+            "description": "Proposal ID (aap_ prefix)."
+        },
+        {
+            "key": "trackedWorkId",
+            "value": "",
+            "type": "string",
+            "description": "Tracked work ID (atw_ prefix)."
+        },
+        {
+            "key": "conversationMessageId",
+            "value": "",
+            "type": "string",
+            "description": "Conversation message ID (amg_ prefix), for reading one message's tool calls."
         },
         {
             "key": "promptTemplateName",
@@ -527,6 +533,42 @@
         {
             "key": "exportId",
             "value": "tex_example"
+        },
+        {
+            "key": "agentActId",
+            "value": ""
+        },
+        {
+            "key": "authorityItemId",
+            "value": ""
+        },
+        {
+            "key": "freezeId",
+            "value": ""
+        },
+        {
+            "key": "lineageId",
+            "value": ""
+        },
+        {
+            "key": "revealId",
+            "value": ""
+        },
+        {
+            "key": "accountNoticeId",
+            "value": ""
+        },
+        {
+            "key": "cliPermissionRequestId",
+            "value": ""
+        },
+        {
+            "key": "cliPermissionRuleId",
+            "value": ""
+        },
+        {
+            "key": "enrollmentCode",
+            "value": ""
         }
     ],
     "item": [
@@ -602,7 +644,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"TenantId\": \"default\",\n  \"Email\": \"admin@armada\",\n  \"Password\": \"password\"\n}"
+                            "raw": "{\n  \"TenantId\": \"default\",\n  \"Email\": \"admin@armada\",\n  \"Password\": \"your-password\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/v1/authenticate",
@@ -717,7 +759,7 @@
                         "description": "Change the caller's own password. CurrentPassword is required and verified (400 when missing, 403 when wrong). Returns the caller's WhoAmIResult.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"CurrentPassword\": \"password\",\n  \"NewPassword\": \"a-new-strong-password\"\n}",
+                            "raw": "{\n  \"CurrentPassword\": \"your-password\",\n  \"NewPassword\": \"a-new-strong-password\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -726,8 +768,58 @@
                         }
                     },
                     "response": []
+                },
+                {
+                    "name": "Elevate",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/account/elevate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "account",
+                                "elevate"
+                            ]
+                        },
+                        "description": "Fresh proof that the person of the session is present, for an act that asks for it (ElevationRequired). Send the returned Elevation in the X-Armada-Elevation header. Needs a session, not a token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Password\": \"your password\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Sign Out",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/account/session",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "account",
+                                "session"
+                            ]
+                        },
+                        "description": "Ends the session of the request. Its elevation ends with it."
+                    }
                 }
-            ]
+            ],
+            "description": "Sign in, who am I, password, elevation and sign out. A session (Authorization: Bearer with the session token) is a signed-in person; a personal token is not, and the person-only acts refuse it (PersonOnly)."
         },
         {
             "name": "Tenant Management",
@@ -1004,7 +1096,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"PlanName\": \"Team\",\n  \"MaxUsers\": 10,\n  \"MaxCaptains\": 20,\n  \"MaxHarbors\": 5,\n  \"MaxVessels\": 50,\n  \"MaxConcurrentMissions\": 8,\n  \"RetentionDays\": 90\n}"
+                            "raw": "{\n  \"PlanName\": \"Team\",\n  \"MaxUsers\": 10,\n  \"MaxCaptains\": 20,\n  \"MaxHarbors\": 5,\n  \"MaxVessels\": 50,\n  \"MaxEmployees\": 25,\n  \"MaxExecutives\": 3,\n  \"MaxConcurrentMissions\": 8,\n  \"RetentionDays\": 90\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/entitlements",
@@ -1274,7 +1366,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Email\": \"updated@example.com\",\n  \"CurrentPassword\": \"password\",\n  \"Password\": \"newpassword\",\n  \"FirstName\": \"Jane\",\n  \"LastName\": \"Smith\",\n  \"IsAdmin\": false,\n  \"IsTenantAdmin\": false,\n  \"Active\": true\n}"
+                            "raw": "{\n  \"Email\": \"updated@example.com\",\n  \"CurrentPassword\": \"your-password\",\n  \"Password\": \"newpassword\",\n  \"FirstName\": \"Jane\",\n  \"LastName\": \"Smith\",\n  \"IsAdmin\": false,\n  \"IsTenantAdmin\": false,\n  \"Active\": true\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/v1/users/{{userId}}",
@@ -1339,8 +1431,96 @@
                         },
                         "description": "2.0.0. Global admin only, rate limited like sign-in. Checks a user's password in any tenant state without opening a session (for the onboarding service)."
                     }
+                },
+                {
+                    "name": "List Account Notices",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/account-notices?maxResults=25",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "account-notices"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "25"
+                                }
+                            ]
+                        },
+                        "description": "The account emails Armada owes the people of the tenant when no mail server is set (an account created, promoted, a password reset). Admins only."
+                    }
+                },
+                {
+                    "name": "Enumerate Account Notices",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/account-notices/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "account-notices",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "As List Account Notices, with the paging in the body. Saves accountNoticeId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('accountNoticeId', body.Objects && body.Objects[0] && body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Mark Account Notice Sent",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/account-notices/{{accountNoticeId}}/sent",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "account-notices",
+                                "{{accountNoticeId}}",
+                                "sent"
+                            ]
+                        },
+                        "description": "Records that the emails of a notice were sent."
+                    }
                 }
-            ]
+            ],
+            "description": "Users of a tenant, and the account notices an admin sends by hand when no mail server is set."
         },
         {
             "name": "Credential Management",
@@ -1495,8 +1675,366 @@
                         },
                         "description": "Delete a credential. Global admin: any. Tenant admin: credentials in own tenant. Regular user: own only. Returns 403 for protected credentials."
                     }
+                },
+                {
+                    "name": "Create Harness Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/harness",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "harness"
+                            ]
+                        },
+                        "description": "A token for a person's own agent harness (MCP). It can do what its person can, except the person-only acts; an owner can lend it approval kinds. Needs a session and an elevation.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"my-agents\",\n    \"ExpiresUtc\": null\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('credentialId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Create Harbor Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/harbor",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "harbor"
+                            ]
+                        },
+                        "description": "A token for one Harbor. Needs a session and an elevation.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"laptop\",\n    \"HarborId\": \"{{harborId}}\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Provisioning Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/provisioning",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "provisioning"
+                            ]
+                        },
+                        "description": "A token that may only create tenants and users, for a sign-up service. Global admins, with an elevation.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"signup\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Enrollment Code",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/enrollment-codes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "enrollment-codes"
+                            ]
+                        },
+                        "description": "A one-time code a machine exchanges for a token (Enroll). Needs an elevation.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"build-agent\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Code) pm.collectionVariables.set('enrollmentCode', body.Code);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enroll",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/enroll",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "enroll"
+                            ]
+                        },
+                        "description": "Exchanges a one-time enrollment code for a token. Needs no credential.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Code\": \"{{enrollmentCode}}\",\n    \"Name\": \"build-agent\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Lent Approvals",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/approvals",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}",
+                                "approvals"
+                            ]
+                        },
+                        "description": "The approval kinds the owner lent this harness token."
+                    }
+                },
+                {
+                    "name": "Set Lent Approvals",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/approvals",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}",
+                                "approvals"
+                            ]
+                        },
+                        "description": "Lends a harness token approval kinds (for example Proposal, MissionReview, Deployment, CliPermission). A person-only act: a session and an elevation.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Approvals\": [\n        {\n            \"Kind\": \"Proposal\"\n        }\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Rotate Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/rotate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}",
+                                "rotate"
+                            ]
+                        },
+                        "description": "Replaces the value of a token; the old one stops working. Needs an elevation."
+                    }
+                },
+                {
+                    "name": "Rotate Tokens Issued Before Upgrade",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/rotate-issued-before-upgrade",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "rotate-issued-before-upgrade"
+                            ]
+                        },
+                        "description": "Replaces every token that a 1.x backup may still hold. Admins, with an elevation."
+                    }
+                },
+                {
+                    "name": "Reveal Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/reveal",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}",
+                                "reveal"
+                            ]
+                        },
+                        "description": "Returns the value of a stored token to a tenant admin in an elevated session, with a reason. The reveal is recorded and the owner and the admins are told.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Moving the agent to a new machine\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.RevealId) pm.collectionVariables.set('revealId', body.RevealId);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "List Reveals",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/reveals?maxResults=25",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "reveals"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "25"
+                                }
+                            ]
+                        },
+                        "description": "Who revealed which token, when and why, newest first."
+                    }
+                },
+                {
+                    "name": "Enumerate Reveals",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/reveals/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "reveals",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "As List Reveals, with the paging in the body.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
                 }
-            ]
+            ],
+            "description": "Tokens: personal, harness, Harbor, provisioning and enrollment codes. Making, rotating, lending approvals to or revealing a token needs a session and an elevation (Authentication Endpoints > Elevate)."
         },
         {
             "name": "Status",
@@ -1634,7 +2172,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Import\": {\n    \"AllowedRoots\": [\n      \"{{importRoot}}\"\n    ],\n    \"MaxDepth\": 6,\n    \"InlineBatchLimit\": 25\n  },\n  \"FleetActions\": {\n    \"MaxConcurrency\": 8,\n    \"DefaultTimeoutSeconds\": 300,\n    \"MaxOutputBytes\": 65536,\n    \"RunRetentionDays\": 30\n  },\n  \"RepositoryHealth\": {\n    \"IntervalMinutes\": 360,\n    \"MaxConcurrency\": 4,\n    \"FetchBeforeEvaluate\": true,\n    \"DependencyMaxAgeHours\": 24,\n    \"DependencyCommandTimeoutSeconds\": 120,\n    \"StaleBranchDays\": 90,\n    \"MissionWindowDays\": 7\n  },\n  \"Retention\": {\n    \"AskThreadArchiveAfterDays\": 90,\n    \"AskThreadDeleteAfterDays\": 0,\n    \"JobRetentionDays\": 30,\n    \"ImportBatchRetentionDays\": 90\n  }\n}"
+                            "raw": "{\n  \"Import\": {\n    \"AllowedRoots\": [\n      \"{{importRoot}}\"\n    ],\n    \"MaxDepth\": 6,\n    \"InlineBatchLimit\": 25\n  },\n  \"FleetActions\": {\n    \"MaxConcurrency\": 8,\n    \"DefaultTimeoutSeconds\": 300,\n    \"MaxOutputBytes\": 65536,\n    \"RunRetentionDays\": 30\n  },\n  \"RepositoryHealth\": {\n    \"IntervalMinutes\": 360,\n    \"MaxConcurrency\": 4,\n    \"FetchBeforeEvaluate\": true,\n    \"DependencyMaxAgeHours\": 24,\n    \"DependencyCommandTimeoutSeconds\": 120,\n    \"StaleBranchDays\": 90,\n    \"MissionWindowDays\": 7\n  },\n  \"Retention\": {\n    \"ConversationArchiveAfterDays\": 90,\n    \"ConversationDeleteAfterDays\": 0,\n    \"JobRetentionDays\": 30,\n    \"ImportBatchRetentionDays\": 90\n  }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/v1/settings",
@@ -1662,7 +2200,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Push\": {\n    \"Enabled\": true,\n    \"ExpoAccessToken\": \"********\",\n    \"Categories\": [\n      \"AskProposal\",\n      \"CliPermission\",\n      \"MissionReview\",\n      \"DeploymentApproval\",\n      \"MissionFailed\",\n      \"LandingFailed\",\n      \"CaptainStalled\",\n      \"VoyageFinished\"\n    ],\n    \"MaxPerUserPerMinute\": 20,\n    \"DedupeWindowSeconds\": 300,\n    \"MaxDevicesPerUser\": 10\n  }\n}"
+                            "raw": "{\n  \"Push\": {\n    \"Enabled\": true,\n    \"ExpoAccessToken\": \"********\",\n    \"Categories\": [\n      \"Proposal\",\n      \"CliPermission\",\n      \"MissionReview\",\n      \"DeploymentApproval\",\n      \"MissionFailed\",\n      \"LandingFailed\",\n      \"CaptainStalled\",\n      \"VoyageFinished\"\n    ],\n    \"MaxPerUserPerMinute\": 20,\n    \"DedupeWindowSeconds\": 300,\n    \"MaxDevicesPerUser\": 10\n  }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/v1/settings",
@@ -1950,6 +2488,60 @@
                             ]
                         },
                         "description": "Only the Concurrency members sent change; values are clamped to their bounds and applied live. ConcurrencyRevision increases on an effective change; a stale ExpectedConcurrencyRevision returns 409 with Data.Code StaleConcurrencyRevision."
+                    }
+                },
+                {
+                    "name": "Get Upgrade Report",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/upgrade-report?client=Dashboard",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "upgrade-report"
+                            ],
+                            "query": [
+                                {
+                                    "key": "client",
+                                    "value": "Dashboard"
+                                }
+                            ]
+                        },
+                        "description": "What the last upgrade changed, and whether this client should show it by itself."
+                    }
+                },
+                {
+                    "name": "Mark Upgrade Report Seen",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/upgrade-report/seen",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "upgrade-report",
+                                "seen"
+                            ]
+                        },
+                        "description": "Records that the person saw the upgrade report in this client.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Client\": \"Dashboard\"\n}"
+                        }
                     }
                 }
             ]
@@ -5623,7 +6215,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 25,\n  \"Status\": \"Pending\",\n  \"CaptainId\": \"{{captainId}}\",\n  \"VesselId\": null,\n  \"MissionId\": null,\n  \"ThreadId\": null\n}"
+                            "raw": "{\n  \"MaxResults\": 25,\n  \"Status\": \"Pending\",\n  \"CaptainId\": \"{{captainId}}\",\n  \"VesselId\": null,\n  \"MissionId\": null,\n  \"ConversationId\": null\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/v1/cli-permissions/requests/enumerate",
@@ -5638,7 +6230,7 @@
                                 "enumerate"
                             ]
                         },
-                        "description": "One page of CLI permission requests, newest first, with TotalRecords. Body: CliPermissionRequestEnumerateRequest (EnumerationQuery plus ThreadId). Status is Pending, Allowed, Denied, Expired, or Cancelled (anything else is 400). Replaces the removed GET /api/v1/cli-permissions/requests."
+                        "description": "One page of CLI permission requests, newest first, with TotalRecords. Body: CliPermissionRequestEnumerateRequest (EnumerationQuery plus ConversationId). Status is Pending, Allowed, Denied, Expired, or Cancelled (anything else is 400). Replaces the removed GET /api/v1/cli-permissions/requests."
                     }
                 },
                 {
@@ -5948,23 +6540,31 @@
                     }
                 },
                 {
-                    "name": "Stop All Captains",
+                    "name": "Freeze Tenant And Stop Running Work",
                     "request": {
                         "method": "POST",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"Scope\":\"Tenant\",\"Cancel\":true,\"Reason\":\"Stopped from Postman\"}"
+                        },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/captains/stop-all",
+                            "raw": "{{baseUrl}}/api/v1/freezes",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "captains",
-                                "stop-all"
+                                "freezes"
                             ]
                         },
-                        "description": "Stops accessible captains and planning/refinement sessions, limited to the caller tenant for tenant admins. Returns 409 Conflict on incomplete stops; unconfirmed captain assignments remain owned."
+                        "description": "Holds all work of the tenant until the freeze is released with POST /api/v1/freezes/{id}/release, and cancels what runs now. Failures names work that did not confirm its stop."
                     }
                 },
                 {
@@ -6305,6 +6905,231 @@
                             ]
                         },
                         "description": "Enumerate with the LoginId filter in the body."
+                    }
+                },
+                {
+                    "name": "Set Captain CLI Permission Policy",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captains/{{captainId}}/cli-permission-policy",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captains",
+                                "{{captainId}}",
+                                "cli-permission-policy"
+                            ]
+                        },
+                        "description": "The CLI tool permission policy of the captain's runs.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Policy\": \"ApproveInArmada\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get CLI Permission Request",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/cli-permissions/requests/{{cliPermissionRequestId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "cli-permissions",
+                                "requests",
+                                "{{cliPermissionRequestId}}"
+                            ]
+                        },
+                        "description": "One CLI tool call a captain asked to make."
+                    }
+                },
+                {
+                    "name": "Decide CLI Permission Request",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/cli-permissions/requests/{{cliPermissionRequestId}}/decide",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "cli-permissions",
+                                "requests",
+                                "{{cliPermissionRequestId}}",
+                                "decide"
+                            ]
+                        },
+                        "description": "Allow once, allow always (a rule) or deny. Allowing takes a person or a harness token lent CliPermission.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Decision\": \"AllowOnce\",\n    \"Message\": \"Fine\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create CLI Permission Rule",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/cli-permissions/rules",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "cli-permissions",
+                                "rules"
+                            ]
+                        },
+                        "description": "Allows or denies CLI tool calls by pattern.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Scope\": \"Global\",\n    \"Pattern\": \"Bash(git status:*)\",\n    \"Action\": \"Allow\",\n    \"Description\": \"Read-only git\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('cliPermissionRuleId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate CLI Permission Rules",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/cli-permissions/rules/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "cli-permissions",
+                                "rules",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of rules.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get CLI Permission Rule",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/cli-permissions/rules/{{cliPermissionRuleId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "cli-permissions",
+                                "rules",
+                                "{{cliPermissionRuleId}}"
+                            ]
+                        },
+                        "description": "One rule."
+                    }
+                },
+                {
+                    "name": "Update CLI Permission Rule",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/cli-permissions/rules/{{cliPermissionRuleId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "cli-permissions",
+                                "rules",
+                                "{{cliPermissionRuleId}}"
+                            ]
+                        },
+                        "description": "Changes a rule.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Scope\": \"Global\",\n    \"Pattern\": \"Bash(git log:*)\",\n    \"Action\": \"Allow\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Delete CLI Permission Rule",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/cli-permissions/rules/{{cliPermissionRuleId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "cli-permissions",
+                                "rules",
+                                "{{cliPermissionRuleId}}"
+                            ]
+                        },
+                        "description": "Removes a rule."
                     }
                 }
             ]
@@ -7137,7 +7962,7 @@
             ]
         },
         {
-            "name": "Ask",
+            "name": "Conversations",
             "item": [
                 {
                     "name": "Chat With Captain",
@@ -7170,7 +7995,7 @@
                     }
                 },
                 {
-                    "name": "Enumerate Ask Threads",
+                    "name": "Enumerate Conversations",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -7180,19 +8005,18 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/enumerate",
+                            "raw": "{{baseUrl}}/api/v1/conversations/enumerate",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
+                                "conversations",
                                 "enumerate"
                             ]
                         },
-                        "description": "The caller's threads, pinned first, then most recent activity. Archived threads are excluded unless IncludeArchived is true.",
+                        "description": "The caller's conversations, pinned first, then most recent activity. Archived conversations are excluded unless IncludeArchived is true.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n  \"MaxResults\": 25,\n  \"Search\": null,\n  \"IncludeArchived\": false\n}"
@@ -7200,7 +8024,7 @@
                     }
                 },
                 {
-                    "name": "Create Ask Thread",
+                    "name": "Create Conversation",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -7210,21 +8034,20 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads",
+                            "raw": "{{baseUrl}}/api/v1/conversations",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads"
+                                "conversations"
                             ]
                         },
-                        "description": "Creates a private thread. The title defaults to \"New conversation\" and is replaced by the first message. Captures askThreadId.",
+                        "description": "Creates a private conversation. The title defaults to \"New conversation\" and is replaced by the first message. Captures conversationId.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"CaptainId\": \"{{captainId}}\",\n  \"AutoApprove\": false\n}"
+                            "raw": "{\n  \"CaptainId\": \"{{captainId}}\"\n}"
                         }
                     },
                     "event": [
@@ -7235,7 +8058,7 @@
                                 "exec": [
                                     "if (pm.response.code === 201 || pm.response.code === 200) {",
                                     "  var json = pm.response.json();",
-                                    "  if (json && json.Id) { pm.collectionVariables.set('askThreadId', json.Id); }",
+                                    "  if (json && json.Id) { pm.collectionVariables.set('conversationId', json.Id); }",
                                     "}"
                                 ]
                             }
@@ -7243,7 +8066,7 @@
                     ]
                 },
                 {
-                    "name": "Get Ask Thread",
+                    "name": "Get Conversation",
                     "request": {
                         "method": "GET",
                         "header": [
@@ -7253,23 +8076,22 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}"
+                                "conversations",
+                                "{{conversationId}}"
                             ]
                         },
-                        "description": "Thread detail: the thread, TrackedWorkCount, PendingProposalCount, PendingCliPermissionCount, and the running turn (ToolCallCount). The collections are paged with the work, proposals, and tool-call enumerate requests below. Another user's thread returns 404."
+                        "description": "Conversation detail: the conversation, TrackedWorkCount, PendingProposalCount, PendingCliPermissionCount, and the running turn (ToolCallCount). The collections are paged with the work, proposals, and tool-call enumerate requests below. Another user's conversation returns 404."
                     }
                 },
                 {
-                    "name": "Update Ask Thread",
+                    "name": "Update Conversation",
                     "request": {
                         "method": "PUT",
                         "header": [
@@ -7279,16 +8101,15 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}"
+                                "conversations",
+                                "{{conversationId}}"
                             ]
                         },
                         "description": "Absent fields are unchanged; \"CaptainId\": null clears the captain.",
@@ -7299,7 +8120,7 @@
                     }
                 },
                 {
-                    "name": "Delete Ask Threads",
+                    "name": "Delete Conversations",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -7310,27 +8131,26 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Ids\": [\"{{askThreadId}}\"]\n}"
+                            "raw": "{\n  \"Ids\": [\"{{conversationId}}\"]\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/delete/multiple",
+                            "raw": "{{baseUrl}}/api/v1/conversations/delete/multiple",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
+                                "conversations",
                                 "delete",
                                 "multiple"
                             ]
                         },
-                        "description": "Bulk delete the caller's conversations (at most 1000 IDs; more is 400 CollectionLimitExceeded and nothing is deleted). Returns the deleted IDs and the skipped IDs with a reason; another user's or an unknown thread is skipped."
+                        "description": "Bulk delete the caller's conversations (at most 1000 IDs; more is 400 CollectionLimitExceeded and nothing is deleted). Returns the deleted IDs and the skipped IDs with a reason; another user's or an unknown conversation is skipped."
                     }
                 },
                 {
-                    "name": "Enumerate Thread Messages",
+                    "name": "Enumerate Conversation Messages",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -7340,16 +8160,15 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/messages/enumerate",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages/enumerate",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "messages",
                                 "enumerate"
                             ]
@@ -7372,20 +8191,19 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/messages",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "messages"
                             ]
                         },
-                        "description": "Persists the message and runs the captain turn in the background (202 { MessageId, TurnId }). Streaming arrives as ask.* WebSocket events. 409 while a turn runs.",
+                        "description": "Persists the message and runs the captain turn in the background (202 { MessageId, TurnId }). Streaming arrives as conversation.* and turn.changed WebSocket events. 409 while a turn runs.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n  \"Content\": \"How many voyages are running?\",\n  \"ShowThinking\": false\n}"
@@ -7403,16 +8221,15 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/cancel",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/cancel",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "cancel"
                             ]
                         },
@@ -7420,7 +8237,7 @@
                     }
                 },
                 {
-                    "name": "Summarize Thread",
+                    "name": "Summarize Conversation",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -7430,16 +8247,15 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/summarize",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/summarize",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "summarize"
                             ]
                         },
@@ -7447,7 +8263,7 @@
                     }
                 },
                 {
-                    "name": "Mark Thread Read",
+                    "name": "Mark Conversation Read",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -7457,16 +8273,15 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/read",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/read",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "read"
                             ]
                         },
@@ -7484,16 +8299,15 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/actions",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/actions",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "actions"
                             ]
                         },
@@ -7515,20 +8329,19 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/actions",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/actions",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "actions"
                             ]
                         },
-                        "description": "Dispatches a voyage with the dispatch tool's own argument names; the voyage is tracked in the thread. Captures askProposalId.",
+                        "description": "Dispatches a voyage with the dispatch tool's own argument names; the voyage is tracked in the conversation. Captures proposalId.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n  \"ToolName\": \"dispatch\",\n  \"Arguments\": {\n    \"title\": \"Docs touch-up\",\n    \"vesselId\": \"{{vesselId}}\",\n    \"missions\": [\n      {\n        \"title\": \"Fix README typo\",\n        \"description\": \"Correct one typo in README.md\"\n      }\n    ]\n  }\n}"
@@ -7542,7 +8355,7 @@
                                 "exec": [
                                     "if (pm.response.code === 201 || pm.response.code === 200) {",
                                     "  var json = pm.response.json();",
-                                    "  if (json && json.Id) { pm.collectionVariables.set('askProposalId', json.Id); }",
+                                    "  if (json && json.Id) { pm.collectionVariables.set('proposalId', json.Id); }",
                                     "}"
                                 ]
                             }
@@ -7560,18 +8373,17 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/proposals/{{askProposalId}}/approve",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/proposals/{{proposalId}}/approve",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "proposals",
-                                "{{askProposalId}}",
+                                "{{proposalId}}",
                                 "approve"
                             ]
                         },
@@ -7589,18 +8401,17 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/proposals/{{askProposalId}}/reject",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/proposals/{{proposalId}}/reject",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "proposals",
-                                "{{askProposalId}}",
+                                "{{proposalId}}",
                                 "reject"
                             ]
                         },
@@ -7618,18 +8429,17 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/work/{{askTrackedWorkId}}",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/work/{{trackedWorkId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "work",
-                                "{{askTrackedWorkId}}"
+                                "{{trackedWorkId}}"
                             ]
                         },
                         "description": "Current work-card snapshot of one tracked item: status and counts with MissionCount and TargetCount. The rows are paged with Enumerate Work Missions and Enumerate Work Targets."
@@ -7650,21 +8460,20 @@
                             "raw": "{\n  \"MaxResults\": 25\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/work/enumerate",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/work/enumerate",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "work",
                                 "enumerate"
                             ]
                         },
-                        "description": "One page of the work the thread tracks, newest first by default, each with a counts-only snapshot. Status filters by state (Active, Succeeded, Failed, Cancelled). Owner only."
+                        "description": "One page of the work the conversation tracks, newest first by default, each with a counts-only snapshot. Status filters by state (Active, Succeeded, Failed, Cancelled). Owner only."
                     }
                 },
                 {
@@ -7682,18 +8491,17 @@
                             "raw": "{\n  \"MaxResults\": 25\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/work/{{askTrackedWorkId}}/missions/enumerate",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/work/{{trackedWorkId}}/missions/enumerate",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "work",
-                                "{{askTrackedWorkId}}",
+                                "{{trackedWorkId}}",
                                 "missions",
                                 "enumerate"
                             ]
@@ -7716,18 +8524,17 @@
                             "raw": "{\n  \"MaxResults\": 25\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/work/{{askTrackedWorkId}}/targets/enumerate",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/work/{{trackedWorkId}}/targets/enumerate",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "work",
-                                "{{askTrackedWorkId}}",
+                                "{{trackedWorkId}}",
                                 "targets",
                                 "enumerate"
                             ]
@@ -7750,25 +8557,24 @@
                             "raw": "{\n  \"MaxResults\": 25,\n  \"Status\": \"Pending\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/proposals/enumerate",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/proposals/enumerate",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "proposals",
                                 "enumerate"
                             ]
                         },
-                        "description": "One page of the thread's action proposals. Status filters by proposal status (for example Pending)."
+                        "description": "One page of the conversation's action proposals. Status filters by proposal status (for example Pending)."
                     }
                 },
                 {
-                    "name": "Enumerate Message Tool Calls",
+                    "name": "Enumerate Tool Calls",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -7779,59 +8585,23 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 25\n}"
+                            "raw": "{\n  \"MaxResults\": 25,\n  \"MessageId\": \"{{conversationMessageId}}\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/messages/{{askMessageId}}/tool-calls/enumerate",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/tool-calls/enumerate",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
-                                "messages",
-                                "{{askMessageId}}",
+                                "conversations",
+                                "{{conversationId}}",
                                 "tool-calls",
                                 "enumerate"
                             ]
                         },
-                        "description": "One page of the tool calls the captain made while writing one message. 404 when the message is not in the thread."
-                    }
-                },
-                {
-                    "name": "Enumerate Turn Tool Calls",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 25\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}/turn/tool-calls/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}",
-                                "turn",
-                                "tool-calls",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of the tool calls the running turn has made so far (empty when no turn runs)."
+                        "description": "One page of a message's tool calls. Send TurnId in place of MessageId for the calls the running turn has made so far."
                     }
                 },
                 {
@@ -7845,22 +8615,22 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/quick-actions",
+                            "raw": "{{baseUrl}}/api/v1/conversations/actions",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "quick-actions"
+                                "conversations",
+                                "actions"
                             ]
                         },
                         "description": "Quick action catalog with the MCP tool and argument schema of each."
                     }
                 },
                 {
-                    "name": "Delete Ask Thread",
+                    "name": "Delete Conversation",
                     "request": {
                         "method": "DELETE",
                         "header": [
@@ -7870,22 +8640,323 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/ask/threads/{{askThreadId}}",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "ask",
-                                "threads",
-                                "{{askThreadId}}"
+                                "conversations",
+                                "{{conversationId}}"
                             ]
                         },
-                        "description": "Deletes the thread with its messages, tool calls, proposals, and tracked-work rows (204). The work itself is untouched."
+                        "description": "Deletes the conversation with its messages, tool calls, proposals, and tracked-work rows (204). The work itself is untouched."
+                    }
+                },
+                {
+                    "name": "Mark Conversation Unread",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/unread",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversations",
+                                "{{conversationId}}",
+                                "unread"
+                            ]
+                        },
+                        "description": "Sets the unread count to one when it is zero."
                     }
                 }
-            ]
+            ],
+            "description": "Conversations with executives (2.0.0, formerly Ask): messages, turns, proposals, tool calls, tracked work and quick actions. Create saves conversationId; Enumerate Proposals saves proposalId."
+        },
+        {
+            "name": "Executives",
+            "item": [
+                {
+                    "name": "Enumerate Executives",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the employees with an office the caller may see. The filters are those of Enumerate Employees.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "List Executive Templates",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/templates",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "templates"
+                            ]
+                        },
+                        "description": "What an executive can be created from. A template carries no authority."
+                    }
+                },
+                {
+                    "name": "Preview Executive",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "preview"
+                            ]
+                        },
+                        "description": "What the executive of this request could do without asking, before it exists. Writes nothing.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"Product\",\n  \"Template\": \"VpOfProduct\",\n  \"StartingPoint\": \"Dispatch\",\n  \"Reach\": [\n    {\n      \"Kind\": \"Vessel\",\n      \"Value\": \"{{vesselId}}\"\n    }\n  ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Executive",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives"
+                            ]
+                        },
+                        "description": "Only a signed-in person may create one, and giving it authority needs a fresh elevation. StartingPoint is AskFirst, Dispatch, RunATeam or Ship.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"Product\",\n  \"Template\": \"VpOfProduct\",\n  \"StartingPoint\": \"Dispatch\",\n  \"Reach\": [\n    {\n      \"Kind\": \"Vessel\",\n      \"Value\": \"{{vesselId}}\"\n    }\n  ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Executive",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/{{executiveId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "{{executiveId}}"
+                            ]
+                        },
+                        "description": "Returns one executive. OwnerUserId is the person it answers to."
+                    }
+                },
+                {
+                    "name": "Update Executive",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/{{executiveId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "{{executiveId}}"
+                            ]
+                        },
+                        "description": "Changes the fields the body carries. Once the executive has an owner, only that person, the members of its office and the tenant admins may talk to it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Title\": \"Operations\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Enumerate Office Members",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/{{executiveId}}/members/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "{{executiveId}}",
+                                "members",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the people who may talk to the executive beside its owner and the tenant admins.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Set Office Member",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/{{executiveId}}/members/{{userId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "{{executiveId}}",
+                                "members",
+                                "{{userId}}"
+                            ]
+                        },
+                        "description": "Adds a person to the office, or changes whether the person may approve. Needs a signed-in session.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"CanApprove\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Remove Office Member",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/{{executiveId}}/members/{{userId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "{{executiveId}}",
+                                "members",
+                                "{{userId}}"
+                            ]
+                        },
+                        "description": "Takes a person out of the office. Needs a signed-in session."
+                    }
+                },
+                {
+                    "name": "Retire Executive",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/{{executiveId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "{{executiveId}}"
+                            ]
+                        },
+                        "description": "Retires the executive. Its conversations stay and take no more messages. The built-in executive cannot be retired."
+                    }
+                }
+            ],
+            "description": "Executives: employees with an office that a person talks to. Creating one, or giving it authority, takes a session and an elevation. Preview shows what an executive could do before it exists."
         },
         {
             "name": "Push Notifications",
@@ -7961,7 +9032,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"DeviceName\": \"Work phone\",\n  \"Categories\": [\n    \"AskProposal\",\n    \"CliPermission\",\n    \"MissionReview\"\n  ]\n}"
+                            "raw": "{\n  \"DeviceName\": \"Work phone\",\n  \"Categories\": [\n    \"Proposal\",\n    \"CliPermission\",\n    \"MissionReview\"\n  ]\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/v1/push/devices/{{pushDeviceId}}",
@@ -9942,8 +11013,94 @@
                         },
                         "description": "One page of the needs-you inbox, most urgent first. Paging: MaxResults (1 to 1000) with Skip or ContinuationToken."
                     }
+                },
+                {
+                    "name": "Get Inbox Item",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/inbox/{{inboxItemId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "inbox",
+                                "{{inboxItemId}}"
+                            ]
+                        },
+                        "description": "One inbox item with its answers and, for a proposal, the diff, the approvers and what 'approve and allow from now on' would give. inboxItemId is the Id of an item."
+                    }
+                },
+                {
+                    "name": "Answer Inbox Item",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/inbox/{{inboxItemId}}/answer",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "inbox",
+                                "{{inboxItemId}}",
+                                "answer"
+                            ]
+                        },
+                        "description": "Answers an inbox item with one of its Options. approve_and_allow also needs Confirm true and an elevated session.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Option\": \"approve\",\n  \"Reason\": \"\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Snooze Inbox Item",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/inbox/{{inboxItemId}}/snooze",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "inbox",
+                                "{{inboxItemId}}",
+                                "snooze"
+                            ]
+                        },
+                        "description": "Hides an item from the caller's own inbox. Minutes 0 shows it again.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Minutes\": 1440\n}"
+                        }
+                    }
                 }
-            ]
+            ],
+            "description": "Needs You: what waits for a person. Answer takes one of the item's options (a proposal of request_authority has no plain approve); Snooze hides an item for some minutes."
         },
         {
             "name": "Skills",
@@ -10668,7 +11825,7 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/prompt-templates/ask.system",
+                            "raw": "{{baseUrl}}/api/v1/prompt-templates/executive.system",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -10676,7 +11833,7 @@
                                 "api",
                                 "v1",
                                 "prompt-templates",
-                                "ask.system"
+                                "executive.system"
                             ]
                         },
                         "description": "Read one prompt template by name."
@@ -10702,7 +11859,7 @@
                             }
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/prompt-templates/ask.system",
+                            "raw": "{{baseUrl}}/api/v1/prompt-templates/executive.system",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -10710,7 +11867,7 @@
                                 "api",
                                 "v1",
                                 "prompt-templates",
-                                "ask.system"
+                                "executive.system"
                             ]
                         },
                         "description": "Update an existing prompt template."
@@ -11064,6 +12221,41 @@
                     }
                 },
                 {
+                    "name": "Set Employee CLI Tool Permission Policy",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Policy\": \"ApproveInArmada\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/cli-permission-policy",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "cli-permission-policy"
+                            ]
+                        },
+                        "description": "Set or clear the employee's CLI tool permission policy: Refuse, ApproveInArmada, Bypass, or null to inherit the captain's policy, then the server default. It wins over the captain's policy. Tenant admins; Bypass needs a signed-in person."
+                    }
+                },
+                {
                     "name": "Preview Employee Priorities",
                     "request": {
                         "method": "POST",
@@ -11193,6 +12385,489 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "Agent Audit",
+            "description": "The agent audit (2.0.0): one row for each call an employee or a peer made, with its decision and result. Calls that only read are left out unless IncludeReads is true. Enumerate Agent Acts saves agentActId for Get Agent Act.",
+            "item": [
+                {
+                    "name": "Enumerate Agent Acts",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const page = pm.response.json();",
+                                    "if (page.Objects && page.Objects.length > 0) pm.collectionVariables.set('agentActId', page.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Decision\": \"Allowed\",\n    \"IncludeReads\": false\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/audit/agents/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "audit",
+                                "agents",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of acts, newest first."
+                    }
+                },
+                {
+                    "name": "Get Agent Act",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/audit/agents/{{agentActId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "audit",
+                                "agents",
+                                "{{agentActId}}"
+                            ]
+                        },
+                        "description": "One act."
+                    }
+                },
+                {
+                    "name": "Export Agent Acts",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/audit/agents/export?includeReads=false",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "audit",
+                                "agents",
+                                "export"
+                            ],
+                            "query": [
+                                {
+                                    "key": "includeReads",
+                                    "value": "false",
+                                    "description": "Whether calls that only read are included"
+                                }
+                            ]
+                        },
+                        "description": "The acts the filters select as CSV, oldest first, at most 50,000."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Authority",
+            "item": [
+                {
+                    "name": "Enumerate Authority",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/authority/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "authority",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "What the employee may do without asking, with what its chain holds above it. Saves authorityItemId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('authorityItemId', body.Objects && body.Objects[0] && body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Preview Authority",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/authority/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "authority",
+                                "preview"
+                            ]
+                        },
+                        "description": "What the employee could do with the drafts added, and how one call would be judged. Writes nothing.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Drafts\": [\n        {\n            \"Kind\": \"Dispatch\",\n            \"Scopes\": [\n                {\n                    \"Kind\": \"Vessel\",\n                    \"Value\": \"{{vesselId}}\"\n                }\n            ]\n        }\n    ],\n    \"Tool\": \"dispatch\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Grant Authority",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/authority",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "authority"
+                            ]
+                        },
+                        "description": "Grants an authority. A person-only act: a session and an elevation.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Kind\": \"Dispatch\",\n    \"Scopes\": [\n        {\n            \"Kind\": \"Vessel\",\n            \"Value\": \"{{vesselId}}\"\n        }\n    ],\n    \"Delegable\": false,\n    \"Reason\": \"Runs the nightly build\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('authorityItemId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Revoke Authority",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/authority/{{authorityItemId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "authority",
+                                "{{authorityItemId}}"
+                            ]
+                        },
+                        "description": "Takes an item back; what was passed down from it stops too."
+                    }
+                }
+            ],
+            "description": "Authority (2.0.0): what each employee may do without asking, as items of a kind with scopes and limits. Granting is a person-only act; an executive passes a delegable item down inside its subtree with the MCP tool grant_authority. See docs/AUTHORITY.md."
+        },
+        {
+            "name": "Lineages",
+            "item": [
+                {
+                    "name": "Enumerate Lineages",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/lineages/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "lineages",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of lineages, newest first. Saves lineageId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('lineageId', body.Objects && body.Objects[0] && body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Lineage",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/lineages/{{lineageId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "lineages",
+                                "{{lineageId}}"
+                            ]
+                        },
+                        "description": "A lineage with its missions and the freeze that holds it."
+                    }
+                },
+                {
+                    "name": "Close Lineage",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/lineages/{{lineageId}}/close",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "lineages",
+                                "{{lineageId}}",
+                                "close"
+                            ]
+                        },
+                        "description": "Closes a lineage: no more work joins it."
+                    }
+                }
+            ],
+            "description": "Lineages (2.0.0): what each piece of work caused, from the person, objective or schedule at its root."
+        },
+        {
+            "name": "Freezes",
+            "item": [
+                {
+                    "name": "Preview Freeze",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/freezes/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "freezes",
+                                "preview"
+                            ]
+                        },
+                        "description": "What a freeze would hold. Writes nothing.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Scope\": \"Employee\",\n    \"ScopeId\": \"{{employeeId}}\",\n    \"Cancel\": false,\n    \"Reason\": \"Looking into it\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Freeze",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/freezes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "freezes"
+                            ]
+                        },
+                        "description": "Holds the work of a tenant, an employee, a subtree or a lineage; with Cancel it also stops what runs. Saves freezeId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Scope\": \"Employee\",\n    \"ScopeId\": \"{{employeeId}}\",\n    \"Cancel\": false,\n    \"Reason\": \"Looking into it\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('freezeId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Freezes",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/freezes/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "freezes",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of freezes, newest first, released ones included.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Freeze",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/freezes/{{freezeId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "freezes",
+                                "{{freezeId}}"
+                            ]
+                        },
+                        "description": "A freeze and what it holds."
+                    }
+                },
+                {
+                    "name": "Release Freeze",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/freezes/{{freezeId}}/release",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "freezes",
+                                "{{freezeId}}",
+                                "release"
+                            ]
+                        },
+                        "description": "Releases a freeze; held work starts again.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Fixed\"\n}"
+                        }
+                    }
+                }
+            ],
+            "description": "Freezes (2.0.0, in place of stop all): hold part of the work, or all of it, and release it later. An executive may freeze the employees below it."
         },
         {
             "name": "Pipelines",

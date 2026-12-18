@@ -1,14 +1,15 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { createVoyage, getVesselReadiness, listCaptains, listPipelines, listVessels } from '@armada/client';
+import { createVoyage, getVesselReadiness, listCaptains, listPipelines, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import {
   ALL_STEPS_EMPLOYEE, buildDispatchVoyageRequest, dispatchPrefillNotice, effectiveStepEmployees, parseDispatchPriority,
   pipelineStepEmployees, seedStepAssignments, type DispatchPrefillState, type StepAssignment,
 } from '@dashboard/lib/dispatchRequest';
 import { sortByName } from '@dashboard/lib/sortByName';
 import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
-import type { Captain, Employee, Pipeline, SelectedPlaybook, Vessel, VesselReadinessResult } from '@armada/client/types/models';
+import type { Captain, Employee, Pipeline, SelectedPlaybook, Vessel, VesselReadinessResult } from 'armada-ai-client/types/models';
 import { AppText, Banner, Button, Screen, Section, SelectField, TextField } from '../../components/ui';
 import { errorMessage } from '../../data/errors';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -77,9 +78,9 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
   useEffect(() => {
     let cancelled = false;
     void Promise.all([
-      listVessels({ maxResults: 9999 }).catch(() => null),
-      listPipelines({ maxResults: 9999 }).catch(() => null),
-      listCaptains({ maxResults: 9999 }).catch(() => null),
+      listAll(listVessels).catch(() => null),
+      listAll(listPipelines).catch(() => null),
+      listAll(listCaptains).catch(() => null),
       loadEmployees().catch(() => null),
     ]).then(([v, p, c, pr]) => {
       if (cancelled) return;

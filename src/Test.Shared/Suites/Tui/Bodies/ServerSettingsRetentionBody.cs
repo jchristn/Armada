@@ -13,9 +13,9 @@ namespace Test.Shared.Suites.Tui.Bodies
         public int? JobRetentionDays { get; set; } = null;
 
         /// <summary>
-        /// Ask thread archive days.
+        /// Conversation archive days.
         /// </summary>
-        public int? AskThreadArchiveAfterDays { get; set; } = null;
+        public int? ConversationArchiveAfterDays { get; set; } = null;
 
         #endregion
     }

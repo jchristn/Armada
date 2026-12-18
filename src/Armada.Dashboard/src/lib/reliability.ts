@@ -1,4 +1,4 @@
-import type { MissionAttempt, StageFinding, StageSubmission } from '@armada/client/types/models';
+import type { MissionAttempt, StageFinding, StageSubmission } from 'armada-ai-client/types/models';
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 

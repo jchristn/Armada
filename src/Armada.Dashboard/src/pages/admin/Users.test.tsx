@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import Users from './Users';
-import { ApiError, listUsers, updateUser } from '@armada/client';
+import { ApiError, listUsers, updateUser } from 'armada-ai-client';
 import { onlyCallArgs } from '../../test/mockCalls';
-import type { UserMaster, UserUpsertRequest } from '@armada/client/types/models';
+import type { UserMaster, UserUpsertRequest } from 'armada-ai-client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -12,8 +12,8 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('@armada/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@armada/client')>();
+vi.mock('armada-ai-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('armada-ai-client')>();
   return {
     ...actual,
     listUsers: vi.fn(),

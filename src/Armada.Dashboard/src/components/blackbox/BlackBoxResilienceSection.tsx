@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listVessels } from '@armada/client';
-import type { BlackBoxEntry, BlackBoxHandoffTrail, BlackBoxResilience } from '@armada/client/types/blackbox';
+import { listVessels } from 'armada-ai-client';
+import type { BlackBoxEntry, BlackBoxHandoffTrail, BlackBoxResilience } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { blackBoxAskHref, blackBoxAskState } from '../../lib/blackbox';
 import {
@@ -123,7 +123,7 @@ export default function BlackBoxResilienceSection({ entry, resilience, handoff }
         </>
       )}
       <div className="blackbox-toolbar" style={{ marginTop: '0.4rem' }}>
-        <button type="button" className="btn btn-sm btn-primary" disabled={drafting} onClick={() => void draftFixMission()} data-testid="blackbox-draft-armada-fix" title={t('Open Dispatch with the top proposed Armada change as a mission on the Armada vessel (Ask Armada drafts it when there is no Armada vessel); nothing is dispatched until you press Dispatch.')}>{t('Draft Armada fix mission')}</button>
+        <button type="button" className="btn btn-sm btn-primary" disabled={drafting} onClick={() => void draftFixMission()} data-testid="blackbox-draft-armada-fix" title={t('Open Dispatch with the top proposed Armada change as a mission on the Armada vessel (an executive drafts it when there is no Armada vessel); nothing is dispatched until you press Dispatch.')}>{t('Draft Armada fix mission')}</button>
       </div>
       {(steps.length > 0 || recoveries.length > 0) && (
         <details style={{ marginTop: '0.4rem' }} data-testid="blackbox-handoff-trail">

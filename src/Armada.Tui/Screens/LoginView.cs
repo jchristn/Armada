@@ -18,7 +18,7 @@ namespace Armada.Tui.Screens
 
     /// <summary>
     /// The login screen, matching the dashboard's LoginFlow (W1.14): Email Login (email, tenant lookup, tenant picker
-    /// when several match, password) and API Key Login (key or bearer token validated with <c>whoami</c>), plus the
+    /// when several match, password) and Token Login (a personal token validated with <c>whoami</c>), plus the
     /// server profile picker, language and theme pickers, version, GitHub link, and the default-credentials hint.
     /// Passwords and keys are masked (<c>Ctrl+R</c> reveals). Errors use the dashboard's wording. Not thread-safe.
     /// </summary>
@@ -27,7 +27,7 @@ namespace Armada.Tui.Screens
         #region Public-Members
 
         /// <summary>
-        /// Login mode tabs (email, apikey).
+        /// Login mode tabs (email, token).
         /// </summary>
         public TabStrip Modes { get; } = new TabStrip();
 
@@ -47,7 +47,7 @@ namespace Armada.Tui.Screens
         public InputField Password { get; } = new InputField();
 
         /// <summary>
-        /// API key field.
+        /// Token field.
         /// </summary>
         public InputField ApiKey { get; } = new InputField();
 
@@ -72,7 +72,7 @@ namespace Armada.Tui.Screens
         public LoginStepEnum Step { get; private set; } = LoginStepEnum.Email;
 
         /// <summary>
-        /// API key mode is active.
+        /// Token mode is active.
         /// </summary>
         public bool ApiKeyMode
         {
@@ -134,7 +134,7 @@ namespace Armada.Tui.Screens
             Localizer = context.Loc;
             ApplyTheme(context.Theme.Current);
             Modes.Add("email", "Email Login");
-            Modes.Add("apikey", "API Key Login");
+            Modes.Add("apikey", "Token Login");
             Modes.SelectKey(context.Session.Profile.AuthMethod == "apikey" ? "apikey" : "email");
             Modes.SelectedChanged += (s, e) => { Error = null; Rebuild(); };
 
@@ -144,7 +144,7 @@ namespace Armada.Tui.Screens
             Password.Placeholder = "Password";
             Password.Submitted += (s, e) => SubmitPassword();
             ApiKey.Masked = true;
-            ApiKey.Placeholder = "Paste your API key";
+            ApiKey.Placeholder = "Paste your token";
             ApiKey.Submitted += (s, e) => SubmitApiKey();
             ApplyLocalDefaults(context.Session.Profile);
             Tenant.PickerTitle = "Tenant";
@@ -317,7 +317,7 @@ namespace Armada.Tui.Screens
         }
 
         /// <summary>
-        /// Sign in with the API key.
+        /// Sign in with the token.
         /// </summary>
         public void SubmitApiKey()
         {
@@ -325,7 +325,7 @@ namespace Armada.Tui.Screens
             string key = ApiKey.Value.Trim();
             if (key.Length == 0)
             {
-                Error = "API key authentication failed.";
+                Error = "Token sign-in failed.";
                 return;
             }
 
@@ -338,7 +338,7 @@ namespace Armada.Tui.Screens
                 _Context.Dispatcher.Post(() =>
                 {
                     Busy = false;
-                    if (!result.Success) Error = result.Error ?? "API key authentication failed.";
+                    if (!result.Success) Error = result.Error ?? "Token sign-in failed.";
                 });
             });
         }
@@ -423,7 +423,7 @@ namespace Armada.Tui.Screens
             y += 2;
             if (ApiKeyMode)
             {
-                SurfaceText.Draw(surface, left, y++, T("API Key / Bearer Token"), Theme.Muted, cardWidth);
+                SurfaceText.Draw(surface, left, y++, T("Token"), Theme.Muted, cardWidth);
                 Scope.RenderChild(surface, ApiKey, new Rect(left + 14, y++, cardWidth - 14, 1));
             }
             else if (Step == LoginStepEnum.Email)
@@ -445,7 +445,7 @@ namespace Armada.Tui.Screens
                 Scope.RenderChild(surface, Password, new Rect(left + 14, y++, cardWidth - 14, 1));
             }
 
-            if (ApiKeyMode || Step == LoginStepEnum.Password) SurfaceText.Draw(surface, left + 14, y, "Ctrl+R " + T(ApiKeyMode ? "Show API key" : "Show password"), Theme.Muted, cardWidth - 14);
+            if (ApiKeyMode || Step == LoginStepEnum.Password) SurfaceText.Draw(surface, left + 14, y, "Ctrl+R " + T(ApiKeyMode ? "Show token" : "Show password"), Theme.Muted, cardWidth - 14);
             y += 2;
             _Primary.Label = Busy ? (ApiKeyMode ? "Connecting..." : Step == LoginStepEnum.Email ? "Looking up..." : "Signing in...") : (ApiKeyMode ? "Connect" : Step == LoginStepEnum.Password ? "Sign In" : "Continue");
             _Primary.Enabled = !Busy;
@@ -458,7 +458,6 @@ namespace Armada.Tui.Screens
             int themeLeft = left + 14 + (cardWidth - 14) / 2 + 1;
             Scope.RenderChild(surface, ThemePicker, new Rect(themeLeft, y++, Math.Max(8, cardWidth - (themeLeft - left)), 1));
             y++;
-            Center(surface, ref y, T("Default credentials") + ": admin@armada / password", Theme.Muted, width);
             Center(surface, ref y, "github.com/jchristn/Armada", Theme.Link, width);
             Center(surface, ref y, "Tab " + T("Next field") + "   F2 " + T("Switch login mode") + "   Ctrl+Q " + T("Quit"), Theme.Muted, width);
         }
@@ -572,9 +571,8 @@ namespace Armada.Tui.Screens
         }
 
         /// <summary>
-        /// Prefill the fields for a profile: its last user, or for a server on this machine the seeded admin (and,
-        /// until the profile has signed in once, the default password) plus the local settings' API key. The password and
-        /// key are prefilled selected, so typing the documented default replaces the prefill instead of appending to it.
+        /// Fill in the email for a profile: its last user, or for a server on this machine the first administrator. No
+        /// password is known in advance.
         /// </summary>
         /// <param name="profile">Profile.</param>
         private void ApplyLocalDefaults(ServerProfile profile)
@@ -585,8 +583,6 @@ namespace Armada.Tui.Screens
             if (!LocalAdmiralDefaults.IsLoopback(profile.Url)) return;
             LocalAdmiralDefaults local = LocalAdmiralDefaults.Load();
             if (String.IsNullOrEmpty(profile.LastUser)) Email.Value = local.Email;
-            if (profile.LastUsedUtc == null && String.Equals(Email.Value, local.Email, StringComparison.OrdinalIgnoreCase)) Password.Prefill(local.Password);
-            if (local.ApiKey != null && local.Targets(profile.Url)) ApiKey.Prefill(local.ApiKey);
         }
 
         private void SwitchTo(ServerProfile profile)

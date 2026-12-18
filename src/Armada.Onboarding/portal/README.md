@@ -77,7 +77,7 @@ Signed in: `/getting-started`, `/account`, `/credentials`, `/subscription`, `/su
 `/staff/support/:id`, `/staff/audit`.
 
 When `SessionInfo.Restricted` is true (suspended or pending deletion), Users and Credentials are hidden and guarded,
-Getting started does not offer credential creation, and Account is read only.
+Getting started says that a Harbor cannot be paired and links to no executive, and Account is read only.
 
 ### Payments
 

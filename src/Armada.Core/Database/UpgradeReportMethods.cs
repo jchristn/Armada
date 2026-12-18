@@ -1,6 +1,7 @@
 namespace Armada.Core.Database
 {
     using System;
+    using System.Collections.Generic;
     using System.Data.Common;
     using System.Threading;
     using System.Threading.Tasks;
@@ -52,6 +53,36 @@ namespace Armada.Core.Database
                 await UpgradeReportRows.SaveAsync(context, stored, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return stored!;
+        }
+
+        /// <inheritdoc />
+        public async Task<string?> ReadSeenAsync(string userId, CredentialClientEnum client, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(userId)) throw new ArgumentNullException(nameof(userId));
+            List<string> rows = await _Sql.QueryAsync("SELECT report_id FROM " + UpgradeReportViewsSchema.Table + " WHERE user_id = @user_id AND client = @client;", cmd =>
+            {
+                _Sql.Add(cmd, "@user_id", userId);
+                _Sql.Add(cmd, "@client", client.ToString());
+            }, reader => reader["report_id"].ToString()!, token).ConfigureAwait(false);
+            return rows.Count == 0 ? null : rows[0];
+        }
+
+        /// <inheritdoc />
+        public Task MarkSeenAsync(string tenantId, string userId, CredentialClientEnum client, string reportId, DateTime seenUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(userId)) throw new ArgumentNullException(nameof(userId));
+            if (String.IsNullOrEmpty(reportId)) throw new ArgumentNullException(nameof(reportId));
+            return _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx,
+                "INSERT INTO " + UpgradeReportViewsSchema.Table + " (user_id, client, tenant_id, report_id, seen_utc) VALUES (@user_id, @client, @tenant_id, @report_id, @seen_utc) "
+                + "ON CONFLICT (user_id, client) DO UPDATE SET report_id = excluded.report_id, seen_utc = excluded.seen_utc;", cmd =>
+                {
+                    _Sql.Add(cmd, "@user_id", userId);
+                    _Sql.Add(cmd, "@client", client.ToString());
+                    _Sql.Add(cmd, "@tenant_id", tenantId);
+                    _Sql.Add(cmd, "@report_id", reportId);
+                    _Sql.AddDate(cmd, "@seen_utc", seenUtc);
+                }, token), token);
         }
     }
 }

@@ -50,7 +50,7 @@ namespace Armada.Helm.Commands
                     string? remoteUrl = GitInference.GetRemoteUrl(cwd);
                     if (!string.IsNullOrEmpty(remoteUrl))
                     {
-                        EnumerationResult<Vessel>? vesselResult = await GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels").ConfigureAwait(false);
+                        EnumerationResult<Vessel>? vesselResult = await GetAllAsync<Vessel>("/api/v1/vessels").ConfigureAwait(false);
                         List<Vessel>? vessels = vesselResult?.Objects;
                         if (vessels != null)
                         {
@@ -143,6 +143,8 @@ namespace Armada.Helm.Commands
                 }
 
                 AnsiConsole.Write(voyageTable);
+                if (voyagePage!.TotalRecords > activeVoyages.Count)
+                    AnsiConsole.MarkupLine("[dim]More voyages:[/] [green]armada voyage list --max-results 1000[/]");
                 AnsiConsole.WriteLine();
             }
 

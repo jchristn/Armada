@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import type { PlanningSessionMessage } from '@armada/client/types/models';
+import type { PlanningSessionMessage } from 'armada-ai-client/types/models';
 import StatusBadge from '../shared/StatusBadge';
 import CaptainChatPanel, { type ChatTurn } from '../shared/CaptainChatPanel';
 import { type ToolEvent } from '../shared/ChatToolChips';

@@ -20,6 +20,7 @@ import type {
   PaymentSetup,
   Plan,
   PortalConfig,
+  PortalExecutives,
   PortalUser,
   SessionInfo,
   SignupCode,
@@ -236,6 +237,7 @@ export const acceptInvitation = async (token: string, firstName: string, lastNam
 
 // ---- Credentials ----
 
+export const getExecutives = () => request<PortalExecutives>('GET', '/executives');
 export const listCredentials = () => request<Credential[]>('GET', '/credentials');
 export const createCredential = (name: string) => request<CredentialCreateResult>('POST', '/credentials', { body: { Name: name } });
 export const revokeCredential = (credentialId: string) => request<void>('DELETE', `/credentials/${id(credentialId)}`);

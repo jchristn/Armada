@@ -122,6 +122,8 @@ namespace Armada.Onboarding.Services
                 MaxCaptains = plan.Entitlements.MaxCaptains,
                 MaxHarbors = plan.Entitlements.MaxHarbors,
                 MaxVessels = plan.Entitlements.MaxVessels,
+                MaxEmployees = plan.Entitlements.MaxEmployees,
+                MaxExecutives = plan.Entitlements.MaxExecutives,
                 MaxConcurrentMissions = plan.Entitlements.MaxConcurrentMissions,
                 RetentionDays = plan.Entitlements.RetentionDays
             };

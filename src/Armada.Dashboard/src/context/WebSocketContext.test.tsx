@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { WebSocketProvider, useCaptainSelectionRevision, useWebSocket } from './WebSocketContext';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 
 const auth = { isAuthenticated: true, sessionToken: 'tok_abc' as string | null };
 vi.mock('./AuthContext', () => ({ useAuth: () => auth }));
@@ -56,8 +56,8 @@ describe('WebSocketProvider', () => {
 
     // Existing consumers (mission.changed) and Ask events both arrive.
     act(() => { first.onmessage?.({ data: JSON.stringify({ type: 'mission.changed', data: { id: 'msn_1', status: 'Complete' } }) }); });
-    act(() => { first.onmessage?.({ data: JSON.stringify({ type: 'ask.thread', data: { threadId: 'ath_1' } }) }); });
-    expect(received.map((m) => m.type)).toEqual(['mission.changed', 'ask.thread']);
+    act(() => { first.onmessage?.({ data: JSON.stringify({ type: 'conversation.changed', data: { conversationId: 'ath_1' } }) }); });
+    expect(received.map((m) => m.type)).toEqual(['mission.changed', 'conversation.changed']);
 
     act(() => { first.readyState = 3; first.onclose?.(); });
     act(() => { vi.advanceTimersByTime(1500); });

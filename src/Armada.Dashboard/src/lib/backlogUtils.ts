@@ -8,7 +8,7 @@ import type {
   ObjectiveReorderResult,
   ObjectiveStatus,
   SelectedPlaybook,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 export const OBJECTIVE_STATUSES: ObjectiveStatus[] = ['Draft', 'Scoped', 'Planned', 'InProgress', 'Released', 'Deployed', 'Completed', 'Blocked', 'Cancelled'];
 export const OBJECTIVE_KINDS: ObjectiveKind[] = ['Feature', 'Bug', 'Refactor', 'Research', 'Chore', 'Initiative'];

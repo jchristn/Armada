@@ -10,7 +10,12 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
-        /// Tool name part (for example Bash, WebFetch, Edit, mcp__server__tool, mcp__server, or mcp__server__*).
+        /// The tool name that stands for every tool.
+        /// </summary>
+        public const string EveryTool = "*";
+
+        /// <summary>
+        /// Tool name part (for example Bash, WebFetch, Edit, mcp__server__tool, mcp__server, mcp__server__*, or * for every tool).
         /// </summary>
         public string ToolName
         {

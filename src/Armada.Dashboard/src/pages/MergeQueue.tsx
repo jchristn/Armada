@@ -5,10 +5,10 @@ import {
   listMergeQueue, enqueueMerge, deleteMergeEntry, processMergeEntry,
   processAllMergeQueue, cancelMergeEntry, listVessels,
   getMissionDiff, getMissionLog,
-} from '@armada/client';
-import { listAll, pageAt, pageCount } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
-import type { MergeEntry, Vessel } from '@armada/client/types/models';
+import type { MergeEntry, Vessel } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';

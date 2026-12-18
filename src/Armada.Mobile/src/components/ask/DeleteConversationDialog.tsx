@@ -1,4 +1,4 @@
-import type { AskThread } from '@armada/client/types/models';
+import type { Conversation } from 'armada-ai-client/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 
@@ -8,8 +8,8 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
  * appear over the phone conversation list (itself a modal presented by that screen) and the delete never happened.
  */
 export function DeleteConversationDialog({ target, onConfirm, onCancel }: {
-  target: AskThread | null;
-  onConfirm: (target: AskThread) => void;
+  target: Conversation | null;
+  onConfirm: (target: Conversation) => void;
   onCancel: () => void;
 }) {
   const { t } = useLocale();

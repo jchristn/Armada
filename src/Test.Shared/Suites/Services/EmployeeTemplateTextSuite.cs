@@ -191,12 +191,12 @@ namespace Test.Shared.Suites.Services
             {
                 new PromptTemplate("mission.custom", "{MissionTitle} for {MissionEmployee} as {Duty} {\"json\": 1} {id} {}"),
                 new PromptTemplate("employee.worker", "{PersonaPrompt} {Typo} {missionTitle} {Typo}"),
-                new PromptTemplate("ask.system", "Work on {VesselName}."),
+                new PromptTemplate("executive.system", "Work on {VesselName}."),
                 new PromptTemplate("landing.pr_body", "{MissionTitle} {CaptainName}")
             });
             AssertEqual(3, findings.Count, String.Join(" | ", findings));
-            AssertContains("ask.system holds {VesselName}", findings[0]);
-            AssertContains("employee.worker holds {PersonaPrompt} (now {EmployeePrompt}), {Typo}, {missionTitle},", findings[1]);
+            AssertContains("employee.worker holds {PersonaPrompt} (now {EmployeePrompt}), {Typo}, {missionTitle},", findings[0]);
+            AssertContains("executive.system holds {VesselName}", findings[1]);
             AssertContains("landing.pr_body holds {CaptainName}", findings[2]);
 
             using TestDatabase database = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();

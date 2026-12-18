@@ -1,4 +1,4 @@
-import type { Captain, MuxCaptainOptions } from '@armada/client/types/models';
+import type { Captain, MuxCaptainOptions } from 'armada-ai-client/types/models';
 
 export const MUX_RUNTIME = 'Mux';
 

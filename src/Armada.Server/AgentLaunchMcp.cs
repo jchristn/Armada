@@ -18,21 +18,15 @@ namespace Armada.Server
         public string Host { get; init; } = "localhost";
 
         /// <summary>
-        /// Mission-scoped token that binds the connection to the mission's owner, so the captain does not rely on the
-        /// unauthenticated loopback identity (O-20, O-04); null when no token is minted. Never log it.
+        /// Value of the run token, which makes the process the mission's employee on Armada's MCP endpoint; null when no
+        /// token was minted. Never log it.
         /// </summary>
         public string? SessionToken { get; init; } = null;
 
         /// <summary>
-        /// Whether the process runs in a configuration scoped to this launch. A CLI on the Admiral host always does when it
-        /// has a token, because that is how the token reaches it.
+        /// Id (rtk_) of the run token, or null. Safe to log.
         /// </summary>
-        public bool Isolate { get; init; } = false;
-
-        /// <summary>
-        /// Whether full isolation (IsolateCaptainLaunch) carries the token; otherwise it is bound per invocation.
-        /// </summary>
-        public bool TokenWithFullIsolation { get; init; } = false;
+        public string? RunTokenId { get; init; } = null;
 
         /// <summary>
         /// The connection, with the token redacted.
@@ -41,8 +35,7 @@ namespace Armada.Server
         public override string ToString()
         {
             return Host + ":" + Port
-                + ", token " + (String.IsNullOrEmpty(SessionToken) ? "none" : AgentLaunchEnvironment.Redacted)
-                + (Isolate ? ", isolated" : String.Empty);
+                + ", token " + (String.IsNullOrEmpty(SessionToken) ? "none" : AgentLaunchEnvironment.Redacted);
         }
     }
 }

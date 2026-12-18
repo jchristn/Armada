@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ReliabilitySettings, { RELIABILITY_LIMITS, reliabilityPayload, toReliabilityDraft, validateReliabilityDraft } from './ReliabilitySettings';
-import { updateSettings } from '@armada/client';
+import { updateSettings } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
 
-vi.mock('@armada/client', () => ({ updateSettings: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ updateSettings: vi.fn() }));
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),
   locale: 'en',

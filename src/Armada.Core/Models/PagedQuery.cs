@@ -104,7 +104,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// What <see cref="BindTo"/> was given.
         /// </summary>
-        internal string Scope { get; private set; } = String.Empty;
+        internal string ListScope { get; private set; } = String.Empty;
 
         /// <summary>
         /// Ticks of <see cref="ClockUtc"/>, or null when nothing read it.
@@ -194,7 +194,7 @@ namespace Armada.Core.Models
         /// <param name="scope">Ids and filters that decide which rows the list holds, and nothing that follows the clock.</param>
         public void BindTo(params object?[] scope)
         {
-            Scope = JsonSerializer.Serialize(scope);
+            ListScope = JsonSerializer.Serialize(scope);
         }
 
         /// <summary>

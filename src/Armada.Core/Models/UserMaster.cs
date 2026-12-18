@@ -50,6 +50,17 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Stored in place of a password hash for an account that was never given a password. Nothing matches it.
+        /// </summary>
+        public const string PasswordNeverSet = "!unset";
+
+        /// <summary>
+        /// Stored in place of a password hash when the upgrade to 2.0 took the well-known default password away. Nothing
+        /// matches it.
+        /// </summary>
+        public const string PasswordDisabled = "!disabled";
+
+        /// <summary>
         /// Stored password hash. On input (API requests, new objects) this may be the lowercase hex SHA-256 of the
         /// password; the database layer stores it salted and stretched (<see cref="Armada.Core.Services.PasswordHasher"/>,
         /// format <c>pbkdf2-sha256$iterations$salt$hash</c>). Legacy rows may still hold an unsalted SHA-256 hex value
@@ -74,6 +85,12 @@ namespace Armada.Core.Models
         /// User's last name.
         /// </summary>
         public string? LastName { get; set; } = null;
+
+        /// <summary>
+        /// The person's language (a locale the catalog ships, for example <c>es</c>), or null when none was recorded. Set from
+        /// the first client they sign in with. What an employee writes for them is in this language; null means English.
+        /// </summary>
+        public string? Locale { get; set; } = null;
 
         /// <summary>
         /// Whether the user has admin privileges.
@@ -112,7 +129,7 @@ namespace Armada.Core.Models
         private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.UserIdPrefix, 24);
         private string _TenantId = Constants.DefaultTenantId;
         private string _Email = Constants.DefaultUserEmail;
-        private string _PasswordSha256 = ComputePasswordHash("password");
+        private string _PasswordSha256 = PasswordNeverSet;
 
         #endregion
 
@@ -166,6 +183,16 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Whether the account has a password. Without one it can be entered only with a one-time sign-in code, and its
+        /// person chooses a password then.
+        /// </summary>
+        /// <returns>True when it has one.</returns>
+        public bool HasPassword()
+        {
+            return !Armada.Core.Services.PasswordHasher.IsNoPassword(PasswordSha256);
+        }
+
+        /// <summary>
         /// Whether this is a seeded admin account (email <see cref="Constants.DefaultUserEmail"/>) that still uses the
         /// well-known default password <see cref="Constants.DefaultUserPassword"/>.
         /// </summary>
@@ -192,6 +219,7 @@ namespace Armada.Core.Models
                 PasswordSha256 = "********",
                 FirstName = user.FirstName,
                 LastName = user.LastName,
+                Locale = user.Locale,
                 IsAdmin = user.IsAdmin,
                 IsTenantAdmin = user.IsTenantAdmin,
                 IsProtected = user.IsProtected,

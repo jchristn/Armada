@@ -12,6 +12,7 @@ namespace Test.Shared.Suites.Tui
     using Armada.Client.Socket;
     using Armada.Core.Models;
     using Armada.Tui.Services;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
     using Test.Shared.Infrastructure;
     using Test.Shared.Suites.Tui.Bodies;
@@ -373,14 +374,14 @@ namespace Test.Shared.Suites.Tui
                 {
                     int n = Interlocked.Increment(ref attempt);
                     if (n == 2) return new FakeSocketTransport(true);
-                    return new FakeSocketTransport(false, "{\"type\":\"ask.chunk\",\"data\":{\"threadId\":\"ath_1\",\"turnId\":\"t\",\"delta\":\"Hi\"}}");
+                    return new FakeSocketTransport(false, "{\"type\":\"conversation.chunk\",\"data\":{\"conversationId\":\"ath_1\",\"turnId\":\"t\",\"delta\":\"Hi\"}}");
                 };
                 using (ArmadaSocket socket = new ArmadaSocket(options))
                 {
                     List<string> deltas = new List<string>();
                     int reconnected = 0;
                     socket.Reconnected += (s, e) => Interlocked.Increment(ref reconnected);
-                    socket.On<AskDeltaEvent>(ArmadaEventTypes.AskChunk, (data, msg) => { lock (deltas) deltas.Add(data?.Delta ?? ""); });
+                    socket.On<ConversationDeltaEvent>(ArmadaEventTypes.ConversationChunk, (data, msg) => { lock (deltas) deltas.Add(data?.Delta ?? ""); });
                     socket.Start();
                     AssertTrue(SpinWait.SpinUntil(() => socket.ReconnectCount >= 2, 5000), "reconnected twice");
                     await socket.StopAsync();

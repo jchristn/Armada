@@ -632,6 +632,11 @@ LENGTH(COALESCE(agent_output, '')) AS agent_output_length";
                 conditions.Add("captain_id = @captain_id");
                 cmd.Parameters.AddWithValue("@captain_id", query.CaptainId);
             }
+            if (!String.IsNullOrWhiteSpace(query.Employee))
+            {
+                conditions.Add(MissionEmployeeFilter.Condition);
+                cmd.Parameters.AddWithValue(MissionEmployeeFilter.Parameter, query.Employee.Trim());
+            }
             if (!String.IsNullOrEmpty(query.ParentMissionId))
             {
                 conditions.Add("parent_mission_id = @parent_mission_id");

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { resolveBlackBox } from '@armada/client';
-import type { BlackBoxEntry, BlackBoxResolution } from '@armada/client/types/blackbox';
+import { resolveBlackBox } from 'armada-ai-client';
+import type { BlackBoxEntry, BlackBoxResolution } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { BLACKBOX_RESOLUTIONS } from '../../lib/blackbox';
 import DialogShell from '../shared/DialogShell';

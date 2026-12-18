@@ -42,8 +42,8 @@ design (one Admiral replica, storage, WebSockets, secrets, upgrades, backups) is
    ```
 
 5. Sign in to the Admiral (`https://admiral.<your domain>/dashboard`) as `admin@armada` with
-   `ARMADA_INITIAL_ADMIN_PASSWORD`. Create a dedicated sysadmin user for the onboarding service and a credential for
-   it (Server > Credentials), put its bearer token in `ARMADA_ONBOARDING_ADMIRAL_TOKEN` in `secrets.yaml`, apply the
+   `ARMADA_INITIAL_ADMIN_PASSWORD`. Create a dedicated sysadmin user for the onboarding service and, as that
+   user, run `armada token create --kind provisioning`. Put the token in `ARMADA_ONBOARDING_ADMIRAL_TOKEN` in `secrets.yaml`, apply the
    Secret again and restart onboarding: `kubectl -n armada rollout restart deployment/armada-onboarding`.
 
 To see what would be applied: `kubectl kustomize k8s` (or the overlay folder).

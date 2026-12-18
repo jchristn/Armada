@@ -8,12 +8,12 @@ import {
   listVessels,
   previewEmployeePrompt,
   updateProjectProfile,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { DUTIES, dutyName } from '../lib/duties';
 import { employeeNames, listWorkingEmployees } from '../lib/employees';
 import { blankEmployeeOverride, KNOWN_EMPLOYEES, splitList } from '../lib/configuration';
-import type { Duty, Employee, Fleet, EmployeeOverride, EmployeePromptPreview, ProjectProfile, Vessel } from '@armada/client/types/models';
+import type { Duty, Employee, Fleet, EmployeeOverride, EmployeePromptPreview, ProjectProfile, Vessel } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';

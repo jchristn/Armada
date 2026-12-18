@@ -34,11 +34,28 @@ namespace Armada.Core.Database
             if (!await context.TableExistsAsync("personas", token).ConfigureAwait(false)) return mismatches;
             LegacyPersonaIndex personas = await LegacyPersonaIndex.ReadAsync(context, token).ConfigureAwait(false);
             Dictionary<string, Employee> employees = (await EmployeeDefinitionReader.ReadEmployeesAsync(context, token).ConfigureAwait(false)).ToDictionary(e => e.Id, StringComparer.Ordinal);
+            bool moved = await SystemTenantMoveStep.HasRunAsync(context, token).ConfigureAwait(false);
             foreach (LegacyPersona persona in personas.Personas)
             {
                 string label = "persona " + persona.Name + " (" + persona.PersonaId + ")";
-                if (!persona.Stored || !employees.TryGetValue(persona.Employee.Id, out Employee? employee)) mismatches.Add(label + " has no employee");
-                else if (!persona.Adopted) mismatches.AddRange(Differences(persona.Employee, employee).Select(field => label + " and employee " + employee.Id + " differ in " + field));
+                bool ofSystem = moved && String.Equals(persona.Employee.TenantId, Constants.SystemTenantId, StringComparison.Ordinal);
+                if (!persona.Stored || !employees.TryGetValue(persona.Employee.Id, out Employee? employee))
+                {
+                    // Migration 210 removes a copy of a built-in employee that nothing used.
+                    if (!(ofSystem && persona.Copied)) mismatches.Add(label + " has no employee");
+                }
+                else if (!persona.Adopted)
+                {
+                    // Migration 210 moves the employees of ten_system to default, under another name where default has the name.
+                    if (ofSystem && String.Equals(employee.TenantId, Constants.DefaultTenantId, StringComparison.Ordinal))
+                    {
+                        persona.Employee.TenantId = employee.TenantId;
+                        persona.Employee.Name = employee.Name;
+                        if (persona.Copied) persona.Employee.IsBuiltIn = employee.IsBuiltIn;
+                    }
+
+                    mismatches.AddRange(Differences(persona.Employee, employee).Select(field => label + " and employee " + employee.Id + " differ in " + field));
+                }
             }
 
             foreach (LegacyPersonaReference reference in LegacyPersonaReference.All)

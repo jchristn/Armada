@@ -11,15 +11,16 @@ Connect Claude Code to Armada's MCP server and use natural language to orchestra
 ## Setup
 
 ```bash
+armada login          # once, with the Admiral running (armada server start)
 armada mcp install
 ```
 
 For Claude Code this does two things:
 
-1. **Adds the Armada MCP server** to `~/.claude.json` (an `armada` entry under `mcpServers` with `"type": "http"`; user-scoped, available from any directory)
+1. **Adds the Armada MCP server** to `~/.claude.json` (an `armada` entry under `mcpServers` with `"type": "http"` and your harness token; user-scoped, available from any directory)
 2. **Installs the Armada agent** to `~/.claude/agents/armada.md` (a custom agent with full Armada context)
 
-It also configures Codex and Gemini CLI (through their own `mcp add` commands), Cursor (`.cursor/mcp.json` in the current directory), Mux and OpenCode when they are installed, and writes an Armada-managed block into `AGENTS.md` and `GEMINI.md` in the current directory.
+It also configures Codex, Gemini CLI, Cursor (`.cursor/mcp.json` in the current directory), and Mux, OpenCode, pi and Antigravity when they are installed, and writes an Armada-managed block into `AGENTS.md` and `GEMINI.md` in the current directory.
 
 The command asks before each change; pass `--yes` to accept them all, or `--dry-run` to preview without writing. `armada mcp remove` undoes it.
 
@@ -40,13 +41,23 @@ The `armada` agent is a standalone Claude Code instance that:
 
 ## Default Permission Mode
 
-Armada runs Claude Code captains with `--dangerously-skip-permissions` by default, so all tool calls are auto-approved without user prompts. To run a captain without it, untick **Auto-approve agent tool use** when editing the captain in the dashboard (or pass `autoApprove: false` to the `create_captain` / `update_captain` MCP tools); the captain then runs with `--permission-mode acceptEdits --allowedTools mcp__armada`: edits are accepted, Armada's own MCP tools stay usable, and shell commands need an allow rule in the project's Claude Code settings. A vessel's own `autoApprove` setting, when set, overrides the captain's for missions on that vessel.
+Armada runs Claude Code captains with `--dangerously-skip-permissions` by default, so all tool calls are auto-approved without user prompts. To run a captain without it, set its **CLI tool permissions** to Refuse in the dashboard (or call the MCP tool `set_captain_cli_permission_policy` with `Refuse`; `set_employee_cli_permission_policy` does the same for one employee); the captain then runs with `--permission-mode acceptEdits --allowedTools mcp__armada`: edits are accepted, Armada's own MCP tools stay usable, and shell commands need an allow rule in the project's Claude Code settings. A policy on the employee wins over the captain's.
 
-Each mission captain also gets a mission-scoped MCP token (`Mcp.MissionScopedTokens`, default true) and is launched with `--setting-sources project,local --strict-mcp-config --mcp-config <per-launch file>`. It therefore reaches only Armada's MCP server, acting as the mission's owner, and ignores your user-level Claude Code settings and the other MCP servers in your configuration. Set `Mcp.MissionScopedTokens` to false to launch missions without a token.
+Each mission captain also gets a run token and is launched with `--setting-sources project,local --strict-mcp-config --mcp-config <per-launch file>`. It therefore reaches only Armada's MCP server, acting as the mission's employee, and ignores your user-level Claude Code settings and the other MCP servers in your configuration.
 
 ## Authentication
 
-The Admiral accepts MCP calls without a credential only while it listens on a loopback hostname (`rest.hostname` is `localhost`, `::1`, or a `127.x.x.x` address), the caller connects from the same machine, and `Mcp.AllowUnauthenticatedLoopback` is true (the default). Those calls act as the default tenant's tenant admin. If the Admiral is bound to any other hostname, or the setting is false, every MCP call must carry a credential: `Authorization: Bearer <token>`, `X-Token`, or `X-Api-Key`.
+Every MCP call needs a token. `armada mcp install` makes a **harness token** for the person who is signed in, asks for the
+password once, and writes it into the entry in `~/.claude.json`. The token acts with your
+permissions on the MCP endpoint and nowhere else: REST and the WebSocket refuse it. It is also refused the acts that only a
+person may do, such as approving a deployment (`PersonOnly`), unless you lend it that kind of approval with
+`PUT /api/v1/credentials/{id}/approvals`. `armada token list` shows it. `armada mcp remove` takes the entries out and revokes
+it; `armada token revoke <id>` revokes it alone. An entry that a 1.x version installed has no harness token and stops
+working with 2.0.0: run `armada mcp install` again.
+
+For an entry that you write yourself, make a token with `armada token create --kind harness --name <name>` and use it as
+`<token>` below. The stdio bridge takes it from the environment variable `ARMADA_TOKEN` when `armada mcp install` has not
+stored one.
 
 `armada mcp install` writes the MCP URL with the host the listener is bound with (for example `http://127.0.0.1:7891/mcp` when `rest.hostname` is `127.0.0.1`), because the listener answers only that host; the examples below use the default `localhost`.
 
@@ -117,7 +128,7 @@ If you prefer to configure MCP manually instead of using `armada mcp install`:
 **Add MCP server** (user-scoped, works from any directory):
 
 ```bash
-claude mcp add --transport http --scope user armada http://localhost:7891/mcp
+claude mcp add --transport http --scope user armada http://localhost:7891/mcp --header "Authorization: Bearer <token>"
 ```
 
 Or add directly to `~/.claude.json`:
@@ -127,7 +138,8 @@ Or add directly to `~/.claude.json`:
   "mcpServers": {
     "armada": {
       "type": "http",
-      "url": "http://localhost:7891/mcp"
+      "url": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
@@ -139,6 +151,6 @@ Or add directly to `~/.claude.json`:
 claude mcp add --scope user armada -- armada mcp stdio
 ```
 
-The stdio bridge opens the local Armada database directly, so the MCP connection needs no HTTP listener and no credential. It works only on the Admiral host, missions still run only while the Admiral server is running, and it lists the same tools as the HTTP MCP server, but `stop_server` and the fleet action tools (`create_fleet_action`, `update_fleet_action`, `delete_fleet_action`, `run_fleet_action`, `fleet_action_run_status`, `cancel_fleet_action_run`) need the Admiral process and answer an `Unavailable` error over stdio; use the HTTP endpoint for them.
+The stdio bridge passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both.
 
 **Install the agent manually** - create `~/.claude/agents/armada.md` with the agent definition. `armada mcp install --dry-run` shows where it goes; the content is generated by `GenerateAgentDefinition` in `src/Armada.Helm/Commands/McpConfigHelper.cs`.

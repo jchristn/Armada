@@ -6,7 +6,7 @@ namespace Armada.Onboarding.Jobs
     using Armada.Onboarding.Services;
 
     /// <summary>
-    /// Runs the background jobs: provisioning retries, the purge after the deletion grace period, dunning, expired
+    /// Runs the background jobs: provisioning retries, the purge after the deletion grace period, dunning, account notices, expired
     /// session cleanup, and the nightly reconciliation. Safe with several replicas: each job runs only on the replica
     /// holding its lease row in the database, and the rows the jobs change are claimed with conditional updates.
     /// </summary>
@@ -28,6 +28,7 @@ namespace Armada.Onboarding.Jobs
         private readonly ProvisioningService _Provisioning;
         private readonly DataService _Data;
         private readonly BillingService _Billing;
+        private readonly AccountNoticeService _Notices;
         private readonly CancellationTokenSource _Stop = new CancellationTokenSource();
         private Task? _Loop = null;
         private string? _LastReconcileDay = null;
@@ -44,13 +45,15 @@ namespace Armada.Onboarding.Jobs
         /// <param name="provisioning">Provisioning.</param>
         /// <param name="data">Data (purge).</param>
         /// <param name="billing">Billing (dunning, reconciliation).</param>
+        /// <param name="notices">Account notices.</param>
         /// <exception cref="ArgumentNullException">An argument is null.</exception>
-        public JobRunner(OnboardingContext context, ProvisioningService provisioning, DataService data, BillingService billing)
+        public JobRunner(OnboardingContext context, ProvisioningService provisioning, DataService data, BillingService billing, AccountNoticeService notices)
         {
             _Context = context ?? throw new ArgumentNullException(nameof(context));
             _Provisioning = provisioning ?? throw new ArgumentNullException(nameof(provisioning));
             _Data = data ?? throw new ArgumentNullException(nameof(data));
             _Billing = billing ?? throw new ArgumentNullException(nameof(billing));
+            _Notices = notices ?? throw new ArgumentNullException(nameof(notices));
         }
 
         #endregion
@@ -77,6 +80,7 @@ namespace Armada.Onboarding.Jobs
             await RunJobAsync("provisioning", leaseLength, () => _Provisioning.RetryPendingAsync(token), token).ConfigureAwait(false);
             await RunJobAsync("purge", leaseLength, () => _Data.RunPurgeAsync(token), token).ConfigureAwait(false);
             await RunJobAsync("dunning", leaseLength, () => _Billing.RunDunningAsync(token), token).ConfigureAwait(false);
+            await RunJobAsync("account-notices", leaseLength, () => _Notices.SendDueAsync(token), token).ConfigureAwait(false);
             await RunJobAsync("sessions", leaseLength, () => _Context.Database.Sessions.DeleteExpiredAsync(_Context.Now, token), token).ConfigureAwait(false);
 
             DateTime now = _Context.Now;

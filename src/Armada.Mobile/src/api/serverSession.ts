@@ -1,5 +1,5 @@
-import { ApiError, camelizeKeys } from '@armada/client';
-import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
+import { ApiError, camelizeKeys } from 'armada-ai-client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from 'armada-ai-client/contract';
 import { proxySessionHeaders } from '../proxy/proxyApi';
 import type { ServerProfile } from '../profiles/types';
 import { readProxyToken, readToken } from '../storage/secure';

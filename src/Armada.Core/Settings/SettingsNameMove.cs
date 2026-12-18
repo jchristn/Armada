@@ -12,8 +12,8 @@ namespace Armada.Core.Settings
     using Armada.Core.Services;
 
     /// <summary>
-    /// Moves the settings keys and values that 2.0 renamed (AG-1.9): persona became employee, and escalation to a more
-    /// capable captain became tier-up. A key that is already there under its new name wins. Stateless and thread safe.
+    /// Moves the settings keys and values that 2.0 renamed: persona became employee, escalation to a more capable captain
+    /// became tier-up, and Ask Armada became executives and conversations. A key that is already there under its new name wins. Stateless and thread safe.
     /// </summary>
     public static class SettingsNameMove
     {
@@ -22,7 +22,20 @@ namespace Armada.Core.Settings
         private static readonly IReadOnlyDictionary<string, string> _Keys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["maxEscalations"] = "maxTierUps",
-            ["escalateOnOpenEndpointBreaker"] = "tierUpOnOpenEndpointBreaker"
+            ["escalateOnOpenEndpointBreaker"] = "tierUpOnOpenEndpointBreaker",
+            ["ask"] = "executives"
+        };
+
+        private static readonly IReadOnlyDictionary<string, string> _RetentionKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["askThreadArchiveAfterDays"] = "conversationArchiveAfterDays",
+            ["askThreadDeleteAfterDays"] = "conversationDeleteAfterDays"
+        };
+
+        private static readonly IReadOnlyDictionary<string, string> _PushCategories = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["MissionEscalated"] = "MissionTieredUp",
+            ["AskProposal"] = "Proposal"
         };
 
         private static readonly IReadOnlyDictionary<string, string> _ThresholdKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -31,7 +44,18 @@ namespace Armada.Core.Settings
             ["escalationsInARow"] = "tierUpsInARow"
         };
 
-        private static readonly string[] _OldWords = new[] { "escalat", "persona" };
+        private static readonly IReadOnlyDictionary<string, string> _PermissionKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["askDefaultPolicy"] = "turnDefaultPolicy",
+            ["promptTimeoutSeconds"] = "promptParkSeconds"
+        };
+
+        private const string _CaptainAutoApprove = "captainAutoApprove";
+
+        // A proposal waits until a person answers it (AG-2.21).
+        private const string _ProposalExpiry = "proposalExpiryMinutes";
+
+        private static readonly string[] _OldWords = new[] { "escalat", "persona", "askDefaultPolicy", "promptTimeoutSeconds", "timeoutDecision", _CaptainAutoApprove, _ProposalExpiry, "\"ask" };
         private static readonly JsonSerializerOptions _Indented = new JsonSerializerOptions { WriteIndented = true };
 
         #endregion
@@ -54,12 +78,13 @@ namespace Armada.Core.Settings
             if (JsonNode.Parse(json, null, default) is not JsonObject root) return false;
             bool changed = Rename(root, _Keys);
             changed |= Replace(root, "stageOverrunAction", "RerouteThenEscalate", "RerouteThenTierUp");
+            if (Find(root, "retention") is JsonObject retention) changed |= Rename(retention, _RetentionKeys);
             if (Find(root, "push") is JsonObject push && Find(push, "categories") is JsonArray categories)
             {
                 for (int i = 0; i < categories.Count; i++)
                 {
-                    if (!Is(categories[i], "MissionEscalated")) continue;
-                    categories[i] = "MissionTieredUp";
+                    if (categories[i] is not JsonValue value || !value.TryGetValue(out string? before) || before == null || !_PushCategories.TryGetValue(before, out string? after)) continue;
+                    categories[i] = after;
                     changed = true;
                 }
             }
@@ -73,6 +98,7 @@ namespace Armada.Core.Settings
                 }
             }
 
+            changed |= MovePermissions(root);
             if (changed) moved = root.ToJsonString(_Indented);
             return changed;
         }
@@ -115,6 +141,38 @@ namespace Armada.Core.Settings
         #endregion
 
         #region Private-Methods
+
+        private static bool MovePermissions(JsonObject root)
+        {
+            bool changed = false;
+            if (Find(root, "permissions") is JsonObject permissions)
+            {
+                changed |= Rename(permissions, _PermissionKeys);
+                string? decision = permissions.Select(p => p.Key).FirstOrDefault(k => String.Equals(k, "timeoutDecision", StringComparison.OrdinalIgnoreCase));
+                if (decision != null) changed |= permissions.Remove(decision);
+            }
+
+            // On, it let a captain without a policy of its own run every command of a turn unasked, and honored a captain's
+            // Bypass: that is what Bypass as the default of a turn does. Off, it did nothing.
+            // The group has its new name here: the keys of the root are renamed first.
+            if (Find(root, "executives") is not JsonObject executives) return changed;
+            string? expiry = executives.Select(p => p.Key).FirstOrDefault(k => String.Equals(k, _ProposalExpiry, StringComparison.OrdinalIgnoreCase));
+            if (expiry != null) changed |= executives.Remove(expiry);
+            string? key = executives.Select(p => p.Key).FirstOrDefault(k => String.Equals(k, _CaptainAutoApprove, StringComparison.OrdinalIgnoreCase));
+            if (key == null) return changed;
+            bool enabled = executives[key] is JsonValue on && on.TryGetValue(out bool value) && value;
+            executives.Remove(key);
+            if (!enabled) return true;
+            if (Find(root, "permissions") is not JsonObject target)
+            {
+                target = new JsonObject();
+                root["permissions"] = target;
+            }
+
+            string policy = target.Select(p => p.Key).FirstOrDefault(k => String.Equals(k, "turnDefaultPolicy", StringComparison.OrdinalIgnoreCase)) ?? "turnDefaultPolicy";
+            target[policy] = "Bypass";
+            return true;
+        }
 
         private static bool Rename(JsonObject target, IReadOnlyDictionary<string, string> names)
         {

@@ -10,13 +10,18 @@ namespace Armada.Server.Ask
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using Armada.Core.BlackBox;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
+    using Armada.Core.Services.Authority;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Armada.Server.Mcp;
+    using Armada.Server.Mcp.Tools;
     using SyslogLogging;
     using Voltaic.Core;
 
@@ -24,11 +29,10 @@ namespace Armada.Server.Ask
     /// The Ask Armada approval gate and action executor.
     /// <para>
     /// Every MCP tool handler is registered through <see cref="WrapTool"/>, which keeps the original handler in a
-    /// registry and returns a gated handler. A call made with a thread-scoped token (the MCP transport publishes the
-    /// token's <c>askThreadId</c> claim on <see cref="RpcCallContext.Current"/>) is a thread call: a tool on the
-    /// <see cref="AskToolPolicy"/> read-only allowlist runs normally; any other tool, unless the thread auto-approves,
-    /// is not executed and becomes a Pending proposal with a confirm card; with auto-approve it runs immediately and is
-    /// recorded as an Executed proposal. Calls without the claim (normal MCP clients, the stdio server) run unchanged.
+    /// registry and returns a gated handler. A call of a run (AG-2.14) is put to <see cref="AuthorityService"/>: what the
+    /// authority of its executive covers runs at once as that executive, what it does not cover is not executed and becomes a
+    /// proposal for the people who may approve it, and what no approval covers is refused. An employee that directs nobody gets
+    /// the refusal and makes no proposal. Calls of people and their tokens run unchanged.
     /// </para>
     /// <para>
     /// Approved proposals and quick actions execute in-process by invoking the same registered handler under an ambient
@@ -48,15 +52,34 @@ namespace Armada.Server.Ask
         public const string ProposedResultFormat = "Proposed as {0} and waiting for the user's approval in this conversation. Do not retry; tell the user what you proposed.";
 
         /// <summary>
-        /// Called after work is linked to a thread (new or refreshed tracked item), so the work tracker can snapshot it.
+        /// Text returned to a mission or an unattended turn when its call became a proposal. {0} is the proposal id.
         /// </summary>
-        public Func<AskTrackedWork, Task>? OnWorkLinked { get; set; } = null;
+        public const string ProposedOutsideFormat = "Proposed as {0}. A person has to approve it. Do not retry. Your work is kept, and you go on when it is answered.";
 
         /// <summary>
-        /// Called after a captain proposal was approved and executed, so the thread's captain can continue the
-        /// conversation with a short follow-up turn.
+        /// Answers proposals.
         /// </summary>
-        public Func<AskThread, AskActionProposal, Task>? OnProposalApproved { get; set; } = null;
+        public ProposalDecisions Decisions { get; }
+
+        /// <summary>
+        /// Decides what a run may do by itself.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
+        public AuthorityService Authority
+        {
+            get => _Authority;
+            set
+            {
+                _Authority = value ?? throw new ArgumentNullException(nameof(Authority));
+                _Rules = new ProposalRules(_Database, value);
+                Decisions.UseAuthority(value);
+            }
+        }
+
+        /// <summary>
+        /// Called after work is linked to a conversation (new or refreshed tracked item), so the work tracker can snapshot it.
+        /// </summary>
+        public Func<TrackedWork, Task>? OnWorkLinked { get; set; } = null;
 
         /// <summary>
         /// Black box service used to link the cards of missions a conversation mentions. Null links none.
@@ -84,11 +107,12 @@ namespace Armada.Server.Ask
         private readonly string _Header = "[AskActionService] ";
         private static readonly JsonSerializerOptions _DescribeJsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         private readonly DatabaseDriver _Database;
-        private readonly AskThreadService _Threads;
-        private readonly ArmadaSettings _Settings;
+        private readonly ConversationService _Conversations;
         private readonly LoggingModule _Logging;
         private readonly ConcurrentDictionary<string, Func<JsonElement?, Task<object>>> _Handlers = new ConcurrentDictionary<string, Func<JsonElement?, Task<object>>>(StringComparer.Ordinal);
         private int _MaxResultChars = 65536;
+        private AuthorityService _Authority;
+        private ProposalRules _Rules;
 
         // Tools whose approval in Ask is the user's confirmation: the approved proposal runs the dry run, then confirms it
         // with the dry run's token (MISSION_BLACKBOX_PLAN.md section 9 and 10.3).
@@ -113,16 +137,18 @@ namespace Armada.Server.Ask
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database driver.</param>
-        /// <param name="threads">Thread service.</param>
+        /// <param name="conversations">Conversation service.</param>
         /// <param name="settings">Application settings.</param>
         /// <param name="logging">Logging module.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public AskActionService(DatabaseDriver database, AskThreadService threads, ArmadaSettings settings, LoggingModule logging)
+        public AskActionService(DatabaseDriver database, ConversationService conversations, ArmadaSettings settings, LoggingModule logging)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
-            _Threads = threads ?? throw new ArgumentNullException(nameof(threads));
-            _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _Conversations = conversations ?? throw new ArgumentNullException(nameof(conversations));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _Authority = new AuthorityService(database) { LineagePeople = new RecordedLineagePeople(database), Settings = settings ?? throw new ArgumentNullException(nameof(settings)) };
+            _Rules = new ProposalRules(database, _Authority);
+            Decisions = new ProposalDecisions(this, database, conversations, _Authority, logging);
         }
 
         #endregion
@@ -161,23 +187,18 @@ namespace Armada.Server.Ask
         /// <param name="toolName">Tool name.</param>
         /// <param name="argumentsJson">Arguments as a JSON object text, or null.</param>
         /// <param name="caller">Caller identity.</param>
+        /// <param name="lineageId">Lineage the call belongs to, so that work it starts joins it, or null.</param>
         /// <returns>The outcome.</returns>
         /// <exception cref="ArgumentException">Thrown when the tool is not registered or the arguments are not a JSON object.</exception>
-        public async Task<AskExecutionOutcome> ExecuteAsync(string toolName, string? argumentsJson, AuthContext caller)
+        public async Task<AskExecutionOutcome> ExecuteAsync(string toolName, string? argumentsJson, AuthContext caller, string? lineageId = null)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!_Handlers.TryGetValue(toolName ?? String.Empty, out Func<JsonElement?, Task<object>>? handler))
                 throw new ArgumentException("Unknown tool: " + toolName, nameof(toolName));
 
             JsonElement? args = ParseArguments(argumentsJson);
-            Dictionary<string, string> claims = new Dictionary<string, string>
-            {
-                ["tenantId"] = caller.TenantId ?? String.Empty,
-                ["userId"] = caller.UserId ?? String.Empty,
-                ["isAdmin"] = caller.IsAdmin ? "true" : "false",
-                ["isTenantAdmin"] = caller.IsTenantAdmin ? "true" : "false",
-                ["authMethod"] = "AskThread"
-            };
+            // Approved over MCP when a call is in progress, and on REST or inside the Admiral otherwise.
+            Dictionary<string, string> claims = McpCallerClaims.ForApprover(caller, lineageId);
 
             using (RpcCallContext.Push(new RpcCallContext(caller.UserId, claims)))
             {
@@ -186,133 +207,94 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
-        /// Run a quick action in one of the caller's threads. The form submission is the confirmation, so the action is
+        /// Run a quick action in one of the caller's conversations. The form submission is the confirmation, so the action is
         /// recorded as a proposal already approved by the caller (source QuickAction) and executes immediately through
         /// the tool's MCP handler; the outcome is posted as an ActionResult message and created work is tracked.
         /// </summary>
         /// <param name="auth">Caller.</param>
-        /// <param name="threadId">Thread identifier.</param>
+        /// <param name="conversationId">Conversation identifier.</param>
         /// <param name="request">Tool name and arguments.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The decision: 200 with the executed (or failed) proposal, or the Pending proposal when the request has
-        /// Propose set; 400 for an unknown tool; 404 when the thread is not found.</returns>
-        public async Task<AskProposalDecision> SubmitQuickActionAsync(AuthContext auth, string threadId, AskActionRequest? request, CancellationToken token = default)
+        /// Propose set; 400 for an unknown tool; 404 when the conversation is not found.</returns>
+        public async Task<AskProposalDecision> SubmitQuickActionAsync(AuthContext auth, string conversationId, ConversationActionRequest? request, CancellationToken token = default)
         {
-            AskThread? thread = await _Threads.GetThreadAsync(auth, threadId, token).ConfigureAwait(false);
-            if (thread == null) return new AskProposalDecision(null, 404, "Thread not found");
+            Conversation? conversation = await _Conversations.GetConversationAsync(auth, conversationId, token).ConfigureAwait(false);
+            if (conversation == null) return new AskProposalDecision(null, 404, "Conversation not found");
             if (request == null || String.IsNullOrWhiteSpace(request.ToolName)) return new AskProposalDecision(null, 400, "ToolName is required");
             CollectionBounds.Validate(request);
 
             string tool = AskToolPolicy.NormalizeToolName(request.ToolName);
             if (!HasTool(tool)) return new AskProposalDecision(null, 400, "Unknown tool: " + tool);
+            string? relayRefusal = auth.IsRelayed && !request.Propose ? RelayedTrafficGuard.RefuseCommand(tool) : null;
+            if (relayRefusal != null) return new AskProposalDecision(null, 403, relayRefusal);
 
-            JsonObject? toolArguments = AskQuickActionCatalog.ToolArguments(tool, request.Arguments);
+            JsonObject? toolArguments = ConversationActionCatalog.ToolArguments(tool, request.Arguments);
             string argumentsText = toolArguments != null ? toolArguments.ToJsonString() : "{}";
-            AskActionProposal proposal = new AskActionProposal();
+            Proposal proposal = new Proposal();
             proposal.ToolName = tool;
             proposal.ArgumentsText = argumentsText;
-            proposal.SummaryText = await DescribeAsync(thread, tool, argumentsText, token).ConfigureAwait(false);
-            proposal.Source = AskProposalSourceEnum.QuickAction;
+            proposal.SummaryText = await DescribeAsync(conversation.TenantId, tool, argumentsText, token).ConfigureAwait(false);
+            proposal.Source = ProposalSourceEnum.QuickAction;
 
             if (request.Propose)
             {
                 // Proposed from a card button (Fix it, Apply): wait for the user's approval like a captain proposal.
-                proposal.Status = AskProposalStatusEnum.Pending;
-                proposal = await _Threads.CreateProposalAsync(thread, proposal, true, token).ConfigureAwait(false);
-                _Logging.Info(_Header + "thread " + thread.Id + ": " + tool + " proposed from a card as " + proposal.Id);
+                proposal.Status = ProposalStatusEnum.Pending;
+                proposal = await _Conversations.CreateProposalAsync(conversation, proposal, true, token).ConfigureAwait(false);
+                _Logging.Info(_Header + "conversation " + conversation.Id + ": " + tool + " proposed from a card as " + proposal.Id);
                 return new AskProposalDecision(proposal, 200, null);
             }
 
-            proposal.Status = AskProposalStatusEnum.Approved;
+            proposal.Status = ProposalStatusEnum.Approved;
             proposal.DecidedByUserId = auth.UserId;
             proposal.DecidedUtc = DateTime.UtcNow;
-            proposal = await _Threads.CreateProposalAsync(thread, proposal, false, token).ConfigureAwait(false);
+            proposal = await _Conversations.CreateProposalAsync(conversation, proposal, false, token).ConfigureAwait(false);
 
-            proposal = await ExecuteProposalAsync(thread, proposal, auth, token).ConfigureAwait(false);
+            proposal = await ExecuteProposalAsync(conversation, proposal, auth, token).ConfigureAwait(false);
             return new AskProposalDecision(proposal, 200, null);
         }
 
         /// <summary>
-        /// Approve a pending proposal of one of the caller's threads and execute it through the tool's MCP handler.
+        /// Approve a pending proposal of a conversation and execute it through the tool's MCP handler.
         /// </summary>
-        /// <param name="auth">Caller (the thread owner).</param>
-        /// <param name="threadId">Thread identifier.</param>
+        /// <param name="auth">Caller, one of the people who may approve it.</param>
+        /// <param name="conversationId">Conversation identifier.</param>
         /// <param name="proposalId">Proposal identifier.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The decision: 200 with the executed (or failed) proposal, 404 when not found, 409 when the proposal is
-        /// no longer pending (including when it has just expired).</returns>
-        public async Task<AskProposalDecision> ApproveAsync(AuthContext auth, string threadId, string proposalId, CancellationToken token = default)
+        /// <returns>The decision of <see cref="ProposalDecisions"/>.</returns>
+        public Task<AskProposalDecision> ApproveAsync(AuthContext auth, string conversationId, string proposalId, CancellationToken token = default)
         {
-            AskThread? thread = await _Threads.GetThreadAsync(auth, threadId, token).ConfigureAwait(false);
-            if (thread == null) return new AskProposalDecision(null, 404, "Thread not found");
-            AskActionProposal? proposal = await ReadThreadProposalAsync(thread, proposalId, token).ConfigureAwait(false);
-            if (proposal == null) return new AskProposalDecision(null, 404, "Proposal not found");
-
-            if (proposal.Status == AskProposalStatusEnum.Pending && IsExpired(proposal))
-            {
-                await ExpireAsync(thread, proposal, token).ConfigureAwait(false);
-                proposal = await ReadThreadProposalAsync(thread, proposalId, token).ConfigureAwait(false);
-                return new AskProposalDecision(proposal, 409, "Proposal expired");
-            }
-
-            bool won = await _Database.AskActionProposals.TryTransitionAsync(thread.TenantId!, proposal.Id, AskProposalStatusEnum.Pending, AskProposalStatusEnum.Approved, auth.UserId, token).ConfigureAwait(false);
-            if (!won)
-            {
-                proposal = await ReadThreadProposalAsync(thread, proposalId, token).ConfigureAwait(false);
-                return new AskProposalDecision(proposal, 409, "Proposal is not pending (status " + proposal?.Status + ")");
-            }
-
-            proposal = (await ReadThreadProposalAsync(thread, proposalId, token).ConfigureAwait(false))!;
-            _Threads.AnnounceProposal(thread, proposal);
-            proposal = await ExecuteProposalAsync(thread, proposal, auth, token).ConfigureAwait(false);
-
-            Func<AskThread, AskActionProposal, Task>? followUp = OnProposalApproved;
-            if (followUp != null && proposal.Source == AskProposalSourceEnum.Captain)
-            {
-                try { await followUp(thread, proposal).ConfigureAwait(false); }
-                catch (Exception ex) { _Logging.Warn(_Header + "follow-up turn for " + proposal.Id + " failed to start: " + ex.Message); }
-            }
-
-            return new AskProposalDecision(proposal, 200, null);
+            return Decisions.ApproveAsync(auth, conversationId ?? String.Empty, proposalId, null, token);
         }
 
         /// <summary>
-        /// Reject a pending proposal of one of the caller's threads (it never executes).
+        /// Reject a pending proposal of a conversation (it never executes).
         /// </summary>
-        /// <param name="auth">Caller (the thread owner).</param>
-        /// <param name="threadId">Thread identifier.</param>
+        /// <param name="auth">Caller, one of the people who may answer it.</param>
+        /// <param name="conversationId">Conversation identifier.</param>
         /// <param name="proposalId">Proposal identifier.</param>
+        /// <param name="reason">Why, for the executive to read, or null.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The decision: 200 with the rejected proposal, 404 when not found, 409 when not pending.</returns>
-        public async Task<AskProposalDecision> RejectAsync(AuthContext auth, string threadId, string proposalId, CancellationToken token = default)
+        /// <returns>The decision of <see cref="ProposalDecisions"/>.</returns>
+        public Task<AskProposalDecision> RejectAsync(AuthContext auth, string conversationId, string proposalId, string? reason = null, CancellationToken token = default)
         {
-            AskThread? thread = await _Threads.GetThreadAsync(auth, threadId, token).ConfigureAwait(false);
-            if (thread == null) return new AskProposalDecision(null, 404, "Thread not found");
-            AskActionProposal? proposal = await ReadThreadProposalAsync(thread, proposalId, token).ConfigureAwait(false);
-            if (proposal == null) return new AskProposalDecision(null, 404, "Proposal not found");
-
-            bool won = await _Database.AskActionProposals.TryTransitionAsync(thread.TenantId!, proposal.Id, AskProposalStatusEnum.Pending, AskProposalStatusEnum.Rejected, auth.UserId, token).ConfigureAwait(false);
-            proposal = await ReadThreadProposalAsync(thread, proposalId, token).ConfigureAwait(false);
-            if (!won) return new AskProposalDecision(proposal, 409, "Proposal is not pending (status " + proposal?.Status + ")");
-
-            _Threads.AnnounceProposal(thread, proposal!);
-            await PostCardUpdateAsync(thread, proposal!, token).ConfigureAwait(false);
-            return new AskProposalDecision(proposal, 200, null);
+            return Decisions.DenyAsync(auth, conversationId ?? String.Empty, proposalId, reason, token);
         }
 
         /// <summary>
         /// Link the black box cards of the missions a conversation message mentions (plan 10.3): each mentioned mission
-        /// whose current black box entry the thread's owner can see gets a BlackBox card, once. Errors are logged, never
+        /// whose current black box entry the conversation's owner can see gets a BlackBox card, once. Errors are logged, never
         /// thrown.
         /// </summary>
-        /// <param name="thread">Thread.</param>
+        /// <param name="conversation">Conversation.</param>
         /// <param name="text">Message text.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Number of cards linked.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="thread"/> is null.</exception>
-        public async Task<int> LinkMentionedBlackBoxesAsync(AskThread thread, string? text, CancellationToken token = default)
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="conversation"/> is null.</exception>
+        public async Task<int> LinkMentionedBlackBoxesAsync(Conversation conversation, string? text, CancellationToken token = default)
         {
-            if (thread == null) throw new ArgumentNullException(nameof(thread));
+            if (conversation == null) throw new ArgumentNullException(nameof(conversation));
             IBlackBoxService? service = BlackBox;
             if (service == null) return 0;
             List<string> missionIds = AskWorkLinker.MentionedMissionIds(text);
@@ -321,7 +303,7 @@ namespace Armada.Server.Ask
             int linked = 0;
             try
             {
-                AuthContext? owner = await _Threads.ReadOwnerContextAsync(thread, token).ConfigureAwait(false);
+                AuthContext? owner = await _Conversations.ReadOwnerContextAsync(conversation, token).ConfigureAwait(false);
                 if (owner == null) return 0;
                 foreach (string missionId in missionIds)
                 {
@@ -336,38 +318,17 @@ namespace Armada.Server.Ask
                         continue;
                     }
 
-                    AskWorkLink link = new AskWorkLink(AskTrackedEntityTypeEnum.BlackBox, entry.Id, false);
+                    AskWorkLink link = new AskWorkLink(TrackedEntityTypeEnum.BlackBox, entry.Id, false);
                     string title = String.IsNullOrWhiteSpace(entry.MissionTitle) ? String.Empty : " (\"" + entry.MissionTitle + "\")";
-                    if (await LinkCardAsync(thread, link, "Black box of mission " + missionId + title + ".", token).ConfigureAwait(false)) linked++;
+                    if (await LinkCardAsync(conversation, link, "Black box of mission " + missionId + title + ".", token).ConfigureAwait(false)) linked++;
                 }
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
-                _Logging.Warn(_Header + "black box links for thread " + thread.Id + " failed: " + ex.Message);
+                _Logging.Warn(_Header + "black box links for conversation " + conversation.Id + " failed: " + ex.Message);
             }
 
             return linked;
-        }
-
-        /// <summary>
-        /// Expire every pending proposal older than Ask.ProposalExpiryMinutes (it never executes).
-        /// </summary>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>Number of proposals expired.</returns>
-        public async Task<int> ExpireDueAsync(CancellationToken token = default)
-        {
-            DateTime cutoff = DateTime.UtcNow.AddMinutes(-_Settings.Ask.ProposalExpiryMinutes);
-            List<AskActionProposal> due = await _Database.AskActionProposals.EnumeratePendingBeforeAsync(cutoff, token).ConfigureAwait(false);
-            int expired = 0;
-            foreach (AskActionProposal proposal in due)
-            {
-                token.ThrowIfCancellationRequested();
-                AskThread? thread = await _Threads.ReadThreadInternalAsync(proposal.ThreadId, token).ConfigureAwait(false);
-                if (thread == null) continue;
-                if (await ExpireAsync(thread, proposal, token).ConfigureAwait(false)) expired++;
-            }
-
-            return expired;
         }
 
         /// <summary>
@@ -488,18 +449,18 @@ namespace Armada.Server.Ask
         #region Private-Methods
 
         /// <summary>
-        /// Describe a tool call with the vessel it targets shown by name (looked up in the thread's tenant).
+        /// Describe a tool call with the vessel it targets shown by name (looked up in the tenant).
         /// </summary>
-        private async Task<string> DescribeAsync(AskThread thread, string toolName, string argumentsText, CancellationToken token = default)
+        private async Task<string> DescribeAsync(string? tenantId, string toolName, string argumentsText, CancellationToken token = default)
         {
             Dictionary<string, string> vesselNames = new Dictionary<string, string>(StringComparer.Ordinal);
             try
             {
                 VesselReferenceArgs? reference = JsonSerializer.Deserialize<VesselReferenceArgs>(argumentsText, _DescribeJsonOptions);
                 string? vesselId = reference?.VesselId;
-                if (!String.IsNullOrWhiteSpace(vesselId) && !String.IsNullOrEmpty(thread.TenantId))
+                if (!String.IsNullOrWhiteSpace(vesselId) && !String.IsNullOrEmpty(tenantId))
                 {
-                    Vessel? vessel = await _Database.Vessels.ReadAsync(thread.TenantId!, vesselId!, token).ConfigureAwait(false);
+                    Vessel? vessel = await _Database.Vessels.ReadAsync(tenantId, vesselId!, token).ConfigureAwait(false);
                     if (vessel != null) vesselNames[vesselId!] = vessel.Name;
                 }
             }
@@ -513,100 +474,168 @@ namespace Armada.Server.Ask
 
         private async Task<object> HandleCallAsync(string name, JsonElement? args, Func<JsonElement?, Task<object>> handler)
         {
-            RpcCallContext? context = RpcCallContext.Current;
-            string? threadId = null;
-            if (context?.Claims != null) context.Claims.TryGetValue("askThreadId", out threadId);
-            if (String.IsNullOrEmpty(threadId)) return await handler(args).ConfigureAwait(false);
+            AuthContext caller = McpToolHelpers.ResolveCallerContext();
+            if (!CallerKinds.IsRun(caller)) return await handler(args).ConfigureAwait(false);
 
-            // A thread call. Resolve the thread and check it belongs to the token's user.
-            context!.Claims.TryGetValue("tenantId", out string? tenantId);
-            context.Claims.TryGetValue("userId", out string? userId);
-            AskThread? thread = await _Threads.ReadThreadInternalAsync(threadId!).ConfigureAwait(false);
-            if (thread == null
-                || !String.Equals(thread.TenantId, tenantId, StringComparison.Ordinal)
-                || !String.Equals(thread.UserId, userId, StringComparison.Ordinal))
+            Conversation? conversation = null;
+            if (!String.IsNullOrEmpty(caller.ConversationId))
             {
-                return McpToolError.NotFound("The conversation for this session no longer exists.");
+                conversation = await _Conversations.ReadConversationInternalAsync(caller.ConversationId).ConfigureAwait(false);
+                if (conversation == null
+                    || !String.Equals(conversation.TenantId, caller.TenantId, StringComparison.Ordinal)
+                    // A turn acts for one of its speakers, who in a shared conversation may not be its owner.
+                    || (String.IsNullOrEmpty(caller.TurnId) && !String.Equals(conversation.UserId, caller.UserId, StringComparison.Ordinal)))
+                {
+                    return McpToolError.NotFound("The conversation for this session no longer exists.");
+                }
             }
 
             if (AskToolPolicy.IsGateExempt(name)) return await handler(args).ConfigureAwait(false);
-            if (AskToolPolicy.IsThreadForbidden(name))
-                return McpToolError.Forbidden("Tool " + name + " cannot be used from an Ask conversation; CLI permission decisions, rules, and policies are made by people in Armada.");
+            if (conversation != null && AskToolPolicy.IsThreadForbidden(name))
+                return McpToolError.Forbidden("Tool " + name + " cannot be used from a conversation; approvals, conversations, and CLI permission decisions, rules, and policies are for people.", AuthorityDecisionTable.PersonOnlyCode);
             string argumentsText = args.HasValue ? args.Value.GetRawText() : "{}";
-            if (AskToolPolicy.IsReadOnly(name))
-            {
-                object read = await handler(args).ConfigureAwait(false);
-                if (AskWorkLinker.LinkedReadTools().Contains(name) && !(read is McpToolError))
-                {
-                    foreach (AskWorkLink link in AskWorkLinker.Resolve(name, argumentsText, Serialize(read)))
-                    {
-                        try { await LinkCardAsync(thread, link, "Black box entry " + link.EntityId + ".", CancellationToken.None).ConfigureAwait(false); }
-                        catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "card link for " + name + " failed: " + ex.Message); }
-                    }
-                }
+            if (AskToolPolicy.IsReadOnly(name)) return await ReadAsync(conversation, name, args, argumentsText, handler).ConfigureAwait(false);
 
-                return read;
+            AuthorityDecision decision = await _Authority.EvaluateAsync(caller, AuthorityAct.ForTool(name, argumentsText), McpToolHelpers.CallToken).ConfigureAwait(false);
+
+            // The check in front of the handler writes the refusal, with what is missing and who could approve it.
+            if (decision.Outcome == AuthorityOutcomeEnum.Refused || decision.Outcome == AuthorityOutcomeEnum.NeedsApproval && conversation == null && !decision.Directs)
+                return await handler(args).ConfigureAwait(false);
+            if (decision.Outcome == AuthorityOutcomeEnum.NeedsApproval) return await ProposeAsync(caller, conversation, name, argumentsText, decision).ConfigureAwait(false);
+            return conversation == null ? await handler(args).ConfigureAwait(false) : await ActAsync(conversation, name, args, argumentsText, handler).ConfigureAwait(false);
+        }
+
+        private async Task<object> ReadAsync(Conversation? conversation, string name, JsonElement? args, string argumentsText, Func<JsonElement?, Task<object>> handler)
+        {
+            object read = await handler(args).ConfigureAwait(false);
+            if (conversation == null || !AskWorkLinker.LinkedReadTools().Contains(name) || read is McpToolError) return read;
+            foreach (AskWorkLink link in AskWorkLinker.Resolve(name, argumentsText, Serialize(read)))
+            {
+                try { await LinkCardAsync(conversation, link, "Black box entry " + link.EntityId + ".", CancellationToken.None).ConfigureAwait(false); }
+                catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "card link for " + name + " failed: " + ex.Message); }
             }
 
-            AskActionProposal proposal = new AskActionProposal();
-            proposal.ToolName = name;
-            proposal.ArgumentsText = argumentsText;
-            proposal.SummaryText = await DescribeAsync(thread, name, argumentsText).ConfigureAwait(false);
-            proposal.Source = AskProposalSourceEnum.Captain;
+            return read;
+        }
 
-            if (!thread.AutoApprove)
-            {
-                proposal.Status = AskProposalStatusEnum.Pending;
-                proposal = await _Threads.CreateProposalAsync(thread, proposal, true).ConfigureAwait(false);
-                _Logging.Info(_Header + "thread " + thread.Id + ": " + name + " proposed as " + proposal.Id);
-                return String.Format(ProposedResultFormat, proposal.Id);
-            }
-
-            // Auto-approve: run now (still under the caller's ambient context) and record what ran.
-            proposal.Status = AskProposalStatusEnum.Approved;
-            proposal.DecidedByUserId = thread.UserId;
-            proposal.DecidedUtc = DateTime.UtcNow;
-            proposal = await _Threads.CreateProposalAsync(thread, proposal, false).ConfigureAwait(false);
+        // The executive acts by itself. The conversation shows that it did, and the act is recorded with the item that allowed it.
+        private async Task<object> ActAsync(Conversation conversation, string name, JsonElement? args, string argumentsText, Func<JsonElement?, Task<object>> handler)
+        {
             AskExecutionOutcome outcome = RunsDryRunThenConfirm(name, argumentsText)
                 ? await DryRunThenConfirmAsync(argumentsText, a => InvokeAsync(handler, a)).ConfigureAwait(false)
                 : await InvokeAsync(handler, args).ConfigureAwait(false);
-            await RecordOutcomeAsync(thread, proposal, outcome, CancellationToken.None).ConfigureAwait(false);
-            if (outcome.Result != null) return outcome.Result;
-            return new McpToolError(outcome.ErrorCode ?? McpToolErrorCodeEnum.Failed, outcome.ErrorText ?? "The tool failed.");
+            if (!outcome.Ok) return outcome.Result ?? new McpToolError(outcome.ErrorCode ?? McpToolErrorCodeEnum.Failed, outcome.ErrorText ?? "The tool failed.");
+
+            string summary = await DescribeAsync(conversation.TenantId, name, argumentsText).ConfigureAwait(false);
+            TrackedWork? primary = await LinkAsync(conversation, name, argumentsText, outcome.ResultText, name, CancellationToken.None).ConfigureAwait(false);
+            await _Conversations.AppendMessageAsync(conversation, new ConversationMessage
+            {
+                Role = ConversationMessageRoleEnum.System,
+                Kind = ConversationMessageKindEnum.ActionResult,
+                ContentText = summary + ": done.",
+                TrackedWorkId = primary?.Id
+            }, true, null, CancellationToken.None).ConfigureAwait(false);
+            return outcome.Result!;
         }
 
-        private async Task<AskActionProposal> ExecuteProposalAsync(AskThread thread, AskActionProposal proposal, AuthContext caller, CancellationToken token)
+        private async Task<object> ProposeAsync(AuthContext caller, Conversation? conversation, string name, string argumentsText, AuthorityDecision decision)
+        {
+            Proposal proposal = new Proposal
+            {
+                TenantId = caller.TenantId,
+                UserId = caller.UserId,
+                ToolName = name,
+                ArgumentsText = argumentsText,
+                SummaryText = await DescribeAsync(caller.TenantId, name, argumentsText).ConfigureAwait(false),
+                Source = ProposalSourceEnum.Captain,
+                Status = ProposalStatusEnum.Pending,
+                EmployeeId = caller.EmployeeId,
+                TurnId = caller.TurnId,
+                LineageId = caller.LineageId,
+                MissionId = caller.MissionId,
+                Reason = decision.Reason,
+                MissingKind = decision.MissingKind
+            };
+            if (proposal.MissionId != null)
+            {
+                Mission? mission = await _Database.Missions.ReadAsync(proposal.MissionId).ConfigureAwait(false);
+                proposal.EmployeeId ??= mission?.EmployeeId;
+                proposal.LineageId ??= mission?.LineageId;
+                proposal.UserId ??= mission?.UserId;
+            }
+
+            proposal.ExecutiveId = await _Rules.FindExecutiveAsync(proposal.TenantId!, proposal.EmployeeId).ConfigureAwait(false);
+            await _Rules.SetBasisAsync(proposal).ConfigureAwait(false);
+            proposal = await _Conversations.CreateProposalAsync(conversation, proposal, true).ConfigureAwait(false);
+            AgentActScope.Proposed(proposal.Id);
+            _Logging.Info(_Header + (conversation != null ? "conversation " + conversation.Id : "run " + (proposal.MissionId ?? proposal.TurnId)) + ": " + name + " proposed as " + proposal.Id);
+
+            string text = String.Format(conversation != null ? ProposedResultFormat : ProposedOutsideFormat, proposal.Id);
+            if (decision.Reason == AuthorityReasonEnum.PersonBehindCannot) text += await NameApproversAsync(conversation, proposal).ConfigureAwait(false);
+            IProposalParking? parking = Decisions.Parking;
+            if (conversation == null && proposal.MissionId != null && parking != null) _ = Task.Run(() => ParkAsync(parking, proposal));
+            return text;
+        }
+
+        // The person who asked lacks the right, so the conversation says who has it (WaitingForApprover).
+        private async Task<string> NameApproversAsync(Conversation? conversation, Proposal proposal)
+        {
+            List<AuthorityApprover> approvers = await _Rules.ListApproversAsync(proposal).ConfigureAwait(false);
+            string names = approvers.Count == 0 ? "a tenant admin" : String.Join(", ", approvers.Take(5).Select(a => a.Name));
+            string waits = "The person who asked cannot do this themselves. It waits for an approver: " + names + ".";
+            if (conversation != null)
+            {
+                await _Conversations.AppendMessageAsync(conversation, new ConversationMessage
+                {
+                    Role = ConversationMessageRoleEnum.System,
+                    Kind = ConversationMessageKindEnum.Text,
+                    ContentText = waits
+                }, false, null, CancellationToken.None).ConfigureAwait(false);
+            }
+
+            return " " + waits;
+        }
+
+        private async Task ParkAsync(IProposalParking parking, Proposal proposal)
+        {
+            try { await parking.ParkAsync(proposal).ConfigureAwait(false); }
+            catch (Exception ex) { _Logging.Warn(_Header + "could not park mission " + proposal.MissionId + " on " + proposal.Id + ": " + ex.Message); }
+        }
+
+        internal async Task<Proposal> ExecuteProposalAsync(Conversation? conversation, Proposal proposal, AuthContext caller, CancellationToken token)
         {
             AskExecutionOutcome outcome;
             try
             {
                 outcome = RunsDryRunThenConfirm(proposal.ToolName, proposal.ArgumentsText)
-                    ? await DryRunThenConfirmAsync(proposal.ArgumentsText, a => ExecuteAsync(proposal.ToolName, ArgumentsText(a), caller)).ConfigureAwait(false)
-                    : await ExecuteAsync(proposal.ToolName, proposal.ArgumentsText, caller).ConfigureAwait(false);
+                    ? await DryRunThenConfirmAsync(proposal.ArgumentsText, a => ExecuteAsync(proposal.ToolName, ArgumentsText(a), caller, proposal.LineageId)).ConfigureAwait(false)
+                    : await ExecuteAsync(proposal.ToolName, proposal.ArgumentsText, caller, proposal.LineageId).ConfigureAwait(false);
             }
             catch (ArgumentException ex)
             {
                 outcome = new AskExecutionOutcome { Ok = false, ErrorText = UserFacingExceptionMessage.For(ex) };
             }
 
-            return await RecordOutcomeAsync(thread, proposal, outcome, token).ConfigureAwait(false);
+            return await RecordOutcomeAsync(conversation, proposal, outcome, token).ConfigureAwait(false);
         }
 
-        private async Task<AskActionProposal> RecordOutcomeAsync(AskThread thread, AskActionProposal proposal, AskExecutionOutcome outcome, CancellationToken token)
+        internal async Task<Proposal> RecordOutcomeAsync(Conversation? conversation, Proposal proposal, AskExecutionOutcome outcome, CancellationToken token)
         {
-            proposal.Status = outcome.Ok ? AskProposalStatusEnum.Executed : AskProposalStatusEnum.Failed;
+            proposal.Status = outcome.Ok ? ProposalStatusEnum.Executed : ProposalStatusEnum.Failed;
             proposal.ResultText = outcome.ResultText;
             proposal.ErrorText = outcome.ErrorText;
             proposal.ExecutedUtc = DateTime.UtcNow;
-            proposal = await _Threads.SaveProposalAsync(thread, proposal, token).ConfigureAwait(false);
+            proposal = await _Conversations.SaveProposalAsync(conversation, proposal, token).ConfigureAwait(false);
+
+            if (conversation == null) return proposal;
 
             // Link the work the action created (or refresh the work it affected).
-            AskTrackedWork? primary = null;
-            if (outcome.Ok) primary = await LinkAsync(thread, proposal.ToolName, proposal.ArgumentsText, proposal.ResultText, proposal.Id, token).ConfigureAwait(false);
+            TrackedWork? primary = null;
+            if (outcome.Ok) primary = await LinkAsync(conversation, proposal.ToolName, proposal.ArgumentsText, proposal.ResultText, proposal.Id, token).ConfigureAwait(false);
 
-            AskMessage result = new AskMessage();
-            result.Role = AskMessageRoleEnum.System;
-            result.Kind = outcome.Ok ? AskMessageKindEnum.ActionResult : AskMessageKindEnum.Error;
+            ConversationMessage result = new ConversationMessage();
+            result.Role = ConversationMessageRoleEnum.System;
+            result.Kind = outcome.Ok ? ConversationMessageKindEnum.ActionResult : ConversationMessageKindEnum.Error;
             result.ContentText = outcome.Ok
                 ? (proposal.SummaryText + ": done.")
                 : (proposal.SummaryText + ": failed. " + (outcome.ErrorText ?? String.Empty)).Trim();
@@ -614,23 +643,23 @@ namespace Armada.Server.Ask
                 result.ContentText += " The mission has no black box entry; ask the captain for the mission's FailureReason (mission_status) instead.";
             result.ProposalId = proposal.Id;
             result.TrackedWorkId = primary?.Id;
-            await _Threads.AppendMessageAsync(thread, result, true, null, token).ConfigureAwait(false);
+            await _Conversations.AppendMessageAsync(conversation, result, true, null, token).ConfigureAwait(false);
             return proposal;
         }
 
-        private async Task<AskTrackedWork?> LinkAsync(AskThread thread, string toolName, string? argumentsText, string? resultText, string context, CancellationToken token)
+        private async Task<TrackedWork?> LinkAsync(Conversation conversation, string toolName, string? argumentsText, string? resultText, string context, CancellationToken token)
         {
-            AskTrackedWork? primary = null;
+            TrackedWork? primary = null;
             foreach (AskWorkLink link in AskWorkLinker.Resolve(toolName, argumentsText, resultText))
             {
                 try
                 {
-                    AskTrackedWork? work = link.RefreshOnly
-                        ? await _Threads.FindTrackedWorkAsync(thread, link, token).ConfigureAwait(false)
-                        : await _Threads.TrackWorkAsync(thread, link, token).ConfigureAwait(false);
+                    TrackedWork? work = link.RefreshOnly
+                        ? await _Conversations.FindTrackedWorkAsync(conversation, link, token).ConfigureAwait(false)
+                        : await _Conversations.TrackWorkAsync(conversation, link, token).ConfigureAwait(false);
                     if (work == null) continue;
                     if (primary == null && !link.RefreshOnly) primary = work;
-                    Func<AskTrackedWork, Task>? linked = OnWorkLinked;
+                    Func<TrackedWork, Task>? linked = OnWorkLinked;
                     if (linked != null) await linked(work).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException))
@@ -644,19 +673,19 @@ namespace Armada.Server.Ask
 
         /// <summary>
         /// Link a card that no action created (a read, or a mission the conversation mentioned): track it once and post a
-        /// system message that hosts the card in the conversation. Returns false when the thread already tracks it.
+        /// system message that hosts the card in the conversation. Returns false when the conversation already tracks it.
         /// </summary>
-        private async Task<bool> LinkCardAsync(AskThread thread, AskWorkLink link, string text, CancellationToken token)
+        private async Task<bool> LinkCardAsync(Conversation conversation, AskWorkLink link, string text, CancellationToken token)
         {
-            if (await _Threads.FindTrackedWorkAsync(thread, link, token).ConfigureAwait(false) != null) return false;
-            AskTrackedWork work = await _Threads.TrackWorkAsync(thread, link, token).ConfigureAwait(false);
-            AskMessage card = new AskMessage();
-            card.Role = AskMessageRoleEnum.System;
-            card.Kind = AskMessageKindEnum.WorkUpdate;
+            if (await _Conversations.FindTrackedWorkAsync(conversation, link, token).ConfigureAwait(false) != null) return false;
+            TrackedWork work = await _Conversations.TrackWorkAsync(conversation, link, token).ConfigureAwait(false);
+            ConversationMessage card = new ConversationMessage();
+            card.Role = ConversationMessageRoleEnum.System;
+            card.Kind = ConversationMessageKindEnum.WorkUpdate;
             card.ContentText = text;
             card.TrackedWorkId = work.Id;
-            await _Threads.AppendMessageAsync(thread, card, false, null, token).ConfigureAwait(false);
-            Func<AskTrackedWork, Task>? linked = OnWorkLinked;
+            await _Conversations.AppendMessageAsync(conversation, card, false, null, token).ConfigureAwait(false);
+            Func<TrackedWork, Task>? linked = OnWorkLinked;
             if (linked != null) await linked(work).ConfigureAwait(false);
             return true;
         }
@@ -763,43 +792,15 @@ namespace Armada.Server.Ask
             return outcome;
         }
 
-        private async Task<bool> ExpireAsync(AskThread thread, AskActionProposal proposal, CancellationToken token)
-        {
-            bool won = await _Database.AskActionProposals.TryTransitionAsync(thread.TenantId!, proposal.Id, AskProposalStatusEnum.Pending, AskProposalStatusEnum.Expired, null, token).ConfigureAwait(false);
-            if (!won) return false;
-            AskActionProposal? expired = await _Database.AskActionProposals.ReadAsync(thread.TenantId!, proposal.Id, token).ConfigureAwait(false);
-            if (expired != null)
-            {
-                _Threads.AnnounceProposal(thread, expired);
-                await PostCardUpdateAsync(thread, expired, token).ConfigureAwait(false);
-            }
-
-            return true;
-        }
-
-        private async Task PostCardUpdateAsync(AskThread thread, AskActionProposal proposal, CancellationToken token)
+        internal async Task PostCardUpdateAsync(Conversation conversation, Proposal proposal, CancellationToken token)
         {
             // Re-announce the confirm card's message so open conversations re-render it with the decided status.
             if (String.IsNullOrEmpty(proposal.MessageId)) return;
-            AskMessage? card = await _Database.AskMessages.ReadAsync(thread.TenantId!, proposal.MessageId!, token).ConfigureAwait(false);
+            ConversationMessage? card = await _Database.ConversationMessages.ReadAsync(conversation.TenantId!, proposal.MessageId!, token).ConfigureAwait(false);
             if (card == null) return;
-            _Threads.Decorate(proposal);
+            _Conversations.Decorate(proposal);
             card.Proposal = proposal;
-            _Threads.Emit(thread, "ask.message", new { threadId = thread.Id, message = card });
-        }
-
-        private async Task<AskActionProposal?> ReadThreadProposalAsync(AskThread thread, string proposalId, CancellationToken token)
-        {
-            if (String.IsNullOrWhiteSpace(proposalId)) return null;
-            AskActionProposal? proposal = await _Database.AskActionProposals.ReadAsync(thread.TenantId!, proposalId, token).ConfigureAwait(false);
-            if (proposal == null || !String.Equals(proposal.ThreadId, thread.Id, StringComparison.Ordinal)) return null;
-            _Threads.Decorate(proposal);
-            return proposal;
-        }
-
-        private bool IsExpired(AskActionProposal proposal)
-        {
-            return proposal.CreatedUtc.AddMinutes(_Settings.Ask.ProposalExpiryMinutes) < DateTime.UtcNow;
+            _Conversations.Emit(conversation, "conversation.message", new { conversationId = conversation.Id, message = card });
         }
 
         private static JsonElement? ParseArguments(string? argumentsJson)

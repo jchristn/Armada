@@ -9,7 +9,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Reads a captain's current activity from its runtime's typed stream events (the same <see cref="ClaudeStreamLine"/>
-    /// and <see cref="CodexStreamEvent"/> models Ask turns parse): a tool call it started, with the tool's name and short
+    /// and <see cref="CodexStreamEvent"/> models conversation turns parse): a tool call it started, with the tool's name and short
     /// input (the command for a shell call, the path for a file edit), text it wrote, or reasoning. Pure; never reads free
     /// text for meaning.
     /// </summary>

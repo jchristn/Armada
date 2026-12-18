@@ -23,7 +23,7 @@ namespace Armada.Tui.Screens.Ask
         /// <summary>
         /// The quick action.
         /// </summary>
-        public AskQuickAction Action { get; }
+        public ConversationAction Action { get; }
 
         /// <summary>
         /// Choices are loading.
@@ -95,7 +95,7 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="ask">Ask session.</param>
         /// <param name="action">Quick action.</param>
         /// <param name="submitLabel">English submit label.</param>
-        protected AskQuickActionForm(TuiContext context, AskController ask, AskQuickAction action, string submitLabel)
+        protected AskQuickActionForm(TuiContext context, AskController ask, ConversationAction action, string submitLabel)
         {
             Context = context ?? throw new ArgumentNullException(nameof(context));
             Ask = ask ?? throw new ArgumentNullException(nameof(ask));

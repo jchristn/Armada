@@ -2,10 +2,8 @@ namespace Armada.Tui.Screens.Operations
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
-    using System.Threading;
-    using System.Threading.Tasks;
-    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Approvals;
@@ -19,37 +17,35 @@ namespace Armada.Tui.Screens.Operations
     using TUIKit.Widgets;
 
     /// <summary>
-    /// Needs You (W3.2, <c>/inbox</c>), the dashboard's Inbox page: KPIs (Total, Critical, Warning, Unread alerts), the
-    /// inbox items (severity, title, detail; <c>Enter</c> opens the item), and Recent alerts (the latest unread
-    /// notifications, up to eight; <c>Enter</c> marks one read and opens it; <c>m</c> marks all read). The same inbox
-    /// also feeds the Approvals center and the sidebar badge. Auto-refresh defaults to 15 s and any socket message
-    /// re-polls the badge. A model scorecard alert (<c>model_alert</c>) shows its latest applied action in Detail;
-    /// <c>Enter</c> or <c>a</c> opens its suggested actions, and nothing changes until one is chosen (unavailable
-    /// actions are listed disabled with the reason). Not thread-safe.
+    /// Needs You (dashboard <c>Inbox.tsx</c>, route <c>/inbox</c>): everything that waits for the person, in three groups:
+    /// decisions, problems, and notices. <c>?tier=decision</c> (<c>Ctrl+A</c>, and the old <c>/approvals</c>) lists only the
+    /// decisions, and <c>f</c> switches between the two. Every decision has a single key (<see cref="ApprovalKeys"/>) and, where
+    /// it fits, a button that a mouse click runs on its own row. <c>Enter</c> opens the item's page, <c>z</c> puts it off for a
+    /// day, <c>M</c> marks the recent alerts read and <c>F5</c> reads the list again. Not thread-safe.
     /// </summary>
     public class InboxScreen : OpsScreen
     {
         #region Public-Members
 
         /// <summary>
-        /// Inbox items.
+        /// The decision calls.
         /// </summary>
-        public ArmadaGrid<InboxItem> Items { get; }
+        public ApprovalActions Actions { get; }
 
         /// <summary>
-        /// Unread alerts.
+        /// The answers that go through the inbox.
         /// </summary>
-        public ArmadaGrid<NotificationEntry> Alerts { get; }
+        public InboxAnswers Answers { get; }
 
         /// <summary>
-        /// Items from the last load.
+        /// Selected row among the shown items.
         /// </summary>
-        public List<InboxItem> Loaded { get; private set; } = new List<InboxItem>();
+        public int Cursor { get; private set; } = 0;
 
         /// <summary>
-        /// True while loading.
+        /// Only the items that need a decision.
         /// </summary>
-        public bool Loading { get; private set; } = true;
+        public bool DecisionsOnly { get; }
 
         /// <inheritdoc />
         public override bool CanFocus { get; set; } = true;
@@ -60,9 +56,14 @@ namespace Armada.Tui.Screens.Operations
             get
             {
                 List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>>();
-                hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
-                if (IsModelAlert(Items.Current)) hints.Add(new KeyValuePair<string, string>("a", "Suggested actions"));
-                if (UnreadAlerts().Count > 0) hints.Add(new KeyValuePair<string, string>("m", "Mark all read"));
+                ApprovalItem? item = Current();
+                if (item != null)
+                {
+                    hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
+                    hints.AddRange(ApprovalKeys.For(item));
+                }
+
+                hints.Add(new KeyValuePair<string, string>("f", DecisionsOnly ? "Show everything" : "Decisions only"));
                 return hints;
             }
         }
@@ -71,6 +72,13 @@ namespace Armada.Tui.Screens.Operations
 
         #region Private-Members
 
+        private const int _HeaderRows = 2;
+        private readonly ClickRegionMap<ApprovalButton> _Buttons = new ClickRegionMap<ApprovalButton>();
+        private readonly InlineButtonStyle _ButtonStyle = new InlineButtonStyle();
+        private readonly HashSet<string> _Read = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<int, int> _RowItems = new Dictionary<int, int>();
+        private string? _CursorKey = null;
+        private int _Top = 0;
 
         #endregion
 
@@ -84,33 +92,11 @@ namespace Armada.Tui.Screens.Operations
         public InboxScreen(RouteMatch route, TuiContext context)
             : base(route, context, "InboxScreen", "Needs You")
         {
-            Items = new ArmadaGrid<InboxItem>(i => i.Href + "|" + i.Kind + "|" + i.EntityId + "|" + i.Title);
-            Items.MultiSelect = false;
-            Items.ShowPagingBar = false;
-            Items.PageSize = 250;
-            Items.EmptyText = "Loading...";
-            Items.Dispatcher = context.Dispatcher;
-            Items.AddColumn(new GridColumn<InboxItem>("severity", "Severity", i => SeverityLabel(i.Severity)) { Width = 12, Style = (i, t) => SeverityStyle(i.Severity, t) });
-            Items.AddColumn(new GridColumn<InboxItem>("title", "Title", i => TitleFor(Context.Loc, i)) { Weight = 3 });
-            Items.AddColumn(new GridColumn<InboxItem>("detail", "Detail", i => DetailFor(Context.Loc, i)) { Weight = 3 });
-            Items.Activated += (s, i) => Open(i);
-
-            Alerts = new ArmadaGrid<NotificationEntry>(n => n.Id);
-            Alerts.MultiSelect = false;
-            Alerts.ShowPagingBar = false;
-            Alerts.Dispatcher = context.Dispatcher;
-            Alerts.AddColumn(new GridColumn<NotificationEntry>("title", "Title", n => Context.Notifications.RenderTitle(n)) { Weight = 2 });
-            Alerts.AddColumn(new GridColumn<NotificationEntry>("message", "Message", n => Context.Notifications.Render(n)) { Weight = 4 });
-            Alerts.AddColumn(new GridColumn<NotificationEntry>("when", "When", n => Context.Loc.FormatRelative(n.TimestampUtc, Context.Clock.UtcNow)) { Width = 16 });
-            Alerts.Activated += (s, n) => OpenAlert(n);
-            AddChild(Items);
-            AddChild(Alerts);
-            Scope.Focus(Items);
-
-            context.Notifications.Changed += NotificationsChanged;
-            Track(new OpsCallbackDisposable(() => context.Notifications.Changed -= NotificationsChanged));
-            SyncAlerts();
-            Load();
+            Actions = new ApprovalActions(context);
+            Answers = new InboxAnswers(context);
+            DecisionsOnly = route.Query.TryGetValue("tier", out string? tier) && String.Equals(tier, "decision", StringComparison.OrdinalIgnoreCase);
+            _Buttons.Invoked += OnButton;
+            context.Status.RefreshInbox();
         }
 
         #endregion
@@ -118,166 +104,172 @@ namespace Armada.Tui.Screens.Operations
         #region Public-Methods
 
         /// <summary>
-        /// Display title of an inbox item: a deployment approval reads "Deploy to {environment}: {title}" in the
-        /// active locale (the same label as the Approvals queue and the confirmation dialogs); other kinds show the
-        /// server's title.
+        /// The shown items: decisions first, then problems, then notices, the most urgent first in each group.
         /// </summary>
-        /// <param name="loc">Localizer, or null for English.</param>
-        /// <param name="item">Inbox item.</param>
-        /// <returns>Title.</returns>
-        public static string TitleFor(ITextLocalizer? loc, InboxItem item)
+        /// <returns>Items.</returns>
+        public List<ApprovalItem> Items()
         {
-            if (item == null) throw new ArgumentNullException(nameof(item));
-            if (item.Kind == InboxItemKinds.DeploymentApproval) return DeploymentApprovalText.ForInbox(loc, item);
-            return item.Title;
+            IEnumerable<ApprovalItem> others = Context.Status.Inbox.Where(i => ApprovalSources.FromInbox(i, Context.Loc) == null).Select(i => ApprovalSources.FromOther(i, Context.Loc));
+            return Context.Approvals.Items.Concat(others)
+                .Where(i => !DecisionsOnly || i.Tier == InboxTierEnum.Decision)
+                .OrderBy(i => i.Tier)
+                .ThenByDescending(i => i.Urgency)
+                .ToList();
         }
 
         /// <summary>
-        /// Detail of an inbox item: the server's detail, followed for a model alert by its latest applied action.
+        /// The buttons drawn in the last frame, in this screen's cells.
         /// </summary>
-        /// <param name="loc">Localizer, or null for English.</param>
-        /// <param name="item">Inbox item.</param>
-        /// <returns>Detail.</returns>
-        public static string DetailFor(ITextLocalizer? loc, InboxItem item)
+        /// <returns>Regions.</returns>
+        public IReadOnlyList<ClickRegion<ApprovalButton>> Buttons()
         {
-            if (item == null) throw new ArgumentNullException(nameof(item));
-            ModelAlertActionRecord? last = item.Kind == InboxItemKinds.ModelAlert ? item.ModelAlert?.Actions?.LastOrDefault() : null;
-            if (last == null || String.IsNullOrEmpty(last.Result)) return item.Detail;
-            Dictionary<string, object?> args = LocalizationArgs.Of("result", last.Result);
-            string text = loc != null ? loc.T("Last action: {{result}}", args) : "Last action: " + last.Result;
-            return String.IsNullOrEmpty(item.Detail) ? text : item.Detail + " | " + text;
+            return _Buttons.Regions;
         }
 
         /// <summary>
-        /// Menu rows for a model alert's suggested actions: an available action runs <paramref name="apply"/>, an
-        /// unavailable one is disabled and names the server's reason. Nothing is applied by building the rows.
+        /// The selected item.
         /// </summary>
-        /// <param name="loc">Localizer, or null for English.</param>
-        /// <param name="alert">Model alert.</param>
-        /// <param name="apply">Called with the chosen action.</param>
-        /// <returns>Menu rows, in the server's order.</returns>
-        public static List<ActionMenuItem> ModelAlertMenuItems(ITextLocalizer? loc, ModelAlert alert, Action<ModelAlertSuggestedAction> apply)
+        /// <returns>Item, or null when nothing waits.</returns>
+        public ApprovalItem? Current()
         {
-            if (alert == null) throw new ArgumentNullException(nameof(alert));
-            if (apply == null) throw new ArgumentNullException(nameof(apply));
-            List<ActionMenuItem> items = new List<ActionMenuItem>();
-            foreach (ModelAlertSuggestedAction suggested in alert.SuggestedActions ?? new List<ModelAlertSuggestedAction>())
+            List<ApprovalItem> items = Items();
+            SyncCursor(items);
+            return Cursor >= 0 && Cursor < items.Count ? items[Cursor] : null;
+        }
+
+        /// <summary>
+        /// Run the decision of a key on the selected item.
+        /// </summary>
+        /// <param name="key">Key.</param>
+        /// <returns>True when the key means something for the item.</returns>
+        public bool Decide(char key)
+        {
+            ApprovalItem? item = Current();
+            if (item == null) return false;
+            if (key == 'z')
             {
-                ModelAlertSuggestedAction chosen = suggested;
-                string label = chosen.Label;
-                if (chosen.Recommended) label += " (" + (loc != null ? loc.T("Recommended") : "Recommended") + ")";
-                if (!chosen.Available)
-                {
-                    string reason = String.IsNullOrEmpty(chosen.UnavailableReason) ? "unavailable" : chosen.UnavailableReason!;
-                    label += " - " + reason;
-                }
-
-                ActionMenuItem row = new ActionMenuItem(label, () => apply(chosen));
-                row.Key = chosen.Action.ToString();
-                row.Enabled = chosen.Available;
-                items.Add(row);
+                Answers.Snooze(item);
+                return true;
             }
 
-            return items;
-        }
-
-        /// <summary>
-        /// Open the suggested actions of a model alert item; applying one goes through the REST API, toasts the
-        /// recorded result and reloads the inbox. Other kinds are ignored.
-        /// </summary>
-        /// <param name="item">Inbox item.</param>
-        /// <returns>True when the item is a model alert and the menu opened.</returns>
-        public bool ShowModelAlertActions(InboxItem? item)
-        {
-            if (!IsModelAlert(item)) return false;
-            ModelAlert alert = item!.ModelAlert!;
-            ShowMenu(Tr("Suggested actions"), ModelAlertMenuItems(Context.Loc, alert, a => ApplyModelAlertAction(alert, a)));
-            return true;
-        }
-
-        /// <summary>
-        /// The latest unread notifications (at most eight), as the dashboard shows.
-        /// </summary>
-        /// <returns>Entries.</returns>
-        public List<NotificationEntry> UnreadAlerts()
-        {
-            return Context.Notifications.History.Where(n => !n.Read).Take(8).ToList();
-        }
-
-        /// <summary>
-        /// Load the inbox.
-        /// </summary>
-        public void Load()
-        {
-            Loading = true;
-            Call((c, t) => c.Inbox.GetAsync(t), result =>
+            switch (item.Kind)
             {
-                Loading = false;
-                Loaded = result ?? new List<InboxItem>();
-                Items.EmptyText = "You are all caught up.";
-                Items.SetLocalRows(Loaded);
-                Context.Status.NudgeInbox();
-            }, null, ex =>
-            {
-                Loading = false;
-                Items.SetError(String.IsNullOrEmpty(ex.Message) ? Tr("Failed to load inbox.") : ex.Message);
-            });
+                case ApprovalKindEnum.Proposal:
+                    return DecideProposal(item, key);
+                case ApprovalKindEnum.MissionReview:
+                    if (key == 'a') return Actions.ResolveReview(item, ReviewVerdictEnum.Approve) != null;
+                    if (key == 'c') return Actions.ResolveReview(item, ReviewVerdictEnum.Conditional) != null;
+                    if (key == 'm') return Actions.ResolveReview(item, ReviewVerdictEnum.MoreWork) != null;
+                    if (key == 'd') return Actions.ResolveReview(item, ReviewVerdictEnum.Deny) != null;
+                    return false;
+                case ApprovalKindEnum.DeploymentApproval:
+                    if (key == 'a' || key == 'd') return Actions.DecideDeployment(item, key == 'a') != null;
+                    return false;
+                case ApprovalKindEnum.FailedLanding:
+                    return key == 'l' && Actions.RetryLanding(item);
+                case ApprovalKindEnum.StalledCaptain:
+                    if (key == 's') return Actions.CaptainAction(item, "stop") != null;
+                    if (key == 'R') return Actions.CaptainAction(item, "recall") != null;
+                    if (key == 't') return Actions.CaptainAction(item, "restart") != null;
+                    return false;
+                case ApprovalKindEnum.CliPermission:
+                    if (key == 'a') return Actions.AllowCliPermissionOnce(item);
+                    if (key == 'A') return Actions.RememberCliPermission(item) != null;
+                    if (key == 'b') return Actions.AllowCliPermissionForConversation(item, null) != null;
+                    if (key == 'd') return Actions.DenyCliPermission(item) != null;
+                    return false;
+                case ApprovalKindEnum.FailedMission:
+                    return key == 't' && Answers.Restart(item) != null;
+                case ApprovalKindEnum.ModelAlert:
+                    return key == 'a' && ModelAlertActions.Show(Context, item.Inbox?.ModelAlert);
+                default:
+                    return false;
+            }
+        }
+
+        /// <inheritdoc />
+        public override int DefaultRefreshSeconds()
+        {
+            return 0;
         }
 
         /// <inheritdoc />
         public override Action? RefreshAction()
         {
-            return Load;
+            return Context.Status.RefreshInbox;
         }
 
         /// <inheritdoc />
         public override IEnumerable<ArmadaCommand> Commands()
         {
             List<ArmadaCommand> list = new List<ArmadaCommand>();
-            ArmadaCommand open = new ArmadaCommand("inbox.open", "Open the selected item", CommandMenuEnum.Actions, () =>
-            {
-                if (ReferenceEquals(Scope.Focused, Alerts) && Alerts.Current != null) OpenAlert(Alerts.Current);
-                else if (Items.Current != null) Open(Items.Current);
-            });
-            open.Group = Title;
-            open.Dispatch = false;
-            list.Add(open);
-            ArmadaCommand actions = new ArmadaCommand("inbox.model-alert-actions", "Suggested actions", CommandMenuEnum.Actions, () => ShowModelAlertActions(Items.Current), "a");
-            actions.Group = Title;
-            actions.Dispatch = false;
-            actions.IsEnabled = () => IsModelAlert(Items.Current);
-            list.Add(actions);
-            ArmadaCommand mark = new ArmadaCommand("inbox.mark-all-read", "Mark all read", CommandMenuEnum.Actions, () => Context.Notifications.MarkAllRead(), "m");
-            mark.Group = Title;
-            mark.Dispatch = false;
-            mark.IsEnabled = () => UnreadAlerts().Count > 0;
-            list.Add(mark);
+            list.Add(Cmd("inbox.open", "Open the selected item", () => OpenCurrent()));
+            list.Add(Cmd("inbox.approve", "Approve the selected item", () => Decide('a')));
+            list.Add(Cmd("inbox.deny", "Deny the selected item", () => Decide('d')));
+            list.Add(Cmd("inbox.allow", "Approve and allow from now on", () => Decide('A')));
+            list.Add(Cmd("inbox.snooze", "Snooze", () => Decide('z')));
+            list.Add(Cmd("inbox.retry-landing", "Retry the selected landing", () => Decide('l')));
+            list.Add(Cmd("inbox.filter", DecisionsOnly ? "Show everything" : "Decisions only", ToggleFilter));
+            list.Add(Cmd("inbox.mark-all-read", "Mark all read", () => Context.Notifications.MarkAllRead()));
             return list;
         }
 
         /// <inheritdoc />
         public override bool HandleKey(KeyEvent key)
         {
-            if (key.Code == KeyCode.Character && key.Modifiers == KeyModifiers.None && key.Rune == 'm')
+            List<ApprovalItem> items = Items();
+            SyncCursor(items);
+            if ((key.Modifiers & (KeyModifiers.Ctrl | KeyModifiers.Alt)) != 0) return false;
+            switch (key.Code)
             {
-                if (UnreadAlerts().Count == 0) return false;
-                Context.Notifications.MarkAllRead();
-                return true;
-            }
+                case KeyCode.Up:
+                    Move(items, Cursor - 1);
+                    return true;
+                case KeyCode.Down:
+                    Move(items, Cursor + 1);
+                    return true;
+                case KeyCode.PageUp:
+                    Move(items, Cursor - 5);
+                    return true;
+                case KeyCode.PageDown:
+                    Move(items, Cursor + 5);
+                    return true;
+                case KeyCode.Home:
+                    Move(items, 0);
+                    return true;
+                case KeyCode.End:
+                    Move(items, items.Count - 1);
+                    return true;
+                case KeyCode.Enter:
+                    return OpenCurrent();
+                case KeyCode.Character:
+                    if (key.Rune == 'f')
+                    {
+                        ToggleFilter();
+                        return true;
+                    }
 
-            if (key.Code == KeyCode.Character && key.Modifiers == KeyModifiers.None && key.Rune == 'a' && ReferenceEquals(Scope.Focused, Items))
-            {
-                return ShowModelAlertActions(Items.Current);
-            }
+                    if (key.Rune == 'M' && Context.Notifications.UnreadCount > 0)
+                    {
+                        Context.Notifications.MarkAllRead();
+                        return true;
+                    }
 
-            return Scope.HandleKey(key);
+                    return Decide((char)key.Rune);
+                default:
+                    return false;
+            }
         }
 
         /// <inheritdoc />
-        public override void OnDeactivated()
+        public override bool HandleMouse(MouseEvent mouse)
         {
-            Context.Notifications.Changed -= NotificationsChanged;
-            base.OnDeactivated();
+            if (mouse.Kind != MouseEventKind.Press) return false;
+            if (_Buttons.HandleMouse(mouse)) return true;
+            if (!_RowItems.TryGetValue(mouse.Y, out int index)) return true;
+            Move(Items(), index);
+            if (mouse.ClickCount >= 2) OpenCurrent();
+            return true;
         }
 
         /// <inheritdoc />
@@ -286,124 +278,229 @@ namespace Armada.Tui.Screens.Operations
             int width = surface.Size.Width;
             int height = surface.Size.Height;
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);
-            if (width < 20 || height < 6) return;
-            int y = 0;
-            int x = SurfaceText.Draw(surface, 0, y, Tr("Needs You"), Theme.Accent.WithAttribute(CellAttributes.Bold, true), width);
-            SurfaceText.Draw(surface, x + 2, y, Tr("Everything across the fleet that is waiting on a decision or intervention from you."), Theme.Muted, width - x - 2);
-            y++;
-            string refresh = Context.Refresh.StatusText;
-            string right = (refresh.Length > 0 ? "[" + Tr(refresh) + "]  " : "") + "F5 " + Tr("Refresh");
-            SurfaceText.Draw(surface, Math.Max(0, width - TextCells.Width(right)), y, right, Theme.Muted, width);
-            int critical = Loaded.Count(i => i.Severity == InboxSeverityEnum.Critical);
-            int warning = Loaded.Count(i => i.Severity == InboxSeverityEnum.Warning);
-            int kx = 0;
-            kx += Kpi(surface, kx, y, "Total", Loaded.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Theme.Text, width);
-            kx += Kpi(surface, kx, y, "Critical", critical.ToString(System.Globalization.CultureInfo.InvariantCulture), Theme.Error, width);
-            kx += Kpi(surface, kx, y, "Warning", warning.ToString(System.Globalization.CultureInfo.InvariantCulture), Theme.Warning, width);
-            Kpi(surface, kx, y, "Unread alerts", Context.Notifications.UnreadCount.ToString(System.Globalization.CultureInfo.InvariantCulture), Theme.Text, width);
-            y += 2;
-
-            List<NotificationEntry> alerts = UnreadAlerts();
-            int alertRows = alerts.Count > 0 ? Math.Min(alerts.Count + 2, Math.Max(3, (height - y) / 3)) : 0;
-            // Both lists are focus regions with a box line above and below (see RegionFrames); the alert list is only
-            // a Tab stop while there are alerts.
-            Alerts.Visible = alertRows > 0;
-            int itemsHeight = Math.Max(2, height - y - (alertRows > 0 ? alertRows + 2 : 0));
-            Rect items = new Rect(0, y, width, itemsHeight);
-            if (!Loading && Loaded.Count == 0 && Items.State != GridStateEnum.Error)
+            List<ApprovalItem> items = Items();
+            SyncCursor(items);
+            _Buttons.Clear();
+            _RowItems.Clear();
+            RenderHeader(surface, items, width);
+            if (items.Count == 0)
             {
-                // Nothing to list: the list's box holds the all-clear message.
-                SurfaceText.Draw(surface, 0, y, Tr("You are all caught up."), Theme.Success.WithAttribute(CellAttributes.Bold, true), width);
-                SurfaceText.Draw(surface, 0, y + 1, Tr("Nothing needs your attention right now."), Theme.Muted, width);
-                Scope.Place(Items, items);
-            }
-            else
-            {
-                Scope.RenderChild(surface, Items, items);
+                bool loading = !Context.Status.InboxChecked && Context.Approvals.Count == 0 && Context.Events.IsLive;
+                SurfaceText.Draw(surface, 2, _HeaderRows, Tr(loading ? "Loading..." : DecisionsOnly ? "Nothing needs your decision right now." : "You are all caught up."), Theme.Success, width - 4);
+                SurfaceText.Draw(surface, 2, _HeaderRows + 1, DecisionsOnly ? "f " + Tr("Show everything") : loading ? "" : Tr("Nothing needs your attention right now."), Theme.Muted, width - 4);
+                return;
             }
 
-            y += itemsHeight + 1;
-            if (alertRows > 0 && y < height)
-            {
-                SurfaceText.Draw(surface, 0, y, Tr("Recent alerts"), Theme.Accent, width);
-                string mark = "m " + Tr("Mark all read");
-                SurfaceText.Draw(surface, Math.Max(0, width - TextCells.Width(mark)), y, mark, Theme.Muted, width);
-                y += 2;
-                if (y < height) Scope.RenderChild(surface, Alerts, new Rect(0, y, width, height - y));
-            }
+            ApprovalItem current = items[Cursor];
+            if (current.Kind == ApprovalKindEnum.Proposal && current.Proposal == null && _Read.Add(current.Key)) Answers.Read(current);
+            int detailRows = height < 12 ? 0 : Math.Clamp(height / 2, 5, 14);
+            RenderList(surface, items, height - _HeaderRows - detailRows, width);
+            if (detailRows > 0) RenderDetail(surface, current, height - detailRows, detailRows, width);
         }
 
         #endregion
 
         #region Private-Methods
 
-        private static string SeverityLabel(InboxSeverityEnum severity)
+        private bool DecideProposal(ApprovalItem item, char key)
         {
-            string marker = severity == InboxSeverityEnum.Critical ? "x " : severity == InboxSeverityEnum.Warning ? "! " : "- ";
-            return marker + severity;
-        }
-
-        private static CellStyle? SeverityStyle(InboxSeverityEnum severity, Armada.Tui.Theming.ArmadaTheme theme)
-        {
-            if (severity == InboxSeverityEnum.Critical) return theme.Error;
-            if (severity == InboxSeverityEnum.Warning) return theme.Warning;
-            return theme.Muted;
-        }
-
-        private int Kpi(ISurface surface, int x, int y, string label, string value, CellStyle style, int width)
-        {
-            if (x >= width) return 0;
-            int used = SurfaceText.Draw(surface, x, y, Tr(label) + " ", Theme.Muted, width - x);
-            used += SurfaceText.Draw(surface, x + used, y, value, style.WithAttribute(CellAttributes.Bold, true), width - x - used);
-            return used + 4;
-        }
-
-        private void Open(InboxItem item)
-        {
-            if (item == null) return;
-            if (ShowModelAlertActions(item)) return;
-            if (String.IsNullOrEmpty(item.Href)) return;
-            Context.Navigate(item.Href);
-        }
-
-        private static bool IsModelAlert(InboxItem? item)
-        {
-            return item != null && item.Kind == InboxItemKinds.ModelAlert && item.ModelAlert != null;
-        }
-
-        private void ApplyModelAlertAction(ModelAlert alert, ModelAlertSuggestedAction action)
-        {
-            if (!action.Available) return;
-            string alertId = alert.Id;
-            Func<ArmadaClient, CancellationToken, Task<ModelAlertApplyResult?>> call = action.Action == ModelAlertActionEnum.Ignore
-                ? (c, t) => c.ModelAlerts.IgnoreAsync(alertId, null, t)
-                : (c, t) => c.ModelAlerts.ApplyActionAsync(alertId, new ModelAlertApplyRequest { Action = action.Action }, t);
-            Call(call, result =>
+            switch (key)
             {
-                string text = result?.Record?.Result ?? "";
-                if (!String.IsNullOrEmpty(text)) Toast(NotificationSeverityEnum.Success, text);
-                Load();
-            }, "The action could not be applied");
+                case 'a':
+                    return Actions.DecideProposal(item, true) || Answers.Send(item, new InboxAnswerRequest { Option = "approve" });
+                case 'r':
+                    return Actions.DecideProposal(item, false) || Answers.Send(item, new InboxAnswerRequest { Option = "deny" });
+                case 'd':
+                    return Answers.Deny(item) != null;
+                case 'A':
+                    Answers.AllowFromNowOn(item);
+                    return true;
+                case 'x':
+                    return Actions.ShowArguments(item) != null;
+                default:
+                    return false;
+            }
         }
 
-        private void OpenAlert(NotificationEntry entry)
+        private void ToggleFilter()
         {
-            if (entry == null) return;
-            Context.Notifications.MarkRead(entry.Id);
-            if (!String.IsNullOrEmpty(entry.Route)) Context.Navigate(entry.Route!);
+            Context.Router.Navigate(DecisionsOnly ? "/inbox" : TabLinks.DecisionsPath, true);
         }
 
-        private void NotificationsChanged(object? sender, EventArgs e)
+        private void OnButton(ClickRegion<ApprovalButton> region)
         {
-            Context.Dispatcher.Post(() =>
+            // A button acts on its own row: select it, then run the same decision (and confirmation) as the key.
+            List<ApprovalItem> items = Items();
+            int index = items.FindIndex(i => i.Key == region.Action.ItemKey);
+            if (index < 0) return;
+            Move(items, index);
+            Decide(region.Action.DecisionKey);
+        }
+
+        private static ArmadaCommand Cmd(string id, string title, Action handler)
+        {
+            return new ArmadaCommand(id, title, CommandMenuEnum.Actions, handler) { Group = "Needs You" };
+        }
+
+        private void SyncCursor(List<ApprovalItem> items)
+        {
+            int known = _CursorKey == null ? -1 : items.FindIndex(i => i.Key == _CursorKey);
+            Cursor = known >= 0 ? known : Math.Clamp(Cursor, 0, Math.Max(0, items.Count - 1));
+            _CursorKey = Cursor < items.Count ? items[Cursor].Key : null;
+        }
+
+        private void Move(List<ApprovalItem> items, int index)
+        {
+            Cursor = Math.Clamp(index, 0, Math.Max(0, items.Count - 1));
+            _CursorKey = Cursor < items.Count ? items[Cursor].Key : null;
+        }
+
+        private bool OpenCurrent()
+        {
+            ApprovalItem? item = Current();
+            if (item == null) return false;
+            if (item.Kind == ApprovalKindEnum.ModelAlert) return Decide('a');
+            if (item.Route == null) return false;
+            Context.Navigate(item.Route);
+            return true;
+        }
+
+        private void RenderHeader(ISurface surface, List<ApprovalItem> items, int width)
+        {
+            SurfaceText.FillRow(surface, 0, 0, width, Theme.Header);
+            string head = Tr("Needs You") + "  (" + Tr("{{count}} waiting", LocalizationArgs.Of("count", items.Count)) + ")" + (DecisionsOnly ? "  " + Tr("Decisions only") : "");
+            SurfaceText.Draw(surface, 1, 0, head, Theme.HeaderAccent, width - 2);
+            string right = "F5 " + Tr("Refresh") + "  Enter " + Tr("Open");
+            int x = Math.Max(TextCells.Width(head) + 3, width - TextCells.Width(right) - 1);
+            if (x + TextCells.Width(right) <= width) SurfaceText.Draw(surface, x, 0, right, Theme.Header.WithForeground(Theme.Muted.Foreground), width);
+            int unread = Context.Notifications.UnreadCount;
+            if (unread == 0) return;
+            string newest = Context.Notifications.RenderTitle(Context.Notifications.History.First(n => !n.Read));
+            SurfaceText.Draw(surface, 1, 1, Tr("Recent alerts") + " (" + unread.ToString(CultureInfo.InvariantCulture) + ", Ctrl+N; M " + Tr("Mark all read") + "): " + newest, Theme.Muted, width - 2);
+        }
+
+        private void RenderList(ISurface surface, List<ApprovalItem> items, int rows, int width)
+        {
+            if (Cursor < _Top) _Top = Cursor;
+            while (_Top < Cursor && Rows(items, _Top, Cursor) > rows) _Top++;
+            int y = _HeaderRows;
+            int bottom = _HeaderRows + rows;
+            for (int i = _Top; i < items.Count && y + 1 < bottom; i++)
             {
-                if (IsLive) SyncAlerts();
-            });
+                if (Heads(items, i, _Top))
+                {
+                    SurfaceText.Draw(surface, 1, y++, GroupTitle(items, items[i].Tier), Theme.Accent.WithAttribute(CellAttributes.Bold, true), width - 2);
+                    if (y + 1 >= bottom) break;
+                }
+
+                _RowItems[y] = i;
+                _RowItems[y + 1] = i;
+                RenderItem(surface, items[i], i == Cursor, y, width);
+                y += 2;
+            }
         }
 
-        private void SyncAlerts()
+        private bool Heads(List<ApprovalItem> items, int index, int top)
         {
-            Alerts.SetLocalRows(UnreadAlerts());
+            return !DecisionsOnly && (index == top || items[index].Tier != items[index - 1].Tier);
+        }
+
+        private int Rows(List<ApprovalItem> items, int from, int to)
+        {
+            int rows = 0;
+            for (int i = from; i <= to; i++) rows += 2 + (Heads(items, i, from) ? 1 : 0);
+            return rows;
+        }
+
+        private string GroupTitle(List<ApprovalItem> items, InboxTierEnum tier)
+        {
+            string title = tier == InboxTierEnum.Decision ? "Waiting for your approval" : tier == InboxTierEnum.Problem ? "Needs intervention" : "Good to know";
+            return Tr(title) + " (" + items.Count(i => i.Tier == tier).ToString(CultureInfo.InvariantCulture) + ")";
+        }
+
+        private void RenderItem(ISurface surface, ApprovalItem item, bool cursor, int y, int width)
+        {
+            CellStyle row = cursor ? (IsFocused ? Theme.Selection : Theme.SelectionInactive) : Theme.Text;
+            SurfaceText.FillRow(surface, 0, y, width, row);
+            if (cursor) SurfaceText.FillRow(surface, 0, y + 1, width, row);
+            string urgency = item.Urgency >= 3 ? "!!" : item.Urgency >= 2 ? "! " : "  ";
+            int x = SurfaceText.Draw(surface, 0, y, (cursor ? ">" : " ") + urgency + " ", row.WithForeground(Theme.Warning.Foreground), 4);
+            x += SurfaceText.Draw(surface, x, y, TextCells.PadRight(Tr(ApprovalKeys.Label(item)), width < 80 ? 15 : 20) + " ", row.WithForeground(Theme.Accent.Foreground), width - x);
+            string age = Age(item);
+            int aw = TextCells.Width(age);
+            SurfaceText.Draw(surface, x, y, item.Title, row.WithAttribute(CellAttributes.Bold, true), Math.Max(1, width - x - aw - 2));
+            SurfaceText.Draw(surface, width - aw - 1, y, age, row.WithForeground(Theme.Muted.Foreground), aw);
+            int bx = 4;
+            if (!String.IsNullOrEmpty(item.Detail)) bx += SurfaceText.Draw(surface, bx, y + 1, item.Detail + "   ", row.WithForeground(Theme.Muted.Foreground), width - 1 - bx);
+            _ButtonStyle.Label = row.WithForeground(Theme.Accent.Foreground).WithAttribute(CellAttributes.Bold, true);
+            _ButtonStyle.Hover = _ButtonStyle.Label;
+            _ButtonStyle.Key = row.WithForeground(Theme.Muted.Foreground);
+            foreach (KeyValuePair<string, string> k in ApprovalKeys.For(item))
+            {
+                // TUIKit's inline button draws "[Label] k" whole (never half a button) and records its click region.
+                string label = Tr(k.Value);
+                if (bx + InlineButton.Measure(label, k.Key) > width - 1) break;
+                bx += InlineButton.Draw(surface, bx, y + 1, label, k.Key, new ApprovalButton { ItemKey = item.Key, DecisionKey = k.Key[0] }, _Buttons, _ButtonStyle);
+                bx += SurfaceText.Draw(surface, bx, y + 1, "  ", _ButtonStyle.Key, width - 1 - bx);
+            }
+        }
+
+        private string Age(ApprovalItem item)
+        {
+            if (item.Kind == ApprovalKindEnum.CliPermission && item.ExpiresUtc != null)
+                return item.CliPermission?.ParkedUtc != null ? Tr("Waiting") : CliPermissionText.ExpiresIn(Context.Loc, item.ExpiresUtc.Value, Context.Clock.UtcNow);
+            // The inbox sends no time for the items that are not decisions.
+            return item.Tier == InboxTierEnum.Decision || item.Inbox == null ? Context.Loc.FormatRelative(item.CreatedUtc, Context.Clock.UtcNow) : "";
+        }
+
+        private void RenderDetail(ISurface surface, ApprovalItem item, int top, int rows, int width)
+        {
+            SurfaceText.Draw(surface, 0, top, new string('-', width), Theme.Border, width);
+            int y = top + 1;
+            int bottom = top + rows;
+            foreach (string line in DetailLines(item).SelectMany(l => TextCells.Wrap(l, Math.Max(10, width - 2))))
+            {
+                if (y >= bottom) return;
+                SurfaceText.Draw(surface, 1, y, line, y == top + 1 ? Theme.Accent : Theme.Text, width - 2);
+                y++;
+            }
+
+            string? code = item.CliPermission?.InputText ?? item.Arguments;
+            if (String.IsNullOrEmpty(code) || y >= bottom) return;
+            SurfaceText.Draw(surface, 1, y++, item.Kind == ApprovalKindEnum.Proposal ? Tr("Exact arguments") + " (x):" : Tr("Input") + ":", Theme.Muted, width - 2);
+            foreach (string line in ApprovalActions.Pretty(code).Split('\n'))
+            {
+                if (y >= bottom) return;
+                SurfaceText.Draw(surface, 3, y++, line, Theme.Code, width - 4);
+            }
+        }
+
+        private List<string> DetailLines(ApprovalItem item)
+        {
+            List<string> lines = new List<string>();
+            lines.Add(Tr(ApprovalKeys.Label(item)) + ": " + (item.EntityName ?? item.Title) + "   (" + item.EntityId + ")");
+            if (item.Proposal != null) lines.AddRange(ProposalText.Lines(Context, item.Proposal));
+            else if (!String.IsNullOrEmpty(item.Detail) && item.CliPermission == null) lines.Add(item.Detail);
+            if (item.CliPermission?.ParkedUtc != null) lines.Add(CliPermissionText.Remaining(Context.Loc, item.CliPermission, Context.Clock.UtcNow));
+            else if (item.ExpiresUtc != null) lines.Add(Expiry(item, item.ExpiresUtc.Value));
+            if (item.CliPermission != null)
+            {
+                string where = CliPermissionText.Where(Context.Loc, item.CliPermission);
+                if (where.Length > 0) lines.Add(where);
+                if (!item.CliPermission.CanDecide) lines.Add(Tr("An admin must decide this request."));
+                else if (!String.IsNullOrEmpty(item.CliPermission.SuggestedRule)) lines.Add(Tr("Suggested rule") + ": " + item.CliPermission.SuggestedRule);
+            }
+
+            if (!String.IsNullOrEmpty(item.Source)) lines.Add(Tr("Source") + ": " + Tr(item.Source) + (item.Route != null ? "   " + Tr("Opens") + ": " + item.Route : ""));
+            return lines;
+        }
+
+        private string Expiry(ApprovalItem item, DateTime expires)
+        {
+            string text = Tr("Expires") + ": " + Context.Loc.FormatDateTime(expires);
+            if (item.Kind == ApprovalKindEnum.CliPermission || item.TimeoutDecision.HasValue) text += "  (" + CliPermissionText.ExpiresIn(Context.Loc, expires, Context.Clock.UtcNow) + ")";
+            if (item.TimeoutDecision.HasValue) text += "  " + Tr("Default answer on timeout") + ": " + Tr(item.TimeoutDecision.Value.ToString());
+            return text;
         }
 
         #endregion

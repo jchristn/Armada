@@ -33,6 +33,7 @@ namespace Armada.Core.Services
                 case MissionAssignmentBlockerReasonEnum.NoCaptains:
                 case MissionAssignmentBlockerReasonEnum.NoIdleCaptain:
                 case MissionAssignmentBlockerReasonEnum.NoEligibleCaptain:
+                case MissionAssignmentBlockerReasonEnum.NoCaptainInAllowedSet:
                 case MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit:
                 case MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit:
                     return MissionWaitGateEnum.CaptainSlot;
@@ -47,6 +48,8 @@ namespace Armada.Core.Services
                     return MissionWaitGateEnum.LaunchBackoff;
                 case MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins:
                 case MissionAssignmentBlockerReasonEnum.LoginInactive:
+                case MissionAssignmentBlockerReasonEnum.LoginSignedOut:
+                case MissionAssignmentBlockerReasonEnum.AllowanceExhausted:
                     return MissionWaitGateEnum.Other;
                 default:
                     return MissionWaitGateEnum.Other;

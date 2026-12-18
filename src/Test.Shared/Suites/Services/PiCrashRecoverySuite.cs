@@ -99,7 +99,7 @@ namespace Test.Shared.Suites.Services
                 string stubDir = Path.Combine(root, "stub");
                 string stub = StubAgentProcesses.WritePiStub(stubDir);
                 File.WriteAllText(Path.Combine(stubDir, "pi-sleep.txt"), "60");
-                PiRuntime runtime = new PiRuntime(logging) { ExecutablePath = stub, McpSessionToken = "crash-scoped-token", McpAllowWorkingDirectoryFiles = false };
+                PiRuntime runtime = new PiRuntime(logging) { ExecutablePath = stub, McpSessionToken = "crash-scoped-token" };
                 TaskCompletionSource<int?> exited = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);
                 runtime.OnProcessExited += (int pid, int? code) => exited.TrySetResult(code);
                 int processId = await runtime.StartAsync(worktree, "do the work", null, captain: captain, isolateLaunch: true, mcpPort: 7890).ConfigureAwait(false);

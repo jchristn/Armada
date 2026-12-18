@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getRuntimeLogin, listMuxEndpoints } from '@armada/client';
+import { getRuntimeLogin, listMuxEndpoints } from 'armada-ai-client';
 import { isMuxRuntime, type MuxCaptainFormFields } from '@dashboard/lib/mux';
-import type { MuxEndpointInfo } from '@armada/client/types/models';
+import type { MuxEndpointInfo } from 'armada-ai-client/types/models';
 import { errorMessage } from '../../build/useLiveResource';
 import { Button, TextField } from '../../components/ui';
 import { Disclosure } from '../../components/ui/Disclosure';

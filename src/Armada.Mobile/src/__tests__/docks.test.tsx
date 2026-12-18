@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { Dock } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Dock } from 'armada-ai-client/types/models';
 import { DockDetail } from '../screens/operations/DockDetail';
 import { DocksList, filterDocks } from '../screens/operations/DocksList';
 import { page } from '../test/operationsClient';
@@ -8,7 +8,7 @@ import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/operationsClient').operationsClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as jest.Mocked<typeof client>;

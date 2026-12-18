@@ -18,12 +18,12 @@ import {
   getBlackBoxTimeline,
   diffBlackBoxEntries,
   listBlackBoxNearbySuccesses,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { blackBoxAttemptsFixture, blackBoxEntryFixture, page } from '../../test/fixtures/blackbox';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   addBlackBoxNote: vi.fn(),
   applyBlackBoxRecommendation: vi.fn(),
   downloadBlackBox: vi.fn(),
@@ -77,7 +77,7 @@ function renderPanel(props: Partial<Parameters<typeof BlackBoxPanel>[0]> = { mis
     <MemoryRouter initialEntries={['/missions/msn_1']}>
       <Routes>
         <Route path="/missions/:id" element={<BlackBoxPanel {...props} />} />
-        <Route path="/ask" element={<WhereAmI />} />
+        <Route path="/executives" element={<WhereAmI />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -261,13 +261,13 @@ describe('BlackBoxPanel actions', () => {
     await waitFor(() => expect(pushToast).toHaveBeenCalledWith('error', expect.stringContaining('The JSON could not be copied')));
   });
 
-  it('opens Ask Armada with the prompt in the URL and in router state', async () => {
+  it('opens Executives with the prompt in the URL and in router state', async () => {
     renderPanel();
     await screen.findByTestId('blackbox-summary');
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Armada about this failure' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask an executive about this failure' }));
     const prompt = 'Show me the pertinent details from the black box for mission msn_1 and give me your opinion on why it failed and what could have been done differently';
     const where = await screen.findByTestId('where');
-    expect(where.textContent).toContain(`/ask?prompt=${encodeURIComponent(prompt)}`);
+    expect(where.textContent).toContain(`/executives?prompt=${encodeURIComponent(prompt)}`);
     expect(where.textContent).toContain(`"draft":"${prompt}"`);
   });
 

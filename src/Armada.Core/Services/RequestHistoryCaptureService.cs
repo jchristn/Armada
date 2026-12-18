@@ -24,6 +24,7 @@ namespace Armada.Core.Services
             "Set-Cookie",
             "X-Api-Key",
             "X-Token",
+            ElevationService.HeaderName,
             "X-Access-Key",
             "X-Secret-Key",
             "Sec-WebSocket-Protocol",
@@ -45,11 +46,19 @@ namespace Armada.Core.Services
             "set-cookie",
             "secret",
             "session",
-            "sessionToken"
+            "sessionToken",
+            "elevation",
+            "elevationSecret",
+            "currentPassword",
+            "newPassword",
+            "adminPassword",
+            "code"
         };
 
         // Routes whose request body is a write-only secret: never recorded, whatever its content type or shape.
-        private static readonly Regex _SecretBodyRoutes = new Regex("^/api/v1/runtime-logins/[^/]+/api-key/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex _SecretBodyRoutes = new Regex("^/api/v1/(runtime-logins/[^/]+/api-key|authenticate|account/(password|elevate)|credentials/enroll)/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // Routes whose answer holds a credential (AG-2.8), and the one that answers with the host user's own accounts.
+        private static readonly Regex _CredentialResponseRoutes = new Regex("^/api/v1/(authenticate|onboarding|tenants|account/elevate|credentials(/(harbor|harness|provisioning|enroll|enrollment-codes|[^/]+/(reveal|rotate)))?)/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static readonly Regex _PrivateResponseRoutes = new Regex("^/api/v1/runtime-logins/discover/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex _LooseJsonPair = new Regex("\"(?<k>[A-Za-z0-9_\\-]+)\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*\"", RegexOptions.Compiled);
@@ -116,7 +125,9 @@ namespace Armada.Core.Services
             string? requestBody = IsSecretBodyRoute(input.Route) || IsSecretBodyRoute(input.RouteTemplate)
                 ? (String.IsNullOrEmpty(input.RequestBodyText) ? input.RequestBodyText : SecretBodyPlaceholder)
                 : SanitizeBody(input.RequestBodyText, input.RequestContentType, out requestTruncated);
-            string? responseBody = IsPrivateResponseRoute(input.Route) || IsPrivateResponseRoute(input.RouteTemplate)
+            string? responseBody = HoldsCredential(input.Method, input.Route) || HoldsCredential(input.Method, input.RouteTemplate)
+                ? (String.IsNullOrEmpty(input.ResponseBodyText) ? input.ResponseBodyText : CredentialResponsePlaceholder)
+                : IsPrivateResponseRoute(input.Route) || IsPrivateResponseRoute(input.RouteTemplate)
                 ? (String.IsNullOrEmpty(input.ResponseBodyText) ? input.ResponseBodyText : PrivateResponsePlaceholder)
                 : SanitizeBody(input.ResponseBodyText, input.ResponseContentType, out responseTruncated);
 
@@ -186,6 +197,24 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(path)) return false;
             int query = path.IndexOf('?');
             return _SecretBodyRoutes.IsMatch(query >= 0 ? path.Substring(0, query) : path);
+        }
+
+        /// <summary>
+        /// Placeholder stored instead of a response body that holds a credential.
+        /// </summary>
+        public const string CredentialResponsePlaceholder = "[OMITTED: holds a credential]";
+
+        /// <summary>
+        /// Whether the answer of a route holds a credential in the clear, so that its body is never recorded anywhere.
+        /// </summary>
+        /// <param name="method">HTTP method.</param>
+        /// <param name="path">Request path or route template. The querystring, if any, is ignored.</param>
+        /// <returns>True when it does.</returns>
+        public static bool HoldsCredential(string? method, string? path)
+        {
+            if (String.IsNullOrWhiteSpace(path) || !String.Equals(method, "POST", StringComparison.OrdinalIgnoreCase)) return false;
+            int query = path.IndexOf('?');
+            return _CredentialResponseRoutes.IsMatch(query >= 0 ? path.Substring(0, query) : path);
         }
 
         /// <summary>

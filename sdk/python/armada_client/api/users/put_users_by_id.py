@@ -48,6 +48,8 @@ def sync(
 ) -> UserMaster:
     """Update user (admin only)
 
+     Changes a user. A new password ends the user's sessions, except the one that makes the change.
+
     Args:
         id (str): User ID (usr_ prefix)
         body (UserUpsertRequest):
@@ -70,6 +72,8 @@ async def asyncio(
     body: UserUpsertRequest,
 ) -> UserMaster:
     """Update user (admin only)
+
+     Changes a user. A new password ends the user's sessions, except the one that makes the change.
 
     Args:
         id (str): User ID (usr_ prefix)

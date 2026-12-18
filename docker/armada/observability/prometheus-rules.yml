@@ -1,0 +1,13 @@
+# Alert rules for the Armada metrics. Prometheus shows them at http://127.0.0.1:9090/alerts. The stack has no
+# Alertmanager, so to be notified, point Prometheus at yours in prometheus.yml (alerting.alertmanagers).
+groups:
+  - name: armada-guards
+    rules:
+      - alert: ArmadaLineageFrozen
+        expr: max by (service) (armada_guards_frozen_lineages) > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "A guard has held at least one lineage for more than an hour"
+          description: "{{ $value }} lineage(s) are frozen by a guard. Nothing of theirs starts until a person releases the freeze, or closes the lineage. See the Armada Guards dashboard and the active freezes in Armada."

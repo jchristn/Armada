@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Dispatch from './Dispatch';
-import { createVoyage, listCaptains, enumerateEmployees, listPipelines, listRuntimeLogins, listVessels, previewCaptainTargetSelection } from '@armada/client';
+import { createVoyage, listCaptains, enumerateEmployees, listPipelines, listRuntimeLogins, listVessels, previewCaptainTargetSelection } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   listVessels: vi.fn(), listPipelines: vi.fn(), listCaptains: vi.fn(), enumerateEmployees: vi.fn(), createVoyage: vi.fn(),
   getVesselReadiness: vi.fn(async () => null), listRuntimeLogins: vi.fn(), listHarbors: vi.fn(async () => []), previewCaptainTargetSelection: vi.fn(),
 }));

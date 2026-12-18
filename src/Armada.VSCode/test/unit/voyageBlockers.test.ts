@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { describe, it } from 'node:test';
-import type { VoyageProgress } from '@armada/client/types/models';
+import type { VoyageProgress } from 'armada-ai-client/types/models';
 import { voyageBlockerLines } from '../../src/surfaces/ops/opsTrees';
 
 function progress(blockers: VoyageProgress['blockers']): VoyageProgress {

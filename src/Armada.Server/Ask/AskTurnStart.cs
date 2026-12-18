@@ -18,7 +18,7 @@ namespace Armada.Server.Ask
         /// <summary>
         /// Accepted response (MessageId, TurnId), or null.
         /// </summary>
-        public AskMessageSendResponse? Response { get; set; } = null;
+        public ConversationMessageSendResponse? Response { get; set; } = null;
 
         /// <summary>
         /// Explanation for non-success statuses, or null.
@@ -42,7 +42,7 @@ namespace Armada.Server.Ask
         /// <param name="statusCode">HTTP status.</param>
         /// <param name="response">Accepted response, or null.</param>
         /// <param name="message">Message, or null.</param>
-        public AskTurnStart(int statusCode, AskMessageSendResponse? response, string? message)
+        public AskTurnStart(int statusCode, ConversationMessageSendResponse? response, string? message)
         {
             StatusCode = statusCode;
             Response = response;

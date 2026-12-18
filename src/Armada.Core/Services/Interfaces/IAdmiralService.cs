@@ -46,6 +46,16 @@ namespace Armada.Core.Services.Interfaces
         Task<Mission> DispatchMissionAsync(Mission mission, CancellationToken token = default);
 
         /// <summary>
+        /// Dispatch a mission for a caller. When the caller is a run, the mission joins the lineage of the run.
+        /// </summary>
+        /// <param name="caller">Who dispatches it, or null for Armada itself.</param>
+        /// <param name="mission">Mission to dispatch.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Dispatched mission.</returns>
+        /// <exception cref="Armada.Core.Services.FrozenException">A run dispatches it and a freeze holds the run's lineage.</exception>
+        Task<Mission> DispatchMissionAsync(AuthContext? caller, Mission mission, CancellationToken token = default);
+
+        /// <summary>
         /// Get aggregate status across all active work.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
@@ -114,25 +124,9 @@ namespace Armada.Core.Services.Interfaces
             => RecallCaptainAsync(captainId, token);
 
         /// <summary>
-        /// Emergency stop all captains.
-        /// </summary>
-        /// <param name="token">Cancellation token.</param>
-        Task RecallAllAsync(CancellationToken token = default);
-
-        /// <summary>
-        /// Emergency stop all captains on an operator's request, recording who stopped them and through which surface
-        /// on each mission they were running.
-        /// </summary>
-        /// <param name="stop">Who stopped the captains and how; null records a generic recall.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>A task.</returns>
-        Task RecallAllAsync(OperatorStopContext? stop, CancellationToken token = default)
-            => RecallAllAsync(token);
-
-        /// <summary>
         /// Stop Admiral-local agent processes without altering mission or dock state.
         /// Harbor-owned mission agents survive shutdown and are reattached before links are accepted
-        /// on restart. Explicit RecallAllAsync still stops captains on every host.
+        /// on restart. A freeze with cancel still stops captains on every host.
         /// </summary>
         Task StopAllAgentProcessesAsync(CancellationToken token = default);
 

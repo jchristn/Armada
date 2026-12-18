@@ -70,8 +70,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate Harbors")
                 .WithDescription("One page of the registered Harbors visible to the caller, counted and cut in the database, newest first (Order CreatedAscending for oldest first; ties break by id). Paging and filters (CreatedAfter, CreatedBefore) come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Harbor>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Harbor>>("One page")));
 
             app.Post("/api/v1/harbors", async (ApiRequest req) =>
             {
@@ -102,8 +101,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Pre-registers a Harbor. A Harbor also self-registers on first handshake. Capabilities may hold at most 256 entries (400 with Data.Code CollectionLimitExceeded otherwise).")
                 .WithRequestBody(OpenApiJson.BodyFor<Harbor>("Harbor create request", true))
                 .WithResponse(201, OpenApiJson.For<Harbor>("Created Harbor"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/harbors/{id}", async (ApiRequest req) =>
             {
@@ -125,8 +123,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one Harbor by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Harbor ID (hbr_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Harbor>("Harbor"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/harbors/{id}/metrics", async (ApiRequest req) =>
             {
@@ -157,8 +154,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("range", "Window: 1h, 24h (default), or 7d", false))
                 .WithResponse(200, OpenApiJson.For<HarborMetrics>("Harbor metrics"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/harbors/{id}", async (ApiRequest req) =>
             {
@@ -196,8 +192,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<Harbor>("Harbor update request", true))
                 .WithResponse(200, OpenApiJson.For<Harbor>("Updated Harbor"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Delete("/api/v1/harbors/{id}", async (ApiRequest req) =>
             {
@@ -227,8 +222,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one Harbor registration within the caller scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Harbor ID (hbr_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/harbors/{id}/jobs", async (ApiRequest req) =>
             {
@@ -256,8 +250,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("open", "true to list only jobs that have not ended", false))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<HarborJobRecord>>("Jobs"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/harbors/{id}/jobs/enumerate", async (ApiRequest req) =>
             {
@@ -284,8 +277,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("open", "true to list only jobs that have not ended", false))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<HarborJobRecord>>("One page"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/harbors/{id}/jobs/{jobId}/stop", async (ApiRequest req) =>
             {
@@ -322,8 +314,7 @@ namespace Armada.Server.Routes
                 .WithResponse(202, OpenApiJson.For<HarborJobStopResult>("Stop sent"))
                 .WithResponse(200, OpenApiJson.For<HarborJobStopResult>("Job had already ended"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Harbor not connected"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Harbor not connected")));
 
             app.Post("/api/v1/harbors/{id}/enable", async (ApiRequest req) =>
             {
@@ -335,8 +326,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Enables a Harbor so the router may dispatch new missions to it.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Harbor ID (hbr_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Harbor>("Updated Harbor"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/harbors/{id}/disable", async (ApiRequest req) =>
             {
@@ -348,8 +338,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Disables a Harbor so it keeps its docks but receives no new missions.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Harbor ID (hbr_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Harbor>("Updated Harbor"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/harbors/{id}/probe", async (ApiRequest req) =>
             {
@@ -411,8 +400,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<HarborProbeRequest>("Optional command to run", false))
                 .WithResponse(200, OpenApiJson.For<HostCommandResult>("Command result"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state")));
         }
 
         private async Task<object?> SetEnabledAsync(

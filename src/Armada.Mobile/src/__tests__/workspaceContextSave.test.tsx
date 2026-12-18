@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { configureClient } from '@armada/client';
-import type { Vessel } from '@armada/client/types/models';
+import { configureClient } from 'armada-ai-client';
+import type { Vessel } from 'armada-ai-client/types/models';
 import { WorkspaceContextSheet } from '../screens/workspace/WorkspaceContextSheet';
 import { BuildProviders } from '../test/buildFixtures';
 

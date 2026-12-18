@@ -51,7 +51,18 @@ namespace Armada.Gate
             int? runs = options.TryGetValue("runs", out string? runsText) ? Int32.Parse(runsText) : null;
 
             ArmadaClientOptions clientOptions = new ArmadaClientOptions(Option(options, "url", "http://127.0.0.1:25160"));
-            if (!options.ContainsKey("email")) clientOptions.BearerToken = Option(options, "token", "default");
+            if (!options.ContainsKey("email"))
+            {
+                string token = Option(options, "token", Environment.GetEnvironmentVariable("ARMADA_TOKEN") ?? String.Empty);
+                if (token.Length == 0)
+                {
+                    Console.Error.WriteLine("[gate] set ARMADA_TOKEN to a personal token of the Admiral (armada token create), or sign in with --email.");
+                    return 2;
+                }
+
+                clientOptions.BearerToken = token;
+            }
+
             using ArmadaClient client = new ArmadaClient(clientOptions);
             if (options.TryGetValue("email", out string? email))
             {

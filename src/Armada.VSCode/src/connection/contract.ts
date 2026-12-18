@@ -6,7 +6,7 @@
  * extension version that works with them. Pure, so it is unit tested directly.
  */
 
-import { CONTRACT_MAJOR } from '@armada/client/contract';
+import { CONTRACT_MAJOR } from 'armada-ai-client/contract';
 
 /** The contract major this extension is built for: the one its API client speaks. */
 export const SUPPORTED_CONTRACT_MAJOR = CONTRACT_MAJOR;

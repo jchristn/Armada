@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
-import { diffBlackBoxEntries, enumerateBlackBoxResilienceGaps, getBlackBoxTimeline, listMissionBlackBoxEntries, previewMissionOverlap } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { BlackBoxAttemptDiff, BlackBoxEntrySummary, BlackBoxResilienceGap, BlackBoxTimelinePage, MissionOverlapPreview } from '@armada/client/types/blackbox';
-import type { EnumerationResult, Vessel } from '@armada/client/types/models';
+import { diffBlackBoxEntries, enumerateBlackBoxResilienceGaps, getBlackBoxTimeline, listMissionBlackBoxEntries, previewMissionOverlap } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { BlackBoxAttemptDiff, BlackBoxEntrySummary, BlackBoxResilienceGap, BlackBoxTimelinePage, MissionOverlapPreview } from 'armada-ai-client/types/blackbox';
+import type { EnumerationResult, Vessel } from 'armada-ai-client/types/models';
 import { describeError, needsConnection } from '../../transport/errors';
 import { listAllVessels } from '../../transport/hostClient';
 import { entryLabel, formatAge } from '../../util/format';

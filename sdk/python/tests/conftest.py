@@ -13,18 +13,21 @@ import pytest
 from armada_client import ArmadaClient
 from armada_client.api.users import post_users
 from armada_client.api.vessels import get_vessels_by_id
-from armada_client.models import UserUpsertRequest, Vessel
+from armada_client.models import UserMaster, UserUpsertRequest, Vessel
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 START_TIMEOUT = 600.0
+ADMIN_EMAIL = "admin@armada"
+ADMIN_PASSWORD = "test-admin-password"  # TestAdmin.Password
 EMAIL = "sdk@example.invalid"
+ADMIN_PASSWORD = "test-admin-password"  # TestAdmin.Password in src/Test.Shared
 PASSWORD = "a long enough password 42"
 
 
 @dataclass(frozen=True)
 class Admiral:
     url: str
-    api_key: str
+    token: str
     vessel_id: str
     tenant_id: str
 
@@ -47,13 +50,17 @@ def admiral(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Admiral]:
                     pytest.fail("The Admiral did not start:\n" + log.read_text("utf-8", "replace")[-4000:])
                 time.sleep(0.1)
             facts = json.loads(info.read_text("utf-8"))
-            url, key, vessel_id = facts["BaseUrl"], facts["ApiKey"], facts["VesselId"]
-            with ArmadaClient(url, api_key=key) as client:
+            url, token, vessel_id = facts["BaseUrl"], facts["AdminToken"], facts["VesselId"]
+            # Creating a user is for a signed-in person, and asks for the password again.
+            with ArmadaClient(url) as client:
+                client.sign_in(ADMIN_EMAIL, ADMIN_PASSWORD)
+                client.elevate(ADMIN_PASSWORD)
                 user = post_users.sync(
                     client=client,
                     body=UserUpsertRequest(email=EMAIL, password=PASSWORD, is_admin=True, is_tenant_admin=True),
                 )
-            yield Admiral(url, key, vessel_id, user.tenant_id)
+            assert isinstance(user, UserMaster)
+            yield Admiral(url, token, vessel_id, user.tenant_id)
         finally:
             # The Admiral stops when its input ends.
             assert process.stdin is not None

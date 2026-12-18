@@ -71,7 +71,7 @@ namespace Armada.Onboarding
             {
                 if (String.IsNullOrWhiteSpace(settings.FindAdmiral(gateway.AdmiralId)?.SysadminToken))
                 {
-                    _Logging.Warn("[Program] Admiral " + gateway.AdmiralId + " has no sysadmin token; set ARMADA_ONBOARDING_ADMIRAL_TOKEN. Sign-up and billing will fail.");
+                    _Logging.Warn("[Program] Admiral " + gateway.AdmiralId + " has no provisioning credential; set ARMADA_ONBOARDING_ADMIRAL_TOKEN. Sign-up and billing will fail.");
                 }
             }
 

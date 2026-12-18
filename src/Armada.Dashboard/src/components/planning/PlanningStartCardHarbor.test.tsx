@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PlanningStartCard from './PlanningStartCard';
-import type { Captain, Harbor, Vessel } from '@armada/client/types/models';
+import type { Captain, Harbor, Vessel } from 'armada-ai-client/types/models';
 
 vi.mock('../shared/PlaybookSelector', () => ({ default: () => null }));
 

@@ -7,8 +7,8 @@ import {
   getMissionBlackBox,
   getVoyageBlackBox,
   listMissionBlackBoxEntries,
-} from '@armada/client';
-import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxRecord } from '@armada/client/types/blackbox';
+} from 'armada-ai-client';
+import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxRecord } from 'armada-ai-client/types/blackbox';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -326,7 +326,7 @@ export default function BlackBoxPanel({ missionId, voyageId, entryId, fallbackRe
         <button type="button" className="btn btn-sm btn-primary" onClick={() => void copyFixThis()} title={t('Copy the FIX THIS brief, ready to paste into a coding agent.')}>{t('Copy Markdown')}</button>
         <button type="button" className="btn btn-sm" disabled={busy === 'zip'} onClick={() => void downloadZip()} title={t('Download every object of this entry and its manifest as a .zip.')}>{t('Download .zip')}</button>
         <button type="button" className="btn btn-sm" onClick={() => void copyJson()} title={t('Copy the entry and its versioned record as JSON.')}>{t('Copy JSON')}</button>
-        <button type="button" className="btn btn-sm" onClick={askArmada} title={t('Open Ask Armada with a prompt about this failure; nothing is sent until you press Send.')}>{t('Ask Armada about this failure')}</button>
+        <button type="button" className="btn btn-sm" onClick={askArmada} title={t('Open a conversation with a prompt about this failure; nothing is sent until you press Send.')}>{t('Ask an executive about this failure')}</button>
         <button type="button" className="btn btn-sm" onClick={() => setShowResolve(true)} title={t('Set the resolution of this entry, with a note and a link.')}>{t('Resolve')}</button>
         <button type="button" className="btn btn-sm" disabled={busy === 'pin'} onClick={() => void togglePin()} title={entry.pinned ? t('Let garbage collection expire this entry again.') : t('Keep this entry past its retention.')}>{entry.pinned ? t('Unpin') : t('Pin')}</button>
         {isTenantAdmin && <button type="button" className="btn btn-sm" disabled={busy === 'reanalyze'} onClick={() => void reanalyze()} title={t('Run enrichment and analysis again with the current rules.')}>{t('Reanalyze')}</button>}

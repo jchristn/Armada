@@ -76,8 +76,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Filter by vessel ID", false))
                 .WithParameter(OpenApiParameterMetadata.Query("voyageId", "Filter by voyage ID", false))
                 .WithParameter(OpenApiParameterMetadata.Query("limit", "Maximum number of events to return (default: 50)", false, OpenApiSchemaMetadata.Integer()))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<ArmadaEvent>>("Paginated event list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<ArmadaEvent>>("Paginated event list")));
 
             app.Post<EnumerationQuery>("/api/v1/events/enumerate", async (ApiRequest req) =>
             {
@@ -101,8 +100,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate events")
                 .WithDescription("Paginated enumeration of events with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<ArmadaEvent>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<ArmadaEvent>>("One page")));
 
             app.Get("/api/v1/events/{id}", async (ApiRequest req) =>
             {
@@ -127,8 +125,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one event by ID, scoped like the event list (global admins see every event, tenant admins their tenant's, users their own).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Event ID (evt_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<ArmadaEvent>("Event"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/events/{id}", async (ApiRequest req) =>
             {
@@ -163,8 +160,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes an event by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Event ID (evt_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<DeleteMultipleRequest>("/api/v1/events/delete/multiple", async (ApiRequest req) =>
             {
@@ -224,8 +220,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes multiple events by ID (at most 1000 ids; more is a 400 with Data.Code CollectionLimitExceeded). Returns a summary of deleted and skipped entries.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeleteMultipleRequest>("List of event IDs to delete"))
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
     }
 }

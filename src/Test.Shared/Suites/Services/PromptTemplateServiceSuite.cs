@@ -360,14 +360,14 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("ask_system_scope_guidance_and_upgrade", "ask.system carries conversation-scope guidance and an untouched previous built-in is upgraded", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("ask_system_scope_guidance_and_upgrade", "executive.system carries conversation-scope guidance and an untouched previous built-in is upgraded", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     LoggingModule logging = new LoggingModule();
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    PromptTemplate? row = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    PromptTemplate? row = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertContains("## Conversation scope", row!.Content, "new installs get the scope guidance");
 
                     string previous = PromptTemplateService._AskSystemPreviousDefault;
@@ -375,25 +375,25 @@ namespace Test.Shared.Suites.Services
                     row.Content = previous;
                     await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    row = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    row = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertContains("## Conversation scope", row!.Content, "untouched previous built-in upgraded");
 
                     row.Content = "My own Ask prompt.";
                     await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    row = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    row = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertEqual("My own Ask prompt.", row!.Content, "operator edit kept");
                 }
             }));
 
-            cases.Add(CaseAsync("ask_system_blackbox_guidance_and_upgrade", "ask.system carries the black box section (plan 10.2); an untouched previous built-in is upgraded, and an operator edit is kept as written", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("ask_system_blackbox_guidance_and_upgrade", "executive.system carries the black box section (plan 10.2); an untouched previous built-in is upgraded, and an operator edit is kept as written", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     LoggingModule logging = new LoggingModule();
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    PromptTemplate? row = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    PromptTemplate? row = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertContains(Armada.Core.Services.Ask.AskBlackBoxGuidance.Section, row!.Content, "new installs get the black box section");
                     foreach (string heading in Armada.Core.Services.Ask.AskBlackBoxGuidance.AnswerHeadings) AssertContains(heading, row.Content, "answer heading " + heading);
                     AssertContains("get_blackbox", row.Content);
@@ -408,19 +408,19 @@ namespace Test.Shared.Suites.Services
                     row.Content = recap;
                     await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    row = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    row = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertContains(Armada.Core.Services.Ask.AskBlackBoxGuidance.Heading, row!.Content, "untouched previous built-in upgraded");
                     AssertEqual(1, CountOf(row.Content, Armada.Core.Services.Ask.AskBlackBoxGuidance.Heading), "the section appears once");
 
                     row.Content = "My own Ask prompt.";
                     await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    row = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    row = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertEqual("My own Ask prompt.", row!.Content, "operator edit kept (the turn prompt appends the section instead)");
                 }
             }));
 
-            cases.Add(CaseAsync("decision_guidance_and_upgrade", "ask.system and mission.rules tell captains to choose sensible defaults instead of asking; untouched earlier built-ins are upgraded and operator edits kept", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("decision_guidance_and_upgrade", "executive.system and mission.rules tell captains to choose sensible defaults instead of asking; untouched earlier built-ins are upgraded and operator edits kept", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
@@ -428,7 +428,7 @@ namespace Test.Shared.Suites.Services
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
 
-                    PromptTemplate? ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    PromptTemplate? ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     PromptTemplate? rules = await testDb.Driver.PromptTemplates.ReadByNameAsync("mission.rules").ConfigureAwait(false);
                     AssertContains("## Making decisions", ask!.Content, "new installs: Ask decides low-stakes choices");
                     AssertContains("dotnet --list-sdks", ask.Content, "the multi-target example");
@@ -443,7 +443,7 @@ namespace Test.Shared.Suites.Services
                     await testDb.Driver.PromptTemplates.UpdateAsync(ask).ConfigureAwait(false);
                     await testDb.Driver.PromptTemplates.UpdateAsync(rules).ConfigureAwait(false);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     rules = await testDb.Driver.PromptTemplates.ReadByNameAsync("mission.rules").ConfigureAwait(false);
                     AssertContains("## Making decisions", ask!.Content, "untouched earlier Ask built-in upgraded");
                     AssertEqual(PromptTemplateService.MissionRulesDefault, rules!.Content, "untouched earlier rules built-in upgraded");
@@ -458,14 +458,14 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("ask_system_dispatch_guidance_and_upgrade", "ask.system tells the captain to favor dispatching missions over doing work directly; an untouched earlier built-in is upgraded and operator edits kept", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("ask_system_dispatch_guidance_and_upgrade", "executive.system tells the captain to favor dispatching missions over doing work directly; an untouched earlier built-in is upgraded and operator edits kept", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
 
-                    PromptTemplate? ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    PromptTemplate? ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertContains("## Prefer dispatching work", ask!.Content, "new installs favor dispatch");
                     AssertFalse(ask.Content.Contains("or dispatch work unless the operator explicitly asks"), "the old dispatch restriction is gone");
 
@@ -475,25 +475,25 @@ namespace Test.Shared.Suites.Services
                     ask.Content = decisions;
                     await testDb.Driver.PromptTemplates.UpdateAsync(ask).ConfigureAwait(false);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertContains("## Prefer dispatching work", ask!.Content, "untouched earlier built-in upgraded");
 
                     ask.Content = decisions + "- Operator note\n";
                     await testDb.Driver.PromptTemplates.UpdateAsync(ask).ConfigureAwait(false);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertEqual(decisions + "- Operator note\n", ask!.Content, "operator edit kept");
                 }
             }));
 
-            cases.Add(CaseAsync("ask_system_completion_recap_and_upgrade", "ask.system tells the captain to recap what finished and what remains when work completes; an untouched dispatch-era built-in is upgraded", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("ask_system_completion_recap_and_upgrade", "executive.system tells the captain to recap what finished and what remains when work completes; an untouched dispatch-era built-in is upgraded", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
 
-                    PromptTemplate? ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    PromptTemplate? ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertContains("- When work completes, reiterate what was done", ask!.Content, "new installs recap completed work");
 
                     string dispatch = PromptTemplateService._AskSystemDispatchDefault;
@@ -502,7 +502,7 @@ namespace Test.Shared.Suites.Services
                     ask.Content = dispatch;
                     await testDb.Driver.PromptTemplates.UpdateAsync(ask).ConfigureAwait(false);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
+                    ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
                     AssertContains("- When work completes, reiterate what was done", ask!.Content, "untouched earlier built-in upgraded");
                 }
             }));

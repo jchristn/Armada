@@ -31,6 +31,9 @@ namespace Test.Shared.Suites.Client
         /// </summary>
         private static readonly Dictionary<string, string> _CoveredElsewhere = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["AgentAudit.EnumerateAsync"] = "Its rows come from calls of employees, which the live contract suites do not make; live client reads, filters, scope and export are covered by E2E.Records",
+            ["AgentAudit.ExportAsync"] = "Its rows come from calls of employees, which the live contract suites do not make; live client reads, filters, scope and export are covered by E2E.Records",
+            ["AgentAudit.GetAsync"] = "Its rows come from calls of employees, which the live contract suites do not make; live client reads, filters, scope and export are covered by E2E.Records",
             ["CaptainSelection.AuthorizeRecoveryAsync"] = "Authenticated SDK administrator recovery mutation, scope, revisions and running-state conflicts covered by E2E.CaptainSelectionApi",
             ["CaptainSelection.GetAsync"] = "Live SDK/Core-client owner, retained history, redaction and read-only preview contracts covered by E2E.CaptainSelectionApi",
             ["CaptainSelection.GetHistoryAsync"] = "Live SDK/Core-client owner, retained history, redaction and read-only preview contracts covered by E2E.CaptainSelectionApi",

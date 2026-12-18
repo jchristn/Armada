@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { BlackBoxCascadeGraph, BlackBoxNearbySuccess, BlackBoxTimelineItem, MissionOverlapPreview } from '@armada/client/types/blackbox';
-import type { AskQuickAction, Voyage } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { BlackBoxCascadeGraph, BlackBoxNearbySuccess, BlackBoxTimelineItem, MissionOverlapPreview } from 'armada-ai-client/types/blackbox';
+import type { ConversationAction, Voyage } from 'armada-ai-client/types/models';
 import BlackBoxEntryRoute from '../app/(app)/(work)/blackbox/[id]';
 import { Composer } from '../components/ask/Composer';
 import { blackBoxFormArguments } from '../components/ask/BlackBoxForm';
@@ -30,7 +30,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => ({
+jest.mock('armada-ai-client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
   getVesselReadiness: jest.fn(async () => null),
   listCheckRuns: jest.fn(async () => ({ objects: [], totalRecords: 0 })),
@@ -39,7 +39,7 @@ jest.mock('@armada/client', () => ({
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
-const { ApiError } = jest.requireActual('@armada/client') as typeof client;
+const { ApiError } = jest.requireActual('armada-ai-client') as typeof client;
 
 function pageOf<T>(objects: T[], totalRecords: number, continuationToken: string | null = null) {
   return { success: true, totalRecords, objects, totalMs: 1, continuationToken };
@@ -77,7 +77,7 @@ const PREVIEW_WITH_WARNINGS: MissionOverlapPreview = {
   briefLint: { findings: [{ ruleId: 'BRIEF-DEP-001', severity: 'Warning', message: 'Mentions another mission without a dependency', suggestion: 'Set dependsOnMissionId' }], findingCount: 1, clean: false, pathsChecked: true },
 };
 
-const BLACKBOX_ACTION: AskQuickAction = { name: 'blackbox', command: '/blackbox', toolName: 'get_blackbox', title: 'Black box', description: 'Show the black box of a failed mission' };
+const BLACKBOX_ACTION: ConversationAction = { name: 'blackbox', command: '/blackbox', toolName: 'get_blackbox', title: 'Black box', description: 'Show the black box of a failed mission' };
 
 beforeEach(() => {
   jest.clearAllMocks();

@@ -96,7 +96,7 @@ namespace Armada.Tui.Screens.Ask
         /// <summary>
         /// Raised when a quick action that needs a form is chosen.
         /// </summary>
-        public event EventHandler<AskQuickAction>? FormRequested;
+        public event EventHandler<ConversationAction>? FormRequested;
 
         /// <summary>
         /// Raised when <c>Esc</c> is not used by the composer (the screen handles stop and focus).
@@ -263,7 +263,7 @@ namespace Armada.Tui.Screens.Ask
         /// Choose a quick action as if picked from the menu (empty-state chips and the palette).
         /// </summary>
         /// <param name="action">Action.</param>
-        public void Choose(AskQuickAction action)
+        public void Choose(ConversationAction action)
         {
             if (action == null) return;
             Text = "";

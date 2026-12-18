@@ -5,7 +5,7 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import * as RN from 'react-native';
-import { askArmadaModelItem, dashboardModelItem, navModelSections } from '@dashboard/lib/navModel';
+import { dashboardModelItem, navModelSections } from '@dashboard/lib/navModel';
 import AppTabsLayout from '../app/(app)/_layout';
 import Index from '../app/index';
 import { notePendingLink, setSignedInForLinks, takePendingLink } from '../navigation/pendingLink';
@@ -29,7 +29,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { ThemeProvider } from '../theme/ThemeContext';
 import { CHROME_MAX_FONT_SCALE } from '../theme/typography';
 
-jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
 
 // The window size drives the phone/tablet switch; tests set it per case.
 const mockWindow = { width: 390, height: 844 };
@@ -52,7 +52,7 @@ describe('navigation model mirrors the dashboard', () => {
   it('has the dashboard sections, in order, with the same items', () => {
     expect(NAV_SECTIONS.map((s) => s.label)).toEqual(navModelSections.map((s) => s.label));
     for (const [i, section] of navModelSections.entries()) {
-      expect(NAV_SECTIONS[i].items.map((x) => x.label)).toEqual(section.items.filter((x) => !x.hidden).map((x) => x.label));
+      expect(NAV_SECTIONS[i].items.map((x) => x.label)).toEqual(section.items.filter((x) => !x.hidden && x.to !== '/inbox').map((x) => x.label));
     }
   });
 
@@ -84,16 +84,17 @@ describe('navigation model mirrors the dashboard', () => {
 
   it('every nav destination resolves to a screen', () => {
     for (const item of allNavItems()) {
-      const known = matchRoute(item.to) || ['/approvals', '/notification-center', '/preferences', '/profiles'].includes(item.to);
+      const known = matchRoute(item.to) || ['/notification-center', '/preferences', '/profiles'].includes(item.to);
       expect([item.to, !!known]).toEqual([item.to, true]);
     }
-    expect(allNavItems().map((i) => i.to)).toEqual(expect.arrayContaining([askArmadaModelItem.to, '/home']));
+    expect(allNavItems().map((i) => i.to)).toEqual(expect.arrayContaining(['/executives', '/inbox', '/home']));
     expect(dashboardModelItem.to).toBe('/');
   });
 
   it('highlights the closest nav item for a path', () => {
     expect(activeNavKey('/missions/msn_1')).toBe('/missions');
-    expect(activeNavKey('/ask/thr_1')).toBe('ask');
+    expect(activeNavKey('/conversations/thr_1')).toBe('executives');
+    expect(activeNavKey('/executives/emp_1')).toBe('executives');
     expect(activeNavKey('/nowhere')).toBeNull();
   });
 });
@@ -108,7 +109,8 @@ describe('routes that became hub tabs', () => {
   });
 
   it('keeps redirects only for the addresses 2.0.0 retires', () => {
-    expect(DASHBOARD_ROUTES.filter((r) => r.redirect).map((r) => r.pattern)).toEqual(['/personas', '/signals']);
+    // /ask/:conversationId redirects too, to /conversations/:conversationId, which its screen works out from the link.
+    expect(DASHBOARD_ROUTES.filter((r) => r.redirect).map((r) => r.pattern)).toEqual(['/ask', '/personas', '/signals']);
     for (const gone of ['/cli-permissions', '/blackbox', '/jobs', '/voyages', '/backlog', '/storage', '/admin/users', '/settings']) expect([gone, matchRoute(gone)]).toEqual([gone, null]);
     expect(matchRoute('/organization')?.route.tab).toBe('work');
     expect(matchRoute('/employees/emp_1')?.params).toEqual({ id: 'emp_1' });
@@ -225,9 +227,9 @@ const ROUTES = {
   index: Index,
   '(app)/_layout': AppTabsLayout,
   '(app)/(ask)/_layout': TabStack,
-  '(app)/(ask)/ask/index': () => <RN.Text>Ask screen</RN.Text>,
+  '(app)/(ask)/executives/index': () => <RN.Text>Executives screen</RN.Text>,
   '(app)/(approvals)/_layout': TabStack,
-  '(app)/(approvals)/approvals': () => <RN.Text>Approvals screen</RN.Text>,
+  '(app)/(approvals)/inbox': () => <RN.Text>Needs You screen</RN.Text>,
   '(app)/(work)/_layout': TabStack,
   '(app)/(work)/home': () => <RN.Text>Work screen</RN.Text>,
   '(app)/(work)/missions/[id]': () => <RoutePlaceholder pattern="/missions/:id" />,
@@ -256,7 +258,7 @@ describe('adaptive shell', () => {
 
   it('phones get bottom tabs and no sidebar', async () => {
     setWindow(390, 844);
-    await renderApp('/ask');
+    await renderApp('/executives');
     expect(screen.getByTestId('tab-ask')).toBeTruthy();
     expect(screen.getByTestId('tab-approvals')).toBeTruthy();
     expect(screen.getByTestId('tab-work')).toBeTruthy();
@@ -266,16 +268,16 @@ describe('adaptive shell', () => {
 
   it('tab labels grow with the text size only up to the chrome cap, so large text does not cut them off', async () => {
     setWindow(390, 844);
-    await renderApp('/ask');
-    for (const label of ['Ask', 'Approvals', 'Work', 'More']) {
+    await renderApp('/executives');
+    for (const label of ['Executives', 'Needs You', 'Work', 'More']) {
       expect(screen.getByText(label).props.maxFontSizeMultiplier).toBe(CHROME_MAX_FONT_SCALE);
     }
-    expect(screen.getByTestId('tab-ask').props.accessibilityLabel).toBe('Ask Armada');
+    expect(screen.getByTestId('tab-ask').props.accessibilityLabel).toBe('Executives');
   });
 
   it('tablets get the dashboard sidebar instead of the tab bar', async () => {
     setWindow(1024, 1366);
-    await renderApp('/ask');
+    await renderApp('/executives');
     expect(screen.getByTestId('sidebar')).toBeTruthy();
     expect(screen.queryByTestId('tab-ask')).toBeNull();
     for (const section of NAV_SECTIONS) expect(screen.getByText(section.label)).toBeTruthy();
@@ -283,25 +285,25 @@ describe('adaptive shell', () => {
 
   it('an iPad mini in portrait (744 dp) gets the icon rail, not the phone tab bar', async () => {
     setWindow(744, 1133);
-    await renderApp('/ask');
+    await renderApp('/executives');
     expect(screen.getByTestId('sidebar')).toBeTruthy();
     expect(screen.queryByTestId('tab-ask')).toBeNull();
     // Icons only: the section headings and item labels are not drawn, the items keep their spoken names.
     expect(screen.queryByText(NAV_SECTIONS[0].label)).toBeNull();
-    expect(screen.getByLabelText('Approvals')).toBeTruthy();
+    expect(screen.getByLabelText('Needs You')).toBeTruthy();
     expect(screen.getByTestId('sidebar-toggle')).toHaveProp('accessibilityLabel', 'Expand sidebar');
   });
 
   it('a phone in landscape gets the rail beside the content instead of the tab bar', async () => {
     setWindow(956, 440);
-    await renderApp('/ask');
+    await renderApp('/executives');
     expect(screen.getByTestId('sidebar')).toBeTruthy();
     expect(screen.queryByTestId('tab-ask')).toBeNull();
   });
 
   it('the sidebar toggle expands the rail and collapses the sidebar', async () => {
     setWindow(744, 1133);
-    await renderApp('/ask');
+    await renderApp('/executives');
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     await user.press(screen.getByTestId('sidebar-toggle'));
     expect(screen.getByText(NAV_SECTIONS[0].label)).toBeTruthy();
@@ -319,10 +321,10 @@ describe('adaptive shell', () => {
     expect(screen.getByText('msn_42')).toBeTruthy();
   });
 
-  it('the app opens into Ask', async () => {
+  it('the app opens into the executives', async () => {
     setWindow(390, 844);
     const app = await renderApp('/');
-    expect(app.getPathname()).toBe('/ask');
+    expect(app.getPathname()).toBe('/executives');
   });
 
   it('a link that arrived before sign-in opens once the session is ready', async () => {
@@ -331,17 +333,17 @@ describe('adaptive shell', () => {
     notePendingLink('/missions/msn_7');
     const app = await renderApp('/');
     expect(app.getPathname()).toBe('/missions/msn_7');
-    // Consumed: the next launch opens Ask again.
+    // Consumed: the next launch opens the executives again.
     const again = await renderApp('/');
-    expect(again.getPathname()).toBe('/ask');
+    expect(again.getPathname()).toBe('/executives');
   });
 
   it('the sidebar navigates between tabs', async () => {
     setWindow(1024, 1366);
-    const app = await renderApp('/ask');
+    const app = await renderApp('/executives');
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    await user.press(screen.getByTestId('sidebar-/approvals'));
+    await user.press(screen.getByTestId('sidebar-/inbox'));
     await act(async () => { jest.runOnlyPendingTimers(); });
-    expect(app.getPathname()).toBe('/approvals');
+    expect(app.getPathname()).toBe('/inbox');
   });
 });

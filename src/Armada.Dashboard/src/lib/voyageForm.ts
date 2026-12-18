@@ -1,4 +1,4 @@
-import type { CaptainAssignmentOverride, Duty, SelectedPlaybook, VoyageCreateRequest } from '@armada/client/types/models';
+import type { CaptainAssignmentOverride, Duty, SelectedPlaybook, VoyageCreateRequest } from 'armada-ai-client/types/models';
 import { ALL_STEPS_EMPLOYEE } from './dispatchRequest';
 import { buildCaptainTarget, targetDraftError, targetToAssignment, type CaptainTargetDraft } from './captainTarget';
 

@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listVoyages, cancelVoyage, purgeVoyage, getVoyageStatus } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { Voyage } from '@armada/client/types/models';
+import { listVoyages, cancelVoyage, purgeVoyage, getVoyageStatus } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { Voyage } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';

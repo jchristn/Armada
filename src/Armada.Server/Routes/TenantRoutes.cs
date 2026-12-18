@@ -10,10 +10,13 @@ namespace Armada.Server.Routes
     using Armada.Server;
     using Armada.Core;
     using ArmadaConstants = Armada.Core.Constants;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Localization;
     using Armada.Server.Responses;
 
     /// <summary>
@@ -21,6 +24,7 @@ namespace Armada.Server.Routes
     /// </summary>
     public class TenantRoutes
     {
+        private const string _CreateResponsePurpose = "tenant-create-response";
         private readonly DatabaseDriver _database;
         private readonly JsonSerializerOptions _jsonOptions;
 
@@ -35,9 +39,24 @@ namespace Armada.Server.Routes
         public Armada.Core.Settings.ArmadaSettings? Settings { get; set; } = null;
 
         /// <summary>
+        /// Authority service, told when a user changes or goes, because the authority that person granted stops with their right.
+        /// </summary>
+        public Armada.Core.Services.Authority.AuthorityService? Authority { get; set; } = null;
+
+        /// <summary>
+        /// Holds back accounts changed from outside their tenant, or null when nothing does.
+        /// </summary>
+        public AccountChangeService? AccountChanges { get; set; } = null;
+
+        /// <summary>
         /// Provisioning service for tenant creation with an owner (2.0.0).
         /// </summary>
         public TenantProvisioningService? Provisioning { get; set; } = null;
+
+        /// <summary>
+        /// Decides whether the person who asks for an owner's credential is present (AG-2.7).
+        /// </summary>
+        public IElevationService? Elevation { get; set; } = null;
 
         /// <summary>
         /// Purge service for DELETE ?purge=true (2.0.0) and the entity cascade.
@@ -114,7 +133,17 @@ namespace Armada.Server.Routes
                 // server generates a random one and returns it once in this response.
                 TenantCreateRequest? createRequest = JsonSerializer.Deserialize<TenantCreateRequest>(body, _jsonOptions);
                 if (createRequest?.Owner != null)
-                    return await CreateWithOwnerAsync(req, tenant, createRequest, body).ConfigureAwait(false);
+                {
+                    // No stored token makes another one. Only the service that signs people up does.
+                    if (createRequest.CreateCredential && ctx.CredentialKind != CredentialKindEnum.Provisioning)
+                    {
+                        IElevationService elevation = Elevation ?? throw new InvalidOperationException("Elevation is not configured.");
+                        ActRefusal? refusal = elevation.Check(ctx, true);
+                        if (refusal != null) return ActRefusalResponse.For(req.Http, refusal);
+                    }
+
+                    return await CreateWithOwnerAsync(req, tenant, createRequest).ConfigureAwait(false);
+                }
                 string? suppliedPassword = createRequest?.AdminPassword;
                 if (!String.IsNullOrEmpty(suppliedPassword)
                     && (suppliedPassword.Length < PasswordChangeRequest.MinimumLength || String.Equals(suppliedPassword, ArmadaConstants.DefaultUserPassword, StringComparison.Ordinal)))
@@ -144,7 +173,6 @@ namespace Armada.Server.Routes
                 .WithSummary("Create tenant (admin only)")
                 .WithDescription("Creates a tenant and seeds its tenant admin admin@armada. Pass AdminPassword to set that account's password; otherwise a random password is generated and returned once as AdminPassword in the response. With Owner (2.0.0: Email, FirstName, LastName, Password) the owner is created as tenant admin instead of admin@armada, with CreateCredential also the owner's first credential (bearer token returned once in Credential); tenant, owner and credential are created as one unit. An Idempotency-Key header (1 to 128 characters) makes a repeat within 24 hours return the first 201 response and create nothing; the same key with a different body is 409. 409 when the owner's email is taken.")
                 .WithRequestBody(OpenApiJson.BodyFor<TenantCreateRequest>("Tenant data, with how to make its first administrator", true))
-                .WithParameter(OpenApiParameterMetadata.Header("Idempotency-Key", "Optional idempotency key, 1 to 128 characters", false))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Owner email taken, or Idempotency-Key reused with a different request"))
                 .WithResponse(201, OpenApiJson.For<TenantCreateResult>("Created tenant with the seeded admin's sign-in"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
@@ -198,7 +226,9 @@ namespace Armada.Server.Routes
                 TenantMetadata? tenant = await _database.Tenants.ReadAsync(id).ConfigureAwait(false);
                 if (tenant == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
                 if (tenant.IsProtected) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Protected resources cannot be deleted directly" }; }
-                if (String.Equals(QueryValueReader.Read(req.Query, "purge"), "true", StringComparison.OrdinalIgnoreCase))
+                bool purge = String.Equals(QueryValueReader.Read(req.Query, "purge"), "true", StringComparison.OrdinalIgnoreCase);
+                if (!purge && ctx.CredentialKind == CredentialKindEnum.Provisioning) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "A provisioning credential deletes a tenant only with purge=true" }; }
+                if (purge)
                 {
                     TenantPurgeReceipt? receipt = await PurgeService().PurgeAsync(id).ConfigureAwait(false);
                     if (receipt == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
@@ -282,6 +312,12 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid request body" };
                 }
+                string? userLocale = PersonLocale.Resolve(userRequest.Locale);
+                if (!String.IsNullOrWhiteSpace(userRequest.Locale) && userLocale == null)
+                {
+                    req.Http.Response.StatusCode = 400;
+                    return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Locale must be one of: " + String.Join(", ", PersonLocale.EnglishNames.Keys) };
+                }
                 string? passwordHash = ResolvePasswordHash(userRequest, null, true);
                 if (passwordHash == null)
                 {
@@ -293,6 +329,7 @@ namespace Armada.Server.Routes
                     Email = userRequest.Email,
                     FirstName = userRequest.FirstName,
                     LastName = userRequest.LastName,
+                    Locale = userLocale,
                     IsAdmin = userRequest.IsAdmin,
                     IsTenantAdmin = userRequest.IsTenantAdmin,
                     TenantId = string.IsNullOrWhiteSpace(userRequest.TenantId) ? ArmadaConstants.DefaultTenantId : userRequest.TenantId,
@@ -310,15 +347,10 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 403;
                     return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Forbidden" };
                 }
+                if (IsBeyondProvisioning(ctx, user)) return BeyondProvisioning(req);
                 await DuplicateEntityGuard.EnsureUserEmailAvailableAsync(_database, user, Settings?.UniqueEmailAcrossTenants ?? false).ConfigureAwait(false);
                 await TenantEntitlementGuard.EnsureCanCreateAsync(_database, user.TenantId, Armada.Core.Enums.TenantLimitKindEnum.Users).ConfigureAwait(false);
-                user = await _database.Users.CreateAsync(user).ConfigureAwait(false);
-                Credential credential = new Credential(user.TenantId, user.Id)
-                {
-                    Name = $"Credential for {user.Email}",
-                    IsProtected = false,
-                };
-                await _database.Credentials.CreateAsync(credential).ConfigureAwait(false);
+                user = await StoreAsync(ctx, null, user, () => _database.Users.CreateAsync(user)).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 201;
                 return (object)UserMaster.Redact(user);
             },
@@ -358,6 +390,12 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid request body" };
                 }
+                string? userLocale = PersonLocale.Resolve(userRequest.Locale);
+                if (!String.IsNullOrWhiteSpace(userRequest.Locale) && userLocale == null)
+                {
+                    req.Http.Response.StatusCode = 400;
+                    return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Locale must be one of: " + String.Join(", ", PersonLocale.EnglishNames.Keys) };
+                }
                 UserMaster? existing = await _database.Users.ReadByIdAsync(req.Parameters["id"]).ConfigureAwait(false);
                 if (existing == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
                 if (!ctx.IsAdmin && existing.TenantId != ctx.TenantId) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
@@ -365,12 +403,14 @@ namespace Armada.Server.Routes
                 // A tenant admin may not change a global admin's account (password, email, activation): that would let
                 // a tenant admin take over a global admin that shares its tenant.
                 if (!ctx.IsAdmin && existing.IsAdmin && existing.Id != ctx.UserId) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Only a global admin may modify a global admin account" }; }
+                if (IsBeyondProvisioning(ctx, existing)) return BeyondProvisioning(req);
                 UserMaster user = new UserMaster
                 {
                     Id = req.Parameters["id"],
                     Email = userRequest.Email,
                     FirstName = userRequest.FirstName,
                     LastName = userRequest.LastName,
+                    Locale = userRequest.Locale == null ? existing.Locale : userLocale,
                     IsAdmin = userRequest.IsAdmin,
                     IsTenantAdmin = userRequest.IsTenantAdmin,
                     TenantId = existing.TenantId,
@@ -408,11 +448,15 @@ namespace Armada.Server.Routes
                     user.IsTenantAdmin = existing.IsTenantAdmin;
                     user.Active = existing.Active;
                 }
+                if (IsBeyondProvisioning(ctx, user)) return BeyondProvisioning(req);
                 await DuplicateEntityGuard.EnsureUserEmailAvailableAsync(_database, user, Settings?.UniqueEmailAcrossTenants ?? false).ConfigureAwait(false);
-                user = await _database.Users.UpdateAsync(user).ConfigureAwait(false);
+                bool changesPassword = !String.Equals(user.PasswordSha256, existing.PasswordSha256, StringComparison.Ordinal);
+                user = await StoreAsync(ctx, existing, user, () => _database.Users.UpdateAsync(user)).ConfigureAwait(false);
+                if (changesPassword) await UserSessions.EndAsync(_database, Elevation, existing.TenantId, existing.Id, ctx.CredentialId).ConfigureAwait(false);
+                if (Authority != null) await Authority.NoticeGrantorAsync(user.Id).ConfigureAwait(false);
                 return (object)UserMaster.Redact(user);
             },
-            api => api.WithResponse(200, OpenApiJson.For<UserMaster>("The user after the change (password hash redacted)")).WithRequestBody(OpenApiJson.BodyFor<UserUpsertRequest>("User data", true)).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Update user (admin only)").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A user with that email already exists in the tenant (Data: DuplicateEntityErrorDetail)")));
+            api => api.WithResponse(200, OpenApiJson.For<UserMaster>("The user after the change (password hash redacted)")).WithRequestBody(OpenApiJson.BodyFor<UserUpsertRequest>("User data", true)).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Update user (admin only)").WithDescription("Changes a user. A new password ends the user's sessions, except the one that makes the change.").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A user with that email already exists in the tenant (Data: DuplicateEntityErrorDetail)")));
 
             app.Delete("/api/v1/users/{id}", async (ApiRequest req) =>
             {
@@ -435,151 +479,23 @@ namespace Armada.Server.Routes
                 return (object)new SuccessResult { Success = true };
             },
             api => api.WithResponse(200, OpenApiJson.For<SuccessResult>("The user was deleted")).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Delete user (admin only)").WithResponse(404, OpenApiResponseMetadata.NotFound()));
+        }
 
-            // Credential CRUD
-            app.Get("/api/v1/credentials", async (ApiRequest req) =>
-            {
-                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
-                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
-                {
-                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
-                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
-                }
-                EnumerationQuery query = new EnumerationQuery();
-                query.ApplyQuerystringOverrides(key => QueryValueReader.Read(req.Query, key));
-                // Bearer tokens are shown once, in the create response; reads return them redacted.
-                EnumerationResult<Credential> result;
-                if (ctx.IsAdmin)
-                    result = await _database.Credentials.EnumerateAsync(query).ConfigureAwait(false);
-                else if (ctx.IsTenantAdmin)
-                    result = await _database.Credentials.EnumerateAsync(ctx.TenantId!, query).ConfigureAwait(false);
-                else
-                    result = await _database.Credentials.EnumerateByUserAsync(ctx.TenantId!, ctx.UserId!, query).ConfigureAwait(false);
-                result.Objects = result.Objects.Select(c => Credential.Redact(c)).ToList();
-                return (object)result;
-            },
-            api => api.WithTag("Credentials").WithSummary("List credentials").WithResponse(200, OpenApiJson.For<EnumerationResult<Credential>>("One page")));
+        private Task<UserMaster> StoreAsync(AuthContext ctx, UserMaster? before, UserMaster after, Func<Task<UserMaster>> store)
+        {
+            return AccountChanges == null ? store() : AccountChanges.StoreAsync(ctx, before, after, store);
+        }
 
-            app.Post("/api/v1/credentials/enumerate", async (ApiRequest req) =>
-            {
-                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
-                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
-                {
-                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
-                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
-                }
-                EnumerationQuery query = EnumerationRequestReader.Read(req, _jsonOptions);
-                // Bearer tokens are shown once, in the create response; reads return them redacted.
-                EnumerationResult<Credential> result;
-                if (ctx.IsAdmin)
-                    result = await _database.Credentials.EnumerateAsync(query).ConfigureAwait(false);
-                else if (ctx.IsTenantAdmin)
-                    result = await _database.Credentials.EnumerateAsync(ctx.TenantId!, query).ConfigureAwait(false);
-                else
-                    result = await _database.Credentials.EnumerateByUserAsync(ctx.TenantId!, ctx.UserId!, query).ConfigureAwait(false);
-                result.Objects = result.Objects.Select(c => Credential.Redact(c)).ToList();
-                return (object)result;
-            },
-            api => api.WithTag("Credentials").WithSummary("Enumerate credentials").WithDescription("One page of credentials with bearer tokens redacted: a global admin sees every tenant, a tenant admin their tenant, and other users their own. Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).").WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)).WithResponse(200, OpenApiJson.For<EnumerationResult<Credential>>("One page")));
+        // The sign-up service works on its customers' accounts. The operator's own are not among them.
+        private static bool IsBeyondProvisioning(AuthContext ctx, UserMaster user)
+        {
+            return ctx.CredentialKind == CredentialKindEnum.Provisioning && (user.IsAdmin || CredentialSurface.IsOperatorTenant(user.TenantId));
+        }
 
-            app.Post("/api/v1/credentials", async (ApiRequest req) =>
-            {
-                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
-                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
-                {
-                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
-                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
-                }
-                string body = req.Http.Request.DataAsString;
-                Credential? requested = JsonSerializer.Deserialize<Credential>(body, _jsonOptions);
-                if (requested == null) { req.Http.Response.StatusCode = 400; return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid request body" }; }
-
-                // The server always generates the id and the bearer token; client-supplied values are ignored so a
-                // caller cannot choose a guessable or colliding token.
-                Credential cred = new Credential(requested.TenantId, requested.UserId);
-                cred.Name = requested.Name;
-                cred.Active = requested.Active;
-                cred.IsProtected = false;
-                if (!ctx.IsAdmin)
-                {
-                    cred.TenantId = ctx.TenantId!;
-                    if (!ctx.IsTenantAdmin) cred.UserId = ctx.UserId!;
-                }
-                if (!ctx.IsAdmin && ctx.IsTenantAdmin)
-                {
-                    UserMaster? owner = await _database.Users.ReadAsync(ctx.TenantId!, cred.UserId).ConfigureAwait(false);
-                    if (owner == null) { req.Http.Response.StatusCode = 400; return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "User not found in tenant" }; }
-                    if (owner.IsAdmin && owner.Id != ctx.UserId) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Only a global admin may create a credential for a global admin account" }; }
-                }
-                cred = await _database.Credentials.CreateAsync(cred).ConfigureAwait(false);
-                req.Http.Response.StatusCode = 201;
-                return (object)cred;
-            },
-            api => api.WithTag("Credentials").WithSummary("Create credential").WithRequestBody(OpenApiJson.BodyFor<Credential>("Credential data", true)).WithResponse(201, OpenApiJson.For<Credential>("Created credential")).WithResponse(400, OpenApiResponseMetadata.BadRequest()));
-
-            app.Get("/api/v1/credentials/{id}", async (ApiRequest req) =>
-            {
-                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
-                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
-                {
-                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
-                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
-                }
-                string id = req.Parameters["id"];
-                Credential? cred = ctx.IsAdmin ? await _database.Credentials.ReadByIdAsync(id).ConfigureAwait(false) : await _database.Credentials.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false);
-                if (cred == null || (!ctx.IsAdmin && !ctx.IsTenantAdmin && cred.UserId != ctx.UserId)) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
-                return (object)Credential.Redact(cred);
-            },
-            api => api.WithResponse(200, OpenApiJson.For<Credential>("The credential (bearer token redacted)")).WithParameter(OpenApiParameterMetadata.Path("id", "Credential ID (crd_ prefix)")).WithTag("Credentials").WithSummary("Get credential by ID").WithResponse(404, OpenApiResponseMetadata.NotFound()));
-
-            app.Put("/api/v1/credentials/{id}", async (ApiRequest req) =>
-            {
-                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
-                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
-                {
-                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
-                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
-                }
-                string body = req.Http.Request.DataAsString;
-                Credential? cred = JsonSerializer.Deserialize<Credential>(body, _jsonOptions);
-                if (cred == null) { req.Http.Response.StatusCode = 400; return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid request body" }; }
-                Credential? existing = await _database.Credentials.ReadByIdAsync(req.Parameters["id"]).ConfigureAwait(false);
-                if (existing == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
-                if (!ctx.IsAdmin && existing.TenantId != ctx.TenantId) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
-                if (!ctx.IsAdmin && !ctx.IsTenantAdmin && existing.UserId != ctx.UserId) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
-                if (!ctx.IsAdmin && existing.UserId != ctx.UserId)
-                {
-                    UserMaster? owner = await _database.Users.ReadByIdAsync(existing.UserId).ConfigureAwait(false);
-                    if (owner != null && owner.IsAdmin) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Only a global admin may modify a global admin's credential" }; }
-                }
-                cred.Id = req.Parameters["id"];
-                cred.TenantId = existing.TenantId;
-                cred.UserId = existing.UserId;
-                cred.CreatedUtc = existing.CreatedUtc;
-                cred.IsProtected = existing.IsProtected;
-                // The token is never changed through update (it is redacted on reads); rotate by creating a new credential.
-                cred.BearerToken = existing.BearerToken;
-                cred = await _database.Credentials.UpdateAsync(cred).ConfigureAwait(false);
-                return (object)Credential.Redact(cred);
-            },
-            api => api.WithResponse(200, OpenApiJson.For<Credential>("The credential after the change (bearer token redacted)")).WithRequestBody(OpenApiJson.BodyFor<Credential>("Credential data", true)).WithParameter(OpenApiParameterMetadata.Path("id", "Credential ID (crd_ prefix)")).WithTag("Credentials").WithSummary("Update credential (admin only)").WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(404, OpenApiResponseMetadata.NotFound()));
-
-            app.Delete("/api/v1/credentials/{id}", async (ApiRequest req) =>
-            {
-                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
-                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
-                {
-                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
-                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
-                }
-                string id = req.Parameters["id"];
-                Credential? cred = ctx.IsAdmin ? await _database.Credentials.ReadByIdAsync(id).ConfigureAwait(false) : await _database.Credentials.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false);
-                if (cred == null || (!ctx.IsAdmin && !ctx.IsTenantAdmin && cred.UserId != ctx.UserId)) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
-                if (cred.IsProtected) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Protected resources cannot be deleted directly" }; }
-                await _database.Credentials.DeleteAsync(cred.TenantId, id).ConfigureAwait(false);
-                return (object)new SuccessResult { Success = true };
-            },
-            api => api.WithResponse(200, OpenApiJson.For<SuccessResult>("The credential was deleted")).WithParameter(OpenApiParameterMetadata.Path("id", "Credential ID (crd_ prefix)")).WithTag("Credentials").WithSummary("Delete credential").WithResponse(404, OpenApiResponseMetadata.NotFound()));
+        private static ApiErrorResponse BeyondProvisioning(ApiRequest req)
+        {
+            req.Http.Response.StatusCode = 403;
+            return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "A provisioning credential neither makes nor changes a global admin or an account of the operator's own tenant" };
         }
 
         private static string GenerateTenantAdminPassword()
@@ -601,14 +517,6 @@ namespace Armada.Server.Routes
             };
 
             await _database.Users.CreateAsync(user).ConfigureAwait(false);
-
-            Credential credential = new Credential(tenant.Id, user.Id)
-            {
-                Name = "Default Admin Credential",
-                IsProtected = true
-            };
-
-            await _database.Credentials.CreateAsync(credential).ConfigureAwait(false);
             return true;
         }
 
@@ -637,67 +545,28 @@ namespace Armada.Server.Routes
             return Purge ?? new TenantPurgeService(_database) { BlackBoxHooks = BlackBoxHooks };
         }
 
-        private async Task<object> CreateWithOwnerAsync(ApiRequest req, TenantMetadata tenant, TenantCreateRequest createRequest, string body)
+        private async Task<object> CreateWithOwnerAsync(ApiRequest req, TenantMetadata tenant, TenantCreateRequest createRequest)
         {
             TenantProvisioningService provisioning = Provisioning ?? throw new InvalidOperationException("Tenant provisioning is not configured.");
-            string? key = req.Http.Request.Headers.Get("Idempotency-Key");
-            if (key != null && (key.Length < 1 || key.Length > 128))
-            {
-                req.Http.Response.StatusCode = 400;
-                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Idempotency-Key must be 1 to 128 characters" };
-            }
-            string requestHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
-            if (!String.IsNullOrEmpty(key))
-            {
-                TenantCreateRecord? existing = await _database.Tenants.ReadCreateRecordAsync(key).ConfigureAwait(false);
-                if (existing != null) return Replay(req, existing, requestHash);
-                bool claimed = await _database.Tenants.TryClaimCreateRecordAsync(new TenantCreateRecord { IdempotencyKey = key, RequestHash = requestHash }).ConfigureAwait(false);
-                if (!claimed)
-                {
-                    existing = await _database.Tenants.ReadCreateRecordAsync(key).ConfigureAwait(false);
-                    if (existing != null) return Replay(req, existing, requestHash);
-                }
-            }
-
             TenantCreateResult result;
             try
             {
                 result = await provisioning.CreateWithOwnerAsync(tenant, createRequest.Owner!, createRequest.CreateCredential, createRequest.CredentialName).ConfigureAwait(false);
             }
-            catch (Exception ex)
+            catch (DuplicateEntityException duplicate)
             {
-                if (!String.IsNullOrEmpty(key)) await _database.Tenants.ReleaseCreateRecordAsync(key).ConfigureAwait(false);
-                if (ex is DuplicateEntityException duplicate) return RouteErrorMapper.Conflict(req, duplicate);
-                if (ex is ArgumentException argument)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = argument.Message };
-                }
-                throw;
+                return RouteErrorMapper.Conflict(req, duplicate);
+            }
+            catch (ArgumentException argument)
+            {
+                req.Http.Response.StatusCode = 400;
+                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = argument.Message };
             }
 
-            if (!String.IsNullOrEmpty(key))
-                await _database.Tenants.CompleteCreateRecordAsync(key, result.Id, JsonSerializer.Serialize(result, _jsonOptions)).ConfigureAwait(false);
+            // Without a credential in it the whole answer is kept, so a repeat learns the owner too.
+            if (IdempotentCall.Current != null && result.Credential == null && result.AdminPassword == null) IdempotentCall.Current.AnswerCarriesNoCredential = true;
             req.Http.Response.StatusCode = 201;
             return result;
-        }
-
-        private object Replay(ApiRequest req, TenantCreateRecord existing, string requestHash)
-        {
-            if (!String.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
-            {
-                req.Http.Response.StatusCode = 409;
-                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Idempotency-Key was already used with a different request" };
-            }
-            if (String.IsNullOrEmpty(existing.ResponseJson))
-            {
-                req.Http.Response.StatusCode = 409;
-                req.Http.Response.Headers.Add("Retry-After", "2");
-                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "A request with this Idempotency-Key is still in progress; retry shortly" };
-            }
-            TenantCreateResult? replay = JsonSerializer.Deserialize<TenantCreateResult>(existing.ResponseJson, _jsonOptions);
-            req.Http.Response.StatusCode = 201;
-            return (object?)replay ?? new ApiErrorResponse { Error = ApiResultEnum.InternalError, Message = "Stored response could not be read" };
         }
 
         private async Task DeleteUserCascadeAsync(string tenantId, string userId)
@@ -724,6 +593,7 @@ namespace Armada.Server.Routes
                 await _database.Credentials.DeleteAsync(tenantId, cred.Id).ConfigureAwait(false);
             await _database.PushDevices.DeleteByUserAsync(tenantId, userId).ConfigureAwait(false);
             await _database.Users.DeleteAsync(tenantId, userId).ConfigureAwait(false);
+            if (Authority != null) await Authority.NoticeGrantorAsync(userId).ConfigureAwait(false);
         }
     }
 }

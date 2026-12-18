@@ -21,29 +21,14 @@ namespace Armada.Core.Models
         public const string SourceMcpStopCaptain = "stop_captain (MCP)";
 
         /// <summary>
-        /// MCP stop_all tool.
-        /// </summary>
-        public const string SourceMcpStopAll = "stop_all (MCP)";
-
-        /// <summary>
         /// REST stop route (the dashboard, TUI and CLI stop a captain through it).
         /// </summary>
         public const string SourceRestStopCaptain = "stop_captain (REST)";
 
         /// <summary>
-        /// REST stop-all route.
-        /// </summary>
-        public const string SourceRestStopAll = "stop_all (REST)";
-
-        /// <summary>
         /// WebSocket stop_captain command.
         /// </summary>
         public const string SourceWebSocketStopCaptain = "stop_captain (WebSocket)";
-
-        /// <summary>
-        /// WebSocket stop_all command.
-        /// </summary>
-        public const string SourceWebSocketStopAll = "stop_all (WebSocket)";
 
         /// <summary>
         /// The surface the stop came through (for example "stop_captain (MCP)"). Never empty.

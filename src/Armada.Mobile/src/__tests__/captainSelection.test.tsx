@@ -1,8 +1,8 @@
 import type { EffectCallback } from 'react';
 import { AppState } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { CaptainSelectionDecisionView } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { CaptainSelectionDecisionView } from 'armada-ai-client/types/models';
 import { CaptainSelectionSection } from '../screens/operations/mission/CaptainSelectionSection';
 import { page } from '../test/operationsClient';
 import { renderScreen } from '../test/screen';
@@ -20,7 +20,7 @@ jest.mock('expo-router', () => ({
     }, [effect]);
   },
 }));
-jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/operationsClient').operationsClientMockFactory());
 const api = client as jest.Mocked<typeof client>;
 const decision: CaptainSelectionDecisionView = { id: 'csd_one', tenantId: 'tenant', missionId: 'msn_one', trigger: 'Dispatch', outcome: 'Admitted', mode: 'Enforce', strategy: 'MostRemainingAllowance',
   selectedCaptainId: 'cpt_one', selectedCaptainName: 'Retained captain', selectedCaptainAvailable: false, intendedModel: 'configured-model', reportedModel: 'runtime-model',

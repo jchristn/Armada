@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import EmployeePriorityEditor from './EmployeePriorityEditor';
-import { previewEmployeePriorities } from '@armada/client';
+import { previewEmployeePriorities } from 'armada-ai-client';
 import { employeeRoutingForm, type EmployeeRoutingForm } from '../../lib/employeePriorities';
 
 function page<T>(objects: T[]) {
   return { success: true, totalRecords: objects.length, totalMs: 0, objects };
 }
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   enumerateModelEndpoints: vi.fn(async () => page([])),
   listCaptains: vi.fn(async () => page([
     { id: 'cpt_a', name: 'claude-a', runtime: 'ClaudeCode', model: null, tier: null, active: true, loginId: 'rlg_personal' },

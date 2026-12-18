@@ -11,10 +11,10 @@ namespace Armada.Core.Enums
     public enum PushCategoryEnum
     {
         /// <summary>
-        /// An Ask Armada action proposal is waiting for the thread owner's approval.
+        /// A proposal is waiting for the approval of the conversation's owner.
         /// </summary>
-        [EnumMember(Value = "AskProposal")]
-        AskProposal,
+        [EnumMember(Value = "Proposal")]
+        Proposal,
 
         /// <summary>
         /// A CLI captain's permission prompt is waiting for an approver.

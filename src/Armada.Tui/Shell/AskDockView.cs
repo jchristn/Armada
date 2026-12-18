@@ -15,7 +15,7 @@ namespace Armada.Tui.Shell
     using TUIKit.Widgets;
 
     /// <summary>
-    /// The Ask dock (W2.7, <c>Ctrl+J</c>): a bottom panel that shows the active Ask conversation's live tail (the same
+    /// The Ask dock (W2.7, <c>Ctrl+J</c>): a bottom panel that shows the active conversation's live tail (the same
     /// rendering as the transcript, including the streaming reply and cards), the turn state, and pending approvals
     /// while another screen is open, with a one-line composer: typing goes to it, <c>Enter</c> sends to the open
     /// conversation (or starts one with the remembered captain), <c>Ctrl+C</c> stops a running turn, and
@@ -99,8 +99,9 @@ namespace Armada.Tui.Shell
         {
             AskController? ask = _Context?.Ask;
             List<KeyHint> hints = new List<KeyHint> { new KeyHint("Tab", "Leave the dock"), new KeyHint("Enter", "Send") };
-            if (_Context != null && _Context.Approvals.Count > 0) hints.Add(new KeyHint("Ctrl+A", "Approvals"));
+            if (_Context != null && _Context.Approvals.DecisionCount > 0) hints.Add(new KeyHint("Ctrl+A", "Needs You"));
             if (ask != null && ask.Conversation.TurnActive) hints.Add(new KeyHint("Ctrl+C", "Stop"));
+            hints.Add(new KeyHint("Alt+E", "Switch executive"));
             hints.Add(new KeyHint("Ctrl+J", "Hide dock"));
             return hints;
         }
@@ -138,15 +139,16 @@ namespace Armada.Tui.Shell
             CellStyle rule = IsFocused ? Theme.Accent : Theme.Border;
             if (ask == null || _Context == null)
             {
-                SurfaceText.Draw(surface, 0, 0, "-- " + T("Ask Armada") + " " + new string('-', Math.Max(0, width)), rule, width);
+                SurfaceText.Draw(surface, 0, 0, "-- " + T("Executive") + " " + new string('-', Math.Max(0, width)), rule, width);
                 return;
             }
 
             AskConversation conv = ask.Conversation;
             string title = conv.Thread != null ? conv.Thread.Title : T("New conversation");
             string state = ask.Stopping ? T("Stopping...") : conv.TurnActive ? T("Replying...") : "";
-            int pending = _Context.Approvals.Count;
-            string head = "-- " + T("Ask Armada") + ": " + title + (state.Length > 0 ? "  [" + state + "]" : "") + " ";
+            int pending = _Context.Approvals.DecisionCount;
+            bool frozen = _Context.Status.Freezes.Any(f => FreezeText.Covers(f, ask.ConversationExecutiveId));
+            string head = "-- " + ask.Executives.Label(ask.ConversationExecutiveId) + ": " + title + (frozen ? "  [" + T("Frozen") + "]" : "") + (state.Length > 0 ? "  [" + state + "]" : "") + " ";
             SurfaceText.Draw(surface, 0, 0, head + new string('-', Math.Max(0, width)), rule, width);
             if (IsFocused)
             {

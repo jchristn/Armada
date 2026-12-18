@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Missions from './Missions';
-import { getMission, createMission, listCaptains, listMissionSummaries, enumerateEmployees, listVessels, listVoyages, previewMissionOverlap } from '@armada/client';
-import type { MissionSummary } from '@armada/client/types/models';
+import { getMission, createMission, listCaptains, listMissionSummaries, enumerateEmployees, listVessels, listVoyages, previewMissionOverlap } from 'armada-ai-client';
+import type { MissionSummary } from 'armada-ai-client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -14,7 +14,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listMissionSummaries: vi.fn(),
   getMission: vi.fn(),
   listVessels: vi.fn(),

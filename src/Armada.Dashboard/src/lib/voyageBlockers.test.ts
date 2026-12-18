@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerTagClass, blockersByMission, parseBudgetMinutes } from './voyageBlockers';
-import type { VoyageBlockerReport } from '@armada/client/types/models';
+import type { VoyageBlockerReport } from 'armada-ai-client/types/models';
 
 const report: VoyageBlockerReport = {
   voyageId: 'vyg_1', voyageStatus: 'InProgress', finished: false, summary: 's', mainReason: 'HeldForReview', runningMissions: 1,
@@ -13,7 +13,7 @@ const report: VoyageBlockerReport = {
 
 describe('voyageBlockers', () => {
   it('labels every reason', () => {
-    expect(Object.keys(BLOCKER_REASON_LABEL)).toHaveLength(12);
+    expect(Object.keys(BLOCKER_REASON_LABEL)).toHaveLength(13);
     expect(BLOCKER_REASON_LABEL.PausedForPerson).toBe('Needs a person');
   });
 

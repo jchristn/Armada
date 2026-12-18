@@ -76,7 +76,7 @@ namespace Test.Shared.Suites.E2E
                         })).ConfigureAwait(false);
                         AssertEqual(201, (int)created.StatusCode, "credential create");
                         Credential credential = JsonHelper.Deserialize<Credential>(await created.Content.ReadAsStringAsync().ConfigureAwait(false));
-                        string bearerToken = credential.BearerToken;
+                        string bearerToken = credential.BearerToken!;
                         AssertTrue(bearerToken.Length >= 32 && bearerToken != "client-chosen-token-must-be-ignored", "server-generated token");
 
                         // Seed: passwords in a non-JSON and a JSON login body, a token in a query string, a

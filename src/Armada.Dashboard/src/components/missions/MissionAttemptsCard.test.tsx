@@ -2,11 +2,11 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import MissionAttemptsCard from './MissionAttemptsCard';
 import MissionSubmissionsCard from './MissionSubmissionsCard';
-import { getMissionAttempts, listMissionSubmissions } from '@armada/client';
+import { getMissionAttempts, listMissionSubmissions } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { MissionAttemptHistory, StageSubmission } from '@armada/client/types/models';
+import type { MissionAttemptHistory, StageSubmission } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getMissionAttempts: vi.fn(),
   listMissionSubmissions: vi.fn(),
 }));

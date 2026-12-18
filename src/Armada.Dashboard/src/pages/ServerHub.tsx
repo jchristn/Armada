@@ -1,4 +1,6 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { getUpgradeReport } from 'armada-ai-client';
 import Tabs, { type TabDef } from '../components/shared/Tabs';
 import { useAuth } from '../context/AuthContext';
 
@@ -9,6 +11,8 @@ const Doctor = lazy(() => import('./Doctor'));
 const Tenants = lazy(() => import('./admin/Tenants'));
 const Users = lazy(() => import('./admin/Users'));
 const Credentials = lazy(() => import('./admin/Credentials'));
+const Guards = lazy(() => import('./Guards'));
+const WhatChanged = lazy(() => import('./WhatChanged'));
 
 function panel(node: ReactNode): ReactNode {
   return <Suspense fallback={<p className="text-dim" style={{ padding: '1rem' }}>Loading...</p>}>{node}</Suspense>;
@@ -17,13 +21,31 @@ function panel(node: ReactNode): ReactNode {
 /**
  * Settings hub. System-level administration belongs together: server settings,
  * Storage, CLI Tool Permissions, one-screen Diagnostics (formerly Doctor), and
- * the tenant/user/credential admin surfaces as tabs. The admin tabs are
+ * the tenant and user admin surfaces, Access (sign-ins and tokens) and Guards (freezes) as tabs. The admin tabs are
  * role-gated (client-side UI only; the backend still enforces authorization).
+ * What Changed is there only on a server that was upgraded.
  * /storage and /cli-permissions redirect to their tabs.
  */
 export default function ServerHub() {
   const { isAdmin, isTenantAdmin } = useAuth();
   const admin = isAdmin || isTenantAdmin;
+  const [params, setParams] = useSearchParams();
+  const [upgraded, setUpgraded] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    getUpgradeReport().then((page) => { if (mounted) setUpgraded(page.report !== null); }).catch(() => undefined);
+    return () => { mounted = false; };
+  }, []);
+
+  // The Credentials tab of 1.x became Access; a bookmark to it keeps working.
+  const oldAccess = params.get('tab') === 'credentials';
+  useEffect(() => {
+    if (!oldAccess) return;
+    const next = new URLSearchParams(params);
+    next.set('tab', 'access');
+    setParams(next, { replace: true });
+  }, [oldAccess, params, setParams]);
 
   const tabs: TabDef[] = [
     { key: 'server', label: 'Server', tooltip: 'Server settings, version, health, backups, and stopping the Admiral.', render: () => panel(<Server />) },
@@ -32,7 +54,9 @@ export default function ServerHub() {
     { key: 'diagnostics', label: 'Diagnostics', tooltip: 'Checks that find configuration and connectivity problems, with how to fix each one.', render: () => panel(<Doctor />) },
     { key: 'tenants', label: 'Tenants', tooltip: 'Organizations on this server. Each tenant\'s data is kept separate from the others.', hidden: !isAdmin, render: () => panel(<Tenants />) },
     { key: 'users', label: 'Users', tooltip: 'People who can sign in, their tenant, and whether they are an admin.', hidden: !admin, render: () => panel(<Users />) },
-    { key: 'credentials', label: 'Credentials', tooltip: 'API keys and tokens people and tools use to call the REST API and MCP server.', hidden: !admin, render: () => panel(<Credentials />) },
+    { key: 'access', label: 'Access', tooltip: 'Sign-ins and the tokens that people, agents and computers use to call the REST API and MCP server.', render: () => panel(<Credentials />) },
+    { key: 'guards', label: 'Guards', tooltip: 'What is frozen, who froze it and why, and the way to release it.', render: () => panel(<Guards />) },
+    { key: 'what-changed', label: 'What Changed', tooltip: 'What the last update changed, and what you may want to do about it.', hidden: !upgraded && params.get('tab') !== 'what-changed', render: () => panel(<WhatChanged />) },
   ];
 
   return <Tabs tabs={tabs} defaultTabKey="server" ariaLabel="Settings sections" />;

@@ -1,15 +1,15 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import FreezeBanner from './freezes/FreezeBanner';
 import LoadingIndicator from './shared/LoadingIndicator';
 import LoadingValue from './shared/LoadingValue';
 import DashboardBreadcrumbs, { DashboardBreadcrumbProvider } from './shared/DashboardBreadcrumbs';
-import DefaultCredentialsBanner from './DefaultCredentialsBanner';
 import { useLocale } from '../context/LocaleContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWebSocket } from '../context/WebSocketContext';
 import { useNotifications } from '../context/NotificationContext';
-import { clearProxySessionInstance, getHealth, getProxySessionContext, listCaptains, listFleets, listVessels, logoutProxy, type ProxySessionContext } from '@armada/client';
+import { clearProxySessionInstance, getHealth, getProxySessionContext, getUpgradeReport, listCaptains, listFleets, listVessels, logoutProxy, type ProxySessionContext } from 'armada-ai-client';
 import SetupWizard, { isSetupComplete, clearSetupComplete } from './SetupWizard';
 import LanguageSelector from './shared/LanguageSelector';
 import NotificationBell from './shared/NotificationBell';
@@ -19,6 +19,7 @@ import { dashboardItem, askArmadaItem, navSections, DEFAULT_EXPANDED_SECTIONS, t
 import { useInboxCount } from '../lib/useInboxCount';
 import { useAskUnreadCount } from '../lib/useAskUnreadCount';
 import { serverHealthIndicator } from '../lib/dashboardStatus';
+import { WHAT_CHANGED_PATH } from '../lib/whatChanged';
 
 type HealthStatus = 'healthy' | 'warning' | 'error' | 'unknown';
 
@@ -31,6 +32,7 @@ export default function Layout() {
   const inboxAttention = useInboxCount();
   const askUnreadCount = useAskUnreadCount();
   const { toasts, dismissToast } = useNotifications();
+  const navigate = useNavigate();
   const [showWizard, setShowWizard] = useState(false);
   const [wizardHighlights, setWizardHighlights] = useState<string[]>([]);
   const [collapsed, setCollapsed] = useState(() => {
@@ -110,11 +112,13 @@ export default function Layout() {
 
         // Otherwise honor the per-browser "completed" flag; if not set, prompt only while something is
         // still missing.
-        if (isSetupComplete()) {
-          setShowWizard(false);
-          return;
-        }
-        setShowWizard(!hasFleet || !hasVessel || !hasCaptain);
+        const show = !isSetupComplete() && (!hasFleet || !hasVessel || !hasCaptain);
+        setShowWizard(show);
+        if (show) return;
+
+        // The first sign-in after an upgrade opens What Changed. The server remembers who saw it in which client.
+        const changed = await getUpgradeReport('Dashboard').catch(() => null);
+        if (mounted && changed?.show) navigate(WHAT_CHANGED_PATH);
       } catch {
         if (mounted) {
           setShowWizard(true);
@@ -126,6 +130,7 @@ export default function Layout() {
     return () => {
       mounted = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.user?.id]);
 
   useEffect(() => {
@@ -298,7 +303,7 @@ export default function Layout() {
 
           <NavLink
             to={askArmadaItem.to}
-            className={({ isActive }) => `sidebar-nav-item sidebar-nav-primary${isActive || location.pathname.startsWith('/ask') ? ' active' : ''}${wizardHighlights.includes(askArmadaItem.to) ? ' wizard-highlight' : ''}${askUnreadCount > 0 ? ' has-attention' : ''}`}
+            className={({ isActive }) => `sidebar-nav-item sidebar-nav-primary${isActive || location.pathname.startsWith('/conversations/') ? ' active' : ''}${wizardHighlights.includes(askArmadaItem.to) ? ' wizard-highlight' : ''}${askUnreadCount > 0 ? ' has-attention' : ''}`}
             title={collapsed ? t(askArmadaItem.label) : t(askArmadaItem.tooltip || askArmadaItem.label)}
           >
             {askArmadaItem.icon}
@@ -306,7 +311,7 @@ export default function Layout() {
             {askUnreadCount > 0 && (
               <span
                 className="sidebar-nav-badge"
-                title={t('{{count}} conversations have unread messages. Click to open Ask Armada.', { count: askUnreadCount })}
+                title={t('{{count}} conversations have unread messages. Click to open Executives.', { count: askUnreadCount })}
                 aria-label={t('{{count}} unread conversations', { count: askUnreadCount })}
               >
                 {askUnreadCount > 99 ? '99+' : askUnreadCount}
@@ -423,8 +428,8 @@ export default function Layout() {
             </button>
           </div>
 
+          <FreezeBanner />
           <main className="main" id="main-content" tabIndex={-1}>
-            <DefaultCredentialsBanner />
             <DashboardBreadcrumbProvider>
               <div className="view">
                 <DashboardBreadcrumbs />

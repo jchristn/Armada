@@ -199,7 +199,7 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(mission);
             ArgumentNullException.ThrowIfNull(settings);
             ArgumentNullException.ThrowIfNull(options);
-            StageOverrunVerdict verdict = new StageOverrunVerdict { Trigger = trigger, Settings = settings, Reason = OverrunReason(mission, settings, trigger, utcNow) };
+            StageOverrunVerdict verdict = new StageOverrunVerdict { Trigger = trigger, Settings = settings, Reason = OverrunReason(mission, settings, trigger, utcNow), ElapsedMinutes = (int)Math.Floor(mission.StageElapsed(utcNow).TotalMinutes) };
             switch (settings.OverrunAction)
             {
                 case StageOverrunActionEnum.WarnOnly:

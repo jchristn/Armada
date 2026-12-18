@@ -6,10 +6,10 @@ vi.mock('./History', () => ({ default: () => <div>History</div> }));
 vi.mock('./RequestHistory', () => ({ default: () => null }));
 vi.mock('./Events', () => ({ default: () => null }));
 vi.mock('./Signals', () => ({ default: () => null }));
-import { getTokenUsage, getUsageLatest, getUsageMissions, getUsageSeries, listCaptains, listHarbors, listRuntimeLogins } from '@armada/client';
-import type { UsageSeriesPoint, UsageSeriesResult } from '@armada/client/types/models';
+import { getTokenUsage, getUsageLatest, getUsageMissions, getUsageSeries, listCaptains, listHarbors, listRuntimeLogins } from 'armada-ai-client';
+import type { UsageSeriesPoint, UsageSeriesResult } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getTokenUsage: vi.fn(), listCaptains: vi.fn(), getUsageSeries: vi.fn(), getUsageMissions: vi.fn(), getUsageLatest: vi.fn(),
   listRuntimeLogins: vi.fn(), listHarbors: vi.fn(),
 }));

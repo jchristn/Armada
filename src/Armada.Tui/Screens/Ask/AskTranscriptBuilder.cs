@@ -96,7 +96,7 @@ namespace Armada.Tui.Screens.Ask
             {
                 Dictionary<string, string> hosts = conv.WorkCardHosts();
                 HashSet<string> proposalHosts = new HashSet<string>(conv.Messages
-                    .Where(m => m.Kind == AskMessageKindEnum.ActionProposal)
+                    .Where(m => m.Kind == ConversationMessageKindEnum.ActionProposal)
                     .Select(m => m.ProposalId ?? m.Proposal?.Id)
                     .Where(id => id != null)
                     .Select(id => id!), StringComparer.Ordinal);
@@ -105,7 +105,7 @@ namespace Armada.Tui.Screens.Ask
                 Dictionary<string, AskBlockCacheEntry> next = new Dictionary<string, AskBlockCacheEntry>(StringComparer.Ordinal);
                 int reused = 0;
                 int built = 0;
-                foreach (AskMessage message in conv.Messages)
+                foreach (ConversationMessage message in conv.Messages)
                 {
                     string? signature = Signature(ask, view, message, hosts, frame, loc, nowUtc);
                     AskBlock? block;
@@ -172,14 +172,14 @@ namespace Armada.Tui.Screens.Ask
         /// <summary>
         /// Tool chip lines (the dashboard's <c>ChatToolChips</c>): status glyph, name, result preview, and time; expanded
         /// chips also show the arguments and the result. A chip the CLI refused for lack of permission gets a line
-        /// explaining why from the thread's CLI permission resolution.
+        /// explaining why from the conversation's CLI permission resolution.
         /// </summary>
         /// <param name="tools">Chips.</param>
         /// <param name="expanded">Show details.</param>
         /// <param name="theme">Theme.</param>
         /// <param name="loc">Localization.</param>
         /// <param name="width">Width.</param>
-        /// <param name="permission">The thread's CLI permission resolution, or null.</param>
+        /// <param name="permission">The conversation's CLI permission resolution, or null.</param>
         /// <returns>Lines.</returns>
         public static List<StyledText> ToolChips(IReadOnlyList<AskToolChip> tools, bool expanded, ArmadaTheme theme, LocalizationService loc, int width, CliPermissionResolution? permission = null)
         {
@@ -217,11 +217,11 @@ namespace Armada.Tui.Screens.Ask
         /// </summary>
         /// <param name="calls">Calls.</param>
         /// <returns>Chips.</returns>
-        public static List<AskToolChip> ChipsFor(IEnumerable<AskMessageToolCall>? calls)
+        public static List<AskToolChip> ChipsFor(IEnumerable<ConversationToolCall>? calls)
         {
             List<AskToolChip> chips = new List<AskToolChip>();
             int i = 0;
-            foreach (AskMessageToolCall call in calls ?? Enumerable.Empty<AskMessageToolCall>())
+            foreach (ConversationToolCall call in calls ?? Enumerable.Empty<ConversationToolCall>())
             {
                 AskToolChip chip = new AskToolChip();
                 chip.Id = !String.IsNullOrEmpty(call.CallId) ? call.CallId! : !String.IsNullOrEmpty(call.Id) ? call.Id : "call-" + i;
@@ -244,20 +244,20 @@ namespace Armada.Tui.Screens.Ask
 
         #region Private-Methods
 
-        private static string? Signature(AskController ask, AskViewState view, AskMessage message, Dictionary<string, string> hosts, string frame, LocalizationService loc, DateTime nowUtc)
+        private static string? Signature(AskController ask, AskViewState view, ConversationMessage message, Dictionary<string, string> hosts, string frame, LocalizationService loc, DateTime nowUtc)
         {
             AskConversation conv = ask.Conversation;
             string? workId = message.TrackedWorkId ?? message.TrackedWork?.Id;
             if (workId != null && hosts.TryGetValue(workId, out string? host) && host == message.Id) return null;
             if (conv.ProposalFor(message) != null) return null;
             CliPermissionRequest? cliRequest = conv.CliPermissionFor(message);
-            if (message.Kind == AskMessageKindEnum.CliPermission && (cliRequest == null || cliRequest.Status == CliPermissionRequestStatusEnum.Pending)) return null;
+            if (message.Kind == ConversationMessageKindEnum.CliPermission && (cliRequest == null || cliRequest.Status == CliPermissionRequestStatusEnum.Pending)) return null;
             string text = message.ContentText ?? "";
             System.Text.StringBuilder sb = new System.Text.StringBuilder(160);
             sb.Append(frame).Append('|').Append((int)message.Kind).Append('|').Append((int)message.Role)
                 .Append('|').Append(text.Length).Append(':').Append(text.GetHashCode())
                 .Append('|').Append(loc.FormatRelative(message.CreatedUtc, nowUtc))
-                .Append('|').Append(AskConversation.IsLocal(message) ? 'L' : 'P')
+                .Append('|').Append(AskConversation.IsLocal(message) ? 'L' : conv.QueuedMessageIds.Contains(message.Id) ? 'Q' : 'P')
                 .Append('|').Append(workId ?? "")
                 .Append('|').Append(message.CaptainId ?? "").Append('=').Append(ask.CaptainName(message.CaptainId) ?? "")
                 .Append('|').Append(message.DurationMs?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")
@@ -279,7 +279,7 @@ namespace Armada.Tui.Screens.Ask
 
             sb.Append("|c").Append(message.ToolCallCount);
             {
-                foreach (AskMessageToolCall call in ask.Conversation.ToolCallsFor(message))
+                foreach (ConversationToolCall call in ask.Conversation.ToolCallsFor(message))
                 {
                     sb.Append('|').Append(call.ToolName).Append(':').Append(call.Ok?.ToString() ?? "?")
                         .Append(':').Append(call.ArgumentsText?.Length ?? -1).Append(':').Append(call.ArgumentsText?.GetHashCode() ?? 0)
@@ -309,7 +309,7 @@ namespace Armada.Tui.Screens.Ask
             block.Key = "empty";
             block.Kind = AskBlockKindEnum.Empty;
             block.Focusable = false;
-            if (ask.Conversation.Thread != null || ask.Conversation.ThreadId != null)
+            if (ask.Conversation.Thread != null || ask.Conversation.ConversationId != null)
             {
                 block.Lines.Add(StyledText.From(loc.T("Send the first message to begin."), theme.Muted));
                 return block;
@@ -324,7 +324,7 @@ namespace Armada.Tui.Screens.Ask
                 : loc.T("Choose a captain to chat, or start work with a quick action.");
             block.Lines.AddRange(AskCardRenderer.Para(sub, theme.Muted, w));
             block.Lines.Add(StyledText.Empty);
-            foreach (AskQuickAction action in ask.QuickActions)
+            foreach (ConversationAction action in ask.QuickActions)
             {
                 StyledText line = StyledText.From("  " + TextCells.PadRight(AskQuickActions.CommandOf(action), 16), theme.Code);
                 if (!String.IsNullOrEmpty(action.Description)) line = line.Append(StyledText.From(loc.T(action.Description), theme.Muted));
@@ -334,13 +334,13 @@ namespace Armada.Tui.Screens.Ask
             return block;
         }
 
-        private AskBlock? MessageBlock(AskController ask, AskViewState view, AskMessage message, Dictionary<string, string> hosts, HashSet<string> proposalHosts, string? highlight, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int w)
+        private AskBlock? MessageBlock(AskController ask, AskViewState view, ConversationMessage message, Dictionary<string, string> hosts, HashSet<string> proposalHosts, string? highlight, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int w)
         {
             AskConversation conv = ask.Conversation;
             string? workId = message.TrackedWorkId ?? message.TrackedWork?.Id;
             bool hostsCard = workId != null && hosts.TryGetValue(workId, out string? host) && host == message.Id;
-            AskActionProposal? resolved = conv.ProposalFor(message);
-            AskActionProposal? proposal = resolved != null && message.Kind == AskMessageKindEnum.ActionResult && proposalHosts.Contains(resolved.Id) ? null : resolved;
+            Proposal? resolved = conv.ProposalFor(message);
+            Proposal? proposal = resolved != null && message.Kind == ConversationMessageKindEnum.ActionResult && proposalHosts.Contains(resolved.Id) ? null : resolved;
             string text = message.ContentText ?? "";
             string when = loc.FormatRelative(message.CreatedUtc, nowUtc);
             bool local = AskConversation.IsLocal(message);
@@ -351,22 +351,22 @@ namespace Armada.Tui.Screens.Ask
             block.CopyText = text;
             List<StyledText> lines = block.Lines;
 
-            if ((message.Kind == AskMessageKindEnum.Text || message.Kind == AskMessageKindEnum.WorkReport) && message.Role == AskMessageRoleEnum.Assistant && text.Trim().Length == 0 && message.ToolCallCount == 0 && conv.ToolCallsFor(message).Count == 0)
+            if ((message.Kind == ConversationMessageKindEnum.Text || message.Kind == ConversationMessageKindEnum.WorkReport) && message.Role == ConversationMessageRoleEnum.Assistant && text.Trim().Length == 0 && message.ToolCallCount == 0 && conv.ToolCallsFor(message).Count == 0)
                 return null;
 
-            if (message.Kind == AskMessageKindEnum.ActionProposal)
+            if (message.Kind == ConversationMessageKindEnum.ActionProposal)
             {
                 if (text.Length > 0 && (proposal == null || String.IsNullOrEmpty(proposal.SummaryText))) lines.AddRange(AskCardRenderer.Para(text, theme.Muted, w));
                 if (proposal != null) AddConfirmCard(block, lines, proposal, false, view, ask, theme, loc, nowUtc, w);
                 else lines.AddRange(Markdown(text.Length > 0 ? text : loc.T("A proposed action is loading..."), w, theme));
             }
-            else if (message.Kind == AskMessageKindEnum.ActionResult)
+            else if (message.Kind == ConversationMessageKindEnum.ActionResult)
             {
                 lines.Add(Header(StyledText.From("* " + loc.T("Action result"), theme.Accent.WithAttribute(CellAttributes.Bold, true)), when, theme, w));
                 lines.AddRange(Markdown(text, w, theme));
                 if (proposal != null) AddConfirmCard(block, lines, proposal, true, view, ask, theme, loc, nowUtc, w);
             }
-            else if (message.Kind == AskMessageKindEnum.WorkUpdate)
+            else if (message.Kind == ConversationMessageKindEnum.WorkUpdate)
             {
                 StyledText head = StyledText.From("- " + loc.T("Progress update"), theme.Info.WithAttribute(CellAttributes.Bold, true));
                 if (workId != null && !hostsCard)
@@ -378,12 +378,12 @@ namespace Armada.Tui.Screens.Ask
                 lines.Add(Header(head, when, theme, w));
                 foreach (StyledText line in Markdown(text, w - 2, theme)) lines.Add(StyledText.From("  ", theme.Muted).Append(line));
             }
-            else if (message.Kind == AskMessageKindEnum.Summary)
+            else if (message.Kind == ConversationMessageKindEnum.Summary)
             {
                 lines.Add(Header(StyledText.From("= " + loc.T("Conversation summary"), theme.Accent.WithAttribute(CellAttributes.Bold, true)), when, theme, w));
                 lines.AddRange(Markdown(text, w, theme));
             }
-            else if (message.Kind == AskMessageKindEnum.CliPermission)
+            else if (message.Kind == ConversationMessageKindEnum.CliPermission)
             {
                 CliPermissionRequest? request = conv.CliPermissionFor(message);
                 block.CliRequest = request;
@@ -398,17 +398,17 @@ namespace Armada.Tui.Screens.Ask
                     block.Buttons.Add(button);
                 }
             }
-            else if (message.Kind == AskMessageKindEnum.Error)
+            else if (message.Kind == ConversationMessageKindEnum.Error)
             {
                 lines.Add(Header(StyledText.From("! " + loc.T("Error"), theme.Error.WithAttribute(CellAttributes.Bold, true)), when, theme, w));
                 lines.AddRange(AskCardRenderer.Para(text.Length > 0 ? text : loc.T("Something went wrong."), theme.Error, w));
             }
-            else if (message.Role == AskMessageRoleEnum.User)
+            else if (message.Role == ConversationMessageRoleEnum.User)
             {
-                lines.Add(Header(StyledText.From(loc.T("You"), theme.Accent.WithAttribute(CellAttributes.Bold, true)), local ? loc.T("Sending...") : when, theme, w));
+                lines.Add(Header(StyledText.From(loc.T("You"), theme.Accent.WithAttribute(CellAttributes.Bold, true)), local ? loc.T("Sending...") : conv.QueuedMessageIds.Contains(message.Id) ? loc.T("Queued") + "  " + when : when, theme, w));
                 lines.AddRange(AskCardRenderer.Para(text, theme.Text, w, "  "));
             }
-            else if (message.Role == AskMessageRoleEnum.System)
+            else if (message.Role == ConversationMessageRoleEnum.System)
             {
                 lines.AddRange(Markdown(text, w, theme).Select(l => l.Style(theme.Muted)));
             }
@@ -420,7 +420,7 @@ namespace Armada.Tui.Screens.Ask
                 StyledText head = StyledText.From(name, theme.Success.WithAttribute(CellAttributes.Bold, true));
                 // The captain's automatic report of finished work (Ask.ReportResultsOnCompletion) reads like any reply,
                 // tagged so it is clear nobody asked for it.
-                if (message.Kind == AskMessageKindEnum.WorkReport) head = head.Append(StyledText.From("  [" + loc.T("Report") + "]", theme.Info));
+                if (message.Kind == ConversationMessageKindEnum.WorkReport) head = head.Append(StyledText.From("  [" + loc.T("Report") + "]", theme.Info));
                 if (message.DurationMs != null) head = head.Append(StyledText.From("  " + AskTurnMetrics.FormatDuration(message.DurationMs), theme.Muted));
                 lines.Add(Header(head, when, theme, w));
                 // The server's recorded turn statistics (i toggles them); a reply without them keeps the line the TUI
@@ -436,7 +436,7 @@ namespace Armada.Tui.Screens.Ask
             if (hostsCard && workId != null)
             {
                 block.WorkId = workId;
-                AskTrackedWork? work = conv.Work(workId) ?? message.TrackedWork;
+                TrackedWork? work = conv.Work(workId) ?? message.TrackedWork;
                 lines.AddRange(AskCardRenderer.WorkCard(block, work, conv.SnapshotFor(workId), conv.WorkRowsFor(workId), highlight == workId, lines.Count, theme, loc, nowUtc, w));
             }
 
@@ -468,7 +468,7 @@ namespace Armada.Tui.Screens.Ask
         /// The turn statistics panel of a captain reply: a heading, then one "label  value" pair per row, two pairs to a
         /// line when the width allows (the mobile app's two-column grid).
         /// </summary>
-        private static List<StyledText> Statistics(AskMessage message, IReadOnlyList<AskMessageToolCall> calls, ArmadaTheme theme, LocalizationService loc, int w)
+        private static List<StyledText> Statistics(ConversationMessage message, IReadOnlyList<ConversationToolCall> calls, ArmadaTheme theme, LocalizationService loc, int w)
         {
             List<StyledText> lines = new List<StyledText>();
             List<AskTurnStatistic> rows = AskTurnStatistics.Rows(message, calls);
@@ -504,7 +504,7 @@ namespace Armada.Tui.Screens.Ask
             return lines;
         }
 
-        private static void AddConfirmCard(AskBlock block, List<StyledText> lines, AskActionProposal proposal, bool compact, AskViewState view, AskController ask, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int w)
+        private static void AddConfirmCard(AskBlock block, List<StyledText> lines, Proposal proposal, bool compact, AskViewState view, AskController ask, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int w)
         {
             List<AskCardButton> buttons = new List<AskCardButton>();
             int offset = lines.Count;

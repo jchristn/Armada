@@ -3,8 +3,8 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   deleteRequestHistoryByFilter, deleteRequestHistoryEntries, deleteRequestHistoryEntry, getRequestHistorySummary, listRequestHistory,
-} from '@armada/client';
-import type { RequestHistoryEntry } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { RequestHistoryEntry } from 'armada-ai-client/types/models';
 import { formatBytes } from '@dashboard/lib/format';
 import {
   ACTIVITY_RANGE_OPTIONS, buildRequestHistoryDeleteQuery, buildRequestHistoryQuery, buildRequestHistorySummaryQuery,

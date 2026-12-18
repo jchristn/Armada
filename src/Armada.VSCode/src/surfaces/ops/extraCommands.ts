@@ -6,7 +6,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import * as api from '@armada/client';
+import * as api from 'armada-ai-client';
 import { buildExplorerOperations, ExplorerOperation, OpenApiSpec, schemaExample } from '@dashboard/lib/apiExplorer';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { describeError } from '../../transport/errors';
@@ -19,6 +19,7 @@ import { showForm } from './formPanel';
 import { ACTIVE_MISSION_STATUSES, OpsStore, REVIEW_MISSION_STATUSES } from './opsStore';
 import { elapsed, humanize } from './presentation';
 import { costTotalField, usageCostSections } from './usageCost';
+import { inboxDetail, inboxTitle } from './inboxWords';
 
 /** Host dependencies. */
 export interface ExtraCommandDeps {
@@ -48,7 +49,7 @@ export function homePage(store: OpsStore, connection: { baseUrl?: string; versio
       { label: 'Dispatch Mission', command: 'armada.dispatch', primary: true },
       { label: 'Dispatch Voyage', command: 'armada.dispatchVoyage' },
       { label: 'New Planning Session', command: 'armada.planning.new' },
-      { label: 'Ask Armada', command: 'armada.ask.open' },
+      { label: 'Executives', command: 'armada.ask.open' },
     ],
     sections: [
       {
@@ -64,7 +65,7 @@ export function homePage(store: OpsStore, connection: { baseUrl?: string; versio
           { label: 'Merge queue', value: String(store.mergeQueue.filter((e) => e.status === 'Queued' || e.status === 'Testing').length) },
         ],
       },
-      { kind: 'list', title: `Needs you (${store.inbox.length})`, items: store.inbox.slice(0, 15).map((item) => ({ label: item.title, description: item.detail, status: { label: humanize(item.kind), tone: statusTone(String(item.severity) === 'Critical' ? 'Failed' : 'Review') }, link: { command: 'armada.inbox.open', args: [item] } })), empty: 'Nothing needs you right now.' },
+      { kind: 'list', title: `Needs you (${store.inbox.length})`, items: store.inbox.slice(0, 15).map((item) => ({ label: inboxTitle(item), description: inboxDetail(item), status: { label: humanize(item.kind), tone: statusTone(String(item.severity) === 'Critical' ? 'Failed' : 'Review') }, link: { command: 'armada.inbox.open', args: [item] } })), empty: 'Nothing needs you right now.' },
       { kind: 'list', title: `Active missions (${active.length})`, items: active.map(missionRow), empty: 'No mission is running.' },
       { kind: 'list', title: `Active voyages (${voyages.length})`, items: voyages.map((v) => ({ label: v.voyage.title, description: `${v.completedMissions}/${v.totalMissions} complete${v.failedMissions ? `, ${v.failedMissions} failed` : ''}`, status: { label: humanize(v.voyage.status), tone: statusTone(v.voyage.status) }, link: { command: 'armada.voyage.open', args: [v.voyage.id] } })), empty: 'No voyage is running.' },
       { kind: 'list', title: 'Recent failures', items: failed.map(missionRow), empty: 'No recent failures.' },
@@ -255,7 +256,7 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     }
     const url = `${active.baseUrl}${path}${query.toString() ? `?${query}` : ''}`;
     const started = Date.now();
-    const response = await fetch(url, { method: op.method.toUpperCase(), headers: { ...headers, ...(body !== undefined ? { 'Content-Type': op.requestBodyContentType || 'application/json' } : {}) }, body });
+    const response = await api.sendElevated((elevation) => fetch(url, { method: op.method.toUpperCase(), headers: { ...headers, ...elevation, ...(body !== undefined ? { 'Content-Type': op.requestBodyContentType || 'application/json' } : {}) }, body }));
     const text = await response.text();
     let content = text;
     let language = 'plaintext';

@@ -176,7 +176,7 @@ namespace Test.Shared.Suites.Services
             {
                 Uri rest = new Uri(fx.BaseUrl);
                 string? reply;
-                using (WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false))
+                using (WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false))
                 {
                     await ws.SendAsync(new { Route = "command", action = "delete_vessel", id = vessel.Id }).ConfigureAwait(false);
                     reply = await ws.WaitForAsync(m => m.Contains("\"delete_vessel\"") && (m.Contains("command.result") || m.Contains("command.error"))).ConfigureAwait(false);
@@ -238,7 +238,7 @@ namespace Test.Shared.Suites.Services
                 default:
                 {
                     Uri rest = new Uri(fx.BaseUrl);
-                    using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false);
+                    using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false);
                     string action = voyageCancel ? "cancel_voyage" : "cancel_mission";
                     await ws.SendAsync(new { Route = "command", action = action, id = id }).ConfigureAwait(false);
                     string? reply = await ws.WaitForAsync(m => m.Contains("\"" + action + "\"") && (m.Contains("command.result") || m.Contains("command.error"))).ConfigureAwait(false);

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Captains from './Captains';
-import { ApiError, createCaptain, listCaptains } from '@armada/client';
+import { ApiError, createCaptain, listCaptains } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Captain, RuntimeLogin } from '@armada/client/types/models';
+import type { Captain, RuntimeLogin } from 'armada-ai-client/types/models';
 
 function page<T>(objects: T[]) {
   return { success: true, totalRecords: objects.length, totalMs: 1, objects };
@@ -14,8 +14,8 @@ const logins: RuntimeLogin[] = [
   { id: 'rlg_work', name: 'Work', runtime: 'ClaudeCode', harborId: null, hostPlatform: 'MacOs', mode: 'ConfigDirectory', hasApiKey: false, accountEmail: 'work@example.net', status: 'SignedOut', active: true, createdUtc: '', lastUpdateUtc: '' },
 ];
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   listCaptains: vi.fn(),
   createCaptain: vi.fn(),
   getUsageLatest: vi.fn(async () => page([])),

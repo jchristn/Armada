@@ -8,31 +8,43 @@ recovery paths. The extension lists those entries for the repository you have op
 your coding agent, and runs recovery paths with a dry run and a confirmation.
 
 Everything is native VS Code: trees with live updates, context menus and inline actions, pages drawn with the editor's
-own theme, logs and changes as read-only documents, forms for dispatch, create and edit, and Ask Armada as a sidebar
-chat. The extension is being built out to full parity with the dashboard, the TUI, Harbor and the CLI
+own theme, logs and changes as read-only documents, forms for dispatch, create and edit, and the chat with an executive in the
+sidebar. The extension is being built out to full parity with the dashboard, the TUI, Harbor and the CLI
 ([archive/VSCODE_EXTENSION_PLAN.md](../../archive/VSCODE_EXTENSION_PLAN.md)); the areas without a native view yet are listed there.
 
 ## The Armada view container
 
-The Armada icon in the activity bar opens four views: **Ask Armada** (the chat), **Conversations** (its conversation
-list), **Organization** (your employees, each under its manager) and **Manage** (everything else, in one tree laid out
-like the dashboard's navigation). They update live from the Admiral's event stream, and a status bar item shows the
-active mission count and what needs you.
+The Armada icon in the activity bar opens six views: **Needs You** (what waits for you), **Executives** (the chat),
+**Conversations** (its conversation list), **Organization** (your employees, each under its manager), **Missions**
+(collapsed at first) and **Manage** (everything else, in one tree laid out like the dashboard's navigation). They
+update live from the Admiral's event stream. A status bar item shows the active mission count and how many requests
+wait for your answer (click it to open Needs You, or Missions when nothing waits), and a second one, on a warning
+background, appears while work is frozen (click it for the freezes and who can release them).
 
-- **Ask Armada**: a chat with a captain, as on the dashboard's Ask page: your messages on the right, Armada's replies
-  on the left, streaming replies with a running timer, tool calls, and cards to approve or reject the actions it
-  proposes and the CLI tools it asks to run. Each reply shows its telemetry (time to first token, streaming and total
+- **Needs You**: what waits for your answer first, then problems to fix, then what is good to know, 25 at a time with
+  **Show more**. Click an item to open the page where it is acted on. A request from an employee has **Approve** and
+  **Deny** buttons inline, and its menu adds **Approve and Allow From Now On...** (shows what the employee may then do
+  without asking, how often such requests were approved and denied, and where to take it back, then asks to confirm;
+  the Admiral may ask for your password again) and **Snooze...** (one hour, four hours, until tomorrow, a week). Deny
+  asks for an optional reason the employee reads. When the connection breaks before the Admiral confirms an answer,
+  the extension reads the request again and says whether the answer arrived.
+- **Executives**: a chat with an executive, as on the dashboard: the header names the executive (with **Frozen** while
+  its work is held) and opens a picker of the executives, a page at a time, with **New executive** (the dashboard's
+  create page); another executive starts a new conversation. The info button opens the executive's desk. Your
+  messages are on the right, its replies on the left, streaming replies with a running timer, tool calls, and cards
+  for what it asks: a request says who asks, what it recommends, why it needs you and why you are asked, with Approve,
+  Deny, Approve and allow from now on, and Snooze; a CLI tool request has Allow once and Deny. A conversation someone
+  shared with you opens read-only. Each reply shows its telemetry (time to first token, streaming and total
   time, prompt, completion and cached tokens, tokens per second, cost, tool calls; hover for detail), and the
   conversation's totals show at the end. The header picks the **Captain** that answers (or none, for quick actions
-  only), turns **Auto-approve** on or off (proposed actions run without a confirm card; it asks before turning on),
-  sets **CLI tools** (inherit, ask in Armada, refuse, or bypass for tenant and global admins, with the policy in
+  only), sets **CLI tools** (inherit, ask in Armada, refuse, or bypass for tenant and global admins, with the policy in
   force), and chooses where the captain runs: **Run on** a Harbor (this computer's Harbor by default, so the captain
   runs on your machine and answers "what files do you see?" from it) or the Armada server, in a **Folder** (the open
   workspace folder by default on this computer; `~` is your home directory). Its buttons open it in an editor tab,
   start a new conversation, reopen or delete an earlier one, and run quick actions (summarize, rename, mark unread,
   show the work the conversation tracks, and the Admiral's own quick actions). Run on and Folder need an Admiral
   newer than 1.3.0.
-- **Conversations**: your Ask Armada conversations, pinned first and then the most recent, with unread counts and
+- **Conversations**: your conversations with executives, pinned first and then the most recent, with unread counts and
   age; hover for the summary. Click one to open it in the chat (the open one is marked). The pin button pins or unpins;
   right-click to rename, summarize, mark read or unread, archive or unarchive, or delete (select several to act on
   them together). The title bar starts a new conversation, searches titles, summaries and messages, shows or hides
@@ -149,27 +161,29 @@ While the extension is not connected, the views show what to do: connect, or ope
 
 ## Connecting
 
-The extension connects by itself after VS Code starts; nothing runs while the extension is activating. It takes the
-Admiral and the credential from the Armada settings already on the machine, so nothing about the connection lives in
-VS Code settings. It looks, in this order, at:
+The extension connects by itself after VS Code starts; nothing runs while the extension is activating. It finds the
+Admirals this machine already knows, so nothing about the connection lives in VS Code settings. It looks, in this
+order, at:
 
 1. **Harbor**: `~/.armada-harbor/settings.json` (or `$ARMADA_HARBOR_HOME`). `ServerLinkUrl` names the Admiral Harbor
-   links to, whose REST API is the same host and port over http or https, and `AccessKey` is sent as a bearer token.
-   A running Harbor puts its Admiral first.
-2. **The local Admiral**: `~/.armada/settings.json` (or `$ARMADA_DATA_DIR`): `admiralPort` and the local `apiKey`,
-   sent as `X-Api-Key` to `http://127.0.0.1:<port>`. The Admiral writes the key the first time it starts.
-3. **The TUI's server profiles**: `~/.armada/tui.json`, with each profile's session token from the TUI's credential
-   store (the macOS Keychain or libsecret, else `tui-credentials.json`).
+   links to, whose REST API is the same host and port over http or https. A running Harbor puts its Admiral first.
+   Harbor's own credential is not used: it connects that Harbor and is no person's sign-in.
+2. **The TUI's server profiles**: `~/.armada/tui.json`, with the session that the TUI and `armada login` keep for each
+   in the credential store (the macOS Keychain or libsecret, else `tui-credentials.json`).
+3. **An Admiral on this machine**: `http://127.0.0.1:7890`, when neither of the above names one here. For another port,
+   enter the URL. The Admiral's own `settings.json` is not read.
 
-Entries for the same Admiral are merged, and every credential found for it is tried in turn. When none works, Connect
-offers to sign in with email and password (the session token is kept in secret storage) or to enter a key. At startup the extension
-connects to the Admiral last picked with **Armada: Connect**, else to the first one that answers and accepts a
-credential.
+Entries for the same Admiral are merged. When no stored session works, Connect offers to sign in with email and
+password, with a one-time code (a new Admiral prints one at its first start), or with a personal token. The session or
+token is kept in VS Code secret storage for that Admiral; a password never is. At startup the extension connects to the
+Admiral last picked with **Armada: Connect**, else to the first one that answers and accepts a sign-in.
+
+Some acts, such as creating a token, ask for your password again. The proof is kept in memory only, also for the
+embedded dashboard pages, and ends when you connect again. A personal token cannot do what is left to a signed-in person;
+the message then says to sign in.
 
 **Armada: Connect** is the one connect command. It lists the Admirals found on the machine (with where each came from,
-whether it responds, and whether a credential was found) and **Enter an Admiral URL...** for any other. A key is asked
-for only when no stored credential works; it is tried as a bearer token and then as `X-Api-Key`, and the one that
-works is kept in VS Code secret storage for that Admiral.
+whether it responds, and whether a sign-in was found) and **Enter an Admiral URL...** for any other.
 
 Each connection probes `GET /api/v1/status/health`, checks the Admiral's contract version (the major part must match
 the extension's; otherwise it says whether the Admiral or the extension is too old; an Admiral from before contract
@@ -182,9 +196,9 @@ The status bar shows the state and the target (`Armada: local`, `Armada: armada.
 old`, ...), and its tooltip says where the Admiral was found and which credential is in use. Click it for connection
 actions: open the dashboard, connect to another Admiral, reconnect or retry, disconnect, show the output, open the
 settings. **Armada: Show Output** opens the **Armada** log, which
-records every connection attempt and live-update change (never a key).
+records every connection attempt and live-update change (never a token).
 
-**Armada: Disconnect** drops the connection and removes a stored remote key; the extension then stays disconnected,
+**Armada: Disconnect** drops the connection and removes the session or token kept for that Admiral; the extension then stays disconnected,
 also after a restart, until you run **Armada: Connect**.
 
 The extension does not start an Admiral yet; start Armada yourself (for example with `armada server start`).
@@ -207,7 +221,8 @@ off it only polls.
 - **Recovery paths**: a dry run shows what will happen, a modal dialog confirms, and only then does the path run.
   Paths marked `dataLossRisk` are refused unless you tick an explicit acknowledgement.
 - **Resolve** entries and **add notes**.
-- **Ask Armada About This Failure**: opens the dashboard Ask page with the canonical prompt.
+- **Ask an Executive About This Failure**: opens the chat in a new conversation with the canonical prompt in the
+  message box; nothing is sent until you press Send.
 - **Armada resilience**: right after the Summary the entry view shows whether Armada's own handoff and landing could
   have healed the failure (and what it could have done), the detection gap and invariant, severity with recurrence,
   the recoveries Armada already attempted, code pointers at the Armada build, the proposed Armada changes with
@@ -234,9 +249,8 @@ off it only polls.
 ## Requirements
 
 - VS Code 1.101 or later (or a compatible editor such as Cursor).
-- An Armada Admiral with contract version 2.x (Armada 2.0.0 or later), and a credential for it: one
-  already on the machine (Harbor's access key, the local API key, a TUI session), or a bearer token from
-  `POST /api/v1/credentials` or an API key entered in **Armada: Connect**.
+- An Armada Admiral with contract version 2.x (Armada 2.0.0 or later), and an account on it: a TUI or
+  `armada login` session already on the machine, or a sign-in or a personal token entered in **Armada: Connect**.
 
 ## Install
 
@@ -252,7 +266,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Setting | Default | Meaning |
 |---|---|---|
 | `armada.tenant` | empty | Optional tenant id; admin credentials use it to narrow lists to one tenant |
-| `armada.dashboardUrl` | empty | Dashboard URL for links and Ask Armada; empty means Harbor's `DashboardUrl` for Harbor's Admiral, else the connected Admiral plus `/dashboard` |
+| `armada.dashboardUrl` | empty | Dashboard URL for links; empty means Harbor's `DashboardUrl` for Harbor's Admiral, else the connected Admiral plus `/dashboard` |
 | `armada.pages.openRecords` | `dashboardPage` | `dashboardPage` opens hubs, records and Needs You items as the dashboard's pages in editor tabs; `details` uses the compact detail views and only expands hubs |
 | `armada.pages.tabReuse` | `area` | `area`: one page tab per area (opening another Activity page navigates the Activity tab); `single`: one tab for all pages; `never`: a new tab each time |
 | `armada.fixThis.openPreview` | `true` | Open a Markdown preview beside the FIX THIS editor |
@@ -271,9 +285,9 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Command | What it does |
 |---|---|
 | Armada: Open Page... | Open any dashboard page (Overview, Needs You, Dispatch, Activity tabs, hubs, Settings) in an editor tab |
-| Armada: Connect | Pick an Admiral found on this machine or enter a URL, and connect (asks for a key only when none works) |
+| Armada: Connect | Pick an Admiral found on this machine or enter a URL, and connect (asks you to sign in only when nothing stored works) |
 | Armada: Reconnect | Connect again to the current Admiral |
-| Armada: Disconnect | Drop the connection and remove a key entered for that Admiral |
+| Armada: Disconnect | Drop the connection and remove the session or token kept for that Admiral |
 | Armada: Connection Actions... | The status bar's quick pick of connection actions |
 | Armada: Show Output | Open the Armada log |
 | Armada: Open Settings | Open `~/.armada/settings.json`, Harbor's settings, the TUI profiles, or the extension's preferences |
@@ -297,7 +311,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Run Recovery Path... | Dry run, show the plan, confirm, then run with the confirm token |
 | Armada: Resolve Black Box Entry | Set Resolved, Duplicate, WontFix or ArmadaFixed, with an optional note and link |
 | Armada: Add Note | Add a note to the entry |
-| Armada: Ask Armada About This Failure | Open the dashboard Ask page with the canonical prompt pre-filled |
+| Armada: Ask an Executive About This Failure | Open the chat in a new conversation with the canonical prompt in the message box |
 | Armada: Show Black Box Timeline | Open the entry's combined timeline as Markdown (100 events per page, with Next Page and Previous Page) |
 | Armada: Compare Black Box Attempts | Pick another attempt of the mission (or enter any entry id) and open the side-by-side diff |
 | Armada: Draft Armada Fix Mission | Copy the entry's top proposed Armada change as a mission brief and open it in the editor chat (copied only when the editor has no chat) |
@@ -307,21 +321,28 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 Every entry command works from the tree view's context menu, from the entry view, or from the Command Palette (where
 it asks which entry).
 
-The Ask Armada prompt is: "Show me the pertinent details from the black box for mission {id} and give me your opinion
-on why it failed and what could have been done differently". The extension opens `/dashboard/ask?prompt=<prompt>`, which
-starts a new conversation with the prompt in the message box; if the browser cannot be opened, the prompt is copied to
-the clipboard instead.
+The prompt is: "Show me the pertinent details from the black box for mission {id} and give me your opinion
+on why it failed and what could have been done differently". The extension puts it in the chat; without the chat it
+opens `/dashboard/ask?prompt=<prompt>` (the dashboard sends that retired address on to `/executives`), and if the
+browser cannot be opened, the prompt is copied to the clipboard instead.
+
+### Executive addresses
+
+Links to talking with an executive open the chat, not a page: `/executives` (the executive last talked to, or
+`?executive=<id>`), `/executives/<id>` without a tab or with `?tab=conversations`, `/conversations/<id>`, and the
+retired `/ask` and `/ask/<id>`. A `?prompt=` only fills the message box. An executive's desk and members
+(`?tab=desk`, `?tab=members`) and `/executives/new` open as dashboard pages.
 
 ## Errors
 
 The extension never crashes on server errors. It explains each one: no connection, an unreachable Admiral, an Admiral
-or extension that is too old, a rejected key (401), a forbidden action (403), a missing entry (404), a changed mission
+or extension that is too old, a rejected sign-in (401), a forbidden action (403), a missing entry (404), a changed mission
 or expired confirm token (409), a missing black box object (410), and an unavailable black box store or action host
 (503). The Failures view shows the current error with a click-to-retry row.
 
 ## How it is built
 
-- **Thin client.** The extension depends on `@armada/client` (`sdk/typescript`), the API client, types and socket the
+- **Thin client.** The extension depends on `armada-ai-client` (`sdk/typescript`), the API client, types and socket the
   dashboard and the mobile app use, and bundles its source (the `armada-source` export condition), so the VSIX carries it
   and the client needs no build first. The dashboard's helpers (`@dashboard/lib/*`) come through the `@dashboard/*` alias
   the mobile app uses (`tsconfig.json` paths and the esbuild alias in `esbuild.mjs`). There is no second copy of any

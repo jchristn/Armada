@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
@@ -64,14 +65,8 @@ namespace Test.Shared.Suites.Services
                 cases.Add(HarborCase("harbor_" + runtime.ToString().ToLowerInvariant(), runtime + " through a Harbor", runtime, null));
             }
 
-            cases.Add(LocalCase("local_no_token", "No mission token: no MCP binding and no environment", AgentRuntimeEnum.ClaudeCode, s => s.Settings.Mcp.MissionScopedTokens = false));
-            cases.Add(LocalCase("local_isolated", "IsolateCaptainLaunch with a mission token: full isolation carries the token", AgentRuntimeEnum.ClaudeCode, s => s.Settings.IsolateCaptainLaunch = true));
-            cases.Add(LocalCase("local_isolated_no_token", "IsolateCaptainLaunch without a token", AgentRuntimeEnum.ClaudeCode, s =>
-            {
-                s.Settings.IsolateCaptainLaunch = true;
-                s.Settings.Mcp.MissionScopedTokens = false;
-            }));
-            cases.Add(LocalCase("local_bypass", "A vessel that auto-approves launches with the runtime's bypass", AgentRuntimeEnum.Codex, s => s.Vessel.AutoApprove = true));
+            cases.Add(LocalCase("local_no_token", "No run token: no MCP binding and no environment", AgentRuntimeEnum.ClaudeCode, s => s.HandsOutRunTokens = false));
+            cases.Add(LocalCase("local_bypass", "The policy Bypass launches with the runtime's bypass", AgentRuntimeEnum.Codex, s => s.Captain.CliPermissionPolicy = CliPermissionPolicyEnum.Bypass));
             cases.Add(LocalCase("local_approve_in_armada", "Approve in Armada points Claude Code at Armada's prompt tool", AgentRuntimeEnum.ClaudeCode, s => s.Captain.CliPermissionPolicy = CliPermissionPolicyEnum.ApproveInArmada));
             cases.Add(LocalCase("local_run_approval_timeout", "A run's approval options set the prompt timeout", AgentRuntimeEnum.ClaudeCode, s =>
             {
@@ -86,13 +81,8 @@ namespace Test.Shared.Suites.Services
                 s.Captain.CliPermissionPolicy = CliPermissionPolicyEnum.ApproveInArmada;
             }));
             cases.Add(LocalCase("local_api_custom_employee", "An API endpoint captain with a custom employee has no submit tool", AgentRuntimeEnum.ApiEndpoint, s => s.EmployeeName = "Translator"));
-            cases.Add(LocalCase("local_api_isolated_no_token", "An in-process captain keeps the isolation setting as it is", AgentRuntimeEnum.ApiEndpoint, s =>
-            {
-                s.Settings.IsolateCaptainLaunch = true;
-                s.Settings.Mcp.MissionScopedTokens = false;
-            }));
 
-            cases.Add(HarborCase("harbor_no_token", "A Harbor launch without a mission token", AgentRuntimeEnum.ClaudeCode, s => s.Settings.Mcp.MissionScopedTokens = false));
+            cases.Add(HarborCase("harbor_no_token", "A Harbor launch without a run token", AgentRuntimeEnum.ClaudeCode, s => s.HandsOutRunTokens = false));
             cases.Add(HarborCase("harbor_approve_in_armada", "A Harbor that can prompt is sent Approve in Armada and its timeout", AgentRuntimeEnum.ClaudeCode, s => s.Captain.CliPermissionPolicy = CliPermissionPolicyEnum.ApproveInArmada));
             cases.Add(HarborCase("harbor_login", "A Harbor launch carries the login's id, mode and directory", AgentRuntimeEnum.Codex, s => s.Login = NewLogin(HarborId)));
             cases.Add(CaseAsync("harbor_names_the_employee", "A Harbor launch names the employee, its duty and the revision the mission runs", TestTags.Positive, async () =>
@@ -104,12 +94,20 @@ namespace Test.Shared.Suites.Services
                 await scenario.LinkHarborAsync().ConfigureAwait(false);
                 scenario.Mission.EmployeeId = "emp_launch_plan";
                 scenario.Mission.RevisionId = "erv_launch_plan";
+                Employee executive = await testDb.Driver.Employees.CreateAsync(new Employee { TenantId = Constants.DefaultTenantId, Name = "Ada", HasOffice = true }).ConfigureAwait(false);
+                Lineage lineage = new Lineage { TenantId = Constants.DefaultTenantId, RootEmployeeId = executive.Id };
+                lineage.RootLineageId = lineage.Id;
+                lineage = await testDb.Driver.Lineages.CreateAsync(lineage).ConfigureAwait(false);
+                scenario.Mission.LineageId = lineage.Id;
                 await scenario.LaunchAsync(true).ConfigureAwait(false);
                 HarborLaunchRequest request = (HarborLaunchRequest)HarborProtocol.Deserialize(HarborProtocol.Serialize(scenario.HarborLaunches[0]))!;
                 AssertEqual("emp_launch_plan", request.EmployeeId, "employeeId");
                 AssertEqual("Judge", request.EmployeeName, "employeeName");
                 AssertEqual("Judge", request.Duty?.ToString(), "duty");
                 AssertEqual("erv_launch_plan", request.RevisionId, "revisionId");
+                AssertEqual(lineage.Id, request.LineageId, "lineageId");
+                AssertEqual(executive.Id, request.ExecutiveId, "executiveId");
+                AssertEqual("Ada", request.Display?.ExecutiveName, "the executive's name");
             }));
             cases.Add(HarborCase("harbor_api_architect_timed", "An API endpoint Architect through a Harbor gets the stage contract in its environment", AgentRuntimeEnum.ApiEndpoint, s =>
             {
@@ -124,9 +122,9 @@ namespace Test.Shared.Suites.Services
                 await scenario.LaunchAsync(false).ConfigureAwait(false);
                 string token = scenario.Capture.Environment["ARMADA_MCP_TOKEN"];
                 AssertEqual(token, scenario.Capture.McpSessionToken, "one token");
-                AuthContext? context = scenario.Tokens.ValidateToken(token);
-                AssertEqual(scenario.Mission.Id, context!.MissionId, "the mission");
-                AssertEqual(scenario.Captain.Id, context.MissionCaptainId, "the captain");
+                RunToken row = await ReadRunTokenAsync(testDb.Driver, token).ConfigureAwait(false);
+                AssertEqual(scenario.Mission.Id, row.MissionId, "the mission");
+                AssertEqual(scenario.Captain.Id, row.CaptainId, "the captain");
             }));
 
             cases.Add(CaseAsync("prompt_is_the_same_on_both_hosts", "The instructions hold the launch prompt, the commit guidance and the repeated contract, and a Harbor gets the same text", TestTags.Positive, async () =>
@@ -208,6 +206,14 @@ namespace Test.Shared.Suites.Services
         #endregion
 
         #region Private-Methods
+
+        private static async Task<RunToken> ReadRunTokenAsync(DatabaseDriver db, string value)
+        {
+            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
+            RunToken? row = await db.RunTokens.ReadByHashAsync(hash).ConfigureAwait(false);
+            AssertNotNull(row, "the token is stored by its hash");
+            return row!;
+        }
 
         private static TestCaseDescriptor LocalCase(string caseId, string displayName, AgentRuntimeEnum runtime, Action<Scenario>? arrange)
         {
@@ -314,7 +320,7 @@ namespace Test.Shared.Suites.Services
 
             public LaunchCapture Capture { get; } = new LaunchCapture();
 
-            public SessionTokenService Tokens { get; } = new SessionTokenService();
+            public bool HandsOutRunTokens { get; set; } = true;
 
             public Vessel Vessel { get; } = new Vessel("launch-plan-vessel", "https://github.com/test/repo.git") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId };
 
@@ -366,7 +372,7 @@ namespace Test.Shared.Suites.Services
                 AdmiralService admiral = new AdmiralService(logging, db.Driver, Settings, captains, missions, new VoyageService(logging, db.Driver), docks);
                 _Handler = new AgentLifecycleHandler(logging, db.Driver, Settings, factory, admiral, new MessageTemplateService(logging), null, null,
                     (eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId) => Task.CompletedTask);
-                _Handler.SetSessionTokenService(Tokens);
+                _Handler.SetRunTokenService(new RunTokenService(db.Driver, logging));
                 _Handler.SetEndpointResolver(id => id == _Endpoint.Id ? _Endpoint : null);
                 _Handler.SetCliPermissionService(new CliPermissionService(db.Driver, Settings, logging));
             }
@@ -394,6 +400,7 @@ namespace Test.Shared.Suites.Services
 
             public async Task LaunchAsync(bool onHarbor)
             {
+                if (!HandsOutRunTokens) _Handler.SetRunTokenService(null);
                 if (!_Stored)
                 {
                     _Stored = true;

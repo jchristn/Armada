@@ -27,7 +27,7 @@ namespace Armada.Helm.Commands
             string? voyageId = settings.Id.StartsWith("vyg_", StringComparison.Ordinal) ? settings.Id : null;
             if (voyageId == null)
             {
-                EnumerationResult<Voyage>? all = await GetAsync<EnumerationResult<Voyage>>("/api/v1/voyages").ConfigureAwait(false);
+                EnumerationResult<Voyage>? all = await GetAllAsync<Voyage>("/api/v1/voyages").ConfigureAwait(false);
                 voyageId = all?.Objects == null ? null : EntityResolver.ResolveVoyage(all.Objects, settings.Id)?.Id;
             }
 
@@ -101,6 +101,7 @@ namespace Armada.Helm.Commands
                 case VoyageBlockerReasonEnum.OverBudget:
                     return "red";
                 case VoyageBlockerReasonEnum.HeldForReview:
+                case VoyageBlockerReasonEnum.WaitingForApproval:
                 case VoyageBlockerReasonEnum.BackingOff:
                 case VoyageBlockerReasonEnum.RecoveryPending:
                     return "gold1";

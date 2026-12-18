@@ -4,6 +4,7 @@ namespace Armada.Core.Services
     using System.Text.RegularExpressions;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>Operator-facing background work outcomes, without exposing opaque job results.</summary>
     public static class JobActivity
@@ -23,6 +24,18 @@ namespace Armada.Core.Services
             string[]? parts = UsageParts(job);
             return job.Kind == JobKindEnum.UsageProbe
                 ? "Captain usage capture" + (parts == null ? "" : " (" + parts[2] + ")") : job.Name;
+        }
+
+        /// <summary>The inbox title of a failed task.</summary>
+        /// <param name="job">Job.</param>
+        /// <returns>The message.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when job is null.</exception>
+        public static ServerMessage FailedTitle(Job job)
+        {
+            ArgumentNullException.ThrowIfNull(job);
+            if (job.Kind != JobKindEnum.UsageProbe) return new ServerMessage(ServerMessages.InboxJobFailed, "task", job.Name);
+            string[]? parts = UsageParts(job);
+            return parts == null ? new ServerMessage(ServerMessages.InboxUsageCaptureFailed) : new ServerMessage(ServerMessages.InboxUsageCaptureRuntimeFailed, "runtime", parts[2]);
         }
 
         /// <summary>Open the task's existing workflow; generic tasks use the event log.</summary>

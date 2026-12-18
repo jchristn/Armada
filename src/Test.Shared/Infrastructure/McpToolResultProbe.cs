@@ -38,7 +38,7 @@ namespace Test.Shared.Infrastructure
         public int? EntriesPurged { get; set; } = null;
 
         /// <summary>
-        /// Status a tool reports (for example stop_all), or null.
+        /// Status a tool reports (for example stop_captain), or null.
         /// </summary>
         public string? Status { get; set; } = null;
 

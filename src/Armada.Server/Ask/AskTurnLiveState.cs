@@ -6,11 +6,11 @@ namespace Armada.Server.Ask
     using Armada.Core.Models;
 
     /// <summary>
-    /// What a running Ask Armada turn has streamed so far: reply text, thinking, and tool calls. The reply and its tool
-    /// calls are persisted only when the turn ends; until then this is the only server-side record of them, so thread
-    /// detail reports it (<see cref="AskTurnProgress"/>) and a turn that is stopped or crashes still keeps its tool calls.
+    /// What a running conversation turn has streamed so far: reply text, thinking, and tool calls. The reply and its tool
+    /// calls are persisted only when the turn ends; until then this is the only server-side record of them, so conversation
+    /// detail reports it (<see cref="ConversationTurnProgress"/>) and a turn that is stopped or crashes still keeps its tool calls.
     /// </summary>
-    /// <remarks>Thread safety: all members lock an internal object; runtime output callbacks may arrive on any thread.</remarks>
+    /// <remarks>Thread safety: all members lock an internal object; runtime output callbacks may arrive on any conversation.</remarks>
     public class AskTurnLiveState
     {
         #region Public-Members
@@ -89,12 +89,12 @@ namespace Armada.Server.Ask
         /// The tool calls seen so far, as new records (first-seen order) safe to persist or serialize.
         /// </summary>
         /// <returns>Tool calls.</returns>
-        public List<AskMessageToolCall> ToolCalls()
+        public List<ConversationToolCall> ToolCalls()
         {
-            List<AskMessageToolCall> copies = new List<AskMessageToolCall>();
-            foreach (AskMessageToolCall call in _ToolCalls.ToList())
+            List<ConversationToolCall> copies = new List<ConversationToolCall>();
+            foreach (ConversationToolCall call in _ToolCalls.ToList())
             {
-                AskMessageToolCall copy = new AskMessageToolCall();
+                ConversationToolCall copy = new ConversationToolCall();
                 copy.CallId = call.CallId;
                 copy.ToolName = call.ToolName;
                 copy.ArgumentsText = call.ArgumentsText;
@@ -114,12 +114,14 @@ namespace Armada.Server.Ask
         /// <param name="handle">The running turn.</param>
         /// <returns>Progress.</returns>
         /// <exception cref="ArgumentNullException">Thrown when handle is null.</exception>
-        public AskTurnProgress Snapshot(AskTurnHandle handle)
+        public ConversationTurnProgress Snapshot(AskTurnHandle handle)
         {
             if (handle == null) throw new ArgumentNullException(nameof(handle));
-            AskTurnProgress progress = new AskTurnProgress();
+            ConversationTurnProgress progress = new ConversationTurnProgress();
             progress.TurnId = handle.TurnId;
             progress.StartedUtc = handle.StartedUtc;
+            progress.WaitReason = handle.Turn.WaitReason;
+            progress.WaitDetail = handle.Turn.WaitDetail;
             lock (_Lock)
             {
                 progress.MessageId = _MessageId;

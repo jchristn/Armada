@@ -63,6 +63,12 @@ namespace Test.Shared.Suites.Onboarding
                         }
                     }
 
+                    using (HttpResponseMessage executives = await browser.GetAsync("/api/v1/executives").ConfigureAwait(false))
+                    {
+                        AssertEqual(HttpStatusCode.OK, executives.StatusCode, "executives");
+                        AssertEqual("Armada", Read<PortalExecutives>(await executives.Content.ReadAsStringAsync().ConfigureAwait(false)).BuiltInName, "Getting started names the built-in one");
+                    }
+
                     using (HttpResponseMessage listed = await browser.GetAsync("/api/v1/credentials").ConfigureAwait(false))
                     {
                         string text = await listed.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -130,7 +136,7 @@ namespace Test.Shared.Suites.Onboarding
                         using (HttpResponseMessage response = await browser.GetAsync(path).ConfigureAwait(false)) AssertEqual(HttpStatusCode.OK, response.StatusCode, path);
                     }
 
-                    foreach (string path in new[] { "/api/v1/credentials", "/api/v1/users", "/api/v1/invitations" })
+                    foreach (string path in new[] { "/api/v1/credentials", "/api/v1/users", "/api/v1/invitations", "/api/v1/executives" })
                     {
                         using (HttpResponseMessage response = await browser.GetAsync(path).ConfigureAwait(false))
                         {

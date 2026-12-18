@@ -78,8 +78,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Read-only inventory summary of the vessel's docks, orphaned worktrees, and Armada-managed local branches (armada/ prefix): ResourceCount, Safe/InUse/Unknown counts, and measured safe bytes. The resources are not embedded: page them with GET /api/v1/vessels/{id}/cleanup/resources or POST .../cleanup/resources/enumerate. Resources are inspected on the owning host; a disconnected Harbor makes its resources Unknown. Nothing is deleted.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<VesselCleanupInventory>("Cleanup inventory summary"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/vessels/{id}/cleanup/resources", async (ApiRequest req) =>
             {
@@ -107,8 +106,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Disposition filter: Safe, InUse, or Unknown", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselCleanupResource>>("Cleanup resources"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/vessels/{id}/cleanup/resources/enumerate", async (ApiRequest req) =>
             {
@@ -138,8 +136,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging query; status filters by disposition", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselCleanupResource>>("Cleanup resources"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/vessels/{id}/cleanup", async (ApiRequest req) =>
             {
@@ -183,8 +180,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<VesselCleanupRequest>("Selected resource keys", true))
                 .WithResponse(200, OpenApiJson.For<VesselCleanupResult>("Per-item outcomes and refreshed inventory"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

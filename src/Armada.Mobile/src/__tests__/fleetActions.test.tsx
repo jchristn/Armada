@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Text } from 'react-native';
-import * as client from '@armada/client';
-import type { FleetAction, FleetActionRun, FleetActionRunTarget, FleetActionRunTargetSummary, Vessel } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { FleetAction, FleetActionRun, FleetActionRunTarget, FleetActionRunTargetSummary, Vessel } from 'armada-ai-client/types/models';
 import { FleetActionRunDetailView } from '../screens/fleetActions/FleetActionRunDetailView';
 import { FleetActionRunsTab, runStatusParam } from '../screens/fleetActions/FleetActionRunsTab';
 import { FleetActionsTab, parseRunKind, parseVesselIds } from '../screens/fleetActions/FleetActionsTab';
@@ -12,7 +12,7 @@ import { usePolling } from '../screens/fleetActions/usePolling';
 import { BuildProviders, page } from '../test/buildFixtures';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const { forwardRef } = jest.requireActual('react');

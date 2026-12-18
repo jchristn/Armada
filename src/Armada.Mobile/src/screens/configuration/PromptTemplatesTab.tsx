@@ -1,7 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { createPromptTemplate, listPromptTemplates, resetPromptTemplate } from '@armada/client';
-import type { PromptTemplate } from '@armada/client/types/models';
+import { createPromptTemplate, listPromptTemplates, resetPromptTemplate } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { PromptTemplate } from 'armada-ai-client/types/models';
 import { PROMPT_TEMPLATE_CATEGORIES } from '@dashboard/lib/configuration';
 import { buildPromptTemplateDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit } from '@dashboard/lib/scoping';
@@ -12,7 +13,6 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL } from '../../resource/lookups';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { promptTemplatePath, useViewer } from './common';
 import { PromptTemplateDetailView } from './PromptTemplateDetail';
@@ -28,7 +28,7 @@ export function PromptTemplatesTab() {
   const viewer = useViewer();
   const { confirm, dialog } = useConfirm('template-confirm');
   const selection = useSelection(promptTemplatePath);
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listPromptTemplates(ALL)).objects ?? [], [], { fallbackError: t('Failed to load prompt templates.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listPromptTemplates)).objects ?? [], [], { fallbackError: t('Failed to load prompt templates.') });
   useReloadOnFocus(reload);
   const templates = useMemo(() => [...(data ?? [])].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)), [data]);
   const [search, setSearch] = useState('');

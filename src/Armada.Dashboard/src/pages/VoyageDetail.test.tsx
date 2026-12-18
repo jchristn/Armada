@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import VoyageDetail from './VoyageDetail';
-import { getMission, getVoyage, getVoyageBlackBoxCascade, getVoyageBlockers, listCaptains, listMissions, listVessels, restartMission, retryMissionLanding } from '@armada/client';
+import { getMission, getVoyage, getVoyageBlackBoxCascade, getVoyageBlockers, listCaptains, listMissions, listVessels, restartMission, retryMissionLanding } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
-import type { Mission, Voyage, WebSocketMessage } from '@armada/client/types/models';
+import type { Mission, Voyage, WebSocketMessage } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getVoyage: vi.fn(),
   getVoyageBlockers: vi.fn(() => Promise.reject(new Error('not served'))),
   restartMission: vi.fn(() => Promise.resolve({})),
@@ -112,7 +112,7 @@ describe('VoyageDetail live refresh', () => {
     expect(handlers.size).toBeGreaterThan(0);
 
     // An unrelated event does not reload.
-    act(() => { handlers.forEach((h) => h({ type: 'ask.chunk', data: {} })); });
+    act(() => { handlers.forEach((h) => h({ type: 'conversation.chunk', data: {} })); });
     await new Promise((r) => setTimeout(r, LIVE_REFRESH_DEBOUNCE_MS + 50));
     expect(vi.mocked(getVoyage)).toHaveBeenCalledTimes(1);
 

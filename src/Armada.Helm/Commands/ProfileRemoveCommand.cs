@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Helm.Infrastructure;
     using Armada.Tui.Services;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
 
     /// <summary>

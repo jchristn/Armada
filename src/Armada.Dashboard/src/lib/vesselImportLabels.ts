@@ -1,5 +1,5 @@
 import type { BadgeIcon, BadgeTone } from './badgeTypes';
-import type { Job, VesselImportBatch, VesselImportBatchStatus, VesselImportCandidateStatus, VesselImportCategorizationStatus, VesselImportOutcome } from '@armada/client/types/models';
+import type { Job, VesselImportBatch, VesselImportBatchStatus, VesselImportCandidateStatus, VesselImportCategorizationStatus, VesselImportOutcome } from 'armada-ai-client/types/models';
 import type { StatusMeta, Translate } from './fleetActionLabels';
 import { BACKGROUND_ACTIVITY_PATH } from './navTargets';
 

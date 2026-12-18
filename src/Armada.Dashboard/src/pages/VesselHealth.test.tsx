@@ -10,8 +10,8 @@ import {
   listFleets,
   listJobs,
   listVessels,
-} from '@armada/client';
-import type { VesselHealth as Row, VesselHealthSummary } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { VesselHealth as Row, VesselHealthSummary } from 'armada-ai-client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -21,7 +21,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const pushToast = vi.fn();
 let tenantAdmin = true;
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   enumerateVesselHealth: vi.fn(),
   getVesselHealthSummary: vi.fn(),
   evaluateVesselHealth: vi.fn(),

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { EnumerationResult, PageParams } from '@armada/client/types/models';
+import type { EnumerationResult, PageParams } from 'armada-ai-client/types/models';
 import { useSocket } from '../socket/SocketContext';
 import { errorMessage, matchesLive, type LiveMatcher } from './useLiveResource';
 

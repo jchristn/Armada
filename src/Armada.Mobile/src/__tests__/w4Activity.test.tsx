@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import * as client from '@armada/client';
-import type { HistoricalTimelineEntry, Job, RequestHistoryEntry, RequestHistoryRecord, TokenUsageSummaryResult } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { HistoricalTimelineEntry, Job, RequestHistoryEntry, RequestHistoryRecord, TokenUsageSummaryResult } from 'armada-ai-client/types/models';
 import { buildHistoryCsv, buildHistoryMarkdown, buildHistoryTimelineQuery, escapeCsvValue } from '@dashboard/lib/historyExport';
 import {
   buildRequestHistoryDeleteQuery, buildRequestHistoryQuery, buildRequestHistorySummaryQuery, defaultRequestHistoryFilters,
@@ -18,7 +18,7 @@ import { usageSeries } from '../screens/activity/TokenUsageTab';
 import { emit, page, renderW4Routes, resetW4 } from '../test/w4';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(async () => true), shareAsync: jest.fn(async () => undefined) }));
 jest.mock('expo-file-system', () => {
   const written: Record<string, string> = {};

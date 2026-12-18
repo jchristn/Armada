@@ -91,8 +91,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("includeRecord", "Include the record (default true)", false, OpenApiSchemaMetadata.Boolean()))
                 .WithResponse(200, OpenApiJson.For<BlackBoxEntry>("The current entry"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxDeleting"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxDeleting")));
 
             app.Get("/api/v1/missions/{id}/blackbox/brief", Handle(authenticate, authz, async (req, ctx, svc) =>
             {
@@ -113,8 +112,7 @@ namespace Armada.Server.Routes
                 .WithPaging()
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedDescending (default) or CreatedAscending", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxEntrySummary>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/missions/{id}/blackbox/entries/enumerate", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.EnumerateMissionEntriesAsync(ctx, Param(req, "id"), EnumerationRequestReader.Read(req, _JsonOptions)).ConfigureAwait(false)),
@@ -125,8 +123,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxEntrySummary>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/voyages/{id}/blackbox", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.GetVoyageEntryAsync(ctx, Param(req, "id"), ReadBool(req, "includeRecord") ?? true).ConfigureAwait(false)),
@@ -138,8 +135,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("includeRecord", "Include the record (default true)", false, OpenApiSchemaMetadata.Boolean()))
                 .WithResponse(200, OpenApiJson.For<BlackBoxEntry>("The current entry"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxDeleting"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxDeleting")));
 
             app.Get("/api/v1/voyages/{id}/blackbox/brief", Handle(authenticate, authz, async (req, ctx, svc) =>
             {
@@ -163,8 +159,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("includeRecord", "Include the record (default true)", false, OpenApiSchemaMetadata.Boolean()))
                 .WithResponse(200, OpenApiJson.For<BlackBoxEntry>("The entry"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxDeleting"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxDeleting")));
 
             app.Get("/api/v1/blackbox/{id}/brief", Handle(authenticate, authz, async (req, ctx, svc) =>
             {
@@ -187,8 +182,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("section", "Section name"))
                 .WithResponse(200, OpenApiJson.For<BlackBoxSectionResult>("The section"))
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Get("/api/v1/blackbox/{id}/objects", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.EnumerateObjectsAsync(ctx, Param(req, "id"), ReadPageQuery(req)).ConfigureAwait(false)),
@@ -199,8 +193,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxObjectSummary>>("One page"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Post("/api/v1/blackbox/{id}/objects/enumerate", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.EnumerateObjectsAsync(ctx, Param(req, "id"), EnumerationRequestReader.Read(req, _JsonOptions)).ConfigureAwait(false)),
@@ -211,8 +204,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxObjectSummary>>("One page"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Get("/api/v1/blackbox/{id}/objects/{name}", Handle(authenticate, authz, async (req, ctx, svc) =>
             {
@@ -243,8 +235,7 @@ namespace Armada.Server.Routes
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxObjectCorrupt or BlackBoxDeleting"))
                 .WithResponse(410, OpenApiJson.For<ApiErrorResponse>("BlackBoxObjectMissing"))
-                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("BlackBoxStoreUnavailable"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("BlackBoxStoreUnavailable")));
 
             app.Get("/api/v1/blackbox/{id}/download", Handle(authenticate, authz, async (req, ctx, svc) =>
             {
@@ -259,8 +250,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithResponse(200, OpenApiResponseMetadata.Binary("Zip archive", "application/zip"))
                 .WithResponse(304, OpenApiResponseMetadata.Create("Not changed: If-None-Match holds the current ETag"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Get("/api/v1/blackbox/{id}/notes", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.EnumerateNotesAsync(ctx, Param(req, "id"), ReadPageQuery(req)).ConfigureAwait(false)),
@@ -271,8 +261,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxNote>>("One page"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Post("/api/v1/blackbox/{id}/notes/enumerate", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.EnumerateNotesAsync(ctx, Param(req, "id"), EnumerationRequestReader.Read(req, _JsonOptions)).ConfigureAwait(false)),
@@ -283,8 +272,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxNote>>("One page"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
         }
 
         private void RegisterListRoutes(Webserver app, Func<HttpContextBase, Task<AuthContext>> authenticate, IAuthorizationService authz)
@@ -296,8 +284,7 @@ namespace Armada.Server.Routes
                     .WithSummary("List black box entries")
                     .WithDescription("One page of the black box entries visible to the caller (global admins every tenant, tenant admins their tenant, users their own), newest first. Filters are optional; enum filters take the names of BlackBoxPhaseEnum, BlackBoxStepEnum, MissionFailureKindEnum, BlackBoxTriageEnum, BlackBoxResolutionEnum, BlackBoxStateEnum, BlackBoxCaptureModeEnum and BlackBoxSubjectTypeEnum; path matches any file role; resilienceScope selects Armada's handoff and landing failures."))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxEntrySummary>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/blackbox/enumerate", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.EnumerateAsync(ctx, ReadPagedBody<BlackBoxEnumerateRequest>(req)).ConfigureAwait(false)),
@@ -307,8 +294,7 @@ namespace Armada.Server.Routes
                 .WithDescription("POST twin of GET /api/v1/blackbox: the filters and paging in the body (BlackBoxEnumerateRequest: vesselId, voyageId, missionId, captainId, fleetId, phase, step, kind, triage, resolution, state, captureMode, subjectType, fingerprint, pinned, isCurrent, path, harborId, createdAfter, createdBefore, maxResults, skip, continuationToken, order); maxResults, skip and continuationToken in the querystring override the body.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxEnumerateRequest>("Filters and paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxEntrySummary>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/blackbox/search", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.SearchAsync(ctx, ReadPagedBody<BlackBoxSearchRequest>(req)).ConfigureAwait(false)),
@@ -318,8 +304,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Full-text search over the reason, summary and notes of the entries visible to the caller, with the same filters and paging as POST /api/v1/blackbox/enumerate. query is required (1 to 200 characters); 400 InvalidArgument otherwise.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxSearchRequest>("Query, filters and paging", true))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxEntrySummary>>("One page of matches"))
-                .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument")));
 
             app.Post("/api/v1/blackbox/bundle", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.GetBundleAsync(ctx, ReadBody<BlackBoxBundleRequest>(req)).ConfigureAwait(false)),
@@ -329,8 +314,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Up to max (1 to 50, default 50) of the newest matching entries, grouped by fingerprint, rendered as one Markdown document with the brief of each failure mode (format Markdown, the default) or as JSON entry summaries (format Json). redactHosts strips absolute paths, host names and user names for sharing outside the installation. Content is capped at 1 MB (Truncated true when cut).")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxBundleRequest>("Filters, max, format and redactHosts", false))
                 .WithResponse(200, OpenApiJson.For<BlackBoxBundleResult>("The bundle"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/blackbox/hotspots/enumerate", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.EnumerateHotspotsAsync(ctx, ReadPagedBody<BlackBoxHotspotEnumerateRequest>(req)).ConfigureAwait(false)),
@@ -340,8 +324,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of directories that recur in black box file rows (conflicted, dirty, out of scope and so on), most entries first: vesselId, directory, fileCount, entryCount, lastSeenUtc. Filters: vesselId, role (BlackBoxFileRoleEnum), createdAfter, createdBefore.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxHotspotEnumerateRequest>("Filters and paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxHotspot>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/blackbox/fingerprints/{fingerprint}/trend", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.GetFingerprintTrendAsync(ctx, Param(req, "fingerprint")).ConfigureAwait(false)),
@@ -351,8 +334,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Occurrences of one fingerprint per Armada version (ordered by first sighting, each with open and ArmadaFixed counts; at most 1000 entries and 100 versions), scoped to what the caller can see, so a maintainer can tell whether a release fixed it.")
                 .WithParameter(OpenApiParameterMetadata.Path("fingerprint", "Failure fingerprint"))
                 .WithResponse(200, OpenApiJson.For<BlackBoxFingerprintTrend>("The trend"))
-                .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument")));
 
             app.Post("/api/v1/blackbox/resilience-gaps/enumerate", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.EnumerateResilienceGapsAsync(ctx, ReadPagedBody<BlackBoxResilienceGapRequest>(req)).ConfigureAwait(false)),
@@ -362,8 +344,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page (at most 50) of failure modes in Armada's own handoff and landing that the black box triaged ArmadaDefect, grouped by fingerprint and most severe first within the page: occurrences, open count, first and last seen, Armada versions, severity escalated by recurrence, selfHealable, suspected, the detection gap, the top proposed Armada change and the newest entry. Filters: vesselId, resolution, phase, createdAfter, createdBefore.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxResilienceGapRequest>("Filters and paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxResilienceGap>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/blackbox/fingerprints/enumerate", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.EnumerateFingerprintsAsync(ctx, ReadPagedBody<BlackBoxFingerprintEnumerateRequest>(req)).ConfigureAwait(false)),
@@ -373,8 +354,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of failure modes (entries grouped by fingerprint) with count, open count, first and last seen, the newest entry and its phase, step and kind. Filters: vesselId, resolution, createdAfter, createdBefore.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxFingerprintEnumerateRequest>("Filters and paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxFingerprintSummary>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
 
         private void RegisterWriteRoutes(Webserver app, Func<HttpContextBase, Task<AuthContext>> authenticate, IAuthorizationService authz)
@@ -389,8 +369,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxNoteAddRequest>("Note", true))
                 .WithResponse(200, OpenApiJson.For<BlackBoxNote>("The note"))
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Post("/api/v1/blackbox/{id}/resolve", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.ResolveAsync(ctx, Param(req, "id"), ReadBody<BlackBoxResolveRequest>(req)).ConfigureAwait(false)),
@@ -402,8 +381,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxResolveRequest>("Resolution, note and link", true))
                 .WithResponse(200, OpenApiJson.For<BlackBoxEntry>("The updated entry"))
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Post("/api/v1/blackbox/{id}/pin", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.PinAsync(ctx, Param(req, "id"), true).ConfigureAwait(false)),
@@ -433,8 +411,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxConfirmationRequired"))
-                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("BlackBoxActionsUnavailable: this host cannot run actions"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("BlackBoxActionsUnavailable: this host cannot run actions")));
 
             app.Post("/api/v1/blackbox/{id}/recommendations/{recommendationId}/apply", Handle(authenticate, authz, async (req, ctx, svc) =>
             {
@@ -454,8 +431,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<BlackBoxRecommendationApplyResult>("Action (dry run) or result"))
                 .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("BlackBoxConfirmationRequired"))
-                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("BlackBoxActionsUnavailable: this host cannot run actions"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("BlackBoxActionsUnavailable: this host cannot run actions")));
 
             app.Post("/api/v1/blackbox/{id}/reanalyze", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.ReanalyzeAsync(ctx, Param(req, "id")).ConfigureAwait(false)),
@@ -466,8 +442,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithResponse(200, OpenApiJson.For<BlackBoxEntry>("The re-analyzed entry"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Post("/api/v1/blackbox/{id}/export-fixture", Handle(authenticate, authz, async (req, ctx, svc) =>
             {
@@ -482,8 +457,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxFixtureExportRequest>("Fixture name (optional)", false))
                 .WithResponse(200, OpenApiJson.For<BlackBoxFixture>("The fixture"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Delete("/api/v1/blackbox/{id}", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.DeleteAsync(ctx, Param(req, "id")).ConfigureAwait(false)),
@@ -494,8 +468,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithResponse(200, OpenApiJson.For<BlackBoxDeleteResult>("Counts"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Post("/api/v1/blackbox/delete", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.DeleteManyAsync(ctx, ReadBody<BlackBoxDeleteManyRequest>(req)).ConfigureAwait(false)),
@@ -506,8 +479,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxDeleteManyRequest>("Ids (at most 1000)", true))
                 .WithResponse(200, OpenApiJson.For<BlackBoxDeleteResult>("Counts and skipped ids"))
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("CollectionLimitExceeded"))
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin")));
         }
 
         private void RegisterAdminRoutes(Webserver app, Func<HttpContextBase, Task<AuthContext>> authenticate, IAuthorizationService authz)
@@ -520,8 +492,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes every entry matching the filters (BlackBoxEnumerateRequest fields), oldest first, up to maxEntries (1 to 100000, default 10000). dryRun defaults to true and reports what would go (matched, a sample of ids, bytes) without deleting; pinned entries are skipped unless includePinned. Global admins only.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxPurgeRequest>("Filters, dryRun (default true), includePinned, maxEntries", false))
                 .WithResponse(200, OpenApiJson.For<BlackBoxPurgeResult>("What matched and what was deleted"))
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin")));
 
             app.Post("/api/v1/blackbox/gc", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.RunGcAsync(ctx, ReadBody<BlackBoxGcRunRequest>(req)).ConfigureAwait(false)),
@@ -531,8 +502,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Runs one garbage collection pass (expiry, quotas, cascades, retried deletes, orphan sweep) and returns its report; dryRun true lists the candidate entries without deleting. Global admins only.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxGcRunRequest>("dryRun (default false)", false))
                 .WithResponse(200, OpenApiJson.For<BlackBoxGcReport>("The report"))
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin")));
 
             app.Get("/api/v1/blackbox/retention", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.GetRetentionStatusAsync(ctx).ConfigureAwait(false)),
@@ -541,8 +511,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get black box retention status")
                 .WithDescription("The retention policy, entry counts (total, pinned, deleting, expired), bytes, the next garbage collection run and the last run's report. A tenant admin sees its own tenant's counts; a global admin sees every tenant.")
                 .WithResponse(200, OpenApiJson.For<BlackBoxRetentionStatus>("Retention status"))
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin")));
 
             app.Get("/api/v1/blackbox/storage", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.GetStorageStatusAsync(ctx).ConfigureAwait(false)),
@@ -551,8 +520,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get black box storage status")
                 .WithDescription("The configured storage target, its health check, whether writes fall back to the database, and bytes per target. Global admins only.")
                 .WithResponse(200, OpenApiJson.For<BlackBoxStorageStatus>("Storage status"))
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin")));
 
             app.Post("/api/v1/blackbox/storage/migrate", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.StartStorageMigrationAsync(ctx, ReadBody<BlackBoxStorageMigrationRequest>(req)).ConfigureAwait(false)),
@@ -565,8 +533,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Another migration is running"))
-                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("BlackBoxStoreUnavailable"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("BlackBoxStoreUnavailable")));
 
             app.Get("/api/v1/blackbox/storage/migrations/{id}", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.GetStorageMigrationAsync(ctx, Param(req, "id")).ConfigureAwait(false)),
@@ -577,8 +544,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Migration job ID"))
                 .WithResponse(200, OpenApiJson.For<BlackBoxStorageMigrationJob>("The job"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound")));
 
             app.Post("/api/v1/blackbox/backfill", Handle(authenticate, authz, async (req, ctx, svc) =>
                 (object?)await svc.BackfillAsync(ctx, ReadBody<BlackBoxBackfillRequest>(req)).ConfigureAwait(false)),
@@ -588,8 +554,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Captures entries (CaptureMode Backfill) for failed missions and voyages that have none, updated since since (optional), up to maxSubjects (default 1000), and re-queues entries whose enrichment did not finish. Global admins only.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxBackfillRequest>("since and maxSubjects", false))
                 .WithResponse(200, OpenApiJson.For<BlackBoxBackfillResult>("Counts"))
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin")));
         }
 
         private Func<ApiRequest, Task<object>> Handle(
@@ -641,8 +606,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApi.OpenApiResponses.Content("Markdown brief", "text/markdown"))
                 .WithResponse(304, OpenApiResponseMetadata.Create("Not changed: If-None-Match holds the current ETag"))
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("InvalidArgument"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey");
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"));
         }
 
         private static OpenApiRouteMetadata PinMetadata(OpenApiRouteMetadata api, string summary, string description)
@@ -653,8 +617,7 @@ namespace Armada.Server.Routes
                 .WithDescription(description)
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithResponse(200, OpenApiJson.For<BlackBoxEntry>("The updated entry"))
-                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"))
-                .WithSecurity("ApiKey");
+                .WithResponse(404, OpenApiJson.For<ApiErrorResponse>("BlackBoxNotFound"));
         }
 
         private static OpenApiRouteMetadata WithEnumerateQueryParameters(OpenApiRouteMetadata api)

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { assignmentAdviceTarget } from '@dashboard/lib/assignmentAdvice';
 import { assignmentBlockerTitle, type MissionLandingState } from '@dashboard/lib/missionActions';
-import type { LandingPreviewResult, MissionAssignmentBlocker } from '@armada/client/types/models';
+import type { LandingPreviewResult, MissionAssignmentBlocker } from 'armada-ai-client/types/models';
 import { shownOfTotal, type PullRequestEvidence } from '@dashboard/lib/pullRequestEvidence';
 import { AppText, Button, KeyValueRow, ListRow, Section, StatusBadge } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';

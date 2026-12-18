@@ -513,7 +513,7 @@ namespace Armada.Server
                 {
                     // localhost, 127.0.0.1 and ::1 on the MCP port are the same Armada server. The listener only answers
                     // the host it is bound with, so probe the entry at that host; an entry written with localhost is
-                    // then still recognized when the Admiral is bound to 127.0.0.1 (Ask turns connect through a
+                    // then still recognized when the Admiral is bound to 127.0.0.1 (conversation turns connect through a
                     // generated configuration that already uses the bound host).
                     snapshot.ArmadaServerNames.Add(server.Name);
                     capturedServer = server.WithUrl(ArmadaMcpConfigBuilder.RewriteArmadaMcpUrlHost(server.Url!, _McpPort, _McpHost));

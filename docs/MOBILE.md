@@ -19,14 +19,14 @@ Developer setup, the code layout, and the test tooling are in
 
 | Tab (phone) | What is there |
 |---|---|
-| **Ask** | Ask Armada conversations: streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, confirm cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report") |
-| **Approvals** | Everything that needs you, decided in place: Ask proposals, CLI permission requests, mission reviews, deployment approvals, failed landings (retry), failed missions (restart), and stalled captains (stop); recent alerts below |
+| **Executives** | Conversations with an executive (the bar at the top names it and opens the list of executives, with **New executive**): streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report"). **Shared with me** lists the conversations people of the office share with you, read-only |
+| **Needs You** | Everything that needs you, decided in place: **Waiting for your answer** (requests of employees, CLI permission requests, mission reviews, deployment approvals), **Problems to fix** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests and problems and for one executive, 20 at a time; **Your answers** below; recent alerts last |
 | **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and signals), Missions, Voyages and Create Voyage, Dispatch, Merge Queue, the Black Box (a Missions tab), and the Build, Delivery, Configuration, Activity, and Server sections |
 | **More** | Server profiles, preferences (theme, language, Face ID unlock and saved password, notifications), the notification center, and sign-out |
 
-In Ask, typing `/` opens the command menu: the quick actions plus `/new` (also `/clear`), `/help`, `/summarize`,
-`/rename <title>`, `/archive`, `/captain <name>`, and `/thinking on|off` (see "Slash commands" in
-[ASK_ARMADA_HOME_BASE.md](ASK_ARMADA_HOME_BASE.md)). The first entry is highlighted (a bar on its left edge), and
+In a conversation, typing `/` opens the command menu: the quick actions plus `/new` (also `/clear`), `/help`, `/summarize`,
+`/rename <title>`, `/archive`, `/captain <name>`, and `/thinking on|off` (see "Commands in the message box" in
+[EXECUTIVES.md](EXECUTIVES.md#commands-in-the-message-box)). The first entry is highlighted (a bar on its left edge), and
 Return or **Send** runs it, or runs the command you typed with its arguments (`/rename Billing retry fix`). An unknown
 command shows a short hint under the message box and keeps your text. **New conversation**, `/new`, and `/clear`
 always start with an empty message box; each conversation keeps its own unsent draft while the app runs.
@@ -35,8 +35,8 @@ The black box of a failed mission or voyage (its detail page and the entry scree
 section right after the summary: whether Armada's own handoff and landing could have healed the failure (and what it
 could have done), the detection gap, severity and recurrence, the recoveries Armada already attempted, code pointers
 at the Armada build, the proposed Armada changes with their acceptance tests, and the regression test. An entry
-triaged ArmadaDefect carries a **Suspected Armada defect** badge. **Draft Armada fix mission** opens Ask Armada with
-the top proposed change filled in (nothing is sent until you press Send), and **Copy fix brief** copies one change as
+triaged ArmadaDefect carries a **Suspected Armada defect** badge. **Draft Armada fix mission** opens a conversation
+with the top proposed change filled in (nothing is sent until you press Send), and **Copy fix brief** copies one change as
 a mission brief. Outside handoff and landing the section is one line saying why no Armada change is suggested. See
 "Resilience bias" in [BLACKBOX.md](BLACKBOX.md).
 
@@ -51,7 +51,11 @@ wait over 24 hours and 7 days, and up to 10 waiting missions. The vessel form ha
 missions per voyage** (0 means unlimited), and the captain form has **Maximum concurrent missions**. The setup
 wizard's captain step asks **How many missions should run at once?**: a CLI runtime creates that many single-slot
 captains and a Mux runtime creates one captain with that many slots (the button reads **Create N
-Captains**). See [SCHEDULING.md](SCHEDULING.md#capacity).
+Captains**). See [SCHEDULING.md](SCHEDULING.md#capacity). The wizard ends when the built-in executive answers a first
+question about the vessel.
+
+After an upgrade from an older major version, the app opens **Settings > What Changed** once for each person. The tab stays
+there; a server that was never upgraded does not have it.
 
 Mixed open-model and frontier pipelines (v1.5.0) appear on the same screens. A mission that a captain has run has
 an **Attempts (N)** section, newest first: each attempt's captain and model, its disposition, failure kind, runtime
@@ -92,16 +96,42 @@ Servers**; each profile keeps its own sign-in.
 ### Direct (LAN or a public URL)
 
 1. Enter the Admiral's URL, for example `http://192.168.1.20:7890` or `https://armada.example.com`.
-2. Sign in with your email and password (the app looks up your tenant), or with an API key.
-3. If the server still uses the default admin password, the app asks you to change it; **Skip for now** is allowed
-   after a confirmation.
+2. Sign in with your email and password (the app looks up your tenant), with a one-time code, or with
+   a personal token.
+3. If the account has no password yet, which is so after a one-time code, the app asks you to choose one. On a 1.x server
+   that still uses the default admin password it asks you to change it, and **Skip for now** is allowed after a
+   confirmation.
+
+Some acts on a 2.0 server, such as approving and allowing a request from now on, ask you to confirm that it is you.
+At sign-in the Admiral gives the device a secret for this, which the app keeps behind Face ID, Touch ID, or a
+fingerprint; confirming releases it, so you do not type the password. Without biometrics, or when the check is
+cancelled, the app asks for the password. It keeps the proof in memory only. A sign-in with a personal token cannot do
+these acts, and the message then says to sign in.
+
+**Sign out** ends the session on the Admiral too, so its token stops working, and forgets the device's secret. When the
+server cannot be reached, the app signs out on the phone and says that the session there stays open until it expires.
+
+### Requests, freezes and tokens
+
+- **A request card** says who asks, for what, why you are asked, what the executive recommends in its own words and
+  what permission is missing. Its choices are **Approve**, **Deny** (with an optional reason the employee reads),
+  **Approve and allow from now on** (shows exactly what the employee may then do without asking and where to take it
+  back, and needs the confirmation above) and **Snooze** (an hour, four hours, until tomorrow, a week).
+- **Every answer shows whether it was sent.** It is **Sending**, then **Sent**; when the connection breaks before the
+  Admiral confirms, it reads **Not confirmed yet** and the app checks again every 10 seconds, when the connection
+  returns and when the app comes back to the front, until it knows whether the answer arrived or did not (then
+  **Not sent**, with **Retry**). An item that someone else answered says who and from where. **Your answers** in
+  Needs You keeps the latest ones.
+- **Freezes.** A banner shows while work is frozen and opens **Server > Guards**, the list of freezes with who placed
+  each, why and what it holds, and **Release** for those allowed to release it. An executive's page has **Freeze**, a
+  lineage has **Freeze** and **Close**.
+- **Tokens.** **Server > Access** shows each token and what it may do, and lets you take back approvals lent to it.
+  A phone never shows a token itself: create, replace or reveal one in the dashboard on a computer.
 
 The Admiral must be reachable from the phone:
 
 - By default the Admiral listens on `localhost` only. Set `rest.hostname` to the machine's LAN address (or `*` for all
   interfaces) in `settings.json`, or put a TLS reverse proxy in front of it (see [OPERATIONS.md](OPERATIONS.md)).
-- The Admiral refuses to listen beyond loopback while the default credentials are in use: change the admin password
-  first.
 - On macOS, allow incoming connections for the Admiral when the firewall asks.
 - Plain `http://` works (on a LAN or through a public host name such as a dynamic DNS name), and the app warns
   about it on every such profile: the password and session token travel unencrypted. While you are signed in over
@@ -156,7 +186,7 @@ Saving the password:
 - Next time, the sign-in screen shows **Sign in with Face ID** and asks right away when it opens (except right after
   you signed out yourself). Cancelling, or a failed scan, leaves the normal password form.
 - If the server no longer accepts the saved password (it was changed elsewhere), the app removes it and asks for the
-  password. Changing the default password in the app updates the saved one.
+  password. Changing the password in the app updates the saved one.
 - Adding a face or fingerprint on the device makes the saved password unreadable (by design); the app then forgets it
   and asks for the password once.
 - Sign-out keeps the saved password; the sign-out confirmation offers **Sign out and forget saved password**.
@@ -165,11 +195,11 @@ Saving the password:
 
 ## Push notifications
 
-The Admiral can notify your phone about the things that need a person, the same items the Approvals tab shows:
+The Admiral can notify your phone about the things that need a person, the same items Needs You shows:
 
 | Category | When | Who gets it |
 |---|---|---|
-| Ask proposal | An Ask proposal is waiting for approval | The conversation owner |
+| Employee request | An employee asks for approval (`proposal`) | The executive's owner and approvers |
 | CLI permission | A captain asks to use a tool | The owner and the tenant's admins |
 | Mission review | A mission is waiting for review | The owner and the tenant's admins |
 | Deployment approval | A deployment is waiting for approval | The owner and the tenant's admins |
@@ -185,11 +215,12 @@ The Admiral can notify your phone about the things that need a person, the same 
 - The app asks for permission once after sign-in (or from **More > Preferences**), never at launch.
 - Each signed-in server registers the device separately. Preferences shows whether this device receives
   notifications from the current server, a switch for each category, and **Send a test notification**.
-- Tapping a notification opens the matching screen. Ask proposals and CLI permission requests carry **Approve** and
+- Tapping a notification opens the matching screen. Employee requests and CLI permission requests carry **Approve** and
   **Deny** buttons, which require an unlocked device. **Deny** is sent at once (after Face ID, Touch ID, or a
   fingerprint when biometric unlock is on for the profile). **Approve** never decides from the notification, whose
   text is only a short summary (a long command is cut): it opens the app to the full request (the whole command or
-  the proposal's arguments, who asked, where) with the Approvals center's controls, and you approve there.
+  the request's arguments, who asked, where) with the request card's choices, and you approve there. After either
+  button the app shows whether the answer was sent, as above.
 - Only a notification that names a device this app registered with that server can approve or deny anything; any
   other notification just opens its (validated) link.
 - The app icon badge is your number of pending approvals.
@@ -314,14 +345,13 @@ notifications are not available.
 | Symptom | Check |
 |---|---|
 | "Server unreachable" | The phone and the Admiral are on the same network, `rest.hostname` is not `localhost`, the firewall allows the port, and the URL includes the port |
-| The Admiral will not start on a LAN address | Change the default admin password first (or set `AllowDefaultCredentialsOnNetwork`, not recommended) |
 | No notifications | Preferences says the device receives notifications from this server; the category switch is on; iOS or Android notification permission is granted; `push.enabled` is true; the Admiral can reach `exp.host`; the build has an EAS project id |
 | Approve or Deny on a notification does nothing | Unlock the device; complete the biometric prompt; the notification must come from a server this app is signed in to. Approve opens the request for you to approve in the app; if the request was already decided the app says so |
 | Asked for the proxy password again | The 24-hour proxy session ended; the Admiral sign-in is kept |
 | **Sign in with Face ID** is gone and the app asks for the password | A face or fingerprint was added on the device, or the server rejected the saved password; sign in once with the switch on to save it again |
 | No **Save password and use Face ID** switch | Set up Face ID, Touch ID, or a strong (class 3) fingerprint on the device; Android face unlock that is not class 3 cannot protect a keystore key |
 | An Ask reply says the CLI "is not installed on the Admiral host" | The Admiral (for example a Docker image) has no agent CLI. Connect a Harbor on a machine where the CLI and its login live: Ask turns then run there (see [CAPTAINS.md](CAPTAINS.md#where-interactive-turns-run)) |
-| An Ask reply says "No Harbor is connected to run this captain" | `requireHarborForLaunch` is on and none of your Harbors that advertises the captain's runtime is connected. Start your Harbor, or check that its `AccessKey` is one of your credentials |
+| An Ask reply says "No Harbor is connected to run this captain" | `requireHarborForLaunch` is on and none of your Harbors that advertises the captain's runtime is connected. Start your Harbor, or check that you created its `AccessKey` |
 
 ## Runtime logins
 
@@ -350,7 +380,7 @@ vendor account happens in a terminal on the login's host, and logins are added f
 - **The captain form** has a **Login** field for harness runtimes: **Host default login** (whatever the host user is
   signed into, as before 1.6.0) or a login of the captain's runtime, each with its host and status. A login that keeps
   captains from running shows a warning and **Fix the login**. The captain's page shows the login it runs as.
-- **Who runs it.** Dispatch, Create Voyage (for every mission, and optionally per mission), and Ask Armada's
+- **Who runs it.** Dispatch, Create Voyage (for every mission, and optionally per mission), and a conversation's
   `/dispatch` form choose a captain target: **Automatic** (the usual routing), **This captain**, **Any captain on a
   login**, **Any captain of a runtime** (optionally one model), or **Lowest usage of a runtime** (the captain whose
   login has the most allowance left). **Strict** starts on for the login and runtime choices, so "any Claude Code"

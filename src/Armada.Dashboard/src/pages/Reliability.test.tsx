@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Reliability from './Reliability';
 import BatteryRuns from './BatteryRuns';
-import { cancelBatteryRun, getGateReport, getReliabilitySummary, listBatteryRuns } from '@armada/client';
+import { cancelBatteryRun, getGateReport, getReliabilitySummary, listBatteryRuns } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { BatteryRun, ReliabilitySummary } from '@armada/client/types/reliability';
+import type { BatteryRun, ReliabilitySummary } from 'armada-ai-client/types/reliability';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getReliabilitySummary: vi.fn(),
   getGateReport: vi.fn(),
   listBatteryRuns: vi.fn(),

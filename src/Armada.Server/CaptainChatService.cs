@@ -1,6 +1,8 @@
 namespace Armada.Server
 {
     using System;
+    using System.Collections.Generic;
+    using System.Diagnostics;
     using System.IO;
     using System.Text;
     using System.Text.Json;
@@ -11,6 +13,7 @@ namespace Armada.Server
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Protocol;
+    using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Runtimes;
     using Armada.Runtimes.Interfaces;
@@ -27,8 +30,8 @@ namespace Armada.Server
     /// on the Harbor host in a scratch directory the Harbor owns, its output and final message stream back over the
     /// link, and stopping the turn kills it there. There is no separate
     /// model-endpoint (PolyPrompt) path: Mux, like the others, is a CLI that runs headless.
-    /// Streaming events of the direct chat endpoint go only to the caller's own sockets; Ask Armada threads use
-    /// <see cref="RunTurnAsync"/>, which takes a fully built prompt, a thread-scoped MCP token, and callbacks.
+    /// Streaming events of the direct chat endpoint go only to the caller's own sockets; conversations use
+    /// <see cref="RunTurnAsync"/>, which takes a fully built prompt, a run token, and callbacks.
     /// </summary>
     public class CaptainChatService : IAskCaptainTurnRunner
     {
@@ -48,8 +51,6 @@ namespace Armada.Server
         private readonly DatabaseDriver _Database;
         private readonly AgentRuntimeFactory _RuntimeFactory;
         private readonly ArmadaWebSocketHub? _WebSocketHub;
-        private readonly IPromptTemplateService? _PromptTemplates;
-        private readonly ISessionTokenService? _SessionTokenService;
         private readonly int _McpPort;
         private readonly string _McpHost;
         private readonly LoggingModule _Logging;
@@ -69,15 +70,11 @@ namespace Armada.Server
         /// <param name="database">Database driver.</param>
         /// <param name="runtimeFactory">Agent runtime factory used to launch the captain's CLI headlessly.</param>
         /// <param name="webSocketHub">WebSocket hub used to stream reply chunks live; may be null.</param>
-        /// <param name="promptTemplates">Prompt template service used to resolve the Ask Armada system prompt; may be null.</param>
-        /// <param name="sessionTokenService">Session token service used to mint a short-lived per-caller token
-        /// so an in-process (ApiEndpoint) captain can reach Armada's own MCP server scoped to the caller; may
-        /// be null (MCP tool access is then disabled).</param>
         /// <param name="mcpPort">The port Armada's MCP server listens on, used to build the in-runtime MCP
         /// endpoint URL; a non-positive value disables MCP tool access.</param>
         /// <param name="logging">Logging module.</param>
-        public CaptainChatService(DatabaseDriver database, AgentRuntimeFactory runtimeFactory, ArmadaWebSocketHub? webSocketHub, IPromptTemplateService? promptTemplates, ISessionTokenService? sessionTokenService, int mcpPort, LoggingModule logging)
-            : this(database, runtimeFactory, webSocketHub, promptTemplates, sessionTokenService, mcpPort, logging, Armada.Core.Services.ArmadaMcpConfigBuilder.DefaultHost)
+        public CaptainChatService(DatabaseDriver database, AgentRuntimeFactory runtimeFactory, ArmadaWebSocketHub? webSocketHub, int mcpPort, LoggingModule logging)
+            : this(database, runtimeFactory, webSocketHub, mcpPort, logging, Armada.Core.Services.ArmadaMcpConfigBuilder.DefaultHost)
         {
         }
 
@@ -87,20 +84,16 @@ namespace Armada.Server
         /// <param name="database">Database driver.</param>
         /// <param name="runtimeFactory">Agent runtime factory used to launch the captain's CLI headlessly.</param>
         /// <param name="webSocketHub">WebSocket hub used to stream reply chunks live; may be null.</param>
-        /// <param name="promptTemplates">Prompt template service used to resolve the Ask Armada system prompt; may be null.</param>
-        /// <param name="sessionTokenService">Session token service used to mint a short-lived per-caller token; may be null.</param>
         /// <param name="mcpPort">The port Armada's MCP server listens on; a non-positive value disables MCP tool access.</param>
         /// <param name="logging">Logging module.</param>
         /// <param name="mcpHost">Host placed in generated MCP URLs (see
         /// <see cref="Armada.Core.Services.ArmadaMcpConfigBuilder.ClientHostFor"/>); null or empty means localhost.</param>
-        public CaptainChatService(DatabaseDriver database, AgentRuntimeFactory runtimeFactory, ArmadaWebSocketHub? webSocketHub, IPromptTemplateService? promptTemplates, ISessionTokenService? sessionTokenService, int mcpPort, LoggingModule logging, string? mcpHost)
+        public CaptainChatService(DatabaseDriver database, AgentRuntimeFactory runtimeFactory, ArmadaWebSocketHub? webSocketHub, int mcpPort, LoggingModule logging, string? mcpHost)
         {
             _McpHost = String.IsNullOrWhiteSpace(mcpHost) ? Armada.Core.Services.ArmadaMcpConfigBuilder.DefaultHost : mcpHost!;
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _RuntimeFactory = runtimeFactory ?? throw new ArgumentNullException(nameof(runtimeFactory));
             _WebSocketHub = webSocketHub;
-            _PromptTemplates = promptTemplates;
-            _SessionTokenService = sessionTokenService;
             _McpPort = mcpPort > 0 ? mcpPort : 0;
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
         }
@@ -138,19 +131,7 @@ namespace Armada.Server
             if (captain == null) return Fail("Captain not found.");
             if (!captain.Active) return Fail("Captain is inactive. Enable Active before starting new work.");
 
-            // The editable Ask Armada system prompt (Configuration > Prompts, template 'ask.system').
-            string? askSystemPrompt = null;
-            if (_PromptTemplates != null)
-            {
-                try
-                {
-                    PromptTemplate? tpl = await _PromptTemplates.ResolveAsync("ask.system", token).ConfigureAwait(false);
-                    askSystemPrompt = tpl?.Content;
-                }
-                catch { }
-            }
-
-            string prompt = BuildPrompt(captain, request, askSystemPrompt);
+            string prompt = BuildPrompt(captain, request, await Armada.Core.Services.Localization.PersonLocale.PromptLineForAsync(_Database, auth.UserId, token).ConfigureAwait(false));
 
             CaptainChatTurnOptions options = new CaptainChatTurnOptions();
             options.Captain = captain;
@@ -159,36 +140,15 @@ namespace Armada.Server
             options.TenantId = captain.TenantId;
             options.TimeoutMs = _DefaultTimeoutMs;
 
-            // In-process (ApiEndpoint) captains have no CLI harness and thus no MCP config of their own. To let an Ask
-            // Armada chat actually drive Armada's orchestration tools, mint a short-lived session token for the caller;
-            // the runtime connects to Armada's own MCP server, which authenticates the token and scopes every tool call
-            // to this caller -- exactly as a real per-user MCP client would.
-            if (captain.Runtime == AgentRuntimeEnum.ApiEndpoint
-                && _SessionTokenService != null
-                && _McpPort > 0
-                && !String.IsNullOrEmpty(auth.TenantId)
-                && !String.IsNullOrEmpty(auth.UserId))
-            {
-                try
-                {
-                    AuthenticateResult minted = _SessionTokenService.CreateToken(auth.TenantId!, auth.UserId!);
-                    if (!String.IsNullOrEmpty(minted.Token)) options.McpSessionToken = minted.Token;
-                }
-                catch (Exception mintEx)
-                {
-                    _Logging.Warn(_Header + "could not mint MCP session token for chat: " + mintEx.Message);
-                }
-            }
-
             // Stream to the caller's own sockets only (never to other users or tenants).
             string? turnId = request.TurnId;
             if (!String.IsNullOrEmpty(turnId) && !String.IsNullOrEmpty(auth.TenantId) && !String.IsNullOrEmpty(auth.UserId))
             {
                 string tenantId = auth.TenantId!;
                 string userId = auth.UserId!;
-                options.OnChunk = delta => SendToCaller(tenantId, userId, "ask.chunk", new { turnId, delta });
-                options.OnThinking = delta => SendToCaller(tenantId, userId, "ask.thinking", new { turnId, delta });
-                options.OnTool = activity => SendToCaller(tenantId, userId, "ask.tool", new { turnId, phase = activity.Phase, id = activity.Id, name = activity.Name, arguments = activity.Arguments, ok = activity.Ok, elapsedMs = activity.ElapsedMs, result = activity.Result, permissionDenied = activity.PermissionDenied });
+                options.OnChunk = delta => SendToCaller(tenantId, userId, "conversation.chunk", new { turnId, delta });
+                options.OnThinking = delta => SendToCaller(tenantId, userId, "conversation.thinking", new { turnId, delta });
+                options.OnTool = activity => SendToCaller(tenantId, userId, "conversation.tool", new { turnId, phase = activity.Phase, id = activity.Id, name = activity.Name, arguments = activity.Arguments, ok = activity.Ok, elapsedMs = activity.ElapsedMs, result = activity.Result, permissionDenied = activity.PermissionDenied });
             }
 
             CaptainChatTurnResult result = await RunCoreAsync(options, false, token).ConfigureAwait(false);
@@ -206,6 +166,18 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        // A conversation is the work of its executive; a chat with one captain has no employee.
+        private async Task<WorkAttribution> ChatAttributionAsync(CaptainChatTurnOptions options, Captain captain, CancellationToken token)
+        {
+            WorkAttribution attribution = new WorkAttribution { TriggerKind = WorkTriggerKindEnum.Person, LoginId = captain.LoginId };
+            if (String.IsNullOrEmpty(options.EmployeeId)) return attribution;
+            Employee? executive = await _Database.Employees.ReadAsync(options.EmployeeId, token).ConfigureAwait(false);
+            attribution.EmployeeId = executive?.Id;
+            attribution.ExecutiveId = executive?.Id;
+            attribution.Duty = executive == null ? null : DutyEnum.General;
+            return attribution;
+        }
 
         private async Task<string> AppendHarborContextAsync(string prompt, Func<string, CancellationToken, Task<string?>> context, string harborId, string captainId, CancellationToken token)
         {
@@ -241,6 +213,12 @@ namespace Armada.Server
             Action<string> emitChunk = delta => { if (!String.IsNullOrEmpty(delta)) { try { options.OnChunk?.Invoke(delta); } catch { } } };
             Action<string> emitThinking = delta => { if (!String.IsNullOrEmpty(delta)) { try { options.OnThinking?.Invoke(delta); } catch { } } };
             Action<CaptainToolActivity> emitTool = activity => { toolCalls.Observe(activity); try { options.OnTool?.Invoke(activity); } catch { } };
+
+            // The captain's spans and the log lines below belong to the turn that its run token was minted for.
+            RunToken? run = String.IsNullOrEmpty(options.McpSessionToken) ? null : await _Database.RunTokens.ReadByHashAsync(CredentialTokens.Hash(options.McpSessionToken), token).ConfigureAwait(false);
+            using IDisposable logScope = RunLogScope.Push(run?.LineageId);
+            Activity? turnSpan = TurnTelemetry.Find(run?.TurnId);
+            if (turnSpan != null) Activity.Current = turnSpan;
 
             string workingDirectory = Path.Combine(Path.GetTempPath(), "armada-chat-" + Guid.NewGuid().ToString("N"));
             string finalMessageFilePath = Path.Combine(workingDirectory, "reply.txt");
@@ -288,6 +266,7 @@ namespace Armada.Server
                         }
 
                         if (remoteRuntime != null && requestedDirectory != null) remoteRuntime.UseScratchWorkingDirectory = false;
+                        if (remoteRuntime != null && run != null) await HarborLaunchOrigin.ApplyAsync(_Database, remoteRuntime, run, _Logging, token).ConfigureAwait(false);
                         if (options.DescribeRunLocation)
                             prompt = AppendRunLocation(prompt, DescribeRunLocation(options, remoteRuntime, requestedDirectory));
                         if (remoteRuntime != null && options.HarborContext != null)
@@ -670,11 +649,11 @@ namespace Armada.Server
                 runtime.OnOutputReceived += (pid, line) => failureReason.Observe(line);
 
                 // Bind the captain's Armada MCP connection to the supplied session token. ApiEndpoint captains read the
-                // endpoint and token from the environment. Every CLI runtime (Claude Code, Codex, Gemini, Cursor, Mux,
-                // OpenCode, Pi) gets a per-launch override from CaptainThreadMcpPlanner that leaves the CLI's own login in
-                // place (only on scoped turns, so the direct chat endpoint's behavior is unchanged).
+                // endpoint and token from the environment. A CLI runtime gets a configuration of its own that leaves the CLI's
+                // login in place. A turn with no token (captain chat) is isolated too: it has no Armada tools, and it never
+                // sees the entry the person installed in that CLI.
                 Dictionary<string, string>? environment = null;
-                bool isolateLaunch = false;
+                if (runtime is BaseAgentRuntime localRuntime) localRuntime.McpHost = _McpHost;
                 if (remoteRuntime != null)
                 {
                     // On a Harbor the captain reaches Armada's MCP server at the URL the Admiral advertised in the
@@ -693,7 +672,7 @@ namespace Armada.Server
                         options.PermissionPromptTimeoutSeconds ?? 600);
 
                     // ApproveInArmada on a Harbor: a Harbor that advertises the prompt capability for the runtime points the
-                    // CLI's permission prompts at Armada over the turn's scoped token. Otherwise it runs as Refuse there (the
+                    // CLI's permission prompts at Armada over the turn's run token. Otherwise it runs as Refuse there (the
                     // launched captain's auto-approve is already off for anything but Bypass).
                     if (options.CliPermissionPolicy == CliPermissionPolicyEnum.ApproveInArmada)
                     {
@@ -725,16 +704,18 @@ namespace Armada.Server
                         && Armada.Core.Services.CaptainThreadMcpPlanner.SupportsApprovalGating(captain.Runtime))
                     {
                         scopedRuntime.McpSessionToken = options.McpSessionToken;
-                        scopedRuntime.McpHost = _McpHost;
-                        // Never write MCP client files into a folder the user chose (only into the turn's scratch folder).
-                        if (!String.Equals(localDirectory, workingDirectory, StringComparison.Ordinal)) scopedRuntime.McpAllowWorkingDirectoryFiles = false;
-                        isolateLaunch = true;
 
                         // ApproveInArmada: Claude Code sends permission prompts to Armada's prompt tool on the scoped
                         // "armada" server bound to this session's token.
                         if (options.CliPermissionPolicy.HasValue)
                             CliPermissionLaunch.Apply(runtime, options.CliPermissionPolicy.Value, options.PermissionPromptTimeoutSeconds ?? 600);
                     }
+                }
+
+                if (turnSpan?.Id != null)
+                {
+                    environment ??= new Dictionary<string, string>();
+                    environment[TurnTelemetry.TraceParentVariable] = turnSpan.Id;
                 }
 
                 try
@@ -748,7 +729,7 @@ namespace Armada.Server
                         finalMessageFilePath: finalMessageFilePath,
                         model: captain.Model,
                         captain: captain,
-                        isolateLaunch: isolateLaunch,
+                        isolateLaunch: true,
                         mcpPort: _McpPort,
                         showThinking: showThinking,
                         token: token).ConfigureAwait(false);
@@ -838,7 +819,7 @@ namespace Armada.Server
                 // contract version 2); otherwise the shared builder estimates completion tokens from the reply, matching
                 // planning-session metrics. (Mux's finalEstimatedTokens is a whole-context estimate, not the reply, and is
                 // never used.)
-                List<AskMessageToolCall> finishedToolCalls = toolCalls.ToList();
+                List<ConversationToolCall> finishedToolCalls = toolCalls.ToList();
                 CaptainChatMetrics metrics = telemetry.Build(reply, finishedToolCalls);
                 long? realOutputTokens = telemetry.OutputTokens;
 
@@ -856,6 +837,7 @@ namespace Armada.Server
                 };
 
                 // Best-effort token accounting: the runtime's reported usage where it has one, estimated otherwise.
+                using IDisposable asked = Armada.Core.Services.WorkContext.Push(await ChatAttributionAsync(options, captain, token).ConfigureAwait(false));
                 await Armada.Core.Services.TokenUsageCapture.CaptureAsync(
                     _Database, _Logging, "chat",
                     model: response.Model,
@@ -1061,15 +1043,14 @@ namespace Armada.Server
         }
 
 
-        private static string BuildPrompt(Captain captain, CaptainChatRequest request, string? systemPrompt)
+        private static string BuildPrompt(Captain captain, CaptainChatRequest request, string language)
         {
             StringBuilder builder = new StringBuilder();
 
-            if (!String.IsNullOrWhiteSpace(systemPrompt))
-            {
-                builder.AppendLine(systemPrompt.Trim());
-                builder.AppendLine();
-            }
+            builder.AppendLine(Armada.Core.Services.Untrusted.UntrustedContent.WithAskSection(null));
+            builder.AppendLine();
+            builder.AppendLine(language);
+            builder.AppendLine();
 
             if (!String.IsNullOrWhiteSpace(captain.SystemInstructions))
             {

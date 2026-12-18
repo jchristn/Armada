@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
   createProjectProfile, deleteProjectProfile, listProjectProfiles, resolveProjectProfileForVessel, updateProjectProfile,
-} from '@armada/client';
-import type { ProjectProfile } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { ProjectProfile } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { MasterDetail, useSelection } from '../../components/resource/Hub';
@@ -12,7 +13,6 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL } from '../../resource/lookups';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { canEditProfile, scopeBadge, useViewer } from './common';
 import { ProjectProfileDetailView } from './ProjectProfileDetail';
@@ -33,7 +33,7 @@ export function ProjectProfilesTab() {
   const refs = useProjectReferences();
   const { confirm, dialog } = useConfirm('project-confirm');
   const selection = useSelection((id) => `/project-profiles/${id}`);
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listProjectProfiles(ALL)).objects ?? [], [], { fallbackError: t('Failed to load project profiles.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listProjectProfiles)).objects ?? [], [], { fallbackError: t('Failed to load project profiles.') });
   useReloadOnFocus(reload);
   const profiles = useMemo(() => data ?? [], [data]);
   const [search, setSearch] = useState('');

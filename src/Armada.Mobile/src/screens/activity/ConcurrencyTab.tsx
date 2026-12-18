@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { getConcurrencyMetrics, listVessels } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { getConcurrencyMetrics, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { bucketBars, CONCURRENCY_RANGES, WAIT_GROUPS, type WaitGroupKey } from '@dashboard/lib/concurrencyCharts';
 import { formatWaitDuration, waitGateLabel } from '@dashboard/lib/missionWaits';
-import type { ConcurrencyMetrics, Vessel } from '@armada/client/types/models';
+import type { ConcurrencyMetrics, Vessel } from 'armada-ai-client/types/models';
 import { AppText, ErrorState, LoadingState, ProgressBar, Section, SegmentedControl, SelectField } from '../../components/ui';
 import { KeyValueRow } from '../../components/ui/KeyValueRow';
 import { KpiCard, KpiGrid } from '../../components/ui/KpiCard';

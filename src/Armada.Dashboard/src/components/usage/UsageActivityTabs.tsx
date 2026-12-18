@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getUsageLatest, getUsageSeries } from '@armada/client';
-import { readPages } from '@armada/client/paging';
+import { getUsageLatest, getUsageSeries } from 'armada-ai-client';
+import { readPages } from 'armada-ai-client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
 import { accountAlias } from '../../lib/usage';
 import { usageWindowLabel } from '../../lib/usageWindowLabel';
-import type { UsageCoverage, UsageSeries, UsageSeriesFilter, UsageSnapshotView } from '@armada/client/types/models';
+import type { UsageCoverage, UsageSeries, UsageSeriesFilter, UsageSnapshotView } from 'armada-ai-client/types/models';
 import AccountLimitsTable from './AccountLimitsTable';
 import UsageMissionDrilldown from './UsageMissionDrilldown';
 import UsageOverTimeChart, { type UsageBucketSelection } from './UsageOverTimeChart';

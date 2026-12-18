@@ -1,0 +1,28 @@
+from ..enums import OpenStrEnum
+
+
+class AuthorityReasonEnum(OpenStrEnum):
+    CALLER_PERMISSION = "CallerPermission"
+    COVERED_BY_ITEM = "CoveredByItem"
+    DUTY_TOOL = "DutyTool"
+    ELEVATION_REQUIRED = "ElevationRequired"
+    EXPIRED = "Expired"
+    FREEZE_BELOW = "FreezeBelow"
+    GRANTOR_LOST_RIGHTS = "GrantorLostRights"
+    LENT_APPROVAL = "LentApproval"
+    LIMIT_REACHED = "LimitReached"
+    NOT_GRANTED = "NotGranted"
+    NOT_IN_DUTY = "NotInDuty"
+    NO_KIND_COVERS = "NoKindCovers"
+    OUTSIDE_SUBTREE = "OutsideSubtree"
+    OUT_OF_SCOPE = "OutOfScope"
+    OWN_DEFINITION = "OwnDefinition"
+    PERSON_BEHIND_CANNOT = "PersonBehindCannot"
+    PERSON_ONLY = "PersonOnly"
+    PROVISIONING_CREDENTIAL = "ProvisioningCredential"
+    READ_BY_DIRECTOR = "ReadByDirector"
+    ROLE_REQUIRED = "RoleRequired"
+    RUNS_ONLY = "RunsOnly"
+    RUN_PLUMBING = "RunPlumbing"
+    SIGNED_IN_PERSON = "SignedInPerson"
+    UNDECLARED = "Undeclared"

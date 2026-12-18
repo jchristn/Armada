@@ -55,7 +55,6 @@ namespace Test.Shared.Suites.E2E
             {
                 _Server = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
                 _Server.Settings.Mcp.ToolCallsPerSecond = 0;
-                _Server.Settings.Ask.ProposalExpiryMinutes = 60;
                 await _Server.StartAsync().ConfigureAwait(false);
                 using (HttpClient admin = _Server.CreateRestClient(true))
                 {
@@ -92,11 +91,11 @@ namespace Test.Shared.Suites.E2E
                     signalB.UserId = _TenantB.UserId;
                     _TenantBSignalId = (await db.Signals.CreateAsync(signalB).ConfigureAwait(false)).Id;
 
-                    AskThread thread = await db.AskThreads.CreateAsync(new AskThread { TenantId = _TenantAUser.TenantId, UserId = _TenantAUser.UserId }).ConfigureAwait(false);
-                    _FreshProposalId = (await db.AskActionProposals.CreateAsync(NewProposal(thread, "dispatch", "Fresh proposal")).ConfigureAwait(false)).Id;
-                    AskActionProposal expired = NewProposal(thread, "cancel_voyage", "Expired proposal");
-                    expired.CreatedUtc = DateTime.UtcNow.AddMinutes(-90);
-                    _ExpiredProposalId = (await db.AskActionProposals.CreateAsync(expired).ConfigureAwait(false)).Id;
+                    Conversation thread = await db.Conversations.CreateAsync(new Conversation { TenantId = _TenantAUser.TenantId, UserId = _TenantAUser.UserId }).ConfigureAwait(false);
+                    _FreshProposalId = (await db.Proposals.CreateAsync(NewProposal(thread, "create_memory", "Fresh proposal")).ConfigureAwait(false)).Id;
+                    Proposal expired = NewProposal(thread, "create_memory", "Expired proposal");
+                    expired.ExpiresUtc = DateTime.UtcNow.AddMinutes(-90);
+                    _ExpiredProposalId = (await db.Proposals.CreateAsync(expired).ConfigureAwait(false)).Id;
                 }
             }));
 
@@ -152,7 +151,7 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("inbox_rest_and_mcp_omit_expired_ask_proposals", "REST inbox/enumerate and MCP enumerate inbox both leave out Ask proposals older than Ask.ProposalExpiryMinutes", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("inbox_rest_and_mcp_omit_expired_ask_proposals", "REST inbox/enumerate and MCP enumerate inbox both leave out offers whose deadline has passed", TestTags.Negative, async () =>
             {
                 RequireSetup();
                 List<InboxItem> restItems;
@@ -172,8 +171,8 @@ namespace Test.Shared.Suites.E2E
                     mcpItems = JsonHelper.Deserialize<EnumerationResult<InboxItem>>(result.Text).Objects;
                 }
 
-                List<string> restAsks = restItems.Where(i => i.Kind == InboxItemKinds.AskProposal).Select(i => i.EntityId ?? "").ToList();
-                List<string> mcpAsks = mcpItems.Where(i => i.Kind == InboxItemKinds.AskProposal).Select(i => i.EntityId ?? "").ToList();
+                List<string> restAsks = restItems.Where(i => i.Kind == InboxItemKinds.Proposal).Select(i => i.EntityId ?? "").ToList();
+                List<string> mcpAsks = mcpItems.Where(i => i.Kind == InboxItemKinds.Proposal).Select(i => i.EntityId ?? "").ToList();
                 AssertEqual(1, restAsks.Count, "REST lists only the unexpired proposal");
                 AssertEqual(_FreshProposalId, restAsks[0]);
                 AssertEqual(1, mcpAsks.Count, "MCP lists only the unexpired proposal");
@@ -229,12 +228,12 @@ namespace Test.Shared.Suites.E2E
             return db;
         }
 
-        private static AskActionProposal NewProposal(AskThread thread, string toolName, string summary)
+        private static Proposal NewProposal(Conversation thread, string toolName, string summary)
         {
-            AskActionProposal proposal = new AskActionProposal();
+            Proposal proposal = new Proposal();
             proposal.TenantId = thread.TenantId;
             proposal.UserId = thread.UserId;
-            proposal.ThreadId = thread.Id;
+            proposal.ConversationId = thread.Id;
             proposal.ToolName = toolName;
             proposal.SummaryText = summary;
             return proposal;

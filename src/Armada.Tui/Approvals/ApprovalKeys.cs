@@ -1,0 +1,115 @@
+namespace Armada.Tui.Approvals
+{
+    using System;
+    using System.Collections.Generic;
+    using Armada.Core.Models;
+    using Armada.Tui.Services;
+
+    /// <summary>
+    /// The name of each kind in Needs You and its single-key decisions. Thread-safe (stateless).
+    /// </summary>
+    public static class ApprovalKeys
+    {
+        #region Public-Methods
+
+        /// <summary>
+        /// Name of an item's kind.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <returns>English label.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="item"/> is null.</exception>
+        public static string Label(ApprovalItem item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            switch (item.Kind)
+            {
+                case ApprovalKindEnum.Proposal: return "Proposal";
+                case ApprovalKindEnum.MissionReview: return "Mission review";
+                case ApprovalKindEnum.DeploymentApproval: return "Deployment approval";
+                case ApprovalKindEnum.FailedLanding: return "Failed landing";
+                case ApprovalKindEnum.StalledCaptain: return "Stalled captain";
+                case ApprovalKindEnum.CliPermission: return "CLI permission";
+                case ApprovalKindEnum.FailedMission: return "Failed mission";
+                case ApprovalKindEnum.ModelAlert: return "Model alert";
+                default: break;
+            }
+
+            switch (item.Inbox?.Kind)
+            {
+                case InboxItemKinds.MergeFailed: return "Failed merge";
+                case InboxItemKinds.DeploymentFailed: return "Failed deployment";
+                case InboxItemKinds.SelectionBlocked: return "No captain free";
+                case InboxItemKinds.BackgroundJobFailed: return "Failed job";
+                default: return "Other";
+            }
+        }
+
+        /// <summary>
+        /// Decision keys of an item, most used first.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <returns>Key and label pairs.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="item"/> is null.</exception>
+        public static List<KeyValuePair<string, string>> For(ApprovalItem item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            List<KeyValuePair<string, string>> keys = new List<KeyValuePair<string, string>>();
+            switch (item.Kind)
+            {
+                case ApprovalKindEnum.Proposal:
+                    Add(keys, "a", "Approve");
+                    Add(keys, "d", "Deny");
+                    Add(keys, "x", "Details");
+                    Add(keys, "A", "Approve and allow from now on");
+                    break;
+                case ApprovalKindEnum.MissionReview:
+                    Add(keys, "a", "Approve");
+                    Add(keys, "c", "Conditionally Approve");
+                    Add(keys, "m", "More Work Required");
+                    Add(keys, "d", "Deny");
+                    break;
+                case ApprovalKindEnum.DeploymentApproval:
+                    Add(keys, "a", "Approve");
+                    Add(keys, "d", "Deny");
+                    break;
+                case ApprovalKindEnum.FailedLanding:
+                    Add(keys, "l", "Retry Landing");
+                    break;
+                case ApprovalKindEnum.StalledCaptain:
+                    Add(keys, "s", "Stop");
+                    Add(keys, "R", "Recall");
+                    Add(keys, "t", "Restart");
+                    break;
+                case ApprovalKindEnum.CliPermission:
+                    if (item.CliPermission == null || !item.CliPermission.CanDecide) return keys;
+                    Add(keys, "a", "Allow once");
+                    if (item.CliPermission.CanRemember) Add(keys, "A", "Allow and remember");
+                    if (item.CliPermission.CanAllowForConversation) Add(keys, "b", "Allow for this conversation");
+                    Add(keys, "d", "Deny");
+                    break;
+                case ApprovalKindEnum.FailedMission:
+                    Add(keys, "t", "Restart");
+                    break;
+                case ApprovalKindEnum.ModelAlert:
+                    Add(keys, "a", "Suggested actions");
+                    break;
+                default:
+                    break;
+            }
+
+            Add(keys, "z", "Snooze");
+            return keys;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static void Add(List<KeyValuePair<string, string>> keys, string key, string label)
+        {
+            keys.Add(new KeyValuePair<string, string>(key, label));
+        }
+
+        #endregion
+    }
+}

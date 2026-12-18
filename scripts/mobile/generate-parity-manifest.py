@@ -38,7 +38,7 @@ TAB_PAGE_WORKSTREAMS = {"CliPermissions": "W4.4"}
 
 AREA_WORKSTREAMS = {
     "Battery packs": "W3.2", "Usage": "W3.2",
-    "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)": "W1.1", "Ask Armada": "W1.1",
+    "Conversations (docs/ASK_ARMADA_HOME_BASE.md)": "W1.1", "Captain chat": "W1.1", "Executives": "AG-2.40",
     "CLI tool permissions": "W1.2", "Needs-you inbox": "W1.3",
     "Status / Health": "W2.1", "Missions": "W2.2", "Generic entity lookup": "W2.2", "Voyages": "W2.3",
     "Merge Queue": "W2.4", "Docks": "W2.4", "Signals": "W2.4", "Events": "W2.4",
@@ -48,7 +48,7 @@ AREA_WORKSTREAMS = {
     "Objectives": "W3.3", "Planning Sessions": "W3.3",
     "Deployments": "W4.1", "Environments": "W4.1", "Releases": "W4.1", "Incidents": "W4.1", "Runbooks": "W4.1",
     "Check Runs": "W4.1",
-    "Employees and the organization (2.0.0)": "AG-1.30", "Pipelines": "W4.2", "Prompt Templates": "W4.2", "Playbooks": "W4.2", "Skills directory": "W4.2",
+    "Lineages and freezes (2.0.0)": "AG-2.40", "Agent audit (2.0.0)": "AG-2.40", "Account notices (2.0.0)": "W4.4", "Employees and the organization (2.0.0)": "AG-1.30", "Pipelines": "W4.2", "Prompt Templates": "W4.2", "Playbooks": "W4.2", "Skills directory": "W4.2",
     "Memories": "W4.2", "Workflow Profiles": "W4.2", "Project profiles": "W4.2", "Harbors (host runners)": "W4.2",
     "Model endpoints (embedding/inference)": "W4.2",
     "Request History": "W4.3", "History": "W4.3", "Background jobs": "W4.3",
@@ -76,7 +76,7 @@ TAB_ORDER = ["route", "tab", "api", "event", "setting"]
 
 
 def event_workstream(ev):
-    if ev.startswith("ask."):
+    if ev.startswith(("conversation.", "turn.", "proposal.")):
         return "W1.1"
     if ev.startswith("planning-session") or ev.startswith("objective-refinement-session"):
         return "W3.3"

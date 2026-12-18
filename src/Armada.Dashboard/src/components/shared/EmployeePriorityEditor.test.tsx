@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import EmployeePriorityEditor from './EmployeePriorityEditor';
-import { enumerateModelEndpoints, listModelEndpoints } from '@armada/client';
+import { enumerateModelEndpoints, listModelEndpoints } from 'armada-ai-client';
 import { asPage } from '../../test/asPage';
 
-vi.mock('@armada/client', () => ({ listModelEndpoints: vi.fn(), enumerateModelEndpoints: vi.fn(), previewEmployeePriorities: vi.fn(() => new Promise(() => {})) }));
+vi.mock('armada-ai-client', () => ({ listModelEndpoints: vi.fn(), enumerateModelEndpoints: vi.fn(), previewEmployeePriorities: vi.fn(() => new Promise(() => {})) }));
 beforeEach(() => vi.mocked(enumerateModelEndpoints).mockImplementation((async () => asPage(await listModelEndpoints())) as never));
 beforeEach(() => vi.mocked(listModelEndpoints).mockResolvedValue([
   { id: 'mep_one', name: 'First API', kind: 'Inference', provider: 'XAI', model: 'same-model' },

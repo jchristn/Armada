@@ -109,7 +109,7 @@ namespace Armada.Core.Database
                 using DbCommand claim = Command(tx, @"UPDATE captains SET state='Working',
                     last_heartbeat_utc=@now,last_update_utc=@now,last_assigned_utc=@now,active_mission_count=active_mission_count+1
                     WHERE id=@id AND active=" + (_Postgres ? "TRUE" : "1") + @" AND current_session_id IS NULL
-                    AND state IN ('Idle','Working') AND active_mission_count < CASE WHEN max_concurrency<1 THEN 1 WHEN max_concurrency>256 THEN 256 ELSE max_concurrency END AND active_mission_count < @ceiling
+                    AND state IN ('Idle','Working') AND active_mission_count + " + TurnMethods.RunningOnCaptain + @" < CASE WHEN max_concurrency<1 THEN 1 WHEN max_concurrency>256 THEN 256 ELSE max_concurrency END AND active_mission_count + " + TurnMethods.RunningOnCaptain + @" < @ceiling
                     AND (state='Idle' OR active_mission_count>0)
                     AND (quarantine_until_utc IS NULL OR quarantine_until_utc<=@now)
                     AND NOT EXISTS (SELECT 1 FROM captain_mission_slots s WHERE s.mission_id=@mission)
@@ -151,7 +151,7 @@ namespace Armada.Core.Database
             await locked.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }
 
-        // Whether the captain's runtime login has a free slot: no login, no cap, or fewer missions across the login's
+        // Whether the captain's runtime login has a free slot: no login, no cap, or fewer missions and running turns across the login's
         // captains than MaxConcurrentMissions. Read under the login lock.
         private async Task<bool> LoginHasRoomAsync(DbTransaction transaction, string captainId, CancellationToken token)
         {
@@ -169,7 +169,7 @@ namespace Armada.Core.Database
             }
 
             if (String.IsNullOrEmpty(loginId)) return true;
-            using DbCommand running = Command(transaction, "SELECT COALESCE(SUM(active_mission_count),0) FROM captains WHERE login_id=@value;", value: loginId);
+            using DbCommand running = Command(transaction, "SELECT COALESCE(SUM(active_mission_count + " + TurnMethods.RunningOnCaptain + "),0) FROM captains WHERE login_id=@value;", value: loginId);
             int count = Convert.ToInt32(await running.ExecuteScalarAsync(token).ConfigureAwait(false), CultureInfo.InvariantCulture);
             return count < maximum;
         }

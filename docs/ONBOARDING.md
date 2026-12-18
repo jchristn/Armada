@@ -49,7 +49,7 @@ running it on Kubernetes next to the Admiral, see [KUBERNETES.md](KUBERNETES.md)
 docker build -f src/Armada.Onboarding/Dockerfile -t armada-onboarding .
 docker run -d --name armada-onboarding -p 7895:7895 -v onboarding-data:/app/data \
   -e ARMADA_ONBOARDING_ADMIRAL_URL=http://armada-server:7890 \
-  -e ARMADA_ONBOARDING_ADMIRAL_TOKEN=<sysadmin bearer token> \
+  -e ARMADA_ONBOARDING_ADMIRAL_TOKEN=<provisioning credential> \
   -e ARMADA_ONBOARDING_PUBLIC_URL=https://portal.example.com \
   -e ARMADA_ONBOARDING_ADMIRAL_PUBLIC_URL=https://admiral.example.com \
   -e ARMADA_ONBOARDING_STAFF_EMAIL=ops@example.com \
@@ -144,7 +144,8 @@ Keep the secrets in a secret store (a Kubernetes `Secret`, Docker secrets) rathe
 
 ## Admiral setup
 
-- Create a sysadmin bearer token on the Admiral for the service (`ARMADA_ONBOARDING_ADMIRAL_TOKEN`). The service uses
+- Create the service's credential on the hosted Admiral with `armada token create --kind provisioning`
+  (`ARMADA_ONBOARDING_ADMIRAL_TOKEN`). The service uses
   it for tenant creation, state, entitlements, usage, exports, purge, `verify-password` and user administration on a
   tenant's behalf.
 - Turn on `hostedMode` on the Admiral (see [HOSTED_MODE.md](HOSTED_MODE.md)).
@@ -211,6 +212,7 @@ With `RunJobs` on, a loop runs every `JobIntervalSeconds`:
 |---|---|
 | `provisioning` | Retries verified sign-ups whose provisioning failed (up to 10 attempts), then emails "account ready" |
 | `purge` | Purges tenants whose deletion grace period has passed, stores the Admiral's receipt, cancels the Stripe subscription, removes sessions, marks the account `Deleted` and emails the owner. A `404` from the Admiral (its own housekeeping purged the tenant first) counts as done |
+| `account-notices` | Emails the account and the tenant's other administrators when an administrator's account was changed from outside the tenant. An address that fails is tried again for 24 hours |
 | `dunning` | Payment reminders and suspension after the grace period |
 | `sessions` | Deletes expired sessions |
 | `reconcile-<yyyyMMdd>` | Once a day after `ReconciliationHourUtc`: compares subscriptions with Stripe |

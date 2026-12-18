@@ -6,8 +6,8 @@ import { useNotifications } from '../context/NotificationContext';
 import CopyButton from '../components/shared/CopyButton';
 import PageHeader from '../components/shared/PageHeader';
 import { formatBytes, parseJsonString, methodClass } from '../lib/format';
-import { getClientBaseUrl } from '@armada/client';
-import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
+import { getClientBaseUrl, sendElevated } from 'armada-ai-client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from 'armada-ai-client/contract';
 import {
   buildExplorerOperations,
   CODE_TABS,
@@ -351,13 +351,12 @@ export default function ApiExplorer() {
     const startedAt = performance.now();
 
     try {
-      const headers = new Headers(requestPreview.headers);
-      const result = await fetch(requestPreview.url, {
+      const result = await sendElevated((elevation) => fetch(requestPreview.url, {
         method: requestPreview.method.toUpperCase(),
-        headers,
+        headers: new Headers({ ...requestPreview.headers, ...elevation }),
         body: requestPreview.body || undefined,
         signal: controller.signal,
-      });
+      }));
       const durationMs = performance.now() - startedAt;
       const responseHeaders = Object.fromEntries(result.headers.entries());
       const contentType = result.headers.get('content-type') || '';

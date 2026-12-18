@@ -52,8 +52,8 @@ def sync(
     clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices
     (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20
     limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member
-    the caller omitted (Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from
-    the stored stage matched by Id, Order or position with the same employee; an explicit null
+    the caller omitted (Duty, Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction)
+    from the stored stage matched by Id, Order or position with the same employee; an explicit null
     CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.
 
     Args:
@@ -83,8 +83,8 @@ async def asyncio(
     clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices
     (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20
     limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member
-    the caller omitted (Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from
-    the stored stage matched by Id, Order or position with the same employee; an explicit null
+    the caller omitted (Duty, Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction)
+    from the stored stage matched by Id, Order or position with the same employee; an explicit null
     CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.
 
     Args:

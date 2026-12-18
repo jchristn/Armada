@@ -17,8 +17,8 @@
 #   e2e-split-mode.sh            # build image, boot ephemeral container, health-check, tear down
 #   ARMADA_E2E_KEEP=1 e2e-split-mode.sh   # leave the container running for manual Harbor attach
 #   e2e-split-mode.sh --logins [--from-ref <git ref>] [--framework net10.0] [--keep]
-# The container listens on 0.0.0.0, so the Admiral refuses to start with the default admin password; the
-# script passes ARMADA_INITIAL_ADMIN_PASSWORD (yours when set, otherwise a generated throwaway value).
+# The script gives the Admiral its first admin password in ARMADA_INITIAL_ADMIN_PASSWORD (yours when set, otherwise a
+# generated throwaway value).
 #
 # --logins runs E2E.SplitModeRuntimeLogins without Docker: real Admiral and Harbor (--headless) processes on
 # 127.0.0.1 with random ports, each with its own data directory and HOME under a temp directory, and a fake
@@ -85,21 +85,48 @@ check() { local name="$1"; shift; if "$@"; then pass "$name"; else fail "$name";
 
 free_port() { python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'; }
 
-# api <base> <key> <method> <path> [json]: prints the body; the HTTP status goes to $API_STATUS_FILE.
+# api <base> <key> <method> <path> [json]: prints the body; the HTTP status goes to $API_STATUS_FILE. A personal token
+# (2.0) is sent as a bearer token, and the API key of an older Admiral as X-Api-Key.
 api() {
     local base="$1" key="$2" method="$3" path="$4" body="${5:-}"
-    local out status
+    local out status auth="X-Api-Key: ${key}"
+    case "$key" in armada_*) auth="Authorization: Bearer ${key}" ;; esac
     out="$(mktemp "${WORK}/api.XXXXXX")"
     if [ -n "$body" ]; then
-        status="$(curl -s -o "$out" -w '%{http_code}' -X "$method" -H "X-Api-Key: ${key}" -H 'Content-Type: application/json' --data "$body" "${base}${path}" || true)"
+        status="$(curl -s -o "$out" -w '%{http_code}' -X "$method" -H "$auth" -H 'Content-Type: application/json' --data "$body" "${base}${path}" || true)"
     else
-        status="$(curl -s -o "$out" -w '%{http_code}' -X "$method" -H "X-Api-Key: ${key}" "${base}${path}" || true)"
+        status="$(curl -s -o "$out" -w '%{http_code}' -X "$method" -H "$auth" "${base}${path}" || true)"
     fi
     echo "$status" > "${WORK}/api.status"
     cat "$out"
     rm -f "$out"
 }
 api_status() { cat "${WORK}/api.status"; }
+
+# person <base> <path> <json>: POST as the signed-in, elevated administrator of a 2.0 Admiral; prints the body.
+person() {
+    curl -sf -X POST -H "X-Token: ${ADMIRAL_SESSION}" -H "X-Armada-Elevation: ${ADMIRAL_ELEVATION}" \
+        -H 'Content-Type: application/json' --data "$3" "${1}${2}"
+}
+
+# sign_in <base> <password>: signs in and elevates (ADMIRAL_SESSION, ADMIRAL_ELEVATION), then creates the personal token
+# that api uses (ADMIRAL_KEY).
+sign_in() {
+    ADMIRAL_ELEVATION=""
+    ADMIRAL_SESSION="$(curl -sf -X POST -H 'Content-Type: application/json' \
+        --data "{\"TenantId\":\"default\",\"Email\":\"admin@armada\",\"Password\":\"${2}\"}" "${1}/api/v1/authenticate" | jq -r '.Token // empty')"
+    ADMIRAL_ELEVATION="$(person "$1" /api/v1/account/elevate "{\"Password\":\"${2}\"}" | jq -r '.Elevation // empty')"
+    ADMIRAL_KEY="$(person "$1" /api/v1/credentials '{"Name":"e2e"}' | jq -r '.BearerToken // empty')"
+    [ -n "$ADMIRAL_KEY" ]
+}
+
+# harbor_key <base> <harbor id>: prints a credential for that Harbor; an older Admiral takes its API key for it.
+harbor_key() {
+    case "$ADMIRAL_KEY" in
+        armada_*) person "$1" /api/v1/credentials/harbor "{\"Name\":\"${2}\",\"HarborId\":\"${2}\"}" | jq -r '.BearerToken // empty' ;;
+        *) echo "$ADMIRAL_KEY" ;;
+    esac
+}
 
 # make_fake <dir> <tag> <log>: a fake Codex CLI. `login status` (after any -c options) reports a ChatGPT sign-in and
 # `--version` a version; every other call (a mission's `exec`) appends one line (tag, CODEX_HOME, working directory,
@@ -153,7 +180,13 @@ start_admiral() {
     mkdir -p "${dir}/data" "${dir}/home" "${dir}/fake"
     local rest mcp
     rest="$(free_port)"; mcp="$(free_port)"
-    ADMIRAL_KEY="e2e-${name}-key-${RANDOM}${RANDOM}"
+    # The current Admiral has no API key: it gets a first password, and the script signs in. The older one has a key.
+    ADMIRAL_KEY="" ADMIRAL_SESSION="" ADMIRAL_ELEVATION=""
+    local password="E2e-Logins-${RANDOM}${RANDOM}-Pw1" key_line=""
+    if [ "$bin" != "${WORK}/bin-current" ]; then
+        ADMIRAL_KEY="e2e-${name}-key-${RANDOM}${RANDOM}"
+        key_line="\"apiKey\": \"${ADMIRAL_KEY}\","
+    fi
     ADMIRAL_URL="http://127.0.0.1:${rest}"
     ADMIRAL_FAKE_LOG="${dir}/fake-codex.log"
     : > "$ADMIRAL_FAKE_LOG"
@@ -166,7 +199,7 @@ start_admiral() {
   "reposDirectory": "${dir}/data/repos",
   "admiralPort": ${rest},
   "mcpPort": ${mcp},
-  "apiKey": "${ADMIRAL_KEY}",
+  ${key_line}
   "webSocketEnabled": true,
   "rest": { "hostname": "127.0.0.1" },
   "harbor": { "advertisedMcpBaseUrl": "http://127.0.0.1:${mcp}/mcp" },
@@ -177,12 +210,16 @@ start_admiral() {
 }
 JSON
     ( cd "${dir}" && exec env -i HOME="${dir}/home" USER="${USER:-e2e}" TMPDIR="${dir}/home" PATH="${dir}/fake:$(base_path)" \
-        ARMADA_DATA_DIR="${dir}/data" DOTNET_CLI_HOME="${dir}/home" DOTNET_NOLOGO=1 \
+        ARMADA_DATA_DIR="${dir}/data" ARMADA_INITIAL_ADMIN_PASSWORD="$password" DOTNET_CLI_HOME="${dir}/home" DOTNET_NOLOGO=1 \
         dotnet "${bin}/server/Armada.Server.dll" ) > "${dir}/admiral.out" 2>&1 &
     ADMIRAL_PID=$!
     LOGINS_PIDS+=("$ADMIRAL_PID")
     for _ in $(seq 1 90); do
-        if curl -sf -o /dev/null "${ADMIRAL_URL}/api/v1/status/health"; then say "${name} Admiral up at ${ADMIRAL_URL} (pid ${ADMIRAL_PID})"; return 0; fi
+        if curl -sf -o /dev/null "${ADMIRAL_URL}/api/v1/status/health"; then
+            say "${name} Admiral up at ${ADMIRAL_URL} (pid ${ADMIRAL_PID})"
+            [ -n "$ADMIRAL_KEY" ] || sign_in "$ADMIRAL_URL" "$password" || { say "ERROR: signing in failed" >&2; return 1; }
+            return 0
+        fi
         if ! kill -0 "$ADMIRAL_PID" 2>/dev/null; then tail -30 "${dir}/admiral.out" >&2; return 1; fi
         sleep 1
     done
@@ -190,10 +227,11 @@ JSON
     return 1
 }
 
-# start_harbor <name> <bin> <admiral url> <admiral key>: sets HARBOR_PID, HARBOR_FAKE_LOG, HARBOR_HOME_DIR.
+# start_harbor <name> <bin> <admiral url>: sets HARBOR_PID, HARBOR_FAKE_LOG, HARBOR_HOME_DIR.
 start_harbor() {
-    local name="$1" bin="$2" url="$3" key="$4"
+    local name="$1" bin="$2" url="$3" id="hbr_${1//-/_}" key
     local dir="${WORK}/${name}"
+    key="$(harbor_key "$url" "$id")"
     mkdir -p "${dir}/harbor-home" "${dir}/home" "${dir}/fake"
     HARBOR_HOME_DIR="${dir}/harbor-home"
     HARBOR_FAKE_LOG="${dir}/fake-codex.log"
@@ -205,6 +243,7 @@ start_harbor() {
   "ServerLinkUrl": "${link}",
   "DashboardUrl": "${url}/dashboard",
   "Name": "${name}",
+  "HarborId": "${id}",
   "AccessKey": "${key}",
   "HeartbeatIntervalMs": 2000,
   "MaxConcurrentJobs": 4,
@@ -323,7 +362,7 @@ run_logins_mode() {
     say "Case 1: current Admiral + current Harbor with a Harbor login"
     start_admiral admiral-a "$cur" || { fail "case1: Admiral starts"; return; }
     local url1="$ADMIRAL_URL" key1="$ADMIRAL_KEY" admiral1_pid="$ADMIRAL_PID" admiral1_fake="$ADMIRAL_FAKE_LOG"
-    start_harbor harbor-new-a "$cur" "$url1" "$key1" || { fail "case1: Harbor starts"; return; }
+    start_harbor harbor-new-a "$cur" "$url1" || { fail "case1: Harbor starts"; return; }
     local harbor1_pid="$HARBOR_PID" harbor1_fake="$HARBOR_FAKE_LOG" harbor1_home="$HARBOR_HOME_DIR"
     local h1 h1id
     h1="$(wait_harbor "$url1" "$key1" harbor-new-a || true)"
@@ -376,7 +415,7 @@ run_logins_mode() {
     # ---- Case 2: current Admiral, older Harbor ----
     say "Case 2: current Admiral + ${FROM_REF} Harbor"
     stop_pid "$harbor1_pid"
-    start_harbor harbor-old-b "$old" "$url1" "$key1" || { fail "case2: older Harbor starts"; return; }
+    start_harbor harbor-old-b "$old" "$url1" || { fail "case2: older Harbor starts"; return; }
     local harbor2_pid="$HARBOR_PID" harbor2_fake="$HARBOR_FAKE_LOG"
     local h2 h2id
     h2="$(wait_harbor "$url1" "$key1" harbor-old-b || true)"
@@ -429,7 +468,7 @@ run_logins_mode() {
     say "Case 3: ${FROM_REF} Admiral + current Harbor"
     start_admiral admiral-old-c "$old" || { fail "case3: older Admiral starts"; return; }
     local url3="$ADMIRAL_URL" key3="$ADMIRAL_KEY" admiral3_fake="$ADMIRAL_FAKE_LOG"
-    start_harbor harbor-new-c "$cur" "$url3" "$key3" || { fail "case3: current Harbor starts"; return; }
+    start_harbor harbor-new-c "$cur" "$url3" || { fail "case3: current Harbor starts"; return; }
     local harbor3_fake="$HARBOR_FAKE_LOG" harbor3_dir="${WORK}/harbor-new-c"
     local h3 h3id
     h3="$(wait_harbor "$url3" "$key3" harbor-new-c || true)"
@@ -543,6 +582,7 @@ else
 fi
 
 echo "[e2e-split] Split-mode ephemeral smoke test complete."
-echo "[e2e-split] Next (manual): mint a credential, start the Harbor app on the host with its link URL set to"
+echo "[e2e-split] Next (manual): sign in with 'armada login', run 'armada token create --kind harbor --harbor <its id>',"
+echo "[e2e-split] start the Harbor app on the host with its link URL set to"
 echo "[e2e-split] ws://127.0.0.1:7890/v1.0/harbor/connect and that credential as its AccessKey, and dispatch a"
 echo "[e2e-split] captain. Re-run with ARMADA_E2E_KEEP=1 to keep the Admiral up for that step."

@@ -212,7 +212,7 @@ namespace Armada.Server
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
-            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.AskThreadId))
+            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.ConversationId))
                 throw new UnauthorizedAccessException("A captain session cannot start or read Evaluate runs.");
             if (!caller.IsAdmin && String.IsNullOrEmpty(caller.TenantId)) throw new UnauthorizedAccessException("A tenant is required.");
         }

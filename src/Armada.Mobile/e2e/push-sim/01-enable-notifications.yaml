@@ -31,16 +31,9 @@ name: 01-enable-notifications
     timeout: 20000
 - tapOn:
     id: "sign-in-password"
-- inputText: "password"
+# The run's administrator password (scripts/mobile/run-e2e.sh); the Admiral asks for no change of it.
+- inputText: ${ADMIN_PASSWORD}
 - pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: "password-change-skip"
-    timeout: 20000
-- tapOn:
-    id: "password-change-skip"
-- tapOn:
-    id: "password-skip-confirm-confirm"
 - extendedWaitUntil:
     visible:
       id: "push-prompt-enable"

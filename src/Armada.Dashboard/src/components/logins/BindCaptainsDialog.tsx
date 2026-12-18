@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { apiErrorMessage, listCaptains, updateCaptain } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { apiErrorMessage, listCaptains, updateCaptain } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, Harbor, RuntimeLogin } from '@armada/client/types/models';
+import type { Captain, Harbor, RuntimeLogin } from 'armada-ai-client/types/models';
 import { captainLoginText, loginFailureText, loginHostLabel, loginIdentity, runtimeLabel } from '../../lib/runtimeLogins';
 import { canBindCaptain, captainLaunchHost } from '../../lib/loginsTab';
 import DialogShell from '../shared/DialogShell';

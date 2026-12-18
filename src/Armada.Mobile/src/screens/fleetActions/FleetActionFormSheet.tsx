@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { createFleetAction, listPipelines, updateFleetAction } from '@armada/client';
-import type { FleetAction, FleetActionKind, Employee, Pipeline } from '@armada/client/types/models';
+import { createFleetAction, listPipelines, updateFleetAction } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { FleetAction, FleetActionKind, Employee, Pipeline } from 'armada-ai-client/types/models';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '@dashboard/lib/fleetActionLabels';
 import { findUnknownTemplateVariables } from '@dashboard/lib/fleetActionTemplate';
 import { buildActionUpsertPayload, formFromAction, validateActionForm, type FleetActionFormState } from '@dashboard/lib/fleetActionForm';
@@ -46,7 +47,7 @@ function ActionForm({ mode, source, defaultTimeoutSeconds, onClose, onSaved }: F
 
   useEffect(() => {
     let cancelled = false;
-    listPipelines({ maxResults: 9999 }).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
+    listAll(listPipelines).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
     loadEmployees().then((r) => { if (!cancelled) setEmployees(r); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, []);

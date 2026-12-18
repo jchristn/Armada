@@ -1,0 +1,32 @@
+namespace Armada.Core.Models
+{
+    using System.Collections.Generic;
+    using Armada.Core.Services;
+
+    /// <summary>
+    /// What a person reads before answering an inbox item.
+    /// </summary>
+    public sealed class InboxItemDetail
+    {
+        /// <summary>
+        /// Id of the item.
+        /// </summary>
+        public string Id { get; set; } = "";
+
+        /// <summary>
+        /// Kind of the item.
+        /// </summary>
+        public string Kind { get; set; } = "";
+
+        /// <summary>
+        /// The answers it takes now.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "The options of one kind")]
+        public List<InboxOption> Options { get; set; } = new List<InboxOption>();
+
+        /// <summary>
+        /// The proposal with who may approve it and the authority that would allow it from now on, or null for another kind.
+        /// </summary>
+        public Proposal? Proposal { get; set; } = null;
+    }
+}

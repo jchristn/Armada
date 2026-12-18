@@ -21,7 +21,7 @@ namespace Armada.Tui
         public string? ProfileName { get; set; } = null;
 
         /// <summary>
-        /// Token or API key for a scripted start, or null (falls back to <c>ARMADA_TOKEN</c>).
+        /// Token for a scripted start, or null (falls back to <c>ARMADA_TOKEN</c>).
         /// </summary>
         public string? Token { get; set; } = null;
 
@@ -37,7 +37,7 @@ namespace Armada.Tui
         public string? PreferencesPath { get; set; } = null;
 
         /// <summary>
-        /// First route after sign-in, or null for the last route (or Ask Armada).
+        /// First route after sign-in, or null for the last route (or the executives).
         /// </summary>
         public string? StartRoute { get; set; } = null;
 

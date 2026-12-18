@@ -7,7 +7,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// One stage attempt: a captain's run on a mission from launch to exit, with the configuration it ran with (provenance), what was observed, what Armada did next, and the suspected cause when it fell short. The basis of the per-model scorecard (docs/MODEL_HETEROGENEITY.md).
     /// </summary>
-    public class StageOutcome
+    public class StageOutcome : AttributedRecord
     {
         #region Public-Members
 
@@ -59,21 +59,6 @@ namespace Armada.Core.Models
         /// Employee the mission routed as (Worker when the mission had none).
         /// </summary>
         public string? EmployeeName { get; set; } = null;
-
-        /// <summary>
-        /// Identifier of that employee (emp_), or null when the name matches none.
-        /// </summary>
-        public string? EmployeeId { get; set; } = null;
-
-        /// <summary>
-        /// Duty of the work, or null for the duty the employee name stands for.
-        /// </summary>
-        public DutyEnum? Duty { get; set; } = null;
-
-        /// <summary>
-        /// Revision of the employee the attempt ran under (erv_ prefix), or null when none is known.
-        /// </summary>
-        public string? RevisionId { get; set; } = null;
 
         /// <summary>
         /// Attempt number on this mission, starting at 1.

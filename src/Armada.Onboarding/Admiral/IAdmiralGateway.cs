@@ -128,7 +128,9 @@ namespace Armada.Onboarding.Admiral
         Task<AdmiralUser?> GetUserAsync(string userId, string? userToken, CancellationToken token = default);
 
         /// <summary>
-        /// Replace a user's fields (PUT /api/v1/users/{id}). With the sysadmin, a Password sets a new password.
+        /// Replace a user's fields (PUT /api/v1/users/{id}). With the service credential, a Password sets a new password. The
+        /// service credential makes the change for a person too, because the person's session in the portal is not elevated:
+        /// the session must be good, and belong to the user or to an administrator of the user's tenant.
         /// </summary>
         /// <param name="userId">User id.</param>
         /// <param name="update">Full user body.</param>
@@ -146,6 +148,22 @@ namespace Armada.Onboarding.Admiral
         Task<AdmiralUser> CreateUserAsync(AdmiralUserUpdate create, CancellationToken token = default);
 
         /// <summary>
+        /// Notices of administrators' accounts changed from outside their tenant whose emails were not sent yet
+        /// (GET /api/v1/account-notices?unsent=true, 2.0.0).
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Up to 100 notices.</returns>
+        Task<List<AccountNotice>> ListUnsentAccountNoticesAsync(CancellationToken token = default);
+
+        /// <summary>
+        /// Record that the emails of a notice were sent (POST /api/v1/account-notices/{id}/sent, 2.0.0).
+        /// </summary>
+        /// <param name="noticeId">Notice id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        Task MarkAccountNoticeSentAsync(string noticeId, CancellationToken token = default);
+
+        /// <summary>
         /// Change the caller's own password (PUT /api/v1/account/password).
         /// </summary>
         /// <param name="userToken">Admiral session token.</param>
@@ -156,6 +174,14 @@ namespace Armada.Onboarding.Admiral
         Task ChangePasswordAsync(string userToken, string currentPassword, string newPassword, CancellationToken token = default);
 
         /// <summary>
+        /// The executives the person can talk to (POST /api/v1/executives/enumerate): the built-in one and how many others.
+        /// </summary>
+        /// <param name="userToken">Admiral session token.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The executives.</returns>
+        Task<PortalExecutives> GetExecutivesAsync(string userToken, CancellationToken token = default);
+
+        /// <summary>
         /// Credentials visible to the token (GET /api/v1/credentials), tokens redacted.
         /// </summary>
         /// <param name="userToken">Admiral session token.</param>
@@ -164,7 +190,8 @@ namespace Armada.Onboarding.Admiral
         Task<List<AdmiralCredential>> ListCredentialsAsync(string userToken, CancellationToken token = default);
 
         /// <summary>
-        /// Create a credential for the caller (POST /api/v1/credentials); the response carries the bearer token once.
+        /// Create a credential for the user of an Admiral session (POST /api/v1/credentials, made with the provisioning
+        /// credential); the response carries the bearer token once.
         /// </summary>
         /// <param name="userToken">Admiral session token.</param>
         /// <param name="tenantId">Tenant id.</param>

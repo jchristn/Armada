@@ -24,7 +24,7 @@ namespace Armada.Core.Client
         {
             PropertyNameCaseInsensitive = true,
             WriteIndented = false,
-            Converters = { new JsonStringEnumConverter() }
+            Converters = { new OpenEnumConverterFactory() }
         };
 
         #endregion
@@ -35,15 +35,15 @@ namespace Armada.Core.Client
         /// Instantiate with a base URL.
         /// </summary>
         /// <param name="baseUrl">Admiral server URL (e.g., http://localhost:7890).</param>
-        /// <param name="apiKey">Optional API key for authentication.</param>
-        public ArmadaApiClient(string baseUrl, string? apiKey = null)
+        /// <param name="token">Optional session or personal token, sent as a bearer token.</param>
+        public ArmadaApiClient(string baseUrl, string? token = null)
         {
             if (String.IsNullOrEmpty(baseUrl)) throw new ArgumentNullException(nameof(baseUrl));
             _BaseUrl = baseUrl.TrimEnd('/');
             _Client = new HttpClient();
             _OwnsClient = true;
-            if (!String.IsNullOrEmpty(apiKey))
-                _Client.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
+            if (!String.IsNullOrEmpty(token))
+                _Client.DefaultRequestHeaders.Add("Authorization", "Bearer " + token);
         }
 
         /// <summary>

@@ -26,7 +26,7 @@ namespace Test.Shared.Suites.E2E
         private const string SuiteId = "E2E.AskTurnTelemetry";
 
         // Tool calls of each reply, read from the paged tool call route when the reply is read.
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<AskMessageToolCall>> _ToolCalls = new System.Collections.Concurrent.ConcurrentDictionary<string, List<AskMessageToolCall>>(StringComparer.Ordinal);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<ConversationToolCall>> _ToolCalls = new System.Collections.Concurrent.ConcurrentDictionary<string, List<ConversationToolCall>>(StringComparer.Ordinal);
         private const int TurnTimeoutMs = 60000;
         private readonly StubCaptainBehavior _Behavior = new StubCaptainBehavior();
 
@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.E2E
                     "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"duration_ms\":12,\"total_cost_usd\":0.0123,\"usage\":{\"input_tokens\":100,\"cache_read_input_tokens\":900,\"cache_creation_input_tokens\":50,\"output_tokens\":120},\"result\":\"" + reply + "\"}"
                 };
 
-                AskMessage reply = await RunTurnAsync(fx, "tel", "How is the fleet?").ConfigureAwait(false);
+                ConversationMessage reply = await RunTurnAsync(fx, "tel", "How is the fleet?").ConfigureAwait(false);
                 AssertEqual("All quiet.", reply.ContentText);
                 CaptainChatMetrics? m = reply.Metrics;
                 AssertNotNull(m, "the reply carries metrics over REST");
@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.E2E
                 AssertNotNull(m.StreamingMs, "streaming time");
                 AssertEqual((double)reply.DurationMs!.Value, m.TotalMs, "total time is the turn duration");
                 AssertEqual(1, m.ToolCallCount, "one tool call");
-                List<AskMessageToolCall> replyCalls = _ToolCalls[reply.Id];
+                List<ConversationToolCall> replyCalls = _ToolCalls[reply.Id];
                 AssertEqual(1, replyCalls.Count, "the tool call is on the reply");
                 AssertEqual((double)(replyCalls[0].ElapsedMs ?? 0), m.ToolTimeMs, "tool time is the call's time");
             }));
@@ -89,7 +89,7 @@ namespace Test.Shared.Suites.E2E
                     "{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"" + reply + "\"}}}"
                 };
 
-                AskMessage reply = await RunTurnAsync(fx, "tel2", "What landed?").ConfigureAwait(false);
+                ConversationMessage reply = await RunTurnAsync(fx, "tel2", "What landed?").ConfigureAwait(false);
                 CaptainChatMetrics? m = reply.Metrics;
                 AssertNotNull(m, "metrics present");
                 AssertNull(m!.PromptTokens, "no input reported");
@@ -112,10 +112,10 @@ namespace Test.Shared.Suites.E2E
         #region Private-Methods
 
         /// <summary>
-        /// Create a user, a captain, and a thread over REST, send one message, wait for the turn's ask.turn completion
+        /// Create a user, a captain, and a thread over REST, send one message, wait for the turn's turn.changed completion
         /// on the user's socket, and return the reply read back through the messages endpoint.
         /// </summary>
-        private static async Task<AskMessage> RunTurnAsync(E2EServerFixture fx, string label, string question)
+        private static async Task<ConversationMessage> RunTurnAsync(E2EServerFixture fx, string label, string question)
         {
             E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, label).ConfigureAwait(false);
             using HttpClient client = user.CreateClient(fx.BaseUrl);
@@ -126,24 +126,24 @@ namespace Test.Shared.Suites.E2E
             HttpResponseMessage captainResp = await client.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "telemetry-" + label, Runtime = "ClaudeCode" })).ConfigureAwait(false);
             captainResp.EnsureSuccessStatusCode();
             Captain captain = await JsonHelper.DeserializeAsync<Captain>(captainResp).ConfigureAwait(false);
-            AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await client.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { CaptainId = captain.Id })).ConfigureAwait(false)).ConfigureAwait(false);
+            Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await client.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { CaptainId = captain.Id })).ConfigureAwait(false)).ConfigureAwait(false);
 
-            HttpResponseMessage sent = await client.PostAsync("/api/v1/ask/threads/" + thread.Id + "/messages", JsonHelper.ToJsonContent(new { Content = question })).ConfigureAwait(false);
+            HttpResponseMessage sent = await client.PostAsync("/api/v1/conversations/" + thread.Id + "/messages", JsonHelper.ToJsonContent(new { Content = question })).ConfigureAwait(false);
             AssertStatusCode(HttpStatusCode.Accepted, sent);
 
             string? done = await socket.WaitForAsync(f =>
             {
                 AskTurnEventFrame? frame = AskTurnEventFrame.Parse(f);
-                return frame?.Data != null && frame.Data.ThreadId == thread.Id && frame.Data.State != "started";
+                return frame?.Data != null && frame.Data.ConversationId == thread.Id && frame.Data.State != "started";
             }, TurnTimeoutMs).ConfigureAwait(false);
             AskTurnEventFrame? end = AskTurnEventFrame.Parse(done);
             AssertNotNull(end, "the turn ended");
             AssertEqual("completed", end!.Data!.State, "the turn completed: " + end.Data.Error);
 
-            AskMessagePage page = await JsonHelper.DeserializeAsync<AskMessagePage>(await client.PostAsync("/api/v1/ask/threads/" + thread.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
-            AskMessage? reply = page.Messages.FirstOrDefault(x => x.Id == end.Data.MessageId);
+            ConversationMessagePage page = await JsonHelper.DeserializeAsync<ConversationMessagePage>(await client.PostAsync("/api/v1/conversations/" + thread.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+            ConversationMessage? reply = page.Messages.FirstOrDefault(x => x.Id == end.Data.MessageId);
             AssertNotNull(reply, "the reply is listed");
-            EnumerationResult<AskMessageToolCall> calls = await JsonHelper.DeserializeAsync<EnumerationResult<AskMessageToolCall>>(await client.PostAsync("/api/v1/ask/threads/" + thread.Id + "/messages/" + reply!.Id + "/tool-calls/enumerate", JsonHelper.ToJsonContent(new { Order = "CreatedAscending" })).ConfigureAwait(false)).ConfigureAwait(false);
+            EnumerationResult<ConversationToolCall> calls = await JsonHelper.DeserializeAsync<EnumerationResult<ConversationToolCall>>(await client.PostAsync("/api/v1/conversations/" + thread.Id + "/tool-calls/enumerate", JsonHelper.ToJsonContent(new { MessageId = reply!.Id, Order = "CreatedAscending" })).ConfigureAwait(false)).ConfigureAwait(false);
             AssertEqual((long)reply.ToolCallCount, calls.TotalRecords, "the tool call count matches the paged tool calls");
             _ToolCalls[reply.Id] = calls.Objects;
             return reply;

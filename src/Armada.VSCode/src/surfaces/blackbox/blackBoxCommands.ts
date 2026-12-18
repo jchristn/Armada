@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
-import { addBlackBoxNote, enumerateBlackBox, getBlackBox, getBlackBoxBrief, resolveBlackBox, runBlackBoxRecovery } from '@armada/client';
+import { addBlackBoxNote, enumerateBlackBox, getBlackBox, getBlackBoxBrief, resolveBlackBox, runBlackBoxRecovery } from 'armada-ai-client';
 import { blackBoxEntryAskPrompt } from '@dashboard/lib/blackbox';
-import type { BlackBoxEntrySummary, BlackBoxRecoveryPath, BlackBoxRecoveryRunResult, BlackBoxResolution } from '@armada/client/types/blackbox';
+import type { BlackBoxEntrySummary, BlackBoxRecoveryPath, BlackBoxRecoveryRunResult, BlackBoxResolution } from 'armada-ai-client/types/blackbox';
+import { t } from '../../i18n';
 import { ArmadaSettings } from '../../config';
 import { describeError, hasStatus, needsConnection, serverMessage } from '../../transport/errors';
 import { dashboardAskUrl, getEntryForAnyId } from '../../transport/hostClient';
@@ -289,11 +290,11 @@ export class BlackBoxCommands {
     }, false);
   }
 
-  /** Ask Armada About This Failure: asks in the Ask Armada chat view (or, without one, opens the dashboard Ask page
-   * with the prompt pre-filled); copies the prompt when neither works. */
+  /** Ask an Executive About This Failure: puts the prompt in the chat with the executive (or, without one, opens the
+   * dashboard's conversation page with the prompt pre-filled); copies the prompt when neither works. */
   public async askArmada(arg?: unknown): Promise<{ url: string; prefilled: boolean } | undefined> {
     return this.guard(async () => {
-      const entry = await this.pickEntry(arg, 'Ask Armada About This Failure');
+      const entry = await this.pickEntry(arg, t('Ask an executive about this failure'));
       if (!entry) return undefined;
       const { dashboardUrl } = this._Deps.requireConnection();
       const prompt = blackBoxEntryAskPrompt(entry);
@@ -305,7 +306,7 @@ export class BlackBoxCommands {
       const opened = await vscode.env.openExternal(vscode.Uri.parse(target.url));
       if (!opened) {
         await vscode.env.clipboard.writeText(prompt);
-        void vscode.window.showInformationMessage('Armada: could not open the dashboard Ask page. The Ask Armada prompt was copied to the clipboard.');
+        void vscode.window.showInformationMessage(`Armada: ${t('The dashboard could not be opened. The prompt was copied to the clipboard.')}`);
       }
       return target;
     }, undefined);

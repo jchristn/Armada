@@ -4,7 +4,7 @@ import { usageSummaryHeadline } from './runtimeLogins';
 import { selectionReasonKey } from './usageSelection';
 import { loginBlockerActions } from './assignmentAdvice';
 import { previewBlockAdvice, summarizePreview } from './captainTargetPreview';
-import type { CaptainSelectionPreview } from '@armada/client/types/models';
+import type { CaptainSelectionPreview } from 'armada-ai-client/types/models';
 
 describe('1.6.0 backend fields the dashboard consumes', () => {
   it('turns the includeUsage summary into the usage bars headline', () => {

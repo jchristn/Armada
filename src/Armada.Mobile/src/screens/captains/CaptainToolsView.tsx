@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getCaptainTools } from '@armada/client';
-import type { CaptainToolAccessResult, CaptainToolServerSummary, CaptainToolSummary, EnumerationResult } from '@armada/client/types/models';
+import { getCaptainTools } from 'armada-ai-client';
+import type { CaptainToolAccessResult, CaptainToolServerSummary, CaptainToolSummary, EnumerationResult } from 'armada-ai-client/types/models';
 import { TruncationNote } from '../../components/resource/TruncationNote';
 import { AppText, Button, ListRow, Section, StatusBadge } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';

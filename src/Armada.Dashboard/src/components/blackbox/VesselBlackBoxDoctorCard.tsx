@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getVesselBlackBoxDoctor } from '@armada/client';
-import { pageAt } from '@armada/client/paging';
-import type { BlackBoxDoctorFinding, BlackBoxDoctorPage } from '@armada/client/types/blackbox';
+import { getVesselBlackBoxDoctor } from 'armada-ai-client';
+import { pageAt } from 'armada-ai-client/paging';
+import type { BlackBoxDoctorFinding, BlackBoxDoctorPage } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { usePagedInsight } from '../../lib/usePagedInsight';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';

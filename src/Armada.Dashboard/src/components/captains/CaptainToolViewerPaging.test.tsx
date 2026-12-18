@@ -2,10 +2,10 @@ import { pageOf } from '../../test/asPage';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CaptainToolViewer from './CaptainToolViewer';
-import { getCaptainTools } from '@armada/client';
-import type { CaptainToolAccessResult, CaptainToolSummary } from '@armada/client/types/models';
+import { getCaptainTools } from 'armada-ai-client';
+import type { CaptainToolAccessResult, CaptainToolSummary } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({ getCaptainTools: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getCaptainTools: vi.fn() }));
 import { translateTemplate } from '../../i18n/runtime';
 
 // Stable across renders (components keep `t` in effect dependencies).

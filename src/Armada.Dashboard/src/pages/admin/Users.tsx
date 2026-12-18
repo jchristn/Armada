@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { listUsers, createUser, updateUser, deleteUser, listTenants, isApiStatus } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { UserMaster, TenantMetadata, UserUpsertRequest } from '@armada/client/types/models';
+import { listUsers, createUser, updateUser, deleteUser, listTenants, isApiStatus } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { UserMaster, TenantMetadata, UserUpsertRequest } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../../components/shared/DataTable';
 import LoadingIndicator from '../../components/shared/LoadingIndicator';
 import ActionMenu from '../../components/shared/ActionMenu';

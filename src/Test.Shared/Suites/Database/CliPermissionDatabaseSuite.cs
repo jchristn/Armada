@@ -16,10 +16,10 @@ namespace Test.Shared.Suites.Database
     /// <summary>
     /// Descriptors for the CLI tool permission persistence added by migration 78: cli_permission_requests (round trip,
     /// message link, compare-and-set decisions, filtered newest-first listing), cli_permission_rules (CRUD, tenant
-    /// listing that includes rules for every tenant, applicable-rule selection), the captain and Ask thread
+    /// listing that includes rules for every tenant, applicable-rule selection), the captain and conversation
     /// cli_permission_policy columns (dedicated setters that ordinary updates never overwrite), the
-    /// ask_message_tool_calls permission_denied flag, retention deletes of decided requests (pending requests are kept),
-    /// and the delete of a thread's requests with the thread.
+    /// conversation_tool_calls permission_denied flag, retention deletes of decided requests (pending requests are kept),
+    /// and the delete of a conversation's requests with the conversation.
     /// </summary>
     public sealed class CliPermissionDatabaseSuite : IArmadaTestSuite
     {
@@ -52,7 +52,7 @@ namespace Test.Shared.Suites.Database
                 request.MissionId = "msn_rt";
                 request.VoyageId = "vyg_rt";
                 request.VesselId = "vsl_rt";
-                request.ThreadId = "ath_rt";
+                request.ConversationId = "ath_rt";
                 request.MessageId = "amg_rt";
                 request.Runtime = AgentRuntimeEnum.Codex;
                 request.ToolName = "Bash";
@@ -80,7 +80,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual("msn_rt", read.MissionId);
                 AssertEqual("vyg_rt", read.VoyageId);
                 AssertEqual("vsl_rt", read.VesselId);
-                AssertEqual("ath_rt", read.ThreadId);
+                AssertEqual("ath_rt", read.ConversationId);
                 AssertEqual("amg_rt", read.MessageId);
                 AssertEqual(AgentRuntimeEnum.Codex, read.Runtime);
                 AssertEqual("Bash", read.ToolName);
@@ -176,7 +176,7 @@ namespace Test.Shared.Suites.Database
                 CliPermissionRequest r1 = NewRequest("ten_a", _Fixed.AddMinutes(1));
                 r1.UserId = "usr_1"; r1.CaptainId = "cpt_1"; r1.VesselId = "vsl_1"; r1.MissionId = "msn_1";
                 CliPermissionRequest r2 = NewRequest("ten_a", _Fixed.AddMinutes(2));
-                r2.UserId = "usr_2"; r2.CaptainId = "cpt_2"; r2.VesselId = "vsl_2"; r2.ThreadId = "ath_1";
+                r2.UserId = "usr_2"; r2.CaptainId = "cpt_2"; r2.VesselId = "vsl_2"; r2.ConversationId = "ath_1";
                 CliPermissionRequest r3 = NewRequest("ten_b", _Fixed.AddMinutes(3));
                 r3.UserId = "usr_1"; r3.CaptainId = "cpt_1"; r3.VesselId = "vsl_1"; r3.MissionId = "msn_1";
                 foreach (CliPermissionRequest r in new[] { r1, r2, r3 }) await db.CliPermissionRequests.CreateAsync(r).ConfigureAwait(false);
@@ -194,7 +194,7 @@ namespace Test.Shared.Suites.Database
                 AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.Status = CliPermissionRequestStatusEnum.Allowed)).ConfigureAwait(false), "allowed", r1.Id);
                 AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => { q.TenantId = "ten_a"; q.Status = CliPermissionRequestStatusEnum.Pending; })).ConfigureAwait(false), "tenant and status", r2.Id);
                 AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.MissionId = "msn_1")).ConfigureAwait(false), "mission", r3.Id, r1.Id);
-                AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.ThreadId = "ath_1")).ConfigureAwait(false), "thread", r2.Id);
+                AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.ConversationId = "ath_1")).ConfigureAwait(false), "thread", r2.Id);
                 AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.CaptainId = "cpt_2")).ConfigureAwait(false), "captain", r2.Id);
                 AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.VesselId = "vsl_1")).ConfigureAwait(false), "vessel", r3.Id, r1.Id);
                 AssertIds(await db.CliPermissionRequests.EnumerateAsync(Query(q => q.UserId = "usr_1")).ConfigureAwait(false), "user", r3.Id, r1.Id);
@@ -335,16 +335,21 @@ namespace Test.Shared.Suites.Database
                 otherTenantVessel.VesselId = "vsl_1";
                 CliPermissionRule everyTenantVessel = NewRule(null, CliPermissionRuleScopeEnum.Vessel, _Fixed.AddMinutes(9));
                 everyTenantVessel.VesselId = "vsl_1";
-                foreach (CliPermissionRule r in new[] { everyTenant, tenantGlobal, vesselMatch, vesselOther, captainMatch, captainOther, otherTenantGlobal, otherTenantVessel, everyTenantVessel })
+                CliPermissionRule employeeMatch = NewRule("ten_a", CliPermissionRuleScopeEnum.Employee, _Fixed.AddMinutes(10));
+                employeeMatch.EmployeeId = "emp_1";
+                CliPermissionRule employeeOther = NewRule("ten_a", CliPermissionRuleScopeEnum.Employee, _Fixed.AddMinutes(11));
+                employeeOther.EmployeeId = "emp_2";
+                foreach (CliPermissionRule r in new[] { everyTenant, tenantGlobal, vesselMatch, vesselOther, captainMatch, captainOther, otherTenantGlobal, otherTenantVessel, everyTenantVessel, employeeMatch, employeeOther })
                     await db.CliPermissionRules.CreateAsync(r).ConfigureAwait(false);
 
-                List<CliPermissionRule> applicable = await db.CliPermissionRules.EnumerateApplicableAsync("ten_a", "cpt_1", "vsl_1").ConfigureAwait(false);
-                AssertRuleIds(applicable, "applicable (oldest first)", everyTenant.Id, tenantGlobal.Id, vesselMatch.Id, captainMatch.Id, everyTenantVessel.Id);
+                List<CliPermissionRule> applicable = await db.CliPermissionRules.EnumerateApplicableAsync("ten_a", "cpt_1", "vsl_1", "emp_1").ConfigureAwait(false);
+                AssertRuleIds(applicable, "applicable (oldest first)", everyTenant.Id, tenantGlobal.Id, vesselMatch.Id, captainMatch.Id, everyTenantVessel.Id, employeeMatch.Id);
+                AssertRuleIds(await db.CliPermissionRules.EnumerateAsync(new CliPermissionRuleQuery { EmployeeId = "emp_2" }).ConfigureAwait(false), "by employee", employeeOther.Id);
 
-                List<CliPermissionRule> noVessel = await db.CliPermissionRules.EnumerateApplicableAsync("ten_a", "cpt_1", null).ConfigureAwait(false);
+                List<CliPermissionRule> noVessel = await db.CliPermissionRules.EnumerateApplicableAsync("ten_a", "cpt_1", null, null).ConfigureAwait(false);
                 AssertRuleIds(noVessel, "no vessel (Ask turn)", everyTenant.Id, tenantGlobal.Id, captainMatch.Id);
 
-                List<CliPermissionRule> noTenant = await db.CliPermissionRules.EnumerateApplicableAsync(null, "cpt_9", null).ConfigureAwait(false);
+                List<CliPermissionRule> noTenant = await db.CliPermissionRules.EnumerateApplicableAsync(null, "cpt_9", null, null).ConfigureAwait(false);
                 AssertRuleIds(noTenant, "no tenant", everyTenant.Id);
             }));
 
@@ -377,34 +382,34 @@ namespace Test.Shared.Suites.Database
                 AssertFalse(await db.Captains.UpdateCliPermissionPolicyAsync("cpt_missing", CliPermissionPolicyEnum.Bypass).ConfigureAwait(false), "missing captain");
             }));
 
-            cases.Add(CaseAsync("thread_cli_permission_policy", "Ask thread policy is set and cleared by its own tenant-scoped setter and never overwritten by UpdateAsync", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("thread_cli_permission_policy", "conversation policy is set and cleared by its own tenant-scoped setter and never overwritten by UpdateAsync", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
 
-                AskThread thread = NewThread("usr_policy");
+                Conversation thread = NewThread("usr_policy");
                 thread.CliPermissionPolicy = CliPermissionPolicyEnum.Refuse;
-                await db.AskThreads.CreateAsync(thread).ConfigureAwait(false);
-                AskThread? read = await db.AskThreads.ReadByIdAsync(thread.Id).ConfigureAwait(false);
+                await db.Conversations.CreateAsync(thread).ConfigureAwait(false);
+                Conversation? read = await db.Conversations.ReadByIdAsync(thread.Id).ConfigureAwait(false);
                 AssertEqual((CliPermissionPolicyEnum?)CliPermissionPolicyEnum.Refuse, read!.CliPermissionPolicy, "insert writes the policy");
 
-                AssertTrue(await db.AskThreads.UpdateCliPermissionPolicyAsync(Constants.DefaultTenantId, thread.Id, CliPermissionPolicyEnum.ApproveInArmada).ConfigureAwait(false), "set");
-                read = await db.AskThreads.ReadByIdAsync(thread.Id).ConfigureAwait(false);
+                AssertTrue(await db.Conversations.UpdateCliPermissionPolicyAsync(Constants.DefaultTenantId, thread.Id, CliPermissionPolicyEnum.ApproveInArmada).ConfigureAwait(false), "set");
+                read = await db.Conversations.ReadByIdAsync(thread.Id).ConfigureAwait(false);
                 AssertEqual((CliPermissionPolicyEnum?)CliPermissionPolicyEnum.ApproveInArmada, read!.CliPermissionPolicy, "set value");
 
-                AssertFalse(await db.AskThreads.UpdateCliPermissionPolicyAsync("ten_other", thread.Id, CliPermissionPolicyEnum.Bypass).ConfigureAwait(false), "another tenant cannot set");
-                read = await db.AskThreads.ReadByIdAsync(thread.Id).ConfigureAwait(false);
+                AssertFalse(await db.Conversations.UpdateCliPermissionPolicyAsync("ten_other", thread.Id, CliPermissionPolicyEnum.Bypass).ConfigureAwait(false), "another tenant cannot set");
+                read = await db.Conversations.ReadByIdAsync(thread.Id).ConfigureAwait(false);
                 AssertEqual((CliPermissionPolicyEnum?)CliPermissionPolicyEnum.ApproveInArmada, read!.CliPermissionPolicy, "unchanged by another tenant");
 
                 read.CliPermissionPolicy = CliPermissionPolicyEnum.Bypass;
                 read.Title = "Renamed";
-                await db.AskThreads.UpdateAsync(read).ConfigureAwait(false);
-                AskThread? afterUpdate = await db.AskThreads.ReadByIdAsync(thread.Id).ConfigureAwait(false);
+                await db.Conversations.UpdateAsync(read).ConfigureAwait(false);
+                Conversation? afterUpdate = await db.Conversations.ReadByIdAsync(thread.Id).ConfigureAwait(false);
                 AssertEqual("Renamed", afterUpdate!.Title, "ordinary update applied");
                 AssertEqual((CliPermissionPolicyEnum?)CliPermissionPolicyEnum.ApproveInArmada, afterUpdate.CliPermissionPolicy, "UpdateAsync does not write the policy");
 
-                AssertTrue(await db.AskThreads.UpdateCliPermissionPolicyAsync(Constants.DefaultTenantId, thread.Id, null).ConfigureAwait(false), "clear");
-                read = await db.AskThreads.ReadByIdAsync(thread.Id).ConfigureAwait(false);
+                AssertTrue(await db.Conversations.UpdateCliPermissionPolicyAsync(Constants.DefaultTenantId, thread.Id, null).ConfigureAwait(false), "clear");
+                read = await db.Conversations.ReadByIdAsync(thread.Id).ConfigureAwait(false);
                 AssertNull(read!.CliPermissionPolicy, "cleared");
             }));
 
@@ -413,23 +418,23 @@ namespace Test.Shared.Suites.Database
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
 
-                AskThread thread = await db.AskThreads.CreateAsync(NewThread("usr_tools")).ConfigureAwait(false);
-                AskMessage message = new AskMessage();
+                Conversation thread = await db.Conversations.CreateAsync(NewThread("usr_tools")).ConfigureAwait(false);
+                ConversationMessage message = new ConversationMessage();
                 message.TenantId = thread.TenantId;
                 message.UserId = thread.UserId;
-                message.ThreadId = thread.Id;
+                message.ConversationId = thread.Id;
                 message.ContentText = "tools";
-                message = await db.AskMessages.CreateAsync(message, false).ConfigureAwait(false);
+                message = await db.ConversationMessages.CreateAsync(message, false).ConfigureAwait(false);
 
-                AskMessageToolCall denied = NewToolCall(message, "Bash");
+                ConversationToolCall denied = NewToolCall(message, "Bash");
                 denied.PermissionDenied = true;
-                AskMessageToolCall allowed = NewToolCall(message, "Read");
+                ConversationToolCall allowed = NewToolCall(message, "Read");
                 allowed.PermissionDenied = false;
-                AskMessageToolCall unknown = NewToolCall(message, "Grep");
+                ConversationToolCall unknown = NewToolCall(message, "Grep");
                 unknown.PermissionDenied = null;
-                await db.AskMessageToolCalls.CreateManyAsync(new List<AskMessageToolCall> { denied, allowed, unknown }).ConfigureAwait(false);
+                await db.ConversationToolCalls.CreateManyAsync(new List<ConversationToolCall> { denied, allowed, unknown }).ConfigureAwait(false);
 
-                List<AskMessageToolCall> calls = await db.AskMessageToolCalls.EnumerateByMessagesAsync(Constants.DefaultTenantId, thread.Id, new List<string> { message.Id }).ConfigureAwait(false);
+                List<ConversationToolCall> calls = await db.ConversationToolCalls.EnumerateByMessagesAsync(Constants.DefaultTenantId, thread.Id, new List<string> { message.Id }).ConfigureAwait(false);
                 AssertEqual(3, calls.Count, "three calls");
                 AssertEqual((bool?)true, calls.Single(c => c.Id == denied.Id).PermissionDenied, "denied");
                 AssertEqual((bool?)false, calls.Single(c => c.Id == allowed.Id).PermissionDenied, "allowed");
@@ -461,28 +466,28 @@ namespace Test.Shared.Suites.Database
                 AssertNotNull(await db.CliPermissionRequests.ReadAsync(oldPending.Id).ConfigureAwait(false), "pending request kept");
             }));
 
-            cases.Add(CaseAsync("thread_delete_removes_requests", "Deleting an Ask thread deletes its CLI permission requests and keeps other threads' and missions' requests", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("thread_delete_removes_requests", "Deleting a conversation deletes its CLI permission requests and keeps other threads' and missions' requests", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
 
-                AskThread doomed = await db.AskThreads.CreateAsync(NewThread("usr_cascade")).ConfigureAwait(false);
-                AskThread kept = await db.AskThreads.CreateAsync(NewThread("usr_cascade")).ConfigureAwait(false);
+                Conversation doomed = await db.Conversations.CreateAsync(NewThread("usr_cascade")).ConfigureAwait(false);
+                Conversation kept = await db.Conversations.CreateAsync(NewThread("usr_cascade")).ConfigureAwait(false);
                 CliPermissionRequest pending = NewRequest(Constants.DefaultTenantId, _Fixed);
-                pending.ThreadId = doomed.Id;
+                pending.ConversationId = doomed.Id;
                 CliPermissionRequest decided = Decided(NewRequest(Constants.DefaultTenantId, _Fixed), CliPermissionRequestStatusEnum.Allowed, _Fixed.AddMinutes(1));
-                decided.ThreadId = doomed.Id;
+                decided.ConversationId = doomed.Id;
                 CliPermissionRequest other = NewRequest(Constants.DefaultTenantId, _Fixed);
-                other.ThreadId = kept.Id;
+                other.ConversationId = kept.Id;
                 CliPermissionRequest mission = NewRequest(Constants.DefaultTenantId, _Fixed);
                 mission.MissionId = "msn_cascade";
                 foreach (CliPermissionRequest r in new[] { pending, decided, other, mission })
                     await db.CliPermissionRequests.CreateAsync(r).ConfigureAwait(false);
 
-                AssertTrue(await db.AskThreads.DeleteAsync(Constants.DefaultTenantId, "usr_cascade", doomed.Id).ConfigureAwait(false), "thread deleted");
-                AssertNull(await db.CliPermissionRequests.ReadAsync(pending.Id).ConfigureAwait(false), "pending request of the thread deleted");
-                AssertNull(await db.CliPermissionRequests.ReadAsync(decided.Id).ConfigureAwait(false), "decided request of the thread deleted");
-                AssertNotNull(await db.CliPermissionRequests.ReadAsync(other.Id).ConfigureAwait(false), "another thread's request kept");
+                AssertTrue(await db.Conversations.DeleteAsync(Constants.DefaultTenantId, "usr_cascade", doomed.Id).ConfigureAwait(false), "thread deleted");
+                AssertNull(await db.CliPermissionRequests.ReadAsync(pending.Id).ConfigureAwait(false), "pending request of the conversation deleted");
+                AssertNull(await db.CliPermissionRequests.ReadAsync(decided.Id).ConfigureAwait(false), "decided request of the conversation deleted");
+                AssertNotNull(await db.CliPermissionRequests.ReadAsync(other.Id).ConfigureAwait(false), "another conversation's request kept");
                 AssertNotNull(await db.CliPermissionRequests.ReadAsync(mission.Id).ConfigureAwait(false), "a mission's request kept");
             }));
 
@@ -553,20 +558,20 @@ namespace Test.Shared.Suites.Database
             AssertEqual(String.Join(",", expected), String.Join(",", actual.Select(r => r.Id)), label);
         }
 
-        private static AskThread NewThread(string userId)
+        private static Conversation NewThread(string userId)
         {
-            AskThread thread = new AskThread();
+            Conversation thread = new Conversation();
             thread.TenantId = Constants.DefaultTenantId;
             thread.UserId = userId;
             return thread;
         }
 
-        private static AskMessageToolCall NewToolCall(AskMessage message, string toolName)
+        private static ConversationToolCall NewToolCall(ConversationMessage message, string toolName)
         {
-            AskMessageToolCall call = new AskMessageToolCall();
+            ConversationToolCall call = new ConversationToolCall();
             call.TenantId = message.TenantId;
             call.UserId = message.UserId;
-            call.ThreadId = message.ThreadId;
+            call.ConversationId = message.ConversationId;
             call.MessageId = message.Id;
             call.CallId = "call_" + Guid.NewGuid().ToString("N").Substring(0, 6);
             call.ToolName = toolName;

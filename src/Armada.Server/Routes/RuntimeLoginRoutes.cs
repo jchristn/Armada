@@ -91,8 +91,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("sortBy", "CreatedUtc (default), Name, LastVerifiedUtc, LoginExpiresUtc or Usage; order sets the direction and unknown expiry or usage sorts last", false))
                 .WithParameter(OpenApiParameterMetadata.Query("includeUsage", "true adds each login's compact usage summary (Usage)", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<RuntimeLogin>>("One page of logins"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/runtime-logins/enumerate", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
@@ -103,8 +102,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Paginated, filtered enumeration of runtime logins. The body is the shared EnumerationQuery (MaxResults 1 to 1000 default 10, Skip, ContinuationToken, Order, CreatedAfter, CreatedBefore, Status) plus Runtime, HarborId, AdmiralHostOnly, Name, AccountEmail, Active, SortBy (CreatedUtc, Name, LastVerifiedUtc, LoginExpiresUtc or Usage) and IncludeUsage (adds each row's compact usage summary, Usage). Querystring values override the body.")
                 .WithRequestBody(OpenApiJson.BodyFor<RuntimeLoginEnumerateRequest>("Paging and filters", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<RuntimeLogin>>("One page of logins"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/runtime-logins/summary", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
@@ -122,8 +120,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Only active (true) or inactive (false) logins", false))
                 .WithResponse(200, OpenApiJson.For<RuntimeLoginOverview>("Summary"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required")));
 
             app.Post("/api/v1/runtime-logins", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
@@ -358,8 +355,7 @@ namespace Armada.Server.Routes
                 .WithResponse(403, OpenApiResponseMetadata.Forbidden())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state"))
-                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Host-side login operations unavailable"))
-                .WithSecurity("ApiKey");
+                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Host-side login operations unavailable"));
         }
 
         #endregion

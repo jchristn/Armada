@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { AskMissionSnapshot, AskTargetSnapshot, AskTrackedWork, AskWorkSnapshot } from '@armada/client/types/models';
+import type { TrackedWorkMissionSnapshot, TrackedWorkTargetSnapshot, TrackedWork, TrackedWorkSnapshot } from 'armada-ai-client/types/models';
 import { entityTypeLabel, isFailedChildStatus, isWorkActive, statusCounts, workProgress, workRoute } from '@dashboard/lib/askWork';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -12,8 +12,8 @@ import { statusTone } from './statusTone';
 import { openExternalUrl } from '../../lib/externalLinks';
 
 interface WorkCardProps {
-  work: AskTrackedWork | null;
-  snapshot: AskWorkSnapshot | null;
+  work: TrackedWork | null;
+  snapshot: TrackedWorkSnapshot | null;
   /** Emphasize the card briefly after the work strip jumps to it. */
   highlighted?: boolean;
 }
@@ -36,7 +36,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function MissionRow({ mission }: { mission: AskMissionSnapshot }) {
+function MissionRow({ mission }: { mission: TrackedWorkMissionSnapshot }) {
   const { t } = useLocale();
   const { colors } = useTheme();
   const failed = isFailedChildStatus(mission.status);
@@ -84,7 +84,7 @@ function MissionRow({ mission }: { mission: AskMissionSnapshot }) {
   );
 }
 
-function TargetRow({ target }: { target: AskTargetSnapshot }) {
+function TargetRow({ target }: { target: TrackedWorkTargetSnapshot }) {
   const { t } = useLocale();
   const { colors } = useTheme();
   const failed = isFailedChildStatus(target.status);
@@ -112,7 +112,7 @@ function TargetRow({ target }: { target: AskTargetSnapshot }) {
 /**
  * The live card for one tracked item (voyage, mission, fleet action run, job, import batch), the dashboard's
  * AskWorkCard: status, a progress bar, counts by status, and per-mission / per-target rows linking to the detail
- * screens. Updated in place from `ask.work` events.
+ * screens. Updated in place from `conversation.work` events.
  */
 export function WorkCard({ work, snapshot, highlighted }: WorkCardProps) {
   const { t, formatRelativeTime } = useLocale();

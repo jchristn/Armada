@@ -12,6 +12,7 @@ namespace Armada.Server
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using Armada.Runtimes;
 
     /// <summary>
@@ -68,7 +69,8 @@ namespace Armada.Server
                 Name = "Unknown Vessel",
                 DefaultBranch = dock.BranchName ?? mission.BranchName ?? "main"
             };
-            string prompt = await MissionPromptBuilder.BuildLaunchPromptAsync(mission, launchVessel, captain, dock, _PromptTemplates).ConfigureAwait(false);
+            string prompt = await MissionPromptBuilder.BuildLaunchPromptAsync(mission, launchVessel, captain, dock, _PromptTemplates, default,
+                await new ImportedObjectiveText(_Handler.Database).ForMissionAsync(mission).ConfigureAwait(false)).ConfigureAwait(false);
 
             // Commit message guidance always applies; the Armada trailers are added only when commit metadata is on.
             Dictionary<string, string> templateContext = _Templates.BuildContext(mission, captain, null, null, dock);
@@ -93,10 +95,12 @@ namespace Armada.Server
             Mission mission = launch.Mission;
             RemoteAgentRuntime? remote = launch.Runtime as RemoteAgentRuntime;
 
-            AgentLaunchMcp mcp = PlanMcp(launch);
+            AgentLaunchMcp mcp = await PlanMcpAsync(launch).ConfigureAwait(false);
             Voyage? approvalVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Handler.Database.Voyages.ReadAsync(mission.VoyageId).ConfigureAwait(false);
-            AgentLaunchPermission permission = PlanPermission(launch, mcp.SessionToken != null, approvalVoyage?.ApprovalOptions);
+            AgentLaunchPermission permission = await PlanPermissionAsync(launch, mcp.SessionToken != null, approvalVoyage?.ApprovalOptions).ConfigureAwait(false);
             HarborLaunchDisplay? display = remote == null ? null : await BuildDisplayAsync(launch).ConfigureAwait(false);
+            Employee? executive = display == null ? null : await HarborLaunchOrigin.ExecutiveAsync(_Handler.Database, mission.LineageId, _Handler.Logging).ConfigureAwait(false);
+            if (display != null) display.ExecutiveName = executive?.Name;
 
             AgentLaunchEnvironment environment = new AgentLaunchEnvironment();
             if (remote == null) AddMcpConnection(environment, mcp);
@@ -113,6 +117,8 @@ namespace Armada.Server
                 MissionId = mission.Id,
                 EmployeeId = mission.EmployeeId,
                 RevisionId = mission.RevisionId,
+                LineageId = mission.LineageId,
+                ExecutiveId = executive?.Id,
                 Captain = CaptainRuntimeOptions.WithEffectiveAutoApprove(captain, permission.Policy == CliPermissionPolicyEnum.Bypass),
                 HarborId = remote?.HarborId,
                 WorkingDirectory = launch.Dock.WorktreePath,
@@ -132,33 +138,33 @@ namespace Armada.Server
 
         #region Private-Methods
 
-        private AgentLaunchMcp PlanMcp(AgentLaunchContext launch)
+        private async Task<AgentLaunchMcp> PlanMcpAsync(AgentLaunchContext launch)
         {
-            string? token = _Handler.MintMissionToken(launch.Captain, launch.Mission);
-            bool isolate = _Handler.Settings.IsolateCaptainLaunch;
+            MintedRunToken? minted = await _Handler.MintRunTokenAsync(launch.Captain, launch.Mission).ConfigureAwait(false);
             return new AgentLaunchMcp
             {
                 Port = _Handler.Settings.McpPort,
                 // The host the MCP listener is bound with.
                 Host = ArmadaMcpConfigBuilder.ClientHostFor(_Handler.Settings.Rest.Hostname),
-                SessionToken = token,
-                Isolate = isolate || (token != null && launch.Runtime is BaseAgentRuntime),
-                TokenWithFullIsolation = isolate
+                SessionToken = minted?.Value,
+                RunTokenId = minted?.Token.Id
             };
         }
 
         /// <summary>
-        /// CLI tool permissions: vessel auto-approve override, then the captain's policy (or legacy autoApprove), then
-        /// Permissions.MissionDefaultPolicy. Bypass maps to the runtime's bypass flag; ApproveInArmada routes Claude Code's and
-        /// Mux's permission prompts to Armada (it needs the mission token; a Harbor launch falls back unless that Harbor
+        /// CLI tool permissions: the run's Approve all choice, then the employee's policy, then the captain's, then
+        /// Permissions.MissionDefaultPolicy. A Deny rule for every tool turns Bypass into Refuse. Bypass maps to the runtime's bypass flag; ApproveInArmada routes Claude Code's and
+        /// Mux's permission prompts to Armada (it needs the run token; a Harbor launch falls back unless that Harbor
         /// advertises the prompt capability for the runtime).
         /// </summary>
-        private AgentLaunchPermission PlanPermission(AgentLaunchContext launch, bool hasToken, RunApprovalOptions? approval)
+        private async Task<AgentLaunchPermission> PlanPermissionAsync(AgentLaunchContext launch, bool hasToken, RunApprovalOptions? approval)
         {
             Mission mission = launch.Mission;
             RemoteAgentRuntime? remote = launch.Runtime as RemoteAgentRuntime;
             bool harborCanPrompt = remote != null && _Handler.HarborConnections != null && _Handler.HarborConnections.CanPrompt(remote.HarborId, launch.Captain.Runtime);
-            CliPermissionResolution resolution = CliPermissionPolicyResolver.ResolveForMission(_Handler.Settings, launch.Captain, launch.Vessel, hasToken, remote != null, harborCanPrompt, approval);
+            Employee? employee = await new StageEmployeeResolver(_Handler.Database).ReadForMissionAsync(mission).ConfigureAwait(false);
+            List<CliPermissionRule> rules = await _Handler.Database.CliPermissionRules.EnumerateApplicableAsync(mission.TenantId, launch.Captain.Id, mission.VesselId, employee?.Id).ConfigureAwait(false);
+            CliPermissionResolution resolution = CliPermissionPolicyResolver.ResolveForMission(_Handler.Settings, launch.Captain, employee, hasToken, remote != null, harborCanPrompt, approval, CliPermissionPolicyResolver.DeniesEveryTool(rules));
 
             Func<string, string, CancellationToken, Task<CliPermissionPromptOutcome>>? inProcessPrompt = null;
             CliPermissionService? permissions = _Handler.CliPermissions;
@@ -173,7 +179,9 @@ namespace Armada.Server
                     MissionId = mission.Id,
                     VoyageId = mission.VoyageId,
                     VesselId = mission.VesselId,
-                    WorkingDirectory = launch.Dock.WorktreePath
+                    WorkingDirectory = launch.Dock.WorktreePath,
+                    EmployeeId = employee?.Id,
+                    ExecutiveId = await CliPermissionOrganization.ExecutiveOfAsync(_Handler.Database, mission.LineageId).ConfigureAwait(false)
                 };
                 inProcessPrompt = (tool, input, cancel) => permissions.PromptAsync(promptContext, tool, input, cancel);
             }
@@ -184,7 +192,7 @@ namespace Armada.Server
             return new AgentLaunchPermission
             {
                 Policy = resolution.Effective,
-                PromptTimeoutSeconds = approval?.TimeoutSeconds ?? _Handler.Settings.Permissions.PromptTimeoutSeconds,
+                PromptTimeoutSeconds = approval?.TimeoutSeconds ?? _Handler.Settings.Permissions.PromptParkSeconds,
                 InProcessPrompt = inProcessPrompt
             };
         }
@@ -197,7 +205,7 @@ namespace Armada.Server
         {
             if (mcp.SessionToken == null) return;
             environment.Add("ARMADA_MCP_URL", ArmadaMcpConfigBuilder.GetMcpUrl(mcp.Port, mcp.Host), "reach Armada's tools");
-            environment.Add(CaptainThreadMcpPlanner.TokenEnvironmentVariable, mcp.SessionToken, "act as the mission's owner");
+            environment.Add(CaptainThreadMcpPlanner.TokenEnvironmentVariable, mcp.SessionToken, "act as the mission's employee");
         }
 
         /// <summary>
@@ -212,7 +220,7 @@ namespace Armada.Server
 
         /// <summary>
         /// The Armada MCP tools this duty is shown up front (the API endpoint runtime defers the rest of the catalog behind
-        /// discovery). Exposure only: the mission token still decides what may be called. CLI runtimes load MCP schemas on
+        /// discovery). Exposure only: the run token still decides what may be called. CLI runtimes load MCP schemas on
         /// their own and are not given a scope.
         /// </summary>
         private static void AddToolScope(AgentLaunchEnvironment environment, Mission mission)

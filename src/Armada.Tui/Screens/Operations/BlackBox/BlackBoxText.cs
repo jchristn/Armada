@@ -5,7 +5,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Core.Models;
 
     /// <summary>
-    /// Shared text for the black box screens: the canonical Ask Armada prompt, export file names, byte sizes, and the
+    /// Shared text for the black box screens: the canonical executive prompt, export file names, byte sizes, and the
     /// one-line "where" of an entry.
     /// </summary>
     public static class BlackBoxText
@@ -22,7 +22,7 @@ namespace Armada.Tui.Screens.Operations
         #region Public-Methods
 
         /// <summary>
-        /// The canonical Ask Armada prompt for a failure (plan section 10.3); a voyage id (vyg_) says "voyage".
+        /// The canonical executive prompt for a failure (plan section 10.3); a voyage id (vyg_) says "voyage".
         /// </summary>
         /// <param name="subjectId">Mission or voyage id (or the entry id when the entry has no subject).</param>
         /// <returns>Prompt.</returns>

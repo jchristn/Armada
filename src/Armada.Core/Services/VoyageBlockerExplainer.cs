@@ -167,6 +167,12 @@ namespace Armada.Core.Services
                         return blocker;
                     }
                     blocker.Reason = VoyageBlockerReasonEnum.AwaitingLanding;
+                    if (mission.Status == MissionStatusEnum.WorkProduced && EffectiveLanding.IsHeld(mission))
+                    {
+                        blocker.DetailCode = "LandingHeld";
+                        blocker.Summary = stage + " produced work that waits for someone to allow its landing, because the employee that asked for it may not land it.";
+                        return blocker;
+                    }
                     blocker.Summary = mission.Status == MissionStatusEnum.PullRequestOpen
                         ? stage + " is waiting for its pull request to merge" + (String.IsNullOrEmpty(mission.PrUrl) ? "." : " (" + mission.PrUrl + ").")
                         : stage + " produced work that is waiting to land.";
@@ -179,6 +185,11 @@ namespace Armada.Core.Services
                     blocker.Summary = stage + " is held for review" + (mission.ReviewDeadlineUtc.HasValue
                         ? "; its default answer applies at " + mission.ReviewDeadlineUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC."
                         : " and waits for a person to approve or deny it.");
+                    return blocker;
+
+                case MissionStatusEnum.WaitingForApproval:
+                    blocker.Reason = VoyageBlockerReasonEnum.WaitingForApproval;
+                    blocker.Summary = stage + " waits for a person to answer a command prompt. Its work is kept, and the answer in Needs You starts it again.";
                     return blocker;
 
                 case MissionStatusEnum.LandingFailed:

@@ -115,9 +115,9 @@ namespace Test.Shared.Suites.Services
                 AssertNull(cloneOnly.Path, "a vessel the Harbor only clones has no checkout");
                 AssertFalse((await s.Resolver.FindHarborCheckoutAsync("hbr_vh_missing", mapped).ConfigureAwait(false)).Answered, "a Harbor that is not connected does not answer");
 
-                Armada.Core.Services.Ask.AskThreadService threads = new Armada.Core.Services.Ask.AskThreadService(s.Db.Driver, s.Settings, s.Logging);
+                Armada.Core.Services.Ask.ConversationService threads = new Armada.Core.Services.Ask.ConversationService(s.Db.Driver, s.Settings, s.Logging);
                 HarborCheckoutDirectory directory = new HarborCheckoutDirectory(s.Db.Driver, s.Resolver, s.Logging);
-                AskThread thread = new AskThread { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId };
+                Conversation thread = new Conversation { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId };
                 string? context = await Armada.Server.Ask.AskHarborCheckoutContext.BuildAsync(s.Db.Driver, directory, threads, thread, "hbr_vh_ask", CancellationToken.None).ConfigureAwait(false);
                 AssertNotNull(context, "a section for the Harbor's checkouts");
                 AssertContains("## Repository checkouts on this machine", context!);

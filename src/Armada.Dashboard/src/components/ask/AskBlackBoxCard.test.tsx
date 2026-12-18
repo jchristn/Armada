@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import AskWorkCard from './AskWorkCard';
 import { AskBlackBoxActionsContext, type AskBlackBoxActionsValue } from './AskBlackBoxActions';
 import { translateTemplate } from '../../i18n/runtime';
-import type { AskTrackedWork, AskWorkSnapshot } from '@armada/client/types/models';
+import type { TrackedWork, TrackedWorkSnapshot } from 'armada-ai-client/types/models';
 
 vi.mock('../../context/LocaleContext', () => ({
   useLocale: () => ({
@@ -12,13 +12,13 @@ vi.mock('../../context/LocaleContext', () => ({
     formatRelativeTime: () => 'recently',
   }),
 }));
-vi.mock('@armada/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@armada/client')>();
+vi.mock('armada-ai-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('armada-ai-client')>();
   return { ...actual, getBlackBoxBrief: vi.fn().mockResolvedValue('# What went wrong') };
 });
 
-const work: AskTrackedWork = { id: 'atw_bb', threadId: 'ath_1', entityType: 'BlackBox', entityId: 'bbx_1', title: 'Add retry', status: 'LandingFailed', state: 'Failed' };
-const snapshot: AskWorkSnapshot = {
+const work: TrackedWork = { id: 'atw_bb', conversationId: 'ath_1', entityType: 'BlackBox', entityId: 'bbx_1', title: 'Add retry', status: 'LandingFailed', state: 'Failed' };
+const snapshot: TrackedWorkSnapshot = {
   entityType: 'BlackBox', entityId: 'bbx_1', title: 'Add retry', status: 'LandingFailed', state: 'Failed',
   blackBox: {
     digest: {

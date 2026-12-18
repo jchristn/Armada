@@ -304,6 +304,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     conditions.Add("status = @status");
                     parameters.Add(new NpgsqlParameter("@status", query.Status));
                 }
+                string? excluded = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => parameters.Add(new NpgsqlParameter(name, value)));
+                if (excluded != null) conditions.Add(excluded);
                 if (!string.IsNullOrEmpty(query.VesselId))
                 {
                     conditions.Add("vessel_id = @vessel_id");
@@ -502,6 +504,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     conditions.Add("status = @status");
                     parameters.Add(new NpgsqlParameter("@status", query.Status));
                 }
+                string? excluded = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => parameters.Add(new NpgsqlParameter(name, value)));
+                if (excluded != null) conditions.Add(excluded);
                 if (!string.IsNullOrEmpty(query.VesselId))
                 {
                     conditions.Add("vessel_id = @vessel_id");
@@ -693,6 +697,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     conditions.Add("status = @status");
                     parameters.Add(new NpgsqlParameter("@status", query.Status));
                 }
+                string? excluded = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => parameters.Add(new NpgsqlParameter(name, value)));
+                if (excluded != null) conditions.Add(excluded);
                 if (!string.IsNullOrEmpty(query.VesselId))
                 {
                     conditions.Add("vessel_id = @vessel_id");

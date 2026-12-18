@@ -59,14 +59,15 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = @"INSERT INTO users (id, tenant_id, email, password_sha256, first_name, last_name, is_admin, is_tenant_admin, is_protected, active, created_utc, last_update_utc)
-                        VALUES (@id, @tenant_id, @email, @password_sha256, @first_name, @last_name, @is_admin, @is_tenant_admin, @is_protected, @active, @created_utc, @last_update_utc);";
+                    cmd.CommandText = @"INSERT INTO users (id, tenant_id, email, password_sha256, first_name, last_name, locale, is_admin, is_tenant_admin, is_protected, active, created_utc, last_update_utc)
+                        VALUES (@id, @tenant_id, @email, @password_sha256, @first_name, @last_name, @locale, @is_admin, @is_tenant_admin, @is_protected, @active, @created_utc, @last_update_utc);";
                     cmd.Parameters.AddWithValue("@id", user.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", user.TenantId);
                     cmd.Parameters.AddWithValue("@email", user.Email);
                     cmd.Parameters.AddWithValue("@password_sha256", user.PasswordSha256);
                     cmd.Parameters.AddWithValue("@first_name", (object?)user.FirstName ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@last_name", (object?)user.LastName ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@locale", (object?)user.Locale ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@is_admin", user.IsAdmin);
                     cmd.Parameters.AddWithValue("@is_tenant_admin", user.IsTenantAdmin);
                     cmd.Parameters.AddWithValue("@is_protected", user.IsProtected);
@@ -243,6 +244,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         password_sha256 = @password_sha256,
                             first_name = @first_name,
                             last_name = @last_name,
+                        locale = @locale,
                             is_admin = @is_admin,
                             is_tenant_admin = @is_tenant_admin,
                             is_protected = @is_protected,
@@ -255,6 +257,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@password_sha256", user.PasswordSha256);
                     cmd.Parameters.AddWithValue("@first_name", (object?)user.FirstName ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@last_name", (object?)user.LastName ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@locale", (object?)user.Locale ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@is_admin", user.IsAdmin);
                     cmd.Parameters.AddWithValue("@is_tenant_admin", user.IsTenantAdmin);
                     cmd.Parameters.AddWithValue("@is_protected", user.IsProtected);
@@ -265,6 +268,26 @@ namespace Armada.Core.Database.Postgresql.Implementations
             }
 
             return user;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> SetLocaleIfNoneAsync(string id, string locale, CancellationToken token = default)
+        {
+            if (string.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            if (string.IsNullOrEmpty(locale)) throw new ArgumentNullException(nameof(locale));
+
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                using (NpgsqlCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "UPDATE users SET locale = @locale, last_update_utc = @last_update_utc WHERE id = @id AND locale IS NULL;";
+                    cmd.Parameters.AddWithValue("@locale", locale);
+                    cmd.Parameters.AddWithValue("@last_update_utc", DateTime.UtcNow);
+                    cmd.Parameters.AddWithValue("@id", id);
+                    return await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false) > 0;
+                }
+            }
         }
 
         /// <inheritdoc />
@@ -279,7 +302,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "DELETE FROM users WHERE tenant_id = @tenantId AND id = @id;";
+                    cmd.CommandText = "DELETE FROM office_members WHERE tenant_id = @tenantId AND user_id = @id; DELETE FROM upgrade_report_views WHERE user_id = @id; DELETE FROM users WHERE tenant_id = @tenantId AND id = @id;";
                     cmd.Parameters.AddWithValue("@tenantId", tenantId);
                     cmd.Parameters.AddWithValue("@id", id);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -464,6 +487,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             user.PasswordSha256 = reader["password_sha256"].ToString()!;
             user.FirstName = NullableString(reader["first_name"]);
             user.LastName = NullableString(reader["last_name"]);
+            user.Locale = NullableString(reader["locale"]);
             user.IsAdmin = (bool)reader["is_admin"];
             user.IsTenantAdmin = (bool)reader["is_tenant_admin"];
             user.IsProtected = (bool)reader["is_protected"];

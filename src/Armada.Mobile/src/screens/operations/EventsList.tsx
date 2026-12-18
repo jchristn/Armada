@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteEventsBatch, listEvents } from '@armada/client';
-import type { ArmadaEvent } from '@armada/client/types/models';
+import { deleteEventsBatch, listEvents } from 'armada-ai-client';
+import type { ArmadaEvent } from 'armada-ai-client/types/models';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';
 import { PagedList } from '../../components/app/PagedList';

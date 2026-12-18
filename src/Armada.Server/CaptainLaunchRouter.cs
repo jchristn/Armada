@@ -17,7 +17,7 @@ namespace Armada.Server
     /// <summary>
     /// Decides where a captain launch runs: on a connected, eligible Harbor (over its link) or on the Admiral host. One
     /// routing policy for every launch -- missions (through <see cref="AgentLifecycleHandler"/>) and interactive launches
-    /// (captain chat, Ask Armada turns and narrations, planning sessions, objective refinement, vessel context): dock
+    /// (captain chat, conversation turns and narrations, planning sessions, objective refinement, vessel context): dock
     /// affinity, the vessel's preferred Harbor and required capabilities, the requested runtime as a capability, least
     /// load, and requireHarborForLaunch (only the launching user's Harbors are eligible, and a launch with none is
     /// refused instead of running on the Admiral host). With the policy off and no eligible Harbor, the launch runs on
@@ -35,6 +35,11 @@ namespace Armada.Server
         private readonly LoggingModule _Logging;
         private readonly System.Collections.Concurrent.ConcurrentDictionary<int, RemoteAgentRuntime> _ActiveRemote =
             new System.Collections.Concurrent.ConcurrentDictionary<int, RemoteAgentRuntime>();
+
+        /// <summary>
+        /// Lineages, so that a Harbor job a person started is shown in one, or null.
+        /// </summary>
+        public Armada.Core.Services.LineageContext? Lineages { get; set; } = null;
 
         #endregion
 
@@ -74,10 +79,15 @@ namespace Armada.Server
             Armada.Core.Services.CaptainEligibility.RequireActive(context.Captain);
 
             CaptainLaunchDecision result = new CaptainLaunchDecision();
-            result.HarborRequired = _Settings.RequireHarborForLaunch ||
+            result.HarborRequired = _Settings.RequireHarborForLaunch || _Settings.HostedMode ||
                 (context.Captain.Runtime == AgentRuntimeEnum.ApiEndpoint && !String.IsNullOrWhiteSpace(context.Captain.ModelEndpointId)
                  && _EndpointResolver?.Invoke(context.Captain.ModelEndpointId)?.InferenceOptions.RequireHarbor == true);
             string? pinnedHarborId = String.IsNullOrWhiteSpace(context.PinnedHarborId) ? null : context.PinnedHarborId;
+
+            // A captain with a runtime login runs only where that login lives; on any other host the launch is refused. Asking for
+            // that Harbor is also what keeps an executive's captains apart from its contributors' (docs/CONTAINMENT.md).
+            bool loginPin = pinnedHarborId == null && !String.IsNullOrEmpty(context.Captain.LoginId) && context.Captain.LaunchHarborId != null;
+            if (loginPin) pinnedHarborId = context.Captain.LaunchHarborId;
 
             if (_Harbors == null)
             {
@@ -121,11 +131,11 @@ namespace Armada.Server
                 if (decision.Success && !String.IsNullOrWhiteSpace(decision.HarborId))
                 {
                     result.HarborId = decision.HarborId;
-                    result.Reason = decision.Reason ?? "Selected an eligible Harbor.";
+                    result.Reason = loginPin ? "The captain's runtime login lives on this Harbor." : decision.Reason ?? "Selected an eligible Harbor.";
                     return result;
                 }
 
-                result.Reason = decision.Reason ?? "no eligible Harbor";
+                result.Reason = loginPin ? "Harbor " + pinnedHarborId + ", where the captain's runtime login lives, cannot take it now (it is not connected, is disabled or lacks the runtime)" : decision.Reason ?? "no eligible Harbor";
                 result.CapableHarborsAtCapacity = decision.CapableHarborsAtCapacity;
             }
             catch (OperationCanceledException)
@@ -144,7 +154,7 @@ namespace Armada.Server
         /// <summary>
         /// Route an interactive (non-mission) launch and create the runtime to start. A captain routed to a Harbor gets a
         /// remote runtime that runs it there; otherwise a local runtime. API-endpoint interactive captains default to in-process execution on
-        /// the Admiral; an endpoint with RequireHarbor uses the same remote selection and fail-closed routing.
+        /// the Admiral; on a hosted Admiral, and for an endpoint with RequireHarbor, a launch uses the same remote selection and fail-closed routing.
         /// </summary>
         /// <param name="context">Launch to route.</param>
         /// <param name="token">Cancellation token.</param>
@@ -156,7 +166,8 @@ namespace Armada.Server
             if (context == null) throw new ArgumentNullException(nameof(context));
             Armada.Core.Services.CaptainEligibility.RequireActive(context.Captain);
 
-            if (context.Captain.Runtime == AgentRuntimeEnum.ApiEndpoint
+            // A hosted Admiral runs no customer work itself, so there the API-endpoint captain of an executive needs a Harbor too.
+            if (!_Settings.HostedMode && context.Captain.Runtime == AgentRuntimeEnum.ApiEndpoint
                 && (String.IsNullOrWhiteSpace(context.Captain.ModelEndpointId) || _EndpointResolver?.Invoke(context.Captain.ModelEndpointId)?.InferenceOptions.RequireHarbor != true))
                 return new CaptainLaunchTarget(_RuntimeFactory.Create(context.Captain.Runtime), null, "API-endpoint captains run in-process on the Admiral");
 
@@ -169,6 +180,7 @@ namespace Armada.Server
                 remote.JobKind = context.Kind;
                 remote.MissionId = context.MissionId;
                 remote.Display = context.Display;
+                remote.LineageId = await LineageOfAsync(context, token).ConfigureAwait(false);
                 remote.OnProcessStarted += processId => _ActiveRemote[processId] = remote;
                 remote.OnProcessExited += (processId, exitCode) => _ActiveRemote.TryRemove(new KeyValuePair<int, RemoteAgentRuntime>(processId, remote));
                 return new CaptainLaunchTarget(remote, decision.HarborId, decision.Reason);
@@ -331,6 +343,23 @@ namespace Armada.Server
             }
 
             return result;
+        }
+
+        // A job a person started has no employee, so the lineage is the person's, one for each thing the job serves.
+        private async Task<string?> LineageOfAsync(CaptainLaunchContext context, CancellationToken token)
+        {
+            if (context.LineageId != null || Lineages == null || String.IsNullOrEmpty(context.LineageRootReference)) return context.LineageId;
+            try
+            {
+                LineageOpening opening = new LineageOpening { TenantId = context.TenantId, RootKind = context.LineageRootKind, RootReference = context.LineageRootReference };
+                if (!String.IsNullOrEmpty(context.UserId)) opening.UserIds.Add(context.UserId);
+                return (await Lineages.FindOrOpenAsync(opening, token).ConfigureAwait(false)).Id;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "no lineage for " + context.Purpose + ": " + ex.Message);
+                return null;
+            }
         }
 
         #endregion

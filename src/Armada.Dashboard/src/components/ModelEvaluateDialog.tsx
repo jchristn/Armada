@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getCaptain, listBatteryPacks, listCaptains } from '@armada/client';
-import type { BatteryPackInfo, Captain, ModelEvaluationOptions, ModelProbeDepth } from '@armada/client/types/models';
+import { getCaptain, listBatteryPacks, listCaptains } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { BatteryPackInfo, Captain, ModelEvaluationOptions, ModelProbeDepth } from 'armada-ai-client/types/models';
 import { employeeAllowed } from '../lib/duties';
 import { useLocale } from '../context/LocaleContext';
 import { captainModelFamily } from '../lib/modelFamily';
@@ -81,7 +82,7 @@ export default function ModelEvaluateDialog({ open, captainId, submitting = fals
     setRunCount('');
     setLoadError('');
     setLoading(true);
-    Promise.all([getCaptain(captainId), listCaptains({ maxResults: 1000 }), listBatteryPacks()])
+    Promise.all([getCaptain(captainId), listAll(listCaptains), listAll(listBatteryPacks)])
       .then(([captain, captains, packPage]) => {
         if (cancelled) return;
         setCandidate(captain);

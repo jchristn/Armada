@@ -79,7 +79,6 @@ namespace Armada.Server.Mcp.Tools
                         maxParallelVoyages = new { type = "integer", description = "Maximum admitted voyage groups, 0..1000; zero is unlimited. Defaults to the configured vessel default (1). Negative values become 1." },
                         maxParallelMissionsPerVoyage = new { type = "integer", description = "Maximum running missions per voyage, 0..1000; zero is unlimited. Defaults to the configured vessel default (4). Negative values become 1." },
                         serializeOverlappingMissions = new { type = "boolean", description = "Chain a dispatched mission after an active mission whose files it overlaps (or whose reserved hotspot directory it touches) with dependsOnMissionId instead of running both in parallel (default true; false reports overlaps only as dispatch warnings)" },
-                        autoApprove = new { type = "boolean", description = "Per-vessel auto-approve override for missions on this vessel: true or false wins over the captain's setting; omit to use the captain's setting" },
                         enableModelContext = new { type = "boolean", description = "Enable model context accumulation -- agents will update context with key information discovered during missions (default true)" },
                         defaultPipelineId = new { type = "string", description = "Default pipeline ID for dispatches to this vessel (ppl_ prefix)" },
                         testCommand = new { type = "string", description = "Per-vessel override for the Test intent (beats a repo script and the ecosystem default)" },
@@ -109,7 +108,6 @@ namespace Armada.Server.Mcp.Tools
                     vessel.MaxParallelVoyages = request.MaxParallelVoyages ?? (settings?.Concurrency.DefaultVesselMaxParallelVoyages ?? Constants.DefaultVesselMaxParallelVoyages);
                     vessel.MaxParallelMissionsPerVoyage = request.MaxParallelMissionsPerVoyage ?? (settings?.Concurrency.DefaultVesselMaxParallelMissionsPerVoyage ?? Constants.DefaultVesselMaxParallelMissionsPerVoyage);
                     vessel.SerializeOverlappingMissions = request.SerializeOverlappingMissions ?? true;
-                    vessel.AutoApprove = request.AutoApprove;
                     vessel.EnableModelContext = request.EnableModelContext ?? true;
                     vessel.DefaultPipelineId = request.DefaultPipelineId;
                     vessel.TestCommand = String.IsNullOrWhiteSpace(request.TestCommand) ? null : request.TestCommand;
@@ -156,8 +154,6 @@ namespace Armada.Server.Mcp.Tools
                         maxParallelVoyages = new { type = "integer", description = "Maximum admitted voyage groups, 0..1000; zero is unlimited. Negative values become 1." },
                         maxParallelMissionsPerVoyage = new { type = "integer", description = "Maximum running missions per voyage, 0..1000; zero is unlimited. Negative values become 1." },
                         serializeOverlappingMissions = new { type = "boolean", description = "Chain a dispatched mission after an active mission whose files it overlaps (or whose reserved hotspot directory it touches) with dependsOnMissionId instead of running both in parallel; false only reports overlaps as dispatch warnings" },
-                        autoApprove = new { type = "boolean", description = "Per-vessel auto-approve override for missions on this vessel: true or false wins over the captain's setting" },
-                        clearAutoApprove = new { type = "boolean", description = "Remove the per-vessel auto-approve override so the captain's own setting applies" },
                         enableModelContext = new { type = "boolean", description = "Enable or disable model context accumulation" },
                         modelContext = new { type = "string", description = "Agent-accumulated context about this repository" },
                         defaultPipelineId = new { type = "string", description = "Default pipeline ID for dispatches to this vessel (ppl_ prefix)" },
@@ -207,10 +203,6 @@ namespace Armada.Server.Mcp.Tools
                     if (request.MaxParallelMissionsPerVoyage.HasValue) vessel.MaxParallelMissionsPerVoyage = request.MaxParallelMissionsPerVoyage.Value;
                     if (request.SerializeOverlappingMissions.HasValue)
                         vessel.SerializeOverlappingMissions = request.SerializeOverlappingMissions.Value;
-                    if (request.ClearAutoApprove == true)
-                        vessel.AutoApprove = null;
-                    else if (request.AutoApprove.HasValue)
-                        vessel.AutoApprove = request.AutoApprove.Value;
                     if (request.EnableModelContext.HasValue)
                         vessel.EnableModelContext = request.EnableModelContext.Value;
                     if (request.ModelContext != null)
@@ -366,8 +358,7 @@ namespace Armada.Server.Mcp.Tools
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     VesselContextArgs request = JsonSerializer.Deserialize<VesselContextArgs>(args!.Value, _JsonOptions)!;
                     string vesselId = request.VesselId;
-                    Vessel? vessel = await McpCallerScope.ReadVesselAsync(database, caller, vesselId).ConfigureAwait(false)
-                        ?? await McpMissionScope.ReadMissionVesselAsync(database, caller, vesselId).ConfigureAwait(false);
+                    Vessel? vessel = await McpCallerScope.ReadVesselAsync(database, caller, vesselId).ConfigureAwait(false);
                     if (vessel == null) return (object)McpToolError.NotFound("Vessel not found");
                     if (request.ProjectContext != null)
                         vessel.ProjectContext = request.ProjectContext;

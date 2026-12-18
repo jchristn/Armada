@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Register the Armada MCP server with Claude Code, Codex, Gemini, Cursor and (when present) Mux, OpenCode and pi,
+# Register the Armada MCP server with Claude Code, Codex, Gemini, Cursor and (when present) Mux, OpenCode, pi and Antigravity,
 # by running "armada mcp install --yes" from this checkout (dotnet run of src/Armada.Helm).
 #
 # Usage: install-mcp.sh [<framework> | -f <framework> | --framework <framework>] [-k|--insecure]

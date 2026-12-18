@@ -1,5 +1,5 @@
-import { pageAt } from '@armada/client/paging';
-import type { HistoricalTimelineEntry, HistoricalTimelineQuery } from '@armada/client/types/models';
+import { pageAt } from 'armada-ai-client/paging';
+import type { HistoricalTimelineEntry, HistoricalTimelineQuery } from 'armada-ai-client/types/models';
 
 /** History page filter state (the select values use 'all' for "no filter"). */
 export interface HistoryFilterState {

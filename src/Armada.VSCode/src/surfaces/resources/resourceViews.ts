@@ -15,7 +15,7 @@ import { showForm } from '../ops/formPanel';
 import { humanize } from '../ops/presentation';
 import { openAsPage } from '../dashboard/pageRouting';
 import { createRoute, KIND_ROUTES, recordRoute } from '../dashboard/routes';
-import { actionOffered, applyEdits, createValues, editFields, fieldLabel, isLongText, recordId, recordStatus, recordTitle, ResourceRecord, ResourceSpec, rowsOf, writesOffered } from './resourceSpec';
+import { actionOffered, applyEdits, createValues, editFields, fieldLabel, isLongText, leftOutTotal, recordId, recordStatus, recordTitle, ResourceRecord, ResourceSpec, rowsOf, writesOffered } from './resourceSpec';
 
 /** A node in a resource tree. */
 export type ResourceNode =
@@ -132,6 +132,8 @@ export class ResourceTreeProvider implements vscode.TreeDataProvider<ResourceNod
     }
     if (loaded.state === 'loading') return [{ kind: 'message', spec: element.spec, label: 'Loading...', icon: 'loading~spin' }];
     const rows: ResourceNode[] = loaded.records.map((record) => ({ kind: 'record', spec: element.spec, record }));
+    const total = leftOutTotal(loaded.records);
+    if (total !== undefined) rows.push({ kind: 'message', spec: element.spec, label: tf('Showing {{shown}} of {{total}}', { shown: loaded.records.length, total }), icon: 'info' });
     if (loaded.state === 'error') rows.unshift({ kind: 'message', spec: element.spec, label: `Could not load: ${loaded.error}`, icon: 'error' });
     return rows.length ? rows : [{ kind: 'message', spec: element.spec, label: `No ${element.spec.plural.toLowerCase()}`, icon: 'info' }];
   }
@@ -142,7 +144,7 @@ export class ResourceTreeProvider implements vscode.TreeDataProvider<ResourceNod
       const item = new vscode.TreeItem(t(node.spec.plural), vscode.TreeItemCollapsibleState.Collapsed);
       item.id = `resource:type:${node.spec.key}`;
       item.iconPath = new vscode.ThemeIcon(node.spec.icon);
-      item.description = loaded?.state === 'ready' ? String(loaded.records.length) : undefined;
+      item.description = loaded?.state === 'ready' ? String(leftOutTotal(loaded.records) ?? loaded.records.length) : undefined;
       item.command = KIND_ROUTES[node.spec.key] ? { command: 'armada.page.openList', title: 'Open', arguments: [node.spec.key] } : undefined;
       item.contextValue = `armadaResourceType${(node.spec.create && node.spec.createFields) || node.spec.createCommand ? ' armadaResourceType.creatable' : ''}`;
       return item;

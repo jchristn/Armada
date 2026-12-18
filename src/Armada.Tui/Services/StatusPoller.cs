@@ -45,6 +45,16 @@ namespace Armada.Tui.Services
         public bool InboxChecked { get; private set; } = false;
 
         /// <summary>
+        /// Active freezes, newest first, at most 100. Never null.
+        /// </summary>
+        public List<Freeze> Freezes { get; private set; } = new List<Freeze>();
+
+        /// <summary>
+        /// How many freezes are active.
+        /// </summary>
+        public long FreezeCount { get; private set; } = 0;
+
+        /// <summary>
         /// Critical inbox items.
         /// </summary>
         public int InboxCritical
@@ -82,6 +92,7 @@ namespace Armada.Tui.Services
         private long? _NextHealth = null;
         private long? _NextJobs = null;
         private long? _NextInbox = null;
+        private long? _NextFreezes = null;
         private long? _LastInbox = null;
 
         #endregion
@@ -113,7 +124,7 @@ namespace Armada.Tui.Services
             _Cts = cts;
             lock (_ScheduleLock)
             {
-                _NextHealth = _NextJobs = _NextInbox = null;
+                _NextHealth = _NextJobs = _NextInbox = _NextFreezes = null;
             }
             InboxChecked = false;
             _ = Task.Run(() => LoopAsync(cts.Token));
@@ -142,6 +153,22 @@ namespace Armada.Tui.Services
         }
 
         /// <summary>
+        /// Read the inbox now, for a screen that shows it.
+        /// </summary>
+        public void RefreshInbox()
+        {
+            _ = Task.Run(() => PollInboxAsync(CancellationToken.None));
+        }
+
+        /// <summary>
+        /// Read the active freezes now, after one was placed or released.
+        /// </summary>
+        public void RefreshFreezes()
+        {
+            _ = Task.Run(() => PollFreezesAsync(CancellationToken.None));
+        }
+
+        /// <summary>
         /// Poll everything once now (tests and startup).
         /// </summary>
         /// <param name="token">Cancellation token.</param>
@@ -151,6 +178,7 @@ namespace Armada.Tui.Services
             await PollHealthAsync(token).ConfigureAwait(false);
             await PollJobsAsync(token).ConfigureAwait(false);
             await PollInboxAsync(token).ConfigureAwait(false);
+            await PollFreezesAsync(token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -213,6 +241,9 @@ namespace Armada.Tui.Services
 
             if (TakeDue(ref _NextInbox, now, TimeSpan.FromSeconds(20)))
                 await PollInboxAsync(token).ConfigureAwait(false);
+
+            if (TakeDue(ref _NextFreezes, now, TimeSpan.FromSeconds(30)))
+                await PollFreezesAsync(token).ConfigureAwait(false);
         }
 
         private bool TakeDue(ref long? next, long now, TimeSpan interval)
@@ -252,6 +283,26 @@ namespace Armada.Tui.Services
                 _Dispatcher.Post(() =>
                 {
                     ActiveJobs = active;
+                    Changed?.Invoke(this, EventArgs.Empty);
+                });
+            }
+            catch (ArmadaApiException)
+            {
+                // Keep the last value.
+            }
+        }
+
+        private async Task PollFreezesAsync(CancellationToken token)
+        {
+            try
+            {
+                EnumerationResult<Freeze>? page = await _Client().Freezes.EnumerateAsync(new FreezeEnumerateRequest { MaxResults = 100, Status = FreezeStateEnum.Active.ToString() }, token).ConfigureAwait(false);
+                List<Freeze> active = page?.Objects ?? new List<Freeze>();
+                long total = page?.TotalRecords ?? 0;
+                _Dispatcher.Post(() =>
+                {
+                    Freezes = active;
+                    FreezeCount = total;
                     Changed?.Invoke(this, EventArgs.Empty);
                 });
             }

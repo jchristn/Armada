@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Build
     using System.Globalization;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;
 
@@ -88,7 +89,7 @@ namespace Armada.Tui.Screens.Build
                 Policy.Invalidate();
             }, null, ex =>
             {
-                if (initial) LoadError = Tr("Failed to load model profile.");
+                if (initial) LoadError = FailureText.Of(Context.Loc, "Failed to load model profile.", ex);
             });
         }
 

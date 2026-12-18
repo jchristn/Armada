@@ -24,7 +24,10 @@ import {
   restBaseFromLinkUrl,
   tuiCredentialKey,
 } from '../../src/connection/endpoints';
-import { armadaDataDirectory, discoverLocalAdmiral, isLocalAdmiral, isLoopbackUrl, LocalAdmiral, LocalAdmiralMissing } from '../../src/connection/localDiscovery';
+import { armadaDataDirectory, defaultLocalAdmiral, isLoopbackUrl } from '../../src/connection/localDiscovery';
+import { installPasswordPrompt } from '../../src/connection/passwordPrompt';
+import { createCredential } from 'armada-ai-client';
+import { describeError } from '../../src/transport/errors';
 import { MockFetch } from '../fakes/fetch';
 import { fake, FakeMemento, FakeSecretStorage } from '../fakes/vscode';
 
@@ -33,8 +36,8 @@ const LOCAL: AdmiralEndpoint = {
   kind: 'local',
   label: 'Local Admiral',
   sources: ['local'],
-  detail: '~/.armada/settings.json',
-  credentials: [{ secret: 'ak_local', header: 'X-Api-Key', origin: 'local Admiral API key' }],
+  detail: 'TUI profile "default"',
+  credentials: [{ secret: 'tok-local', header: 'Bearer', origin: 'TUI session' }],
 };
 
 const HARBOR: AdmiralEndpoint = {
@@ -44,8 +47,7 @@ const HARBOR: AdmiralEndpoint = {
   sources: ['harbor'],
   detail: 'Harbor (running), ~/.armada-harbor/settings.json',
   credentials: [
-    { secret: 'tok-remote', header: 'Bearer', origin: 'Harbor access key' },
-    { secret: 'tok-remote', header: 'X-Api-Key', origin: 'Harbor access key' },
+    { secret: 'tok-remote', header: 'Bearer', origin: 'TUI session for "prod"' },
   ],
   harborRunning: true,
   dashboardUrl: 'https://dash.example.com/dashboard/',
@@ -68,7 +70,7 @@ function admiral(options: { health?: unknown; whoami?: unknown; whoamiStatus?: n
     .on('GET', '/api/v1/status/health', (req) => (isDown(req.url) ? { networkError: new TypeError('fetch failed') } : { json: options.health ?? HEALTH }))
     .on('GET', '/api/v1/whoami', (req) => {
       if (options.whoamiStatus) return { status: options.whoamiStatus, json: { Error: 'NotAuthorized' } };
-      const authorized = req.headers['X-Api-Key'] === 'ak_local' || req.headers.Authorization === 'Bearer tok-remote' || req.headers['X-Api-Key'] === 'ak_settings';
+      const authorized = ['Bearer tok-local', 'Bearer tok-remote', 'Bearer tok-entered'].includes(req.headers.Authorization);
       return authorized ? { json: options.whoami ?? whoami(true, false) } : { status: 401, json: { Error: 'NotAuthorized' } };
     });
 }
@@ -94,34 +96,19 @@ function pickLabel(text: string): (items: Array<{ label: string }>) => unknown {
 beforeEach(() => fake.reset());
 
 describe('local discovery', () => {
-  it('reads the port and API key from <data dir>/settings.json, honoring ARMADA_DATA_DIR', () => {
-    const files: Record<string, string> = {
-      [path.join('/data', 'settings.json')]: JSON.stringify({ admiralPort: 17890, apiKey: ' ak_x ', rest: { hostname: 'localhost' } }),
-    };
-    const found = discoverLocalAdmiral({ env: { ARMADA_DATA_DIR: '/data' }, readFile: (f) => files[f] ?? (() => { throw new Error('ENOENT'); })() });
-    assert.ok(isLocalAdmiral(found));
-    assert.deepStrictEqual(found, { settingsPath: path.join('/data', 'settings.json'), port: 17890, apiKey: 'ak_x', baseUrl: 'http://127.0.0.1:17890' });
+  it('offers the default address when this machine has an Armada data directory, and reads nothing in it', () => {
+    const asked: string[] = [];
+    const exists = (file: string) => { asked.push(file); return true; };
+    const readFile = () => { throw new Error('must not be read'); };
+    assert.strictEqual(defaultLocalAdmiral({ env: { ARMADA_DATA_DIR: '/data' }, exists, readFile }), 'http://127.0.0.1:7890');
+    assert.deepStrictEqual(asked, ['/data']);
+    assert.strictEqual(defaultLocalAdmiral({ env: {}, homeDir: '/h', exists: () => false }), null);
     assert.strictEqual(armadaDataDirectory({ env: {}, homeDir: '/home/dev' }), path.join('/home/dev', '.armada'));
   });
 
-  it('defaults the port, reads PascalCase keys, and reports a missing or broken file', () => {
-    const read = (text: string) => discoverLocalAdmiral({ env: {}, homeDir: '/h', readFile: () => text });
-    assert.deepStrictEqual(read('{"ApiKey":"k"}'), { settingsPath: path.join('/h', '.armada', 'settings.json'), port: 7890, apiKey: 'k', baseUrl: 'http://127.0.0.1:7890' });
-    assert.strictEqual((read('{"admiralPort":99999}') as LocalAdmiral).port, 7890);
-    assert.strictEqual((read('{}') as LocalAdmiral).apiKey, null);
-    assert.match((read('not json') as LocalAdmiralMissing).reason, /not valid JSON/);
-    const missing = discoverLocalAdmiral({ env: {}, homeDir: '/h', readFile: () => { throw new Error('ENOENT'); } });
-    assert.ok(!isLocalAdmiral(missing));
-    assert.match(missing.reason, /No Armada settings at/);
-  });
-
-  it('recognizes loopback URLs on a port', () => {
-    assert.ok(isLoopbackUrl('http://localhost:7890', 7890));
-    assert.ok(isLoopbackUrl('http://127.0.0.1:7890/', 7890));
-    assert.ok(isLoopbackUrl('http://[::1]:7890', 7890));
-    assert.ok(!isLoopbackUrl('http://localhost:7891', 7890));
-    assert.ok(!isLoopbackUrl('http://10.0.0.5:7890', 7890));
-    assert.ok(!isLoopbackUrl('nonsense'));
+  it('recognizes loopback URLs', () => {
+    for (const url of ['http://localhost:7890', 'http://127.0.0.1:7890/', 'http://[::1]:7890']) assert.ok(isLoopbackUrl(url), url);
+    for (const url of ['http://10.0.0.5:7890', 'nonsense']) assert.ok(!isLoopbackUrl(url), url);
   });
 });
 
@@ -157,7 +144,6 @@ describe('endpoint discovery', () => {
     assert.deepStrictEqual(discoverHarbor({ env: {}, homeDir: home, readFile: read }), {
       settingsPath: harborSettings,
       baseUrl: 'http://view.example.org:8710',
-      accessKey: 'hk',
       dashboardUrl: 'http://view.example.org:9710/dashboard',
       harborId: null,
     });
@@ -169,49 +155,44 @@ describe('endpoint discovery', () => {
     assert.deepStrictEqual(discoverTuiProfiles({ env: {}, homeDir: home, readFile: files({ [tui]: 'not json' }) }), []);
   });
 
-  it("orders a running Harbor's Admiral first, merges duplicates, and collects every stored credential", async () => {
+  it("orders a running Harbor's Admiral first, merges duplicates, and uses neither Harbor's access key nor the Admiral's settings", async () => {
+    const read: string[] = [];
+    const map = files({
+      [harborSettings]: { ServerLinkUrl: 'wss://armada.example.com/v1.0/harbor/connect', DashboardUrl: 'https://dash.example.com/dashboard', AccessKey: 'hk' },
+      [armadaSettings]: { admiralPort: 7890, apiKey: 'ak_local' },
+      [tui]: { Profiles: [{ Name: 'default', Url: 'http://localhost:17890', FollowsLocalAdmiral: true }, { Name: 'prod', Url: 'https://armada.example.com' }, { Name: 'lab', Url: 'http://10.0.0.5:7890' }], ActiveProfile: 'prod' },
+      [tuiCreds]: { 'profile:lab@http://10.0.0.5:7890': 'lab-token' },
+    });
     const osSecrets: Record<string, string> = { [tuiCredentialKey({ name: 'prod', url: 'https://armada.example.com', active: true, followsLocalAdmiral: false })]: 'tui-token' };
     const endpoints = await discoverEndpoints({
       env: {},
       homeDir: home,
-      readFile: files({
-        [harborSettings]: { ServerLinkUrl: 'wss://armada.example.com/v1.0/harbor/connect', DashboardUrl: 'https://dash.example.com/dashboard', AccessKey: 'hk' },
-        [armadaSettings]: { admiralPort: 7890, apiKey: 'ak_local' },
-        [tui]: { Profiles: [{ Name: 'default', Url: 'http://localhost:7890', FollowsLocalAdmiral: true }, { Name: 'prod', Url: 'https://armada.example.com' }, { Name: 'lab', Url: 'http://10.0.0.5:7890' }], ActiveProfile: 'prod' },
-        [tuiCreds]: { 'profile:lab@http://10.0.0.5:7890': 'lab-token' },
-      }),
+      exists: () => true,
+      readFile: (file) => { read.push(file); return map(file); },
       isHarborRunning: async () => true,
       readOsSecret: async (service, account) => (service === 'armada-tui' ? osSecrets[account] ?? null : null),
     });
-    assert.deepStrictEqual(endpoints.map((e) => [e.baseUrl, e.kind, e.sources]), [
-      ['https://armada.example.com', 'remote', ['harbor', 'tui']],
-      ['http://127.0.0.1:7890', 'local', ['local', 'tui']],
-      ['http://10.0.0.5:7890', 'remote', ['tui']],
+    assert.deepStrictEqual(endpoints.map((e) => [e.baseUrl, e.kind, e.sources, e.credentials.map((c) => [c.secret, c.header])]), [
+      ['https://armada.example.com', 'remote', ['harbor', 'tui'], [['tui-token', 'Bearer']]],
+      ['http://localhost:17890', 'local', ['tui'], []],
+      ['http://10.0.0.5:7890', 'remote', ['tui'], [['lab-token', 'Bearer']]],
     ]);
+    assert.ok(!read.includes(armadaSettings), "the Admiral's settings.json is not read");
     const harbor = endpoints[0];
     assert.strictEqual(harbor.harborRunning, true);
     assert.strictEqual(harbor.dashboardUrl, 'https://dash.example.com/dashboard');
     assert.match(harbor.detail, /^Harbor \(running\), ~\/\.armada-harbor\/settings\.json; TUI profile "prod" \(active\)/);
-    assert.deepStrictEqual(harbor.credentials.map((c) => [c.secret, c.header]), [['hk', 'Bearer'], ['hk', 'X-Api-Key'], ['tui-token', 'Bearer'], ['tui-token', 'X-Api-Key']]);
-    assert.deepStrictEqual(endpoints[1].credentials.map((c) => c.secret), ['ak_local']);
-    assert.deepStrictEqual(endpoints[2].credentials.map((c) => c.secret), ['lab-token', 'lab-token'], 'the TUI file store is the fallback');
   });
 
-  it('treats a Harbor linked to the local Admiral as the local Admiral, and finds nothing on a bare machine', async () => {
-    const endpoints = await discoverEndpoints({
-      env: {},
-      homeDir: home,
-      readFile: files({
-        [harborSettings]: { ServerLinkUrl: 'ws://127.0.0.1:7890/v1.0/harbor/connect', AccessKey: '' },
-        [armadaSettings]: { admiralPort: 7890, apiKey: 'ak_local' },
-      }),
-      isHarborRunning: async () => false,
-      readOsSecret: async () => null,
+  it('offers the default local address only when nothing else is on this machine, and nothing on a bare one', async () => {
+    const linked = await discoverEndpoints({
+      env: {}, homeDir: home, exists: () => true, isHarborRunning: async () => false, readOsSecret: async () => null,
+      readFile: files({ [harborSettings]: { ServerLinkUrl: 'ws://127.0.0.1:7890/v1.0/harbor/connect', AccessKey: 'hk' } }),
     });
-    assert.strictEqual(endpoints.length, 1);
-    assert.deepStrictEqual([endpoints[0].kind, endpoints[0].label, endpoints[0].sources], ['local', 'Local Admiral', ['harbor', 'local']]);
-    assert.deepStrictEqual(endpoints[0].credentials.map((c) => c.secret), ['ak_local']);
-    assert.deepStrictEqual(await discoverEndpoints({ env: {}, homeDir: home, readFile: files({}), readOsSecret: async () => null }), []);
+    assert.deepStrictEqual(linked.map((e) => [e.kind, e.label, e.sources, e.credentials]), [['local', 'Local Admiral', ['harbor'], []]]);
+    const fresh = await discoverEndpoints({ env: {}, homeDir: home, exists: () => true, readFile: files({}), readOsSecret: async () => null });
+    assert.deepStrictEqual(fresh.map((e) => [e.baseUrl, e.sources]), [['http://127.0.0.1:7890', ['local']]]);
+    assert.deepStrictEqual(await discoverEndpoints({ env: {}, homeDir: home, exists: () => false, readFile: files({}), readOsSecret: async () => null }), []);
   });
 });
 
@@ -234,29 +215,29 @@ describe('contract check', () => {
 });
 
 describe('ConnectionManager', () => {
-  it('connects to the local Admiral with no prompt: health, contract, whoami as X-Api-Key, role keys', async () => {
+  it('connects to the local Admiral with no prompt: health, contract, whoami with the stored token, role keys', async () => {
     const mock = admiral();
     const { conn } = manager();
     assert.strictEqual(await conn.connect(), true);
     assert.strictEqual(fake.messages.length, 0, 'no prompt and no message');
     assert.deepStrictEqual(mock.requests.map((r) => r.path), ['/api/v1/status/health', '/api/v1/whoami']);
-    assert.strictEqual(mock.requests[1].headers['X-Api-Key'], 'ak_local');
+    assert.strictEqual(mock.requests[1].headers.Authorization, 'Bearer tok-local');
     assert.strictEqual(mock.requests[1].url, 'http://127.0.0.1:7890/api/v1/whoami');
     assert.strictEqual(conn.state.phase, 'connected');
-    assert.deepStrictEqual(conn.state.target, { kind: 'local', baseUrl: 'http://127.0.0.1:7890', label: 'local', source: '~/.armada/settings.json' });
+    assert.deepStrictEqual(conn.state.target, { kind: 'local', baseUrl: 'http://127.0.0.1:7890', label: 'local', source: 'TUI profile "default"' });
     assert.strictEqual(conn.state.contractVersion, '2.0');
-    assert.strictEqual(conn.state.credentialOrigin, 'local Admiral API key');
+    assert.strictEqual(conn.state.credentialOrigin, 'TUI session');
     assert.strictEqual(conn.state.identity?.email, 'dev@example.com');
     const keys = fake.contextKeys();
     assert.strictEqual(keys.get(CONNECTED_CONTEXT_KEY), true);
     assert.strictEqual(keys.get(STATE_CONTEXT_KEY), 'connected');
     assert.strictEqual(keys.get(GLOBAL_ADMIN_CONTEXT_KEY), true);
     assert.strictEqual(keys.get(TENANT_ADMIN_CONTEXT_KEY), true, 'a global admin passes tenant admin checks, as on the server');
-    assert.strictEqual(conn.active?.socketToken, 'ak_local');
+    assert.strictEqual(conn.active?.socketToken, 'tok-local');
     assert.strictEqual(conn.active?.dashboardUrl, 'http://127.0.0.1:7890/dashboard');
   });
 
-  it("connects at startup to a running Harbor's remote Admiral with Harbor's access key as a bearer token", async () => {
+  it("connects at startup to a running Harbor's remote Admiral with the sign-in stored for it", async () => {
     const mock = admiral();
     const { conn } = manager([HARBOR, LOCAL]);
     assert.strictEqual(await conn.restore(), true);
@@ -264,7 +245,7 @@ describe('ConnectionManager', () => {
     assert.strictEqual(conn.state.target?.baseUrl, 'https://armada.example.com');
     assert.strictEqual(conn.state.target?.kind, 'remote');
     assert.strictEqual(mock.calls('GET', '/api/v1/whoami')[0].headers.Authorization, 'Bearer tok-remote');
-    assert.strictEqual(conn.state.credentialOrigin, 'Harbor access key');
+    assert.strictEqual(conn.state.credentialOrigin, 'TUI session for "prod"');
     assert.strictEqual(conn.active?.dashboardUrl, 'https://dash.example.com/dashboard', "Harbor's configured dashboard");
     assert.strictEqual(mock.calls('GET', '/api/v1/status/health').length, 1, 'the local Admiral is not tried once Harbor works');
   });
@@ -290,7 +271,7 @@ describe('ConnectionManager', () => {
     assert.strictEqual(await conn.connect(), true);
     assert.deepStrictEqual(mock.calls('GET', '/api/v1/whoami').map((r) => r.headers.Authorization), ['Bearer stale', 'Bearer tok-remote']);
     admiral();
-    const wrong = manager([{ ...LOCAL, credentials: [{ secret: 'ak_wrong', header: 'X-Api-Key', origin: 'local Admiral API key' }] }]);
+    const wrong = manager([{ ...LOCAL, credentials: [{ secret: 'wrong', header: 'Bearer', origin: 'TUI session' }] }]);
     assert.strictEqual(await wrong.conn.connect(), false);
     assert.strictEqual(wrong.conn.state.failure?.kind, 'unauthorized');
     assert.strictEqual(wrong.conn.state.failure?.summary, 'credential rejected');
@@ -358,8 +339,8 @@ describe('ConnectionManager', () => {
     });
     assert.strictEqual(await conn.connect({ interactive: true }), true);
     assert.deepStrictEqual(shown.map((i) => i.label), ["$(remote) Harbor's Admiral (armada.example.com)", '$(home) Local Admiral', '$(remote) lab', '$(edit) Enter an Admiral URL...']);
-    assert.match(shown[0].detail ?? '', /Harbor \(running\).*responding.*credential found/);
-    assert.match(shown[2].detail ?? '', /not responding.*will ask for a key/);
+    assert.match(shown[0].detail ?? '', /Harbor \(running\).*responding.*sign-in found/);
+    assert.match(shown[2].detail ?? '', /not responding.*will ask you to sign in/);
     assert.strictEqual(memento.get(ENDPOINT_KEY), 'https://armada.example.com');
     assert.ok(fake.messages.some((m) => m.level === 'info' && /connected to https:\/\/armada\.example\.com/.test(m.text)));
   });
@@ -374,20 +355,58 @@ describe('ConnectionManager', () => {
     assert.strictEqual(mock.calls('GET', '/api/v1/status/health').length, 1);
   });
 
-  it('asks for a key only when no stored credential works, tries it as Bearer then X-Api-Key, and stores what worked', async () => {
+  it('asks to sign in only when nothing stored works, and keeps the token that worked', async () => {
     const mock = admiral();
     const { conn, secrets, memento } = manager([]);
-    fake.quickPick.push(pickLabel('Enter an Admiral URL'), pickLabel('API key'));
-    fake.inputBox.push('https://armada.example.com/dashboard', 'ak_settings');
+    fake.quickPick.push(pickLabel('Enter an Admiral URL'), pickLabel('personal token'));
+    fake.inputBox.push('https://armada.example.com/dashboard', 'tok-entered');
     assert.strictEqual(await conn.connect({ interactive: true }), true);
-    assert.deepStrictEqual(mock.calls('GET', '/api/v1/whoami').map((r) => [r.headers.Authorization, r.headers['X-Api-Key']]), [['Bearer ak_settings', undefined], [undefined, 'ak_settings']]);
-    assert.deepStrictEqual(JSON.parse(secrets.values.get(credentialSecretKey('https://armada.example.com')) ?? '{}'), { secret: 'ak_settings', header: 'X-Api-Key' });
+    assert.deepStrictEqual(mock.calls('GET', '/api/v1/whoami').map((r) => [r.headers.Authorization, r.headers['X-Api-Key']]), [['Bearer tok-entered', undefined]]);
+    assert.deepStrictEqual(JSON.parse(secrets.values.get(credentialSecretKey('https://armada.example.com')) ?? '{}'), { secret: 'tok-entered', header: 'Bearer' });
     assert.strictEqual(memento.get(ENDPOINT_KEY), 'https://armada.example.com');
     fake.reset();
     const again = admiral();
     const restored = manager([], secrets, memento);
-    assert.strictEqual(await restored.conn.restore(), true, 'the stored key is used at startup');
-    assert.strictEqual(again.calls('GET', '/api/v1/whoami')[0].headers['X-Api-Key'], 'ak_settings');
+    assert.strictEqual(await restored.conn.restore(), true, 'the stored token is used at startup');
+    assert.strictEqual(again.calls('GET', '/api/v1/whoami')[0].headers.Authorization, 'Bearer tok-entered');
+  });
+
+  it('trades a one-time code for a session and has the first password chosen', async () => {
+    const mock = admiral();
+    mock.on('POST', '/api/v1/authenticate', { json: { Success: true, Token: 'sess-2', PasswordChangeRequired: true } })
+      .on('PUT', '/api/v1/account/password', { json: whoami(true, true) })
+      .on('GET', '/api/v1/whoami', (req) => (req.headers['X-Token'] === 'sess-2' ? { json: whoami(true, true) } : { status: 401, json: { Error: 'NotAuthorized' } }));
+    const { conn, secrets } = manager([{ ...LOCAL, credentials: [] }]);
+    fake.quickPick.push(pickLabel('Local Admiral'), pickLabel('one-time code'));
+    fake.inputBox.push(' code-1 ', 'a-long-password');
+    assert.strictEqual(await conn.connect({ interactive: true }), true);
+    const sent = mock.calls('POST', '/api/v1/authenticate')[0].body as Record<string, unknown>;
+    assert.strictEqual(sent.code ?? sent.Code, 'code-1');
+    assert.strictEqual(sent.client ?? sent.Client, 'VSCode');
+    assert.deepStrictEqual(mock.calls('PUT', '/api/v1/account/password')[0].body, { NewPassword: 'a-long-password' });
+    assert.deepStrictEqual(JSON.parse(secrets.values.get(credentialSecretKey(LOCAL.baseUrl)) ?? '{}'), { secret: 'sess-2', header: 'X-Token' });
+    assert.ok(!JSON.stringify([...secrets.values]).includes('a-long-password'));
+  });
+
+  it('asks for the password when an act needs it, and forgets the proof when the sign-in changes', async () => {
+    const mock = admiral();
+    mock.on('POST', '/api/v1/account/elevate', { json: { Elevation: 'elv-1' } })
+      .on('POST', '/api/v1/credentials', (req) => (req.headers['X-Armada-Elevation'] === 'elv-1' ? { status: 201, json: { Id: 'crd_1' } } : { status: 403, json: { Error: 'Forbidden', Message: 'Confirm', Data: { Code: 'ElevationRequired' } } }));
+    const prompt = installPasswordPrompt();
+    try {
+      const { conn } = manager();
+      await conn.connect();
+      fake.inputBox.push('secret');
+      await createCredential({ name: 'a' });
+      await createCredential({ name: 'b' });
+      assert.strictEqual(mock.calls('POST', '/api/v1/account/elevate').length, 1);
+      await conn.reconnect();
+      fake.inputBox.push(undefined);
+      await assert.rejects(createCredential({ name: 'c' }), (err) => /needs your password/.test(describeError(err)));
+      assert.strictEqual(mock.calls('POST', '/api/v1/account/elevate').length, 1);
+    } finally {
+      prompt.dispose();
+    }
   });
 
   it('signs in with email and password and keeps the session token for that Admiral', async () => {
@@ -406,7 +425,7 @@ describe('ConnectionManager', () => {
   it('does not store a key the Admiral rejects, and stops when the picker or a prompt is cancelled', async () => {
     admiral();
     const { conn, secrets, memento } = manager([{ ...HARBOR, credentials: [] }]);
-    fake.quickPick.push(pickLabel("Harbor's Admiral"), pickLabel('API key'));
+    fake.quickPick.push(pickLabel("Harbor's Admiral"), pickLabel('personal token'));
     fake.inputBox.push('bad');
     assert.strictEqual(await conn.connect({ interactive: true }), false);
     assert.strictEqual(secrets.values.size, 0);
@@ -415,7 +434,7 @@ describe('ConnectionManager', () => {
     fake.reset();
     fake.quickPick.push(undefined);
     assert.strictEqual(await conn.connect({ interactive: true }), false);
-    fake.quickPick.push(pickLabel("Harbor's Admiral"), pickLabel('API key'));
+    fake.quickPick.push(pickLabel("Harbor's Admiral"), pickLabel('personal token'));
     fake.inputBox.push('');
     assert.strictEqual(await conn.connect({ interactive: true }), false);
     assert.ok(fake.messages.some((m) => /is required/.test(m.text)));

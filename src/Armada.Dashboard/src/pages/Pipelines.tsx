@@ -1,11 +1,11 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listPipelines, createPipeline, updatePipeline, deletePipeline, apiErrorMessage } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { listPipelines, createPipeline, updatePipeline, deletePipeline, apiErrorMessage } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { DutySelect, EmployeeSelect } from '../components/employees/EmployeeSelect';
 import { listWorkingEmployees } from '../lib/employees';
 import { withStageEmployee } from '../lib/pipelineStageTargets';
-import type { CaptainTarget, Duty, Employee, JudgeStrengthPolicy, Pipeline, PipelineStage, ScopeEnum } from '@armada/client/types/models';
+import type { CaptainTarget, Duty, Employee, JudgeStrengthPolicy, Pipeline, PipelineStage, ScopeEnum } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, resolveCreateScope, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';

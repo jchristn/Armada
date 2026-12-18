@@ -2,33 +2,46 @@ namespace Armada.Server.Ask
 {
     using System;
     using System.Threading;
+    using Armada.Core;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
-    /// A captain turn running in an Ask Armada thread (at most one per thread).
+    /// A captain turn running in a conversation (at most one per conversation).
     /// </summary>
     public class AskTurnHandle
     {
         #region Public-Members
 
         /// <summary>
-        /// Turn identifier stamped on ask.* events.
+        /// Turn identifier stamped on the conversation and turn events.
         /// </summary>
-        public string TurnId { get; } = "trn_" + Guid.NewGuid().ToString("N");
+        public string TurnId => Turn.Id;
 
         /// <summary>
-        /// Thread identifier.
+        /// The turn as it is stored. A turn without a captain (a deterministic summary) is not.
         /// </summary>
-        public string ThreadId { get; }
+        public Turn Turn { get; }
+
+        /// <summary>
+        /// Conversation identifier.
+        /// </summary>
+        public string ConversationId => Turn.ConversationId!;
 
         /// <summary>
         /// Captain running the turn, or null for a captain-less turn (deterministic summary).
         /// </summary>
-        public string? CaptainId { get; }
+        public string? CaptainId => Turn.CaptainId;
 
         /// <summary>
-        /// Turn kind: Message, FollowUp, or Summary.
+        /// Whether the turn has a row. A summary that is written without a model has none.
         /// </summary>
-        public string Kind { get; }
+        public bool Stored { get; set; } = false;
+
+        /// <summary>
+        /// Tool whose permission prompt a person has to answer first, when the turn was stopped for that; else null.
+        /// </summary>
+        public string? ParkedOn { get; set; } = null;
 
         /// <summary>
         /// Cancellation source; cancelling stops the captain's process.
@@ -52,16 +65,21 @@ namespace Armada.Server.Ask
         /// <summary>
         /// Instantiate.
         /// </summary>
-        /// <param name="threadId">Thread identifier.</param>
-        /// <param name="captainId">Captain identifier, or null.</param>
-        /// <param name="kind">Turn kind.</param>
-        /// <exception cref="ArgumentNullException">Thrown when threadId is null or empty.</exception>
-        public AskTurnHandle(string threadId, string? captainId, string kind)
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="kind">Why the turn runs.</param>
+        /// <exception cref="ArgumentNullException">Thrown when conversation is null.</exception>
+        public AskTurnHandle(Conversation conversation, TurnKindEnum kind)
         {
-            if (String.IsNullOrEmpty(threadId)) throw new ArgumentNullException(nameof(threadId));
-            ThreadId = threadId;
-            CaptainId = captainId;
-            Kind = String.IsNullOrEmpty(kind) ? "Message" : kind;
+            if (conversation == null) throw new ArgumentNullException(nameof(conversation));
+            Turn = new Turn
+            {
+                TenantId = conversation.TenantId ?? Constants.DefaultTenantId,
+                UserId = conversation.UserId ?? Constants.DefaultUserId,
+                ConversationId = conversation.Id,
+                EmployeeId = conversation.EmployeeId,
+                CaptainId = String.IsNullOrEmpty(conversation.CaptainId) ? null : conversation.CaptainId,
+                Kind = kind
+            };
         }
 
         #endregion

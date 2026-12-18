@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import type { Fleet, ScopeEnum, Vessel } from '@armada/client/types/models';
+import type { Fleet, ScopeEnum, Vessel } from 'armada-ai-client/types/models';
 import { canChooseScope, canEdit, resolveCreateScope, scopeLabel, type ScopeViewer } from '@dashboard/lib/scoping';
 import { useAuth } from '../../auth/AuthContext';
 import type { FormField, FormValues } from '../../components/resource/FormSheet';

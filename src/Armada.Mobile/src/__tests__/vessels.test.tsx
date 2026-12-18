@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import type {
   Fleet,
   LandingPreviewResult,
@@ -9,7 +9,7 @@ import type {
   VesselCommit,
   VesselCommitActivity,
   VesselReadinessResult,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { ToastHost } from '../components/app/ToastHost';
 import { VesselHistoryScreen } from '../screens/vessels/history/VesselHistoryScreen';
 import { VesselDetailView } from '../screens/vessels/VesselDetailView';
@@ -19,7 +19,7 @@ import { syncParts, vesselLinks } from '../screens/vessels/vesselLinks';
 import { BuildProviders, deliver, buildSockets, page } from '../test/buildFixtures';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 // The swipe container has no gesture runtime under Jest; render rows directly (SwipeRow keeps its actions as
 // accessibility actions, which the tests use).

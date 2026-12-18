@@ -36,6 +36,7 @@ from .conftest import Admiral
 
 def test_commands_use_the_types_of_the_rest_calls(client: ArmadaClient) -> None:
     fleet = post_fleets.sync(client=client, body=FleetInput(name="sdk-socket"))
+    assert isinstance(fleet, Fleet)
     with ArmadaSocket(client) as live:
         assert live.connected
         assert live.command("status", ArmadaStatus).total_captains >= 0

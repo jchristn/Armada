@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { createCaptain, enumerateModelEndpoints, setCaptainCliPermissionPolicy, updateCaptain } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import { supportsAutoApproveSwitch } from '@dashboard/lib/captainApproval';
+import { createCaptain, enumerateModelEndpoints, setCaptainCliPermissionPolicy, updateCaptain } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import {
   buildCaptainCreatePayload,
   buildCaptainPayload,
@@ -18,7 +17,7 @@ import {
   REASONING_EFFORTS,
   type CaptainFormState,
 } from '@dashboard/lib/captainForm';
-import type { Captain, Duty, ModelEndpoint } from '@armada/client/types/models';
+import type { Captain, Duty, ModelEndpoint } from 'armada-ai-client/types/models';
 import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
 import { SwitchField } from '../../build/fields';
 import { errorMessage } from '../../build/useLiveResource';
@@ -181,21 +180,13 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
       />
       <TextField label={t('Maximum concurrent missions')} value={form.maxConcurrency ?? ''} onChangeText={maxConcurrency => patch({ maxConcurrency })} keyboardType="number-pad" placeholder={form.runtime === 'ApiEndpoint' || form.runtime === 'Mux' ? '4' : '1'} hint={t('Most missions this captain can run at once. Blank uses the server default on create. Planning sessions remain exclusive.')} testID="captain-form-concurrency" />
       <SwitchField label={t('Active')} value={form.active ?? true} onChange={(v) => patch({ active: v })} testID="captain-form-active" />
-      {supportsAutoApproveSwitch(form.runtime) ? (
-        <SwitchField
-          label={t('Auto-approve agent tool use (runs the CLI with its permission-bypass flag)')}
-          value={form.autoApprove}
-          onChange={(v) => patch({ autoApprove: v })}
-          testID="captain-form-autoApprove"
-        />
-      ) : null}
       <CliPermissionPolicyField
         label={t('CLI tool permissions')}
         value={form.cliPermissionPolicy}
         onChange={(v) => patch({ cliPermissionPolicy: v })}
         allowBypass={canManageCliPolicy}
         disabled={!canManageCliPolicy}
-        hint={`${t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit: missions follow the auto-approve option when it is set, then the server default; Ask conversations use the server default (Settings > CLI Tool Permissions). A conversation can override it.')}${canManageCliPolicy ? '' : ` ${t('Only admins can change this.')}`}`}
+        hint={`${t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.')}${canManageCliPolicy ? '' : ` ${t('Only admins can change this.')}`}`}
         testID="captain-form-cliPermissionPolicy"
       />
       <MuxFields runtime={form.runtime} form={form} loginId={form.loginId} onChange={patch} />

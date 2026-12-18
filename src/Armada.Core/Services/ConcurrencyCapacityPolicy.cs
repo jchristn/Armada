@@ -87,8 +87,8 @@ namespace Armada.Core.Services
         }
 
         // Preserve the staged migration's Working-with-no-count fallback used by admission.
-        internal static int Occupancy(Captain captain) => captain.ActiveMissionCount > 0 ? captain.ActiveMissionCount
-            : captain.State == CaptainStateEnum.Working ? 1 : 0;
+        internal static int Occupancy(Captain captain) => captain.ActiveTurnCount + (captain.ActiveMissionCount > 0 ? captain.ActiveMissionCount
+            : captain.State == CaptainStateEnum.Working ? 1 : 0);
 
         /// <summary>
         /// The host of each mission slot a captain occupies: the Harbors of its leased or provisioning docks, in order,

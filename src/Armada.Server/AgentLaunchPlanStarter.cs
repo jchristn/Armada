@@ -46,7 +46,7 @@ namespace Armada.Server
                 finalMessageFilePath: plan.FinalMessageFilePath,
                 model: plan.Model,
                 captain: plan.Captain,
-                isolateLaunch: plan.Mcp.Isolate,
+                isolateLaunch: true,
                 mcpPort: plan.Mcp.Port,
                 token: token).ConfigureAwait(false);
         }
@@ -61,11 +61,7 @@ namespace Armada.Server
             // runtime decodes it into the readable output text mode prints, so the final message is unchanged.
             runtime.StructuredProgress = true;
             runtime.McpHost = plan.Mcp.Host;
-            if (plan.Mcp.SessionToken == null) return;
             runtime.McpSessionToken = plan.Mcp.SessionToken;
-            runtime.McpTokenWithFullIsolation = plan.Mcp.TokenWithFullIsolation;
-            // The token is never bound by writing client files into the repository worktree.
-            runtime.McpAllowWorkingDirectoryFiles = false;
         }
 
         private static void Configure(RemoteAgentRuntime runtime, AgentLaunchPlan plan)
@@ -75,6 +71,8 @@ namespace Armada.Server
             runtime.MissionId = plan.MissionId;
             runtime.EmployeeId = plan.EmployeeId;
             runtime.RevisionId = plan.RevisionId;
+            runtime.LineageId = plan.LineageId;
+            runtime.ExecutiveId = plan.ExecutiveId;
             runtime.StructuredProgress = true;
             runtime.Display = plan.Display;
             // The Harbor binds the token against the MCP URL it was given in the handshake.

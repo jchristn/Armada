@@ -78,8 +78,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate fleet actions")
                 .WithDescription("Paged fleet action definitions in the caller's tenant, newest first. Built-in actions are seeded on first use. Set includeInactive to include soft-deleted built-ins.")
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionEnumerateRequest>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<FleetAction>>("Paged fleet actions"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<FleetAction>>("Paged fleet actions")));
 
             app.Post<FleetActionUpsertRequest>("/api/v1/fleet-actions", async (ApiRequest req) =>
             {
@@ -96,8 +95,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create a fleet action")
                 .WithDescription("Creates a Command or Mission fleet action. Command actions require tenant admin. Templates may use {{vessel.name}}, {{vessel.id}}, {{vessel.defaultBranch}}, {{vessel.workingDirectory}}, {{vessel.buildCommand}} and {{health.summary}}; any other variable is rejected with 400.")
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionUpsertRequest>("Action definition", true))
-                .WithResponse(201, OpenApiJson.For<FleetAction>("Created action"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<FleetAction>("Created action")));
 
             app.Post<FleetActionRunRequest>("/api/v1/fleet-actions/run", async (ApiRequest req) =>
             {
@@ -114,8 +112,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Start an ad hoc fleet action run")
                 .WithDescription("Starts a run from an inline definition (no saved action). Returns 202 with the run id; poll the run endpoints for progress.")
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionRunRequest>("Run request with definition", true))
-                .WithResponse(202, OpenApiJson.For<FleetActionRunStartResult>("Run accepted"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(202, OpenApiJson.For<FleetActionRunStartResult>("Run accepted")));
 
             app.Get("/api/v1/fleet-actions/{id}", async (ApiRequest req) =>
             {
@@ -129,8 +126,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get a fleet action")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Fleet action ID (fac_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FleetAction>("Action"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put<FleetActionUpsertRequest>("/api/v1/fleet-actions/{id}", async (ApiRequest req) =>
             {
@@ -147,8 +143,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Fleet action ID (fac_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionUpsertRequest>("Fields to change", true))
                 .WithResponse(200, OpenApiJson.For<FleetAction>("Updated action"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/fleet-actions/{id}", async (ApiRequest req) =>
             {
@@ -165,8 +160,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes a fleet action. Built-in actions are soft-deleted so they are never re-seeded. Past runs keep their snapshot.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Fleet action ID (fac_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithSecurity("ApiKey"));
+                .WithResponse(204, OpenApiResponseMetadata.NoContent()));
 
             app.Post<FleetActionRunRequest>("/api/v1/fleet-actions/{id}/run", async (ApiRequest req) =>
             {
@@ -185,8 +179,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Fleet action ID (fac_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionRunRequest>("Run request", true))
                 .WithResponse(202, OpenApiJson.For<FleetActionRunStartResult>("Run accepted"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<EnumerationQuery>("/api/v1/fleet-action-runs/enumerate", async (ApiRequest req) =>
             {
@@ -205,8 +198,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate fleet action runs")
                 .WithDescription("Paged fleet action runs in the caller's tenant, newest first. Filter by status (Pending, Running, Completed, CompletedWithFailures, Cancelled, Failed).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<FleetActionRun>>("Paged runs"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<FleetActionRun>>("Paged runs")));
 
             app.Get("/api/v1/fleet-action-runs/{id}", async (ApiRequest req) =>
             {
@@ -221,8 +213,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns the run with its target counts. Targets are not embedded: page them with POST /api/v1/fleet-action-runs/{id}/targets/enumerate, and read one target's output with the target endpoint.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Run ID (far_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FleetActionRunDetail>("Run with target counts"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<FleetActionTargetEnumerateRequest>("/api/v1/fleet-action-runs/{id}/targets/enumerate", async (ApiRequest req) =>
             {
@@ -242,8 +233,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Run ID (far_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionTargetEnumerateRequest>("Paging and status filter", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<FleetActionRunTargetSummary>>("Paged target summaries"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/fleet-action-runs/{id}/targets/{targetId}", async (ApiRequest req) =>
             {
@@ -259,8 +249,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Run ID (far_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("targetId", "Target ID (fat_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FleetActionRunTarget>("Target with output"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/fleet-action-runs/{id}/cancel", async (ApiRequest req) =>
             {
@@ -275,8 +264,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Pending targets become Cancelled; running Command targets are killed; Mission targets have their unlanded voyages cancelled. Returns 409 when the run already finished.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Run ID (far_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FleetActionRun>("Cancelled run"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

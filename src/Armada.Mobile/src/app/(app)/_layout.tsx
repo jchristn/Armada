@@ -2,9 +2,13 @@ import { Tabs } from 'expo-router/tabs';
 import { Sidebar } from '../../components/app/Sidebar';
 import { StyleSheet, View, type ColorValue } from 'react-native';
 import { AppText, CountBadge, Icon, type IconName } from '../../components/ui';
+import { useAuth } from '../../auth/AuthContext';
+import { contractMode } from '../../contract/serverContract';
 import { useLocale } from '../../i18n/LocaleContext';
+import { useOpenWhatChanged } from '../../navigation/useOpenWhatChanged';
 import { useLayout } from '../../navigation/useLayout';
 import { useApprovals } from '../../notifications/ApprovalsContext';
+import { FreezeProvider } from '../../notifications/FreezeContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { CHROME_MAX_FONT_SCALE } from '../../theme/typography';
 
@@ -23,7 +27,7 @@ function tabIcon(name: IconName, focusedName: IconName, badge = 0) {
 
 /**
  * Tab labels grow with the text size up to the chrome cap (CHROME_MAX_FONT_SCALE): at the largest accessibility sizes
- * uncapped labels were cut to "Ap..." and "Wo...". The full name is still spoken (the tab's accessibility label), and
+ * uncapped labels were cut to "Ex..." and "Wo...". The full name is still spoken (the tab's accessibility label), and
  * iOS shows it large in the Large Content Viewer on a long press.
  */
 function TabLabel({ focused, color, children }: { focused: boolean; color: ColorValue; children: string }) {
@@ -36,7 +40,7 @@ function TabLabel({ focused, color, children }: { focused: boolean; color: Color
 
 /**
  * The adaptive shell. Narrow windows (under 600 dp: phones in portrait, Slide Over, narrow Split View, folded
- * foldables): bottom tabs (Ask, Approvals, Work, More), each with its own stack. Wider windows: the same stacks
+ * foldables): bottom tabs (Executives, Needs You, Work, More), each with its own stack. Wider windows: the same stacks
  * behind the dashboard-style sidebar (an icon rail below 1024 dp) instead of the tab bar. The switch follows the
  * window (useLayout), so rotation, iPad Split View, Stage Manager, and Android multi-window re-layout live; the
  * tab navigator and its stacks stay mounted, so nothing on screen is lost.
@@ -46,8 +50,11 @@ export default function AppTabsLayout() {
   const { t } = useLocale();
   const { colors } = useTheme();
   const { count } = useApprovals();
+  const { contract } = useAuth();
+  useOpenWhatChanged();
 
   return (
+    <FreezeProvider enabled={contractMode(contract) !== 'legacy'}>
     <Tabs
       initialRouteName="(ask)"
       tabBar={isTablet ? () => <Sidebar /> : undefined}
@@ -63,14 +70,14 @@ export default function AppTabsLayout() {
     >
       <Tabs.Screen
         name="(ask)"
-        options={{ title: t('Ask'), tabBarButtonTestID: 'tab-ask', tabBarAccessibilityLabel: t('Ask Armada'), tabBarIcon: tabIcon('chatbubbles-outline', 'chatbubbles') }}
+        options={{ title: t('Executives'), tabBarButtonTestID: 'tab-ask', tabBarAccessibilityLabel: t('Executives'), tabBarIcon: tabIcon('chatbubbles-outline', 'chatbubbles') }}
       />
       <Tabs.Screen
         name="(approvals)"
         options={{
-          title: t('Approvals'),
+          title: t('Needs You'),
           tabBarButtonTestID: 'tab-approvals',
-          tabBarAccessibilityLabel: count > 0 ? `${t('Approvals')}, ${count}` : t('Approvals'),
+          tabBarAccessibilityLabel: count > 0 ? `${t('Needs You')}, ${count}` : t('Needs You'),
           tabBarIcon: tabIcon('checkmark-done-circle-outline', 'checkmark-done-circle', count),
         }}
       />
@@ -83,6 +90,7 @@ export default function AppTabsLayout() {
         options={{ title: t('More'), tabBarButtonTestID: 'tab-more', tabBarIcon: tabIcon('menu-outline', 'menu') }}
       />
     </Tabs>
+    </FreezeProvider>
   );
 }
 

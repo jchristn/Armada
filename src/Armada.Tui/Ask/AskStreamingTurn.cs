@@ -55,12 +55,12 @@ namespace Armada.Tui.Ask
         public List<AskToolChip> Tools { get; set; } = new List<AskToolChip>();
 
         /// <summary>
-        /// Set once <c>ask.turn</c> reports a terminal state; the persisted message then replaces the stream.
+        /// Set once <c>turn.changed</c> reports a terminal state; the persisted message then replaces the stream.
         /// </summary>
         public bool Finished { get; set; } = false;
 
         /// <summary>
-        /// Persisted message id reported by the terminal <c>ask.turn</c>, or null.
+        /// Persisted message id reported by the terminal <c>turn.changed</c>, or null.
         /// </summary>
         public string? FinalMessageId { get; set; } = null;
 

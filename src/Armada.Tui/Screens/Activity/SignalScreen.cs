@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Activity
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Input;
@@ -141,13 +142,13 @@ namespace Armada.Tui.Screens.Activity
                 Banner = s == null ? Context.Loc.T("Failed to load signal.") : "";
                 if (s == null) ShowUnavailable();
                 Rebuild();
-            }, "Failed to load signal.", ex => { Banner = Context.Loc.T("Failed to load signal."); ShowUnavailable(); });
+            }, "Failed to load signal.", ex => { Banner = FailureText.Of(Context.Loc, "Failed to load signal.", ex); ShowUnavailable(); });
             ScreenOps.Quiet(Context, () => Context.Client.Entities.GetAsync("signals", SignalId), raw =>
             {
                 MissionId = raw?.As<SignalMissionLink>()?.MissionId;
                 Rebuild();
             });
-            ScreenOps.Quiet(Context, () => Context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)), r =>
+            ScreenOps.Quiet(Context, () => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Captains.ListAsync), r =>
             {
                 _Captains = r?.Objects ?? new List<Captain>();
                 Rebuild();

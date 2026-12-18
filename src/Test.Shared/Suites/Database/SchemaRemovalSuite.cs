@@ -305,7 +305,9 @@ namespace Test.Shared.Suites.Database
             foreach (string name in new[] { "persona-a", "persona-b" })
                 await isolated.QueryStringsAsync("INSERT INTO personas (id, scope, name, prompt_template_name, created_utc, last_update_utc) VALUES ('prs_" + name + "', 'TenantWide', '" + name + "', 'persona.worker', '2026-11-01 00:00:00', '2026-11-01 00:00:00')", ct);
             await driver.Captains.CreateAsync(new Captain("removal-captain"), ct);
-            await driver.Credentials.CreateAsync(new Credential(Constants.DefaultTenantId, Constants.DefaultUserId) { Name = "second" }, ct);
+            string yes = isolated.Type == DatabaseTypeEnum.Postgresql ? "TRUE" : "1";
+            await isolated.QueryStringsAsync("INSERT INTO credentials (id, tenant_id, user_id, name, bearer_token, token_hash, active, created_utc, last_update_utc) VALUES ('crd_second', '"
+                + Constants.DefaultTenantId + "', '" + Constants.DefaultUserId + "', 'second', 'canary', 'hash', " + yes + ", '2026-11-01 00:00:00', '2026-11-01 00:00:00')", ct);
             return isolated;
         }
 

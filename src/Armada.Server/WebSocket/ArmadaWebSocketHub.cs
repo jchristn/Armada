@@ -26,7 +26,7 @@ namespace Armada.Server.WebSocket
     /// receives only the events it is entitled to. Mission, voyage, captain, check-run, mission-activity,
     /// captain-selection, and approval events go to sockets that can read that record. Other entity changes go to the entity's tenant
     /// (global admins may opt in to every tenant with <c>{ "Route": "subscribe", "AllTenants": true }</c>).
-    /// User-scoped events (Ask Armada threads) go to that user. Commands go to their REST routes through
+    /// User-scoped events (conversations) go to that user. Commands go to their REST routes through
     /// <see cref="WebSocketCommandDispatcher"/>. The credential of a socket is checked again before each message and on a
     /// timer (<see cref="SweepCredentialsAsync"/>), and the socket closes when it was revoked, expired or lost a role.
     /// </summary>
@@ -85,7 +85,7 @@ namespace Armada.Server.WebSocket
         private IAdmiralService _Admiral;
         private readonly WebSocketCommandDispatcher? _Dispatcher;
         private readonly SemaphoreSlim _SweepLock = new SemaphoreSlim(1, 1);
-        private Func<string?, string?, string?, Task<AuthContext>>? _Authenticate;
+        private Func<string?, string?, Task<AuthContext>>? _Authenticate;
         private ArmadaSettings? _Settings;
         private PushNotificationService? _Push = null;
         private VoyageBlockerWatch? _VoyageBlockers = null;
@@ -107,10 +107,10 @@ namespace Armada.Server.WebSocket
         /// <param name="admiral">Admiral service, for the status snapshot of a subscription.</param>
         /// <param name="settings">Settings, or null.</param>
         /// <param name="dispatcher">Runs commands, or null when the host serves none.</param>
-        /// <param name="authenticate">Resolves credentials (Authorization, X-Token, X-Api-Key) to an identity. When null every
+        /// <param name="authenticate">Resolves credentials (Authorization, X-Token) to an identity. When null every
         /// upgrade is refused.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="logging"/> or <paramref name="admiral"/> is null.</exception>
-        public ArmadaWebSocketHub(LoggingModule logging, IAdmiralService admiral, ArmadaSettings? settings = null, WebSocketCommandDispatcher? dispatcher = null, Func<string?, string?, string?, Task<AuthContext>>? authenticate = null)
+        public ArmadaWebSocketHub(LoggingModule logging, IAdmiralService admiral, ArmadaSettings? settings = null, WebSocketCommandDispatcher? dispatcher = null, Func<string?, string?, Task<AuthContext>>? authenticate = null)
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Admiral = admiral ?? throw new ArgumentNullException(nameof(admiral));
@@ -125,7 +125,7 @@ namespace Armada.Server.WebSocket
 
         /// <summary>
         /// Authenticate a /ws upgrade request before the handshake completes. Credentials are read from the REST headers
-        /// (Authorization: Bearer, X-Token, X-Api-Key), the <c>token</c> query parameter, and the Sec-WebSocket-Protocol
+        /// (Authorization: Bearer, X-Token), the <c>token</c> query parameter, and the Sec-WebSocket-Protocol
         /// header (see <see cref="WebSocketCredentials"/>). On success the identity is remembered for
         /// <see cref="HandleWebSocketAsync"/>; on failure the caller must reject the upgrade with 401.
         /// </summary>
@@ -144,19 +144,18 @@ namespace Armada.Server.WebSocket
             try
             {
                 if (!String.IsNullOrWhiteSpace(credentials.AuthorizationHeader)
-                    || !String.IsNullOrWhiteSpace(credentials.TokenHeader)
-                    || !String.IsNullOrWhiteSpace(credentials.ApiKeyHeader))
+                    || !String.IsNullOrWhiteSpace(credentials.TokenHeader))
                 {
-                    result = await _Authenticate(credentials.AuthorizationHeader, credentials.TokenHeader, credentials.ApiKeyHeader).ConfigureAwait(false);
-                    credential = WebSocketClientCredential.From(result, credentials.AuthorizationHeader, credentials.TokenHeader, credentials.ApiKeyHeader);
+                    result = await _Authenticate(credentials.AuthorizationHeader, credentials.TokenHeader).ConfigureAwait(false);
+                    if (WebSocketCredentialPolicy.MayConnect(result)) credential = await AcceptedHeaderAsync(result, credentials).ConfigureAwait(false);
                 }
 
                 if (!WebSocketCredentialPolicy.MayConnect(result))
                 {
                     foreach (string candidate in credentials.TokenCandidates())
                     {
-                        result = await _Authenticate("Bearer " + candidate, candidate, candidate).ConfigureAwait(false);
-                        credential = WebSocketClientCredential.From(result, "Bearer " + candidate, candidate, candidate);
+                        result = await _Authenticate(null, candidate).ConfigureAwait(false);
+                        credential = WebSocketClientCredential.FromToken(candidate);
                         if (WebSocketCredentialPolicy.MayConnect(result)) break;
                     }
                 }
@@ -249,7 +248,7 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
-        /// Deliver an event only to the sockets of one user in one tenant (Ask Armada thread events). Admin all-tenant
+        /// Deliver an event only to the sockets of one user in one tenant (conversation events). Admin all-tenant
         /// opt-in does not apply: user-scoped events are private.
         /// </summary>
         /// <param name="tenantId">Tenant of the user.</param>
@@ -561,6 +560,60 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Broadcast a lineage change (<c>lineage.changed</c>) to the lineage's tenant.
+        /// </summary>
+        /// <param name="change">The change.</param>
+        public void BroadcastLineageChange(LineageChange change)
+        {
+            if (change == null) return;
+            BroadcastToTenant(change.TenantId, LineageChange.EventType, new { id = change.Id, rootLineageId = change.RootLineageId, state = change.State.ToString() });
+            RaiseEntityChanged("lineage", change.Id);
+        }
+
+        /// <summary>
+        /// Broadcast a freeze change (<c>freeze.changed</c>) to the freeze's tenant. A freeze of the server belongs to none, so
+        /// only the global administrators get it; the missions it holds change for everyone.
+        /// </summary>
+        /// <param name="change">The change.</param>
+        public void BroadcastFreezeChange(FreezeChange change)
+        {
+            if (change == null) return;
+            BroadcastToTenant(change.TenantId, FreezeChange.EventType, new { id = change.Id, scope = change.Scope.ToString(), scopeId = change.ScopeId, state = change.State.ToString() });
+            RaiseEntityChanged("freeze", change.Id);
+        }
+
+        /// <summary>
+        /// Tell the admins of a tenant and the owner of a credential that its value was revealed
+        /// (<c>credential.revealed</c>). The value is not in it.
+        /// </summary>
+        /// <param name="reveal">The recorded reveal.</param>
+        public void BroadcastCredentialRevealed(Reveal reveal)
+        {
+            if (reveal == null) return;
+            object data = new
+            {
+                revealId = reveal.Id,
+                credentialId = reveal.SubjectId,
+                ownerUserId = reveal.OwnerUserId,
+                revealedByUserId = reveal.RevealedByUserId,
+                reason = reveal.Reason,
+                createdUtc = reveal.CreatedUtc
+            };
+            BroadcastToRecordReaders(reveal.TenantId, reveal.OwnerUserId, Reveal.EventType, data);
+        }
+
+        /// <summary>
+        /// Tell the admins of a tenant and the person it belongs to that somebody outside the tenant changed an administrator's
+        /// account (<c>account.changed_from_outside</c>).
+        /// </summary>
+        /// <param name="evt">The recorded event.</param>
+        public void BroadcastAccountChangedFromOutside(ArmadaEvent evt)
+        {
+            if (evt == null) return;
+            BroadcastToRecordReaders(evt.TenantId, evt.UserId, AccountNotice.EventType, evt);
+        }
+
+        /// <summary>
         /// Broadcast a <c>login.renewal_failed</c> notification (a login's idle renewal failed repeatedly) to the sockets that
         /// can read the login.
         /// </summary>
@@ -745,12 +798,24 @@ namespace Armada.Server.WebSocket
             }
         }
 
+        /// <summary>
+        /// Which of two presented headers was accepted: the one that alone gives the same credential.
+        /// </summary>
+        private async Task<WebSocketClientCredential> AcceptedHeaderAsync(AuthContext accepted, WebSocketCredentials credentials)
+        {
+            if (String.IsNullOrWhiteSpace(credentials.TokenHeader)) return WebSocketClientCredential.FromAuthorization(credentials.AuthorizationHeader!);
+            if (String.IsNullOrWhiteSpace(credentials.AuthorizationHeader)) return WebSocketClientCredential.FromToken(credentials.TokenHeader!);
+            AuthContext alone = await _Authenticate!(credentials.AuthorizationHeader, null).ConfigureAwait(false);
+            return alone.IsAuthenticated && String.Equals(alone.CredentialId, accepted.CredentialId, StringComparison.Ordinal)
+                ? WebSocketClientCredential.FromAuthorization(credentials.AuthorizationHeader!)
+                : WebSocketClientCredential.FromToken(credentials.TokenHeader!);
+        }
+
         private static WebSocketCredentials ExtractCredentials(HttpContextBase ctx)
         {
             WebSocketCredentials credentials = new WebSocketCredentials();
             credentials.AuthorizationHeader = ctx.Request.Headers.Get("Authorization");
             credentials.TokenHeader = ctx.Request.Headers.Get("X-Token");
-            credentials.ApiKeyHeader = ctx.Request.Headers.Get("X-Api-Key");
             try { credentials.QueryToken = ctx.Request.Query?.Elements?.Get("token"); }
             catch { credentials.QueryToken = null; }
             credentials.ProtocolTokens = WebSocketCredentials.ParseProtocolTokens(ctx.Request.Headers.Get("Sec-WebSocket-Protocol"));
@@ -827,7 +892,7 @@ namespace Armada.Server.WebSocket
         {
             WebSocketClientCredential? credential = client.Credential;
             if (credential == null || _Authenticate == null) return true;
-            AuthContext now = await _Authenticate(credential.AuthorizationHeader, credential.TokenHeader, credential.ApiKeyHeader).ConfigureAwait(false);
+            AuthContext now = await _Authenticate(credential.AuthorizationHeader, credential.TokenHeader).ConfigureAwait(false);
             if (!WebSocketCredentialPolicy.MustClose(client.Auth, now))
             {
                 client.Refresh(now);

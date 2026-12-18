@@ -2,7 +2,7 @@
  * Home (System Status) logic shared by the dashboard and the mobile app: the /api/v1/status snapshot shape the
  * Home page reads, voyage progress, the alert banners, and the recent-missions filter.
  */
-import type { MissionSummary } from '@armada/client/types/models';
+import type { MissionSummary } from 'armada-ai-client/types/models';
 
 /** One row of POST /api/v1/voyages/progress/enumerate (the status snapshot carries only the voyage counts). */
 export interface VoyageProgress {
@@ -50,7 +50,7 @@ export interface DashboardAlert {
 }
 
 /** Statuses offered by the Home recent-missions status filter. */
-export const RECENT_MISSION_STATUSES = ['Pending', 'Blocked', 'Assigned', 'InProgress', 'Testing', 'Review', 'Complete', 'Failed', 'Cancelled'];
+export const RECENT_MISSION_STATUSES = ['Pending', 'Blocked', 'Assigned', 'InProgress', 'WaitingForApproval', 'Testing', 'Review', 'Complete', 'Failed', 'Cancelled'];
 
 /** Completed share of a voyage's missions, as a whole percentage. */
 export function voyagePercent(vp: VoyageProgress): number {

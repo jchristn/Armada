@@ -122,7 +122,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// The Admiral host when the vessel's working directory exists on it; otherwise the error a resolver without Harbor
-        /// connections reports. For callers that run without Harbor delegation (for example the local stdio MCP server).
+        /// connections reports. For callers that run without Harbor delegation.
         /// </summary>
         /// <param name="vessel">Vessel.</param>
         /// <param name="logging">Logging module.</param>

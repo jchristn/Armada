@@ -12,7 +12,7 @@ namespace Armada.Server.Mcp
     using Armada.Core.Models;
 
     /// <summary>
-    /// What both MCP transports (the Admiral's HTTP server and <c>armada mcp stdio</c>) do around every Armada tool
+    /// What the MCP server does around every Armada tool
     /// handler: refuse an argument that no Armada tool declares, and send a typed <see cref="McpToolError"/> as a tool
     /// result with <c>isError</c> true. The error's JSON body is unchanged (<c>Error</c>, <c>ErrorCode</c>, <c>Code</c>,
     /// <c>StatusCode</c>), so clients that read <c>ErrorCode</c> keep working.
@@ -164,7 +164,7 @@ namespace Armada.Server.Mcp
         }
 
         /// <summary>
-        /// Answer a call to a tool that is not registered, as Voltaic's <c>UnknownToolHandler</c> on both transports: a
+        /// Answer a call to a tool that is not registered, as Voltaic's <c>UnknownToolHandler</c>: a
         /// tool a release removed gets its removal notice (Code <c>Removed</c>, with the replacement in <c>Data</c>) as a
         /// tool result with <c>isError</c> true. Any other name gets null, which leaves Voltaic's own answer.
         /// </summary>

@@ -6,7 +6,7 @@ import headerSource from '../components/ask/AskConversationHeader.tsx?raw';
 import stripSource from '../components/ask/AskWorkStrip.tsx?raw';
 import messageListSource from '../components/ask/AskMessageList.tsx?raw';
 import messageViewSource from '../components/ask/AskMessageView.tsx?raw';
-import confirmSource from '../components/ask/AskConfirmCard.tsx?raw';
+import confirmSource from '../components/approvals/ProposalApproval.tsx?raw';
 import workCardSource from '../components/ask/AskWorkCard.tsx?raw';
 import composerSource from '../components/ask/AskComposer.tsx?raw';
 import quickMenuSource from '../components/ask/AskQuickActionMenu.tsx?raw';
@@ -79,7 +79,7 @@ describe('Ask Armada i18n catalog', () => {
   it('finds the Ask Armada strings', () => {
     expect(keys.length).toBeGreaterThan(120);
     expect(keys).toContain('Work in this conversation');
-    expect(keys).toContain('Nothing runs until you approve.');
+    expect(keys).toContain('Nothing runs until somebody approves. The offer ends {{time}}.');
     expect(keys).toContain('Choose a vessel.');
     expect(keys).toContain('Start a voyage of one or more missions on a vessel');
     expect(keys).toContain('Unpin');

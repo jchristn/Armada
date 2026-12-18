@@ -368,8 +368,8 @@ namespace Armada.Core.Database
             => _AccountEvidence.ReadMembershipEvidenceAsync(tenantId, membershipId, token);
 
         /// <inheritdoc />
-        public Task<EnumerationResult<CaptainSelectionWaitingItem>> EnumerateActionableWaitsAsync(string? tenantId, string? userId, IReadOnlyList<string> reasonCodes, DateTime waitingSinceBeforeUtc, PagedQuery? page = null, CancellationToken token = default)
-            => _Waits.EnumerateActionableWaitsAsync(tenantId, userId, reasonCodes, waitingSinceBeforeUtc, page, token);
+        public Task<EnumerationResult<CaptainSelectionWaitingItem>> EnumerateActionableWaitsAsync(string? tenantId, string? userId, IReadOnlyList<string> reasonCodes, DateTime waitingSinceBeforeUtc, PagedQuery? page = null, CancellationToken token = default, IReadOnlyCollection<string>? excludeMissionIds = null)
+            => _Waits.EnumerateActionableWaitsAsync(tenantId, userId, reasonCodes, waitingSinceBeforeUtc, page, token, excludeMissionIds);
 
         /// <inheritdoc />
         public Task<CaptainSelectionCandidateRecord?> ReadCandidateByCaptainAsync(string tenantId, string decisionId, string captainId, string? ownerUserId = null, string? candidateOwnerUserId = null, CancellationToken token = default)

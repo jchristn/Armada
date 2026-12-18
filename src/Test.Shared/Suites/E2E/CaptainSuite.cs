@@ -41,10 +41,10 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 string name = "mcp-active-" + Guid.NewGuid().ToString("N");
                 await McpTestCalls.CallToolAsync(mcp, "create_captain", new { name, active = false });
-                EnumerationResult<Captain> page = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(await fx.AuthClient.GetAsync("/api/v1/captains?name=" + name));
+                EnumerationResult<Captain> page = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(await fx.AuthClient.GetAsync("/api/v1/captains?maxResults=1000"));
                 Captain captain = page.Objects.Single(c => c.Name == name);
                 AssertFalse(captain.Active);
                 await McpTestCalls.CallToolAsync(mcp, "update_captain", new { captainId = captain.Id, name });
@@ -99,7 +99,7 @@ namespace Test.Shared.Suites.E2E
                     AllowedDuties = new List<DutyEnum> { DutyEnum.Build, DutyEnum.Judge },
                     ReasoningEffort = ReasoningEffortEnum.High,
                     Tier = CaptainTierEnum.Premium,
-                    RuntimeOptionsJson = "{\"autoApprove\":true}",
+                    RuntimeOptionsJson = "{\"promptVariant\":\"Lean\"}",
                     CliPermissionPolicy = CliPermissionPolicyEnum.ApproveInArmada,
                     MaxConcurrency = 2,
                     UsageCaptureEnabled = false,
@@ -137,7 +137,7 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual("Build,Judge", String.Join(",", stored.AllowedDuties));
                     AssertEqual((ReasoningEffortEnum?)ReasoningEffortEnum.High, stored.ReasoningEffort);
                     AssertEqual((CaptainTierEnum?)CaptainTierEnum.Premium, stored.Tier);
-                    AssertEqual("{\"autoApprove\":true}", stored.RuntimeOptionsJson);
+                    AssertNull(stored.RuntimeOptionsJson, "only Mux captains have runtime options");
                     AssertEqual((CliPermissionPolicyEnum?)CliPermissionPolicyEnum.ApproveInArmada, stored.CliPermissionPolicy);
                     AssertEqual(2, stored.MaxConcurrency, "the requested concurrency is kept");
                     AssertEqual((bool?)false, stored.UsageCaptureEnabled, "the usage capture opt-out is kept");
@@ -713,18 +713,6 @@ namespace Test.Shared.Suites.E2E
                 Captain fetched = await JsonHelper.DeserializeAsync<Captain>(getResp);
 
                 AssertEqual(captainId, fetched.Id);
-            }));
-
-            cases.Add(CaseAsync("stop_all_captains_returns_success", "Stop All Captains Returns Success", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient authClient = fx.AuthClient;
-
-                HttpResponseMessage response = await authClient.PostAsync("/api/v1/captains/stop-all",
-                    JsonHelper.ToJsonContent(new { }));
-                AssertStatusCode(HttpStatusCode.OK, response);
-                StopCaptainResponse stopResp = await JsonHelper.DeserializeAsync<StopCaptainResponse>(response);
-                AssertEqual("all_stopped", stopResp.Status);
             }));
 
             #endregion

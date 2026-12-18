@@ -81,8 +81,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Filtered, sorted, paged vessel health rows for the caller's tenant. Every active vessel appears, including never-evaluated vessels (null id, Unknown statuses). Status columns are effective (override-aware). Response uses the standard EnumerationResult shape (objects, continuationToken, totalRecords, totalMs).")
                 .WithRequestBody(OpenApiJson.BodyFor<VesselHealthEnumerateRequest>("Filter, sort, and paging request", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselHealth>>("Vessel health rows"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/vessel-health/summary", async (ApiRequest req) =>
             {
@@ -94,8 +93,7 @@ namespace Armada.Server.Routes
                 .WithTag("Vessels")
                 .WithSummary("Vessel health summary")
                 .WithDescription("KPI counts by effective overall status for the caller's tenant (active vessels only), plus not-evaluated, outdated-major, and high-or-critical-vulnerability vessel counts.")
-                .WithResponse(200, OpenApiJson.For<VesselHealthSummary>("Vessel health summary"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<VesselHealthSummary>("Vessel health summary")));
 
             app.Post("/api/v1/vessel-health/evaluate", async (ApiRequest req) =>
             {
@@ -129,8 +127,7 @@ namespace Armada.Server.Routes
                 .WithResponse(202, OpenApiJson.For<VesselHealthEvaluationStart>("Evaluation started"))
                 .WithResponse(409, OpenApiJson.For<VesselHealthEvaluationStart>("An evaluation is already running"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/vessels/{id}/health", async (ApiRequest req) =>
             {
@@ -146,8 +143,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns the vessel's health row (effective statuses), raw findings, the number of outdated or vulnerable dependencies (DependencyCount), and overrides. Dependency rows are not embedded: page them with GET /api/v1/vessels/{id}/health/dependencies or POST .../health/dependencies/enumerate.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<VesselHealthDetail>("Vessel health detail"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/vessels/{id}/health/dependencies", async (ApiRequest req) =>
             {
@@ -166,8 +162,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselDependency>>("Dependency rows"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/vessels/{id}/health/dependencies/enumerate", async (ApiRequest req) =>
             {
@@ -195,8 +190,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging query", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselDependency>>("Dependency rows"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/vessels/{id}/health/overrides/{criterion}", async (ApiRequest req) =>
             {
@@ -221,8 +215,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("criterion", "Criterion code, for example Dependencies or Overall"))
                 .WithRequestBody(OpenApiJson.BodyFor<VesselHealthOverrideRequest>("Override status and note", true))
                 .WithResponse(200, OpenApiJson.For<VesselHealthDetail>("Updated vessel health detail"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/vessels/{id}/health/overrides/{criterion}", async (ApiRequest req) =>
             {
@@ -242,8 +235,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("criterion", "Criterion code, for example Dependencies or Overall"))
                 .WithResponse(200, OpenApiJson.For<VesselHealthDetail>("Updated vessel health detail"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

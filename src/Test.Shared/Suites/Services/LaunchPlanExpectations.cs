@@ -205,7 +205,6 @@ namespace Test.Shared.Suites.Services
                     "ARMADA_REQUIRES_COMPLETION_LINE": "1"
                   },
                   "AutoApprove": false,
-                  "RuntimeOptionsJson": "{\"autoApprove\":false}",
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "ApproveInArmada",
                   "PermissionPromptTimeoutSeconds": 600,
@@ -638,16 +637,13 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 """,
             ["local_api_architect_timed"] =
                 """
                 workingDirectory: <root>/worktree
                 model: captain-model
                 captain: <captain>
-                captain.options: {"autoApprove":false}
-                isolateLaunch: False
+                isolateLaunch: True
                 mcpPort: 7891
                 showThinking: False
                 log: <root>/logs/missions/<mission>.log
@@ -666,7 +662,7 @@ namespace Test.Shared.Suites.Services
                 workingDirectory: <root>/worktree
                 model: captain-model
                 captain: <captain>
-                isolateLaunch: False
+                isolateLaunch: True
                 mcpPort: 7891
                 showThinking: False
                 log: <root>/logs/missions/<mission>.log
@@ -678,29 +674,12 @@ namespace Test.Shared.Suites.Services
                 shellPolicy: Bypass
                 permissionPrompt: True
                 """,
-            ["local_api_isolated_no_token"] =
-                """
-                workingDirectory: <root>/worktree
-                model: captain-model
-                captain: <captain>
-                isolateLaunch: True
-                mcpPort: 7891
-                showThinking: False
-                log: <root>/logs/missions/<mission>.log
-                finalMessage: <root>/logs/final-messages/<mission>.txt
-                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,armada_submit_result
-                env.ARMADA_REQUIRES_COMPLETION_LINE: 1
-                env.ARMADA_SUBMIT_DUTY: Build
-                env.ARMADA_SUBMIT_TOOL: armada_submit_result
-                shellPolicy: Bypass
-                permissionPrompt: True
-                """,
             ["local_apiendpoint"] =
                 """
                 workingDirectory: <root>/worktree
                 model: captain-model
                 captain: <captain>
-                isolateLaunch: False
+                isolateLaunch: True
                 mcpPort: 7891
                 showThinking: False
                 log: <root>/logs/missions/<mission>.log
@@ -719,7 +698,6 @@ namespace Test.Shared.Suites.Services
                 workingDirectory: <root>/worktree
                 model: captain-model
                 captain: <captain>
-                captain.options: {"autoApprove":false}
                 isolateLaunch: True
                 mcpPort: 7891
                 showThinking: False
@@ -731,8 +709,6 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 permissionPromptTool: mcp__armada__cli_permission_prompt
                 permissionPromptTimeout: 600
                 """,
@@ -752,8 +728,6 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 approvalMode: dangerous
                 """,
             ["local_claudecode"] =
@@ -772,8 +746,6 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 """,
             ["local_codex"] =
                 """
@@ -791,8 +763,6 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 approvalMode: dangerous
                 """,
             ["local_cursor"] =
@@ -811,8 +781,6 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 """,
             ["local_gemini"] =
                 """
@@ -830,43 +798,6 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
-                """,
-            ["local_isolated"] =
-                """
-                workingDirectory: <root>/worktree
-                model: captain-model
-                captain: <captain>
-                isolateLaunch: True
-                mcpPort: 7891
-                showThinking: False
-                log: <root>/logs/missions/<mission>.log
-                finalMessage: <root>/logs/final-messages/<mission>.txt
-                env.ARMADA_MCP_TOKEN: <token>
-                env.ARMADA_MCP_URL: http://localhost:7891/mcp
-                env.ARMADA_REQUIRES_COMPLETION_LINE: 1
-                structuredProgress: True
-                mcpHost: localhost
-                mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: True
-                mcpAllowWorkingDirectoryFiles: False
-                """,
-            ["local_isolated_no_token"] =
-                """
-                workingDirectory: <root>/worktree
-                model: captain-model
-                captain: <captain>
-                isolateLaunch: True
-                mcpPort: 7891
-                showThinking: False
-                log: <root>/logs/missions/<mission>.log
-                finalMessage: <root>/logs/final-messages/<mission>.txt
-                env.ARMADA_REQUIRES_COMPLETION_LINE: 1
-                structuredProgress: True
-                mcpHost: localhost
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: True
                 """,
             ["local_login"] =
                 """
@@ -884,8 +815,6 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 login: rlg_launch_plan
                 """,
             ["local_mux"] =
@@ -904,15 +833,13 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 """,
             ["local_no_token"] =
                 """
                 workingDirectory: <root>/worktree
                 model: captain-model
                 captain: <captain>
-                isolateLaunch: False
+                isolateLaunch: True
                 mcpPort: 7891
                 showThinking: False
                 log: <root>/logs/missions/<mission>.log
@@ -920,8 +847,6 @@ namespace Test.Shared.Suites.Services
                 env.ARMADA_REQUIRES_COMPLETION_LINE: 1
                 structuredProgress: True
                 mcpHost: localhost
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: True
                 """,
             ["local_opencode"] =
                 """
@@ -939,8 +864,6 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 """,
             ["local_pi"] =
                 """
@@ -958,15 +881,12 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 """,
             ["local_run_approval_timeout"] =
                 """
                 workingDirectory: <root>/worktree
                 model: captain-model
                 captain: <captain>
-                captain.options: {"autoApprove":false}
                 isolateLaunch: True
                 mcpPort: 7891
                 showThinking: False
@@ -978,8 +898,6 @@ namespace Test.Shared.Suites.Services
                 structuredProgress: True
                 mcpHost: localhost
                 mcpSessionToken: <token>
-                mcpTokenWithFullIsolation: False
-                mcpAllowWorkingDirectoryFiles: False
                 permissionPromptTool: mcp__armada__cli_permission_prompt
                 permissionPromptTimeout: 45
                 """

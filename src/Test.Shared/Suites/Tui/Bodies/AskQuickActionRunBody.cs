@@ -3,7 +3,7 @@ namespace Test.Shared.Suites.Tui.Bodies
     using Armada.Client.Models;
 
     /// <summary>
-    /// Body the TUI posts to POST /api/v1/ask/threads/{id}/actions.
+    /// Body the TUI posts to POST /api/v1/conversations/{id}/actions.
     /// </summary>
     public class AskQuickActionRunBody
     {

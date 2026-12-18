@@ -95,7 +95,7 @@ namespace Armada.Tui.Screens.Build
             catch (ArmadaApiException) { _Usage = null; }
             try
             {
-                EnumerationResult<Captain>? captains = await Context.Client.RuntimeLogins.GetCaptainsAsync(entity.Id, new PagedQuery { MaxResults = 100 }, token).ConfigureAwait(false);
+                EnumerationResult<Captain>? captains = await ArmadaPaging.ReadWholeAsync(new PagedQuery(), (q, ct) => Context.Client.RuntimeLogins.GetCaptainsAsync(entity.Id, q, ct), token).ConfigureAwait(false);
                 _Captains = captains?.Objects ?? new List<Captain>();
                 _CaptainTotal = (int)(captains?.TotalRecords ?? _Captains.Count);
             }

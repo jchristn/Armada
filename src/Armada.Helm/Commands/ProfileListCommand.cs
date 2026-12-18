@@ -8,9 +8,11 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Settings;
     using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
     using Armada.Tui.Services;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
 
     /// <summary>
@@ -36,7 +38,7 @@ namespace Armada.Helm.Commands
                 entry.Url = profile.Url;
                 entry.Active = active != null && ReferenceEquals(active, profile);
                 entry.Local = AdmiralTargetResolver.FollowsLocalAdmiral(profile);
-                entry.HasToken = !entry.Local && !String.IsNullOrEmpty(await credentials.GetAsync(SessionService.CredentialKey(profile), cancellationToken).ConfigureAwait(false));
+                entry.HasToken = !String.IsNullOrEmpty(await credentials.GetAsync(SessionService.CredentialKey(profile), cancellationToken).ConfigureAwait(false));
                 entries.Add(entry);
             }
 
@@ -47,6 +49,10 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            ArmadaSettings local = await ArmadaSettings.LoadAsync().ConfigureAwait(false);
+            AdmiralTarget here = await new AdmiralTargetResolver(_ => null, prefs, credentials, local.AdmiralPort).ResolveAsync(new AdmiralTargetRequest { Profile = AdmiralTargetResolver.LocalProfileName }, cancellationToken).ConfigureAwait(false);
+            bool localStored = here.HasCredential;
+
             Table table = TableRenderer.CreateTable("Admiral Profiles", null);
             table.AddColumn("");
             table.AddColumn("Name");
@@ -54,7 +60,7 @@ namespace Armada.Helm.Commands
             table.AddColumn("Kind");
             table.AddColumn("Token");
             if (entries.Count == 0 || entries.TrueForAll(e => !e.Local))
-                table.AddRow(localActive ? "[green]*[/]" : "", "local", "[dim]this machine's Admiral[/]", "local", "[dim]local API key[/]");
+                table.AddRow(localActive ? "[green]*[/]" : "", "local", "[dim]this machine's Admiral[/]", "local", localStored ? "stored" : "[gold1]none[/]");
             foreach (ProfileListEntry entry in entries)
             {
                 table.AddRow(
@@ -62,7 +68,7 @@ namespace Armada.Helm.Commands
                     Markup.Escape(entry.Name),
                     Markup.Escape(entry.Url),
                     entry.Local ? "local" : "remote",
-                    entry.Local ? "[dim]local API key[/]" : (entry.HasToken ? "stored" : "[gold1]none[/]"));
+                    entry.HasToken ? "stored" : "[gold1]none[/]");
             }
 
             AnsiConsole.Write(table);

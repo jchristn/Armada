@@ -70,17 +70,26 @@ namespace Armada.Server
             Func<WatsonWebserver.Core.HttpContextBase, Task<AuthContext>> authenticate = AuthenticateRequestAsync;
 
             // Authentication & identity
-            new AuthRoutes(_Components.SessionTokenService, _Components.AuthenticationService, _Components.Database, _Components.Settings, ArmadaServer.JsonOptions, new DefaultCredentialService(_Components.Database, _Components.Logging), _Components.LoginRateLimiter)
+            new AuthRoutes(_Components.AuthenticationService, _Components.Database, _Components.Settings, ArmadaServer.JsonOptions, _Components.Credentials, _Components.Elevation, _Components.FirstCredential, _Components.LoginRateLimiter)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new CredentialRoutes(_Components.Database, _Components.Credentials, _Components.Elevation, _Components.LoginRateLimiter, _Components.Settings, _Components.Logging, ArmadaServer.JsonOptions)
+            {
+                AccountChanges = _Components.AccountChanges,
+                OnRevealed = reveal => _Components.WebSocketHub?.BroadcastCredentialRevealed(reveal)
+            }.Register(_Components.App, authenticate, _Components.AuthorizationService);
 
-            // Tenants, users, credentials
+            // Tenants, users
             new TenantRoutes(_Components.Database, ArmadaServer.JsonOptions)
             {
                 BlackBoxHooks = _Components.BlackBox?.Hooks,
                 Settings = _Components.Settings,
                 Provisioning = _Components.TenantProvisioning,
-                Purge = _Components.TenantPurge
+                Elevation = _Components.Elevation,
+                Purge = _Components.TenantPurge,
+                Authority = _Components.Authority,
+                AccountChanges = _Components.AccountChanges
             }.Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new AccountNoticeRoutes(_Components.Database, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new HostedTenantRoutes(_Components.Database, _Components.TenantProvisioning, _Components.TenantExports, _Components.LoginRateLimiter, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
@@ -91,6 +100,7 @@ namespace Armada.Server
             {
                 RuntimeLogins = _Components.RuntimeLoginAccess,
                 BlackBox = _Components.BlackBox,
+                Containment = _Components.Containment,
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),
                 OnWeathertopSettingsChanged = () => _Components.UsagePricing?.Reconfigure(),
@@ -102,6 +112,7 @@ namespace Armada.Server
             }
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
+            new UpgradeReportRoutes(new Armada.Core.Services.UpgradeReportPageService(_Components.Database), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new StorageRoutes(_Components.StorageInventory, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Fleets
@@ -137,11 +148,11 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Ask Armada assistant
-            new AskRoutes(_Components.CaptainChat, ArmadaServer.JsonOptions, _Components.AskThreads, _Components.AskTurns, _Components.AskActions)
+            new ConversationRoutes(_Components.CaptainChat, ArmadaServer.JsonOptions, _Components.Conversations, _Components.AskTurns, _Components.AskActions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Needs-you inbox
-            new InboxRoutes(new InboxService(_Components.Database, _Components.Logging, _Components.Settings), ArmadaServer.JsonOptions)
+            new InboxRoutes(new InboxService(_Components.Database, _Components.Logging, _Components.Settings), new Armada.Server.Ask.InboxAnswers(_Components.Database, _Components.AskActions, _Components.Logging), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // CLI tool permissions (requests, decisions, rules, captain and thread policies)
@@ -327,6 +338,19 @@ namespace Armada.Server
             new EmployeeRoutes(_Components.Employees, new CaptainSelectionAccessService(_Components.Database, _Components.MissionService, _Components.Settings), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
+            // Executives and the people in their offices
+            new ExecutiveRoutes(_Components.Employees, _Components.Offices, new ExecutiveCreationService(_Components.Database, _Components.Employees, _Components.AuthorityGrants), ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Lineages and freezes
+            new LineageRoutes(_Components.Lineages, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new FreezeRoutes(_Components.Freezes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            // The agent audit
+            new AgentAuditRoutes(_Components.AgentAudit, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            // Authority of employees, and the approvals lent to tokens
+            new AuthorityRoutes(_Components.AuthorityGrants, _Components.Authority.Lending, ArmadaServer.JsonOptions) { AccountChanges = _Components.AccountChanges }
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
             // Pipelines
             new PipelineRoutes(_Components.Database, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
@@ -395,7 +419,7 @@ namespace Armada.Server
         /// <returns>True when the request was refused and answered.</returns>
         internal async Task<bool> RefuseRelayedRouteAsync(HttpContextBase ctx)
         {
-            string? refusal = _Components.RelayedTraffic.RefuseRoute(ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
+            string? refusal = RelayedTrafficGuard.RefuseRoute(ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
             if (refusal == null) return false;
 
             _Components.Logging.Warn(_Header + "refused relayed " + ctx.Request.Method + " " + ctx.Request.Url.RawWithoutQuery);
@@ -464,7 +488,7 @@ namespace Armada.Server
 
             if (requirement.Level == PermissionLevel.NoAuthRequired)
             {
-                await RefuseRemovedPagingAsync(ctx).ConfigureAwait(false);
+                await RefuseRemovedPagingAsync(ctx, method, template).ConfigureAwait(false);
                 return;
             }
 
@@ -484,18 +508,21 @@ namespace Armada.Server
             }
 
             AuthContext auth = await AuthenticateRequestAsync(ctx).ConfigureAwait(false);
-            if (!_Components.AuthorizationService.IsAuthorized(auth, requirement))
+            bool accepted = !auth.IsAuthenticated || CredentialSurface.AllowsRest(auth, ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
+            if (!accepted || !_Components.AuthorizationService.IsAuthorized(auth, requirement))
             {
                 ctx.Response.StatusCode = auth.IsAuthenticated ? 403 : 401;
                 ctx.Response.ContentType = "application/json";
                 ApiErrorResponse denied = new ApiErrorResponse
                 {
                     Error = auth.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized,
-                    Message = auth.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required"
+                    Message = !accepted ? "A " + auth.CredentialKind + " credential is not accepted on this route" : auth.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required"
                 };
                 await ctx.Response.Send(_Components.App.Serializer.SerializeJson(denied, false)).ConfigureAwait(false);
                 return;
             }
+
+            if (await RefuseByAuthorityAsync(ctx, auth, method, template, requirement).ConfigureAwait(false)) return;
 
             // Hosted mode (2.0.0): each tenant's requests share one budget per minute; global admins are not limited.
             TimeSpan? tenantRetry = TenantRetryAfter(auth);
@@ -509,13 +536,49 @@ namespace Armada.Server
                 return;
             }
 
-            await RefuseRemovedPagingAsync(ctx).ConfigureAwait(false);
+            await RefuseRemovedPagingAsync(ctx, method, template).ConfigureAwait(false);
         }
 
-        private async Task RefuseRemovedPagingAsync(HttpContextBase ctx)
+        // The acts that stay with a person, and every call of an employee's run, which has no business on REST: a route declares
+        // no action class, so the authority rules refuse it there.
+        private async Task<bool> RefuseByAuthorityAsync(HttpContextBase ctx, AuthContext auth, string method, string template, AuthorizationRequirement requirement)
         {
-            Armada.Core.ApiSurface.RetiredSurfaceEntry? entry = RemovedRequestNames.FindPagingInBody(ctx.Request);
-            if (entry != null) await SendRemovedAsync(ctx, entry, 400).ConfigureAwait(false);
+            if (requirement.PersonOnly.Count == 0 && !CallerKinds.IsRun(auth)) return false;
+            string? body = requirement.PersonOnly.Any(o => !o.IsWholeOperation) ? ctx.Request.DataAsString : null;
+            if (template == SettingsActBody.Route) body = SettingsActBody.WithoutUnchanged(body, _Components.Settings, StatusRoutes.RedactedSecret, ArmadaServer.JsonOptions);
+            AuthorityDecision decision = await _Components.Authority.EvaluateAsync(auth, AuthorityAct.ForRoute(method, template, body), ctx.Token).ConfigureAwait(false);
+            if (decision.IsAllowed)
+            {
+                // Using an elevation keeps it alive, and only an act that needs a person uses one.
+                if (requirement.PersonOnly.Count > 0 && auth.ElevatedUntilUtc.HasValue) _Components.Elevation.Check(auth, true);
+                return false;
+            }
+
+            ApiErrorResponse refused = new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = decision.Message, Data = AuthorityErrorDetail.From(decision) };
+            ApplyCorsHeaders(ctx);
+            ctx.Response.StatusCode = 403;
+            ctx.Response.ContentType = "application/json";
+            await ctx.Response.Send(_Components.App.Serializer.SerializeJson(refused, false)).ConfigureAwait(false);
+            return true;
+        }
+
+        private async Task RefuseRemovedPagingAsync(HttpContextBase ctx, string method, string template)
+        {
+            Armada.Core.ApiSurface.RetiredSurfaceEntry? entry = RemovedRequestNames.FindInBody(ctx.Request);
+            if (entry != null)
+            {
+                await SendRemovedAsync(ctx, entry, 400).ConfigureAwait(false);
+                return;
+            }
+
+            // A list refuses a filter it does not declare (AG-2.33), on REST and on every WebSocket command.
+            Armada.Core.ApiSurface.UnknownFilterNotice? unknown = ListFilterGuard.Check(method, template, ctx.Request.Url.RawWithQuery, () => ctx.Request.DataAsString, ArmadaServer.JsonOptions);
+            if (unknown == null) return;
+            ApplyCorsHeaders(ctx);
+            ctx.Response.StatusCode = 400;
+            ctx.Response.ContentType = "application/json";
+            ApiErrorResponse refused = new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = unknown.ToMessage(), Data = unknown };
+            await ctx.Response.Send(_Components.App.Serializer.SerializeJson(refused, false)).ConfigureAwait(false);
         }
 
         private async Task SendRemovedAsync(HttpContextBase ctx, Armada.Core.ApiSurface.RetiredSurfaceEntry entry, int statusCode)
@@ -530,8 +593,8 @@ namespace Armada.Server
 
         internal TimeSpan? TenantRetryAfter(AuthContext auth)
         {
-            if (!_Components.Settings.HostedMode || auth == null || !auth.IsAuthenticated || auth.IsAdmin || String.IsNullOrEmpty(auth.TenantId)) return null;
-            return _Components.TenantRateLimiter?.TryAcquire(auth.TenantId!, DateTime.UtcNow);
+            if (!_Components.Settings.HostedMode || auth == null || !auth.IsAuthenticated || String.IsNullOrEmpty(auth.TenantId)) return null;
+            return _Components.TenantRateLimiter?.TryAcquire(auth, DateTime.UtcNow);
         }
 
         internal async Task<AuthContext> AuthenticateRequestAsync(WatsonWebserver.Core.HttpContextBase ctx)
@@ -541,14 +604,16 @@ namespace Armada.Server
 
             string? authHeader = ctx.Request.Headers.Get("Authorization");
             string? tokenHeader = ctx.Request.Headers.Get("X-Token");
-            string? apiKeyHeader = ctx.Request.Headers.Get("X-Api-Key");
-            AuthContext result = await _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader, apiKeyHeader).ConfigureAwait(false);
-            if (!result.IsAuthenticated && (!String.IsNullOrEmpty(authHeader) || !String.IsNullOrEmpty(apiKeyHeader)))
+            AuthContext result = await _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader).ConfigureAwait(false);
+            if (!result.IsAuthenticated && !String.IsNullOrEmpty(authHeader))
                 _Components.LoginRateLimiter?.RecordAddressFailure(AuthRoutes.ClientAddress(ctx));
 
-            // Thread-scoped Ask Armada tokens and mission-scoped captain tokens are minted for a captain's MCP connection
-            // only; never accept them on REST.
-            if (!String.IsNullOrEmpty(result.AskThreadId) || !String.IsNullOrEmpty(result.MissionId)) result = new AuthContext();
+            // A run token is for the run's MCP connection. AG-6.9 opens the artifact routes to it.
+            if (!String.IsNullOrEmpty(result.RunTokenId)) result = new AuthContext();
+            result.IsRelayed = _Components.RelayedTraffic.IsRelayed(ctx);
+
+            // The elevation is a value of its own, so a request that carries only the session does not have it.
+            if (result.IsAuthenticated) _Components.Elevation.Apply(result, ctx.Request.Headers.Get(ElevationService.HeaderName));
             _Components.RequestAuthContexts.Remove(ctx);
             _Components.RequestAuthContexts.Add(ctx, result);
             return result;
@@ -621,9 +686,9 @@ namespace Armada.Server
             if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Allow-Methods"))
                 ctx.Response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
             if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Allow-Headers"))
-                ctx.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, X-Api-Key, X-Token, Authorization, " + ArmadaConstants.ContractHeader);
+                ctx.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, X-Token, Authorization, " + ElevationService.HeaderName + ", " + ArmadaConstants.IdempotencyKeyHeader + ", " + ArmadaConstants.ContractHeader);
             if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Expose-Headers"))
-                ctx.Response.Headers.Add("Access-Control-Expose-Headers", "Retry-After, " + ArmadaConstants.ContractHeader);
+                ctx.Response.Headers.Add("Access-Control-Expose-Headers", "Retry-After, " + ArmadaConstants.IdempotencyReplayedHeader + ", " + ArmadaConstants.ContractHeader);
         }
 
         /// <summary>

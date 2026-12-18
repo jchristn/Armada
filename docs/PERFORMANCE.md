@@ -34,7 +34,7 @@ The default dataset:
 | Voyages | 1,000 | 100 InProgress, the rest Complete, Failed, or Cancelled |
 | Missions | 10,000 | 10 per voyage; in-flight voyages hold WorkProduced, PullRequestOpen, and LandingFailed missions |
 | Jobs | 2,000 | All finished (the steady state of an install that imports and evaluates health regularly) |
-| Ask threads | 300 | 3 tracked work items each |
+| conversations | 300 | 3 tracked work items each |
 
 ### Runtime logins at scale
 
@@ -76,7 +76,7 @@ endpoints answer in about a millisecond, and the full list of 500 captains (436 
 | vessel health summary | `GET /api/v1/vessel-health/summary` | 0.5 | 1.1 | 1.2 | 165 | 200 |
 | jobs (unpaged list) | `GET /api/v1/jobs` | 0.8 | 1.6 | 1.8 | 43071 | 200 |
 | jobs active (header poll) | `GET /api/v1/jobs?status=Queued,Running&maxResults=50` | 0.7 | 1.2 | 1.4 | 102 | 200 |
-| ask threads first page | `POST /api/v1/ask/threads/enumerate` | 1.6 | 2.5 | 3.0 | 8781 | 200 |
+| ask threads first page | `POST /api/v1/conversations/enumerate` | 1.6 | 2.5 | 3.0 | 8781 | 200 |
 | fleet action runs count | `POST /api/v1/fleet-action-runs/enumerate` | 0.4 | 0.8 | 1.4 | 104 | 200 |
 | latest account usage | `GET /api/v1/usage/latest?maxResults=25` | 0.4 | 1.0 | 1.2 | 105 | 200 |
 | selection summary | `GET /api/v1/missions/<mission>/captain-selection` | 0.7 | 1.5 | 1.9 | 718 | 200 |
@@ -104,7 +104,7 @@ developer laptop running captains than a quiet server.
 
 | Class | Budget (p95) |
 |-------|--------------|
-| First page of any list (missions, voyages, vessels, captains, vessel health, Ask threads, jobs) | 300 ms |
+| First page of any list (missions, voyages, vessels, captains, vessel health, conversations, jobs) | 300 ms |
 | Deep page of a list | 500 ms |
 | `GET /api/v1/status` and dashboard summary endpoints | 300 ms |
 | Header activity poll (runs every 5 to 30 seconds per open dashboard) | 100 ms and under 10 KB |
@@ -135,7 +135,7 @@ All times in milliseconds, p50 / p95. "Before" and "after" are the 1x dataset; t
 | Vessel health summary | `GET /api/v1/vessel-health/summary` | 0.5 / 0.7 | 0.5 / 0.6 | 165 | 1.1 / 1.3 |
 | Jobs, full list (Jobs page) | `GET /api/v1/jobs` | 16.5 / 21.3 | 13.5 / 18.1 | 861,336 | 128.6 / 165.4 |
 | **Jobs, active (header poll)** | before: `GET /api/v1/jobs` (the old server ignored the filter); after: `?status=Queued,Running` | 10.3 / 15.5 (861,336 bytes) | **0.7 / 1.0** | **102** | 10.6 / 25.5 |
-| Ask threads, first page | `POST /api/v1/ask/threads/enumerate` | 1.0 / 19.2 | 0.9 / 1.3 | 8,781 | 0.7 / 1.2 |
+| conversations, first page | `POST /api/v1/conversations/enumerate` | 1.0 / 19.2 | 0.9 / 1.3 | 8,781 | 0.7 / 1.2 |
 | Fleet action runs count (dashboard home) | `POST /api/v1/fleet-action-runs/enumerate` | 0.3 / 0.4 | 0.3 / 0.3 | 104 | 0.2 / 0.3 |
 
 Run-to-run noise on this machine is a millisecond or two at these sizes, so small differences between the before and
@@ -208,12 +208,12 @@ slow.
 - **The dashboard home loads every vessel, captain, and fleet** (`maxResults=9999`) to compute counts and names. That is
   450 KB at 500 vessels and 900 KB at 2,500. Count endpoints, or the summaries the page actually shows, would remove
   most of it.
-- **Ask thread enumeration decorates each thread with a query** for its tracked work (an N+1 bounded by the page size
+- **conversation enumeration decorates each thread with a query** for its tracked work (an N+1 bounded by the page size
   of 25). Cheap today; one grouped count would remove it.
 
 ## Not measured here
 
-Vessel health evaluation throughput and Ask turn latency are not part of this baseline. Both are dominated by
+Vessel health evaluation throughput and conversation turn latency are not part of this baseline. Both are dominated by
 external work (git and dependency tooling against real repositories for health, an agent CLI or model endpoint for Ask)
 rather than by Armada's own code paths, so a seeded database cannot measure them meaningfully. They need a run against real
 repositories and a real model, recorded with the hardware and model used.

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { ApiError, NetworkError, TimeoutError, authenticate, lookupTenants } from '@armada/client';
+import { ApiError, NetworkError, TimeoutError, authenticate, lookupTenants } from 'armada-ai-client';
 import { lookupAllTenants } from '@dashboard/lib/tenantLookup';
-import type { TenantListEntry } from '@armada/client/types/models';
+import type { TenantListEntry } from 'armada-ai-client/types/models';
 import { useAuth } from '../auth/AuthContext';
+import { contractMode } from '../contract/serverContract';
 import { biometricName, useBiometricSupport } from '../auth/biometrics';
+import { newElevationSecret } from '../auth/savedCredentials';
 import { accountBlockFrom, openPortalPage, usePortalInfo, type AccountBlock } from '../auth/portal';
 import { BiometricSignInCard, SavePasswordSwitch, useAutoPromptOnce } from '../components/app/BiometricSignIn';
 import { InsecureUrlWarning } from '../components/app/InsecureUrlWarning';
@@ -17,11 +19,11 @@ import { useLocale } from '../i18n/LocaleContext';
 import { spacing } from '../theme/typography';
 
 type Step = 'email' | 'tenant' | 'password';
-type Mode = 'email' | 'apikey';
+type Mode = 'email' | 'code' | 'token';
 
 /**
  * Sign-in, mirroring the dashboard's LoginFlow: email, then tenant lookup (skipped when there is one tenant), then
- * password; or an API key / bearer token. Adds the server profile choice (which Admiral to sign in to). A Proxy
+ * password; or a one-time code (2.0 Admirals); or a personal token. Adds the server profile choice (which Admiral to sign in to). A Proxy
  * profile first signs in to Armada.Proxy and picks an Admiral instance; the Admiral sign-in then goes through the relay.
  */
 
@@ -39,16 +41,17 @@ function isPasswordRejected(err: unknown): boolean {
 
 export function SignInScreen() {
   const {
-    activeProfile, profiles, login, saveProfile, selectProfile, proxyStage, signedOutByUser, readSavedPassword,
-    forgetSavedPassword,
+    activeProfile, profiles, login, saveProfile, selectProfile, proxyStage, signedOutByUser, sessionLeftOpen, readSavedPassword,
+    forgetSavedPassword, contract,
   } = useAuth();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const support = useBiometricSupport();
-  const [mode, setMode] = useState<Mode>(activeProfile?.signInMethod === 'token' ? 'apikey' : 'email');
+  const [mode, setMode] = useState<Mode>(activeProfile?.signInMethod === 'token' ? 'token' : 'email');
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState(activeProfile?.lastEmail ?? '');
   const [password, setPassword] = useState('');
-  const [apiKey, setApiKey] = useState('');
+  const [code, setCode] = useState('');
+  const [accessToken, setAccessToken] = useState('');
   const [tenants, setTenants] = useState<TenantListEntry[]>([]);
   const [tenant, setTenant] = useState<TenantListEntry | null>(null);
   const [error, setError] = useState('');
@@ -58,13 +61,15 @@ export function SignInScreen() {
   const [savePassword, setSavePassword] = useState(!!activeProfile?.savedSignIn);
   const [notice, setNotice] = useState('');
   const [accountBlock, setAccountBlock] = useState<AccountBlock | null>(null);
-  // The Admiral's health says whether it is hosted and where its account portal is (sign-up link, default
-  // credentials hint). Not while a Proxy profile is still signing in to the proxy or picking an instance.
+  // The Admiral's health says whether it is hosted and where its account portal is (the sign-up
+  // link). Not while a Proxy profile is still signing in to the proxy or picking an instance.
   const portalKey = activeProfile && (proxyStage === null || proxyStage === 'admiral')
     ? `${activeProfile.id}|${activeProfile.url}|${proxyStage ?? 'direct'}`
     : null;
   const portal = usePortalInfo(portalKey);
 
+  // A 1.x Admiral has no one-time codes.
+  const codes = contractMode(contract) !== 'legacy';
   const savedSignIn = activeProfile?.savedSignIn ?? null;
   const biometricReady = !!support?.canSavePassword && !!savedSignIn && mode === 'email'
     && (proxyStage === null || proxyStage === 'admiral');
@@ -87,6 +92,12 @@ export function SignInScreen() {
         <LanguageSection />
       </Screen>
     );
+  }
+
+  /** A secret to register with the new session, so a biometric check can later stand in for the password. */
+  function elevationFor() {
+    const secret = codes && support?.canSavePassword ? newElevationSecret() : null;
+    return secret && support ? { secret, prompt: t('Confirm approvals with {{method}}', { method: biometricName(support.kind, t) }) } : null;
   }
 
   async function submitEmail() {
@@ -143,8 +154,9 @@ export function SignInScreen() {
         return;
       }
       const creds = read.credentials;
+      const elevation = elevationFor();
       try {
-        const result = await authenticate({ email: creds.email, password: creds.password, tenantId: creds.tenantId });
+        const result = await authenticate({ email: creds.email, password: creds.password, tenantId: creds.tenantId, locale, client: 'Mobile', ...(elevation ? { elevationSecret: elevation.secret } : {}) });
         // The saved password is right; the account is suspended or pending deletion. Keep the password.
         const blocked = accountBlockFrom(result);
         if (blocked) {
@@ -152,7 +164,7 @@ export function SignInScreen() {
           return;
         }
         if (!result.success || !result.token) throw new PasswordRejectedError('Authentication failed.');
-        await login(result.token, { method: 'password', email: creds.email, tenantId: creds.tenantId, tenantName: creds.tenantName });
+        await login(result.token, { method: 'password', email: creds.email, tenantId: creds.tenantId, tenantName: creds.tenantName, elevation });
       } catch (err) {
         if (isPasswordRejected(err)) {
           await forgetSavedPassword(activeProfile.id, 'admiral');
@@ -181,7 +193,8 @@ export function SignInScreen() {
     setNotice('');
     setBusy(true);
     try {
-      const result = await authenticate({ email: email.trim(), password, tenantId: tenant.id });
+      const elevation = elevationFor();
+      const result = await authenticate({ email: email.trim(), password, tenantId: tenant.id, locale, client: 'Mobile', ...(elevation ? { elevationSecret: elevation.secret } : {}) });
       const blocked = accountBlockFrom(result);
       if (blocked) {
         setPassword('');
@@ -192,7 +205,7 @@ export function SignInScreen() {
       const method = support ? biometricName(support.kind, t) : '';
       await login(
         result.token,
-        { method: 'password', email: email.trim(), tenantId: tenant.id, tenantName: tenant.name },
+        { method: 'password', email: email.trim(), tenantId: tenant.id, tenantName: tenant.name, elevation },
         { password, save: savePassword, canSave: !!support?.canSavePassword, prompt: t('Save your password for {{method}} sign-in', { method }) },
       );
     } catch (err) {
@@ -202,13 +215,35 @@ export function SignInScreen() {
     }
   }
 
-  async function submitApiKey() {
+  /** Trade a one-time code for a session. An account without a password is asked to choose one next. */
+  async function submitCode() {
     setError('');
     setBusy(true);
     try {
-      await login(apiKey.trim(), { method: 'token' });
+      const elevation = elevationFor();
+      const result = await authenticate({ code: code.trim(), locale, client: 'Mobile', ...(elevation ? { elevationSecret: elevation.secret } : {}) });
+      const blocked = accountBlockFrom(result);
+      if (blocked) {
+        setAccountBlock(blocked);
+        return;
+      }
+      if (!result.success || !result.token) throw new PasswordRejectedError('Authentication failed.');
+      await login(result.token, { method: 'password', elevation });
+    } catch (err) {
+      setError(isPasswordRejected(err) ? t('The code is not right, was used already, or has expired.') : signInErrorText(err));
+    } finally {
+      setCode('');
+      setBusy(false);
+    }
+  }
+
+  async function submitToken() {
+    setError('');
+    setBusy(true);
+    try {
+      await login(accessToken.trim(), { method: 'token' });
     } catch {
-      setError(t('API key authentication failed.'));
+      setError(t('Token sign-in failed.'));
     } finally {
       setBusy(false);
     }
@@ -259,7 +294,8 @@ export function SignInScreen() {
           onChange={switchMode}
           options={[
             { value: 'email', label: t('Email Login'), testID: 'sign-in-mode-email' },
-            { value: 'apikey', label: t('API Key Login'), testID: 'sign-in-mode-apikey' },
+            ...(codes ? [{ value: 'code' as const, label: t('One-time code'), testID: 'sign-in-mode-code' }] : []),
+            { value: 'token', label: t('Token Login'), testID: 'sign-in-mode-token' },
           ]}
         />
 
@@ -267,6 +303,13 @@ export function SignInScreen() {
           <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error} testID="sign-in-error">
             <Icon name="alert-circle" color="danger" />
             <AppText color="danger" style={styles.flex}>{error}</AppText>
+          </View>
+        ) : null}
+
+        {sessionLeftOpen && !error && !notice ? (
+          <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error} testID="sign-in-session-left-open">
+            <Icon name="information-circle-outline" color="info" />
+            <AppText style={styles.flex}>{t('You are signed out on this device. The server could not be reached, so your session there stays open until it expires.')}</AppText>
           </View>
         ) : null}
 
@@ -290,20 +333,37 @@ export function SignInScreen() {
           />
         ) : null}
 
-        {mode === 'apikey' ? (
+        {mode === 'code' && codes ? (
           <>
             <TextField
-              testID="sign-in-apikey"
-              label={t('API Key / Bearer Token')}
-              value={apiKey}
-              onChangeText={setApiKey}
-              placeholder={t('Paste your API key')}
+              testID="sign-in-code"
+              label={t('One-time code')}
+              value={code}
+              onChangeText={setCode}
+              placeholder={t('Paste your one-time code')}
               secret
-              revealLabel={t('Show API key')}
-              hideLabel={t('Hide API key')}
-              onSubmitEditing={() => { if (apiKey.trim()) void submitApiKey(); }}
+              revealLabel={t('Show code')}
+              hideLabel={t('Hide code')}
+              onSubmitEditing={() => { if (code.trim()) void submitCode(); }}
             />
-            <Button testID="sign-in-connect" label={busy ? t('Connecting...') : t('Connect')} onPress={() => void submitApiKey()} busy={busy} disabled={!apiKey.trim()} />
+            <Button testID="sign-in-code-submit" label={busy ? t('Signing in...') : t('Sign In')} onPress={() => void submitCode()} busy={busy} disabled={!code.trim()} />
+          </>
+        ) : null}
+
+        {mode === 'token' ? (
+          <>
+            <TextField
+              testID="sign-in-token"
+              label={t('Token')}
+              value={accessToken}
+              onChangeText={setAccessToken}
+              placeholder={t('Paste your token')}
+              secret
+              revealLabel={t('Show token')}
+              hideLabel={t('Hide token')}
+              onSubmitEditing={() => { if (accessToken.trim()) void submitToken(); }}
+            />
+            <Button testID="sign-in-connect" label={busy ? t('Connecting...') : t('Connect')} onPress={() => void submitToken()} busy={busy} disabled={!accessToken.trim()} />
           </>
         ) : null}
 
@@ -395,12 +455,6 @@ export function SignInScreen() {
       )}
 
       <LanguageSection />
-      {/* A hosted Admiral has no default admin account to hint at. */}
-      {portal.hostedMode ? null : (
-        <AppText variant="caption" muted style={styles.defaults}>
-          {t('Default credentials')}: admin@armada / password
-        </AppText>
-      )}
 
       <BottomSheet open={serversOpen} title={t('Servers')} onClose={() => { setServersOpen(false); setAddingServer(false); }} closeLabel={t('Close')} testID="servers-sheet">
         {addingServer ? (
@@ -461,5 +515,4 @@ const styles = StyleSheet.create({
   label: { marginBottom: spacing.xs },
   tenants: { marginBottom: spacing.lg, borderRadius: 10, overflow: 'hidden' },
   context: { marginBottom: spacing.md },
-  defaults: { textAlign: 'center', marginTop: spacing.sm },
 });

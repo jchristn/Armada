@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, authorizeCaptainSelectionRecovery, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, previewCaptainSelection } from '@armada/client';
+import { ApiError, authorizeCaptainSelectionRecovery, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, previewCaptainSelection } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionSummary } from '@armada/client/types/models';
+import type { CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionSummary } from 'armada-ai-client/types/models';
 import CaptainSelectionCard from './CaptainSelectionCard';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   isApiStatus: (error: { status?: number }, status: number) => error.status === status, apiErrorMessage: (error: Error) => error.message, authorizeCaptainSelectionRecovery: vi.fn(), getCaptainSelection: vi.fn(), getCaptainSelectionHistory: vi.fn(), getCaptainSelectionDecision: vi.fn(), previewCaptainSelection: vi.fn(),
   ApiError: class ApiError extends Error { constructor(message: string, public status: number, public data: unknown) { super(message); } },
 }));

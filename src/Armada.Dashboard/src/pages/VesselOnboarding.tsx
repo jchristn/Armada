@@ -1,8 +1,8 @@
 import Breadcrumbs from '../components/shared/Breadcrumbs';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getVessel, getVesselReadiness } from '@armada/client';
-import type { Vessel, VesselReadinessResult, VesselSetupChecklistItem } from '@armada/client/types/models';
+import { getVessel, getVesselReadiness } from 'armada-ai-client';
+import type { Vessel, VesselReadinessResult, VesselSetupChecklistItem } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import ErrorModal from '../components/shared/ErrorModal';
 import ReadinessPanel from '../components/shared/ReadinessPanel';

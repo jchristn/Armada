@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ReleaseDetail from './ReleaseDetail';
-import { getRelease, getReleaseGitHubPullRequests, listCheckRuns, listDeployments, listObjectives, listVessels, listVoyages, listWorkflowProfiles } from '@armada/client';
+import { getRelease, getReleaseGitHubPullRequests, listCheckRuns, listDeployments, listObjectives, listVessels, listVoyages, listWorkflowProfiles } from 'armada-ai-client';
 
 const page = { success: true, totalRecords: 0, totalMs: 1, objects: [] };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   createRelease: vi.fn(),
   deleteRelease: vi.fn(),
   getRelease: vi.fn(),

@@ -40,7 +40,7 @@ namespace Armada.Helm.Commands
 
             try
             {
-                captains = await GetAsync<EnumerationResult<Captain>>(LoginPath(login.Id) + "/captains?maxResults=100").ConfigureAwait(false);
+                captains = await GetAllAsync<Captain>(LoginPath(login.Id) + "/captains").ConfigureAwait(false);
             }
             catch (System.Net.Http.HttpRequestException)
             {

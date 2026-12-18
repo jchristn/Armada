@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using System.Text.Json.Serialization;
     using Armada.Core.Enums;
     using Armada.Core.Services;
@@ -62,6 +63,11 @@ namespace Armada.Core.Models
         public string? CaptainId { get; set; }
 
         /// <summary>
+        /// Filter by the employee that does the work, an employee id or a name (missions only).
+        /// </summary>
+        public string? Employee { get; set; }
+
+        /// <summary>
         /// Filter by voyage identifier.
         /// </summary>
         public string? VoyageId { get; set; }
@@ -115,6 +121,12 @@ namespace Armada.Core.Models
         /// Return only captains bound to this runtime login (captains only). Null or empty applies no login filter.
         /// </summary>
         public string? LoginId { get; set; }
+
+        /// <summary>
+        /// Server-set filter: ids to leave out, applied before counting. Never read from a request.
+        /// </summary>
+        [JsonIgnore]
+        internal IReadOnlyCollection<string>? ExcludeIds { get; set; } = null;
 
         /// <summary>
         /// Server-set mission filter: leave out missions with this failure kind (missions without a failure kind are
@@ -196,6 +208,9 @@ namespace Armada.Core.Models
 
             val = queryGetter("captainId");
             if (!String.IsNullOrEmpty(val)) CaptainId = val;
+
+            val = queryGetter("employee");
+            if (!String.IsNullOrEmpty(val)) Employee = val;
 
             val = queryGetter("voyageId");
             if (!String.IsNullOrEmpty(val)) VoyageId = val;

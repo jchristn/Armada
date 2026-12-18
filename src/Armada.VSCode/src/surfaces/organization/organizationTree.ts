@@ -5,9 +5,9 @@
  */
 
 import * as vscode from 'vscode';
-import { getEmployeeByName, getOrganizationTree } from '@armada/client';
-import { fetchAllPages } from '@armada/client/paging';
-import type { Employee, OrganizationTreeNode } from '@armada/client/types/models';
+import { getEmployeeByName, getOrganizationTree } from 'armada-ai-client';
+import { fetchAllPages } from 'armada-ai-client/paging';
+import type { Employee, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { employeeActionIndex, employeeDescription, listEmployees } from './employeeSpec';

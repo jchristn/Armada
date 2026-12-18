@@ -61,6 +61,11 @@ namespace Armada.Tui.Screens.Kit
         /// </summary>
         public string Intro { get; set; } = "";
 
+        /// <summary>
+        /// Whether Enter submits the form, for a prompt with one field.
+        /// </summary>
+        public bool SubmitOnEnter { get; set; } = false;
+
         #endregion
 
         #region Private-Members
@@ -150,6 +155,12 @@ namespace Armada.Tui.Screens.Kit
         public override bool HandleKey(KeyEvent key)
         {
             if (Busy && key.Code != KeyCode.Escape) return true;
+            if (SubmitOnEnter && key.Code == KeyCode.Enter)
+            {
+                RunSubmit();
+                return true;
+            }
+
             if (Form.HandleKey(key)) return true;
             if (HandleDismiss(key, false)) return true;
             return true;

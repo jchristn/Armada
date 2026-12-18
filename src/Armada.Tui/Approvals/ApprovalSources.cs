@@ -6,6 +6,7 @@ namespace Armada.Tui.Approvals
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Routing;
     using Armada.Tui.Services;
 
     /// <summary>
@@ -105,7 +106,8 @@ namespace Armada.Tui.Approvals
                 ApprovalItem? cli = FromCliPermission(inbox.CliPermission, loc, null);
                 if (cli == null) return null;
                 if (inbox.ExpiresUtc != null) cli.ExpiresUtc = inbox.ExpiresUtc;
-                if (!String.IsNullOrEmpty(inbox.CliPermission.ThreadId) && String.Equals(inbox.Href, "/ask/" + inbox.CliPermission.ThreadId, StringComparison.Ordinal)) cli.Route = inbox.Href;
+                if (!String.IsNullOrEmpty(inbox.CliPermission.ConversationId) && String.Equals(ConversationOf(inbox.Href), inbox.CliPermission.ConversationId, StringComparison.Ordinal)) cli.Route = TabLinks.Conversation(inbox.CliPermission.ConversationId);
+                cli.Inbox = inbox;
                 return cli;
             }
 
@@ -124,13 +126,17 @@ namespace Armada.Tui.Approvals
                 case InboxItemKinds.DeploymentApproval:
                     item.Kind = ApprovalKindEnum.DeploymentApproval;
                     break;
+                case InboxItemKinds.Proposal:
+                    item.Kind = ApprovalKindEnum.Proposal;
+                    item.ParentId = ConversationOf(inbox.Href);
+                    break;
                 default:
                     return null;
             }
 
             item.EntityName = !String.IsNullOrEmpty(inbox.EntityName) ? inbox.EntityName! : inbox.Title;
             item.EntityId = inbox.EntityId!;
-            item.Title = inbox.Title;
+            item.Title = ServerWords.Title(loc, inbox);
             if (item.Kind == ApprovalKindEnum.DeploymentApproval)
             {
                 string label = DeploymentApprovalText.ForInbox(loc, inbox);
@@ -138,11 +144,37 @@ namespace Armada.Tui.Approvals
                 item.EntityName = label;
             }
 
-            item.Detail = inbox.Detail;
-            item.Route = String.IsNullOrEmpty(inbox.Href) ? null : inbox.Href;
+            item.Detail = ServerWords.Detail(loc, inbox);
+            item.Inbox = inbox;
+            item.Route = item.Kind == ApprovalKindEnum.Proposal && item.ParentId != null ? TabLinks.Conversation(item.ParentId) : String.IsNullOrEmpty(inbox.Href) ? null : inbox.Href;
             item.Urgency = inbox.Severity == InboxSeverityEnum.Critical ? 2 : 1;
             item.ExpiresUtc = inbox.ExpiresUtc;
             item.TimeoutDecision = inbox.TimeoutDecision;
+            item.Source = "Needs You";
+            return item;
+        }
+
+        /// <summary>
+        /// Map an inbox item that is not answered with a decision of its own: a failed mission, a model alert, or any other kind.
+        /// </summary>
+        /// <param name="inbox">Inbox item.</param>
+        /// <param name="loc">Localizer, or null for English.</param>
+        /// <returns>Item.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="inbox"/> is null.</exception>
+        public static ApprovalItem FromOther(InboxItem inbox, ITextLocalizer? loc)
+        {
+            ArgumentNullException.ThrowIfNull(inbox);
+            ApprovalItem item = new ApprovalItem();
+            item.Kind = inbox.Kind == InboxItemKinds.ModelAlert && inbox.ModelAlert != null ? ApprovalKindEnum.ModelAlert
+                : inbox.Kind == InboxItemKinds.Failed && !String.IsNullOrEmpty(inbox.EntityId) ? ApprovalKindEnum.FailedMission
+                : ApprovalKindEnum.Other;
+            item.Inbox = inbox;
+            item.EntityId = !String.IsNullOrEmpty(inbox.Id) ? inbox.Id : !String.IsNullOrEmpty(inbox.EntityId) ? inbox.EntityId : inbox.Href + "|" + inbox.Title;
+            item.EntityName = !String.IsNullOrEmpty(inbox.EntityName) ? inbox.EntityName : inbox.Title;
+            item.Title = InboxItemText.Title(loc, inbox);
+            item.Detail = InboxItemText.Detail(loc, inbox);
+            item.Route = String.IsNullOrEmpty(inbox.Href) ? null : inbox.Href;
+            item.Urgency = inbox.Severity == InboxSeverityEnum.Critical ? 2 : inbox.Severity == InboxSeverityEnum.Warning ? 1 : 0;
             item.Source = "Needs You";
             return item;
         }
@@ -168,12 +200,12 @@ namespace Armada.Tui.Approvals
             item.Arguments = request.InputText;
             item.ExpiresUtc = request.ExpiresUtc;
             item.TimeoutDecision = request.TimeoutDecision;
-            item.ParentId = request.ThreadId;
+            item.ParentId = request.ConversationId;
             string where = CliPermissionText.Where(loc, request);
             string admin = request.CanDecide ? "" : (loc == null ? "An admin must decide this request." : loc.T("An admin must decide this request."));
             item.Detail = (where + (where.Length > 0 && admin.Length > 0 ? "  " : "") + admin).Trim();
             if (!String.IsNullOrEmpty(request.MissionId)) item.Route = "/missions/" + request.MissionId;
-            else if (!String.IsNullOrEmpty(request.ThreadId) && !String.IsNullOrEmpty(currentUserId) && String.Equals(request.UserId, currentUserId, StringComparison.Ordinal)) item.Route = "/ask/" + request.ThreadId;
+            else if (!String.IsNullOrEmpty(request.ConversationId) && !String.IsNullOrEmpty(currentUserId) && String.Equals(request.UserId, currentUserId, StringComparison.Ordinal)) item.Route = TabLinks.Conversation(request.ConversationId);
             else if (!String.IsNullOrEmpty(request.CaptainId)) item.Route = "/captains/" + request.CaptainId;
             item.Urgency = 2;
             item.Source = "Needs You";
@@ -200,6 +232,7 @@ namespace Armada.Tui.Approvals
                 else items.Add(live.Value);
             }
 
+            SyncProposals(items.Where(i => i.Kind == ApprovalKindEnum.Proposal).ToList());
             _Context.Approvals.Sync(Kinds, items, !_FirstSync);
             _FirstSync = false;
         }
@@ -261,13 +294,36 @@ namespace Armada.Tui.Approvals
             item.Source = "Live";
             _Live[key] = new KeyValuePair<DateTime, ApprovalItem>(_Context.Clock.UtcNow, item);
             // Like Ask proposals: no bell, OS notification, or toast for a prompt in the conversation the user is watching.
-            bool watching = _Context.Ask != null && _Context.Ask.IsWatchingThread(data.Request!.ThreadId);
+            bool watching = _Context.Ask != null && _Context.Ask.IsWatchingThread(data.Request!.ConversationId);
             _Context.Approvals.Upsert(item, isNew && !watching);
         }
 
         #endregion
 
         #region Private-Methods
+
+        private static string? ConversationOf(string? href)
+        {
+            foreach (string prefix in new string[] { TabLinks.ExecutiveConversationPath, "/ask/" })
+                if (href != null && href.StartsWith(prefix, StringComparison.Ordinal) && href.Length > prefix.Length) return Uri.UnescapeDataString(href.Substring(prefix.Length));
+            return null;
+        }
+
+        /// <remarks>
+        /// The conversations report their proposals themselves, with the arguments, so one that is already listed keeps what it
+        /// has. The inbox adds the ones of work and of conversations this client does not follow, and says when they are gone.
+        /// </remarks>
+        private void SyncProposals(List<ApprovalItem> incoming)
+        {
+            foreach (ApprovalItem gone in _Context.Approvals.Items.Where(i => i.Kind == ApprovalKindEnum.Proposal && i.Inbox != null && !incoming.Any(p => p.Key == i.Key)))
+                _Context.Approvals.Remove(gone.Kind, gone.EntityId);
+            foreach (ApprovalItem item in incoming)
+            {
+                ApprovalItem? known = _Context.Approvals.Find(item.Kind, item.EntityId);
+                if (known == null) _Context.Approvals.Upsert(item, !_FirstSync);
+                else known.Inbox = item.Inbox;
+            }
+        }
 
         private void Apply(ApprovalKindEnum kind, string id, bool needed, string title, string name, string route, int urgency)
         {

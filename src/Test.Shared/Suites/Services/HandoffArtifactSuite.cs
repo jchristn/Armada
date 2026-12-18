@@ -454,7 +454,7 @@ namespace Test.Shared.Suites.Services
                 AuthContext otherTenant = AuthContext.Authenticated("ten_other", "usr_other", false, false, "Bearer");
                 await AssertThrowsAsync<KeyNotFoundException>(() => access.GetAsync(otherTenant, mine.Id), "another tenant").ConfigureAwait(false);
                 AuthContext ask = AuthContext.Authenticated(Armada.Core.Constants.DefaultTenantId, "usr_owner", false, false, "Bearer");
-                ask.AskThreadId = "ath_x";
+                ask.ConversationId = "ath_x";
                 await AssertThrowsAsync<UnauthorizedAccessException>(() => access.GetAsync(ask, mine.Id), "Ask session").ConfigureAwait(false);
                 await AssertThrowsAsync<UnauthorizedAccessException>(() => access.GetAsync(new AuthContext(), mine.Id), "unauthenticated").ConfigureAwait(false);
             }));

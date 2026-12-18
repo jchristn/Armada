@@ -102,6 +102,8 @@ export function Subscription() {
           <Meter label="Captains" used={u?.Captains} limit={e?.MaxCaptains} />
           <Meter label="Harbors" used={u?.Harbors} limit={e?.MaxHarbors} />
           <Meter label="Vessels" used={u?.Vessels} limit={e?.MaxVessels} />
+          <Meter label="Employees" used={u?.Employees} limit={e?.MaxEmployees} />
+          <Meter label="Executives" used={u?.Executives} limit={e?.MaxExecutives} />
         </div>
         <dl className="details">
           <dt>Missions at once</dt><dd>{limitText(e?.MaxConcurrentMissions)}</dd>
@@ -129,6 +131,8 @@ export function Subscription() {
                       <li>Captains: {limitText(plan.Entitlements.MaxCaptains)}</li>
                       <li>Harbors: {limitText(plan.Entitlements.MaxHarbors)}</li>
                       <li>Vessels: {limitText(plan.Entitlements.MaxVessels)}</li>
+                      <li>Employees: {limitText(plan.Entitlements.MaxEmployees)}</li>
+                      <li>Executives: {limitText(plan.Entitlements.MaxExecutives)}</li>
                       <li>Missions at once: {limitText(plan.Entitlements.MaxConcurrentMissions)}</li>
                     </ul>
                   )}

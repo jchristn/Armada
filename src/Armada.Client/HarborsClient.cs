@@ -120,7 +120,7 @@ namespace Armada.Client
         /// Dashboard <c>stopHarborJob</c>: POST `/api/v1/harbors/${encodeURIComponent(id)}/jobs/${encodeURIComponent(jobId)}/stop`.
         /// </summary>
         /// <param name="id">Harbor id.</param>
-        /// <param name="jobId">Job id, as listed by <see cref="JobsClient.ListAsync"/>.</param>
+        /// <param name="jobId">Job id, as listed by <see cref="JobsClient.ListAsync(CancellationToken)"/>.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>What happened.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response (404 not found, 409 Harbor not connected), timeout, or transport failure.</exception>

@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertEqual("https://proxy.example/tunnel", screen.TunnelUrl.Value, "tunnel url");
                     AssertTrue(screen.ProxyPassword.Masked, "password masked");
                     AssertEqual("/data/armada", screen.Values["Data Directory"].Text, "data dir");
-                    TuiCase.Contains(screen.Values["mcp.claude.http"].Text, "http://localhost:7891/rpc", "mcp http");
+                    TuiCase.Contains(screen.Values["mcp.claude.http"].Text, "http://localhost:7891/mcp", "mcp http");
                     AssertEqual("claude mcp add --scope user armada -- armada mcp stdio", screen.Values["mcp.claude.stdio"].Text, "mcp stdio");
                     TuiCase.Contains(screen.Values["mcp.codex.http"].Text, "[mcp_servers.armada]", "codex http table");
                     TuiCase.Contains(screen.Values["mcp.codex.http"].Text, "http://localhost:7891/mcp", "codex http url");
@@ -197,7 +197,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     ServerSettingsRetentionBody? retention = put.BodyAs<ServerSettingsUpdateBody>().Retention;
                     AssertNotNull(retention, "retention group sent: " + put.Body);
                     AssertEqual(60, retention!.JobRetentionDays, "job retention: " + put.Body);
-                    AssertEqual(90, retention.AskThreadArchiveAfterDays, "archive days: " + put.Body);
+                    AssertEqual(90, retention.ConversationArchiveAfterDays, "archive days: " + put.Body);
                     AssertTrue(host.WaitForText("Retention settings saved and applied."), "toast");
                     AssertTrue(TuiToasts.WaitForSuccess(host, "Retention settings saved and applied."), "success toast");
                 }
@@ -287,6 +287,19 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "failed_read_shows_the_servers_reason", "When the settings cannot be read the screen shows the reason the server gave", () =>
+            {
+                StubHttpHandler stub = Stub();
+                using (TuiTestHost host = Open(stub, out ServerSettingsScreen screen))
+                {
+                    stub.Json("GET", "/api/v1/settings", "{\"Error\":\"Forbidden\",\"Message\":\"Only an administrator may read the settings\"}", HttpStatusCode.Forbidden);
+                    screen.LoadData();
+                    host.PumpUntil(() => screen.Banner.Length > 0, 5000);
+                    TuiCase.Contains(screen.Banner, "Failed to load server settings.", "what failed");
+                    TuiCase.Contains(screen.Banner, "Only an administrator may read the settings", "why");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "selection_environment_override_is_read_only", "An environment-supplied policy is shown read-only with the override note", () =>
             {
                 StubHttpHandler stub = Stub();
@@ -321,14 +334,13 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     host.Press("ctrl+s");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("PUT", "/api/v1/settings") == 1), "PUT sent");
                     StubRequest put = stub.Last("PUT", "/api/v1/settings");
-                    ServerSettingsAskBody? ask = put.BodyAs<ServerSettingsUpdateBody>().Ask;
+                    ServerSettingsAskBody? ask = put.BodyAs<ServerSettingsUpdateBody>().Executives;
                     AssertNotNull(ask, "ask group sent: " + put.Body);
                     AssertEqual(false, ask!.ReportResultsOnCompletion, "report results off: " + put.Body);
                     AssertEqual(true, ask.NarrateMilestones, "narration kept: " + put.Body);
                     AssertEqual(40, ask.HistoryTurns, "history: " + put.Body);
                     AssertEqual(15, ask.TurnTimeoutMinutes, "whole group sent: " + put.Body);
-                    AssertEqual(true, ask.CaptainAutoApprove, "captain auto-approve round-trips: " + put.Body);
-                    AssertTrue(TuiToasts.WaitForSuccess(host, "Ask Armada settings saved and applied."), "success toast");
+                    AssertTrue(TuiToasts.WaitForSuccess(host, "Executive settings saved and applied."), "success toast");
                 }
             }));
 
@@ -517,8 +529,8 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 + "\"FleetActions\":{\"MaxConcurrency\":8,\"DefaultTimeoutSeconds\":300,\"MaxOutputBytes\":65536,\"RunRetentionDays\":30},"
                 + "\"RepositoryHealth\":{\"IntervalMinutes\":360,\"MaxConcurrency\":4,\"FetchBeforeEvaluate\":true,\"DependencyMaxAgeHours\":24,\"DependencyCommandTimeoutSeconds\":120,\"StaleBranchDays\":90,\"MissionWindowDays\":7,"
                 + "\"ScoredCriteria\":[\"GitDivergence\",\"WorkingTree\",\"Branches\",\"Dependencies\"],\"Thresholds\":{\"BehindWarn\":1,\"BehindFail\":21,\"StaleBranchWarn\":4,\"StaleBranchFail\":11,\"MissionFailureWarn\":1,\"MissionFailureFail\":3}},"
-                + "\"Retention\":{\"AskThreadArchiveAfterDays\":90,\"AskThreadDeleteAfterDays\":0,\"JobRetentionDays\":45,\"ImportBatchRetentionDays\":90},"
-                + "\"Ask\":{\"HistoryTurns\":30,\"ProposalExpiryMinutes\":60,\"TrackerIntervalSeconds\":5,\"NarrateMilestones\":true,\"ReportResultsOnCompletion\":true,\"CaptainAutoApprove\":true,\"NarrationTimeoutSeconds\":60,\"TurnTimeoutMinutes\":15}}";
+                + "\"Retention\":{\"ConversationArchiveAfterDays\":90,\"ConversationDeleteAfterDays\":0,\"JobRetentionDays\":45,\"ImportBatchRetentionDays\":90},"
+                + "\"Executives\":{\"HistoryTurns\":30,\"TrackerIntervalSeconds\":5,\"NarrateMilestones\":true,\"ReportResultsOnCompletion\":true,\"NarrationTimeoutSeconds\":60,\"TurnTimeoutMinutes\":15}}";
             return settings.Substring(0, settings.Length - 1) + "," + SelectionJson(environmentOverride) + "}";
         }
 

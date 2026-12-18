@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, UsageSnapshotView } from '@armada/client/types/models';
+import type { Captain, UsageSnapshotView } from 'armada-ai-client/types/models';
 import { CAPTAIN_USAGE_SECTION_ID, accountAlias, captainCaptureActive, viewKind } from '../../lib/usage';
 import { useCaptainUsage, type CaptureFeedback } from '../../lib/useUsage';
 import UsageState from './UsageState';

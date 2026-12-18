@@ -3,12 +3,12 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
-import * as client from '@armada/client';
-import type { VesselImportBatch, VesselImportItem } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { VesselImportBatch, VesselImportItem } from 'armada-ai-client/types/models';
 import VesselImportRoute from '../app/(app)/(work)/vessels/import';
 import { BuildProviders, page } from '../test/buildFixtures';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 

@@ -1,6 +1,7 @@
 namespace Armada.Helm.Commands
 {
     using System.ComponentModel;
+    using System.Net.Http;
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Services;
@@ -10,14 +11,16 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Remove MCP integration for supported clients.
     /// </summary>
-    [Description("Remove MCP integration for Claude Code, Codex, Gemini, Cursor, and Mux (when detected)")]
+    [Description("Remove the Armada entries of your harnesses and revoke their harness token")]
     public class McpRemoveCommand : BaseCommand<McpRemoveSettings>
     {
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, McpRemoveSettings settings, CancellationToken cancellationToken)
         {
             ArmadaSettings armadaSettings = await ArmadaSettings.LoadAsync().ConfigureAwait(false);
-            List<McpConfigHelper.ConfigTarget> targets = McpConfigHelper.BuildTargets(armadaSettings.McpPort, ArmadaMcpConfigBuilder.ClientHostFor(armadaSettings.Rest.Hostname));
+            AdmiralTarget admiral = GetTarget();
+            List<McpConfigHelper.ConfigTarget> targets = McpConfigHelper.BuildInstalledTargets(McpEndpoints.Resolve(admiral, null, armadaSettings), admiral.BaseUrl, McpConfigHelper.TokenPlaceholder);
+            bool removedAll = !settings.DryRun;
             List<McpConfigHelper.InstructionTarget> instructionTargets = McpConfigHelper.BuildInstructionTargets();
 
             AnsiConsole.MarkupLine("[bold dodgerblue1]Armada MCP Remove[/]");
@@ -37,6 +40,7 @@ namespace Armada.Helm.Commands
 
                 if (!shouldRemove)
                 {
+                    removedAll = false;
                     AnsiConsole.MarkupLine($"[yellow]{target.ClientName}[/]: skipped.");
                 }
                 else if (!settings.DryRun)
@@ -47,6 +51,7 @@ namespace Armada.Helm.Commands
                     }
                     catch (InvalidDataException ex)
                     {
+                        removedAll = false;
                         HelmConsole.Error.MarkupLine($"[red]{target.ClientName}[/]: not changed: {Markup.Escape(target.FilePath)}: {Markup.Escape(ex.Message)}");
                     }
                 }
@@ -105,6 +110,8 @@ namespace Armada.Helm.Commands
                 }
             }
 
+            if (removedAll) await RevokeHarnessTokenAsync(admiral, cancellationToken).ConfigureAwait(false);
+
             AnsiConsole.MarkupLine("[bold]What You Need To Do[/]");
             AnsiConsole.MarkupLine("[green]1.[/] Restart the MCP client after removal so it forgets the Armada entry.");
             AnsiConsole.MarkupLine("[green]2.[/] If automatic removal was skipped or blocked, use the command or file path shown above to remove the Armada entry manually.");
@@ -112,6 +119,37 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine($"[green]4.[/] Cursor removal is project-scoped. The command targets [green]{Markup.Escape(McpConfigHelper.GetCursorConfigPath())}[/] for the current working directory.");
 
             return 0;
+        }
+
+        // No entry uses the token any more, so it stops working. Removing the entries must also work without the Admiral.
+        private async Task RevokeHarnessTokenAsync(AdmiralTarget admiral, CancellationToken token)
+        {
+            HarnessTokenStore store = HarnessTokenStore.CreateDefault();
+            HarnessTokenRecord? record = await store.ReadAsync(admiral.BaseUrl, token).ConfigureAwait(false);
+            if (record == null) return;
+
+            bool revoked = false;
+            if (record.CredentialId != null && CredentialTokens.IsSession(admiral.Token))
+            {
+                try
+                {
+                    if (await GetApiClient().HealthCheckAsync().ConfigureAwait(false))
+                    {
+                        await DeleteAsync("/api/v1/credentials/" + Uri.EscapeDataString(record.CredentialId)).ConfigureAwait(false);
+                        revoked = true;
+                    }
+                }
+                catch (HttpRequestException)
+                {
+                }
+            }
+
+            await store.ForgetAsync(admiral.BaseUrl, token).ConfigureAwait(false);
+            if (revoked)
+                AnsiConsole.MarkupLine("[green]Harness token[/] [dim](" + Markup.Escape(record.CredentialId!) + ")[/]: revoked.");
+            else
+                AnsiConsole.MarkupLine("[gold1]Harness token:[/] forgotten on this machine, and still valid. Find it with [green]armada token list[/] and revoke it with [green]armada token revoke " + Markup.Escape(record.CredentialId ?? "<id>") + "[/].");
+            AnsiConsole.WriteLine();
         }
 
         private static void WriteResult(McpConfigHelper.ApplyResult result)

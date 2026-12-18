@@ -14,7 +14,7 @@ the first time the new version starts.
 An installation older than 1.7.0 must go through 1.7.0: install it, start it once so it migrates the database and rewrites
 the settings file, and then install 2.0.0. A 2.0.0 Admiral refuses to start on an older database. It checks before the
 backup and the migrations, so nothing is changed, logs a message that says to install 1.7.0 first, and exits with code 3.
-The MCP stdio host refuses the same way, and restoring a backup ZIP taken before 1.7.0 is refused before the live database
+Restoring a backup ZIP taken before 1.7.0 is refused before the live database
 is touched. Releases before 1.7.0 upgrade to 1.7.0 as their own notes below say.
 
 Downgrades are not supported. If you start an older Admiral against a database that a newer one already migrated, it logs a warning naming both schema versions and does not try to migrate. Restore the backup you took before the upgrade instead (the steps are below).
@@ -39,8 +39,7 @@ updates the global-tool install and does not touch the `ArmadaAdmiral` startup e
 Update the VS Code extension together with the Admiral: 2.0.0 reports client contract 2.0, and an extension refuses an
 Admiral of another contract major with a message that says which side to update. Migration 155 runs on the first start on SQLite and PostgreSQL: it adds
 four nullable columns to `tenants` (`state`, `state_reason`, `state_changed_utc`, `deletion_scheduled_utc`; a null
-state reads as `Active`) and creates the `tenant_entitlements` and `tenant_create_requests` tables, which stay empty
-until you use them. Every existing tenant keeps working, with no limits.
+state reads as `Active`) and creates the `tenant_entitlements` table, which stays empty until you use it. Every existing tenant keeps working, with no limits.
 
 #### Update Harbors with the Admiral
 
@@ -103,11 +102,14 @@ What moves:
 | A persona name on missions, pipeline stages, outcomes, submissions, handoffs, fleet actions and runs, battery results, model alerts and voyage assignments | The same name, and the id of the employee. A name that fits no persona of the row's tenant, or more than one, gets no id and is in the report |
 | `AllowedPersonas` on a captain | Allowed duties. Several personas can share a duty, so a captain may be allowed more than before; the report names each such captain. A list that was empty or unreadable allowed nothing and becomes `General` only, because a captain with no allowed duties takes any |
 | `PreferredPersona` on a captain | Nothing. The report lists each one. Put the captain in the captain priorities of that employee to keep the preference |
+| Token usage, stage outcomes, captain selection decisions, events and Harbor jobs | The same rows, with the employee, revision and duty of their mission where it has an employee. What started the work was not recorded, so every other row reads `Unattributed` and reports count it apart |
 | Persona overrides of a project profile | The same overrides, with the employee and its duty added |
 | `configDirectory` in the options of a Mux captain | A runtime login per tenant, host and directory, and the captain bound to it. A directory longer than 1,024 characters stays where it is and is reported; that captain does not launch until you bind it to a login |
 
 What is dropped at the end: `voyages.captain_overrides_json`, `voyages.auto_push`, `voyages.auto_create_pull_requests`, the tables
-`persona_captain_priorities`, `persona_escalation_rungs` and `personas`, and `captains.allowed_personas` and `captains.preferred_persona`.
+`persona_captain_priorities`, `persona_escalation_rungs` and `personas`, `captains.allowed_personas`, `captains.preferred_persona`
+and `credentials.bearer_token`, and the table `tenant_create_requests`, which held the idempotency keys of tenant creation for 24 hours. Keys sent before the
+upgrade are not known after it.
 
 One report of all this is stored in the table `upgrade_reports`: each persona with its employee, the row counts, what could
 not be kept, what was dropped, what did not match when a start stopped, and the files that hold old tokens. The Admiral logs a
@@ -126,6 +128,9 @@ renames, persona to employee and escalation to tier-up, and the end of page numb
 | Removed | What to use | What an old caller sees |
 |---|---|---|
 | `configDirectory` in Mux captain runtime options, MCP `muxConfigDirectory` on `create_captain` and `update_captain`, CLI `--mux-config-dir` | A Mux runtime login with that directory (`Captain.LoginId`, `--login`) | REST, WebSocket and MCP answer the removal notice. The CLI prints it |
+| Setting `mcp.missionScopedTokens` | Nothing: every mission has a run token ([below](#missions-act-as-their-employee)) | `armada config set` prints the notice. The key is ignored in `settings.json` |
+| `POST /api/v1/captains/stop-all`, MCP and WebSocket `stop_all`, `armada captain stop-all` | `armada freeze tenant --cancel --reason "..."`, then `armada unfreeze <id>` ([below](#stopping-everything-is-a-freeze)) | REST, WebSocket and MCP answer the removal notice |
+| MCP `restore` | `POST /api/v1/restore` from a signed-in session | The removal notice |
 | `Voyage.CaptainOverridesJson` | `Voyage.CaptainAssignments` | The field is absent |
 | `Voyage.AutoPush`, `Voyage.AutoCreatePullRequests` | `LandingMode` | The fields are absent. They had no effect since 1.0.1 |
 | Setting `idleCaptainTimeoutSeconds` | Nothing: it had no effect | `armada config set` prints the notice. The key is ignored in `settings.json` |
@@ -136,10 +141,204 @@ renames, persona to employee and escalation to tier-up, and the end of page numb
 | `AllowConcurrentMissions` on vessels, `includeMissions` on MCP `voyage_status`, `dependsOn` in an `armada-plan` | The two numeric limits, `enumerate`, `parent` | MCP `add_vessel` and `update_vessel` answer the removal notice for `allowConcurrentMissions`. A REST body member and a plan field with these names are ignored, so change a custom Architect template that still writes `dependsOn` |
 | The legacy dashboard, the pages an Admiral without the React build served at `/dashboard` | The React dashboard. Installers and Docker images include it. From source, run `scripts/common/deploy-dashboard.sh` (`scripts\windows\deploy-dashboard.bat` on Windows) | `/dashboard` answers `503` with a page that says the dashboard is not built and how to build it. `/dashboard/i18n/armada.json` and `/img/` answer as before |
 | The `persona` label on metrics | The `duty` label ([below](#the-persona-metric-label-is-now-duty)) | A query that filters or groups by `persona` finds no new data, and nothing reports an error |
+| `AutoApprove` on vessels (column `vessels.auto_approve`), `autoApprove` and `clearAutoApprove` on MCP `add_vessel` and `update_vessel` | The policy of the employee, or a command rule with scope `Vessel` ([below](#command-policies-replace-the-auto-approve-switches)) | REST, WebSocket and MCP answer the removal notice |
+| `autoApprove` in captain runtime options and on MCP `create_captain` and `update_captain` | `CliPermissionPolicy` of the captain or the employee | The same |
+| `AutoApprove` on conversations (column `conversations.auto_approve`) | An [authority](#conversations-that-approved-by-themselves) of the executive | REST, WebSocket and MCP answer the removal notice |
+| Setting `ask.proposalExpiryMinutes` | Nothing: a proposal waits until a person answers it | Dropped from `settings.json` at the first start. A `PUT` with it answers the removal notice |
+| Settings `permissions.askDefaultPolicy`, `permissions.promptTimeoutSeconds`, `permissions.timeoutDecision` | `permissions.turnDefaultPolicy`, `permissions.promptParkSeconds`; nothing | The first start renames them in `settings.json`. A `PUT` with an old name answers the removal notice |
 | Metric `armada_stage_escalations_total` | `armada_stage_tier_ups_total` | A query for the old name finds no new data, and nothing reports an error |
 
 A Mux captain whose options name a config directory gets a runtime login for it during the upgrade. A captain that already
 has a login with a directory keeps that login.
+
+#### Command policies replace the auto-approve switches
+
+Whether a run may use the shell is now the CLI tool permission policy of the employee, then of its captain, then the
+server default. The upgrade moves every switch that was set, and the upgrade report has a line for each:
+
+| In 1.x | After the upgrade |
+|---|---|
+| Captain with `autoApprove: true` | Captain policy `Bypass` (a warning in the report), unless it had a policy |
+| Captain with `autoApprove: false` | Captain policy `Refuse`, which now holds for its turns in a conversation too |
+| Vessel with `AutoApprove` on | A rule that allows every command on that vessel |
+| Vessel with `AutoApprove` off | A rule that denies every command on that vessel and turns `Bypass` into `Refuse` there |
+| `ask.captainAutoApprove: true` | `permissions.turnDefaultPolicy: Bypass` (a warning in the report) |
+
+A vessel that was on no longer overrides a captain set to `Refuse`: the runtime refuses before a rule is asked. Set the
+policy on the employee if that work needs the shell.
+
+#### Conversations that approved by themselves
+
+`AutoApprove` let a conversation run whatever its captain proposed. Now the authority of the executive decides, so the
+upgrade does not convert the switch. The upgrade check lists the conversations that had it on. After the upgrade each of their
+owners has a notice that names the grant with the same reach: Dispatch on any vessel. A narrower grant is safer. Until
+somebody grants it, the executive asks. How to grant one is in [AUTHORITY.md](AUTHORITY.md#granting-and-taking-back).
+
+- **Who answers an ask** is wider than before: the executive's owner, the approvers of its office and tenant admins. The
+  person who asked may approve only what that person could do.
+- **Open proposals** stay open. One that names a tool 2.0 no longer has is closed as `Stale` with the reason.
+- **Held landings** are proposals with the diff. Approving one lands the work.
+
+A prompt that nobody answers is no longer denied. After `permissions.promptParkSeconds` the run stops, the mission shows
+`WaitingForApproval`, and the answer in Needs You starts it again. A script that waits for a mission to end has to allow
+for that status. A run dispatched with **Approve** as its default answer is still approved by the clock.
+
+#### Missions act as their employee
+
+In 1.x the captain of a mission called Armada's MCP tools with the permissions of the mission's owner, tenant admin rights
+included. In 2.0.0 it acts as the mission's employee. It may read its work, record what it learned and submit its result.
+It can no longer dispatch, cancel or change anything else, whoever it works for. A mission prompt or custom template that
+tells a captain to start work through Armada's tools has to put that work in the result instead.
+
+A captain that was running during the upgrade holds a 1.x token, which is refused. Its mission still ends and reports
+through its output.
+
+Ask Armada turns now take a slot of their captain and wait for one like a mission does. A captain with one slot that is
+busy on a mission answers when the mission is done. Give the captain that answers in Ask Armada more than one slot, or a
+captain of its own, if you want answers while missions run. A turn that was cut off by a restart is marked as interrupted
+and is not run again.
+
+#### The What Changed page
+
+The first sign-in after the upgrade opens What Changed, once for each person in the dashboard, the TUI and the mobile app. It
+says what moved, how to sign in, and which Harbors to update, and it shows the upgrade report: names that found no
+employee, settings that moved, switches that let Armada act without asking, and what was removed. It stays under
+Settings > What Changed. Someone who is no server administrator sees only what concerns their own tenant.
+
+#### Sign-in, tokens and the API key
+
+2.0.0 has no API key, no default password, no default token, and no call without a credential. A person signs in, and a
+program has a token of its own. Do this after the first start:
+
+1. **Sign in.** `armada login` opens a session for the CLI and the TUI and keeps it in the OS keychain (a file only you
+   can read where there is none). If `admin@armada` still had the password `password`, that password no longer works:
+   the Admiral printed a one-time code at its first start and keeps it in `first-sign-in.txt` in the data directory.
+   Use `armada login --code`, then choose a password. Or set `ARMADA_INITIAL_ADMIN_PASSWORD` for the next start.
+2. **Give each program a token.** `armada token create --name <name>`. Use the table below to find the programs.
+3. **Give each Harbor its credential**, on the Admiral's machine too: `armada token create --kind harbor --harbor <id>`,
+   pasted as the access key in the Harbor's settings. The Harbor shows its id and this command. A 1.x access key was a
+   person's token or the API key, and the link refuses both.
+4. **Connect the MCP clients again:** `armada mcp install`, after `armada login`. It makes one harness token and replaces every
+   entry of 1.x, none of which works any more. Do this on each machine and, for Cursor, in each project.
+5. **Replace the old tokens.** Other 1.x tokens keep working, but 1.x stored them in the clear, so they are in your old
+   backups. `armada token rotate --issued-before-upgrade` replaces them all, and the programs that use them need the new
+   values. `armada token reveal <id> --reason <text>` shows each new value.
+6. **Remove the leftovers.** `armada doctor` names an `apiKey` or session key that is still in `settings.json`. The Admiral
+   ignores both. Everyone who was signed in signs in again.
+
+Every request that 1.8.0 sent with `X-Api-Key` or without a credential:
+
+| What sent it | In 1.8.0 | In 2.0.0 |
+|---|---|---|
+| CLI (`armada ...`) on the Admiral's machine | `apiKey` from `settings.json` | The session of `armada login`. A script gives `--token` or `ARMADA_TOKEN` |
+| `armada server stop`, `restart`, `reset` | The same | The same; a global administrator |
+| TUI | `apiKey` from `settings.json`, filled in at sign-in | The session that it shares with `armada login` |
+| Harbor, its link | The `AccessKey`, a person's token or the API key | A Harbor credential that names this Harbor. A Harbor on the Admiral's machine may still connect without one while `harbor.requireAuth` is off |
+| Harbor, the Status window | `apiKey` found in the `settings.json` beside it | The same Harbor credential, which reads only what concerns this Harbor. For the Admiral's settings, its restart and its login records, sign in under Settings > Admiral |
+| VS Code extension | `apiKey` from `settings.json` | Sign in with email and password or a one-time code, or enter a personal token. It no longer reads `settings.json`: an Admiral on another port than 7890 comes from a TUI profile or the URL you enter |
+| MCP clients over HTTP on the same machine | Nothing | The harness token that `armada mcp install` writes. By hand, a personal or harness token as `Authorization: Bearer`; the guide of each harness shows where it goes |
+| `armada mcp stdio` | Opened the database itself | A bridge to the running Admiral. It sends the harness token that `armada mcp install` stored, or `--token` or `ARMADA_TOKEN` |
+| .NET, Python and TypeScript clients | `ApiKey`, `api_key`, or a token | A token, or a sign-in |
+| `armada-gate` | The token `default` | `--token`, `ARMADA_TOKEN` or `--email` |
+| `scripts/common/e2e-split-mode.sh` | A key written to `settings.json` | `ARMADA_INITIAL_ADMIN_PASSWORD`, a sign-in, and a token and a Harbor credential made with it |
+| `scripts/common/install-verify` | A sign-in | Unchanged |
+| The test fixtures in `src/Test.Shared` | A generated API key | `TestAdmin`: a token, a session and its elevation |
+| Your own scripts | `X-Api-Key` or `Authorization: Bearer default` | `Authorization: Bearer <token>` |
+
+What else changes:
+
+- **The API key acted as `system@armada` in the tenant `ten_system`.** The upgrade moves what it created there (fleets,
+  vessels, captains, missions, voyages, employees, pipelines, templates, conversations, events and the rest) to the
+  tenant `default`, so that a person signed in to `default` finds it by name. Records keep `system@armada` as their owner.
+  What stays in `ten_system`: the tenant, `system@armada` with its tokens, the tenant's limits, and a person whose email
+  `default` has already (sign in with the account in `default`). Where `default` has a record of the same name, both are
+  kept and the one of the API key gets a new name: `Name (system)` for an employee, a pipeline or a runtime login,
+  `name-system` for a fleet, a vessel, a captain or a playbook, `name.system` for a prompt template (its employees follow).
+  The 1.x copies of the built-in employees are removed when nothing used them; a copy that work used is kept as
+  `Worker (system)` and so on, as an ordinary employee. A row of another kind whose unique key `default` has already stays
+  in `ten_system`. The upgrade report lists each case on the What Changed page. What the CLI creates from now on belongs
+  to the person who is signed in.
+- **Some acts ask for your password again**, such as creating, replacing or showing a token. The CLI asks on a terminal
+  only, so a script cannot do them. See [REST_API.md](REST_API.md#elevation).
+- **A new password ends the person's other sessions**, also when an administrator sets it. Tokens keep working.
+- **The dashboard, the mobile app and VS Code ask for the password in the same cases** and repeat what you did. A sign-in
+  with a personal token cannot do these acts: the message says to sign in.
+- **A new user or tenant gets no token**, unless you ask for one with `CreateCredential` when you create a tenant with
+  its owner. `POST /api/v1/users` used to create one.
+- **Docker, Kubernetes:** set `ARMADA_INITIAL_ADMIN_PASSWORD` as before. Without it the password is in the log of the first
+  start and in `first-sign-in.txt` in the volume.
+- **A headless installation** can get its first token without a person: set `ARMADA_ENROLLMENT_CODE` for the Admiral and
+  run `armada token enroll --redeem` once.
+- **`retry-landing` can answer `200` with `Status` `pull_request_open` or `queued`.** Both were `409`. A script that treats
+  `409` as "pull request opened" must change.
+- **New enum values.** A mission's wait reason can be `NoCaptainInAllowedSet`, and a captain's selection source can be
+  `Executive`.
+- **A captain never sees your Armada entry.** Every launch is isolated, with no setting. A Claude Code captain no longer reads
+  your `~/.claude/settings.json`: if it needs an `apiKeyHelper` or `env` from there, give it a
+  [runtime login](RUNTIME_LOGINS.md). Captain chat can call no Armada tool; use Ask Armada for that. Update a Harbor together
+  with the Admiral, because an older Harbor does not isolate.
+- **An Antigravity captain does not start while its profile holds an Armada entry**, because `agy` would load it with your token.
+  `armada doctor` names the entry. Remove it with `armada mcp remove` or give the captain a runtime login of its own.
+- **`armada mcp stdio` needs the Admiral.** It no longer starts without one, and the tools that answered `Unavailable` over
+  stdio now work.
+- **An existing data directory keeps its permissions.** `armada doctor` says when other accounts can read it. Then run
+  `chmod -R go-rwx ~/.armada`.
+- **Your own compose file** must mount `prometheus-rules.yml` beside `prometheus.yml` to get the alert rules.
+- **Back up the master key, apart from the database.** The copies of tokens that can be shown again are encrypted with a
+  key in the OS keychain, or in a file that only its owner can read. Without it the tokens still work, but none can be
+  shown. Whoever holds both the key and the database can read every token. See
+  [OPERATIONS.md](OPERATIONS.md#the-master-key-and-token-reveals).
+
+| Removed | What to use | What an old caller sees |
+|---|---|---|
+| Setting `apiKey` and the header `X-Api-Key` | A session or a token | `401`. The key is ignored in `settings.json` |
+| Setting `mcp.allowUnauthenticatedLoopback` | A token for each MCP client | `401`. The key is ignored |
+| Setting `isolateCaptainLaunch` | Nothing: every launch is isolated | The key is ignored |
+| `armada mcp install` with a personal token | `armada login` first, or `--token` with a harness token | An error that says so, before any file changes |
+| Setting `allowDefaultCredentialsOnNetwork` | Nothing: there are no default credentials | The key is ignored |
+| Field `DefaultCredentialsInUse` of `GET /api/v1/whoami` | Nothing: there are no default credentials | The field is absent |
+| Security scheme `ApiKey` in the OpenAPI document | `Bearer` or `Session` | A generated client has no API key parameter |
+| Setting `sessionTokenEncryptionKey` | Nothing: a session is a row in the database | The key is ignored, and old sessions end |
+
+#### Some acts need a person
+
+Creating a user or a credential, changing another person's password, email or role, granting authority, restoring a
+backup and approving work need a signed-in person in 2.0.0. A script that does one of these with a bearer token is
+refused with `403` and the code `PersonOnly`. So is changing an employee's `OwnerUserId` or an executive's manager.
+Creating a user or a credential, revealing a token, granting authority and changing the remote access settings also need
+an elevation, the password given again minutes before; from the CLI and the TUI every act of this kind needs one. The
+full list is in [AUTHORITY.md](AUTHORITY.md#acts-that-stay-with-a-person). Two ways remain:
+
+- Sign in with `POST /api/v1/authenticate` and use the session, with `POST /api/v1/account/elevate` where it is needed.
+- For approvals over MCP, lend a harness token that kind of approval. An MCP client that called `approve_proposal`,
+  `approve_deployment`, `approve_mission_review` or `decide_cli_permission_request` with a token in 1.x is refused until
+  then:
+
+```bash
+armada token create --kind harness --name "claude on laptop" --approve Proposal,MissionReview
+```
+
+  Or change an existing harness token with `PUT /api/v1/credentials/{id}/approvals`. Denying needs no loan. See
+  [AUTHORITY.md](AUTHORITY.md#lending-an-approval-to-a-harness-token).
+
+#### Stopping everything is a freeze
+
+`stop_all` stopped captains, and the next dispatch started more. A freeze with cancel stops the running work and holds the
+rest, also over a restart, until somebody releases it:
+
+```bash
+armada freeze tenant --cancel --reason "looking into a bad merge"
+armada unfreeze frz_...
+```
+
+The loop guards place freezes too: 200 turns and missions under one request, or 2,000 a day in one organization. A
+person's own direct dispatch does not count. Raise or turn off a guard under `guards` in `settings.json`. See
+[FREEZES.md](FREEZES.md).
+
+#### Text the server writes
+
+A push or an inbox item arrives in the person's language. Code that looks for an English sentence in one has to use its
+`Kind` or message key instead. Over MCP, logs and test output now stand between `[UNTRUSTED ...]` marks.
 
 #### Page numbers are gone
 
@@ -283,6 +482,67 @@ On its first start 2.0.0 gives each tenant an executive named Ask Armada and pla
 tenant created later gets them when it is created. If one of your employees already has such a name, the built-in one is
 named `<name> (built-in)`. Employees that you moved, or that you made a root, stay where they are.
 
+The template `ask.system` is now `executive.system`, and every executive reads it at the start of a turn. Your text is kept,
+and executives and project-profile overrides that name it follow. If you already had a template called `executive.system`,
+yours moves to `executive.system.custom`.
+
+#### Ask threads are conversations
+
+In 2.0.0 people talk to executives ([EXECUTIVES.md](EXECUTIVES.md)). A thread of Ask Armada is a conversation with the built-in executive, and its id, messages,
+proposals and tracked work are kept. Links to `/ask/{id}` still open it.
+
+| 1.x | 2.0.0 |
+|---|---|
+| `/api/v1/ask/threads/...` | `/api/v1/conversations/...`, with the same paths below it except for the three rows that follow |
+| `.../messages/{messageId}/tool-calls/enumerate` and `.../turn/tool-calls/enumerate` | `.../tool-calls/enumerate` with `MessageId` or `TurnId` |
+| `PUT .../cli-permission-policy` with `Policy` | `PUT /api/v1/conversations/{id}` with `CliPermissionPolicy` |
+| `GET /api/v1/ask/quick-actions` | `GET /api/v1/conversations/actions` |
+| `ThreadId` in bodies and events | `ConversationId`. A request that still sends `threadId` answers `400` with the removal notice |
+| Events `ask.chunk`, `ask.message`, `ask.thinking`, `ask.tool`, `ask.work`, `ask.thread` | `conversation.chunk`, `.message`, `.thinking`, `.tool`, `.work`, `conversation.changed` |
+| Events `ask.turn`, `ask.proposal` | `turn.changed`, `proposal.changed` |
+| MCP tools named `*_ask_*` | `create_conversation`, `get_conversation`, `update_conversation`, `delete_conversation`, `send_conversation_message`, `cancel_turn`, `summarize_conversation`, `mark_conversation_read`, `run_conversation_action`, `approve_proposal`, `reject_proposal`, and `enumerate` for every list |
+| Settings `ask.*` | `executives.*` |
+| Settings `retention.askThreadArchiveAfterDays`, `retention.askThreadDeleteAfterDays` | `retention.conversationArchiveAfterDays`, `retention.conversationDeleteAfterDays` |
+| Inbox kind `ask_proposal`, push category `AskProposal` | `proposal`, `Proposal` |
+
+The upgrade renames the tables and moves the values in `settings.json` and in registered devices. Where `settings.json` is
+written from a template at every start, change the template. A removed route answers `410`, and a removed tool or command the
+same notice, each with its replacement. If you allowed Armada's tools by name in a captain's own configuration, allow the new
+names.
+
+Everyone in the tenant may talk to the built-in executive until an administrator names its owner (`OwnerUserId`). From then on
+only the owner, the members of its office and the tenant admins may.
+
+Sending a message while a turn runs answers `202` with `TurnId` null and a `QueuePosition`, where 1.x answered `409`. At most
+50 messages wait in a conversation. A conversation without a captain starts its turn on the executive's own routing. A freeze
+holds turns until it is lifted; they are not refused.
+
+#### Unknown list filters are refused
+
+A list request that sends a filter its list does not take now answers `400` with `UnknownFilter` where 1.x ignored it, for
+example `TenantId` on `POST /api/v1/users/enumerate` or `userId` on `GET /api/v1/objectives`. The message names the filters the
+list takes.
+
+#### The dashboard, mobile app and VS Code
+
+- `/ask` and `/ask/{id}` open `/executives` and `/conversations/{id}`, in the dashboard, the mobile app and VS Code.
+- Settings > Credentials is now Settings > Access; `?tab=credentials` still opens it.
+- "Ask an Executive About This Failure" in VS Code, and the other prompts that open a conversation, fill in the message
+  and wait for you to press Send.
+- The mobile app never shows a token. Create, show and replace tokens in the dashboard, the CLI or the TUI.
+
+#### The TUI
+
+`/ask` opens Executives, and `/approvals` and `Ctrl+A` open Needs You filtered to decisions. The Credentials tab is called
+Access. A remembered screen that no longer exists opens Home.
+
+#### Harbors and the Proxy
+
+A Harbor that links with a personal token is refused. Pair it again: in the Harbor app, open Settings > General and choose
+**Pair This Harbor...**.
+
+A password cannot be changed through the Proxy, the first password of a new account included. Open the Admiral directly.
+
 #### What a 1.x client shows
 
 Update every client with the Admiral. A 1.x client still signs in to a 2.0.0 Admiral, because health, sign-in and
@@ -311,8 +571,7 @@ Two behaviors are new for everyone:
   starting, and the tenant's users and credentials stop authenticating until it is `Active` again.
 
 If you are going to run a hosted Admiral shared by unrelated tenants, read [HOSTED_MODE.md](HOSTED_MODE.md) before you
-turn on `hostedMode`: it turns off the `apiKey` (sign in with a global admin user or a bearer credential instead) and
-requires a Harbor for every captain launch.
+turn on `hostedMode`: it requires a Harbor for every captain launch.
 
 ### Changes to act on when coming to 1.7.0
 
@@ -535,8 +794,6 @@ The schema version lives in the `schema_migrations` table: one row per applied m
 | SQLite, any other upgrade | The database file and its `-wal` and `-shm` files are copied to `{DataDirectory}/backups/pre-migration-<UTC timestamp>-v<from>-to-v<to>/`. The log line names the folder and the rollback steps. |
 | PostgreSQL, any other upgrade | Armada cannot copy a server database itself. It logs a prominent `DATABASE UPGRADE` warning with the dump command for your provider and, if you asked it to, refuses to migrate until you confirm a backup exists. |
 
-`armada mcp stdio` opens the same database and follows the same rules when it starts before the Admiral does.
-
 Nothing happens on a brand-new database (there is nothing to protect) or on one that is already current.
 
 Each migration then runs in a transaction and records its version in the same transaction. SQLite and PostgreSQL roll back DDL with the transaction, so a crash in the middle of a migration leaves none of it applied. Every migration is also re-runnable (see [Migration guarantees](#migration-guarantees)): the next start applies it again and finishes it.
@@ -651,12 +908,12 @@ Long-running installs accumulate conversations, job records, and import history.
 
 | Setting (`retention` in `settings.json`, the Server page, or `PUT /api/v1/settings`) | Default | Range | Effect |
 |---|---|---|---|
-| `askThreadArchiveAfterDays` | 90 | 0 to 3650 | Archive Ask threads with no activity (last message, or creation when empty) for this many days. Pinned threads are never archived. |
-| `askThreadDeleteAfterDays` | 0 (never) | 0 to 3650 | Delete Ask threads idle this long, archived or not, with their messages, tool calls, proposals, and tracked work. Pinned threads are never deleted. |
+| `conversationArchiveAfterDays` | 90 | 0 to 3650 | Archive conversations with no activity (last message, or creation when empty) for this many days. Pinned conversations are never archived. |
+| `conversationDeleteAfterDays` | 0 (never) | 0 to 3650 | Delete conversations idle this long, archived or not, with their messages, tool calls, proposals, and tracked work. Pinned conversations are never deleted. |
 | `jobRetentionDays` | 30 | 0 to 3650 | Delete finished background jobs (Succeeded, Failed, Cancelled) older than this. The newest finished job of each kind and name per tenant is kept, because schedules such as vessel health measure from it. Harbor metrics (Harbor job records, link samples, and link events) follow the same retention. |
 | `importBatchRetentionDays` | 90 | 0 to 3650 | Delete finished vessel import batches (Completed, CompletedWithFailures, Failed) with their items and fleet recommendations. Imported vessels are not affected; batches still categorizing are kept. |
 
-Other data has its own controls. Fleet action runs (and their captured output) follow `fleetActions.runRetentionDays` (default 30). Request history follows `requestHistoryRetentionDays` (default 30). Completed voyages and missions, old signals, and old events follow `dataRetentionDays` (default 30) on every database provider; expiry keeps anything a remaining record points at (see [Retention](OPERATIONS.md#retention)). Vessel health findings need no retention: each evaluation replaces the previous findings for a vessel instead of adding history. Black box entries are not touched by any of these; they follow `blackBox.retention` and their own garbage collector (see [Black box retention and storage](OPERATIONS.md#black-box-retention-and-storage)).
+Other data has its own controls. Fleet action runs (and their captured output) follow `fleetActions.runRetentionDays` (default 30). Request history follows `requestHistoryRetentionDays` (default 30). Completed voyages and missions, ended turns, old signals, and old events follow `dataRetentionDays` (default 30) on every database provider; expiry keeps anything a remaining record points at (see [Retention](OPERATIONS.md#retention)). Vessel health findings need no retention: each evaluation replaces the previous findings for a vessel instead of adding history. Black box entries are not touched by any of these; they follow `blackBox.retention` and their own garbage collector (see [Black box retention and storage](OPERATIONS.md#black-box-retention-and-storage)).
 
 ## Testing an upgrade
 
@@ -745,7 +1002,7 @@ No other changes are required -- all other settings remain the same.
 - **Port auto-detection:** Setting `port` to `0` (or omitting it) auto-detects the default PostgreSQL port (5432).
 - **Connection pooling:** PostgreSQL supports connection pooling via `minPoolSize` (0-100), `maxPoolSize` (1-200), `connectionLifetimeSeconds` (minimum 30), and `connectionIdleTimeoutSeconds` (minimum 10).
 - **Encryption:** Set `requireEncryption` to `true` to require encrypted connections for PostgreSQL.
-- **Backup/restore:** The `backup` and `restore` MCP tools are only available when using SQLite. If you switch to PostgreSQL, use its native backup tools (`pg_dump`) instead.
+- **Backup/restore:** The `backup` MCP tool is only available when using SQLite. If you switch to PostgreSQL, use its native backup tools (`pg_dump`) instead.
 
 #### Automated migration script
 
@@ -901,7 +1158,7 @@ v1.0.0 is the first stable release: security hardening, a frozen and documented 
 - A vessel with Landing Mode `None` stops at WorkProduced and `MergeQueue` enqueues; neither merges into the vessel's working directory any more.
 - Codex captains run with `--sandbox workspace-write` (codex 0.159 removed `--full-auto`).
 
-**New settings worth reviewing:** `mcp.toolCallsPerSecond`, `mcp.missionScopedTokens` (default true), `mcp.allowUnauthenticatedLoopback` (default true), `ask.*` (including `captainAutoApprove`, default false), `retention.*` (Ask threads archive after 90 idle days, finished jobs deleted after 30), `loginRateLimit`, `database.migrationBackupRetentionCount`, `database.requireBackupConfirmationForMigrations`, and the per-vessel `AutoApprove` override.
+**New settings worth reviewing:** `mcp.toolCallsPerSecond`, `mcp.allowUnauthenticatedLoopback` (default true), `ask.*` (including `captainAutoApprove`, default false), `retention.*` (Ask threads archive after 90 idle days, finished jobs deleted after 30), `loginRateLimit`, `database.migrationBackupRetentionCount`, `database.requireBackupConfirmationForMigrations`, and the per-vessel `AutoApprove` override.
 
 ### v1.0.0 to v1.0.1
 

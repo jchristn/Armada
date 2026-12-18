@@ -6,13 +6,13 @@ import listSource from './Evaluations.tsx?raw';
 import detailSource from './EvaluationDetail.tsx?raw';
 import Evaluations, { EVALUATIONS_PAGE_SIZE } from './Evaluations';
 import EvaluationDetail from './EvaluationDetail';
-import { evaluateCaptain, getCaptain, getModelProbeRun, listBatteryPacks, listCaptains, listModelProbeRuns } from '@armada/client';
-import { pageAt } from '@armada/client/paging';
+import { evaluateCaptain, getCaptain, getModelProbeRun, listBatteryPacks, listCaptains, listModelProbeRuns } from 'armada-ai-client';
+import { pageAt } from 'armada-ai-client/paging';
 import { translateTemplate } from '../i18n/runtime';
 import type { I18nCatalog } from '../i18n/runtime';
-import type { Captain, EnumerationResult, ModelProbeRun, ModelProbeRunWithBattery } from '@armada/client/types/models';
+import type { Captain, EnumerationResult, ModelProbeRun, ModelProbeRunWithBattery } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   evaluateCaptain: vi.fn(),
   getCaptain: vi.fn(),
   listBatteryPacks: vi.fn(),

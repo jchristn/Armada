@@ -1,8 +1,8 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
 import * as vscode from 'vscode';
-import type { BlackBoxEntry, BlackBoxResilience, BlackBoxResilienceGap } from '@armada/client/types/blackbox';
-import type { EnumerationResult } from '@armada/client/types/models';
+import type { BlackBoxEntry, BlackBoxResilience, BlackBoxResilienceGap } from 'armada-ai-client/types/blackbox';
+import type { EnumerationResult } from 'armada-ai-client/types/models';
 import { ArmadaSettings } from '../../src/config';
 import { BlackBoxCommands, CHAT_OPEN_COMMAND } from '../../src/surfaces/blackbox/blackBoxCommands';
 import { changeBrief, isEntryViewMessage, rankedChanges, renderEntryHtml, suspectedDefect } from '../../src/surfaces/blackbox/entryHtml';

@@ -12,8 +12,12 @@ namespace Armada.Server.WebSocket
     using System.Threading.Tasks;
     using SyslogLogging;
     using Armada.Core.ApiSurface;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Authority;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -145,6 +149,7 @@ namespace Armada.Server.WebSocket
         {
             using HttpRequestMessage request = new HttpRequestMessage(new HttpMethod(call.Method), LocalListener.BuildUri(_Settings, call.Path, call.Query));
             if (client.Credential != null) request.Headers.TryAddWithoutValidation(client.Credential.HeaderName, client.Credential.HeaderValue);
+            if (!String.IsNullOrWhiteSpace(message.Elevation)) request.Headers.TryAddWithoutValidation(ElevationService.HeaderName, message.Elevation.Trim());
             request.Headers.TryAddWithoutValidation(WebSocketCommandOrigin.HeaderName, _Origin.ValueFor(client.ClientAddress));
             if (client.IsRelayed) _Relayed.Mark(request);
             if (call.Body != null)
@@ -162,10 +167,19 @@ namespace Armada.Server.WebSocket
 
         private async Task<WebSocketCommandReply> RunWithoutRouteAsync(WebSocketClientState client, WebSocketCommandDescriptor command, WebSocketCommand message)
         {
+            string? relayRefusal = client.IsRelayed ? RelayedTrafficGuard.RefuseCommand(command.Name) : null;
+            if (relayRefusal != null) return ErrorFrame(message, WebSocketCommandError.Create(message.Action, WebSocketCommandErrorCodeEnum.Forbidden, relayRefusal));
             if (!WebSocketCredentialPolicy.MayRunWithoutRoute(client.Auth))
                 return ErrorFrame(message, WebSocketCommandError.Create(message.Action, WebSocketCommandErrorCodeEnum.Forbidden, "The command " + command.Name + " needs a global administrator signed in with a session."));
-            string? relayRefusal = client.IsRelayed ? _Relayed.RefuseCommand(command.Name) : null;
-            if (relayRefusal != null) return ErrorFrame(message, WebSocketCommandError.Create(message.Action, WebSocketCommandErrorCodeEnum.Forbidden, relayRefusal));
+
+            AuthorityAct act = AuthorityAct.ForCommand(command.Name, new AuthorizationRequirement("Backup", ResourceOperationEnum.Admin, PermissionLevel.AdminOnly), null);
+            AuthorityDecision decision = await new AuthorityService(_Database).EvaluateAsync(client.Auth, act).ConfigureAwait(false);
+            if (!decision.IsAllowed)
+            {
+                WebSocketCommandError refused = WebSocketCommandError.Create(message.Action, WebSocketCommandErrorCodeEnum.Forbidden, decision.Message);
+                refused.Data = AuthorityErrorDetail.From(decision);
+                return ErrorFrame(message, refused);
+            }
 
             object data;
             if (command.Name == WebSocketCommandCatalog.BackupCommand)

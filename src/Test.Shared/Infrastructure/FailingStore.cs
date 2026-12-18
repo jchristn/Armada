@@ -2,6 +2,7 @@ namespace Test.Shared.Infrastructure
 {
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
 
     /// <summary>

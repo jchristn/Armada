@@ -52,6 +52,37 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> TryDecideAsync(string id, CliPermissionRequestStatusEnum status, CliPermissionDecisionSourceEnum source, string? ruleId, string? decidedByUserId, string? message, CancellationToken token = default);
 
         /// <summary>
+        /// Mark a pending request as parked (compare-and-set): its run stops and the request stays open.
+        /// </summary>
+        /// <param name="id">Request identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when it was decided or parked before.</returns>
+        /// <exception cref="ArgumentNullException">The id is missing.</exception>
+        Task<bool> TryParkAsync(string id, CancellationToken token = default);
+
+        /// <summary>
+        /// Mark the decision of a request as handed to a run (compare-and-set), so that an approval of one call allows one
+        /// call.
+        /// </summary>
+        /// <param name="id">Request identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when it is pending or was handed over before.</returns>
+        /// <exception cref="ArgumentNullException">The id is missing.</exception>
+        Task<bool> TryApplyAsync(string id, CancellationToken token = default);
+
+        /// <summary>
+        /// The newest decision an approver gave on a parked request of the same mission, or else the same conversation, for
+        /// the same call. An approval already handed to a run is left out; a denial keeps holding.
+        /// </summary>
+        /// <param name="missionId">Mission, or null.</param>
+        /// <param name="threadId">Conversation, or null. Used when there is no mission.</param>
+        /// <param name="inputKey">Key of the call (see <see cref="Armada.Core.Services.CliPermissionInputKey"/>).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The decided request, or null.</returns>
+        /// <exception cref="ArgumentNullException">The key is missing.</exception>
+        Task<CliPermissionRequest?> ReadParkedDecisionAsync(string? missionId, string? threadId, string inputKey, CancellationToken token = default);
+
+        /// <summary>
         /// List requests, newest first.
         /// </summary>
         /// <param name="query">Filters.</param>

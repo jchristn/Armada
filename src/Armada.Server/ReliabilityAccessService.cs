@@ -62,7 +62,7 @@ namespace Armada.Server
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
-            if (!String.IsNullOrEmpty(caller.AskThreadId)) throw new UnauthorizedAccessException("An Ask session cannot read mission attempts.");
+            if (!String.IsNullOrEmpty(caller.ConversationId)) throw new UnauthorizedAccessException("An Ask session cannot read mission attempts.");
             if (!caller.IsAdmin && String.IsNullOrEmpty(caller.TenantId)) throw new UnauthorizedAccessException("A tenant is required.");
             if (String.IsNullOrWhiteSpace(missionId)) throw new KeyNotFoundException("Mission not found.");
 
@@ -215,7 +215,7 @@ namespace Armada.Server
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
-            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.AskThreadId))
+            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.ConversationId))
                 throw new UnauthorizedAccessException("A captain session cannot read reliability data.");
             if (!caller.IsAdmin && String.IsNullOrEmpty(caller.TenantId)) throw new UnauthorizedAccessException("A tenant is required.");
         }

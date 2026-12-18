@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import libSource from './cliPermissions.ts?raw';
-import cardSource from '../components/cliPermissions/CliPermissionCard.tsx?raw';
+import cardSource from '../components/approvals/CommandApproval.tsx?raw';
 import countdownSource from '../components/cliPermissions/CliPermissionCountdown.tsx?raw';
-import controlsSource from '../components/cliPermissions/CliPermissionDecisionControls.tsx?raw';
+import controlsSource from '../components/approvals/ApprovalChoices.tsx?raw';
 import policySelectSource from '../components/cliPermissions/CliPermissionPolicySelect.tsx?raw';
 import settingsSource from '../components/settings/CliPermissionSettings.tsx?raw';
 import pageSource from '../pages/CliPermissions.tsx?raw';
@@ -23,15 +23,18 @@ const SHARED_PAGE_KEYS = [
   'Approve CLI tool requests from captains and manage allow and deny rules',
   'Requests',
   'Rules',
-  'Open request',
   'CLI tool permissions',
-  'How this captain handles shell commands, file edits, and fetches that need permission. Inherit: missions follow the auto-approve option when it is set, then the server default; Ask conversations use the server default (Settings > CLI Tool Permissions). A conversation can override it.',
+  'How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.',
   'Only admins can change this.',
-  'Inherit (auto-approve option, then server default)',
+  'Inherit (server default)',
+  'Inherit (captain, then server default)',
+  'How this employee handles shell commands, file edits, and fetches that need permission. Inherit uses the policy of its captain, then the server default.',
+  'How this captain\'s own shell, web and file tools are allowed: Refuse, Approve in Armada (a person approves each request), Bypass (admins only), or Inherit the server default. The policy of the employee that runs on it wins.',
+  'Waiting for approval',
 ];
 
 function cliKeys(): string[] {
-  const keys = new Set<string>(SHARED_PAGE_KEYS);
+  const keys = new Set<string>(SHARED_PAGE_KEYS.map((key) => key.replace(/\\'/g, "'")));
   for (const src of SOURCES) {
     for (const m of src.matchAll(CALL)) {
       const key = m[1].replace(/\\'/g, "'");
@@ -52,7 +55,7 @@ describe('CLI tool permissions i18n catalog', () => {
   it('finds the CLI tool permission strings', () => {
     expect(keys.length).toBeGreaterThan(60);
     expect(keys).toContain('Approve in Armada');
-    expect(keys).toContain('Waiting for an admin to decide.');
+    expect(keys).toContain('Waiting for somebody who may decide.');
     expect(keys).toContain('Save CLI Tool Permissions');
   });
 

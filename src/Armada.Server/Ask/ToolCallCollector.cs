@@ -8,7 +8,7 @@ namespace Armada.Server.Ask
     /// <summary>
     /// Folds the started/completed tool-activity events of one captain turn into tool-call records, merged by call id.
     /// </summary>
-    /// <remarks>Thread safety: all members lock an internal object; runtime output callbacks may arrive on any thread.</remarks>
+    /// <remarks>Thread safety: all members lock an internal object; runtime output callbacks may arrive on any conversation.</remarks>
     public class ToolCallCollector
     {
         #region Public-Members
@@ -29,8 +29,8 @@ namespace Armada.Server.Ask
         #region Private-Members
 
         private readonly object _Lock = new object();
-        private readonly List<AskMessageToolCall> _Calls = new List<AskMessageToolCall>();
-        private readonly Dictionary<string, AskMessageToolCall> _ById = new Dictionary<string, AskMessageToolCall>(StringComparer.Ordinal);
+        private readonly List<ConversationToolCall> _Calls = new List<ConversationToolCall>();
+        private readonly Dictionary<string, ConversationToolCall> _ById = new Dictionary<string, ConversationToolCall>(StringComparer.Ordinal);
         private readonly Dictionary<string, long> _Started = new Dictionary<string, long>(StringComparer.Ordinal);
         private TimeProvider _Time = TimeProvider.System;
 
@@ -47,13 +47,13 @@ namespace Armada.Server.Ask
             if (activity == null) return;
             lock (_Lock)
             {
-                AskMessageToolCall? call = null;
+                ConversationToolCall? call = null;
                 if (!String.IsNullOrEmpty(activity.Id)) _ById.TryGetValue(activity.Id!, out call);
                 bool seenBefore = call != null;
 
                 if (call == null)
                 {
-                    call = new AskMessageToolCall();
+                    call = new ConversationToolCall();
                     call.CallId = activity.Id;
                     _Calls.Add(call);
                     if (!String.IsNullOrEmpty(activity.Id))
@@ -102,7 +102,7 @@ namespace Armada.Server.Ask
             if (String.IsNullOrEmpty(callId)) return null;
             lock (_Lock)
             {
-                return _ById.TryGetValue(callId!, out AskMessageToolCall? call) && !String.IsNullOrEmpty(call.ToolName) ? call.ToolName : null;
+                return _ById.TryGetValue(callId!, out ConversationToolCall? call) && !String.IsNullOrEmpty(call.ToolName) ? call.ToolName : null;
             }
         }
 
@@ -124,7 +124,7 @@ namespace Armada.Server.Ask
         /// Snapshot of the collected calls in first-seen order.
         /// </summary>
         /// <returns>Tool calls.</returns>
-        public List<AskMessageToolCall> ToList()
+        public List<ConversationToolCall> ToList()
         {
             lock (_Lock) return _Calls.Where(c => !String.IsNullOrEmpty(c.ToolName)).ToList();
         }

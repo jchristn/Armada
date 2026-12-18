@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMissionAttempts } from '@armada/client';
-import type { MissionAttemptHistory } from '@armada/client/types/models';
+import { getMissionAttempts } from 'armada-ai-client';
+import type { MissionAttemptHistory } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useMissionAttemptRevision } from '../../context/WebSocketContext';
 import { attemptNextStep, dispositionClass, formatDurationMs } from '../../lib/reliability';

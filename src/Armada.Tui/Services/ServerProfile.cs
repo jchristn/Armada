@@ -30,7 +30,7 @@ namespace Armada.Tui.Services
         public string? LastTenantId { get; set; } = null;
 
         /// <summary>
-        /// password or apikey: the last login method.
+        /// How this profile signed in last: password, or apikey for a pasted token (the name 1.x stored).
         /// </summary>
         public string AuthMethod { get; set; } = "password";
 

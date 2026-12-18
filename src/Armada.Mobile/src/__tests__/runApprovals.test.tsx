@@ -4,7 +4,7 @@ import { DEFAULT_RUN_APPROVALS, RunApprovalFields, validRunApprovalOptions } fro
 import { renderW4, resetW4 } from '../test/w4';
 import { CliPermissionCountdown } from '../components/cliPermissions/CliPermissionCountdown';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 function Form() {
   const [value, onChange] = useState({ ...DEFAULT_RUN_APPROVALS });

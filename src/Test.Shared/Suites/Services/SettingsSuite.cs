@@ -46,7 +46,6 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(Constants.DefaultPlanningSessionAbandonmentTimeoutMinutes, settings.PlanningSessionAbandonmentTimeoutMinutes);
                 AssertEqual(0, settings.PlanningSessionRetentionDays);
                 AssertEqual(Armada.Core.Enums.LandingModeEnum.MergeAndPush, settings.LandingMode, "default landing mode");
-                AssertNull(settings.ApiKey);
             }));
 
             cases.Add(Case("default_agents_contains_expected_runtimes", "ArmadaSettings DefaultAgents ContainsExpectedRuntimes", TestTags.Positive, () =>
@@ -99,7 +98,6 @@ namespace Test.Shared.Suites.Services
                     original.McpPort = 9001;
                     original.HeartbeatIntervalSeconds = 60;
                     original.DataRetentionDays = 90;
-                    original.ApiKey = "test-key-123";
                     original.GitHubToken = "ghp-settings-test";
 
                     await original.SaveAsync(tempFile);
@@ -109,7 +107,6 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(9001, loaded.McpPort);
                     AssertEqual(60, loaded.HeartbeatIntervalSeconds);
                     AssertEqual(90, loaded.DataRetentionDays);
-                    AssertEqual("test-key-123", loaded.ApiKey);
                     AssertEqual("ghp-settings-test", loaded.GitHubToken);
                 }
                 finally

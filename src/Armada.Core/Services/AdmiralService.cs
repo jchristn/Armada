@@ -96,9 +96,30 @@ namespace Armada.Core.Services
         public VoyageCreationService VoyageCreation => _VoyageCreation;
 
         /// <summary>
+        /// Places and enforces freezes, or null when this process serves none. The health check then only lets go of what released
+        /// freezes held.
+        /// </summary>
+        public FreezeService? Freezes { get; set; } = null;
+
+        /// <summary>
+        /// Landings that wait for the release of a freeze.
+        /// </summary>
+        public LandingHolds LandingHolds { get; }
+
+        /// <summary>
+        /// Landings that wait for someone who may allow them.
+        /// </summary>
+        public HeldLandings HeldLandings { get; }
+
+        /// <summary>
         /// The host services this Admiral was constructed with (R17-3.1).
         /// </summary>
         public AdmiralHosts Hosts => _Hosts;
+
+        /// <summary>
+        /// Starts the turns of employees in the same passes that start missions (2.0.0).
+        /// </summary>
+        public TurnDispatcher Turns => _Turns;
 
         /// <summary>
         /// Memory and disk probe consulted before a launch (tests substitute a starved probe).
@@ -164,6 +185,14 @@ namespace Armada.Core.Services
         /// (R17-4.4, R17-4.5).
         /// </summary>
         internal StageOverrunHandler StageOverruns { get; }
+
+        /// <summary>Parks missions on command prompts and resumes them (AG-2.24).</summary>
+        public ICliPermissionParking ApprovalParking { get; }
+
+        /// <summary>
+        /// Parks missions that wait for the answer to a proposal.
+        /// </summary>
+        public IProposalParking ProposalParking { get; }
 
         internal UnlandedWorkRecovery WorkRecovery { get; }
 
@@ -257,6 +286,7 @@ namespace Armada.Core.Services
         private LoggingModule _Logging;
         private readonly ConcurrencyInvariantMonitor _ConcurrencyInvariants;
         private readonly OrganizationTelemetry _OrganizationTelemetry;
+        private readonly ControlTelemetry _ControlTelemetry;
         private readonly AdmissionStuckMonitor _AdmissionStuck;
         private DatabaseDriver _Database;
         private ArmadaSettings _Settings;
@@ -291,6 +321,7 @@ namespace Armada.Core.Services
         internal const string StallRemediation = "Remediation: inspect provider/tool progress and pending background work; correct blocked configuration or job lifetime before restarting.";
         private IMissionService _Missions;
         private readonly AdmiralHosts _Hosts;
+        private readonly TurnDispatcher _Turns;
         private readonly IAgentProcessMonitor? _Processes;
         private readonly ILandingHost? _Landing;
         private readonly IAdmiralNotifications? _Notifications;
@@ -340,8 +371,11 @@ namespace Armada.Core.Services
             Transitions = new MissionTransitions(database, logging);
             _RecoveryState = new RecoveryStateStore(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            LandingHolds = new LandingHolds(_Database, _Logging);
+            HeldLandings = new HeldLandings(_Database, _Logging, _Settings);
             _ConcurrencyInvariants = new ConcurrencyInvariantMonitor(_Database, _Settings, _Logging);
             _OrganizationTelemetry = new OrganizationTelemetry(_Database);
+            _ControlTelemetry = new ControlTelemetry(_Database);
             _Timeouts = new TimeoutPolicyCache(_Database, _Settings);
             _AdmissionStuck = new AdmissionStuckMonitor(_Database);
             _Captains = captains ?? throw new ArgumentNullException(nameof(captains));
@@ -357,6 +391,7 @@ namespace Armada.Core.Services
             if (_Missions is MissionService wired) wired.DispatchRequested = RequestDispatch;
             _VoyageCreation.DispatchRequested = RequestDispatch;
             _Hosts = hosts ?? new AdmiralHosts();
+            _Turns = new TurnDispatcher(RequestDispatch);
             _Processes = _Hosts.Processes;
             _Landing = _Hosts.Landing;
             _Notifications = _Hosts.Notifications;
@@ -368,6 +403,9 @@ namespace Armada.Core.Services
             StaleCaptains = new AdmiralStaleCaptainCleanup(this);
             WorkRecovery = new UnlandedWorkRecovery(_Settings);
             StageOverruns = new StageOverrunHandler(this);
+            MissionApprovalParking parking = new MissionApprovalParking(this);
+            ApprovalParking = parking;
+            ProposalParking = parking;
             if (_Notifications != null)
             {
                 IAdmiralNotifications notifications = _Notifications;
@@ -398,7 +436,13 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<Mission> DispatchMissionAsync(Mission mission, CancellationToken token = default)
+        public Task<Mission> DispatchMissionAsync(Mission mission, CancellationToken token = default)
+        {
+            return DispatchMissionAsync(null, mission, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<Mission> DispatchMissionAsync(AuthContext? caller, Mission mission, CancellationToken token = default)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             CollectionBounds.Validate(mission);
@@ -424,6 +468,13 @@ namespace Armada.Core.Services
             mission.WorkerEnvelope = WorkerEnvelopeRules.ValidateMissionEnvelope(dispatchVessel?.WorkerEnvelope, mission.WorkerEnvelope);
             await new MissionHierarchyValidator(_Database, _Settings).NormalizeAsync(mission, false, null, token).ConfigureAwait(false);
             MissionDispatchAdvice? advice = dispatchVessel != null ? await _VoyageCreation.AdviseAsync(mission, dispatchVessel, token).ConfigureAwait(false) : null;
+            Voyage? joined = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
+            if (joined != null) await _VoyageCreation.Terms.RequireOwnLineageAsync(caller, joined.LineageId, "Voyage " + joined.Id, token).ConfigureAwait(false);
+            (await _VoyageCreation.Terms.SettleAsync(caller, joined, dispatchVessel, token).ConfigureAwait(false)).ApplyTo(mission);
+            LineageContext.Apply(await _VoyageCreation.Lineages.AttachAsync(new LineageAttachment
+            {
+                Caller = caller, TenantId = mission.TenantId, UserId = mission.UserId, Voyage = LineageContext.Of(joined)
+            }, token).ConfigureAwait(false), mission);
             mission = await _Database.Missions.CreateAsync(mission, token).ConfigureAwait(false);
             await _VoyageCreation.PersistMissionPlaybooksAsync(mission, mission.SelectedPlaybooks, token).ConfigureAwait(false);
             _Logging.Info(_Header + "created mission " + mission.Id + ": " + mission.Title);
@@ -557,38 +608,6 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        public Task RecallAllAsync(CancellationToken token = default)
-        {
-            return RecallAllAsync(null, token);
-        }
-
-        /// <inheritdoc />
-        public async Task RecallAllAsync(OperatorStopContext? stop, CancellationToken token = default)
-        {
-            _Logging.Warn(_Header + "RECALLING ALL CAPTAINS");
-
-            HashSet<string?> verifyingCaptains = (await _Database.Missions.EnumerateByStatusAsync(MissionStatusEnum.Verifying, token).ConfigureAwait(false)).Select(m => m.CaptainId).ToHashSet();
-            List<Captain> workingCaptains = (await _Database.Captains.EnumerateAsync(token).ConfigureAwait(false))
-                .Where(c => c.State == CaptainStateEnum.Working || verifyingCaptains.Contains(c.Id)).ToList();
-
-            List<Exception> failures = new List<Exception>();
-            foreach (Captain captain in workingCaptains)
-            {
-                try
-                {
-                    await _Captains.RecallAsync(captain.Id, null, stop, token).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _Logging.Warn(_Header + "error recalling captain " + captain.Id + ": " + ex.ToString());
-                    failures.Add(ex);
-                }
-            }
-            if (failures.Count > 0)
-                throw new InvalidOperationException("Some captain recalls did not complete or confirm exit. Check the affected assignments and their owning hosts before retrying.", new AggregateException(failures));
-        }
-
-        /// <inheritdoc />
         public async Task StopAllAgentProcessesAsync(CancellationToken token = default)
         {
             if (_Captains.OnStopAgent == null) return;
@@ -664,6 +683,9 @@ namespace Armada.Core.Services
             await RunHealthPhaseAsync("reconcile unreserved usage executions", () => new UsageUntrackedExecutionReconciler(_Database, _Settings).ReconcileAsync(DateTime.UtcNow, token: token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("concurrency invariants", () => _ConcurrencyInvariants.CheckAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("organization telemetry", () => _OrganizationTelemetry.RefreshAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
+            await RunHealthPhaseAsync("control telemetry", () => _ControlTelemetry.RefreshAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
+            if (Freezes != null) await RunHealthPhaseAsync("freezes that cancel", () => Freezes.EnforceAsync(token), token).ConfigureAwait(false);
+            await RunHealthPhaseAsync("lineages", () => _VoyageCreation.Lineages.SweepAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("lift expired quarantines", () => Recovery.LiftExpiredQuarantinesAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("fail interrupted voyage creations", () => Recovery.FailInterruptedVoyageCreationsAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("release recovered stalled captains", () => Recovery.ReleaseRecoveredStalledCaptainsAsync(token), token).ConfigureAwait(false);
@@ -725,6 +747,7 @@ namespace Armada.Core.Services
                 }
             }, token).ConfigureAwait(false);
 
+            await RunHealthPhaseAsync("held landings", () => LandingHolds.ResumeAsync(_Hosts.Landing, token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("missing landing handoff recovery", () => Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
 
             // Check for completed voyages
@@ -995,6 +1018,10 @@ namespace Armada.Core.Services
 
         private async Task<bool> DispatchPassAsync(CancellationToken token, List<Mission>? snapshot, List<MissionAdmissionResult>? attempted)
         {
+            // One capacity model for the whole pass (RS-4.8): when no captain has room under any cap, no mission is tried.
+            using IDisposable pass = _Missions.BeginDispatchPass();
+            if (_Turns.HasWaiting) await _Missions.AdmitTurnsAsync(_Turns, MemoryHold()?.Reason, token).ConfigureAwait(false);
+
             List<Mission> pendingMissions = snapshot ?? await _Database.Missions.EnumerateByStatusAsync(MissionStatusEnum.Pending, token).ConfigureAwait(false);
             if (pendingMissions.Count == 0)
             {
@@ -1007,8 +1034,6 @@ namespace Armada.Core.Services
                 _Logging.Debug(_Header + "retrying dispatch for pending missions that previously could not be assigned");
             }
 
-            // One capacity model for the whole pass (RS-4.8): when no captain has room under any cap, no mission is tried.
-            using IDisposable pass = _Missions.BeginDispatchPass();
             bool hasCapacity = await HasAvailableCapacityAsync(token).ConfigureAwait(false);
             if (!hasCapacity)
             {
@@ -1108,32 +1133,35 @@ namespace Armada.Core.Services
             DispatchCapacity capacity = await _Missions.ReadDispatchCapacityAsync(token).ConfigureAwait(false);
             if (capacity.GlobalLimitReached) return false;
 
-            // Resource-pressure admission: defer rather than launch a captain onto a memory-starved host,
-            // where it would be OOM-killed mid-mission and burn a redispatch. Disabled when the floor is 0,
-            // and fails open when host memory cannot be measured.
-            if (_Settings.MinAvailableMemoryBytesForLaunch > 0)
+            _LastMemoryDeferral = MemoryHold();
+            if (_LastMemoryDeferral != null)
             {
-                long available = _ResourceProbe.GetAvailablePhysicalBytes();
-                long total = _ResourceProbe.GetTotalPhysicalBytes();
-                AdmissionDecision admission = ResourceAdmission.Evaluate(available, total, _Settings.MinAvailableMemoryBytesForLaunch);
-                if (!admission.Admit)
-                {
-                    System.Threading.Interlocked.Increment(ref _MemoryPressureDeferrals);
-                    _Logging.Info(_Header + "capacity gate " + (admission.DeferReason ?? "deferred for memory pressure"));
-                    _LastMemoryDeferral = new MissionDispatchDeferredPayload
-                    {
-                        Reason = admission.DeferReason ?? "deferred for memory pressure",
-                        AvailableBytes = available >= 0 ? available : (long?)null,
-                        TotalBytes = total >= 0 ? total : (long?)null,
-                        MinimumAvailableBytes = _Settings.MinAvailableMemoryBytesForLaunch
-                    };
-                    return false;
-                }
+                System.Threading.Interlocked.Increment(ref _MemoryPressureDeferrals);
+                _Logging.Info(_Header + "capacity gate " + _LastMemoryDeferral.Reason);
+                return false;
             }
 
-            _LastMemoryDeferral = null;
             _DeferralsRecorded.Clear();
             return capacity.AnyCaptainHasRoom;
+        }
+
+        // Resource-pressure admission: defer rather than launch a captain onto a memory-starved host, where it would be
+        // OOM-killed mid-run. Null when the floor is 0 (disabled), when there is enough memory, and when host memory cannot
+        // be measured.
+        private MissionDispatchDeferredPayload? MemoryHold()
+        {
+            if (_Settings.MinAvailableMemoryBytesForLaunch <= 0) return null;
+            long available = _ResourceProbe.GetAvailablePhysicalBytes();
+            long total = _ResourceProbe.GetTotalPhysicalBytes();
+            AdmissionDecision admission = ResourceAdmission.Evaluate(available, total, _Settings.MinAvailableMemoryBytesForLaunch);
+            if (admission.Admit) return null;
+            return new MissionDispatchDeferredPayload
+            {
+                Reason = admission.DeferReason ?? "deferred for memory pressure",
+                AvailableBytes = available >= 0 ? available : (long?)null,
+                TotalBytes = total >= 0 ? total : (long?)null,
+                MinimumAvailableBytes = _Settings.MinAvailableMemoryBytesForLaunch
+            };
         }
 
         private IHostCommandExecutor? ProvenanceCommandsFor(string? harborId)

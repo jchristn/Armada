@@ -27,6 +27,10 @@ namespace Armada.Server
             mission.ReadsPathsJson = null;
             mission.EmployeeId = null;
             mission.RevisionId = null;
+            mission.LineageId = null;
+            mission.Hop = 0;
+            mission.LineageDepth = 0;
+            new DispatchTerms().ApplyTo(mission);
         }
 
         /// <summary>
@@ -216,8 +220,7 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Normalize a captain's runtime options for its runtime. Non-Mux captains keep only the runtime-independent
-        /// autoApprove switch (carried over from the stored record when the body omits options); Mux captains keep
+        /// Normalize a captain's runtime options for its runtime. Only Mux captains have options; they keep
         /// their stored options when the body omits them.
         /// </summary>
         /// <param name="captain">Captain to normalize in place.</param>
@@ -228,10 +231,7 @@ namespace Armada.Server
 
             if (captain.Runtime != AgentRuntimeEnum.Mux)
             {
-                bool? autoApprove = CaptainRuntimeOptions.GetExplicitAutoApprove(captain.RuntimeOptionsJson);
-                if (autoApprove == null && String.IsNullOrWhiteSpace(captain.RuntimeOptionsJson) && existing != null)
-                    autoApprove = CaptainRuntimeOptions.GetExplicitAutoApprove(existing.RuntimeOptionsJson);
-                captain.RuntimeOptionsJson = CaptainRuntimeOptions.WithAutoApprove(null, autoApprove);
+                captain.RuntimeOptionsJson = null;
                 return;
             }
 

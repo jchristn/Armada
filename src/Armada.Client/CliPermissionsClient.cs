@@ -11,7 +11,7 @@ namespace Armada.Client
 
     /// <summary>
     /// CLI tool permission calls: requests (<c>/api/v1/cli-permissions/requests</c>), rules
-    /// (<c>/api/v1/cli-permissions/rules</c>), and the captain and Ask thread policy overrides (dashboard
+    /// (<c>/api/v1/cli-permissions/rules</c>), and the captain and conversation policy overrides (dashboard
     /// <c>api/client.ts</c> parity).
     /// </summary>
     public sealed class CliPermissionsClient
@@ -182,20 +182,20 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// PUT /api/v1/ask/threads/{id}/cli-permission-policy: set (or clear with null) an Ask thread's CLI tool
-        /// permission override. Owner only; Bypass requires an admin.
+        /// PUT /api/v1/employees/{id}/cli-permission-policy: set (or clear with null) an employee's CLI tool permission
+        /// policy, which wins over the policy of the captain it runs on. Global admin or tenant admin of the employee's tenant.
         /// </summary>
-        /// <param name="threadId">Thread id.</param>
+        /// <param name="employeeId">Employee id.</param>
         /// <param name="policy">Policy, or null to inherit.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The updated thread (with its CLI permission resolution).</returns>
+        /// <returns>The updated employee.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        [DashboardExport("setAskThreadCliPermissionPolicy")]
-        public Task<AskThread?> SetAskThreadPolicyAsync(string threadId, CliPermissionPolicyEnum? policy, CancellationToken token = default)
+        [DashboardExport("setEmployeeCliPermissionPolicy")]
+        public Task<Employee?> SetEmployeePolicyAsync(string employeeId, CliPermissionPolicyEnum? policy, CancellationToken token = default)
         {
             CliPermissionPolicyUpdateRequest body = new CliPermissionPolicyUpdateRequest();
             body.Policy = policy;
-            return _Transport.PutAsync<AskThread>($"/api/v1/ask/threads/{ArmadaQueryString.Escape(threadId)}/cli-permission-policy", body, null, token);
+            return _Transport.PutAsync<Employee>($"/api/v1/employees/{ArmadaQueryString.Escape(employeeId)}/cli-permission-policy", body, null, token);
         }
 
         #endregion

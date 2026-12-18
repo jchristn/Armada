@@ -63,6 +63,7 @@ namespace Armada.Harbor
         private readonly TextBlock _Context = new TextBlock { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _Elapsed;
         private readonly TextBlock _Employee = new TextBlock { FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _Executive = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _Captain = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _ConversationLabel = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         private readonly CopyableIdText _Conversation = new CopyableIdText(null, "Conversation ID");
@@ -72,6 +73,8 @@ namespace Armada.Harbor
         private readonly CopyableIdText _Mission = new CopyableIdText(null, "Mission ID");
         private readonly TextBlock _CaptainIdLabel = new TextBlock { Text = "Captain", FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         private readonly CopyableIdText _CaptainId = new CopyableIdText(null, "Captain ID");
+        private readonly TextBlock _LineageLabel = new TextBlock { Text = "Lineage", FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+        private readonly CopyableIdText _Lineage = new CopyableIdText(null, "Lineage ID");
         private readonly WrapPanel _IdLine = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 6 };
         private readonly TextBlock _Activity = new TextBlock { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _Recent = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, IsVisible = false };
@@ -124,7 +127,10 @@ namespace Armada.Harbor
             ToolTip.SetTip(_Elapsed, "Running for this long");
 
             HarborUi.Secondary(_Context);
+            HarborUi.Secondary(_Executive);
             HarborUi.Secondary(_Captain);
+            HarborUi.Secondary(_LineageLabel);
+            ToolTip.SetTip(_LineageLabel, "Everything one request, schedule or event set off shares a lineage. The Admiral can freeze or stop it as one.");
             HarborUi.Secondary(_ConversationLabel);
             HarborUi.Secondary(_BranchLabel);
             HarborUi.Secondary(_CaptainIdLabel);
@@ -135,6 +141,7 @@ namespace Armada.Harbor
             _Activity.Bind(TextBlock.ForegroundProperty, _Activity.GetResourceObservable("HarborTextBrush"));
 
             _CaptainLine.Children.Add(_Employee);
+            _CaptainLine.Children.Add(_Executive);
             _CaptainLine.Children.Add(_Captain);
             _CaptainLine.Children.Add(_ConversationLabel);
             _CaptainLine.Children.Add(_Conversation);
@@ -144,6 +151,8 @@ namespace Armada.Harbor
             _IdLine.Children.Add(_Mission);
             _IdLine.Children.Add(_CaptainIdLabel);
             _IdLine.Children.Add(_CaptainId);
+            _IdLine.Children.Add(_LineageLabel);
+            _IdLine.Children.Add(_Lineage);
 
             _OpenDashboard = HarborUi.Button("Open in Dashboard", () =>
             {
@@ -212,14 +221,17 @@ namespace Armada.Harbor
 
             _Employee.Text = view.Employee ?? String.Empty;
             _Employee.IsVisible = view.Employee != null;
+            _Executive.Text = view.Executive ?? String.Empty;
+            _Executive.IsVisible = view.Executive != null;
+            ToolTip.SetTip(_Executive, view.Executive == "Direct" ? "A person started this work without an executive" : "The executive whose organization this job works for");
             _Captain.Text = view.Captain ?? String.Empty;
             _Captain.IsVisible = view.Captain != null;
             bool hasConversation = view.ConversationId != null;
-            _ConversationLabel.Text = (view.Captain != null || view.Employee != null ? "-  " : String.Empty) + (view.ConversationLabel ?? "conversation");
+            _ConversationLabel.Text = (view.Captain != null || view.Employee != null || view.Executive != null ? "-  " : String.Empty) + (view.ConversationLabel ?? "conversation");
             _ConversationLabel.IsVisible = hasConversation;
             _Conversation.Id = view.ConversationId;
             _Conversation.IsVisible = hasConversation;
-            _CaptainLine.IsVisible = view.Employee != null || view.Captain != null || hasConversation;
+            _CaptainLine.IsVisible = view.Employee != null || view.Executive != null || view.Captain != null || hasConversation;
 
             // The second line sits beside the elapsed time: the vessel and voyage of a mission, else who runs the job.
             bool captainOnSecondLine = view.Context == null;
@@ -236,7 +248,10 @@ namespace Armada.Harbor
             _CaptainIdLabel.IsVisible = showCaptainId;
             _CaptainId.Id = view.CaptainId;
             _CaptainId.IsVisible = showCaptainId;
-            _IdLine.IsVisible = view.Branch != null || view.MissionId != null || showCaptainId;
+            _LineageLabel.IsVisible = view.LineageId != null;
+            _Lineage.Id = view.LineageId;
+            _Lineage.IsVisible = view.LineageId != null;
+            _IdLine.IsVisible = view.Branch != null || view.MissionId != null || showCaptainId || view.LineageId != null;
 
             _Activity.Text = view.Activity ?? String.Empty;
             ToolTip.SetTip(_Activity, view.Activity);

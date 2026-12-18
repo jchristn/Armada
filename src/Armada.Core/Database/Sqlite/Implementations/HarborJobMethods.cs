@@ -23,10 +23,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
 
         private static readonly string _Insert = @"INSERT INTO harbor_jobs
             (id, job_id, harbor_id, tenant_id, kind, runtime, model, mission_id, captain_id, launched_utc, started_utc, first_output_utc, ended_utc,
-             time_to_first_output_ms, duration_ms, exit_code, outcome, stop_requested, created_utc, last_update_utc)
+             time_to_first_output_ms, duration_ms, exit_code, outcome, stop_requested, created_utc, last_update_utc" + AttributionColumns.Names(AttributionColumns.All) + @")
             VALUES
             (@id, @job_id, @harbor_id, @tenant_id, @kind, @runtime, @model, @mission_id, @captain_id, @launched_utc, @started_utc, @first_output_utc, @ended_utc,
-             @time_to_first_output_ms, @duration_ms, @exit_code, @outcome, @stop_requested, @created_utc, @last_update_utc);";
+             @time_to_first_output_ms, @duration_ms, @exit_code, @outcome, @stop_requested, @created_utc, @last_update_utc" + AttributionColumns.Values(AttributionColumns.All) + ");";
 
         private static readonly string _Update = @"UPDATE harbor_jobs SET
             job_id = @job_id, harbor_id = @harbor_id, tenant_id = @tenant_id, kind = @kind, runtime = @runtime, model = @model,
@@ -72,7 +72,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             record.LastUpdateUtc = DateTime.UtcNow;
             await SqliteCommandHelper.WriteAsync(_ConnectionString, _WriteGate, async (SqliteConnection conn, SqliteTransaction tx) =>
             {
-                await SqliteCommandHelper.ExecuteAsync(conn, tx, _Insert, cmd => Bind(cmd, record), token).ConfigureAwait(false);
+                await SqliteCommandHelper.ExecuteAsync(conn, tx, _Insert, cmd => { Bind(cmd, record); AttributionColumns.Bind(cmd, AttributionColumns.All, record, record.MissionId, record.CaptainId); }, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return record;
         }
@@ -229,6 +229,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             record.StopRequested = SqliteCommandHelper.ReadBool(reader["stop_requested"], false);
             record.CreatedUtc = SqliteCommandHelper.ReadDate(reader["created_utc"]);
             record.LastUpdateUtc = SqliteCommandHelper.ReadDate(reader["last_update_utc"]);
+            AttributionColumns.Read(reader, AttributionColumns.All, record);
             return record;
         }
 

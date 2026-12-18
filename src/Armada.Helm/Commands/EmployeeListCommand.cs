@@ -33,6 +33,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Employees", null);
             table.AddColumn("Name");
             table.AddColumn("Duties");

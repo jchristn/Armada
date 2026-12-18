@@ -69,8 +69,7 @@ namespace Armada.Server.Routes
                 .WithTag("Signals")
                 .WithSummary("List recent signals")
                 .WithDescription("Returns the 50 most recent signals (inter-agent messages).")
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Signal>>("Paginated signal list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Signal>>("Paginated signal list")));
 
             app.Post<EnumerationQuery>("/api/v1/signals/enumerate", async (ApiRequest req) =>
             {
@@ -92,8 +91,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate signals")
                 .WithDescription("Paginated enumeration of signals with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Signal>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Signal>>("One page")));
 
             app.Post<Signal>("/api/v1/signals", async (ApiRequest req) =>
             {
@@ -116,8 +114,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Send a signal")
                 .WithDescription("Creates a new signal (message between admiral and captains).")
                 .WithRequestBody(OpenApiJson.BodyFor<Signal>("Signal data", true))
-                .WithResponse(201, OpenApiJson.For<Signal>("Created signal"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<Signal>("Created signal")));
 
             app.Get("/api/v1/signals/{id}", async (ApiRequest req) =>
             {
@@ -142,8 +139,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single signal by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Signal ID (sig_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Signal>("Signal details"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/signals/{id}/read", async (ApiRequest req) =>
             {
@@ -186,8 +182,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Marks a signal as read by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Signal ID (sig_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Signal>("Updated signal"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/signals/{id}", async (ApiRequest req) =>
             {
@@ -219,8 +214,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes a signal by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Signal ID (sig_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<DeleteMultipleRequest>("/api/v1/signals/delete/multiple", async (ApiRequest req) =>
             {
@@ -275,8 +269,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes multiple signals by ID (at most 1000 ids; more is a 400 with Data.Code CollectionLimitExceeded). Returns a summary of deleted and skipped entries.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeleteMultipleRequest>("List of signal IDs to delete"))
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
     }
 }

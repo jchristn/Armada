@@ -399,6 +399,9 @@ namespace Armada.Core.Services
             if (_Settings.EffectiveUsageSelection.Mode != UsageSelectionModeEnum.Disabled && _Context.MissionUsageSelector.UsageRetryPending(mission))
             { _Context.MissionWaitCoordinator.NoteWait(mission, MissionUsageSelector.UsageBlocker("UsageRetryPending", "Usage selection is waiting to retry this mission."), MissionWaitGateEnum.CaptainSlot, "UsageRetryPending"); return false; }
             CaptainAdmissionSelection captainSelection = await _Context.MissionAdmissionPipeline.SelectCaptainAdmissionAsync(mission, token, recordEnvelope: true).ConfigureAwait(false);
+            MissionAssignmentBlocker? allowedSet = MissionAdmissionPipeline.AllowedSetBlocker(captainSelection);
+            if (allowedSet != null)
+            { _Context.MissionWaitCoordinator.NoteWait(mission, allowedSet, MissionWaitGateEnum.CaptainSlot, allowedSet.Reason.ToString()); return false; }
             Captain? captain = captainSelection.Selected;
             UsageSelectionSnapshot? usageSelection = null;
             if (_Settings.EffectiveUsageSelection.Mode == UsageSelectionModeEnum.Enforce && String.IsNullOrWhiteSpace(mission.TenantId))
@@ -1092,12 +1095,13 @@ namespace Armada.Core.Services
                 RuntimeLogin? login = await _Database.RuntimeLogins.ReadAsync(captain.LoginId, token).ConfigureAwait(false);
                 if (login == null || !login.MaxConcurrentMissions.HasValue) return null;
                 List<Captain> bound = await _Database.Captains.EnumerateByLoginAsync(login.TenantId, login.Id, token).ConfigureAwait(false);
+                Dictionary<string, int> turns = await _Database.Turns.CountRunningByCaptainAsync(token).ConfigureAwait(false);
                 RuntimeLoginRoutingFact fact = new RuntimeLoginRoutingFact
                 {
                     LoginId = login.Id,
                     Name = login.Name,
                     MaxConcurrentMissions = login.MaxConcurrentMissions,
-                    ActiveMissionCount = bound.Sum(c => Math.Max(c.ActiveMissionCount, c.ActiveMissionIds.Count))
+                    ActiveMissionCount = bound.Sum(c => Math.Max(c.ActiveMissionCount, c.ActiveMissionIds.Count) + (turns.TryGetValue(c.Id, out int running) ? running : 0))
                 };
                 if (fact.ActiveMissionCount < login.MaxConcurrentMissions.Value) return null;
                 return MissionAdmissionPipeline.LoginConcurrencyBlocker(new List<RuntimeLoginRoutingFact> { fact }, bound.SelectMany(c => c.ActiveMissionIds));

@@ -204,7 +204,7 @@ namespace Test.Shared.Suites.E2E
             })).ConfigureAwait(false);
             credResp.EnsureSuccessStatusCode();
             Credential credential = await JsonHelper.DeserializeAsync<Credential>(credResp).ConfigureAwait(false);
-            return credential.BearerToken;
+            return credential.BearerToken!;
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Action body)

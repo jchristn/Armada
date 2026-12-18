@@ -2,9 +2,10 @@ import TokenActivityHeatmap, { type TokenActivityHeatmapHandle } from '../compon
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { getTokenUsage, listCaptains } from '@armada/client';
+import { getTokenUsage, listCaptains } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { ErrorState } from '../components/shared/StateBlocks';
-import type { Captain, TokenUsageSummaryResult } from '@armada/client/types/models';
+import type { Captain, TokenUsageSummaryResult } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { copyOrDownloadSvgImage } from '../lib/chartImage';
 import RefreshButton from '../components/shared/RefreshButton';
@@ -88,7 +89,7 @@ export default function TokenUsage() {
 
   const loadCaptains = useCallback(async () => {
     const version = ++captainRequestVersion.current;
-    const result = await listCaptains({ maxResults: 1000 });
+    const result = await listAll(listCaptains);
     if (version !== captainRequestVersion.current) return;
     setCaptains([...(result?.objects ?? [])].sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id)));
   }, []);
@@ -288,7 +289,7 @@ export default function TokenUsage() {
       </div>
 
       <div className="mission-history-stats token-usage-stats">
-        <span title={t('All tokens consumed by missions, Ask Armada, and planning in the selected window.')}><span className="mission-history-stat-value"><LoadingValue loading={totalsLoading}>{formatTokens(totalTokens)}</LoadingValue></span> {t('Total')}</span>
+        <span title={t('All tokens consumed by missions, conversations, and planning in the selected window.')}><span className="mission-history-stat-value"><LoadingValue loading={totalsLoading}>{formatTokens(totalTokens)}</LoadingValue></span> {t('Total')}</span>
         <span title={t('Prompt tokens sent to models in the selected window.')}><span className="mission-history-stat-value" style={{ color: TYPE_COLORS.input }}><LoadingValue loading={totalsLoading}>{formatTokens(totalInput)}</LoadingValue></span> {t('Input')}</span>
         <span title={t('Completion tokens the models generated in the selected window.')}><span className="mission-history-stat-value" style={{ color: TYPE_COLORS.output }}><LoadingValue loading={totalsLoading}>{formatTokens(totalOutput)}</LoadingValue></span> {t('Output')}</span>
         <span title={t('Prompt tokens served from the provider\'s prompt cache, usually billed at a lower rate.')}><span className="mission-history-stat-value" style={{ color: TYPE_COLORS.cached }}><LoadingValue loading={totalsLoading}>{formatTokens(totalCached)}</LoadingValue></span> {t('Cached')}</span>

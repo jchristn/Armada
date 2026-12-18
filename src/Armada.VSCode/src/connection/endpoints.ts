@@ -1,14 +1,14 @@
 /*
- * Finds every Admiral this machine already knows about, with the credentials already stored for it, so Connect can
- * offer them and startup can connect with no prompt (VSCODE_EXTENSION_PLAN.md 4.4). Sources, in priority order:
+ * Finds every Admiral this machine already knows about, with the sign-in already stored for it, so Connect can offer
+ * them and startup can connect with no prompt (VSCODE_EXTENSION_PLAN.md 4.4). Sources, in priority order:
  *
  * 1. Harbor: ~/.armada-harbor/settings.json (ARMADA_HARBOR_HOME moves it). ServerLinkUrl names the Admiral
- *    (ws://host:port/v1.0/harbor/connect, whose REST base is http://host:port, as LocalAdmiralInfo.RestBaseUrl maps it)
- *    and AccessKey is an ordinary Armada credential the REST API accepts as a bearer token.
- * 2. The local Admiral: ~/.armada/settings.json (localDiscovery.ts): admiralPort and the local apiKey (X-Api-Key).
- * 3. The TUI's server profiles: ~/.armada/tui.json (ARMADA_TUI_PREFERENCES moves it), with each profile's session
- *    token from the TUI's credential store (macOS Keychain or libsecret service "armada-tui", account
+ *    (ws://host:port/v1.0/harbor/connect, whose REST base is http://host:port, as LocalAdmiralInfo.RestBaseUrl maps it).
+ *    Its AccessKey is not used: it connects that Harbor and is no person's sign-in.
+ * 2. The TUI's server profiles: ~/.armada/tui.json (ARMADA_TUI_PREFERENCES moves it), with each profile's session or
+ *    personal token from the TUI's credential store (macOS Keychain or libsecret service "armada-tui", account
  *    "profile:<name>@<url>", falling back to tui-credentials.json next to tui.json).
+ * 3. An Admiral with default settings on this machine (localDiscovery.ts), when neither names one here.
  *
  * Endpoints that resolve to the same Admiral are merged, keeping every credential in order. Nothing here throws, and
  * no secret is ever logged or returned in a description. No `vscode` import, so it is unit tested directly.
@@ -19,7 +19,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import type { AuthHeaderMode } from '../transport/hostClient';
-import { armadaDataDirectory, discoverLocalAdmiral, DiscoveryEnvironment, isLocalAdmiral, isLoopbackUrl } from './localDiscovery';
+import { armadaDataDirectory, defaultLocalAdmiral, DiscoveryEnvironment, isLoopbackUrl } from './localDiscovery';
 
 /** Environment variable that moves Harbor's settings directory (Armada.Harbor HarborAppSettings). */
 export const HARBOR_HOME_ENV = 'ARMADA_HARBOR_HOME';
@@ -41,7 +41,7 @@ export interface EndpointCredential {
   /** Never logged or shown. */
   secret: string;
   header: AuthHeaderMode;
-  /** What it is, for the log and the picker ("Harbor access key"). */
+  /** What it is, for the log and the picker ("TUI session"). */
   origin: string;
 }
 
@@ -49,7 +49,7 @@ export interface EndpointCredential {
 export interface AdmiralEndpoint {
   /** REST base URL, normalized (scheme://host:port, no path). */
   baseUrl: string;
-  /** local when it is the Admiral of ~/.armada/settings.json. */
+  /** local when it answers on this machine. */
   kind: 'local' | 'remote';
   /** Short name for the picker and the status bar. */
   label: string;
@@ -69,7 +69,6 @@ export interface HarborLink {
   settingsPath: string;
   /** REST base URL of the Admiral Harbor links to. */
   baseUrl: string;
-  accessKey: string | null;
   dashboardUrl: string | null;
   /** This machine's Harbor id (hbr_), or null. */
   harborId: string | null;
@@ -137,7 +136,7 @@ export function discoverHarbor(environment: DiscoveryEnvironment = {}): HarborLi
   const link = stringProperty(settings, 'ServerLinkUrl');
   const baseUrl = link ? restBaseFromLinkUrl(link) : null;
   if (!baseUrl) return null;
-  return { settingsPath, baseUrl, accessKey: stringProperty(settings, 'AccessKey'), dashboardUrl: stringProperty(settings, 'DashboardUrl'), harborId: stringProperty(settings, 'HarborId') };
+  return { settingsPath, baseUrl, dashboardUrl: stringProperty(settings, 'DashboardUrl'), harborId: stringProperty(settings, 'HarborId') };
 }
 
 /** Reads the TUI's server profiles. Empty when there is no tui.json. Never throws. */
@@ -197,60 +196,41 @@ export async function discoverEndpoints(environment: EndpointEnvironment = {}): 
     existing.detail = `${existing.detail}; ${endpoint.detail}`;
   };
 
-  const local = discoverLocalAdmiral(environment);
-  const localKey = isLocalAdmiral(local) ? canonicalBaseUrl(local.baseUrl) : undefined;
-
   const harbor = discoverHarbor(environment);
   if (harbor) {
     const running = await safe(() => (environment.isHarborRunning ?? (() => isHarborRunning(environment.platform)))(), false);
-    const isLocal = localKey !== undefined && canonicalBaseUrl(harbor.baseUrl) === localKey;
+    const isLocal = isLoopbackUrl(harbor.baseUrl);
     add({
       baseUrl: harbor.baseUrl,
       kind: isLocal ? 'local' : 'remote',
       label: isLocal ? 'Local Admiral' : `Harbor's Admiral (${hostOf(harbor.baseUrl)})`,
       sources: ['harbor'],
       detail: `Harbor${running ? ' (running)' : ''}, ${displayPath(harbor.settingsPath, environment)}`,
-      credentials: harbor.accessKey
-        ? [
-            { secret: harbor.accessKey, header: 'Bearer', origin: 'Harbor access key' },
-            { secret: harbor.accessKey, header: 'X-Api-Key', origin: 'Harbor access key' },
-          ]
-        : [],
+      credentials: [],
       harborRunning: running,
       dashboardUrl: harbor.dashboardUrl ?? undefined,
     });
   }
 
-  if (isLocalAdmiral(local)) {
-    add({
-      baseUrl: local.baseUrl,
-      kind: 'local',
-      label: 'Local Admiral',
-      sources: ['local'],
-      detail: displayPath(local.settingsPath, environment),
-      credentials: local.apiKey ? [{ secret: local.apiKey, header: 'X-Api-Key', origin: 'local Admiral API key' }] : [],
-    });
-  }
-
   const profiles = discoverTuiProfiles(environment).sort((a, b) => Number(b.active) - Number(a.active));
   for (const profile of profiles) {
-    const baseUrl = profile.followsLocalAdmiral && isLocalAdmiral(local) ? local.baseUrl : normalizeUrl(profile.url);
+    const baseUrl = normalizeUrl(profile.url);
     if (!baseUrl) continue;
     const token = await readTuiToken(profile, environment);
-    const isLocal = localKey !== undefined && canonicalBaseUrl(baseUrl) === localKey;
+    const isLocal = isLoopbackUrl(baseUrl);
     add({
       baseUrl,
       kind: isLocal ? 'local' : 'remote',
       label: isLocal ? 'Local Admiral' : `${profile.name} (TUI profile)`,
       sources: ['tui'],
       detail: `TUI profile "${profile.name}"${profile.active ? ' (active)' : ''}, ${displayPath(tuiPreferencesPath(environment), environment)}`,
-      credentials: token
-        ? [
-            { secret: token, header: 'Bearer', origin: `TUI session for "${profile.name}"` },
-            { secret: token, header: 'X-Api-Key', origin: `TUI session for "${profile.name}"` },
-          ]
-        : [],
+      credentials: token ? [{ secret: token, header: 'Bearer', origin: `TUI session for "${profile.name}"` }] : [],
     });
+  }
+
+  const local = defaultLocalAdmiral(environment);
+  if (local && !endpoints.some((e) => e.kind === 'local')) {
+    add({ baseUrl: local, kind: 'local', label: 'Local Admiral', sources: ['local'], detail: 'default address on this machine', credentials: [] });
   }
 
   return endpoints;

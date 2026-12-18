@@ -2,7 +2,7 @@
  * Pure logic of pipeline stage editing with captain targets (1.6.0): the stage form a stage opens as, and the stages
  * payload a pipeline update sends. A stage without a target sends `captainTarget: null`, which keeps 1.5.0 routing.
  */
-import type { CaptainTarget, Duty, Employee, PipelineStage } from '@armada/client/types/models';
+import type { CaptainTarget, Duty, Employee, PipelineStage } from 'armada-ai-client/types/models';
 import { emptyStageTimeForm, stageTimeFormError, stageTimeFormFrom, stageTimePayload, type StageTimeForm } from './stageTime';
 
 export interface StageForm {

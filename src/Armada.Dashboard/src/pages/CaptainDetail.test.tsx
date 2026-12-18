@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import CaptainDetail from './CaptainDetail';
-import { getCaptain, getMission, listMissionSummaries } from '@armada/client';
+import { getCaptain, getMission, listMissionSummaries } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Captain, Mission } from '@armada/client/types/models';
+import type { Captain, Mission } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   createCaptain: vi.fn(),
   getCaptain: vi.fn(),
   getCaptainTools: vi.fn(),

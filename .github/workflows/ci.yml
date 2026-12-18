@@ -83,7 +83,7 @@ jobs:
       - name: Build
         run: npm run build
 
-  # The TypeScript client (@armada/client, sdk/typescript), which the dashboard, the mobile app and the VS Code extension
+  # The TypeScript client (armada-ai-client, sdk/typescript), which the dashboard, the mobile app and the VS Code extension
   # compile from source: its own types, tests and the build a release would publish.
   typescript-client:
     runs-on: ubuntu-latest
@@ -112,7 +112,7 @@ jobs:
       - name: Build
         run: npm run build
 
-  # The Python client (armada-client, sdk/python): the committed code is what the Admiral's OpenAPI document generates and
+  # The Python client (armada-ai-client, sdk/python): the committed code is what the Admiral's OpenAPI document generates and
   # every route has a typed method, then types, tests against a throwaway Admiral, and the build a release would publish.
   # On the oldest Python it supports.
   python-client:

@@ -1,4 +1,4 @@
-import type { CaptainToolAccessResult } from '@armada/client/types/models';
+import type { CaptainToolAccessResult } from 'armada-ai-client/types/models';
 
 // How the open Ask conversation's captain reaches Armada: whether it can propose actions (approval cards), runs
 // Armada tools ungated, or is not connected at all. Shared by the dashboard and the mobile app.
@@ -29,7 +29,7 @@ export interface AskCaptainAccess {
 
 /**
  * The server connects every supported runtime's captain to Armada's MCP tools for each thread turn with a
- * thread-scoped token (askApprovalGated), so its own host MCP configuration does not matter there and its mutating
+ * run token (askApprovalGated), so its own host MCP configuration does not matter there and its mutating
  * Armada tool calls become approval cards. Older servers do not send the flag; fall back to the two runtimes they
  * gated. `tools` is null until the captain's tool access has loaded.
  */

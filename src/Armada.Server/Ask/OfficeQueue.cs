@@ -1,0 +1,280 @@
+namespace Armada.Server.Ask
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Ask;
+    using SyslogLogging;
+
+    /// <summary>
+    /// What waits for an executive's next turn, stored in its inbox: messages of people, notes of Armada and notices of work
+    /// that ended. An item is Pending until a running turn is handed it, Delivered while the turn holds it and Done when the
+    /// turn disposed of it, so a stop of the Admiral at any point loses none of them.
+    /// </summary>
+    /// <remarks>Thread safe. What reads the queue and then starts or fills a turn holds <see cref="LockAsync"/>.</remarks>
+    public sealed class OfficeQueue
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Most messages that can wait in one conversation.
+        /// </summary>
+        public const int MaxWaiting = 50;
+
+        /// <summary>
+        /// How often a note or a notice is handed to a turn before Armada gives up on it.
+        /// </summary>
+        public const int MaxDeliveries = 3;
+
+        #endregion
+
+        #region Private-Members
+
+        private readonly string _Header = "[OfficeQueue] ";
+        private readonly DatabaseDriver _Database;
+        private readonly ConversationService _Conversations;
+        private readonly LoggingModule _Logging;
+        private readonly SemaphoreSlim[] _Gates = Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <param name="conversations">Conversation service.</param>
+        /// <param name="logging">Logging module.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public OfficeQueue(DatabaseDriver database, ConversationService conversations, LoggingModule logging)
+        {
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _Conversations = conversations ?? throw new ArgumentNullException(nameof(conversations));
+            _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Hold a conversation's queue. Dispose of the result to let go.
+        /// </summary>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The hold.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversationId is null.</exception>
+        public async Task<IDisposable> LockAsync(string conversationId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(conversationId);
+            SemaphoreSlim gate = _Gates[(int)((uint)conversationId.GetHashCode(StringComparison.Ordinal) % (uint)_Gates.Length)];
+            await gate.WaitAsync(token).ConfigureAwait(false);
+            return new OfficeQueueHold(gate);
+        }
+
+        /// <summary>
+        /// Store a person's message and its place in the queue.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="message">The message.</param>
+        /// <param name="showThinking">Whether the person wants to see the thinking of the answer.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The stored item.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversation or message is null.</exception>
+        public async Task<EmployeeInboxItem> FileMessageAsync(Conversation conversation, ConversationMessage message, bool showThinking, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(conversation);
+            ArgumentNullException.ThrowIfNull(message);
+            // The item first: one whose message never arrived is dropped, while a message without one would wait for ever.
+            EmployeeInboxItem item = New(conversation, InboxItemKindEnum.Message);
+            item.MessageId = message.Id;
+            item.SenderUserId = message.UserId;
+            item.ShowThinking = showThinking;
+            await _Database.EmployeeInbox.TryCreateAsync(item, token).ConfigureAwait(false);
+            CrashPoints.Hit(CrashPointNames.InboxItemFiled);
+            await _Conversations.AppendMessageAsync(conversation, message, false, null, token).ConfigureAwait(false);
+            CrashPoints.Hit(CrashPointNames.InboxMessageStored);
+            return item;
+        }
+
+        /// <summary>
+        /// Store something Armada tells the executive in a conversation.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="note">What it is told.</param>
+        /// <param name="dedupeKey">Key under which it is told once, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when a note with this key was stored before.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversation is null, or note is null or empty.</exception>
+        public async Task<bool> FileNoteAsync(Conversation conversation, string note, string? dedupeKey, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(conversation);
+            if (String.IsNullOrWhiteSpace(note)) throw new ArgumentNullException(nameof(note));
+            EmployeeInboxItem item = New(conversation, InboxItemKindEnum.Note);
+            item.Body = note.Trim();
+            item.DedupeKey = dedupeKey;
+            bool stored = await _Database.EmployeeInbox.TryCreateAsync(item, token).ConfigureAwait(false);
+            if (stored) CrashPoints.Hit(CrashPointNames.InboxItemFiled);
+            return stored;
+        }
+
+        /// <summary>
+        /// What waits in a conversation, oldest first, without the items whose message is gone, which are dropped.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The items.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversation is null.</exception>
+        public async Task<List<EmployeeInboxItem>> WaitingAsync(Conversation conversation, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(conversation);
+            List<EmployeeInboxItem> waiting = new List<EmployeeInboxItem>();
+            foreach (EmployeeInboxItem item in await _Database.EmployeeInbox.EnumeratePendingAsync(conversation.Id, CollectionLimits.MaxConfigItems, token).ConfigureAwait(false))
+            {
+                if (item.Kind == InboxItemKindEnum.Message && (item.MessageId == null || await _Database.ConversationMessages.ReadAsync(item.TenantId, item.MessageId, token).ConfigureAwait(false) == null))
+                {
+                    await _Database.EmployeeInbox.CompleteAsync(item.Id, InboxItemOutcomeEnum.Skipped, token).ConfigureAwait(false);
+                    continue;
+                }
+
+                waiting.Add(item);
+            }
+
+            return waiting;
+        }
+
+        /// <summary>
+        /// Hand a running turn its items: the one it was started for, and every message and note that waits beside it.
+        /// Hold the queue.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="turn">The running turn.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The items the turn now holds.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<List<EmployeeInboxItem>> DeliverAsync(Conversation conversation, Turn turn, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(turn);
+            List<EmployeeInboxItem> held = new List<EmployeeInboxItem>();
+            foreach (EmployeeInboxItem item in await WaitingAsync(conversation, token).ConfigureAwait(false))
+            {
+                bool own = String.Equals(item.TurnId, turn.Id, StringComparison.Ordinal);
+                if (!own && (item.TurnId != null || item.Kind == InboxItemKindEnum.CompletionNotice)) continue;
+                if (await _Database.EmployeeInbox.TryDeliverAsync(item.Id, turn.Id, token).ConfigureAwait(false)) held.Add(item);
+            }
+
+            CrashPoints.Hit(CrashPointNames.InboxItemsDelivered);
+            return held;
+        }
+
+        /// <summary>
+        /// Dispose of what a turn was started for or held.
+        /// </summary>
+        /// <param name="turnId">Turn id.</param>
+        /// <param name="outcome">How it ended for them.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        public async Task CompleteAsync(string turnId, InboxItemOutcomeEnum outcome, CancellationToken token = default)
+        {
+            foreach (EmployeeInboxItem item in await _Database.EmployeeInbox.EnumerateByTurnAsync(turnId, token).ConfigureAwait(false))
+                if (item.State != InboxItemStateEnum.Done) await _Database.EmployeeInbox.CompleteAsync(item.Id, outcome, token).ConfigureAwait(false);
+            CrashPoints.Hit(CrashPointNames.InboxItemsDone);
+        }
+
+        /// <summary>
+        /// Settle the items of a turn that a stop of the Admiral cut off. What the turn never saw waits again. A message it
+        /// had begun to answer is not given to another turn, since the turn may have acted on it. A note or a notice waits
+        /// again until it was delivered <see cref="MaxDeliveries"/> times.
+        /// </summary>
+        /// <param name="turn">The turn.</param>
+        /// <param name="reply">Its stored reply, or null when there is none.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What to say in the conversation.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when turn is null.</exception>
+        public async Task<QueueRecoveryEnum> RecoverAsync(Turn turn, ConversationMessage? reply, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(turn);
+            List<EmployeeInboxItem> items = await _Database.EmployeeInbox.EnumerateByTurnAsync(turn.Id, token).ConfigureAwait(false);
+            if (items.Count == 0)
+            {
+                // The Admiral may have stopped before the item was bound to the turn that was started for it.
+                EmployeeInboxItem? own = turn.InboxItemId == null ? null : await _Database.EmployeeInbox.ReadAsync(turn.InboxItemId, token).ConfigureAwait(false);
+                return own != null && own.State == InboxItemStateEnum.Pending ? QueueRecoveryEnum.Nothing : QueueRecoveryEnum.Explain;
+            }
+
+            if (items.All(i => i.State == InboxItemStateEnum.Done)) return reply == null ? QueueRecoveryEnum.Explain : QueueRecoveryEnum.Nothing;
+            bool interrupted = false;
+            foreach (EmployeeInboxItem item in items.Where(i => i.State != InboxItemStateEnum.Done))
+            {
+                if (item.State == InboxItemStateEnum.Pending) await _Database.EmployeeInbox.ReleaseAsync(item.Id, token).ConfigureAwait(false);
+                else if (reply != null) await _Database.EmployeeInbox.CompleteAsync(item.Id, reply.Role == ConversationMessageRoleEnum.Assistant ? InboxItemOutcomeEnum.Answered : InboxItemOutcomeEnum.Failed, token).ConfigureAwait(false);
+                else if (item.Kind == InboxItemKindEnum.Message) interrupted = true;
+                else if (item.DeliveryCount < MaxDeliveries) await _Database.EmployeeInbox.ReleaseAsync(item.Id, token).ConfigureAwait(false);
+                else await _Database.EmployeeInbox.CompleteAsync(item.Id, InboxItemOutcomeEnum.Failed, token).ConfigureAwait(false);
+            }
+
+            // The messages stay open until the conversation says that they were cut off.
+            return interrupted ? QueueRecoveryEnum.Explain : reply != null || turn.ReplyMessageId == null ? QueueRecoveryEnum.Nothing : QueueRecoveryEnum.Retried;
+        }
+
+        /// <summary>
+        /// Make items wait again whose turn is over or gone, and list the conversations in which something waits.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Conversation ids, the longest waiting first.</returns>
+        public async Task<List<string>> ResumeAsync(CancellationToken token = default)
+        {
+            foreach (EmployeeInboxItem item in await _Database.EmployeeInbox.EnumerateStrandedAsync(1000, token).ConfigureAwait(false))
+                await _Database.EmployeeInbox.ReleaseAsync(item.Id, token).ConfigureAwait(false);
+            return await _Database.EmployeeInbox.EnumeratePendingConversationsAsync(1000, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Tell the clients of a conversation what waits in it now.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="turn">The turn under way, or null. Its wait reason is told while it cannot start.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversation is null.</exception>
+        public async Task AnnounceAsync(Conversation conversation, Turn? turn)
+        {
+            ArgumentNullException.ThrowIfNull(conversation);
+            try
+            {
+                List<QueuedMessage> queue = await ConversationService.ReadQueueAsync(_Database, conversation.Id).ConfigureAwait(false);
+                bool waits = turn?.State == TurnStateEnum.Queued;
+                _Conversations.Emit(conversation, "employee.inbox.changed", new
+                {
+                    employeeId = conversation.EmployeeId,
+                    conversationId = conversation.Id,
+                    queuedMessageIds = queue.Select(q => q.MessageId).ToList(),
+                    waitReason = waits ? turn!.WaitReason?.ToString() : null,
+                    waitDetail = waits ? turn!.WaitDetail : null
+                });
+            }
+            catch (Exception ex)
+            {
+                _Logging.Debug(_Header + "could not announce the queue of " + conversation.Id + ": " + ex.Message);
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static EmployeeInboxItem New(Conversation conversation, InboxItemKindEnum kind)
+        {
+            return new EmployeeInboxItem { TenantId = conversation.TenantId ?? Constants.DefaultTenantId, EmployeeId = conversation.EmployeeId, Kind = kind, ConversationId = conversation.Id };
+        }
+
+        #endregion
+    }
+}

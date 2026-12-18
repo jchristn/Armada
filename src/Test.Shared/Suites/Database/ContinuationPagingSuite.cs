@@ -149,7 +149,7 @@ namespace Test.Shared.Suites.Database
                 await PlanAsync(database, "model_probe_runs", "tenant_id = 'x'", "created_utc").ConfigureAwait(false);
                 await PlanAsync(database, "model_probe_runs", null, "created_utc").ConfigureAwait(false);
                 // The calls of one message are few, so finding the message by index is enough.
-                await PlanAsync(database, "ask_message_tool_calls", "tenant_id = 'x' AND message_id = 'x'", null).ConfigureAwait(false);
+                await PlanAsync(database, "conversation_tool_calls", "tenant_id = 'x' AND message_id = 'x'", null).ConfigureAwait(false);
             }));
 
             return new TestSuiteDescriptor(_SuiteId, "Continuation tokens and keyset paging", cases);

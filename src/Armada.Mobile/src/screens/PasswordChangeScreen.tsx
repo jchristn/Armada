@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { changePassword } from '@armada/client';
+import { apiErrorMessage, changePassword } from 'armada-ai-client';
 import { useAuth } from '../auth/AuthContext';
+import { contractMode } from '../contract/serverContract';
 import { useSignOut } from '../components/app/useSignOut';
 import { AppText, Button, ConfirmDialog, Screen, TextField } from '../components/ui';
 import { useLocale } from '../i18n/LocaleContext';
 import { spacing } from '../theme/typography';
 
 /**
- * Shown instead of the app while the signed-in account still uses the default password (the server's
- * PasswordChangeRequired). Mirrors the dashboard's PasswordChangeRequired: change it here, or skip after confirming
- * the risk; the default credentials banner stays visible until the password changes.
+ * Shown instead of the app while the server says PasswordChangeRequired. On 2.0 the account has no password yet, after a
+ * sign-in with a one-time code, and must choose one. On 1.x it still has the default password: change it here, or skip
+ * after confirming the risk; the default credentials banner then stays visible.
  */
 export function PasswordChangeScreen() {
-  const { refresh, skipPasswordChange, updateSavedPassword } = useAuth();
+  const { refresh, skipPasswordChange, updateSavedPassword, contract } = useAuth();
+  const legacy = contractMode(contract) === 'legacy';
   const { signOut, signOutSheet } = useSignOut();
   const { t } = useLocale();
   const [current, setCurrent] = useState('');
@@ -33,18 +35,20 @@ export function PasswordChangeScreen() {
       setError(t('The new passwords do not match.'));
       return;
     }
-    if (next === 'password' || next === current) {
+    if (legacy && (next === 'password' || next === current)) {
       setError(t('Choose a password different from the default and the current one.'));
       return;
     }
     setBusy(true);
     try {
-      await changePassword({ CurrentPassword: current, NewPassword: next });
+      await changePassword(legacy ? { CurrentPassword: current, NewPassword: next } : { NewPassword: next });
       // A password saved for Face ID sign-in would be rejected from now on: replace it with the new one.
       await updateSavedPassword(next);
       await refresh();
-    } catch {
-      setError(t('Password change failed. Check the current password and try again.'));
+    } catch (err) {
+      setError(legacy
+        ? t('Password change failed. Check the current password and try again.')
+        : apiErrorMessage(err, t('The password could not be saved.')));
     } finally {
       setBusy(false);
     }
@@ -53,16 +57,18 @@ export function PasswordChangeScreen() {
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']} testID="password-change">
       <View style={styles.pad}>
-        <AppText variant="title" accessibilityRole="header" style={styles.title}>{t('Change the default password')}</AppText>
+        <AppText variant="title" accessibilityRole="header" style={styles.title}>{legacy ? t('Change the default password') : t('Choose a password')}</AppText>
         <AppText muted style={styles.explainer}>
-          {t('This account still uses the default password. Choose a new one, or skip for now. Changing it also disables the default bearer token.')}
+          {legacy
+            ? t('This account still uses the default password. Choose a new one, or skip for now. Changing it also disables the default bearer token.')
+            : t('This account has no password yet. Choose one to continue. You sign in with it from now on.')}
         </AppText>
         {error ? <AppText color="danger" accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error} testID="password-change-error">{error}</AppText> : null}
-        <TextField testID="password-current" label={t('Current password')} value={current} onChangeText={setCurrent} secret textContentType="password" autoComplete="current-password" revealLabel={t('Show password')} hideLabel={t('Hide password')} />
+        {legacy ? <TextField testID="password-current" label={t('Current password')} value={current} onChangeText={setCurrent} secret textContentType="password" autoComplete="current-password" revealLabel={t('Show password')} hideLabel={t('Hide password')} /> : null}
         <TextField testID="password-new" label={t('New password')} value={next} onChangeText={setNext} secret textContentType="newPassword" autoComplete="new-password" revealLabel={t('Show password')} hideLabel={t('Hide password')} />
         <TextField testID="password-confirm" label={t('Confirm new password')} value={confirm} onChangeText={setConfirm} secret textContentType="newPassword" autoComplete="new-password" revealLabel={t('Show password')} hideLabel={t('Hide password')} />
-        <Button testID="password-change-submit" label={busy ? t('Saving...') : t('Change password')} onPress={() => void submit()} busy={busy} disabled={!current || !next || !confirm} />
-        <Button testID="password-change-skip" label={t('Skip for now')} variant="ghost" onPress={() => setConfirmSkip(true)} />
+        <Button testID="password-change-submit" label={busy ? t('Saving...') : legacy ? t('Change password') : t('Save')} onPress={() => void submit()} busy={busy} disabled={(legacy && !current) || !next || !confirm} />
+        {legacy ? <Button testID="password-change-skip" label={t('Skip for now')} variant="ghost" onPress={() => setConfirmSkip(true)} /> : null}
         <Button testID="password-change-sign-out" label={t('Sign out')} variant="ghost" onPress={signOut} />
       </View>
       <ConfirmDialog

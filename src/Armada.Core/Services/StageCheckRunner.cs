@@ -8,6 +8,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -390,7 +391,7 @@ namespace Armada.Core.Services
                             result.Status = StageCheckStatusEnum.Failed;
                             result.FailedCommand = command;
                             result.ExitCode = commandResult.ExitCode;
-                            result.FailureMessage = "The stage check failed: `" + command + "` exited with code " + commandResult.ExitCode + " in the working tree. Its output:\n```\n" + output + "\n```\nFix the cause, run the command again until it succeeds, and commit.";
+                            result.FailureMessage = FailureReasonText.ForCheck(command, commandResult.ExitCode, output);
                             return result;
                         }
                     }

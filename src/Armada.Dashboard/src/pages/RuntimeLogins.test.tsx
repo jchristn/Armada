@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RuntimeLogins from './RuntimeLogins';
-import { ApiError, getRuntimeLoginsSummary, getRuntimeLoginUsage, listCaptains, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins, verifyRuntimeLogin } from '@armada/client';
+import { ApiError, getRuntimeLoginsSummary, getRuntimeLoginUsage, listCaptains, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins, verifyRuntimeLogin } from 'armada-ai-client';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
-import type { RuntimeLogin, RuntimeLoginOverview, RuntimeLoginSummary, WebSocketMessage } from '@armada/client/types/models';
+import type { RuntimeLogin, RuntimeLoginOverview, RuntimeLoginSummary, WebSocketMessage } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   listRuntimeLogins: vi.fn(),
   getRuntimeLoginsSummary: vi.fn(),
   getRuntimeLoginUsage: vi.fn(),

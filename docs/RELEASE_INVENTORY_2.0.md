@@ -57,7 +57,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | What | Where | Updated by, or why not |
 |---|---|---|
 | Employee and duty pages | `docs/DUTIES.md`, `docs/EMPLOYEES.md`, `docs/EMPLOYEES_GUIDE.md` | AG-1.34 |
-| Ask Armada page, which becomes the executives page | `docs/ASK_ARMADA_HOME_BASE.md` | AG-2.44 |
+| Executives, authority, freezes and lineages, and the Ask Armada page that points to them | `docs/ASK_ARMADA_HOME_BASE.md`, `docs/AUTHORITY.md`, `docs/EXECUTIVES.md`, `docs/FREEZES.md` and 1 more | AG-2.44 |
 | Harness guides | `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`, `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`, `docs/CODEX_AS_ORCHESTRATOR.md`, `docs/CURSOR_AS_ORCHESTRATOR.md` and 12 more | AG-2.9, AG-12.7 |
 | Upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/UPGRADING.md` | AG-12.5 |
 | Routing, pipelines, recovery and captains | `docs/CAPTAINS.md`, `docs/CAPTAIN_ROUTING.md`, `docs/MODEL_HETEROGENEITY.md`, `docs/OPEN_MODELS.md` and 2 more | AG-2.1, AG-6.30, AG-7.30 |
@@ -65,12 +65,13 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Harbor, its protocol and runtime logins | `docs/HARBOR.md`, `docs/HARBOR_PROTOCOL.md`, `docs/RUNTIME_LOGINS.md` | AG-1.32, AG-8.35 |
 | Operations, telemetry, usage and security review | `docs/OPERATIONS.md`, `docs/SECURITY_REVIEW.md`, `docs/TELEMETRY.md`, `docs/USAGE_COST.md` | AG-9.25, AG-11.1 |
 | Navigation and localization | `docs/DASHBOARD_NAVIGATION.md`, `docs/LOCALIZATION.md` | AG-1.29, AG-2.29 |
+| How text from outside is marked | `docs/CONTAINMENT.md`, `docs/UNTRUSTED_CONTENT.md` | AG-2.28 |
 | Demo Admiral | `docs/DEMO_ADMIRAL.md` | AG-14.3 |
 | Deployment shapes | `docs/DOCKER.md`, `docs/KUBERNETES.md`, `docs/RUN_ON_STARTUP.md`, `docs/SERVER_REBUILD.md` | AG-12.8 |
 | Tunnel operation | `docs/TUNNEL_OPERATIONS.md` | AG-4.33 |
 | Hosted mode and its contract | `docs/HOSTED_MODE.md`, `docs/HOSTED_PLATFORM_CONTRACT.md` | AG-12.2 |
-| Pages that still use a removed word | `docs/BACKLOG.md`, `docs/BLACKBOX.md`, `docs/CAPTAIN_ACTIVE.md`, `docs/CODEHUB_CAPABILITIES.md` and 13 more | AG-12.2 |
-| Pages whose subject does not change | `docs/MERGING.md`, `docs/ONBOARDING.md`, `docs/REMOTE_MGMT.md`, `docs/REMOTE_SERVER.md` and 3 more | No change. Nothing in them is renamed or removed. |
+| Pages that still use a removed word | `docs/BACKLOG.md`, `docs/BLACKBOX.md`, `docs/CAPTAIN_ACTIVE.md`, `docs/CODEHUB_CAPABILITIES.md` and 14 more | AG-12.2 |
+| Pages whose subject does not change | `docs/MERGING.md`, `docs/ONBOARDING.md`, `docs/REMOTE_MGMT.md`, `docs/SYNTHETIC_ACTIVITY.md` and 2 more | No change. Nothing in them is renamed or removed. |
 | Migration guides of earlier releases | `docs/SDK_MIGRATION_1.5.md`, `docs/SDK_MIGRATION_1.6.md` | No change. History: a record of work already done. It keeps the words of its time. |
 | Migration guide of this release | `docs/SDK_MIGRATION_2.0.md` | AG-1.23 |
 | Results and validation records | `docs/HYBRID_DEVELOPMENT_RESULTS.md`, `docs/SIMULATED_USER_TESTING_RESULTS_1.0.md`, `docs/captain-usage-plan/`, `docs/concurrency/` and 3 more | No change. History: a record of work already done. It keeps the words of its time. |

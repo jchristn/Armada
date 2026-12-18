@@ -1,5 +1,4 @@
-import type { Captain, CliPermissionPolicy, Duty } from '@armada/client/types/models';
-import { applyAutoApprove, autoApproveFromCaptain, supportsAutoApproveSwitch } from './captainApproval';
+import type { Captain, CliPermissionPolicy, Duty } from 'armada-ai-client/types/models';
 import { isHarnessRuntime } from './runtimeLogins';
 import { stageTimeFormError, stageTimeFormFrom, stageTimePayload, type StageTimeForm } from './stageTime';
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, muxFieldErrorMessage, muxFormFieldError, muxFormFromCaptain, type MuxCaptainFormFields, type MuxFieldError } from './mux';
@@ -20,7 +19,6 @@ export type CaptainFormState = {
   allowedDuties?: Duty[];
   active?: boolean;
   maxConcurrency?: string;
-  autoApprove: boolean;
   /** CLI tool permission policy; null inherits. Saved through its own endpoint on edit. */
   cliPermissionPolicy: CliPermissionPolicy | null;
   /**
@@ -65,10 +63,8 @@ export const CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP = 'Required for API Endpoint cap
 export const CAPTAIN_REASONING_EFFORT_TOOLTIP = 'How much the model reasons before answering, mapped to the runtime\'s own control (Claude Code thinking budget, Codex reasoning effort, Mux --effort). Higher is slower and costs more. Runtime default sends nothing.';
 /** English tooltip for the captain Capability tier field. */
 export const CAPTAIN_TIER_TOOLTIP = 'Cost and capability class dispatch uses to match missions to captains: Economy for routine work, Standard for general work, Premium for complex work. Auto guesses it from the model name (Standard if unknown).';
-/** English tooltip for the captain auto-approve switch. */
-export const CAPTAIN_AUTO_APPROVE_TOOLTIP = 'On: the CLI runs with its permission-bypass flag, so its shell commands and edits run without asking. Off: it runs in its safer mode and commands that need approval are refused.';
 /** English tooltip for the captain CLI tool permissions field. */
-export const CAPTAIN_CLI_POLICY_TOOLTIP = 'How this captain\'s own shell, web and file tools are allowed: Refuse, Approve in Armada (a person approves each request), Bypass (admins only), or Inherit the auto-approve switch and server default.';
+export const CAPTAIN_CLI_POLICY_TOOLTIP = 'How this captain\'s own shell, web and file tools are allowed: Refuse, Approve in Armada (a person approves each request), Bypass (admins only), or Inherit the server default. The policy of the employee that runs on it wins.';
 /** English tooltip for the captain System Instructions field. */
 export const CAPTAIN_SYSTEM_INSTRUCTIONS_TOOLTIP = 'Optional text added to every mission prompt this captain gets, before the vessel context and mission details. Use it to specialize behavior or add guardrails. Blank adds nothing.';
 
@@ -89,9 +85,9 @@ export function captainModelPlaceholder(runtime: string | null | undefined): str
 export const REASONING_EFFORTS = ['Off', 'Minimal', 'Low', 'Medium', 'High'];
 export const CAPTAIN_TIERS = ['Economy', 'Standard', 'Premium'];
 
-/** An empty create form (auto-approve on, CLI policy inherited). */
+/** An empty create form (CLI policy inherited). */
 export function emptyCaptainForm(): CaptainFormState {
-  return { active: true, name: '', runtime: '', systemInstructions: '', model: '', modelEndpointId: '', reasoningEffort: '', tier: '', autoApprove: true, cliPermissionPolicy: null, ...EMPTY_MUX_CAPTAIN_FORM };
+  return { active: true, name: '', runtime: '', systemInstructions: '', model: '', modelEndpointId: '', reasoningEffort: '', tier: '', cliPermissionPolicy: null, ...EMPTY_MUX_CAPTAIN_FORM };
 }
 
 /** The form for editing a captain. `withDuties` adds the allowed duties. */
@@ -105,7 +101,6 @@ export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boo
     model: c.model ?? '',
     reasoningEffort: c.reasoningEffort ?? '',
     tier: c.tier ?? '',
-    autoApprove: autoApproveFromCaptain(c),
     cliPermissionPolicy: c.cliPermissionPolicy ?? null,
     ...muxFormFromCaptain(c),
   };
@@ -151,8 +146,7 @@ export function buildCaptainPayload(form: CaptainFormState): Record<string, unkn
   if ('modelEndpointId' in form) payload.modelEndpointId = form.runtime === 'ApiEndpoint' ? (form.modelEndpointId || null) : null;
   payload.reasoningEffort = form.reasoningEffort ? form.reasoningEffort : null;
   payload.tier = form.tier ? form.tier : null;
-  payload.runtimeOptionsJson = applyAutoApprove(buildMuxRuntimeOptionsJson(form.runtime, form), form.autoApprove || !supportsAutoApproveSwitch(form.runtime));
-  delete payload.autoApprove;
+  payload.runtimeOptionsJson = buildMuxRuntimeOptionsJson(form.runtime, form);
   if (form.maxConcurrency?.trim()) payload.maxConcurrency = Math.min(256, Math.max(1, Math.trunc(Number(form.maxConcurrency) || 1)));
   else delete payload.maxConcurrency;
   delete payload.muxEndpoint;

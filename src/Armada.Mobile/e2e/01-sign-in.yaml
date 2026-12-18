@@ -1,5 +1,5 @@
-# Fresh install: add the throwaway Admiral as a server, sign in as the seeded admin with the default password,
-# take the "Skip for now" path on the password-change screen (confirming the risk), and land on Ask Armada.
+# Fresh install: add the throwaway Admiral as a server, sign in as the administrator with the password
+# of the run, and land on the executives.
 appId: ${APP_ID}
 name: 01-sign-in
 ---
@@ -37,19 +37,9 @@ name: 01-sign-in
 - assertVisible: "Signing in as admin@armada to.*"
 - tapOn:
     id: "sign-in-password"
-- inputText: "password"
+- inputText: ${ADMIN_PASSWORD}
 - pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: "password-change-skip"
-    timeout: 20000
-- takeScreenshot: password-change
-- tapOn:
-    id: "password-change-skip"
-- assertVisible: "Keep the default password?"
-- tapOn:
-    id: "password-skip-confirm-confirm"
-# A fresh iOS install has not decided on notifications, so the one-time explanation sheet appears over Ask. (Maestro
+# A fresh iOS install has not decided on notifications, so the one-time explanation sheet appears over the executives. (Maestro
 # grants Android runtime permissions at launch, so there notifications are already allowed and no sheet appears.)
 - runFlow:
     when:
@@ -67,6 +57,6 @@ name: 01-sign-in
       id: "ask-screen"
     timeout: 20000
 - assertVisible:
-    id: "(tab-ask|sidebar-/ask)"
-- assertVisible: "Ask Armada"
+    id: "(tab-ask|sidebar-/executives)"
+- assertVisible: "Executives"
 - takeScreenshot: ask

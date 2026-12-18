@@ -8,16 +8,30 @@ const RENAMED: Record<string, string> = {
   escalatedFromCaptainId: 'tieredUpFromCaptainId',
   escalated: 'tieredUp',
   reworkEscalated: 'reworkTieredUp',
+  threadId: 'conversationId',
+  thread: 'conversation',
 };
 
 /** Event names that 2.0 renamed. */
-const RENAMED_EVENTS: Record<string, string> = { 'mission.escalated': 'mission.tiered_up' };
+const RENAMED_EVENTS: Record<string, string> = {
+  'mission.escalated': 'mission.tiered_up',
+  'ask.chunk': 'conversation.chunk',
+  'ask.message': 'conversation.message',
+  'ask.proposal': 'proposal.changed',
+  'ask.thinking': 'conversation.thinking',
+  'ask.thread': 'conversation.changed',
+  'ask.tool': 'conversation.tool',
+  'ask.turn': 'turn.changed',
+  'ask.work': 'conversation.work',
+};
 
 /** Values that 2.0 renamed, by the field that holds them. */
 const RENAMED_VALUES: Record<string, Record<string, string>> = {
   type: RENAMED_EVENTS,
   eventType: RENAMED_EVENTS,
   disposition: { Escalated: 'TieredUp' },
+  kind: { ask_proposal: 'proposal' },
+  entityType: { ask_proposal: 'proposal' },
 };
 
 /** Pure: a record, page or WebSocket message of a 1.x Admiral under the names this app reads. A new name that is already there wins. */
@@ -48,8 +62,9 @@ function legacyPage(maxResults: unknown, skip: unknown, token: unknown): { numbe
 
 /** Pure: a request in the words of 2.0 as a 1.x Admiral reads it. It knows page numbers, and ignores the names it does not know. */
 export function legacyRequest(path: string, body: unknown): { path: string; body: unknown } {
-  const [pathname, query] = path.split('?');
-  let sentPath = path;
+  const renamed = path.replace(/^\/api\/v1\/conversations(?=\/|$)/, '/api/v1/ask/threads');
+  const [pathname, query] = renamed.split('?');
+  let sentPath = renamed;
   if (query) {
     const parts = query.split('&').map((part) => part.split('='));
     const value = (name: string) => decodeURIComponent(parts.find(([key]) => key === name)?.[1] ?? '');

@@ -59,7 +59,6 @@ _WIRE_NAMES = camel_names(
     "ModelContext",
     "LandingMode",
     "BranchCleanupPolicy",
-    "AutoApprove",
     "DefinitionOfDoneBuildCommand",
     "DefinitionOfDoneTestCommand",
     "TestCommand",
@@ -115,7 +114,6 @@ class Vessel:
         model_context (None | str | Unset):
         landing_mode (LandingModeEnum | None | Unset):
         branch_cleanup_policy (BranchCleanupPolicyEnum | None | Unset):
-        auto_approve (bool | None | Unset):
         definition_of_done_build_command (None | str | Unset):
         definition_of_done_test_command (None | str | Unset):
         test_command (None | str | Unset):
@@ -166,7 +164,6 @@ class Vessel:
     model_context: None | str | Unset = UNSET
     landing_mode: LandingModeEnum | None | Unset = UNSET
     branch_cleanup_policy: BranchCleanupPolicyEnum | None | Unset = UNSET
-    auto_approve: bool | None | Unset = UNSET
     definition_of_done_build_command: None | str | Unset = UNSET
     definition_of_done_test_command: None | str | Unset = UNSET
     test_command: None | str | Unset = UNSET
@@ -316,12 +313,6 @@ class Vessel:
         else:
             branch_cleanup_policy = self.branch_cleanup_policy
 
-        auto_approve: bool | None | Unset
-        if isinstance(self.auto_approve, Unset):
-            auto_approve = UNSET
-        else:
-            auto_approve = self.auto_approve
-
         definition_of_done_build_command: None | str | Unset
         if isinstance(self.definition_of_done_build_command, Unset):
             definition_of_done_build_command = UNSET
@@ -431,8 +422,6 @@ class Vessel:
             field_dict["LandingMode"] = landing_mode
         if branch_cleanup_policy is not UNSET:
             field_dict["BranchCleanupPolicy"] = branch_cleanup_policy
-        if auto_approve is not UNSET:
-            field_dict["AutoApprove"] = auto_approve
         if definition_of_done_build_command is not UNSET:
             field_dict["DefinitionOfDoneBuildCommand"] = definition_of_done_build_command
         if definition_of_done_test_command is not UNSET:
@@ -644,15 +633,6 @@ class Vessel:
 
         branch_cleanup_policy = _parse_branch_cleanup_policy(d.pop("BranchCleanupPolicy", UNSET))
 
-        def _parse_auto_approve(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
-
-        auto_approve = _parse_auto_approve(d.pop("AutoApprove", UNSET))
-
         def _parse_definition_of_done_build_command(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -778,7 +758,6 @@ class Vessel:
             model_context=model_context,
             landing_mode=landing_mode,
             branch_cleanup_policy=branch_cleanup_policy,
-            auto_approve=auto_approve,
             definition_of_done_build_command=definition_of_done_build_command,
             definition_of_done_test_command=definition_of_done_test_command,
             test_command=test_command,

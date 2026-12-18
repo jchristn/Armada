@@ -8,6 +8,8 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Authority;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -16,7 +18,7 @@ namespace Armada.Core.Services
     /// human's attention or action, read one page at a time (see <see cref="EnumerateAsync"/>). Two kinds of item qualify:
     ///
     /// - Awaiting your decision (human-in-the-loop): a mission in Review, a deployment pending approval, or an
-    ///   Ask Armada action proposal pending approval in one of your conversations.
+    ///   proposal that you may approve.
     /// - Failed and needs intervention (autonomous work that could not finish on its own): a failed
     ///   mission, a mission whose work could not land, a failed merge, a failed or verification-failed
     ///   deployment, or a stalled captain.
@@ -26,26 +28,6 @@ namespace Armada.Core.Services
     /// </summary>
     public class InboxService
     {
-        #region Public-Members
-
-        /// <summary>
-        /// Age in minutes after which a still-Pending Ask proposal is treated as expired and left out (the
-        /// Ask settings' ProposalExpiryMinutes). 0 disables the age check. Clamped to [0, 1440]. When the service was
-        /// built with settings, this reads the current <see cref="AskSettings.ProposalExpiryMinutes"/> on every call;
-        /// assigning a value replaces that binding with the fixed value.
-        /// </summary>
-        public int AskProposalExpiryMinutes
-        {
-            get => _Settings != null ? Clamp(_Settings.Ask.ProposalExpiryMinutes) : _AskProposalExpiryMinutes;
-            set
-            {
-                _Settings = null;
-                _AskProposalExpiryMinutes = Clamp(value);
-            }
-        }
-
-        #endregion
-
         #region Private-Members
 
         private readonly string _Header = "[InboxService] ";
@@ -54,8 +36,7 @@ namespace Armada.Core.Services
         // Pending CLI permission requests come from a query capped at 1000 (PagedQuery.MaxResults). They expire
         // within minutes, so that many waiting at once means something else is wrong; every other category is complete.
         private const int _MaxPendingCliPermissions = 1000;
-        private int _AskProposalExpiryMinutes = 0;
-        private ArmadaSettings? _Settings = null;
+        private readonly ArmadaSettings? _Settings = null;
 
         #endregion
 
@@ -73,13 +54,12 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Instantiate with the Admiral settings, so Ask proposals older than the configured
-        /// <see cref="AskSettings.ProposalExpiryMinutes"/> are left out. Every surface that serves the inbox (REST and
-        /// MCP) builds the service this way so they apply the same expiry.
+        /// Instantiate with the Admiral settings, which say who may decide about commands and how long an ignored model alert
+        /// stays away.
         /// </summary>
         /// <param name="database">Database driver. Required.</param>
         /// <param name="logging">Logging module. Required.</param>
-        /// <param name="settings">Admiral settings; null leaves the age check disabled.</param>
+        /// <param name="settings">Admiral settings; null uses the defaults.</param>
         public InboxService(DatabaseDriver database, LoggingModule logging, ArmadaSettings? settings)
             : this(database, logging)
         {
@@ -94,21 +74,7 @@ namespace Armada.Core.Services
         /// Kinds in the order the inbox lists them: decisions and critical failures first, then the other items. Within a
         /// kind, items are newest first.
         /// </summary>
-        public static readonly IReadOnlyList<string> KindOrder = new List<string>
-        {
-            InboxItemKinds.Review,
-            InboxItemKinds.LandingFailed,
-            InboxItemKinds.MergeFailed,
-            InboxItemKinds.DeploymentFailed,
-            InboxItemKinds.DeploymentApproval,
-            InboxItemKinds.AskProposal,
-            InboxItemKinds.CliPermission,
-            InboxItemKinds.Failed,
-            InboxItemKinds.StalledCaptain,
-            InboxItemKinds.SelectionBlocked,
-            InboxItemKinds.BackgroundJobFailed,
-            InboxItemKinds.ModelAlert
-        };
+        public static readonly IReadOnlyList<string> KindOrder = InboxKindCatalog.All.Select(k => k.Name).ToList();
 
         /// <summary>
         /// Read one page of the inbox. Each kind is read from its own source one page at a time (missions, merge entries,
@@ -124,7 +90,7 @@ namespace Armada.Core.Services
         {
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (query == null) throw new ArgumentNullException(nameof(query));
-            return await SectionedPaging.PageAsync(query, BuildSections(auth, null), token).ConfigureAwait(false);
+            return await SectionedPaging.PageAsync(query, await BuildSectionsAsync(auth, null, token).ConfigureAwait(false), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -141,7 +107,7 @@ namespace Armada.Core.Services
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (kinds == null) throw new ArgumentNullException(nameof(kinds));
             PagedQuery probe = new PagedQuery { MaxResults = CollectionLimits.MinPageSize };
-            EnumerationResult<InboxItem> page = await SectionedPaging.PageAsync(probe, BuildSections(auth, new HashSet<string>(kinds, StringComparer.Ordinal)), token).ConfigureAwait(false);
+            EnumerationResult<InboxItem> page = await SectionedPaging.PageAsync(probe, await BuildSectionsAsync(auth, new HashSet<string>(kinds, StringComparer.Ordinal), token).ConfigureAwait(false), token).ConfigureAwait(false);
             return page.TotalRecords;
         }
 
@@ -149,54 +115,55 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private List<PagedSection<InboxItem>> BuildSections(AuthContext auth, HashSet<string>? kinds)
+        private async Task<List<PagedSection<InboxItem>>> BuildSectionsAsync(AuthContext auth, HashSet<string>? kinds, CancellationToken token)
         {
             List<PagedSection<InboxItem>> sections = new List<PagedSection<InboxItem>>();
             foreach (string kind in KindOrder)
             {
                 if (kinds != null && !kinds.Contains(kind)) continue;
+                HashSet<string> snoozed = String.IsNullOrEmpty(auth.UserId) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveIdsAsync(auth.UserId, kind, DateTime.UtcNow, token).ConfigureAwait(false);
                 switch (kind)
                 {
                     case InboxItemKinds.Review:
-                        sections.Add(MissionSection(auth, kind, MissionStatusEnum.Review, ReviewItemAsync));
+                        sections.Add(MissionSection(auth, snoozed, kind, MissionStatusEnum.Review, ReviewItemAsync));
                         break;
                     case InboxItemKinds.LandingFailed:
-                        sections.Add(MissionSection(auth, kind, MissionStatusEnum.LandingFailed, (m, t) => Task.FromResult(LandingFailedItem(m))));
+                        sections.Add(MissionSection(auth, snoozed, kind, MissionStatusEnum.LandingFailed, (m, t) => Task.FromResult(LandingFailedItem(m))));
                         break;
                     case InboxItemKinds.Failed:
                         // An operator's own stop needs no attention (older stops were recorded as Failed); left out in
                         // the data source so the section's count stays exact.
-                        sections.Add(MissionSection(auth, kind, MissionStatusEnum.Failed, (m, t) => Task.FromResult(FailedItem(m)), MissionFailureKindEnum.OperatorAction));
+                        sections.Add(MissionSection(auth, snoozed, kind, MissionStatusEnum.Failed, (m, t) => Task.FromResult(FailedItem(m)), MissionFailureKindEnum.OperatorAction));
                         break;
                     case InboxItemKinds.MergeFailed:
-                        sections.Add(MergeFailedSection(auth));
+                        sections.Add(MergeFailedSection(auth, snoozed));
                         break;
                     case InboxItemKinds.DeploymentFailed:
-                        sections.Add(DeploymentSection(auth, kind, DeploymentStatusEnum.Failed));
-                        sections.Add(DeploymentSection(auth, kind, DeploymentStatusEnum.VerificationFailed));
+                        sections.Add(DeploymentSection(auth, snoozed, kind, DeploymentStatusEnum.Failed));
+                        sections.Add(DeploymentSection(auth, snoozed, kind, DeploymentStatusEnum.VerificationFailed));
                         break;
                     case InboxItemKinds.DeploymentApproval:
-                        sections.Add(DeploymentSection(auth, kind, DeploymentStatusEnum.PendingApproval));
+                        sections.Add(DeploymentSection(auth, snoozed, kind, DeploymentStatusEnum.PendingApproval));
                         break;
-                    case InboxItemKinds.AskProposal:
-                        sections.Add(MemorySection(kind, async t => (await PendingAskProposalsAsync(auth, t).ConfigureAwait(false)).Select(AskProposalItem).ToList()));
+                    case InboxItemKinds.Proposal:
+                        sections.Add(ProposalSection(auth, snoozed));
                         break;
                     case InboxItemKinds.CliPermission:
-                        sections.Add(MemorySection(kind, async t => (await PendingCliPermissionsAsync(auth, t).ConfigureAwait(false)).Select(r => CliPermissionItem(auth, r)).ToList()));
+                        sections.Add(MemorySection(snoozed, kind, async t => (await PendingCliPermissionsAsync(auth, t).ConfigureAwait(false)).Select(r => CliPermissionItem(auth, r)).ToList()));
                         break;
                     case InboxItemKinds.BackgroundJobFailed:
-                        sections.Add(BackgroundJobSection(auth));
+                        sections.Add(BackgroundJobSection(auth, snoozed));
                         break;
                     case InboxItemKinds.ModelAlert:
-                        sections.Add(ModelAlertSection(auth));
+                        sections.Add(ModelAlertSection(auth, snoozed));
                         break;
                     case InboxItemKinds.SelectionBlocked:
-                        sections.Add(SelectionBlockedSection(auth));
+                        sections.Add(SelectionBlockedSection(auth, snoozed));
                         break;
                     case InboxItemKinds.StalledCaptain:
                         // Captains are a registered set (not operational rows that accumulate), so the stalled ones are read
                         // together and paged here.
-                        sections.Add(MemorySection(kind, async t => (await CaptainsByStateAsync(auth, CaptainStateEnum.Stalled, t).ConfigureAwait(false))
+                        sections.Add(MemorySection(snoozed, kind, async t => (await CaptainsByStateAsync(auth, CaptainStateEnum.Stalled, t).ConfigureAwait(false))
                             .OrderByDescending(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).Select(StalledCaptainItem).ToList()));
                         break;
                 }
@@ -205,11 +172,11 @@ namespace Armada.Core.Services
             return sections;
         }
 
-        private PagedSection<InboxItem> MissionSection(AuthContext auth, string kind, MissionStatusEnum status, Func<Mission, CancellationToken, Task<InboxItem>> map, MissionFailureKindEnum? excludeFailureKind = null)
+        private PagedSection<InboxItem> MissionSection(AuthContext auth, HashSet<string> snoozed, string kind, MissionStatusEnum status, Func<Mission, CancellationToken, Task<InboxItem>> map, MissionFailureKindEnum? excludeFailureKind = null)
         {
             return Guarded(kind, async (window, token) =>
             {
-                EnumerationQuery query = new EnumerationQuery { Status = status.ToString(), ExcludeFailureKind = excludeFailureKind };
+                EnumerationQuery query = new EnumerationQuery { Status = status.ToString(), ExcludeFailureKind = excludeFailureKind, ExcludeIds = snoozed };
                 query.CopyPagingFrom(window);
                 EnumerationResult<Mission> page = await EnumerationScope.EnumerateScopedAsync(auth, query,
                     q => _Database.Missions.EnumerateAsync(q, token),
@@ -221,11 +188,11 @@ namespace Armada.Core.Services
             });
         }
 
-        private PagedSection<InboxItem> MergeFailedSection(AuthContext auth)
+        private PagedSection<InboxItem> MergeFailedSection(AuthContext auth, HashSet<string> snoozed)
         {
             return Guarded(InboxItemKinds.MergeFailed, async (window, token) =>
             {
-                EnumerationQuery query = new EnumerationQuery { Status = MergeStatusEnum.Failed.ToString() };
+                EnumerationQuery query = new EnumerationQuery { Status = MergeStatusEnum.Failed.ToString(), ExcludeIds = snoozed };
                 query.CopyPagingFrom(window);
                 EnumerationResult<MergeEntry> page = await EnumerationScope.EnumerateScopedAsync(auth, query,
                     q => _Database.MergeEntries.EnumerateAsync(q, token),
@@ -239,24 +206,23 @@ namespace Armada.Core.Services
                     {
                         Kind = InboxItemKinds.MergeFailed,
                         Severity = InboxSeverityEnum.Critical,
-                        Title = "Merge failed: " + (missionTitle ?? entry.BranchName) + " -> " + entry.TargetBranch,
                         EntityName = entry.TargetBranch,
-                        Detail = MergeFailedDetail(entry, missionTitle),
                         EntityType = "merge_entry",
                         EntityId = entry.Id,
                         Href = "/merge-queue/" + entry.Id
-                    });
+                    }.Say(new ServerMessage(ServerMessages.InboxMergeFailed, "subject", missionTitle ?? entry.BranchName, "target", entry.TargetBranch),
+                        MergeFailedDetail(entry, missionTitle)));
                 }
 
                 return EnumerationResult<InboxItem>.Create(query, items, page.TotalRecords);
             });
         }
 
-        private PagedSection<InboxItem> DeploymentSection(AuthContext auth, string kind, DeploymentStatusEnum status)
+        private PagedSection<InboxItem> DeploymentSection(AuthContext auth, HashSet<string> snoozed, string kind, DeploymentStatusEnum status)
         {
             return Guarded(kind + ":" + status, async (window, token) =>
             {
-                DeploymentQuery query = new DeploymentQuery { Status = status };
+                DeploymentQuery query = new DeploymentQuery { Status = status, ExcludeIds = snoozed };
                 query.CopyPagingFrom(window);
                 if (!auth.IsAdmin)
                 {
@@ -270,11 +236,11 @@ namespace Armada.Core.Services
             });
         }
 
-        private PagedSection<InboxItem> BackgroundJobSection(AuthContext auth)
+        private PagedSection<InboxItem> BackgroundJobSection(AuthContext auth, HashSet<string> snoozed)
         {
             return Guarded(InboxItemKinds.BackgroundJobFailed, async (window, token) =>
             {
-                JobQuery query = new JobQuery { NeedsAttentionOnly = true };
+                JobQuery query = new JobQuery { NeedsAttentionOnly = true, ExcludeIds = snoozed };
                 query.CopyPagingFrom(window);
                 if (!auth.IsAdmin)
                 {
@@ -287,11 +253,11 @@ namespace Armada.Core.Services
                 List<InboxItem> items = page.Objects.Select(job => new InboxItem
                 {
                     Kind = InboxItemKinds.BackgroundJobFailed, Severity = InboxSeverityEnum.Warning,
-                    Title = "Background task failed: " + JobActivity.DisplayName(job),
                     EntityName = job.Name, EntityType = "job", EntityId = job.Id,
-                    Detail = (job.ErrorReason ?? "The task could not finish.") + " Open the related view to investigate and retry. A new attempt replaces this item.",
                     Href = JobActivity.Href(job)
-                }).ToList();
+                }.Say(JobActivity.FailedTitle(job), String.IsNullOrWhiteSpace(job.ErrorReason)
+                    ? new ServerMessage(ServerMessages.InboxJobFailedDetail)
+                    : new ServerMessage(ServerMessages.InboxJobFailedReasonDetail, "reason", job.ErrorReason))).ToList();
                 return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
             });
         }
@@ -299,7 +265,7 @@ namespace Armada.Core.Services
         /// <summary>Minutes an operator-actionable selection wait lasts before it becomes a Needs You item.</summary>
         public const int SelectionBlockedMinutes = 15;
 
-        private PagedSection<InboxItem> SelectionBlockedSection(AuthContext auth)
+        private PagedSection<InboxItem> SelectionBlockedSection(AuthContext auth, HashSet<string> snoozed)
         {
             return Guarded(InboxItemKinds.SelectionBlocked, async (window, token) =>
             {
@@ -308,7 +274,7 @@ namespace Armada.Core.Services
                 if (!auth.IsAdmin && (String.IsNullOrEmpty(tenant) || (!auth.IsTenantAdmin && String.IsNullOrEmpty(user))))
                     return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
                 EnumerationResult<CaptainSelectionWaitingItem> page = await _Database.CaptainSelections.EnumerateActionableWaitsAsync(tenant, user,
-                    UsageSelectionReasonCodes.OperatorActionable, DateTime.UtcNow.AddMinutes(-SelectionBlockedMinutes), window, token).ConfigureAwait(false);
+                    UsageSelectionReasonCodes.OperatorActionable, DateTime.UtcNow.AddMinutes(-SelectionBlockedMinutes), window, token, snoozed).ConfigureAwait(false);
                 List<InboxItem> items = page.Objects.Select(SelectionBlockedItem).ToList();
                 return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
             });
@@ -320,16 +286,14 @@ namespace Armada.Core.Services
             {
                 Kind = InboxItemKinds.SelectionBlocked,
                 Severity = InboxSeverityEnum.Warning,
-                Title = "Captain selection is waiting: " + wait.MissionTitle,
                 EntityName = wait.MissionTitle,
                 EntityType = "mission",
                 EntityId = wait.MissionId,
-                Detail = UsageSelectionText.ForReason(wait.ReasonCode) + " Open the mission's Captain selection section for the evidence and the permitted next step.",
                 Href = "/missions/" + Uri.EscapeDataString(wait.MissionId)
-            };
+            }.Say(new ServerMessage(ServerMessages.InboxSelectionBlocked, "mission", wait.MissionTitle), new ServerMessage(UsageSelectionText.ReasonKey(wait.ReasonCode)));
         }
 
-        private PagedSection<InboxItem> ModelAlertSection(AuthContext auth)
+        private PagedSection<InboxItem> ModelAlertSection(AuthContext auth, HashSet<string> snoozed)
         {
             // Model alerts are advisory and only an admin can apply their suggested actions, so only admins see them.
             return Guarded(InboxItemKinds.ModelAlert, async (window, token) =>
@@ -341,7 +305,8 @@ namespace Armada.Core.Services
                 {
                     TenantId = auth.IsAdmin ? null : auth.TenantId,
                     Status = ModelAlertStatusEnum.Open,
-                    NotIgnoredAtUtc = now
+                    NotIgnoredAtUtc = now,
+                    ExcludeIds = snoozed
                 };
                 query.CopyPagingFrom(window);
                 EnumerationResult<ModelAlert> page = await _Database.ModelAlerts.EnumerateAsync(query, token).ConfigureAwait(false);
@@ -363,22 +328,20 @@ namespace Armada.Core.Services
             {
                 Kind = InboxItemKinds.ModelAlert,
                 Severity = InboxSeverityEnum.Info,
-                Title = alert.Title,
                 EntityName = String.IsNullOrWhiteSpace(alert.Model) ? alert.ProfileId : alert.Model,
-                Detail = alert.Detail,
                 EntityType = "model_alert",
                 EntityId = alert.Id,
                 Href = "/inbox?modelAlert=" + alert.Id,
                 ModelAlert = alert
-            };
+            }.Say(ModelAlertMessages.Title(alert), ModelAlertMessages.Detail(alert));
         }
 
-        private PagedSection<InboxItem> MemorySection(string kind, Func<CancellationToken, Task<List<InboxItem>>> load)
+        private PagedSection<InboxItem> MemorySection(HashSet<string> snoozed, string kind, Func<CancellationToken, Task<List<InboxItem>>> load)
         {
             List<InboxItem>? loaded = null;
             return Guarded(kind, async (window, token) =>
             {
-                loaded ??= await load(token).ConfigureAwait(false);
+                loaded ??= (await load(token).ConfigureAwait(false)).Where(i => i.EntityId == null || !snoozed.Contains(i.EntityId)).ToList();
                 return EnumerationResult<InboxItem>.Page(window, loaded);
             });
         }
@@ -390,7 +353,9 @@ namespace Armada.Core.Services
             {
                 try
                 {
-                    return await fetch(window, token).ConfigureAwait(false);
+                    EnumerationResult<InboxItem> page = await fetch(window, token).ConfigureAwait(false);
+                    foreach (InboxItem item in page.Objects) Declare(item);
+                    return page;
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException))
                 {
@@ -398,6 +363,14 @@ namespace Armada.Core.Services
                     return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
                 }
             });
+        }
+
+        private static void Declare(InboxItem item)
+        {
+            InboxKind? kind = InboxKindCatalog.Find(item.Kind);
+            item.Id = item.EntityId ?? "";
+            item.Tier = kind?.Tier ?? InboxTierEnum.Problem;
+            if (item.Options.Count == 0) item.Options = kind?.Options.Select(o => o.Name).ToList() ?? new List<string>();
         }
 
         private async Task<InboxItem> ReviewItemAsync(Mission mission, CancellationToken token)
@@ -411,13 +384,12 @@ namespace Armada.Core.Services
                 ExpiresUtc = approvalOptions == null ? null : mission.ReviewDeadlineUtc,
                 TimeoutDecision = approvalOptions?.TimeoutDecision,
                 Severity = overdue ? InboxSeverityEnum.Critical : InboxSeverityEnum.Warning,
-                Title = "Review: " + mission.Title,
                 EntityName = mission.Title,
-                Detail = overdue ? "Review is overdue -- awaiting your approval." : "Awaiting your review.",
                 EntityType = "mission",
                 EntityId = mission.Id,
                 Href = "/missions/" + mission.Id
-            };
+            }.Say(new ServerMessage(ServerMessages.InboxReview, "mission", mission.Title),
+                new ServerMessage(overdue ? ServerMessages.InboxReviewOverdueDetail : ServerMessages.InboxReviewDetail));
         }
 
         private static InboxItem LandingFailedItem(Mission mission)
@@ -426,13 +398,11 @@ namespace Armada.Core.Services
             {
                 Kind = InboxItemKinds.LandingFailed,
                 Severity = InboxSeverityEnum.Critical,
-                Title = "Landing failed: " + mission.Title,
                 EntityName = mission.Title,
-                Detail = String.IsNullOrWhiteSpace(mission.FailureReason) ? "The work could not be landed." : mission.FailureReason!,
                 EntityType = "mission",
                 EntityId = mission.Id,
                 Href = "/missions/" + mission.Id
-            };
+            }.SayOrQuote(new ServerMessage(ServerMessages.InboxLandingFailed, "mission", mission.Title), mission.FailureReason, new ServerMessage(ServerMessages.InboxLandingFailedDetail));
         }
 
         private static InboxItem FailedItem(Mission mission)
@@ -441,13 +411,11 @@ namespace Armada.Core.Services
             {
                 Kind = InboxItemKinds.Failed,
                 Severity = InboxSeverityEnum.Warning,
-                Title = "Failed: " + mission.Title,
                 EntityName = mission.Title,
-                Detail = String.IsNullOrWhiteSpace(mission.FailureReason) ? "The mission failed." : mission.FailureReason!,
                 EntityType = "mission",
                 EntityId = mission.Id,
                 Href = "/missions/" + mission.Id
-            };
+            }.SayOrQuote(new ServerMessage(ServerMessages.InboxFailed, "mission", mission.Title), mission.FailureReason, new ServerMessage(ServerMessages.InboxFailedDetail));
         }
 
         private static InboxItem StalledCaptainItem(Captain captain)
@@ -456,13 +424,11 @@ namespace Armada.Core.Services
             {
                 Kind = InboxItemKinds.StalledCaptain,
                 Severity = InboxSeverityEnum.Warning,
-                Title = "Stalled captain: " + captain.Name,
                 EntityName = captain.Name,
-                Detail = "This captain is stalled and may need recovery or a dock reclaim.",
                 EntityType = "captain",
                 EntityId = captain.Id,
                 Href = "/captains/" + captain.Id
-            };
+            }.Say(new ServerMessage(ServerMessages.InboxStalledCaptain, "captain", captain.Name), new ServerMessage(ServerMessages.InboxStalledCaptainDetail));
         }
 
         private static InboxItem DeploymentApprovalItem(Deployment deployment)
@@ -471,15 +437,13 @@ namespace Armada.Core.Services
             {
                 Kind = InboxItemKinds.DeploymentApproval,
                 Severity = InboxSeverityEnum.Warning,
-                Title = DeploymentApprovalLabel.Format(deployment.EnvironmentName, deployment.Title, deployment.Id),
                 EntityName = String.IsNullOrWhiteSpace(deployment.EnvironmentName) ? deployment.Id : deployment.EnvironmentName!,
                 EnvironmentName = String.IsNullOrWhiteSpace(deployment.EnvironmentName) ? null : deployment.EnvironmentName,
                 DeploymentTitle = String.IsNullOrWhiteSpace(deployment.Title) ? null : deployment.Title,
-                Detail = "A deployment is waiting for your approval before it runs.",
                 EntityType = "deployment",
                 EntityId = deployment.Id,
                 Href = "/deployments/" + deployment.Id
-            };
+            }.Say(DeploymentApprovalTitle(deployment), new ServerMessage(ServerMessages.InboxDeploymentApprovalDetail));
         }
 
         private static InboxItem DeploymentFailedItem(Deployment deployment)
@@ -488,56 +452,49 @@ namespace Armada.Core.Services
             {
                 Kind = InboxItemKinds.DeploymentFailed,
                 Severity = InboxSeverityEnum.Critical,
-                Title = "Deployment failed: " + (String.IsNullOrWhiteSpace(deployment.EnvironmentName) ? deployment.Id : deployment.EnvironmentName!),
                 EntityName = String.IsNullOrWhiteSpace(deployment.EnvironmentName) ? deployment.Id : deployment.EnvironmentName!,
                 EnvironmentName = String.IsNullOrWhiteSpace(deployment.EnvironmentName) ? null : deployment.EnvironmentName,
                 DeploymentTitle = String.IsNullOrWhiteSpace(deployment.Title) ? null : deployment.Title,
-                Detail = deployment.Status == DeploymentStatusEnum.VerificationFailed
-                    ? "Deployment verification failed and needs attention."
-                    : "A deployment failed and needs attention.",
                 EntityType = "deployment",
                 EntityId = deployment.Id,
                 Href = "/deployments/" + deployment.Id
-            };
+            }.Say(new ServerMessage(ServerMessages.InboxDeploymentFailed, "environment", String.IsNullOrWhiteSpace(deployment.EnvironmentName) ? deployment.Id : deployment.EnvironmentName),
+                new ServerMessage(deployment.Status == DeploymentStatusEnum.VerificationFailed ? ServerMessages.InboxVerificationFailedDetail : ServerMessages.InboxDeploymentFailedDetail));
         }
 
-        private static InboxItem AskProposalItem(AskActionProposal proposal)
+        private static InboxItem AskProposalItem(Proposal proposal)
         {
             string summary = String.IsNullOrWhiteSpace(proposal.SummaryText) ? proposal.ToolName : proposal.SummaryText;
             return new InboxItem
             {
-                Kind = InboxItemKinds.AskProposal,
+                Kind = InboxItemKinds.Proposal,
                 Severity = InboxSeverityEnum.Warning,
-                Title = "Ask approval: " + summary,
                 EntityName = summary,
-                Detail = "Armada proposed an action in an Ask conversation and is waiting for you to approve or reject it.",
-                EntityType = "ask_proposal",
+                EntityType = "proposal",
                 EntityId = proposal.Id,
-                Href = "/ask/" + proposal.ThreadId
-            };
+                ExecutiveId = proposal.ExecutiveId ?? proposal.EmployeeId,
+                Href = ProposalRules.HrefOf(proposal),
+                MissingKind = proposal.MissingKind,
+                Options = InboxKindCatalog.ForProposal(proposal.ToolName).Select(o => o.Name).ToList(),
+                ExpiresUtc = proposal.ExpiresUtc
+            }.Say(new ServerMessage(ServerMessages.InboxAskProposal, "summary", summary), new ServerMessage(ServerMessages.InboxAskProposalDetail));
         }
 
         private static InboxItem CliPermissionItem(AuthContext auth, CliPermissionRequest request)
         {
-            string where = !String.IsNullOrEmpty(request.MissionTitle) ? "mission " + request.MissionTitle
-                : (!String.IsNullOrEmpty(request.ThreadId) ? "an Ask conversation" : "a captain session");
-            bool ownThread = !String.IsNullOrEmpty(request.ThreadId) && String.Equals(request.UserId, auth.UserId, StringComparison.Ordinal);
+            bool ownThread = !String.IsNullOrEmpty(request.ConversationId) && String.Equals(request.UserId, auth.UserId, StringComparison.Ordinal);
             return new InboxItem
             {
                 Kind = InboxItemKinds.CliPermission,
                 Severity = InboxSeverityEnum.Warning,
-                Title = "CLI permission: " + request.ToolName + " " + Clip(request.SummaryText, 120),
                 EntityName = request.ToolName,
-                Detail = (String.IsNullOrEmpty(request.CaptainName) ? "A captain" : "Captain " + request.CaptainName)
-                    + (String.IsNullOrEmpty(request.VesselName) ? "" : " on " + request.VesselName)
-                    + " (" + where + ") is waiting for permission to run " + request.ToolName + "."
-                    + (request.CanDecide ? "" : " An admin must decide it."),
                 EntityType = "cli_permission_request",
                 EntityId = request.Id,
-                Href = ownThread ? "/ask/" + request.ThreadId : "/server?tab=cli-permissions&request=" + request.Id,
+                Href = ownThread ? "/ask/" + request.ConversationId : "/server?tab=cli-permissions&request=" + request.Id,
                 CliPermission = request,
+                ExecutiveId = request.ExecutiveId,
                 ExpiresUtc = request.ExpiresUtc
-            };
+            }.Say(new ServerMessage(ServerMessages.InboxPermission, "tool", request.ToolName, "summary", Clip(request.SummaryText, 120)), CliPermissionDetail(request));
         }
 
         private async Task<List<Captain>> CaptainsByStateAsync(AuthContext auth, CaptainStateEnum state, CancellationToken token)
@@ -547,27 +504,23 @@ namespace Armada.Core.Services
             return auth.IsTenantAdmin ? list : list.Where(c => String.Equals(c.UserId, auth.UserId, StringComparison.Ordinal)).ToList();
         }
 
-        /// <summary>
-        /// Pending, unexpired Ask proposals in the caller's own conversations. Ask threads belong to one user, and only
-        /// the thread owner can approve, so admins are not shown other users' proposals.
-        /// </summary>
-        private async Task<List<AskActionProposal>> PendingAskProposalsAsync(AuthContext auth, CancellationToken token)
+        // The proposals the caller may approve: those of its own conversations and requests, of the executives it owns or approves
+        // for, and for an administrator every one in the tenant.
+        private PagedSection<InboxItem> ProposalSection(AuthContext auth, HashSet<string> snoozed)
         {
-            if (String.IsNullOrEmpty(auth.UserId)) return new List<AskActionProposal>();
-            DateTime now = DateTime.UtcNow;
-            int expiryMinutes = AskProposalExpiryMinutes;
-            List<AskActionProposal> pending = await _Database.AskActionProposals.EnumeratePendingBeforeAsync(now.AddDays(1), token).ConfigureAwait(false);
-            return pending
-                .Where(p => String.Equals(p.TenantId, auth.TenantId, StringComparison.Ordinal)
-                    && String.Equals(p.UserId, auth.UserId, StringComparison.Ordinal)
-                    && (!p.ExpiresUtc.HasValue || p.ExpiresUtc.Value > now)
-                    && (expiryMinutes == 0 || p.CreatedUtc.AddMinutes(expiryMinutes) >= now))
-                .OrderBy(p => p.CreatedUtc)
-                .ToList();
+            return Guarded(InboxItemKinds.Proposal, async (window, token) =>
+            {
+                ProposalQuery? query = ProposalRules.ForApprover(auth);
+                if (query == null) return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
+                query.ExcludeIds = snoozed;
+                query.CopyPagingFrom(window);
+                EnumerationResult<Proposal> page = await _Database.Proposals.EnumerateAsync(query, token).ConfigureAwait(false);
+                return EnumerationResult<InboxItem>.Create(window, page.Objects.Select(AskProposalItem).ToList(), page.TotalRecords);
+            });
         }
 
         /// <summary>
-        /// Pending, unexpired CLI permission requests the caller may see (admins of the tenant, and the owner), with
+        /// Pending CLI permission requests that run or are parked and that the caller may see (admins of the tenant, the owner and the approvers), with
         /// names and the caller's CanDecide flag.
         /// </summary>
         private async Task<List<CliPermissionRequest>> PendingCliPermissionsAsync(AuthContext auth, CancellationToken token)
@@ -582,7 +535,7 @@ namespace Armada.Core.Services
 
             DateTime now = DateTime.UtcNow;
             List<CliPermissionRequest> pending = await _Database.CliPermissionRequests.EnumerateAsync(query, token).ConfigureAwait(false);
-            List<CliPermissionRequest> visible = pending.Where(r => r.ExpiresUtc > now && CliPermissionAccess.CanView(auth, r)).OrderBy(r => r.CreatedUtc).ToList();
+            List<CliPermissionRequest> visible = pending.Where(r => (r.ParkedUtc.HasValue || r.ExpiresUtc > now) && CliPermissionAccess.CanView(auth, r)).OrderBy(r => r.CreatedUtc).ToList();
             CliPermissionSettings permissions = _Settings?.Permissions ?? new CliPermissionSettings();
             foreach (CliPermissionRequest request in visible)
             {
@@ -613,28 +566,48 @@ namespace Armada.Core.Services
             }
         }
 
-        private static string MergeFailedDetail(MergeEntry entry, string? missionTitle)
+        private static ServerMessage DeploymentApprovalTitle(Deployment deployment)
         {
-            string subject = missionTitle != null
-                ? "Mission \"" + missionTitle + "\" (branch " + entry.BranchName + ")"
-                : "Branch " + entry.BranchName;
-            string detail = subject + " could not be merged into " + entry.TargetBranch + ".";
-            if (!String.IsNullOrWhiteSpace(entry.TestOutput))
-                detail += " " + Clip(entry.TestOutput!.Trim(), 500);
-            else
-                detail += " It failed testing or landing and needs attention.";
-            return detail;
+            ServerMessage? title = null;
+            DeploymentApprovalLabel.Format(deployment.EnvironmentName, deployment.Title, deployment.Id, (template, args) =>
+            {
+                title = new ServerMessage(template, args.SelectMany(a => new string?[] { a.Key, a.Value?.ToString() }).ToArray());
+                return title.Text;
+            });
+            return title!;
+        }
+
+        private static ServerMessage CliPermissionDetail(CliPermissionRequest request)
+        {
+            string captain = !String.IsNullOrEmpty(request.CaptainName) ? request.CaptainName! : (request.CaptainId ?? request.Id);
+            if (!String.IsNullOrEmpty(request.MissionTitle))
+                return new ServerMessage(request.CanDecide ? ServerMessages.InboxPermissionMissionDetail : ServerMessages.InboxPermissionMissionAdminDetail,
+                    "captain", captain, "tool", request.ToolName, "mission", request.MissionTitle);
+            string key = !String.IsNullOrEmpty(request.ConversationId)
+                ? (request.CanDecide ? ServerMessages.InboxPermissionAskDetail : ServerMessages.InboxPermissionAskAdminDetail)
+                : (request.CanDecide ? ServerMessages.InboxPermissionDetail : ServerMessages.InboxPermissionAdminDetail);
+            return new ServerMessage(key, "captain", captain, "tool", request.ToolName);
+        }
+
+        private static ServerMessage MergeFailedDetail(MergeEntry entry, string? missionTitle)
+        {
+            string? output = String.IsNullOrWhiteSpace(entry.TestOutput) ? null : Clip(entry.TestOutput!.Trim(), 500);
+            if (missionTitle != null)
+            {
+                return output == null
+                    ? new ServerMessage(ServerMessages.InboxMergeMissionDetail, "mission", missionTitle, "branch", entry.BranchName, "target", entry.TargetBranch)
+                    : new ServerMessage(ServerMessages.InboxMergeMissionOutputDetail, "mission", missionTitle, "branch", entry.BranchName, "target", entry.TargetBranch, "output", output);
+            }
+
+            return output == null
+                ? new ServerMessage(ServerMessages.InboxMergeBranchDetail, "branch", entry.BranchName, "target", entry.TargetBranch)
+                : new ServerMessage(ServerMessages.InboxMergeBranchOutputDetail, "branch", entry.BranchName, "target", entry.TargetBranch, "output", output);
         }
 
         private static string Clip(string? text, int max)
         {
             if (String.IsNullOrEmpty(text)) return String.Empty;
             return text!.Length <= max ? text : text.Substring(0, max) + "...";
-        }
-
-        private static int Clamp(int minutes)
-        {
-            return minutes < 0 ? 0 : (minutes > 1440 ? 1440 : minutes);
         }
 
         #endregion

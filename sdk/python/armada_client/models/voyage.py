@@ -32,6 +32,9 @@ _WIRE_NAMES = camel_names(
     "SelectedPlaybooks",
     "CaptainAssignments",
     "IsEvaluation",
+    "Hop",
+    "LineageDepth",
+    "LandingHeld",
     "ApprovalOptions",
     "TenantId",
     "UserId",
@@ -41,6 +44,9 @@ _WIRE_NAMES = camel_names(
     "LandingMode",
     "SourcePlanningSessionId",
     "SourcePlanningMessageId",
+    "LineageId",
+    "RequestedByEmployeeId",
+    "AllowedCaptainSetId",
     "JudgeStrength",
     "MaxArchitectSlices",
     "MaxParallelSlices",
@@ -62,6 +68,9 @@ class Voyage:
         selected_playbooks (list[SelectedPlaybook]):
         captain_assignments (list[CaptainAssignmentOverride]):
         is_evaluation (bool):
+        hop (int):
+        lineage_depth (int):
+        landing_held (bool):
         approval_options (None | RunApprovalOptions | Unset):
         tenant_id (None | str | Unset):
         user_id (None | str | Unset):
@@ -71,6 +80,9 @@ class Voyage:
         landing_mode (LandingModeEnum | None | Unset):
         source_planning_session_id (None | str | Unset):
         source_planning_message_id (None | str | Unset):
+        lineage_id (None | str | Unset):
+        requested_by_employee_id (None | str | Unset):
+        allowed_captain_set_id (None | str | Unset):
         judge_strength (JudgeStrengthPolicyEnum | None | Unset):
         max_architect_slices (int | None | Unset):
         max_parallel_slices (int | None | Unset):
@@ -87,6 +99,9 @@ class Voyage:
     selected_playbooks: list[SelectedPlaybook]
     captain_assignments: list[CaptainAssignmentOverride]
     is_evaluation: bool
+    hop: int
+    lineage_depth: int
+    landing_held: bool
     approval_options: None | RunApprovalOptions | Unset = UNSET
     tenant_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
@@ -96,6 +111,9 @@ class Voyage:
     landing_mode: LandingModeEnum | None | Unset = UNSET
     source_planning_session_id: None | str | Unset = UNSET
     source_planning_message_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    requested_by_employee_id: None | str | Unset = UNSET
+    allowed_captain_set_id: None | str | Unset = UNSET
     judge_strength: JudgeStrengthPolicyEnum | None | Unset = UNSET
     max_architect_slices: int | None | Unset = UNSET
     max_parallel_slices: int | None | Unset = UNSET
@@ -128,6 +146,12 @@ class Voyage:
             captain_assignments.append(captain_assignments_item)
 
         is_evaluation = self.is_evaluation
+
+        hop = self.hop
+
+        lineage_depth = self.lineage_depth
+
+        landing_held = self.landing_held
 
         approval_options: dict[str, Any] | None | Unset
         if isinstance(self.approval_options, Unset):
@@ -188,6 +212,24 @@ class Voyage:
             source_planning_message_id = UNSET
         else:
             source_planning_message_id = self.source_planning_message_id
+
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        requested_by_employee_id: None | str | Unset
+        if isinstance(self.requested_by_employee_id, Unset):
+            requested_by_employee_id = UNSET
+        else:
+            requested_by_employee_id = self.requested_by_employee_id
+
+        allowed_captain_set_id: None | str | Unset
+        if isinstance(self.allowed_captain_set_id, Unset):
+            allowed_captain_set_id = UNSET
+        else:
+            allowed_captain_set_id = self.allowed_captain_set_id
 
         judge_strength: None | str | Unset
         if isinstance(self.judge_strength, Unset):
@@ -251,6 +293,9 @@ class Voyage:
                 "SelectedPlaybooks": selected_playbooks,
                 "CaptainAssignments": captain_assignments,
                 "IsEvaluation": is_evaluation,
+                "Hop": hop,
+                "LineageDepth": lineage_depth,
+                "LandingHeld": landing_held,
             }
         )
         if approval_options is not UNSET:
@@ -271,6 +316,12 @@ class Voyage:
             field_dict["SourcePlanningSessionId"] = source_planning_session_id
         if source_planning_message_id is not UNSET:
             field_dict["SourcePlanningMessageId"] = source_planning_message_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if requested_by_employee_id is not UNSET:
+            field_dict["RequestedByEmployeeId"] = requested_by_employee_id
+        if allowed_captain_set_id is not UNSET:
+            field_dict["AllowedCaptainSetId"] = allowed_captain_set_id
         if judge_strength is not UNSET:
             field_dict["JudgeStrength"] = judge_strength
         if max_architect_slices is not UNSET:
@@ -320,6 +371,12 @@ class Voyage:
             captain_assignments.append(captain_assignments_item)
 
         is_evaluation = d.pop("IsEvaluation")
+
+        hop = d.pop("Hop")
+
+        lineage_depth = d.pop("LineageDepth")
+
+        landing_held = d.pop("LandingHeld")
 
         def _parse_approval_options(data: object) -> None | RunApprovalOptions | Unset:
             if data is None:
@@ -426,6 +483,33 @@ class Voyage:
 
         source_planning_message_id = _parse_source_planning_message_id(d.pop("SourcePlanningMessageId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_requested_by_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        requested_by_employee_id = _parse_requested_by_employee_id(d.pop("RequestedByEmployeeId", UNSET))
+
+        def _parse_allowed_captain_set_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        allowed_captain_set_id = _parse_allowed_captain_set_id(d.pop("AllowedCaptainSetId", UNSET))
+
         def _parse_judge_strength(data: object) -> JudgeStrengthPolicyEnum | None | Unset:
             if data is None:
                 return data
@@ -523,6 +607,9 @@ class Voyage:
             selected_playbooks=selected_playbooks,
             captain_assignments=captain_assignments,
             is_evaluation=is_evaluation,
+            hop=hop,
+            lineage_depth=lineage_depth,
+            landing_held=landing_held,
             approval_options=approval_options,
             tenant_id=tenant_id,
             user_id=user_id,
@@ -532,6 +619,9 @@ class Voyage:
             landing_mode=landing_mode,
             source_planning_session_id=source_planning_session_id,
             source_planning_message_id=source_planning_message_id,
+            lineage_id=lineage_id,
+            requested_by_employee_id=requested_by_employee_id,
+            allowed_captain_set_id=allowed_captain_set_id,
             judge_strength=judge_strength,
             max_architect_slices=max_architect_slices,
             max_parallel_slices=max_parallel_slices,

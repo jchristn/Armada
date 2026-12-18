@@ -1,7 +1,7 @@
 import { View } from 'react-native';
-import { getCaptainStageSpeed } from '@armada/client';
+import { getCaptainStageSpeed } from 'armada-ai-client';
 import { formatStageDuration } from '@dashboard/lib/stageSpeed';
-import type { CaptainStageSpeed, StageDurationObservation } from '@armada/client/types/models';
+import type { CaptainStageSpeed, StageDurationObservation } from 'armada-ai-client/types/models';
 import { InfoRow } from '../../build/fields';
 import { useLiveResource } from '../../build/useLiveResource';
 import { AppText, Section, StatusBadge } from '../../components/ui';

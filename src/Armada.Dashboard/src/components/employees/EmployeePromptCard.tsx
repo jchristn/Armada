@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { apiErrorMessage, getPromptTemplate, resetPromptTemplate, updatePromptTemplate } from '@armada/client';
-import type { PromptTemplate } from '@armada/client/types/models';
+import { apiErrorMessage, getPromptTemplate, resetPromptTemplate, updatePromptTemplate } from 'armada-ai-client';
+import type { PromptTemplate } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import ConfirmDialog from '../shared/ConfirmDialog';

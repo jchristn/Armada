@@ -11,25 +11,21 @@ Connect [pi](https://pi.dev) to Armada's MCP server and use natural language to 
 ## Setup
 
 ```bash
+armada login          # once, with the Admiral running (armada server start)
 armada mcp install
 ```
 
-`armada mcp install` wires up Claude Code, Codex, Gemini CLI, and Cursor, plus Mux, OpenCode, and pi when they are present. pi counts as present when `pi` is on PATH. The command writes an `armada` entry under `mcpServers` in `~/.pi/agent/mcp.json` (or `$PI_CODING_AGENT_DIR/mcp.json` when that variable is set), keeping every other entry in the file. When it adds a token, the token is written to that file in plain text, so protect the file accordingly. It asks before each change; pass `--yes` to accept them all, or `--dry-run` to preview without writing.
+`armada mcp install` wires up Claude Code, Codex, Gemini CLI, and Cursor, plus Mux, OpenCode, pi and Antigravity when they are present. pi counts as present when `pi` is on PATH. The command writes an `armada` entry under `mcpServers` in `~/.pi/agent/mcp.json` (or `$PI_CODING_AGENT_DIR/mcp.json` when that variable is set), keeping every other entry in the file. The harness token is in that file in plain text, so the command makes the file readable by you alone (mode 0600 on macOS and Linux). It asks before each change; pass `--yes` to accept them all, or `--dry-run` to preview without writing.
 
-To configure pi yourself instead, run:
-
-```bash
-pi mcp add armada --url http://localhost:7891/mcp
-```
-
-or add the server to `~/.pi/agent/mcp.json` by hand:
+To configure pi yourself instead, add the server to `~/.pi/agent/mcp.json` by hand:
 
 ```json
 {
   "mcpServers": {
     "armada": {
       "type": "http",
-      "url": "http://localhost:7891/mcp"
+      "url": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
@@ -53,13 +49,23 @@ With the config loaded, pi can call all of Armada's MCP tools (`mcp__armada__sta
 
 ## Default Permission Mode
 
-pi itself never prompts for permission. Armada runs pi captains headless with `pi -p --mode json`; under the Bypass policy every built-in tool is available. Under Refuse (or with the captain's **Auto-approve agent tool use** switch off, or `autoApprove: false` on the `create_captain` / `update_captain` MCP tools) Armada adds `--exclude-tools bash,powershell`, so the captain can read and edit files but not run shell commands. Under Approve in Armada Armada loads its permission gate extension (`--extension <armada bin>/Pi/armada-permission-gate.ts`), so each shell command waits for an approver in Armada; a denial is returned to the model, and an unreachable Admiral or a timeout blocks the command. Keep destructive operations inside the worktree.
+pi itself never prompts for permission. Armada runs pi captains headless with `pi -p --mode json`; under the Bypass policy every built-in tool is available. Under Refuse (set on the captain or on the employee that runs on it) Armada adds `--exclude-tools bash,powershell`, so the captain can read and edit files but not run shell commands. Under Approve in Armada Armada loads its permission gate extension (`--extension <armada bin>/Pi/armada-permission-gate.ts`), so each shell command waits for an approver in Armada; a denial is returned to the model, and an unreachable Admiral or a timeout blocks the command. Keep destructive operations inside the worktree.
 
 Armada also passes `--approve` so a headless captain trusts the dock and loads the per-run `.pi/mcp.json` Armada writes there. That flag also loads the repository's own `.pi/extensions` and `.pi/settings.json`; this is the same trust a captain already has through `bash`, but only dispatch pi captains to repositories whose `.pi/` content you trust. See [`INSTRUCTIONS_FOR_PI.md`](INSTRUCTIONS_FOR_PI.md) for the full launch and MCP binding details.
 
 ## Authentication
 
-The Admiral accepts MCP calls without a credential only while it listens on a loopback hostname (`rest.hostname` is `localhost`, `::1`, or a `127.x.x.x` address), the caller connects from the same machine, and `Mcp.AllowUnauthenticatedLoopback` is true (the default). Those calls act as the default tenant's tenant admin. If the Admiral is bound to any other hostname, or the setting is false, every MCP call must carry a credential: `Authorization: Bearer <token>`, `X-Token`, or `X-Api-Key`. pi sends one through a `headers` object on the server entry (for example `pi mcp add armada --url http://localhost:7891/mcp --header "X-Token=..."`). Header values support `${ENV}` expansion, so `"X-Token": "${ARMADA_MCP_TOKEN}"` keeps the token out of the file.
+Every MCP call needs a token. `armada mcp install` makes a **harness token** for the person who is signed in, asks for the
+password once, and writes it into the entry in `mcp.json`. The token acts with your
+permissions on the MCP endpoint and nowhere else: REST and the WebSocket refuse it. It is also refused the acts that only a
+person may do, such as approving a deployment (`PersonOnly`), unless you lend it that kind of approval with
+`PUT /api/v1/credentials/{id}/approvals`. `armada token list` shows it. `armada mcp remove` takes the entries out and revokes
+it; `armada token revoke <id>` revokes it alone. An entry that a 1.x version installed has no harness token and stops
+working with 2.0.0: run `armada mcp install` again.
+
+For an entry that you write yourself, make a token with `armada token create --kind harness --name <name>` and use it as
+`<token>` below. The stdio bridge takes it from the environment variable `ARMADA_TOKEN` when `armada mcp install` has not
+stored one.
 
 `armada mcp install` writes the MCP URL with the host the listener is bound with (for example `http://127.0.0.1:7891/mcp` when `rest.hostname` is `127.0.0.1`), because the listener answers only that host; the examples below use the default `localhost`.
 
@@ -131,20 +137,21 @@ For the full tool reference and decision-making guidance, see [`INSTRUCTIONS_FOR
 
 ## Appendix: Manual Configuration
 
-**HTTP transport (recommended)** -- the Admiral serves MCP over Streamable HTTP at `http://localhost:7891/mcp` (MCP port 7891; REST is on 7890). Add it with `pi mcp add armada --url http://localhost:7891/mcp`, or write the `mcpServers` block directly:
+**HTTP transport (recommended)** -- the Admiral serves MCP over Streamable HTTP at `http://localhost:7891/mcp` (MCP port 7891; REST is on 7890). Write the `mcpServers` block directly, because the entry needs the header:
 
 ```json
 {
   "mcpServers": {
     "armada": {
       "type": "http",
-      "url": "http://localhost:7891/mcp"
+      "url": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
 ```
 
-**Stdio transport (fallback)** -- pi launches Armada as a subprocess instead of connecting over HTTP. The stdio bridge opens the local Armada database directly, so the MCP connection needs no HTTP listener and no credential. It works only on the Admiral host, missions still run only while the Admiral server is running, and it lists the same tools as the HTTP MCP server, but `stop_server` and the fleet action tools (`create_fleet_action`, `update_fleet_action`, `delete_fleet_action`, `run_fleet_action`, `fleet_action_run_status`, `cancel_fleet_action_run`) need the Admiral process and answer an `Unavailable` error over stdio; use the HTTP endpoint for them.
+**Stdio transport (fallback)** -- pi launches Armada as a subprocess instead of connecting over HTTP. The stdio bridge passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both.
 
 ```bash
 pi mcp add armada -- armada mcp stdio

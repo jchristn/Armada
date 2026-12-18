@@ -17,9 +17,9 @@ namespace Armada.Core.Models
         public string RequestId { get; set; } = String.Empty;
 
         /// <summary>
-        /// Ask thread of the prompt, or null.
+        /// Conversation of the prompt, or null.
         /// </summary>
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// Mission of the prompt, or null.
@@ -47,7 +47,7 @@ namespace Armada.Core.Models
         public DateTime StageStartedUtc { get; set; } = DateTime.UtcNow;
 
         /// <summary>
-        /// Message id of the posted Ask card, or null while it is not posted (or the prompt has no thread).
+        /// Message id of the posted Ask card, or null while it is not posted (or the prompt has no conversation).
         /// </summary>
         public string? MessageId { get; set; } = null;
 
@@ -80,7 +80,7 @@ namespace Armada.Core.Models
             return new CliPermissionPromptProgress
             {
                 RequestId = RequestId,
-                ThreadId = ThreadId,
+                ConversationId = ConversationId,
                 MissionId = MissionId,
                 ToolName = ToolName,
                 Stage = Stage,
@@ -101,7 +101,7 @@ namespace Armada.Core.Models
             return RequestId + " " + ToolName
                 + " stage=" + Stage + " for " + (int)(nowUtc - StageStartedUtc).TotalMilliseconds + " ms"
                 + " (prompt age " + (int)(nowUtc - StartedUtc).TotalMilliseconds + " ms)"
-                + " thread=" + (ThreadId ?? "-") + " mission=" + (MissionId ?? "-")
+                + " conversation=" + (ConversationId ?? "-") + " mission=" + (MissionId ?? "-")
                 + " messageId=" + (MessageId ?? "-")
                 + (CardError != null ? " cardError=" + CardError : "");
         }

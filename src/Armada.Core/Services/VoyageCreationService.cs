@@ -45,6 +45,16 @@ namespace Armada.Core.Services
         /// </summary>
         public ObjectiveService? Objectives { get; set; } = null;
 
+        /// <summary>
+        /// Places every new voyage and mission in a lineage.
+        /// </summary>
+        public LineageContext Lineages { get; }
+
+        /// <summary>
+        /// Settles which captains new work may use and whether it may land.
+        /// </summary>
+        public DispatchTermsService Terms { get; }
+
         #endregion
 
         #region Private-Members
@@ -77,6 +87,8 @@ namespace Armada.Core.Services
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Missions = missions ?? throw new ArgumentNullException(nameof(missions));
             _Playbooks = playbooks ?? throw new ArgumentNullException(nameof(playbooks));
+            Lineages = (missions as MissionService)?.Lineages ?? new LineageContext(database, settings, logging);
+            Terms = new DispatchTermsService(database, settings);
         }
 
         #endregion
@@ -294,6 +306,8 @@ namespace Armada.Core.Services
             if (playbooks.Count > 0) await _Playbooks.ResolveSelectionsAsync(tenantId, playbooks, token).ConfigureAwait(false);
 
             Voyage voyage = NewVoyage(caller, request, tenantId, vessel?.UserId);
+            LineageContext.Apply(await AttachAsync(caller, voyage, request, 0, token).ConfigureAwait(false), voyage);
+            (await Terms.SettleAsync(caller, voyage, vessel, token).ConfigureAwait(false)).ApplyTo(voyage);
             voyage = await _Database.Voyages.CreateAsync(voyage, token).ConfigureAwait(false);
             await PersistVoyagePlaybooksAsync(voyage, playbooks, token).ConfigureAwait(false);
             _Logging.Info(_Header + "created bare voyage " + voyage.Id + ": " + voyage.Title);
@@ -392,6 +406,10 @@ namespace Armada.Core.Services
             voyage.JudgeStrength = pipeline?.JudgeStrength;
             voyage.MaxArchitectSlices = pipeline?.MaxArchitectSlices;
             voyage.MaxParallelSlices = pipeline?.MaxParallelSlices;
+            LineagePosition position = await AttachAsync(caller, voyage, request, missions.Count * stages.Count, token).ConfigureAwait(false);
+            LineageContext.Apply(position, voyage);
+            DispatchTerms terms = await Terms.SettleAsync(caller, voyage, vessel, token).ConfigureAwait(false);
+            terms.ApplyTo(voyage);
             _Creating.TryAdd(voyage.Id, 0);
             try
             {
@@ -434,6 +452,8 @@ namespace Armada.Core.Services
                         mission.VoyageId = voyage.Id;
                         mission.VesselId = vessel.Id;
                         mission.IsEvaluation = voyage.IsEvaluation;
+                        LineageContext.Apply(position, mission);
+                        terms.ApplyTo(mission);
                         mission.Mode = md.Mode;
                         mission.Tier = md.Tier;
                         if (stage != null)
@@ -518,6 +538,15 @@ namespace Armada.Core.Services
             {
                 _Creating.TryRemove(voyage.Id, out _);
             }
+        }
+
+        private Task<LineagePosition> AttachAsync(AuthContext? caller, Voyage voyage, VoyageCreationRequest request, int missions, CancellationToken token)
+        {
+            return Lineages.AttachAsync(new LineageAttachment
+            {
+                Caller = caller, TenantId = voyage.TenantId, UserId = voyage.UserId, Missions = missions,
+                ObjectiveId = String.IsNullOrWhiteSpace(request.ObjectiveId) ? null : request.ObjectiveId!.Trim()
+            }, token);
         }
 
         private static Voyage NewVoyage(AuthContext? caller, VoyageCreationRequest request, string? tenantId, string? vesselOwnerId)

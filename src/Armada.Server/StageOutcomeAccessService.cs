@@ -17,7 +17,7 @@ namespace Armada.Server
     /// classify them by hand; re-applying the rules needs a global admin or a tenant admin (limited to their tenant).
     /// Rules: callers see their tenant's rules plus the rules for every tenant (TenantId null); anyone in the tenant
     /// may create, edit and delete the tenant's rules; rules for every tenant and built-in rules need a global admin.
-    /// Captain sessions (mission- or thread-scoped tokens) are refused. Errors are typed exceptions:
+    /// Captain sessions (run tokens) are refused. Errors are typed exceptions:
     /// <see cref="KeyNotFoundException"/> (missing or outside the caller's scope), <see cref="ArgumentException"/>
     /// (invalid input), <see cref="UnauthorizedAccessException"/> (not allowed), <see cref="InvalidOperationException"/>
     /// (a state conflict) and <see cref="DuplicateEntityException"/> (a rule name already used in the tenant).
@@ -325,7 +325,7 @@ namespace Armada.Server
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
-            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.AskThreadId))
+            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.ConversationId))
                 throw new UnauthorizedAccessException("A captain session cannot read or change stage outcomes or failure-cause rules.");
             if (!caller.IsAdmin && String.IsNullOrEmpty(caller.TenantId)) throw new UnauthorizedAccessException("A tenant is required.");
         }

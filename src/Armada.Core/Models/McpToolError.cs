@@ -47,6 +47,36 @@ namespace Armada.Core.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public RemovedNotice? Data { get; set; } = null;
 
+        /// <summary>
+        /// The freeze that holds the work, set only with <see cref="Code"/> "Frozen". Left out of the JSON otherwise.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? FreezeId { get; set; } = null;
+
+        /// <summary>
+        /// The guard that refused the act, set only with <see cref="Code"/> "GuardTripped". Left out of the JSON otherwise.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public GuardEnum? Guard { get; set; } = null;
+
+        /// <summary>
+        /// The limit of the guard. Left out of the JSON without a guard.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? Limit { get; set; } = null;
+
+        /// <summary>
+        /// How much of the limit is used. Left out of the JSON without a guard.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? Used { get; set; } = null;
+
+        /// <summary>
+        /// Why the authority rules refused the call, what is missing and who can approve it. Left out of the JSON otherwise.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public AuthorityErrorDetail? Authority { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -168,7 +198,8 @@ namespace Armada.Core.Models
         /// "VesselCheckoutUnavailable.&lt;reason&gt;" (for example VesselCheckoutUnavailable.NoHarborCheckout) and the message
         /// that says what to set. A <see cref="HostedModeRefusedException"/> is Conflict with Code HostedModeRefused, and an
         /// <see cref="OutboundUrlRefusedException"/> InvalidArgument with Code OutboundUrlRefused. A
-        /// <see cref="PagingException"/> is InvalidArgument with its own Code.
+        /// <see cref="PagingException"/> is InvalidArgument with its own Code. A <see cref="FrozenException"/>, a
+        /// <see cref="GuardTrippedException"/> and a <see cref="PersonOnlyException"/> carry their code and what it is about.
         /// </summary>
         /// <param name="ex">Exception.</param>
         /// <param name="code">Feature-specific detail code, or null.</param>
@@ -195,7 +226,8 @@ namespace Armada.Core.Models
             else if (ex is UnauthorizedAccessException) category = McpToolErrorCodeEnum.Forbidden;
             else if (ex is NotSupportedException) category = McpToolErrorCodeEnum.Unavailable;
             else if (ex is InvalidOperationException) category = McpToolErrorCodeEnum.Conflict;
-            return new McpToolError(category, UserFacingExceptionMessage.For(ex), code);
+            HoldErrorDetail? hold = HoldErrorDetail.For(ex);
+            return new McpToolError(category, UserFacingExceptionMessage.For(ex), code ?? hold?.Code) { FreezeId = hold?.FreezeId, Guard = hold?.Guard, Limit = hold?.Limit, Used = hold?.Used };
         }
 
         #endregion

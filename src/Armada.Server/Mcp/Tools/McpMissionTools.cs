@@ -7,12 +7,14 @@ namespace Armada.Server.Mcp.Tools
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using ArmadaConstants = Armada.Core.Constants;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -40,6 +42,7 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="blackBoxHooks">Optional black box lifecycle hooks, called after deletes and updates (retention cascades, expiry recompute).</param>
         public static void Register(RegisterToolDelegate register, DatabaseDriver database, IAdmiralService admiral, ArmadaSettings? settings, IGitService? git, ILandingService? landingService = null, IMissionService? missionService = null, Armada.Core.BlackBox.IBlackBoxCapture? blackBox = null, Armada.Core.BlackBox.IBlackBoxLifecycleHooks? blackBoxHooks = null)
         {
+            DispatchTermsService terms = new DispatchTermsService(database, settings ?? new ArmadaSettings());
             register(
                 "mission_status",
                 "Get status of a specific mission. LastBlackBoxEntryId names its current black box entry when it failed (read it with get_blackbox). A Pending mission carries AssignmentBlocker; includeWaits adds Waits, its recorded scheduling waits (gate, start, end and detail).",
@@ -197,8 +200,9 @@ namespace Armada.Server.Mcp.Tools
                             return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
                         }
                     }
-                    try { mission = await admiral.DispatchMissionAsync(mission).ConfigureAwait(false); }
+                    try { mission = await admiral.DispatchMissionAsync(caller, mission).ConfigureAwait(false); }
                     catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
+                    catch (UnauthorizedAccessException ex) { return (object)McpToolError.Forbidden(ex.Message, AuthorityDecisionTable.AuthorityRequiredCode); }
                     if (mission.Status == Armada.Core.Enums.MissionStatusEnum.Pending)
                     {
                         return (object)new
@@ -227,7 +231,7 @@ namespace Armada.Server.Mcp.Tools
                         branchName = new { type = "string", description = "Git branch name for this mission" },
                         prUrl = new { type = "string", description = "Pull request URL" },
                         parentMissionId = new { type = "string", description = "Parent mission ID for sub-tasks (msn_ prefix)" },
-                        employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+                        employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer). The employee and the duty can only change until the mission starts (Conflict after that)" },
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty of the work (default: the employee's first). With no employee, the built-in employee of the duty does it" },
                         mode = new { type = "string", description = "Execution mode: Implementation, Audit, or Research (read-only report modes)" },
                         workerEnvelope = McpVesselTools.WorkerEnvelopeSchema("Worker eligibility envelope for this mission. The object replaces the mission's envelope; pass {} to clear it; omit it to keep the stored value. It may only tighten the vessel default (InvalidArgument otherwise) and may only change while the mission is Pending or Assigned and not started (Conflict otherwise).")
@@ -247,6 +251,15 @@ namespace Armada.Server.Mcp.Tools
                         return (object)McpToolError.NotFound("Voyage not found");
                     if (!String.IsNullOrEmpty(request.ParentMissionId) && await McpCallerScope.ReadMissionAsync(database, caller, request.ParentMissionId).ConfigureAwait(false) == null)
                         return (object)McpToolError.NotFound("Parent mission not found");
+                    if (DispatchTermsService.ActsAlone(caller))
+                    {
+                        // Where a mission belongs and what lands for it was settled when it was dispatched.
+                        try { await terms.RequireOwnLineageAsync(caller, mission.LineageId, "Mission " + mission.Id).ConfigureAwait(false); }
+                        catch (UnauthorizedAccessException ex) { return (object)McpToolError.Forbidden(ex.Message, AuthorityDecisionTable.AuthorityRequiredCode); }
+                        if (Moves(request.VoyageId, mission.VoyageId) || Moves(request.VesselId, mission.VesselId) || Moves(request.ParentMissionId, mission.ParentMissionId)
+                            || Moves(request.BranchName, mission.BranchName) || Moves(request.PrUrl, mission.PrUrl))
+                            return (object)McpToolError.Forbidden("You cannot change the voyage, vessel, parent, branch or pull request of a mission. Create a new mission instead.", AuthorityDecisionTable.AuthorityRequiredCode);
+                    }
                     if (request.Title != null)
                         mission.Title = request.Title;
                     if (request.Description != null)
@@ -268,6 +281,7 @@ namespace Armada.Server.Mcp.Tools
                     catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
                     try { await new StageEmployeeResolver(database).ReassignAsync(mission, request.Employee, request.Duty).ConfigureAwait(false); }
                     catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
+                    catch (InvalidOperationException ex) { return (object)McpToolError.Conflict(ex.Message); }
                     if (!String.IsNullOrWhiteSpace(request.Mode) && Enum.TryParse<MissionModeEnum>(request.Mode.Trim(), true, out MissionModeEnum updatedMode))
                         mission.Mode = updatedMode;
                     if (request.WorkerEnvelope != null)
@@ -499,6 +513,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         return (object)McpToolError.InvalidArgument(ex.Message);
                     }
+                    await terms.SettleRestartAsync(caller, mission, request.RequestedCaptainId).ConfigureAwait(false);
                     try
                     {
                         mission = await missionService.RestartAsync(mission, request.Title, request.Description).ConfigureAwait(false);
@@ -518,7 +533,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "retry_landing",
-                "Retry landing for a mission in LandingFailed status. Rebases the mission branch onto the current target and re-attempts landing.",
+                "Land the finished work of a mission that did not land: a landing that failed, or one that is held (LandingHeld) because the employee that asked for the work may not land it. The call allows a held landing. Rebases the mission branch onto the current target and lands it.",
                 new
                 {
                     type = "object",
@@ -533,8 +548,10 @@ namespace Armada.Server.Mcp.Tools
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     if (landingService == null) return (object)McpToolError.Unavailable("Landing service not configured");
                     MissionRetryLandingArgs request = JsonSerializer.Deserialize<MissionRetryLandingArgs>(args!.Value, _JsonOptions)!;
-                    if (await McpCallerScope.ReadMissionAsync(database, caller, request.MissionId).ConfigureAwait(false) == null)
-                        return (object)McpToolError.NotFound("Mission not found");
+                    Mission? landing = await McpCallerScope.ReadMissionAsync(database, caller, request.MissionId).ConfigureAwait(false);
+                    if (landing == null) return (object)McpToolError.NotFound("Mission not found");
+                    // Whoever may call this may land the work, so the call also allows a landing that is held.
+                    if (landing.Status == MissionStatusEnum.WorkProduced || landing.Status == MissionStatusEnum.LandingFailed) await HeldLandings.ReleaseAsync(database, caller, landing).ConfigureAwait(false);
                     bool success = await landingService.RetryLandingAsync(request.MissionId).ConfigureAwait(false);
                     Mission? mission = await database.Missions.ReadAsync(request.MissionId).ConfigureAwait(false);
                     return (object)new { Success = success, Reason = success ? null : (String.IsNullOrWhiteSpace(mission?.FailureReason) ? "Landing retry did not complete; mission status: " + mission?.Status : mission.FailureReason), Mission = mission };
@@ -742,13 +759,18 @@ namespace Armada.Server.Mcp.Tools
                                 formattedLines.Add(formatted.Text);
                             }
                             string formattedLog = String.Join("\n", formattedLines);
-                            return (object)new { MissionId = missionId, Log = formattedLog, Lines = formattedLines.Count, TotalLines = totalLines, Formatted = true };
+                            return (object)new { MissionId = missionId, Log = UntrustedContent.Wrap(UntrustedSourceEnum.CaptainLog, formattedLog), Lines = formattedLines.Count, TotalLines = totalLines, Formatted = true };
                         }
 
                         string log = String.Join("\n", slice);
-                        return (object)new { MissionId = missionId, Log = log, Lines = slice.Length, TotalLines = totalLines };
+                        return (object)new { MissionId = missionId, Log = UntrustedContent.Wrap(UntrustedSourceEnum.CaptainLog, log), Lines = slice.Length, TotalLines = totalLines };
                     });
             }
+        }
+
+        private static bool Moves(string? requested, string? current)
+        {
+            return requested != null && !String.Equals(requested, current ?? String.Empty, StringComparison.Ordinal);
         }
     }
 }

@@ -37,7 +37,7 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="nowUtc">Now.</param>
         /// <param name="width">Width in cells.</param>
         /// <returns>Lines.</returns>
-        public static List<StyledText> ConfirmCard(AskActionProposal proposal, bool compact, bool expanded, bool busy, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int width)
+        public static List<StyledText> ConfirmCard(Proposal proposal, bool compact, bool expanded, bool busy, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int width)
         {
             return ConfirmCard(proposal, compact, expanded, busy, theme, loc, nowUtc, width, null);
         }
@@ -55,7 +55,7 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="width">Width in cells.</param>
         /// <param name="buttons">Receives the buttons (line within the returned lines, cell range, action), or null.</param>
         /// <returns>Lines.</returns>
-        public static List<StyledText> ConfirmCard(AskActionProposal proposal, bool compact, bool expanded, bool busy, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int width, List<AskCardButton>? buttons)
+        public static List<StyledText> ConfirmCard(Proposal proposal, bool compact, bool expanded, bool busy, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int width, List<AskCardButton>? buttons)
         {
             return ConfirmCard(proposal, compact, expanded, busy, false, theme, loc, nowUtc, width, buttons);
         }
@@ -75,14 +75,14 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="width">Width in cells.</param>
         /// <param name="buttons">Receives the buttons, or null.</param>
         /// <returns>Lines.</returns>
-        public static List<StyledText> ConfirmCard(AskActionProposal proposal, bool compact, bool expanded, bool busy, bool focused, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int width, List<AskCardButton>? buttons)
+        public static List<StyledText> ConfirmCard(Proposal proposal, bool compact, bool expanded, bool busy, bool focused, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int width, List<AskCardButton>? buttons)
         {
-            bool pending = proposal.Status == AskProposalStatusEnum.Pending;
+            bool pending = proposal.Status == ProposalStatusEnum.Pending;
             int inner = Math.Max(10, width - 4);
             CellStyle statusStyle = ProposalStyle(proposal.Status, theme);
             StyledText title = StyledText.From(compact ? loc.T("Action") : pending ? loc.T("Approval needed") : loc.T("Action"), pending ? theme.Warning.WithAttribute(CellAttributes.Bold, true) : theme.Accent)
                 .Append(StyledText.From("  " + proposal.ToolName + "  ", theme.Code))
-                .Append(StyledText.From(proposal.Source == AskProposalSourceEnum.QuickAction ? loc.T("Quick action") : loc.T("Proposed by the captain"), theme.Muted));
+                .Append(StyledText.From(proposal.Source == ProposalSourceEnum.QuickAction ? loc.T("Quick action") : loc.T("Proposed by the captain"), theme.Muted));
             StyledText right = StyledText.From(ProposalMarker(proposal.Status) + " " + loc.T(proposal.Status.ToString()), statusStyle);
             List<StyledText> body = new List<StyledText>();
             int decisionIndex = -1;
@@ -126,19 +126,19 @@ namespace Armada.Tui.Screens.Ask
                     if (focused) body.Add(StyledText.From("> a " + loc.T("Approve") + "   r " + loc.T("Reject") + "   x " + loc.T("Arguments"), theme.Accent.WithAttribute(CellAttributes.Bold, true)));
                 }
             }
-            else if (proposal.Status == AskProposalStatusEnum.Approved)
+            else if (proposal.Status == ProposalStatusEnum.Approved)
             {
                 body.Add(StyledText.From(loc.T("Approved. Running now..."), theme.Info));
             }
-            else if (proposal.Status == AskProposalStatusEnum.Rejected)
+            else if (proposal.Status == ProposalStatusEnum.Rejected)
             {
                 body.Add(StyledText.From(loc.T("Rejected. Nothing was run."), theme.Muted));
             }
-            else if (proposal.Status == AskProposalStatusEnum.Expired)
+            else if (proposal.Status == ProposalStatusEnum.Expired)
             {
                 body.Add(StyledText.From(loc.T("Expired without running."), theme.Muted));
             }
-            else if (proposal.Status == AskProposalStatusEnum.Executed)
+            else if (proposal.Status == ProposalStatusEnum.Executed)
             {
                 string ran = proposal.ExecutedUtc != null
                     ? loc.T("Ran {{time}}.", LocalizationArgs.Of("time", loc.FormatRelative(proposal.ExecutedUtc.Value, nowUtc)))
@@ -151,7 +151,7 @@ namespace Armada.Tui.Screens.Ask
                     if (expanded) body.AddRange(Para(result, theme.Code, inner, "  "));
                 }
             }
-            else if (proposal.Status == AskProposalStatusEnum.Failed)
+            else if (proposal.Status == ProposalStatusEnum.Failed)
             {
                 body.AddRange(Para(!String.IsNullOrEmpty(proposal.ErrorText) ? proposal.ErrorText! : loc.T("The action failed."), theme.Error, inner));
             }
@@ -186,10 +186,10 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="nowUtc">Now.</param>
         /// <param name="width">Width.</param>
         /// <returns>Lines.</returns>
-        public static List<StyledText> WorkCard(AskBlock block, AskTrackedWork? work, AskWorkSnapshot? snapshot, AskWorkRows? workRows, bool highlighted, int lineOffset, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int width)
+        public static List<StyledText> WorkCard(AskBlock block, TrackedWork? work, TrackedWorkSnapshot? snapshot, AskWorkRows? workRows, bool highlighted, int lineOffset, ArmadaTheme theme, LocalizationService loc, DateTime nowUtc, int width)
         {
             int inner = Math.Max(10, width - 4);
-            AskTrackedEntityTypeEnum type = snapshot?.EntityType ?? work?.EntityType ?? AskTrackedEntityTypeEnum.Voyage;
+            TrackedEntityTypeEnum type = snapshot?.EntityType ?? work?.EntityType ?? TrackedEntityTypeEnum.Voyage;
             string entityId = snapshot?.EntityId ?? work?.EntityId ?? "";
             string titleText = !String.IsNullOrEmpty(work?.Title) ? work!.Title : !String.IsNullOrEmpty(snapshot?.Title) ? snapshot!.Title : entityId;
             string? status = snapshot?.Status ?? work?.Status;
@@ -229,11 +229,11 @@ namespace Armada.Tui.Screens.Ask
             int headerLines = 1;
             if (snapshot?.BlackBox != null) BlackBoxBody(block, snapshot.BlackBox, lineOffset + headerLines, body, theme, loc, inner);
 
-            List<AskWorkMissionSnapshot> missions = workRows?.Missions ?? new List<AskWorkMissionSnapshot>();
-            List<AskWorkTargetSnapshot> targets = workRows?.Targets ?? new List<AskWorkTargetSnapshot>();
+            List<TrackedWorkMissionSnapshot> missions = workRows?.Missions ?? new List<TrackedWorkMissionSnapshot>();
+            List<TrackedWorkTargetSnapshot> targets = workRows?.Targets ?? new List<TrackedWorkTargetSnapshot>();
             if (missions.Count > 0)
             {
-                foreach (AskWorkMissionSnapshot m in missions)
+                foreach (TrackedWorkMissionSnapshot m in missions)
                 {
                     List<StyledText> rows = MissionRow(m, theme, loc, inner);
                     block.RowLines.Add(lineOffset + headerLines + body.Count);
@@ -246,7 +246,7 @@ namespace Armada.Tui.Screens.Ask
             }
             else if (targets.Count > 0)
             {
-                foreach (AskWorkTargetSnapshot t in targets)
+                foreach (TrackedWorkTargetSnapshot t in targets)
                 {
                     List<StyledText> rows = TargetRow(t, theme, loc, inner);
                     block.RowLines.Add(lineOffset + headerLines + body.Count);
@@ -353,26 +353,26 @@ namespace Armada.Tui.Screens.Ask
 
         #region Private-Methods
 
-        private static CellStyle ProposalStyle(AskProposalStatusEnum status, ArmadaTheme theme)
+        private static CellStyle ProposalStyle(ProposalStatusEnum status, ArmadaTheme theme)
         {
             switch (status)
             {
-                case AskProposalStatusEnum.Executed: return theme.Success;
-                case AskProposalStatusEnum.Failed: return theme.Error;
-                case AskProposalStatusEnum.Approved: return theme.Info;
-                case AskProposalStatusEnum.Pending: return theme.Warning;
+                case ProposalStatusEnum.Executed: return theme.Success;
+                case ProposalStatusEnum.Failed: return theme.Error;
+                case ProposalStatusEnum.Approved: return theme.Info;
+                case ProposalStatusEnum.Pending: return theme.Warning;
                 default: return theme.Muted;
             }
         }
 
-        private static string ProposalMarker(AskProposalStatusEnum status)
+        private static string ProposalMarker(ProposalStatusEnum status)
         {
             switch (status)
             {
-                case AskProposalStatusEnum.Executed: return "+";
-                case AskProposalStatusEnum.Failed: return "x";
-                case AskProposalStatusEnum.Approved: return "~";
-                case AskProposalStatusEnum.Pending: return "!";
+                case ProposalStatusEnum.Executed: return "+";
+                case ProposalStatusEnum.Failed: return "x";
+                case ProposalStatusEnum.Approved: return "~";
+                case ProposalStatusEnum.Pending: return "!";
                 default: return "-";
             }
         }
@@ -381,7 +381,7 @@ namespace Armada.Tui.Screens.Ask
         /// The black box card body (plan 10.3): status chips, where and how, the findings, conflicting missions (rows
         /// that open the mission), and the ranked recovery paths, which the captain proposes when asked to fix it.
         /// </summary>
-        private static void BlackBoxBody(AskBlock block, AskBlackBoxCard card, int firstLine, List<StyledText> body, ArmadaTheme theme, LocalizationService loc, int width)
+        private static void BlackBoxBody(AskBlock block, ConversationBlackBoxCard card, int firstLine, List<StyledText> body, ArmadaTheme theme, LocalizationService loc, int width)
         {
             BlackBoxDigest d = card.Digest;
             StyledText chips = StyledText.Empty;
@@ -429,7 +429,7 @@ namespace Armada.Tui.Screens.Ask
                 body.AddRange(Para(loc.T("Follow-ups") + ": " + String.Join(", ", card.FollowUps.Select(f => loc.T(f.Label))), theme.Muted, width));
         }
 
-        private static List<StyledText> MissionRow(AskWorkMissionSnapshot m, ArmadaTheme theme, LocalizationService loc, int width)
+        private static List<StyledText> MissionRow(TrackedWorkMissionSnapshot m, ArmadaTheme theme, LocalizationService loc, int width)
         {
             List<StyledText> rows = new List<StyledText>();
             bool failed = AskWorkLogic.IsFailedChild(m.Status);
@@ -453,7 +453,7 @@ namespace Armada.Tui.Screens.Ask
             return rows;
         }
 
-        private static List<StyledText> TargetRow(AskWorkTargetSnapshot t, ArmadaTheme theme, LocalizationService loc, int width)
+        private static List<StyledText> TargetRow(TrackedWorkTargetSnapshot t, ArmadaTheme theme, LocalizationService loc, int width)
         {
             List<StyledText> rows = new List<StyledText>();
             bool failed = AskWorkLogic.IsFailedChild(t.Status);

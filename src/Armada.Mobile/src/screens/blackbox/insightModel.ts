@@ -8,7 +8,7 @@ import type {
   MissionOverlapKind,
   MissionOverlapPreview,
   MissionOverlapWarning,
-} from '@armada/client/types/blackbox';
+} from 'armada-ai-client/types/blackbox';
 
 /**
  * Pure helpers for the black box prevention and forensics views on mobile (BLACKBOX.md section 12): dispatch overlap

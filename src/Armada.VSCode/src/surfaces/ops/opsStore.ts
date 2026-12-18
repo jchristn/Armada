@@ -1,19 +1,20 @@
 /*
  * Live operational state for the native Armada views (VSCODE_EXTENSION_PLAN.md 5, domains V1): missions, voyages,
- * captains, vessels and fleets, the merge queue and Needs You. Each domain loads through the shared dashboard client
+ * captains, vessels and fleets, the merge queue, Needs You and the freezes in force. Each domain loads through the shared dashboard client
  * and reloads when the Admiral's live events touch it (mission.*, voyage.*, captain.*, merge.*), on the event bus's
  * polling ticks, and when the connection changes. No `vscode` import, so it is unit tested with a stubbed fetch.
  */
 
-import { enumerateVoyageProgress, getInbox, listCaptains, listFleets, listMergeQueue, listMissionSummaries, listVessels } from '@armada/client';
-import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from '@armada/client/types/models';
+import { enumerateFreezes, enumerateVoyageProgress, getInbox, listCaptains, listFleets, listMergeQueue, listMissionSummaries, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, Fleet, Freeze, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from 'armada-ai-client/types/models';
 import { describeError } from '../../transport/errors';
 
 /** The domains the store loads. */
-export type OpsDomain = 'missions' | 'voyages' | 'captains' | 'fleet' | 'merge' | 'inbox';
+export type OpsDomain = 'missions' | 'voyages' | 'captains' | 'fleet' | 'merge' | 'inbox' | 'freezes';
 
 /** Every domain, in load order. */
-export const OPS_DOMAINS: OpsDomain[] = ['missions', 'voyages', 'captains', 'fleet', 'merge', 'inbox'];
+export const OPS_DOMAINS: OpsDomain[] = ['missions', 'voyages', 'captains', 'fleet', 'merge', 'inbox', 'freezes'];
 
 /** Load state of one domain. */
 export type OpsLoadState = 'disconnected' | 'loading' | 'ready' | 'error';
@@ -25,7 +26,7 @@ export const ACTIVE_MISSION_STATUSES = ['Assigned', 'InProgress', 'WorkProduced'
 export const QUEUED_MISSION_STATUSES = ['Pending', 'Blocked'];
 
 /** Mission statuses that wait on a person. */
-export const REVIEW_MISSION_STATUSES = ['Review'];
+export const REVIEW_MISSION_STATUSES = ['Review', 'WaitingForApproval'];
 
 /** Mission statuses that are finished. */
 export const FINISHED_MISSION_STATUSES = ['Complete', 'Failed', 'LandingFailed', 'Cancelled'];
@@ -38,7 +39,8 @@ export function domainsForEvent(type: string): OpsDomain[] {
   if (t.startsWith('captain.')) return ['captains', 'inbox'];
   if (t.startsWith('merge')) return ['merge', 'missions'];
   if (t.startsWith('vessel.') || t.startsWith('fleet.')) return ['fleet'];
-  if (t.startsWith('cli-permission') || t.startsWith('deployment.') || t.startsWith('model-alert') || t.startsWith('inbox')) return ['inbox'];
+  if (t.startsWith('cli-permission') || t.startsWith('deployment.') || t.startsWith('model-alert') || t.startsWith('inbox') || t.startsWith('proposal.')) return ['inbox'];
+  if (t.startsWith('freeze.')) return ['freezes', 'inbox'];
   return [];
 }
 
@@ -70,11 +72,18 @@ export class OpsStore {
   public missionTotal = 0;
   /** Voyages with progress, newest first. */
   public voyages: VoyageProgress[] = [];
+  /** Total voyages on the server. */
+  public voyageTotal = 0;
   public captains: Captain[] = [];
   public vessels: Vessel[] = [];
   public fleets: Fleet[] = [];
   public mergeQueue: MergeEntry[] = [];
+  /** Total merge queue entries on the server. */
+  public mergeTotal = 0;
   public inbox: InboxItem[] = [];
+  /** Freezes in force on the server: how many, and the newest one. */
+  public activeFreezes = 0;
+  public newestFreeze: Freeze | null = null;
 
   /**
    * @throws Error when deps is missing.
@@ -189,23 +198,33 @@ export class OpsStore {
           // Each voyage carries why it is not finished, for the tree tooltip (R17-6.5).
           const page = await enumerateVoyageProgress({ maxResults: 100 }, { includeBlockers: true });
           this.voyages = sortNewest(page.objects ?? [], (v) => v.voyage.lastUpdateUtc ?? v.voyage.createdUtc);
+          this.voyageTotal = page.totalRecords ?? this.voyages.length;
           break;
         }
         case 'captains':
-          this.captains = ((await listCaptains({ maxResults: 500 })).objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
+          this.captains = ((await listAll(listCaptains)).objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
           break;
         case 'fleet': {
-          const [vessels, fleets] = await Promise.all([listVessels({ maxResults: 1000 }), listFleets({ maxResults: 500 })]);
+          const [vessels, fleets] = await Promise.all([listAll(listVessels), listAll(listFleets)]);
           this.vessels = (vessels.objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
           this.fleets = (fleets.objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
           break;
         }
-        case 'merge':
-          this.mergeQueue = sortNewest((await listMergeQueue({ maxResults: 200 })).objects ?? [], (e) => e.lastUpdateUtc ?? e.createdUtc);
+        case 'merge': {
+          const page = await listMergeQueue({ maxResults: 200 });
+          this.mergeQueue = sortNewest(page.objects ?? [], (e) => e.lastUpdateUtc ?? e.createdUtc);
+          this.mergeTotal = page.totalRecords ?? this.mergeQueue.length;
           break;
+        }
         case 'inbox':
           this.inbox = (await getInbox()) ?? [];
           break;
+        case 'freezes': {
+          const page = await enumerateFreezes({ status: 'Active', maxResults: 1 });
+          this.newestFreeze = page.objects?.[0] ?? null;
+          this.activeFreezes = page.totalRecords ?? (this.newestFreeze ? 1 : 0);
+          break;
+        }
       }
       this._State.set(domain, 'ready');
       this._Errors.delete(domain);
@@ -220,11 +239,12 @@ export class OpsStore {
   private clear(domain: OpsDomain): void {
     switch (domain) {
       case 'missions': this.missions = []; this.missionTotal = 0; break;
-      case 'voyages': this.voyages = []; break;
+      case 'voyages': this.voyages = []; this.voyageTotal = 0; break;
       case 'captains': this.captains = []; break;
       case 'fleet': this.vessels = []; this.fleets = []; break;
-      case 'merge': this.mergeQueue = []; break;
+      case 'merge': this.mergeQueue = []; this.mergeTotal = 0; break;
       case 'inbox': this.inbox = []; break;
+      case 'freezes': this.activeFreezes = 0; this.newestFreeze = null; break;
     }
   }
 

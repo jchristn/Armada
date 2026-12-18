@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { setRuntimeLoginApiKey } from '@armada/client';
+import { setRuntimeLoginApiKey } from 'armada-ai-client';
 import { loginFailureText, loginIdentity } from '@dashboard/lib/runtimeLogins';
-import type { RuntimeLogin, RuntimeLoginApiKeyResult } from '@armada/client/types/models';
+import type { RuntimeLogin, RuntimeLoginApiKeyResult } from 'armada-ai-client/types/models';
 import { AppText, Banner, BottomSheet, Button, FormActions, TextField } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';
 import { useNotifications } from '../../../notifications/NotificationContext';

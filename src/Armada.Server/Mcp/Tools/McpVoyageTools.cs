@@ -256,8 +256,8 @@ namespace Armada.Server.Mcp.Tools
                         query.Order = order;
                     }
 
-                    if (request.IncludeBlockers == true && query.Limit > 100)
-                        return (object)McpToolError.InvalidArgument("includeBlockers explains at most 100 voyages per page; lower maxResults.");
+                    // A page size over the maximum is lowered, as on every list.
+                    if (request.IncludeBlockers == true && query.Limit > 100) query.MaxResults = 100;
                     try
                     {
                         EnumerationResult<VoyageProgress> page = await VoyageProgressReader.EnumerateAsync(database, caller, query).ConfigureAwait(false);

@@ -64,7 +64,7 @@ namespace Test.Shared.Suites.Tui
                     MissionScreen screen = OpenFailure(host);
                     AssertTrue(host.PumpUntil(() => screen.Failure.Entry != null), "entry loaded");
                     string status = Status(host);
-                    foreach (string hint in new[] { "c Copy FIX THIS", "x Export", "r Recovery", "a Ask Armada", "j JSON", "s Resolve", "p Pin", "n Note", "o Open entry" })
+                    foreach (string hint in new[] { "c Copy FIX THIS", "x Export", "r Recovery", "a Ask your executive", "j JSON", "s Resolve", "p Pin", "n Note", "o Open entry" })
                         TuiCase.Contains(status, hint, "hint " + hint);
                     TuiCase.Contains(host.Screen(), "c Copy FIX THIS   x Export   r Recovery", "inline key line in the panel");
                     host.Press("[");

@@ -64,6 +64,11 @@ namespace Armada.Onboarding.Routes
                 return ctx.Status(204);
             });
 
+            routes.Get("/executives", RouteAccessEnum.UserUnrestricted, async ctx =>
+            {
+                return await s.Executives.ReadAsync(ctx.RequiredSession, ctx.Token).ConfigureAwait(false);
+            });
+
             routes.Get("/credentials", RouteAccessEnum.UserUnrestricted, async ctx =>
             {
                 return await s.Credentials.ListAsync(ctx.RequiredSession, ctx.Token).ConfigureAwait(false);

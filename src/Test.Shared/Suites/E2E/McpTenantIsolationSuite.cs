@@ -50,8 +50,14 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, string> _UnseededIdTools = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["stop_harbor_job"] = "Harbor job (HarborJobControlService resolves it through the caller-visible Harbor; covered by Services.HarborJobControl)",
+            ["freeze"] = "employee or lineage (FreezeService scopes by caller; covered by freeze_is_tenant_scoped and Services.Freezes)",
+            ["preview_freeze"] = "employee or lineage (FreezeService scopes by caller; covered by Services.Freezes)",
+            ["unfreeze"] = "freeze (FreezeService scopes by caller; covered by Services.Freezes)",
+            ["get_lineage"] = "lineage (LineageService scopes by caller; covered by Services.Lineage)",
             ["get_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["approve_deployment"] = "deployment (DeploymentService scopes by caller)",
+            ["deny_deployment"] = "deployment (DeploymentService scopes by caller)",
+            ["revoke_authority"] = "authority item (AuthorityGrantService reads the employee as the caller first; covered by Services.AuthorityDecisionTable)",
             ["verify_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["rollback_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["get_captain_selection_decision"] = "Retained decision IDs require selection ledger fixtures; cross-tenant scope covered by E2E.CaptainSelectionApi",
@@ -101,24 +107,18 @@ namespace Test.Shared.Suites.E2E
             ["get_mission_attempts"] = "Mission attempts (ReliabilityAccessService applies the mission read rules; covered by E2E.Reliability)",
             ["get_gate_report"] = "Server-wide gate report store; admin-only reads covered by E2E.Reliability",
             ["update_model_profile"] = "Model profile update (ModelProfileAccessService resolves the profile by caller first; covered by E2E.Reliability)",
-            ["approve_ask_proposal"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["cancel_ask_turn"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["delete_ask_thread"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["delete_ask_threads"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["get_ask_thread"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["get_ask_work"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["list_ask_proposals"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["list_ask_tool_calls"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["list_ask_work"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["list_ask_work_missions"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["list_ask_work_targets"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["list_ask_messages"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["mark_ask_thread_read"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["reject_ask_proposal"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["run_ask_quick_action"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["send_ask_message"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["summarize_ask_thread"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)",
-            ["update_ask_thread"] = "Ask conversation (AskThreadService scopes by owning user; covered by E2E.AskThreads)"
+            ["approve_proposal"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["cancel_turn"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["delete_conversation"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["get_conversation"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["mark_conversation_read"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["reject_proposal"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["answer_inbox_item"] = "inbox item (InboxAnswers reads the item in the caller's tenant; covered by E2E.ActingFor)",
+            ["snooze_inbox_item"] = "inbox item (InboxAnswers reads the item in the caller's tenant; covered by E2E.ActingFor)",
+            ["run_conversation_action"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["send_conversation_message"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["summarize_conversation"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["update_conversation"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)"
         };
 
         // Tools that take an id only as an optional filter or reference and otherwise act on the caller's own scope:
@@ -278,6 +278,9 @@ namespace Test.Shared.Suites.E2E
                         }
 
                         if (_FilterOnlyTools.Contains(tool.Name)) continue;
+
+                        // Refused before the id is looked at, whoever it belongs to.
+                        if (McpToolResultProbe.From(result).Code == "PersonOnly") continue;
                         if (_ReferenceIdTools.ContainsKey(tool.Name)
                             && McpToolResultProbe.From(result).ErrorCode == McpToolErrorCodeEnum.InvalidArgument
                             && result.Text.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0) continue;
@@ -290,6 +293,54 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(checkedTools >= 60, "expected at least 60 by-id tools to be exercised, got " + checkedTools);
                 AssertTrue(failures.Count == 0, "cross-tenant MCP failures:\n" + String.Join("\n", failures));
             }));
+
+            foreach (bool mission in new[] { true, false })
+            {
+                string run = mission ? "mission" : "turn";
+                cases.Add(CaseAsync("cross_tenant_calls_of_a_" + run, "A " + run + " of tenant B, called with its run token, gets nothing of tenant A from any tool", TestTags.Negative, async () =>
+                {
+                    RequireSetup();
+                    List<string> failures = new List<string>();
+                    int checkedTools = 0;
+                    using (McpToolClient person = CreateClient(_TenantB!))
+                    using (McpToolClient client = new McpToolClient(_Server!.McpUrl + "/mcp", await StartRunAsync(_TenantB!, mission).ConfigureAwait(false), null, null, 60))
+                    {
+                        await client.InitializeAsync().ConfigureAwait(false);
+                        foreach (string entityType in _EnumerateEntityTypes)
+                        {
+                            Armada.Runtimes.Mcp.McpToolCallResult result = await client.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = entityType, maxResults = 1000 })).ConfigureAwait(false);
+                            if (result.Text.IndexOf(_Marker, StringComparison.Ordinal) >= 0 || _Ids.Values.Any(id => result.Text.IndexOf(id, StringComparison.Ordinal) >= 0))
+                                failures.Add("enumerate " + entityType + " returned tenant A's records: " + Truncate(result.Text));
+                        }
+
+                        // Every tool of the person, not only the few the run is shown: a run can call a name it was never told.
+                        await person.InitializeAsync().ConfigureAwait(false);
+                        foreach (McpRemoteTool tool in (await person.ListToolsAsync().ConfigureAwait(false)).OrderBy(t => t.Name, StringComparer.Ordinal))
+                        {
+                            string? args = BuildArguments(tool, out List<string> unmapped, out bool usesId);
+                            if (args == null || !usesId || _UnseededIdTools.ContainsKey(tool.Name)) continue;
+                            checkedTools++;
+                            Armada.Runtimes.Mcp.McpToolCallResult result = await client.CallToolResultAsync(tool.Name, args).ConfigureAwait(false);
+                            if (result.Text.IndexOf(_Marker, StringComparison.Ordinal) >= 0) failures.Add(tool.Name + " LEAKED tenant A data: " + Truncate(result.Text));
+                        }
+                    }
+
+                    // The refused acts wait for tenant B's approvers and repeat the ids the calls named, so they go before its inbox is read.
+                    using (DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false))
+                    {
+                        List<Proposal> left = (await db.Proposals.EnumerateAsync(new ProposalQuery { TenantId = _TenantB!.TenantId, Status = ProposalStatusEnum.Pending, MaxResults = 1000 }).ConfigureAwait(false)).Objects;
+                        foreach (Proposal proposal in left)
+                        {
+                            if ((proposal.DiffText + proposal.BasisValue).Contains(_Marker, StringComparison.Ordinal)) failures.Add(proposal.ToolName + " put tenant A data in a proposal");
+                            proposal.Status = ProposalStatusEnum.Rejected;
+                            await db.Proposals.UpdateAsync(proposal).ConfigureAwait(false);
+                        }
+                    }
+
+                    AssertTrue(checkedTools >= 60, "expected at least 60 by-id tools to be exercised, got " + checkedTools);
+                    AssertTrue(failures.Count == 0, "cross-tenant failures:\n" + String.Join("\n", failures));
+                }));
+            }
 
             cases.Add(CaseAsync("enumerate_every_entity_type_is_tenant_scoped", "MCP enumerate never returns tenant A's records to tenant B, on the summary and the include paths", TestTags.Negative, async () =>
             {
@@ -405,22 +456,25 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(failures.Count == 0, "tenant-scoped enumerate filter failures:\n" + String.Join("\n", failures));
             }));
 
-            cases.Add(CaseAsync("stop_all_is_tenant_scoped", "stop_all by tenant B leaves tenant A's working captain alone", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("freeze_is_tenant_scoped", "A freeze of tenant B that cancels leaves tenant A's working captain alone", TestTags.Negative, async () =>
             {
                 RequireSetup();
                 using (McpToolClient client = CreateClient(_TenantB!))
                 {
                     await client.InitializeAsync().ConfigureAwait(false);
-                    Armada.Runtimes.Mcp.McpToolCallResult result = await client.CallToolResultAsync("stop_all", "{}").ConfigureAwait(false);
-                    AssertFalse(result.IsError, "stop_all failed: " + result.Text);
-                    AssertEqual("all_stopped", McpToolResultProbe.From(result).Status, "stop_all status");
+                    Armada.Runtimes.Mcp.McpToolCallResult result = await client.CallToolResultAsync("freeze", "{\"scope\":\"Tenant\",\"reason\":\"isolation\",\"cancel\":true}").ConfigureAwait(false);
+                    AssertFalse(result.IsError, "freeze failed: " + result.Text);
+                    FreezeDetail placed = JsonHelper.Deserialize<FreezeDetail>(result.Text);
+                    AssertEqual(0, placed.Work.HeldCount + placed.Work.RunningCount, "tenant A's work is not shown");
+                    result = await client.CallToolResultAsync("unfreeze", "{\"freezeId\":\"" + placed.Freeze.Id + "\"}").ConfigureAwait(false);
+                    AssertFalse(result.IsError, "unfreeze failed: " + result.Text);
                 }
 
                 using (DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false))
                 {
                     Captain? captain = await db.Captains.ReadAsync(_Ids["captain"]).ConfigureAwait(false);
                     AssertNotNull(captain, "tenant A captain");
-                    AssertEqual(CaptainStateEnum.Working, captain!.State, "tenant A captain state after tenant B stop_all");
+                    AssertEqual(CaptainStateEnum.Working, captain!.State, "tenant A captain state after tenant B froze its own");
                 }
             }));
 
@@ -492,6 +546,24 @@ namespace Test.Shared.Suites.E2E
         private void RequireSetup()
         {
             if (_Server == null || _TenantA == null || _TenantB == null) throw new InvalidOperationException("setup case did not run");
+        }
+
+        // Start a run in a tenant and return its token.
+        private async Task<string> StartRunAsync(E2ETenantUser user, bool mission)
+        {
+            using (DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false))
+            {
+                if (!mission)
+                {
+                    UserMaster person = await db.Users.CreateAsync(new UserMaster(user.TenantId, "iso-turn@example.com", "password") { IsTenantAdmin = true }).ConfigureAwait(false);
+                    Conversation thread = await db.Conversations.CreateAsync(new Conversation { TenantId = user.TenantId, UserId = person.Id, Title = "iso turn" }).ConfigureAwait(false);
+                    return await RunTokenFixture.ForThreadAsync(db, user.TenantId, person.Id, thread.Id).ConfigureAwait(false);
+                }
+
+                Captain captain = await db.Captains.CreateAsync(new Captain("iso-run-captain") { TenantId = user.TenantId, UserId = user.UserId, State = CaptainStateEnum.Working }).ConfigureAwait(false);
+                Mission row = await db.Missions.CreateAsync(new Mission("iso-run", "x") { TenantId = user.TenantId, UserId = user.UserId, CaptainId = captain.Id, Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
+                return await RunTokenFixture.ForMissionAsync(db, row.Id).ConfigureAwait(false);
+            }
         }
 
         private McpToolClient CreateClient(E2ETenantUser user)

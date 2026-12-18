@@ -67,9 +67,9 @@ namespace Armada.PerfSeed
         public int Jobs { get; set; } = 2000;
 
         /// <summary>
-        /// Number of Ask threads. Default 300.
+        /// Number of conversations. Default 300.
         /// </summary>
-        public int AskThreads { get; set; } = 300;
+        public int Conversations { get; set; } = 300;
 
         /// <summary>
         /// Random seed so runs are reproducible. Default 42.
@@ -112,7 +112,7 @@ namespace Armada.PerfSeed
                     case "--voyages": options.Voyages = Int(value, name); break;
                     case "--missions": options.Missions = Int(value, name); break;
                     case "--jobs": options.Jobs = Int(value, name); break;
-                    case "--ask-threads": options.AskThreads = Int(value, name); break;
+                    case "--ask-threads": options.Conversations = Int(value, name); break;
                     case "--seed": options.Seed = Int(value, name); break;
                     case "--selection-decisions": options.SelectionDecisions = Int(value, name); break;
                     default: throw new ArgumentException("unknown option " + name);

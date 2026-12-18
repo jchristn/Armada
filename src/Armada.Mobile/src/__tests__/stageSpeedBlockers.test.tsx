@@ -1,11 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { CaptainStageSpeed, StageDurationObservation, VoyageBlocker, VoyageBlockerReport } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { CaptainStageSpeed, StageDurationObservation, VoyageBlocker, VoyageBlockerReport } from 'armada-ai-client/types/models';
 import { CaptainStageSpeedSection, StageSpeedBadge } from '../screens/captains/StageSpeed';
 import { VoyageBlockerBadge, VoyageBlockerSection } from '../screens/operations/voyage/VoyageBlockerSection';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as jest.Mocked<typeof client>;

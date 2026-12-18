@@ -148,7 +148,7 @@ namespace Test.Shared.Suites.Database
                     UserMaster userA = new UserMaster(tenantA, "cred-user@a.com", "pass");
                     await db.Users.CreateAsync(userA);
 
-                    Credential cred = new Credential(tenantA, userA.Id);
+                    Credential cred = TestAdmin.NewCredential(tenantA, userA.Id);
                     await db.Credentials.CreateAsync(cred);
 
                     AssertNotNull(await db.Credentials.ReadAsync(tenantA, cred.Id));
@@ -170,9 +170,9 @@ namespace Test.Shared.Suites.Database
                     UserMaster userB = new UserMaster(tenantB, "enum-user@b.com", "pass");
                     await db.Users.CreateAsync(userB);
 
-                    await db.Credentials.CreateAsync(new Credential(tenantA, userA.Id));
-                    await db.Credentials.CreateAsync(new Credential(tenantA, userA.Id));
-                    await db.Credentials.CreateAsync(new Credential(tenantB, userB.Id));
+                    await db.Credentials.CreateAsync(TestAdmin.NewCredential(tenantA, userA.Id));
+                    await db.Credentials.CreateAsync(TestAdmin.NewCredential(tenantA, userA.Id));
+                    await db.Credentials.CreateAsync(TestAdmin.NewCredential(tenantB, userB.Id));
 
                     List<Credential> aCreds = await db.Credentials.EnumerateAsync(tenantA);
                     AssertEqual(2, aCreds.Count);
@@ -198,7 +198,7 @@ namespace Test.Shared.Suites.Database
                     UserMaster userA = new UserMaster(tenantA, "del-cred@a.com", "pass");
                     await db.Users.CreateAsync(userA);
 
-                    Credential cred = new Credential(tenantA, userA.Id);
+                    Credential cred = TestAdmin.NewCredential(tenantA, userA.Id);
                     await db.Credentials.CreateAsync(cred);
 
                     // Try to delete from wrong tenant
@@ -220,7 +220,7 @@ namespace Test.Shared.Suites.Database
                     UserMaster userA = new UserMaster(tenantA, "bearer@a.com", "pass");
                     await db.Users.CreateAsync(userA);
 
-                    Credential cred = new Credential(tenantA, userA.Id);
+                    Credential cred = TestAdmin.NewCredential(tenantA, userA.Id);
                     await db.Credentials.CreateAsync(cred);
 
                     // ReadByBearerTokenAsync is global lookup (for auth)

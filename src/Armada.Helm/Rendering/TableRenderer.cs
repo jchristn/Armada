@@ -76,6 +76,7 @@ namespace Armada.Helm.Rendering
                 "Assigned" => "deepskyblue1",
                 "Testing" => "mediumpurple2",
                 "Review" => "darkorange",
+                "WaitingForApproval" => "darkorange",
                 "PullRequestOpen" => "dodgerblue1",
                 "WorkProduced" => "deepskyblue1",
                 "Verifying" => "mediumpurple2",
@@ -100,6 +101,7 @@ namespace Armada.Helm.Rendering
                 "Assigned" => "📌",
                 "Testing" => "🧪",
                 "Review" => "👀",
+                "WaitingForApproval" => "👀",
                 "PullRequestOpen" => "🔀",
                 "WorkProduced" => "📦",
                 "Verifying" => "🧪",
@@ -177,6 +179,8 @@ namespace Armada.Helm.Rendering
             // Written past the console, which would wrap the token and break it.
             if (!String.IsNullOrEmpty(page.ContinuationToken))
                 AnsiConsole.Profile.Out.Writer.WriteLine("Next records: --continuation-token " + page.ContinuationToken);
+            else if (page.Skip + page.Objects.Count < page.TotalRecords)
+                AnsiConsole.Profile.Out.Writer.WriteLine("Next records: --skip " + (page.Skip + page.Objects.Count) + " (or --max-results 1000)");
         }
 
         /// <summary>

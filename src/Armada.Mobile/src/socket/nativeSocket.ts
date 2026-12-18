@@ -1,5 +1,5 @@
-import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
-import type { SocketFactory, SocketLike } from '@armada/client/socket';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from 'armada-ai-client/contract';
+import type { SocketFactory, SocketLike } from 'armada-ai-client/socket';
 
 /** The constructor React Native provides: `new WebSocket(url, protocols, { headers })`. */
 export type NativeWebSocketCtor = new (

@@ -7,6 +7,8 @@ namespace Test.Shared.Suites.E2E
     using System.Text.RegularExpressions;
     using Armada.Client;
     using Armada.Core;
+    using Armada.Core.Authorization;
+    using Armada.Core.Enums;
     using Test.Shared.Infrastructure;
     using Test.Shared.Infrastructure.ApiSurface;
     using Touchstone.Core;
@@ -51,6 +53,49 @@ namespace Test.Shared.Suites.E2E
                 Events = new List<string> { "employee.changed" },
                 IdPrefix = "erv_"
             },
+            new NameTableRow("Lineage")
+            {
+                Word = "lineage",
+                Routes = new List<string> { "POST /api/v1/lineages/enumerate", "GET /api/v1/lineages/{id}", "POST /api/v1/lineages/{id}/close" },
+                Tools = new List<string> { "get_lineage" },
+                SocketCommands = new List<string> { "close_lineage" },
+                EntityTypes = new List<string> { "lineages" },
+                Commands = new List<string> { "lineage list", "lineage show" },
+                Client = "LineagesClient",
+                Events = new List<string> { "lineage.changed" },
+                IdPrefix = "lin_"
+            },
+            new NameTableRow("Freeze")
+            {
+                Word = "freeze",
+                Routes = new List<string> { "POST /api/v1/freezes", "POST /api/v1/freezes/preview", "POST /api/v1/freezes/enumerate", "GET /api/v1/freezes/{id}", "POST /api/v1/freezes/{id}/release" },
+                Tools = new List<string> { "freeze", "preview_freeze", "unfreeze" },
+                SocketCommands = new List<string> { "get_freeze" },
+                EntityTypes = new List<string> { "freezes" },
+                Commands = new List<string> { "freeze list", "freeze tenant", "freeze server", "freeze employee", "freeze subtree", "freeze lineage", "unfreeze" },
+                Client = "FreezesClient",
+                Events = new List<string> { "freeze.changed" },
+                IdPrefix = "frz_"
+            },
+            new NameTableRow("Executive")
+            {
+                Word = "executive",
+                Routes = new List<string>
+                {
+                    "GET /api/v1/executives/templates", "POST /api/v1/executives/preview", "POST /api/v1/executives", "POST /api/v1/executives/enumerate",
+                    "GET /api/v1/executives/{id}", "PUT /api/v1/executives/{id}", "DELETE /api/v1/executives/{id}",
+                    "POST /api/v1/executives/{id}/members/enumerate", "PUT /api/v1/executives/{id}/members/{userId}", "DELETE /api/v1/executives/{id}/members/{userId}"
+                },
+                SocketCommands = new List<string> { "list_executives", "list_executive_templates", "preview_executive", "create_executive", "get_executive", "update_executive", "retire_executive" },
+                EntityTypes = new List<string> { "executives" },
+                Tools = new List<string> { "whoami" },
+                Commands = new List<string>
+                {
+                    "executive create", "executive list", "executive show", "executive retire", "executive conversations", "executive say", "executive members list", "executive members add",
+                    "executive members remove"
+                },
+                Client = "ExecutivesClient"
+            },
             new NameTableRow("Organization tree")
             {
                 Word = "organization",
@@ -59,7 +104,70 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "org tree" },
                 Client = "OrganizationClient"
             },
-            new NameTableRow("Upgrade report") { IdPrefix = "upr_" }
+            new NameTableRow("Agent act")
+            {
+                Word = "audit/agents",
+                Routes = new List<string> { "POST /api/v1/audit/agents/enumerate", "GET /api/v1/audit/agents/{id}", "GET /api/v1/audit/agents/export" },
+                SocketCommands = new List<string> { "list_agent_acts", "get_agent_act" },
+                EntityTypes = new List<string> { "agent_audit" },
+                Commands = new List<string> { "audit agents" },
+                Client = "AgentAuditClient",
+                IdPrefix = "aga_"
+            },
+            new NameTableRow("Attention event") { IdPrefix = "ate_" },
+            new NameTableRow("Authority")
+            {
+                Word = "authority",
+                Routes = new List<string>
+                {
+                    "POST /api/v1/employees/{id}/authority/enumerate", "POST /api/v1/employees/{id}/authority",
+                    "DELETE /api/v1/employees/{id}/authority/{itemId}", "POST /api/v1/employees/{id}/authority/preview"
+                },
+                Tools = new List<string> { "grant_authority", "preview_authority", "revoke_authority", "request_authority", "act_for_team" },
+                SocketCommands = new List<string> { "list_authority" },
+                Commands = new List<string> { "authority show", "authority grant", "authority revoke" },
+                Client = "AuthorityClient",
+                IdPrefix = "aui_"
+            },
+            new NameTableRow("Needs You and proposals")
+            {
+                Tools = new List<string> { "answer_inbox_item", "snooze_inbox_item" },
+                EntityTypes = new List<string> { "proposals" },
+                Commands = new List<string> { "inbox", "inbox answer", "inbox snooze" },
+                Client = "InboxClient",
+                IdPrefix = "aap_"
+            },
+            new NameTableRow("Employee inbox")
+            {
+                Word = "employee",
+                Events = new List<string> { "employee.inbox.changed" },
+                IdPrefix = "eib_"
+            },
+            new NameTableRow("Command policy of an employee")
+            {
+                Word = "employee",
+                Routes = new List<string> { "PUT /api/v1/employees/{id}/cli-permission-policy" },
+                SocketCommands = new List<string> { "set_employee_cli_permission_policy" },
+                Tools = new List<string> { "set_employee_cli_permission_policy" },
+                Client = "CliPermissionsClient"
+            },
+            new NameTableRow("Account notice")
+            {
+                Word = "account-notice",
+                Routes = new List<string> { "GET /api/v1/account-notices", "POST /api/v1/account-notices/enumerate", "POST /api/v1/account-notices/{id}/sent" },
+                SocketCommands = new List<string> { "list_account_notices", "mark_account_notice_sent" },
+                Client = "UsersClient",
+                Events = new List<string> { "account.changed_from_outside" },
+                IdPrefix = "acn_"
+            },
+            new NameTableRow("Upgrade report")
+            {
+                Word = "upgrade-report",
+                Routes = new List<string> { "GET /api/v1/upgrade-report", "POST /api/v1/upgrade-report/seen" },
+                SocketCommands = new List<string> { "get_upgrade_report", "mark_upgrade_report_seen" },
+                Client = "StatusClient",
+                IdPrefix = "upr_"
+            }
         };
 
         /// <inheritdoc />
@@ -83,7 +191,8 @@ namespace Test.Shared.Suites.E2E
             {
                 missing.AddRange(row.Routes.Where(r => !live.Rest.Any(l => l.Method + " " + l.Route == r)).Select(r => row.Concept + ": route " + r));
                 missing.AddRange(row.Tools.Where(t => !live.Mcp.Any(l => l.Name == t)).Select(t => row.Concept + ": tool " + t));
-                missing.AddRange(row.Tools.Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
+                // A tool for the runs of employees has no command: a socket is a person's.
+                missing.AddRange(row.Tools.Where(t => McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
                 missing.AddRange(row.EntityTypes.Where(t => Regex.Matches(entityTypes, @"(?<![a-z_])" + t + @"(?![a-z_])").Count != 1).Select(t => row.Concept + ": enumerate names " + t + " exactly once"));
                 missing.AddRange(row.Commands.Where(c => !live.Cli.Any(l => l.Command == c)).Select(c => row.Concept + ": command armada " + c));
                 missing.AddRange(row.Events.Where(e => !live.WebSocket.Events.Any(l => l.Type == e)).Select(e => row.Concept + ": event " + e));
@@ -99,7 +208,7 @@ namespace Test.Shared.Suites.E2E
             foreach (string word in _Rows.Select(r => r.Word).Where(w => w.Length > 0).Distinct())
             {
                 List<NameTableRow> rows = _Rows.Where(r => r.Word == word).ToList();
-                extra.AddRange(live.Rest.Select(r => r.Method + " " + r.Route).Where(r => r.Contains(word, StringComparison.Ordinal) && !rows.Any(x => x.Routes.Contains(r))));
+                extra.AddRange(live.Rest.Select(r => r.Method + " " + r.Route).Where(r => r.Contains(word, StringComparison.Ordinal) && !_Rows.Any(x => x.Routes.Contains(r))));
                 extra.AddRange(live.Mcp.Select(t => t.Name).Where(t => t.Contains(word, StringComparison.Ordinal) && !rows.Any(x => x.Tools.Contains(t))));
                 extra.AddRange(live.WebSocket.Commands.Where(c => c.Contains(word, StringComparison.Ordinal) && !rows.Any(x => x.Tools.Contains(c) || x.SocketCommands.Contains(c))).Select(c => "WebSocket " + c));
                 extra.AddRange(live.WebSocket.Events.Select(e => e.Type).Where(e => e.Contains(word, StringComparison.Ordinal) && !rows.Any(x => x.Events.Contains(e))));

@@ -7,7 +7,7 @@ import {
   sendObjectiveRefinementMessage,
   stopObjectiveRefinementSession,
   summarizeObjectiveRefinementSession,
-} from '@armada/client';
+} from 'armada-ai-client';
 import type {
   Objective,
   ObjectiveRefinementMessage,
@@ -17,7 +17,7 @@ import type {
   ObjectiveRefinementSessionView,
   ObjectiveRefinementSummaryResponse,
   WebSocketMessage,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import {
   getLatestAssistantRefinementMessage,
   removeRefinementSession,

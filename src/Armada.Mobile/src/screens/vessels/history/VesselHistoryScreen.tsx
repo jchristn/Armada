@@ -1,8 +1,8 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { getVessel, getVesselBranches, getVesselCommitActivity, getVesselCommits } from '@armada/client';
-import type { GitChangedFile, Vessel, VesselCommit, VesselCommitActivity } from '@armada/client/types/models';
+import { getVessel, getVesselBranches, getVesselCommitActivity, getVesselCommits } from 'armada-ai-client';
+import type { GitChangedFile, Vessel, VesselCommit, VesselCommitActivity } from 'armada-ai-client/types/models';
 import {
   appendCommits,
   beforeForDay,

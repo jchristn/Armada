@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listPlaybooks } from '@armada/client';
-import type { PlaybookDeliveryMode, SelectedPlaybook } from '@armada/client/types/models';
+import { listPlaybooks } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { PlaybookDeliveryMode, SelectedPlaybook } from 'armada-ai-client/types/models';
 import { useLiveResource } from '../../build/useLiveResource';
 import { AppText, Button, IconButton } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
@@ -30,7 +31,7 @@ export interface PlaybookPickerProps {
 export function PlaybookPicker({ value, onChange, disabled, testID = 'playbooks' }: PlaybookPickerProps) {
   const { t } = useLocale();
   const { colors } = useTheme();
-  const playbooks = useLiveResource(async () => (await listPlaybooks({ maxResults: 9999 })).objects ?? [], []);
+  const playbooks = useLiveResource(async () => (await listAll(listPlaybooks)).objects ?? [], []);
   const [draftId, setDraftId] = useState('');
   const [draftMode, setDraftMode] = useState<PlaybookDeliveryMode>('InstructionWithReference');
 

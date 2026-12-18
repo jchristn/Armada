@@ -182,6 +182,7 @@ namespace Armada.Core.Services
         {
             if (pattern == null || String.IsNullOrEmpty(toolName)) return false;
             string ruleTool = pattern.ToolName;
+            if (ruleTool == CliPermissionRulePattern.EveryTool) return true;
             if (ruleTool.StartsWith("mcp__", StringComparison.Ordinal))
             {
                 if (ruleTool.EndsWith("__*", StringComparison.Ordinal))
@@ -229,13 +230,14 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Whether a rule allows every call of a shell tool without looking at the command (for example <c>Bash</c>,
-        /// <c>run_process</c>, <c>run_process(*)</c>, or <c>Bash(:*)</c>). Approvers are warned before remembering one.
+        /// <c>run_process</c>, <c>run_process(*)</c>, <c>Bash(:*)</c>, or <c>*</c>). Approvers are warned before remembering one.
         /// </summary>
         /// <param name="rule">Rule text.</param>
         /// <returns>True for an unrestricted shell rule; false for anything else, including invalid rules.</returns>
         public static bool IsUnrestrictedShellRule(string? rule)
         {
             if (!CliPermissionRuleParser.TryParse(rule, out CliPermissionRulePattern? pattern) || pattern == null) return false;
+            if (pattern.ToolName == CliPermissionRulePattern.EveryTool) return true;
             if (!IsShellTool(pattern.ToolName)) return false;
             if (pattern.Specifier == null) return true;
             string spec = pattern.Specifier.Trim();

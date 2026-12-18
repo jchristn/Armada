@@ -8,7 +8,8 @@ or [DOCKER.md](DOCKER.md); for moving between versions, read [UPGRADING.md](UPGR
 Most settings named below live in the Admiral's settings file. On a single box that is `~/.armada/settings.json`
 (the data directory can be moved with the `ARMADA_DATA_DIR` environment variable). In the Docker stack it is
 `docker/armada/armada.json`, mounted into the container at `/app/data/settings.json`. Changes to the settings file
-take effect on the next server start.
+take effect on the next server start. A data directory that 2.0.0 creates is readable by your account only. An older one keeps its
+permissions, and `armada doctor` names what others can read. [CONTAINMENT.md](CONTAINMENT.md) says how to keep captains out of it.
 
 ## Deployment topologies
 
@@ -138,8 +139,8 @@ split mode, `/v1.0/harbor/connect`. Keep the Admiral bound to loopback behind th
 details matter, each verified through Caddy: the MCP listener answers only the `Host` it is bound to, so the proxy
 must send `Host: localhost:7891` upstream (otherwise MCP returns 404); with `rest.hostname: localhost` the MCP
 listener may bind only `[::1]` (it did on macOS), so point the upstream at `localhost` rather than `127.0.0.1`; and
-because the proxy connects from loopback, set `mcp.allowUnauthenticatedLoopback: false` and `harbor.requireAuth: true`,
-or every credential-less MCP call through the proxy runs as the default tenant's tenant admin. A tested Caddyfile and
+because the proxy connects from loopback, set `harbor.requireAuth: true`, or a Harbor without a credential is
+accepted through it, without an owner. A tested Caddyfile and
 the client setup are in [REMOTE_SERVER.md](REMOTE_SERVER.md#3-tls-with-a-reverse-proxy).
 
 The tunnel to Armada.Proxy is the one place where TLS is built in: give `remoteControl.tunnelUrl` a `wss://` (or
@@ -166,12 +167,72 @@ replaces the database. Restart the server afterward; in-memory state is not relo
 response details are in [REST_API.md](REST_API.md#backup-and-restore).
 
 Two cautions. The backup ZIP includes `settings.json`, which can contain `gitHubToken` and database credentials, so
-store backups as secrets. And the built-in backup only understands SQLite. For PostgreSQL, use the database's
+store backups as secrets. It does not include the master key, and should not: see
+[The master key and token reveals](#the-master-key-and-token-reveals) for where the key is and how to keep it. And the built-in backup only understands SQLite. For PostgreSQL, use the database's
 own tools (`pg_dump`) and copy the settings file separately. Restore those with the matching native tools while the Admiral is stopped.
 
 In the Docker stack you can also stop the stack and copy `docker/armada/db` and `docker/armada/armada.json`; that is
 a complete SQLite backup. The pre-upgrade backup procedure and how schema migrations run are covered in
 [UPGRADING.md](UPGRADING.md).
+
+## The master key and token reveals
+
+2.0.0 keeps an encrypted copy of every token it issues, so that a tenant admin can show a token's value again when a program
+lost it, and keeps a record of each time somebody does. This section says where the key is, what to back up, who can show a
+token, and what a stolen copy of the data exposes.
+
+### Where the key is
+
+| `vault.masterKeySource` | Where the key is kept |
+|---|---|
+| null (default) | The OS credential store for the per-user installation in `~/.armada`. A file in the data directory for an Admiral with a data directory of its own: a container, a service, a second installation |
+| `CredentialStore` | The OS credential store, under the service name `armada-admiral` |
+| `File` | `vault.masterKeyFile`, by default `master.key` in the data directory, readable by its owner only |
+
+The key is never read from an environment variable. A file named like the key with `.id` at the end records the key's
+fingerprint, so an Admiral that finds the key missing or replaced refuses to make a new one and says which key to restore.
+`armada doctor` names where the key is under **Master Key**, and warns when other accounts of the computer can read it.
+
+**Back the key up apart from the database.** The backup ZIP and `pg_dump` hold the encrypted copies but not the key.
+Without the key, every token still works, because sign-in checks a hash, but none can be shown again. Kept in the same
+place as the database, the key undoes the encryption.
+
+### Who can show a token again
+
+```bash
+armada token reveals                                   # who showed which token, and why
+armada token reveal crd_abc123 --reason "CI lost its token after the runner was rebuilt"
+```
+
+A reveal takes a tenant admin, signed in, with a fresh [elevation](AUTHORITY.md#elevation), and a reason of at most 1,000
+characters. A global admin's token takes a global admin. A session cannot be shown, and neither can a token whose copy was
+made under another master key (`409` `NotRevealable`). A reveal through the Proxy is refused. In hosted mode a tenant admin
+of another tenant gets `404`. When an admin's account was changed from outside the tenant, that admin cannot reveal or lend
+for `access.outsideChangeHoldHours` (24 in hosted mode, otherwise 0).
+
+Before the value leaves the Admiral, the reveal is stored with the token, its owner, who showed it, the reason, the client
+and its address, and the time. A log line says the same, and the event `credential.revealed` goes to the tenant admins, the
+token's owner and the global admins. `GET /api/v1/reveals` lists them: a tenant admin sees the tenant's, anyone else the
+reveals of their own tokens.
+
+### What a copy of the data exposes
+
+| Someone who has | Can read |
+|---|---|
+| The database alone, or a backup of it | Model endpoint API keys and vessel GitHub token overrides, which are stored as written; everything else in the database. Not a password, a session or a run token: those are hashes. Not a token's value: that copy is encrypted |
+| `settings.json` | `gitHubToken`, the database password with PostgreSQL, and the other secrets set there |
+| The database and the master key | Additionally the value of every personal, harness, Harbor and provisioning token, and can act as their owners until the tokens are revoked or rotated |
+
+When both may have leaked, revoke or rotate every token (`armada token revoke <id>`, `armada token rotate <id>`) and change
+the model endpoint keys. Version 2.0.0 has no command that replaces the master key itself.
+
+### Access settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `access.elevationMinutes` | 15 (1 to 60) | How long an elevation lasts after its last use |
+| `access.outsideChangeHoldHours` | null: 24 in hosted mode, 0 otherwise (0 to 168) | How long an admin whose account was changed from outside the tenant cannot reveal or lend a token |
+| `vault.masterKeySource`, `vault.masterKeyFile` | null | Where the master key is (above) |
 
 ## Retention
 
@@ -186,11 +247,11 @@ fills a disk.
 | Fleet action runs | `fleetActions.runRetentionDays` (1 to 3650) | 30 days |
 | Server rebuild slots | `rebuildSlotRetentionCount` | 3 |
 | Captain log files | `maxLogFileSizeBytes`, `maxLogFileCount` (rotation) | 10 MB, 5 files |
-| Inactive Ask threads (pinned threads are kept) | `retention.askThreadArchiveAfterDays`, `retention.askThreadDeleteAfterDays` (0 disables each) | archive after 90 days; never delete |
+| Inactive conversations (pinned threads are kept) | `retention.conversationArchiveAfterDays`, `retention.conversationDeleteAfterDays` (0 disables each) | archive after 90 days; never delete |
 | Finished background jobs (the newest of each kind is kept) | `retention.jobRetentionDays` (0 disables) | 30 days |
 | Harbor metrics: ended Harbor job records, per-minute link samples, and link events (each Harbor's latest event is kept) | `retention.jobRetentionDays` (0 disables) | 30 days |
 | Finished vessel import batches | `retention.importBatchRetentionDays` (0 disables) | 90 days |
-| Decided, expired, or cancelled CLI permission requests (pending ones are kept; a deleted Ask thread takes its requests with it) | `retention.cliPermissionRequestRetentionDays` (0 disables) | 90 days |
+| Decided, expired, or cancelled CLI permission requests (pending ones are kept; a deleted conversation takes its requests with it) | `retention.cliPermissionRequestRetentionDays` (0 disables) | 90 days |
 | Pre-migration database backups (the backup of the upgrade to 2.0 is not counted and never deleted) | `database.migrationBackupRetentionCount` | 5 |
 | Black box entries (pinned entries are kept; see [Black box retention and storage](#black-box-retention-and-storage)) | `blackBox.retention.*` | 180 days; 30 days after resolution; 1000 per vessel; 1 GB in total |
 
@@ -606,6 +667,13 @@ process result may fill) and `repeatedToolCallLimit` (default 3, 2 to 20: identi
 corrective note; twice the limit ends the run as degenerate output). Per-model recovery, timeouts, rendering and tier
 are set on the model profile, described in [REST_API.md](REST_API.md#model-profiles).
 
+## Freezes and guards
+
+A freeze holds work until a person releases it, and guards place freezes by themselves when agents keep causing more work.
+`armada freeze tenant --cancel --reason "..."` stops everything in the tenant now and holds the rest, also across a restart;
+`armada unfreeze <freeze>` lets it go. The Stop All buttons of the clients do the same. What a freeze does to each kind of
+work, who may place and release one, and the `guards.*` settings are in [FREEZES.md](FREEZES.md).
+
 ## Stage time
 
 Armada 1.7.0 lets you say how long a stage may take and what happens when it runs over. Two limits apply to each
@@ -809,8 +877,8 @@ single box, `~/.armada/dashboard`). Re-run `scripts/common/deploy-dashboard.sh`,
 
 **Missions sit in Pending forever in split mode.** With `requireHarborForLaunch: true`, a mission waits for a
 connected Harbor owned by the same user that advertises the requested runtime. A Harbor's owner comes only from the
-credential it presents (`AccessKey` in the Harbor app): a credential-less loopback Harbor has no owner and never counts,
-so give the Harbor one of the mission user's credentials. Check the Harbors page; a Harbor shows Disconnected once its
+credential it presents (`AccessKey` in the Harbor app): the user who created it. Create it as the mission's user, with
+`armada token create --kind harbor --harbor <id>`. Check the Harbors page; a Harbor shows Disconnected once its
 link closes (the Admiral does not time out heartbeats). Missions that were already running on a Harbor when it
 disconnected are not moved to another Harbor: the stall watchdog (`stallThresholdMinutes`) relaunches them on that Harbor
 once it is back; while it is still offline and the policy is on, each recovery attempt waits another stall interval, and
@@ -862,16 +930,17 @@ as described in [DOCKER.md](DOCKER.md#vessels-from-repositories-mounted-into-the
 `safe.directory` through `GIT_CONFIG_COUNT` / `GIT_CONFIG_KEY_0` or `git -c` does not work for this case.
 
 **A captain says a shell command was refused, or a mission waits on approvals.** That is the CLI tool permission
-policy. The first `Armada:` line of `missions/<missionId>.log`, and the CLI tools note in an Ask conversation header,
+policy. The first `Armada:` line of `missions/<missionId>.log`, and the CLI tools note in a conversation header,
 say which policy the launch used, where it came from, and where to change it (`ApproveInArmada` runs as `Refuse` on
 runtimes other than Claude Code, Mux 1.5.0 or later, and ApiEndpoint, on Harbors that do not advertise the
 `cli-permission-prompt` capability for the runtime (update the Harbor, and its `mux`), and for Claude Code or Mux
 without a scoped MCP token). Pending requests are listed at
-Settings > CLI Tool Permissions (`/server?tab=cli-permissions`; the old `/cli-permissions` URL redirects there) in the dashboard and in the TUI Approvals center; an undecided request is denied after
-`permissions.promptTimeoutSeconds` (default 600, 10 to 3600). The server defaults are `permissions.askDefaultPolicy`
+Settings > CLI Tool Permissions (`/server?tab=cli-permissions`; the old `/cli-permissions` URL redirects there) in the dashboard and in the TUI Approvals center; when nobody answers within
+`permissions.promptParkSeconds` (default 600, 10 to 3600), the run is stopped, the mission shows `WaitingForApproval`, and
+the answer starts it again. The server defaults are `permissions.turnDefaultPolicy`
 (`ApproveInArmada`) and `permissions.missionDefaultPolicy` (`Bypass`), and `permissions.allowOwnerApproval` (default
 false) lets owners decide their own requests; change them in `settings.json` or Settings > CLI Tool Permissions (they
-apply to the next launch). See [CAPTAINS.md](CAPTAINS.md#cli-tool-permissions).
+apply to the next launch). See [CAPTAINS.md](CAPTAINS.md#when-nobody-answers).
 
 **The instance does not appear in the proxy.** Work through the failure modes in
 [TUNNEL_OPERATIONS.md](TUNNEL_OPERATIONS.md#common-failure-modes): a wrong scheme in `tunnelUrl`, a password mismatch,

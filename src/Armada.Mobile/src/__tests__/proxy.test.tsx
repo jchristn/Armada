@@ -4,8 +4,8 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { createHash } from 'crypto';
 import type { ReactNode } from 'react';
-import * as client from '@armada/client';
-import type { WhoAmIResult } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { AuthProvider, useAuth, type AuthHooks } from '../auth/AuthContext';
 import {
   ProxyError,
@@ -18,11 +18,11 @@ import {
 } from '../proxy/proxyApi';
 import { createProxySocketFactory, proxySubprotocol } from '../proxy/proxySocket';
 import { base64UrlUtf8, sha256Hex } from '../proxy/sha256';
-import type { SocketLike } from '@armada/client/socket';
+import type { SocketLike } from 'armada-ai-client/socket';
 import type { NativeWebSocketCtor } from '../socket/nativeSocket';
 import { proxyTokenKey, tokenKey } from '../storage/secure';
 
-jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client> & { __fireUnauthorized: () => void };
 const secureStore = (SecureStore as unknown as { __store: Map<string, string> }).__store;

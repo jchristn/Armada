@@ -73,8 +73,7 @@ namespace Armada.Server.Routes
                 .WithDescription("The mission's recovery counters (redispatches, output repairs, no-op redispatches, stall recoveries), tier-up state (tierUpCount, tieredUpFromCaptainId, tieredUpFromModel, tier, reworkTieredUp), employee and mode, and every recorded attempt oldest first: captain, model, runtime, disposition (Completed, Relaunched, OutputRepair, TieredUp, Failed, Interrupted, Cancelled, Pending), failure kind, runtime failure kind, contract repair kind, isRepair, tiered up, nextCaptainId, Judge verdict and timing. A global admin sees every tenant, a tenant admin the tenant, a user their own missions. 404 when the mission does not exist or is out of scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<MissionAttemptHistory>("Attempt history"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/reliability/summary", async (ApiRequest req) =>
             {
@@ -106,8 +105,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("descending", "Sort descending (default true)", false, OpenApiSchemaMetadata.Boolean()))
                 .WithPaging(50)
                 .WithResponse(200, OpenApiJson.For<ReliabilitySummary>("Summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/reliability/gate-reports", async (ApiRequest req) =>
             {
@@ -132,8 +130,7 @@ namespace Armada.Server.Routes
                 .WithPaging(10, 100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<GateReport>>("One page of reports"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin")));
 
             app.Post("/api/v1/reliability/gate-reports/enumerate", async (ApiRequest req) =>
             {
@@ -157,8 +154,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<GateReportQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<GateReport>>("One page of reports"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin")));
 
             app.Post("/api/v1/reliability/gate-reports", async (ApiRequest req) =>
             {
@@ -184,8 +180,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<GateReport>("The gate report", true))
                 .WithResponse(201, OpenApiJson.For<GateReport>("The stored report"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a global admin")));
 
             app.Get("/api/v1/reliability/gate-reports/{id}", async (ApiRequest req) =>
             {
@@ -208,8 +203,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Report ID (gate- prefix) or latest"))
                 .WithResponse(200, OpenApiJson.For<GateReport>("The report"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

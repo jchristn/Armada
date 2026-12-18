@@ -1,4 +1,4 @@
-import type { UsageWindow } from '@armada/client/types/models';
+import type { UsageWindow } from 'armada-ai-client/types/models';
 
 type Translate = (message: string, params?: Record<string, string | number | null | undefined>) => string;
 type WindowLabel = Pick<UsageWindow, 'name'> & Partial<Pick<UsageWindow, 'windowMinutes' | 'model'>>;

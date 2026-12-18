@@ -20,7 +20,7 @@ namespace Armada.Tui.Screens.Build
     /// Onboarding, Run Check, Open Workspace, Health (the health inspector with Re-evaluate), History, and Cleanup as buttons, plus Edit,
     /// Duplicate, View JSON, Delete, Copy ID, and Copy Harbor ID (when a Harbor has the checkout); the Readiness and
     /// Landing Preview panels, every field (branch prefixes and
-    /// policies, auto-approve, the auto-land and Definition-of-Done gates, the GitHub token state), the context
+    /// policies, the auto-land and Definition-of-Done gates, the GitHub token state), the context
     /// blocks (project context, style guide, protected branches, dock boundary, model context), and the vessel's
     /// missions, plus the black box prevention panels: Reservations (the soft directory reservations active missions
     /// hold, server paged; Enter opens the mission) and Black Box Doctor (the configuration recommendations that keep
@@ -248,11 +248,11 @@ namespace Armada.Tui.Screens.Build
             bool initial = !Loaded;
             Call(async (c, t) =>
             {
-                ArmadaPageQuery missions = new ArmadaPageQuery(1000);
+                ArmadaPageQuery missions = new ArmadaPageQuery();
                 missions.With("vesselId", VesselId);
-                Task<EnumerationResult<Vessel>?> vessels = c.Vessels.ListAsync(new ArmadaPageQuery(1000), t);
-                Task<EnumerationResult<Fleet>?> fleets = c.Fleets.ListAsync(new ArmadaPageQuery(1000), t);
-                Task<EnumerationResult<MissionSummary>?> mlist = c.Missions.ListSummariesAsync(missions, t);
+                Task<EnumerationResult<Vessel>?> vessels = ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), c.Vessels.ListAsync, t);
+                Task<EnumerationResult<Fleet>?> fleets = ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), c.Fleets.ListAsync, t);
+                Task<EnumerationResult<MissionSummary>?> mlist = ArmadaPaging.ReadWholeAsync(missions, c.Missions.ListSummariesAsync, t);
                 Task<List<Pipeline>> pipelines = ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => c.Pipelines.ListAsync(q, ct), ArmadaPaging.DefaultMaxPages, t);
                 await Task.WhenAll(vessels, fleets, mlist, pipelines).ConfigureAwait(false);
                 VesselLoad result = new VesselLoad();
@@ -292,7 +292,7 @@ namespace Armada.Tui.Screens.Build
                 }
             }, null, ex =>
             {
-                if (initial) LoadError = Tr("Failed to load vessel.");
+                if (initial) LoadError = FailureText.Of(Context.Loc, "Failed to load vessel.", ex);
             });
         }
 
@@ -562,7 +562,6 @@ namespace Armada.Tui.Screens.Build
             doc.Field("Parallel Voyages", v.MaxParallelVoyages == 0 ? "Unlimited" : v.MaxParallelVoyages.ToString());
             doc.Field("Parallel Missions Per Voyage", v.MaxParallelMissionsPerVoyage == 0 ? "Unlimited" : v.MaxParallelMissionsPerVoyage.ToString());
             doc.Field("Serialize Overlapping Missions", Tr(v.SerializeOverlappingMissions ? "Yes" : "No") + "   (L)");
-            doc.Field("Agent Auto-Approve", Tr(v.AutoApprove == true ? "On for this vessel" : v.AutoApprove == false ? "Off for this vessel" : "Use captain setting"));
             doc.Field("Auto-Land Gate", Tr(v.AutoLandEnabled ? "Enabled" : "Disabled"));
             if (v.AutoLandEnabled)
             {

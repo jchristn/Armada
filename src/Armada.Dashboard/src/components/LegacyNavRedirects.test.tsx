@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { LegacyPageRedirect, PersonaRedirect, PlanningRedirect } from './LegacyNavRedirects';
-import { getEmployeeByName } from '@armada/client';
+import { getEmployeeByName } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { blackBoxHref, cliPermissionsHref, planningHref } from '../lib/navTargets';
 
 const { ApiError } = vi.hoisted(() => ({
   ApiError: class extends Error { constructor(message: string, public status: number) { super(message); } },
 }));
-vi.mock('@armada/client', () => ({ ApiError, getEmployeeByName: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ ApiError, getEmployeeByName: vi.fn() }));
 
 const localeValue = { t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params) };
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
@@ -103,6 +103,6 @@ describe('redirects kept in 2.x', () => {
   it('AppRoutes.tsx keeps only the redirects of the retired-address table', () => {
     const app = readFileSync('./src/AppRoutes.tsx', 'utf8');
     const redirects = [...app.matchAll(/<Route path="([^"]+)" element=\{<\w*Redirect/g)].map((match) => match[1]);
-    expect(redirects.sort()).toEqual(['personas', 'personas/:name', 'planning', 'planning/:id', 'signals']);
+    expect(redirects.sort()).toEqual(['ask', 'ask/:conversationId', 'personas', 'personas/:name', 'planning', 'planning/:id', 'signals']);
   });
 });

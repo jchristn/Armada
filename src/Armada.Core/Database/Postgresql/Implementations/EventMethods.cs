@@ -52,8 +52,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = @"INSERT INTO events (id, tenant_id, user_id, event_type, entity_type, entity_id, captain_id, mission_id, vessel_id, voyage_id, message, payload, created_utc)
-                        VALUES (@id, @tenant_id, @user_id, @event_type, @entity_type, @entity_id, @captain_id, @mission_id, @vessel_id, @voyage_id, @message, @payload, @created_utc);";
+                    cmd.CommandText = @"INSERT INTO events (id, tenant_id, user_id, event_type, entity_type, entity_id, captain_id, mission_id, vessel_id, voyage_id, message, payload, created_utc" + AttributionColumns.Names(AttributionColumns.All) + @")
+                        VALUES (@id, @tenant_id, @user_id, @event_type, @entity_type, @entity_id, @captain_id, @mission_id, @vessel_id, @voyage_id, @message, @payload, @created_utc" + AttributionColumns.Values(AttributionColumns.All, "(SELECT lineage_id FROM voyages WHERE id = @voyage_id)") + ");";
+                    AttributionColumns.Bind(cmd, AttributionColumns.All, armadaEvent, armadaEvent.MissionId, armadaEvent.CaptainId);
                     cmd.Parameters.AddWithValue("@id", armadaEvent.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)armadaEvent.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)armadaEvent.UserId ?? DBNull.Value);
@@ -771,6 +772,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             evt.Message = reader["message"].ToString()!;
             evt.Payload = NullableString(reader["payload"]);
             evt.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
+            AttributionColumns.Read(reader, AttributionColumns.All, evt);
             return evt;
         }
 

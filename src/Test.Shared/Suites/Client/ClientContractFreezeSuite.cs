@@ -1,0 +1,49 @@
+namespace Test.Shared.Suites.Client
+{
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading.Tasks;
+    using Armada.Client;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// Armada.Client contract against a live server for freezes and lineages (AG-2.19, AG-2.20).
+    /// </summary>
+    public sealed class ClientContractFreezeSuite : IArmadaTestSuite
+    {
+        private const string Suite = "Client.ContractFreezes";
+
+        /// <summary>
+        /// Build the suite.
+        /// </summary>
+        /// <returns>The suite descriptor.</returns>
+        public TestSuiteDescriptor Build()
+        {
+            List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
+            {
+                ClientContract.Case(Suite, this, "freeze_and_close", "A lineage is previewed, frozen, listed, read, released and closed", FreezeAsync)
+            };
+            return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: freezes and lineages", cases: cases);
+        }
+
+        private static async Task FreezeAsync(ArmadaClient c, E2EServerFixture fx)
+        {
+            Mission mission = (await c.Missions.CreateAsync(new Mission("held " + ClientContract.Suffix(), "work")))!;
+            FreezeRequest request = new FreezeRequest { Scope = FreezeScopeEnum.Lineage, ScopeId = mission.LineageId, Reason = "look first" };
+            AssertEqual(mission.Id, (await c.Freezes.PreviewAsync(request))!.Work.Held.Single().Id, "what it would hold");
+            Freeze freeze = (await c.Freezes.CreateAsync(request))!.Freeze;
+            AssertStartsWith("frz_", freeze.Id, "id prefix");
+            AssertEqual(freeze.Id, (await c.Freezes.EnumerateAsync(new FreezeEnumerateRequest { Status = "Active", ScopeId = mission.LineageId }))!.Objects.Single().Id);
+            AssertEqual(mission.Id, (await c.Freezes.GetAsync(freeze.Id))!.Work.Held.Single().Id);
+            AssertEqual(freeze.Id, (await c.Lineages.GetAsync(mission.LineageId!))!.Hold?.FreezeId);
+            AssertTrue((await c.Lineages.EnumerateAsync(new LineageEnumerateRequest { Status = "Frozen" }))!.Objects.Any(l => l.Id == mission.LineageId), "listed as frozen");
+            AssertEqual(FreezeStateEnum.Released, (await c.Freezes.ReleaseAsync(freeze.Id, "seen"))!.State);
+            await c.Missions.DeleteAsync(mission.Id);
+            AssertEqual(LineageStateEnum.Closed, (await c.Lineages.CloseAsync(mission.LineageId!))!.State);
+        }
+    }
+}

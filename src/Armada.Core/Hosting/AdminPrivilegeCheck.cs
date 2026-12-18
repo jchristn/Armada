@@ -45,7 +45,7 @@ namespace Armada.Core.Hosting
                 State = AdminPrivilegeStateEnum.NotAdmin,
                 Principal = who,
                 Explanation = "Harbor is signed in as " + who + (user.IsTenantAdmin ? ", a tenant administrator" : "")
-                    + ", which is not an Armada administrator. Set an administrator's access key in Settings > General to restart the Admiral."
+                    + ", which is not an Armada administrator. Sign in as an administrator to restart the Admiral."
             };
         }
 
@@ -62,7 +62,7 @@ namespace Armada.Core.Hosting
                 return new AdminPrivilegeStatus
                 {
                     State = AdminPrivilegeStateEnum.Unauthenticated,
-                    Explanation = "The Admiral did not accept Harbor's credential. Set an administrator's access key in Settings > General to restart the Admiral."
+                    Explanation = "The Admiral did not accept the sign-in. Sign in as an administrator to restart the Admiral."
                 };
             }
 

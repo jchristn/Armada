@@ -1,0 +1,330 @@
+namespace Armada.Server.Ask
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Text;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Ask;
+    using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Localization;
+    using Armada.Core.Services.Untrusted;
+    using SyslogLogging;
+
+    /// <summary>
+    /// Writes what an executive reads in a turn: the <c>executive.system</c> text, its own instructions, the organization
+    /// section, the conversation focus, the summary and the history.
+    /// </summary>
+    public sealed class ExecutiveTurnBuilder
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Instructions appended to the system prompt of every conversation turn.
+        /// </summary>
+        public const string ConversationInstructions =
+            "You are answering in an Ask Armada conversation. Use Armada's MCP tools (server \"armada\") to look things up and to start work. "
+            + "When the user asks for changes or other work on a repository, strongly prefer dispatching missions (dispatch or create_mission) over doing the work yourself in this conversation. "
+            + "Read-only tools run immediately. Any tool that changes state is not executed right away: it becomes a proposal that the user approves or rejects in this conversation. "
+            + "When a tool result says \"Proposed as aap_... and waiting for the user's approval\", do not retry the call; tell the user in one or two sentences what you proposed and that it is waiting for their approval. "
+            + "Work started from this conversation is tracked here automatically, so you do not need to poll it. Keep answers short and concrete.";
+
+        /// <summary>
+        /// Instructions of a report turn, after the results of the finished work.
+        /// </summary>
+        public const string ReportInstructions =
+            "Tell the user the outcome in two to four sentences: lead with the result (for example how many tests passed, what failed and why, or where the change landed). "
+            + "Suggest one next step only if something failed. Do not start new work or propose actions; use a read-only tool only if you need one more detail.";
+
+        #endregion
+
+        #region Private-Members
+
+        private readonly string _Header = "[ExecutiveTurnBuilder] ";
+        private readonly DatabaseDriver _Database;
+        private readonly IPromptTemplateService? _Templates;
+        private readonly LoggingModule _Logging;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <param name="templates">Prompt templates (executive.system); may be null.</param>
+        /// <param name="logging">Logging module.</param>
+        /// <exception cref="ArgumentNullException">Thrown when database or logging is null.</exception>
+        public ExecutiveTurnBuilder(DatabaseDriver database, IPromptTemplateService? templates, LoggingModule logging)
+        {
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _Templates = templates;
+            _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Write the prompt of a turn.
+        /// </summary>
+        /// <param name="turn">The turn; its revision says which instructions apply.</param>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="captain">Captain that answers.</param>
+        /// <param name="history">Messages to show, oldest first.</param>
+        /// <param name="note">What Armada tells the executive after the history, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The prompt.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when turn, conversation or history is null.</exception>
+        public async Task<string> BuildAsync(Turn turn, Conversation conversation, Captain captain, List<ConversationMessage> history, string? note, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(turn);
+            ArgumentNullException.ThrowIfNull(conversation);
+            ArgumentNullException.ThrowIfNull(history);
+            Employee? executive = String.IsNullOrEmpty(turn.EmployeeId) ? null : await _Database.Employees.ReadAsync(turn.EmployeeId, token).ConfigureAwait(false);
+            EmployeeRevision? revision = String.IsNullOrEmpty(turn.RevisionId) ? null : await _Database.EmployeeRevisions.ReadAsync(turn.TenantId, turn.RevisionId, token).ConfigureAwait(false);
+            string templateName = revision?.Definition.PromptTemplateName ?? executive?.PromptTemplateName ?? EmployeeSeedService.ExecutiveTemplateName;
+            string? own = revision?.Definition.PromptTemplateContent;
+            if (String.IsNullOrWhiteSpace(own)) own = await TemplateAsync(templateName, token).ConfigureAwait(false);
+
+            // The built-in executive's template is the system text itself; any other is what the executive adds to it.
+            bool isSystem = String.Equals(templateName, EmployeeSeedService.ExecutiveTemplateName, StringComparison.OrdinalIgnoreCase);
+            string? system = isSystem ? own : await TemplateAsync(EmployeeSeedService.ExecutiveTemplateName, token).ConfigureAwait(false);
+            return BuildPrompt(conversation, captain, history, note, system, await BuildFocusAsync(conversation).ConfigureAwait(false),
+                await PersonLocale.PromptLineForAsync(_Database, turn.UserId, token).ConfigureAwait(false),
+                isSystem ? null : own, await OrganizationAsync(executive, token).ConfigureAwait(false), await SpeakersAsync(history, token).ConfigureAwait(false));
+        }
+
+        /// <summary>
+        /// The note given to the captain in a report turn: the results of the finished work and
+        /// <see cref="ReportInstructions"/>.
+        /// </summary>
+        /// <param name="snapshot">Final snapshot of the work.</param>
+        /// <param name="result">Result of the work, or null.</param>
+        /// <returns>The note.</returns>
+        public static string BuildReportNote(TrackedWorkSnapshot snapshot, AskWorkResult? result)
+        {
+            if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine("Work this conversation started has finished. Results:");
+            builder.AppendLine(AskWorkOutcomeFormatter.FormatReportContext(snapshot, result));
+            builder.AppendLine();
+            builder.Append(ReportInstructions);
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// Build the prompt for a conversation turn: system prompt, conversation instructions, summary, recent history, and the new
+        /// input (the latest user message or a server note).
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="captain">Captain.</param>
+        /// <param name="history">Recent messages, oldest first (the last user message last when present).</param>
+        /// <param name="note">Server note appended after the history (follow-up turns), or null.</param>
+        /// <param name="systemPrompt">The executive.system text, or null.</param>
+        /// <returns>The prompt.</returns>
+        public static string BuildPrompt(Conversation conversation, Captain captain, List<ConversationMessage> history, string? note, string? systemPrompt)
+        {
+            return BuildPrompt(conversation, captain, history, note, systemPrompt, null);
+        }
+
+        /// <summary>
+        /// Build the prompt for a conversation turn, including the conversation focus: the work this conversation started
+        /// and the vessels involved, so follow-up questions such as "what's running?" can be scoped to them. The black
+        /// box section (<see cref="AskBlackBoxGuidance.Section"/>) is appended to a system prompt that lacks it.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="captain">Captain.</param>
+        /// <param name="history">Recent messages, oldest first (the last user message last when present).</param>
+        /// <param name="note">Server note appended after the history (follow-up turns), or null.</param>
+        /// <param name="systemPrompt">The executive.system text, or null.</param>
+        /// <param name="focus">Conversation focus block (see <see cref="BuildFocusText"/>), or null when the conversation has started no work.</param>
+        /// <param name="language">The line that names the language of the conversation's owner (<see cref="PersonLocale.PromptLine"/>), or null.</param>
+        /// <param name="instructions">The executive's own instructions, or null.</param>
+        /// <param name="organization">The organization section (<see cref="OrganizationSection"/>), or null.</param>
+        /// <param name="speakers">Names of the people who speak, by user id, when there is more than one; else null.</param>
+        /// <returns>The prompt.</returns>
+        public static string BuildPrompt(Conversation conversation, Captain captain, List<ConversationMessage> history, string? note, string? systemPrompt, string? focus, string? language = null,
+            string? instructions = null, string? organization = null, IReadOnlyDictionary<string, string>? speakers = null)
+        {
+            StringBuilder builder = new StringBuilder();
+            // A customized executive.system template that predates the black box guidance still gets it (appended once).
+            builder.AppendLine(UntrustedContent.WithAskSection(AskBlackBoxGuidance.WithSection(systemPrompt?.Trim()))).AppendLine();
+            if (!String.IsNullOrWhiteSpace(instructions)) builder.AppendLine(instructions.Trim()).AppendLine();
+            if (captain != null && !String.IsNullOrWhiteSpace(captain.SystemInstructions)) builder.AppendLine(captain.SystemInstructions.Trim()).AppendLine();
+            builder.AppendLine(ConversationInstructions).AppendLine();
+            if (!String.IsNullOrWhiteSpace(language)) builder.AppendLine(language).AppendLine();
+
+            if (!String.IsNullOrWhiteSpace(organization)) builder.AppendLine(organization.Trim()).AppendLine();
+            if (!String.IsNullOrWhiteSpace(focus)) builder.AppendLine(focus!.Trim()).AppendLine();
+
+            if (!String.IsNullOrWhiteSpace(conversation.SummaryText))
+            {
+                builder.AppendLine("Summary of the conversation so far:");
+                builder.AppendLine(conversation.SummaryText!.Trim()).AppendLine();
+            }
+
+            if (history.Count > 0)
+            {
+                builder.AppendLine("Conversation:");
+                foreach (ConversationMessage message in history)
+                {
+                    if (String.IsNullOrWhiteSpace(message.ContentText)) continue;
+                    builder.AppendLine(Speaker(message, speakers) + ": " + Clip(message.ContentText.Trim(), 8000));
+                }
+
+                builder.AppendLine();
+            }
+
+            if (!String.IsNullOrWhiteSpace(note)) builder.AppendLine("Armada: " + note!.Trim());
+            return builder.ToString().TrimEnd();
+        }
+
+        /// <summary>
+        /// Render the conversation focus block from the work a conversation started (most recent first) and the
+        /// vessels that work touched. Returns null when there is nothing to report.
+        /// </summary>
+        /// <param name="work">Tracked work, most recent first.</param>
+        /// <param name="workVessels">Vessel display text per tracked work id (for example "TUIKit (vsl_...)"), may be empty.</param>
+        /// <param name="vessels">Distinct vessels involved, most recent first, as display text.</param>
+        /// <returns>The focus block, or null.</returns>
+        public static string? BuildFocusText(List<TrackedWork> work, Dictionary<string, string> workVessels, List<string> vessels)
+        {
+            if (work == null || work.Count < 1) return null;
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine("Conversation focus (work started in this conversation, most recent first):");
+            foreach (TrackedWork item in work.Take(10))
+            {
+                string line = "- " + item.EntityType + " \"" + Clip(item.Title, 120) + "\" (" + item.EntityId + ")";
+                if (workVessels != null && workVessels.TryGetValue(item.Id, out string? on) && !String.IsNullOrEmpty(on)) line += " on " + on;
+                line += ": " + (String.IsNullOrEmpty(item.Status) ? item.State.ToString() : item.Status) + (item.State == TrackedWorkStateEnum.Active ? " (active)" : "");
+                builder.AppendLine(line);
+            }
+
+            if (vessels != null && vessels.Count > 0)
+                builder.AppendLine("Vessels this conversation is working with: " + String.Join(", ", vessels.Take(10)) + ".");
+            builder.Append("Scope follow-up questions to this focus unless the user asks about the whole fleet (see Conversation scope).");
+            return builder.ToString();
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task<string?> BuildFocusAsync(Conversation conversation)
+        {
+            try
+            {
+                List<TrackedWork> work = await _Database.TrackedWork.EnumerateByConversationAsync(conversation.TenantId!, conversation.Id).ConfigureAwait(false);
+                if (work.Count < 1) return null;
+                work = work.OrderByDescending(w => w.CreatedUtc).ToList();
+
+                Dictionary<string, string> vesselNames = new Dictionary<string, string>(StringComparer.Ordinal);
+                Dictionary<string, string> workVessels = new Dictionary<string, string>(StringComparer.Ordinal);
+                List<string> ordered = new List<string>();
+
+                foreach (TrackedWork item in work.Take(10))
+                {
+                    List<string> ids = new List<string>();
+                    if (item.EntityType == TrackedEntityTypeEnum.Voyage)
+                    {
+                        List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(conversation.TenantId!, item.EntityId).ConfigureAwait(false);
+                        ids.AddRange(missions.Where(m => !String.IsNullOrEmpty(m.VesselId)).Select(m => m.VesselId!));
+                    }
+                    else if (item.EntityType == TrackedEntityTypeEnum.Mission)
+                    {
+                        Mission? mission = await _Database.Missions.ReadAsync(conversation.TenantId!, item.EntityId).ConfigureAwait(false);
+                        if (mission != null && !String.IsNullOrEmpty(mission.VesselId)) ids.Add(mission.VesselId!);
+                    }
+                    else if (item.EntityType == TrackedEntityTypeEnum.FleetActionRun)
+                    {
+                        List<FleetActionRunTarget> targets = await _Database.FleetActionRunTargets.ReadAllByRunAsync(item.EntityId).ConfigureAwait(false);
+                        ids.AddRange(targets.Where(t => String.Equals(t.TenantId, conversation.TenantId, StringComparison.Ordinal)).Select(t => t.VesselId));
+                    }
+
+                    List<string> labels = new List<string>();
+                    foreach (string id in ids.Distinct(StringComparer.Ordinal).Take(10))
+                    {
+                        if (!vesselNames.TryGetValue(id, out string? label))
+                        {
+                            Vessel? vessel = await _Database.Vessels.ReadAsync(conversation.TenantId!, id).ConfigureAwait(false);
+                            label = vessel != null ? vessel.Name + " (" + id + ")" : id;
+                            vesselNames[id] = label;
+                            ordered.Add(label);
+                        }
+
+                        labels.Add(label);
+                    }
+
+                    if (labels.Count > 0) workVessels[item.Id] = String.Join(", ", labels.Take(3)) + (labels.Count > 3 ? " and " + (labels.Count - 3) + " more" : "");
+                }
+
+                return BuildFocusText(work, workVessels, ordered);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Debug(_Header + "could not build conversation focus for conversation " + conversation.Id + ": " + ex.Message);
+                return null;
+            }
+        }
+
+        private async Task<string?> TemplateAsync(string name, CancellationToken token)
+        {
+            if (_Templates == null) return null;
+            try
+            {
+                return (await _Templates.ResolveAsync(name, token).ConfigureAwait(false))?.Content;
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "could not read the prompt template " + name + ": " + ex.Message);
+                return null;
+            }
+        }
+
+        private async Task<string?> OrganizationAsync(Employee? executive, CancellationToken token)
+        {
+            if (executive == null) return null;
+            try
+            {
+                return await OrganizationSection.BuildAsync(_Database, executive, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "could not write the organization section of " + executive.Id + ": " + ex.Message);
+                return null;
+            }
+        }
+
+        private async Task<Dictionary<string, string>?> SpeakersAsync(List<ConversationMessage> history, CancellationToken token)
+        {
+            List<string> ids = history.Where(m => m.Role == ConversationMessageRoleEnum.User && !String.IsNullOrEmpty(m.UserId)).Select(m => m.UserId!).Distinct(StringComparer.Ordinal).ToList();
+            if (ids.Count < 2) return null;
+            Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string id in ids) names[id] = PersonName.Of(await _Database.Users.ReadByIdAsync(id, token).ConfigureAwait(false), id);
+            return names;
+        }
+
+        private static string Speaker(ConversationMessage message, IReadOnlyDictionary<string, string>? speakers)
+        {
+            if (message.Role == ConversationMessageRoleEnum.Assistant) return "Assistant";
+            if (message.Role != ConversationMessageRoleEnum.User) return "Armada";
+            return speakers != null && message.UserId != null && speakers.TryGetValue(message.UserId, out string? name) ? "User " + name : "User";
+        }
+
+        private static string Clip(string? text, int max)
+        {
+            if (String.IsNullOrEmpty(text)) return String.Empty;
+            return text.Length <= max ? text : text.Substring(0, max) + "...";
+        }
+
+        #endregion
+    }
+}

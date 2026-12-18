@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getClientBaseUrl, getRequestHistoryEntry } from '@armada/client';
+import { getClientBaseUrl, getRequestHistoryEntry } from 'armada-ai-client';
 import { buildReplayState } from '@dashboard/lib/requestHistory';
 import {
   CODE_TABS,

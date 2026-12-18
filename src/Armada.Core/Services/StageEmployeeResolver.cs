@@ -138,7 +138,9 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Change who does a stored mission, as an update asks. With neither an employee nor a duty nothing changes. A duty
-        /// alone goes to the built-in employee for it, unless the mission has that duty already.
+        /// alone goes to the built-in employee for it, unless the mission has that duty already. Once the mission has
+        /// started its employee and duty stay: its instructions, tools and output contract were made for them, and the
+        /// track record of the employee counts the run.
         /// </summary>
         /// <param name="mission">Mission. Its tenant and user are read.</param>
         /// <param name="employee">Employee id or name, or null.</param>
@@ -147,11 +149,20 @@ namespace Armada.Core.Services
         /// <returns>Task.</returns>
         /// <exception cref="ArgumentNullException">Thrown when mission is null.</exception>
         /// <exception cref="ArgumentException">Thrown for an employee the work cannot be given to; see <see cref="ResolveAsync"/>.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the mission has started and the update names another employee or duty.</exception>
         public async Task ReassignAsync(Mission mission, string? employee, DutyEnum? duty, CancellationToken token = default)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (employee == null && !duty.HasValue) return;
+            string? idBefore = mission.EmployeeId;
+            string? nameBefore = mission.EmployeeName;
+            DutyEnum? dutyBefore = mission.Duty;
             await AssignRequestedAsync(mission, employee ?? (duty == mission.Duty ? mission.EmployeeId ?? mission.EmployeeName : null), duty, token).ConfigureAwait(false);
+            if (WorkerEnvelopeRules.CanChangeMissionEnvelope(mission)) return;
+            bool sameEmployee = idBefore != null ? idBefore == mission.EmployeeId : String.Equals(nameBefore, mission.EmployeeName, StringComparison.OrdinalIgnoreCase);
+            if (sameEmployee && (dutyBefore == null || dutyBefore == mission.Duty)) return;
+            throw new InvalidOperationException("The employee and the duty can only change while the mission is Pending or Assigned and not started; mission "
+                + mission.Id + " is " + mission.Status + ".");
         }
 
         /// <summary>

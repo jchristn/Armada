@@ -7,7 +7,7 @@ namespace Armada.Core.Services
     using Armada.Core.Protocol;
 
     /// <summary>
-    /// Records the telemetry of one captain chat turn (Ask Armada, captain chat, planning) as the runtime's output
+    /// Records the telemetry of one captain chat turn (conversations, captain chat, planning) as the runtime's output
     /// arrives, for every runtime and wherever the turn runs (on the Admiral host, or on a Harbor whose output streams
     /// back over the link line by line): time to the first output of any kind (reasoning, a tool call, or reply text),
     /// time to the first visible reply text, total time, and the token counts and cost the runtime reports. All
@@ -431,7 +431,7 @@ namespace Armada.Core.Services
         /// <param name="reply">The final reply text (used to estimate completion tokens when none were reported).</param>
         /// <param name="toolCalls">The turn's tool calls, or null when the caller does not track them.</param>
         /// <returns>The metrics.</returns>
-        public CaptainChatMetrics Build(string? reply, IEnumerable<AskMessageToolCall>? toolCalls)
+        public CaptainChatMetrics Build(string? reply, IEnumerable<ConversationToolCall>? toolCalls)
         {
             // Whole milliseconds: an Ask reply persists the total as its integral duration_ms, and rounding every
             // duration the same (monotonic) way keeps first token <= first text <= total after the round trip.
@@ -465,7 +465,7 @@ namespace Armada.Core.Services
             {
                 int count = 0;
                 double toolMs = 0;
-                foreach (AskMessageToolCall call in toolCalls)
+                foreach (ConversationToolCall call in toolCalls)
                 {
                     if (call == null || !IsCompleted(call)) continue;
                     count++;
@@ -483,7 +483,7 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private static bool IsCompleted(AskMessageToolCall call)
+        private static bool IsCompleted(ConversationToolCall call)
         {
             return call.PermissionDenied == true || call.Ok.HasValue || call.ElapsedMs.HasValue || !String.IsNullOrEmpty(call.ResultText);
         }

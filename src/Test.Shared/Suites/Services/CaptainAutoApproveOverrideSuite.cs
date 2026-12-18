@@ -7,7 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
-    using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
@@ -18,10 +18,10 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Auto-approve overrides on top of the per-captain setting: the per-vessel override for missions (W1.5) and
-    /// Ask thread turns running without auto-approve unless <c>Ask.CaptainAutoApprove</c> is set (O-02). Covers the
+    /// How the resolved command policy of a launch reaches the runtime: the launch copy of the captain, for missions and for
+    /// conversation turns, which ask unless <c>Permissions.TurnDefaultPolicy</c> is Bypass (O-02). Covers the
     /// launch-copy helper, the Claude Code flags it produces, the Ask coordinator handing the runner a forced-off
-    /// captain while the stored captain is unchanged, and the vessel column round trip on the configured provider.
+    /// captain while the stored captain is unchanged.
     /// </summary>
     public sealed class CaptainAutoApproveOverrideSuite : IArmadaTestSuite
     {
@@ -44,7 +44,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("null_or_equal_override_returns_same_captain", "A null override, or one equal to the captain's setting, launches the stored captain", () =>
             {
                 Captain on = new Captain("on");
-                Captain off = new Captain("off") { RuntimeOptionsJson = "{\"autoApprove\":false}" };
+                Captain off = new Captain("off") { CliPermissionPolicy = CliPermissionPolicyEnum.Refuse };
                 AssertTrue(Object.ReferenceEquals(on, CaptainRuntimeOptions.WithEffectiveAutoApprove(on, null)), "null override");
                 AssertTrue(Object.ReferenceEquals(on, CaptainRuntimeOptions.WithEffectiveAutoApprove(on, true)), "equal override (on)");
                 AssertTrue(Object.ReferenceEquals(off, CaptainRuntimeOptions.WithEffectiveAutoApprove(off, false)), "equal override (off)");
@@ -59,16 +59,16 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(CaptainRuntimeOptions.GetAutoApprove(launched), "launched copy has auto-approve off");
                 AssertTrue(CaptainRuntimeOptions.GetAutoApprove(stored), "stored captain unchanged");
                 AssertEqual("{\"approvalPolicy\":\"ask\"}", stored.RuntimeOptionsJson);
-                AssertEqual("ask", JsonHelper.Deserialize<RuntimeOptionsProbe>(launched.RuntimeOptionsJson!).ApprovalPolicy, "other runtime options kept");
+                AssertEqual(stored.RuntimeOptionsJson, launched.RuntimeOptionsJson, "runtime options kept");
                 AssertEqual(stored.Id, launched.Id);
                 AssertEqual(stored.Name, launched.Name);
                 AssertEqual("m1", launched.Model);
                 AssertEqual("be brief", launched.SystemInstructions);
                 AssertEqual(stored.Runtime, launched.Runtime);
 
-                Captain storedOff = new Captain("off") { RuntimeOptionsJson = "{\"autoApprove\":false}" };
+                Captain storedOff = new Captain("off") { CliPermissionPolicy = CliPermissionPolicyEnum.Refuse };
                 Captain allowed = CaptainRuntimeOptions.WithEffectiveAutoApprove(storedOff, true);
-                AssertTrue(CaptainRuntimeOptions.GetAutoApprove(allowed), "vessel override true wins over captain false");
+                AssertTrue(CaptainRuntimeOptions.GetAutoApprove(allowed), "the launch wins over the captain");
                 AssertFalse(CaptainRuntimeOptions.GetAutoApprove(storedOff), "stored captain unchanged");
                 return Task.CompletedTask;
             }));
@@ -82,16 +82,16 @@ namespace Test.Shared.Suites.Services
                 int allowed = forcedOff.IndexOf("--allowedTools");
                 AssertTrue(allowed >= 0 && allowed + 1 < forcedOff.Count && forcedOff[allowed + 1] == "mcp__armada", "Armada MCP tools stay allowed when forced off");
 
-                Captain storedOff = new Captain("c2") { RuntimeOptionsJson = "{\"autoApprove\":false}" };
+                Captain storedOff = new Captain("c2") { CliPermissionPolicy = CliPermissionPolicyEnum.Refuse };
                 List<string> forcedOn = runtime.Args(CaptainRuntimeOptions.WithEffectiveAutoApprove(storedOff, true));
-                AssertTrue(forcedOn.Contains("--dangerously-skip-permissions"), "bypass when a vessel allows it");
+                AssertTrue(forcedOn.Contains("--dangerously-skip-permissions"), "bypass when the launch resolved to it");
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("ask_turn_runs_without_auto_approve_by_default", "An Ask turn hands the runner the captain with auto-approve off (Ask.CaptainAutoApprove default false)", async () =>
+            cases.Add(Case("ask_turn_runs_without_auto_approve_by_default", "An Ask turn hands the runner the captain with auto-approve off (Permissions.TurnDefaultPolicy asks by default)", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
-                AssertFalse(h.Settings.Ask.CaptainAutoApprove, "default is off");
+                AssertEqual(CliPermissionPolicyEnum.ApproveInArmada, h.Settings.Permissions.TurnDefaultPolicy, "the default asks");
                 Captain options = await RunOneTurnAsync(h, "usr_aa_default").ConfigureAwait(false);
                 AssertFalse(CaptainRuntimeOptions.GetAutoApprove(options), "turn captain runs without auto-approve");
 
@@ -99,51 +99,17 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(CaptainRuntimeOptions.GetAutoApprove(stored), "stored captain keeps auto-approve on");
             }));
 
-            cases.Add(Case("ask_turn_uses_captain_setting_when_enabled", "With Ask.CaptainAutoApprove true the captain's own setting applies", async () =>
+            cases.Add(Case("ask_turn_bypasses_when_turns_do", "With Permissions.TurnDefaultPolicy Bypass a captain without a policy of its own bypasses", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
-                h.Settings.Ask.CaptainAutoApprove = true;
+                h.Settings.Permissions.TurnDefaultPolicy = CliPermissionPolicyEnum.Bypass;
                 Captain options = await RunOneTurnAsync(h, "usr_aa_enabled").ConfigureAwait(false);
-                AssertTrue(CaptainRuntimeOptions.GetAutoApprove(options), "captain's own setting (on)");
-            }));
-
-            cases.Add(Case("vessel_auto_approve_round_trips", "Vessel.AutoApprove persists null, true, and false", async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    Vessel vessel = new Vessel("aa-vessel-" + Guid.NewGuid().ToString("N").Substring(0, 8), "https://example.invalid/aa.git");
-                    vessel.TenantId = Constants.DefaultTenantId;
-                    vessel = await db.Vessels.CreateAsync(vessel).ConfigureAwait(false);
-                    Vessel? read = await db.Vessels.ReadAsync(vessel.Id).ConfigureAwait(false);
-                    AssertNull(read!.AutoApprove, "default null");
-
-                    read.AutoApprove = false;
-                    await db.Vessels.UpdateAsync(read).ConfigureAwait(false);
-                    read = await db.Vessels.ReadAsync(vessel.Id).ConfigureAwait(false);
-                    AssertEqual(false, read!.AutoApprove);
-
-                    read.AutoApprove = true;
-                    await db.Vessels.UpdateAsync(read).ConfigureAwait(false);
-                    read = await db.Vessels.ReadAsync(vessel.Id).ConfigureAwait(false);
-                    AssertEqual(true, read!.AutoApprove);
-
-                    read.AutoApprove = null;
-                    await db.Vessels.UpdateAsync(read).ConfigureAwait(false);
-                    read = await db.Vessels.ReadAsync(vessel.Id).ConfigureAwait(false);
-                    AssertNull(read!.AutoApprove, "cleared");
-
-                    Vessel created = new Vessel("aa-vessel-off-" + Guid.NewGuid().ToString("N").Substring(0, 8), "https://example.invalid/aa2.git");
-                    created.TenantId = Constants.DefaultTenantId;
-                    created.AutoApprove = false;
-                    created = await db.Vessels.CreateAsync(created).ConfigureAwait(false);
-                    AssertEqual(false, (await db.Vessels.ReadAsync(created.Id).ConfigureAwait(false))!.AutoApprove, "set on create");
-                }
+                AssertTrue(CaptainRuntimeOptions.GetAutoApprove(options), "the default of turns");
             }));
 
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
-                displayName: "Captain auto-approve overrides (vessel, Ask)",
+                displayName: "The command policy of a launch copy",
                 cases: cases);
         }
 
@@ -155,9 +121,9 @@ namespace Test.Shared.Suites.Services
         {
             AuthContext owner = AskTestHarness.User(userId);
             Captain captain = await h.Db.Driver.Captains.CreateAsync(new Captain("captain-" + userId) { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
-            AskThread thread = await h.Threads.CreateThreadAsync(owner, new AskThreadCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+            Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
             h.Runner.Reply = "ok";
-            await h.Turns.SendMessageAsync(owner, thread.Id, new AskMessageSendRequest { Content = "hello" }).ConfigureAwait(false);
+            await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "hello" }).ConfigureAwait(false);
             bool done = await AskTestHarness.WaitUntilAsync(() => Task.FromResult(h.Runner.Calls.Count > 0 && h.Turns.ActiveTurnId(thread.Id) == null), 10000).ConfigureAwait(false);
             AssertTrue(done, "turn finished");
             return h.Runner.Calls.Last().Captain;

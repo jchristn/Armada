@@ -13,7 +13,7 @@ namespace Armada.Core.Services.Ask
         /// <summary>
         /// Entity type.
         /// </summary>
-        public AskTrackedEntityTypeEnum EntityType { get; set; } = AskTrackedEntityTypeEnum.Voyage;
+        public TrackedEntityTypeEnum EntityType { get; set; } = TrackedEntityTypeEnum.Voyage;
 
         /// <summary>
         /// Entity identifier.
@@ -25,7 +25,7 @@ namespace Armada.Core.Services.Ask
         }
 
         /// <summary>
-        /// True when the action only affects existing work (cancel_*): refresh the item if the thread tracks it, but do
+        /// True when the action only affects existing work (cancel_*): refresh the item if the conversation tracks it, but do
         /// not start tracking it.
         /// </summary>
         public bool RefreshOnly { get; set; } = false;
@@ -53,7 +53,7 @@ namespace Armada.Core.Services.Ask
         /// <param name="entityType">Entity type.</param>
         /// <param name="entityId">Entity identifier.</param>
         /// <param name="refreshOnly">Whether only an existing tracked item is refreshed.</param>
-        public AskWorkLink(AskTrackedEntityTypeEnum entityType, string entityId, bool refreshOnly)
+        public AskWorkLink(TrackedEntityTypeEnum entityType, string entityId, bool refreshOnly)
         {
             EntityType = entityType;
             EntityId = entityId;

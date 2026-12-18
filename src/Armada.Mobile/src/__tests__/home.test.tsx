@@ -1,13 +1,13 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import type { DashboardStatusData } from '@dashboard/lib/dashboardStatus';
-import type { MissionSummary } from '@armada/client/types/models';
+import type { MissionSummary } from 'armada-ai-client/types/models';
 import { HomeScreen } from '../screens/operations/HomeScreen';
 import { page } from '../test/operationsClient';
 import { mockRouter } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/operationsClient').operationsClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const mockWindow = { width: 390, height: 844 };

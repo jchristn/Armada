@@ -69,7 +69,7 @@ with `kubectl` access. They use `kubectl`, or `k3s kubectl` on a node without a 
    the Secrets and the overlay, then waits for the rollout.
 
 7. Sign in at `https://admiral.<your domain>/dashboard` as `admin@armada` with `ARMADA_INITIAL_ADMIN_PASSWORD`.
-   Create a sysadmin user for the onboarding service, sign in as it, create a credential (Server > Credentials), put
+   Create a sysadmin user for the onboarding service, sign in as it, run `armada token create --kind provisioning`, put
    the token in `ARMADA_ONBOARDING_ADMIRAL_TOKEN` in `secrets.yaml`, and run `./install.sh` again, then
    `kubectl -n armada rollout restart deployment/armada-onboarding`.
 
@@ -81,7 +81,7 @@ Harbor's settings:
 | Harbor setting | Value |
 |---|---|
 | `ServerLinkUrl` | `wss://admiral.<your domain>/v1.0/harbor/connect` |
-| `AccessKey` | a bearer token of the user whose missions this Harbor runs |
+| `AccessKey` | the credential from `armada token create --kind harbor --harbor <HarborId>`, created by the user whose missions the Harbor runs |
 
 Captains on the Harbor call the Admiral's MCP server at `ARMADA_MCP_PUBLIC_URL`
 (`https://mcp.<your domain>/mcp`), which the Admiral sends to the Harbor as `harbor.advertisedMcpBaseUrl`.

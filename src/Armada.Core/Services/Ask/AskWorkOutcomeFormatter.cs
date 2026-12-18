@@ -7,11 +7,12 @@ namespace Armada.Core.Services.Ask
     using System.Text;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// Pure, deterministic wording of the outcome of finished tracked work: the outcome block appended to the final
-    /// milestone of an Ask Armada thread (Markdown) and the results given to the thread's captain for its report. Built
-    /// only from typed fields (<see cref="AskWorkSnapshot"/> and <see cref="AskWorkResult"/>), never from parsing prose.
+    /// milestone of a conversation (Markdown) and the results given to the conversation's captain for its report. Built
+    /// only from typed fields (<see cref="TrackedWorkSnapshot"/> and <see cref="AskWorkResult"/>), never from parsing prose.
     /// </summary>
     public static class AskWorkOutcomeFormatter
     {
@@ -43,13 +44,13 @@ namespace Armada.Core.Services.Ask
         /// </summary>
         /// <param name="snapshot">Snapshot.</param>
         /// <returns>True when the outcome is reported.</returns>
-        public static bool HasOutcome(AskWorkSnapshot snapshot)
+        public static bool HasOutcome(TrackedWorkSnapshot snapshot)
         {
             if (snapshot == null) return false;
-            if (snapshot.State != AskTrackedWorkStateEnum.Succeeded && snapshot.State != AskTrackedWorkStateEnum.Failed) return false;
-            return snapshot.EntityType == AskTrackedEntityTypeEnum.Voyage
-                || snapshot.EntityType == AskTrackedEntityTypeEnum.Mission
-                || snapshot.EntityType == AskTrackedEntityTypeEnum.FleetActionRun;
+            if (snapshot.State != TrackedWorkStateEnum.Succeeded && snapshot.State != TrackedWorkStateEnum.Failed) return false;
+            return snapshot.EntityType == TrackedEntityTypeEnum.Voyage
+                || snapshot.EntityType == TrackedEntityTypeEnum.Mission
+                || snapshot.EntityType == TrackedEntityTypeEnum.FleetActionRun;
         }
 
         /// <summary>
@@ -61,7 +62,7 @@ namespace Armada.Core.Services.Ask
         /// <param name="snapshot">Snapshot of the finished work.</param>
         /// <param name="result">Result built for it, or null (snapshot data only).</param>
         /// <returns>The block, or an empty string.</returns>
-        public static string FormatOutcome(AskWorkSnapshot snapshot, AskWorkResult? result)
+        public static string FormatOutcome(TrackedWorkSnapshot snapshot, AskWorkResult? result)
         {
             if (!HasOutcome(snapshot)) return String.Empty;
             StringBuilder builder = new StringBuilder();
@@ -71,10 +72,10 @@ namespace Armada.Core.Services.Ask
             builder.Append('\n');
 
             int lines = 0;
-            if (snapshot.EntityType == AskTrackedEntityTypeEnum.FleetActionRun)
+            if (snapshot.EntityType == TrackedEntityTypeEnum.FleetActionRun)
             {
-                List<AskWorkTargetSnapshot> targets = snapshot.Targets.OrderBy(t => TargetFailed(t) ? 0 : 1).ToList();
-                foreach (AskWorkTargetSnapshot target in targets.Take(MaxOutcomeLines))
+                List<TrackedWorkTargetSnapshot> targets = snapshot.Targets.OrderBy(t => TargetFailed(t) ? 0 : 1).ToList();
+                foreach (TrackedWorkTargetSnapshot target in targets.Take(MaxOutcomeLines))
                 {
                     builder.Append("- " + TargetLine(target) + "\n");
                     lines++;
@@ -110,7 +111,7 @@ namespace Armada.Core.Services.Ask
         /// <param name="snapshot">Snapshot of the finished work.</param>
         /// <param name="result">Result built for it, or null.</param>
         /// <returns>The milestone text.</returns>
-        public static string AppendOutcome(string milestoneText, AskWorkSnapshot snapshot, AskWorkResult? result)
+        public static string AppendOutcome(string milestoneText, TrackedWorkSnapshot snapshot, AskWorkResult? result)
         {
             string outcome = FormatOutcome(snapshot, result);
             if (outcome.Length == 0) return milestoneText ?? String.Empty;
@@ -118,7 +119,7 @@ namespace Armada.Core.Services.Ask
         }
 
         /// <summary>
-        /// The results given to the thread's captain for its report: the work and its state, each mission with its ids,
+        /// The results given to the conversation's captain for its report: the work and its state, each mission with its ids,
         /// vessel, captain, status, landing, pull request, branch, runtime, diff size, failure reason, check runs with test
         /// results, and the beginning of its final message; or each fleet action target with its exit code and reason.
         /// </summary>
@@ -126,7 +127,7 @@ namespace Armada.Core.Services.Ask
         /// <param name="result">Result built for it, or null.</param>
         /// <returns>Plain text.</returns>
         /// <exception cref="ArgumentNullException">Thrown when snapshot is null.</exception>
-        public static string FormatReportContext(AskWorkSnapshot snapshot, AskWorkResult? result)
+        public static string FormatReportContext(TrackedWorkSnapshot snapshot, AskWorkResult? result)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
             StringBuilder builder = new StringBuilder();
@@ -136,11 +137,11 @@ namespace Armada.Core.Services.Ask
                 builder.Append(", " + snapshot.CompletedCount + " of " + snapshot.TotalCount + " done" + (snapshot.FailedCount > 0 ? ", " + snapshot.FailedCount + " failed" : String.Empty));
             if (result?.ElapsedMs != null) builder.Append(", took " + FormatDuration(result.ElapsedMs.Value));
             builder.Append(".\n");
-            if (!String.IsNullOrWhiteSpace(snapshot.ErrorText)) builder.Append("Error: " + Clip(snapshot.ErrorText!.Trim(), 1000) + "\n");
+            if (!String.IsNullOrWhiteSpace(snapshot.ErrorText)) builder.Append("Error: " + FailureReasonText.ForPrompt(Clip(snapshot.ErrorText!.Trim(), 1000)) + "\n");
 
-            if (snapshot.EntityType == AskTrackedEntityTypeEnum.FleetActionRun)
+            if (snapshot.EntityType == TrackedEntityTypeEnum.FleetActionRun)
             {
-                foreach (AskWorkTargetSnapshot target in snapshot.Targets.Take(50))
+                foreach (TrackedWorkTargetSnapshot target in snapshot.Targets.Take(50))
                     builder.Append("Target " + TargetLine(target) + "\n");
             }
 
@@ -157,7 +158,7 @@ namespace Armada.Core.Services.Ask
                 if (mission.FilesChanged.HasValue)
                     builder.Append(", diff " + mission.FilesChanged + " file(s) +" + (mission.LinesAdded ?? 0) + "/-" + (mission.LinesRemoved ?? 0));
                 builder.Append(".\n");
-                if (!String.IsNullOrWhiteSpace(mission.FailureReason)) builder.Append("  Failure reason: " + Clip(mission.FailureReason!.Trim(), 1000) + "\n");
+                if (!String.IsNullOrWhiteSpace(mission.FailureReason)) builder.Append("  Failure reason: " + FailureReasonText.ForPrompt(Clip(mission.FailureReason!.Trim(), 1000)) + "\n");
                 foreach (AskWorkCheckResult check in mission.Checks)
                 {
                     builder.Append("  Check " + CheckLine(check) + " (" + check.CheckRunId + ")\n");
@@ -211,11 +212,11 @@ namespace Armada.Core.Services.Ask
 
         #region Private-Methods
 
-        private static List<AskWorkMissionResult> MissionRows(AskWorkSnapshot snapshot, AskWorkResult? result)
+        private static List<AskWorkMissionResult> MissionRows(TrackedWorkSnapshot snapshot, AskWorkResult? result)
         {
             if (result != null && result.Missions.Count > 0) return result.Missions;
             List<AskWorkMissionResult> rows = new List<AskWorkMissionResult>();
-            foreach (AskWorkMissionSnapshot row in snapshot.Missions)
+            foreach (TrackedWorkMissionSnapshot row in snapshot.Missions)
             {
                 AskWorkMissionResult item = new AskWorkMissionResult();
                 item.MissionId = row.Id;
@@ -293,7 +294,7 @@ namespace Armada.Core.Services.Ask
             return text;
         }
 
-        private static string TargetLine(AskWorkTargetSnapshot target)
+        private static string TargetLine(TrackedWorkTargetSnapshot target)
         {
             StringBuilder line = new StringBuilder();
             line.Append((String.IsNullOrEmpty(target.VesselName) ? target.VesselId : target.VesselName) + ": " + target.Status.ToLowerInvariant());
@@ -310,22 +311,22 @@ namespace Armada.Core.Services.Ask
                 || mission.Status == MissionStatusEnum.Cancelled.ToString();
         }
 
-        private static bool TargetFailed(AskWorkTargetSnapshot target)
+        private static bool TargetFailed(TrackedWorkTargetSnapshot target)
         {
             return target.Status == FleetActionTargetStatusEnum.Failed.ToString()
                 || target.Status == FleetActionTargetStatusEnum.TimedOut.ToString()
                 || target.Status == FleetActionTargetStatusEnum.Cancelled.ToString();
         }
 
-        private static string Noun(AskTrackedEntityTypeEnum type)
+        private static string Noun(TrackedEntityTypeEnum type)
         {
             switch (type)
             {
-                case AskTrackedEntityTypeEnum.Voyage: return "Voyage";
-                case AskTrackedEntityTypeEnum.Mission: return "Mission";
-                case AskTrackedEntityTypeEnum.FleetActionRun: return "Fleet action run";
-                case AskTrackedEntityTypeEnum.Job: return "Job";
-                case AskTrackedEntityTypeEnum.BlackBox: return "Black box";
+                case TrackedEntityTypeEnum.Voyage: return "Voyage";
+                case TrackedEntityTypeEnum.Mission: return "Mission";
+                case TrackedEntityTypeEnum.FleetActionRun: return "Fleet action run";
+                case TrackedEntityTypeEnum.Job: return "Job";
+                case TrackedEntityTypeEnum.BlackBox: return "Black box";
                 default: return "Import batch";
             }
         }

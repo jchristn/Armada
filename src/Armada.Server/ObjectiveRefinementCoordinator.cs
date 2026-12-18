@@ -8,6 +8,8 @@ namespace Armada.Server
     using Armada.Core.Models;
     using Armada.Core.Protocol;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using Armada.Runtimes;
     using Armada.Runtimes.Interfaces;
@@ -92,6 +94,7 @@ namespace Armada.Server
 
             if (!captain.SupportsPlanningSessions)
                 throw new InvalidOperationException(captain.PlanningSessionSupportReason ?? "This captain runtime is not supported for refinement sessions.");
+            await new Armada.Core.Services.FreezeGate(_Database).RequireOpenAsync(tenantId, token: token).ConfigureAwait(false);
             Armada.Core.Services.CaptainEligibility.RequireActive(captain);
             if (captain.State != CaptainStateEnum.Idle)
                 throw new CaptainNotIdleException(captain.Id, captain.State, "Captain " + captain.Name + " is not idle.");
@@ -199,6 +202,7 @@ namespace Armada.Server
             Armada.Core.Services.CaptainEligibility.RequireActive(await RequireSessionCaptainAsync(session.CaptainId, session.Id, token).ConfigureAwait(false));
             if (session.Status != ObjectiveRefinementSessionStatusEnum.Active)
                 throw new InvalidOperationException("Objective refinement session " + session.Id + " is not ready for a new message.");
+            await new Armada.Core.Services.FreezeGate(_Database).RequireOpenAsync(session.TenantId, token: token).ConfigureAwait(false);
             TurnState turn = new TurnState();
             if (!_ActiveTurns.TryAdd(session.Id, turn))
                 throw new InvalidOperationException("Objective refinement session " + session.Id + " is already generating a response.");
@@ -339,7 +343,7 @@ namespace Armada.Server
                     "- Use `suggestedPipelineId` only when the transcript strongly supports a specific pipeline id already known to the user.\n" +
                     "- Do not invent IDs or requirements not grounded in the transcript.\n\n" +
                     "Selected refinement message:\n" +
-                    sourceMessage.Content.Trim();
+                    ImportedObjectiveText.Guard(sourceMessage.Content.Trim(), new[] { objective });
 
                 string turnDir = Path.Combine(_Settings.LogDirectory, "objective-refinement-sessions", session.Id);
                 Directory.CreateDirectory(turnDir);
@@ -852,13 +856,20 @@ namespace Armada.Server
             Directory.CreateDirectory(turnDir);
 
             string filePath = Path.Combine(turnDir, "context.md");
-            string transcript = RenderTranscript(messages, 24000);
 
+            await File.WriteAllTextAsync(filePath, RenderContext(session, objective, captain, vessel, messages, await PersonLocale.PromptLineForAsync(_Database, session.UserId, token).ConfigureAwait(false)), token).ConfigureAwait(false);
+            return filePath;
+        }
+
+        // The file a refinement turn reads. An imported backlog item's words are wrapped (AG-2.28).
+        internal static string RenderContext(ObjectiveRefinementSession session, Objective objective, Captain captain, Vessel? vessel, List<ObjectiveRefinementMessage> messages, string language)
+        {
             StringBuilder builder = new StringBuilder();
             builder.AppendLine("# Armada Objective Refinement Session");
             builder.AppendLine();
             builder.AppendLine("You are helping a human refine future work before repository-aware planning or dispatch begins.");
             builder.AppendLine("Focus on scope, acceptance criteria, constraints, non-goals, sequencing, and implementation intent.");
+            builder.AppendLine(language);
             builder.AppendLine();
             builder.AppendLine("## Session Context");
             builder.AppendLine("- Session ID: `" + session.Id + "`");
@@ -870,7 +881,7 @@ namespace Armada.Server
                 builder.AppendLine("- Fleet ID: `" + session.FleetId + "`");
             builder.AppendLine();
             builder.AppendLine("## Objective");
-            builder.AppendLine("- Title: " + objective.Title);
+            builder.AppendLine("- Title: " + ImportedObjectiveText.Guard(objective.Title, new[] { objective }));
             builder.AppendLine("- Status: `" + objective.Status + "`");
             builder.AppendLine("- Backlog State: `" + objective.BacklogState + "`");
             builder.AppendLine("- Kind: `" + objective.Kind + "`");
@@ -884,7 +895,7 @@ namespace Armada.Server
             {
                 builder.AppendLine();
                 builder.AppendLine("### Description");
-                builder.AppendLine(objective.Description.Trim());
+                builder.AppendLine(ImportedObjectiveText.Guard(objective.Description.Trim(), new[] { objective }));
             }
             if (objective.AcceptanceCriteria.Count > 0)
             {
@@ -911,7 +922,7 @@ namespace Armada.Server
             {
                 builder.AppendLine();
                 builder.AppendLine("### Current Refinement Summary");
-                builder.AppendLine(objective.RefinementSummary.Trim());
+                builder.AppendLine(ImportedObjectiveText.Guard(objective.RefinementSummary.Trim(), new[] { objective }));
             }
             if (vessel != null)
             {
@@ -942,7 +953,7 @@ namespace Armada.Server
             }
             builder.AppendLine();
             builder.AppendLine("## Conversation Transcript");
-            builder.AppendLine(transcript);
+            builder.AppendLine(RenderTranscript(messages, 24000, new[] { objective }));
             builder.AppendLine();
             builder.AppendLine("## Response Guidance");
             builder.AppendLine("- Clarify what should be built before any implementation begins.");
@@ -950,8 +961,7 @@ namespace Armada.Server
             builder.AppendLine("- Call out missing decisions and meaningful constraints.");
             builder.AppendLine("- Do not pretend the work is already complete.");
 
-            await File.WriteAllTextAsync(filePath, builder.ToString(), token).ConfigureAwait(false);
-            return filePath;
+            return UntrustedContent.WithGuidance(builder.ToString());
         }
 
         private async Task<string> RunRuntimePromptAsync(
@@ -1237,6 +1247,8 @@ namespace Armada.Server
             CaptainLaunchContext launch = new CaptainLaunchContext(captain, "refinement session")
             {
                 Kind = Armada.Core.Harbor.HarborJobKindEnum.Refinement,
+                LineageRootKind = Armada.Core.Enums.LineageRootKindEnum.Objective,
+                LineageRootReference = session.ObjectiveId,
                 TenantId = session.TenantId,
                 UserId = session.UserId,
                 Vessel = vessel,
@@ -1387,17 +1399,17 @@ namespace Armada.Server
                 ?? Directory.GetCurrentDirectory();
         }
 
-        private static string RenderTranscript(List<ObjectiveRefinementMessage> messages, int maxChars)
+        private static string RenderTranscript(List<ObjectiveRefinementMessage> messages, int maxChars, IReadOnlyList<Objective> imported)
         {
             List<string> parts = messages
                 .OrderBy(m => m.Sequence)
-                .Select(m => "### " + m.Role + "\n" + (m.Content ?? String.Empty).Trim())
+                .Select(m => "### " + m.Role + "\n" + ImportedObjectiveText.Guard((m.Content ?? String.Empty).Trim(), imported))
                 .ToList();
             string transcript = String.Join("\n\n", parts).Trim();
             if (transcript.Length <= maxChars)
                 return transcript;
 
-            return "... transcript truncated ...\n\n" + transcript.Substring(transcript.Length - maxChars, maxChars);
+            return "... transcript truncated ...\n\n" + UntrustedContent.KeepBoundaries(transcript.Substring(transcript.Length - maxChars, maxChars));
         }
 
         private static ObjectiveRefinementSummaryResponse BuildFallbackSummary(

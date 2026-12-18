@@ -16,7 +16,7 @@ import {
   WEATHERTOP_REFRESH_RANGE,
   WEATHERTOP_TIMEOUT_RANGE,
 } from '@dashboard/lib/usageCost';
-import type { TokenUsageModelBreakdown, TokenUsageSummaryResult, UsageCost, UsagePricingStatus, WeathertopSettingsData } from '@armada/client/types/models';
+import type { TokenUsageModelBreakdown, TokenUsageSummaryResult, UsageCost, UsagePricingStatus, WeathertopSettingsData } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import type { DetailField, DetailSection } from './detailHtml';
 import type { FormField } from './formPanel';

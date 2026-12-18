@@ -172,7 +172,7 @@ namespace Test.Shared.Suites.E2E
             LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
             using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
-            Captain captain = await db.Captains.CreateAsync(new Captain("parity-default") { TenantId = Armada.Core.Constants.SystemTenantId }).ConfigureAwait(false);
+            Captain captain = await db.Captains.CreateAsync(new Captain("parity-default") { TenantId = Armada.Core.Constants.DefaultTenantId }).ConfigureAwait(false);
             EmployeeSurface api = new EmployeeSurface(fx, surface);
 
             // Required fields.
@@ -184,13 +184,13 @@ namespace Test.Shared.Suites.E2E
                 Name = "parity", PromptTemplateName = "employee.worker", DefaultCaptainId = captain.Id,
                 CaptainPriorities = new[] { new { Runtime = "ClaudeCode" } }
             }).ConfigureAwait(false));
-            Employee stored = (await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "parity").ConfigureAwait(false))!;
+            Employee stored = (await db.Employees.ReadByNameAsync(Armada.Core.Constants.DefaultTenantId, "parity").ConfigureAwait(false))!;
             AssertEqual(captain.Id, stored.DefaultCaptainId);
             AssertEqual(1, stored.CaptainPriorities.Count);
 
             // Routing fields update (WebSocket used to drop them), an omitted default captain is kept.
             AssertEqual("ok", await api.UpdateAsync("parity", new { CaptainPriorities = new[] { new { Runtime = "Codex" }, new { Runtime = "ClaudeCode" } }, PriorityExhaustion = "UseEligibleCaptain" }).ConfigureAwait(false));
-            stored = (await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "parity").ConfigureAwait(false))!;
+            stored = (await db.Employees.ReadByNameAsync(Armada.Core.Constants.DefaultTenantId, "parity").ConfigureAwait(false))!;
             AssertEqual(2, stored.CaptainPriorities.Count, "priorities applied");
             AssertEqual(AgentRuntimeEnum.Codex, stored.CaptainPriorities[0].Runtime);
             AssertEqual(EmployeePriorityExhaustionEnum.UseEligibleCaptain, stored.PriorityExhaustion);
@@ -203,26 +203,26 @@ namespace Test.Shared.Suites.E2E
             // An empty string clears the default captain on every surface; REST and WebSocket also take an explicit null
             // (MCP arguments are schema-checked as strings).
             AssertEqual("ok", await api.UpdateAsync("parity", new { DefaultCaptainId = "" }).ConfigureAwait(false));
-            AssertNull((await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "parity").ConfigureAwait(false))!.DefaultCaptainId, "an empty string clears the default captain");
+            AssertNull((await db.Employees.ReadByNameAsync(Armada.Core.Constants.DefaultTenantId, "parity").ConfigureAwait(false))!.DefaultCaptainId, "an empty string clears the default captain");
             if (surface != "mcp")
             {
                 AssertEqual("ok", await api.UpdateAsync("parity", new { DefaultCaptainId = captain.Id }).ConfigureAwait(false));
                 AssertEqual("ok", await api.UpdateAsync("parity", new Dictionary<string, object?> { ["DefaultCaptainId"] = null }).ConfigureAwait(false));
-                AssertNull((await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "parity").ConfigureAwait(false))!.DefaultCaptainId, "an explicit null clears the default captain");
+                AssertNull((await db.Employees.ReadByNameAsync(Armada.Core.Constants.DefaultTenantId, "parity").ConfigureAwait(false))!.DefaultCaptainId, "an explicit null clears the default captain");
             }
 
             // 1.6.0: priority rows match a captain or a login, and SelectionStrategy is set, kept when omitted and cleared by
             // an explicit null on every surface.
             RuntimeLogin login = await db.RuntimeLogins.CreateAsync(new RuntimeLogin { Name = "parity-login", Runtime = AgentRuntimeEnum.ClaudeCode, TenantId = captain.TenantId, ConfigDirectory = TestLoginPaths.For("parity") }).ConfigureAwait(false);
             AssertEqual("ok", await api.UpdateAsync("parity", new { CaptainPriorities = new object[] { new { LoginId = login.Id }, new { CaptainId = captain.Id } }, SelectionStrategy = "MostRemainingAllowance" }).ConfigureAwait(false));
-            stored = (await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "parity").ConfigureAwait(false))!;
+            stored = (await db.Employees.ReadByNameAsync(Armada.Core.Constants.DefaultTenantId, "parity").ConfigureAwait(false))!;
             AssertEqual(login.Id, stored.CaptainPriorities[0].LoginId, "login matcher stored");
             AssertEqual(captain.Id, stored.CaptainPriorities[1].CaptainId, "captain matcher stored");
             AssertEqual((CaptainSelectionStrategyEnum?)CaptainSelectionStrategyEnum.MostRemainingAllowance, stored.SelectionStrategy, "strategy set");
             AssertEqual("ok", await api.UpdateAsync("parity", new { Description = "keeps strategy" }).ConfigureAwait(false));
-            AssertEqual((CaptainSelectionStrategyEnum?)CaptainSelectionStrategyEnum.MostRemainingAllowance, (await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "parity").ConfigureAwait(false))!.SelectionStrategy, "an omitted strategy is kept");
+            AssertEqual((CaptainSelectionStrategyEnum?)CaptainSelectionStrategyEnum.MostRemainingAllowance, (await db.Employees.ReadByNameAsync(Armada.Core.Constants.DefaultTenantId, "parity").ConfigureAwait(false))!.SelectionStrategy, "an omitted strategy is kept");
             AssertEqual("ok", await api.UpdateAsync("parity", new Dictionary<string, object?> { ["SelectionStrategy"] = null }).ConfigureAwait(false));
-            AssertNull((await db.Employees.ReadByNameAsync(Armada.Core.Constants.SystemTenantId, "parity").ConfigureAwait(false))!.SelectionStrategy, "an explicit null clears the strategy");
+            AssertNull((await db.Employees.ReadByNameAsync(Armada.Core.Constants.DefaultTenantId, "parity").ConfigureAwait(false))!.SelectionStrategy, "an explicit null clears the strategy");
 
             // Built-in employees cannot be retired; a custom one can.
             AssertEqual("invalid", await api.RetireAsync("Worker").ConfigureAwait(false), "retiring a built-in employee is refused as invalid on every surface");
@@ -239,7 +239,7 @@ namespace Test.Shared.Suites.E2E
             UserMaster user = await JsonHelper.DeserializeAsync<UserMaster>(userResponse).ConfigureAwait(false);
             using HttpResponseMessage credentialResponse = await admin.PostAsync("/api/v1/credentials", JsonHelper.ToJsonContent(new { TenantId = Armada.Core.Constants.DefaultTenantId, UserId = user.Id, Name = "fixture" })).ConfigureAwait(false);
             Credential credential = await JsonHelper.DeserializeAsync<Credential>(credentialResponse).ConfigureAwait(false);
-            return credential.BearerToken;
+            return credential.BearerToken!;
         }
 
         private static async Task RestNamePersistsWhenEndpointDisabledAsync()

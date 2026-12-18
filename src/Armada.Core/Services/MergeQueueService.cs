@@ -123,6 +123,7 @@ namespace Armada.Core.Services
         private string _Header = "[MergeQueue] ";
         private LoggingModule _Logging;
         private DatabaseDriver _Database;
+        private readonly IFreezeGate _FreezeGate;
         private ArmadaSettings _Settings;
         private IGitService _Git;
 
@@ -172,6 +173,7 @@ namespace Armada.Core.Services
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _FreezeGate = new FreezeGate(_Database);
             Transitions = new MissionTransitions(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Git = git ?? throw new ArgumentNullException(nameof(git));
@@ -1138,6 +1140,13 @@ namespace Armada.Core.Services
 
             await ReconcileMissionStatusAsync(entry.MissionId, MissionStatusEnum.Complete,
                 "Commit " + landedCommit + " was already on " + entry.TargetBranch + " (merge queue entry " + entry.Id + ")", token, entry.TenantId).ConfigureAwait(false);
+        }
+
+        // An entry of a frozen mission stays queued until the freeze is released.
+        internal async Task<string?> FreezeWaitAsync(Mission? mission, CancellationToken token)
+        {
+            FreezeHold? hold = mission == null ? null : await _FreezeGate.FindHoldAsync(mission.TenantId ?? "", mission.EmployeeId, mission.LineageId, token).ConfigureAwait(false);
+            return hold == null ? null : "Frozen: freeze " + hold.FreezeId + " holds this work; the entry lands after the release.";
         }
 
         internal async Task<string?> ParentLandingWaitAsync(Mission? mission, CancellationToken token)

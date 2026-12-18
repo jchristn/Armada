@@ -96,6 +96,17 @@ namespace Armada.Core.Services.Push
             return Clean(text, MaxSummaryLength);
         }
 
+        /// <summary>
+        /// Sanitize the name of an entity quoted inside a body.
+        /// </summary>
+        /// <param name="text">Name.</param>
+        /// <returns>The name, or "(untitled)" when there is none.</returns>
+        public static string Name(string? text)
+        {
+            string clean = Summary(text);
+            return clean.Length == 0 ? "(untitled)" : clean;
+        }
+
         #endregion
     }
 }

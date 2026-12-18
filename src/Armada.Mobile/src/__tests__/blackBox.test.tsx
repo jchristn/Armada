@@ -2,8 +2,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import * as Clipboard from 'expo-clipboard';
 import type { ReactElement } from 'react';
 import { Share, Text } from 'react-native';
-import * as client from '@armada/client';
-import type { Mission, Voyage } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Mission, Voyage } from 'armada-ai-client/types/models';
 import BlackBoxEntryRoute from '../app/(app)/(work)/blackbox/[id]';
 import { useNotifications } from '../notifications/NotificationContext';
 import { BlackBoxPanel, type BlackBoxSource } from '../screens/blackbox/BlackBoxPanel';
@@ -26,7 +26,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => ({
+jest.mock('armada-ai-client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
   listCheckRuns: jest.fn(async () => ({ objects: [], totalRecords: 0 })),
   listDeployments: jest.fn(async () => ({ objects: [], totalRecords: 0 })),
@@ -35,7 +35,7 @@ jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory()
 
 const api = client as jest.Mocked<typeof client>;
 const clipboard = Clipboard as jest.Mocked<typeof Clipboard>;
-const { ApiError } = jest.requireActual('@armada/client') as typeof client;
+const { ApiError } = jest.requireActual('armada-ai-client') as typeof client;
 
 const CANONICAL = 'Show me the pertinent details from the black box for mission msn_1 and give me your opinion on why it failed and what could have been done differently.';
 
@@ -78,7 +78,7 @@ describe('black box model', () => {
   it('builds the canonical Ask prompt for missions and voyages and the prefilled Ask route', () => {
     expect(blackBoxAskPrompt(blackBoxEntry())).toBe(CANONICAL);
     expect(blackBoxAskPrompt(blackBoxEntry({ subjectType: 'Voyage', missionId: null, voyageId: 'vyg_9' }))).toContain('for voyage vyg_9 and give me');
-    expect(askPrefillRoute('a b&c')).toBe('/ask?prompt=a%20b%26c');
+    expect(askPrefillRoute('a b&c')).toBe('/executives?prompt=a%20b%26c');
   });
 
   it('decides which subjects can have an entry', () => {
@@ -255,10 +255,10 @@ describe('black box panel', () => {
     share.mockRestore();
   });
 
-  it('opens Ask Armada with the canonical prompt prefilled', async () => {
+  it('opens the executives with the canonical prompt prefilled', async () => {
     await renderPanel();
     await press('bbx-ask');
-    expect(mockRouter.push).toHaveBeenCalledWith(`/ask?prompt=${encodeURIComponent(CANONICAL)}`);
+    expect(mockRouter.push).toHaveBeenCalledWith(`/executives?prompt=${encodeURIComponent(CANONICAL)}`);
   });
 
   it('shows the full report: the same single FIX THIS brief', async () => {

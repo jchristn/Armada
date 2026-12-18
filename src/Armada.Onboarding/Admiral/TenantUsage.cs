@@ -48,6 +48,16 @@ namespace Armada.Onboarding.Admiral
         public long Vessels { get; set; } = 0;
 
         /// <summary>
+        /// Employees besides the built-in ones, executives among them.
+        /// </summary>
+        public long Employees { get; set; } = 0;
+
+        /// <summary>
+        /// Executives besides the built-in one.
+        /// </summary>
+        public long Executives { get; set; } = 0;
+
+        /// <summary>
         /// Fleets.
         /// </summary>
         public long Fleets { get; set; } = 0;

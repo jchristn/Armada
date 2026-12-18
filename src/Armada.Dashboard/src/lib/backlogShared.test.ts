@@ -18,7 +18,7 @@ import {
   toDateTimeLocalValue,
   toIsoOrNull,
 } from './backlogForm';
-import type { Objective } from '@armada/client/types/models';
+import type { Objective } from 'armada-ai-client/types/models';
 
 function createObjective(overrides: Partial<Objective> = {}): Objective {
   return {

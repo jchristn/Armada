@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { listRuntimeLoginCaptains, listRuntimeLogins } from '@armada/client';
-import type { RuntimeLogin } from '@armada/client/types/models';
+import { listRuntimeLoginCaptains, listRuntimeLogins } from 'armada-ai-client';
+import type { RuntimeLogin } from 'armada-ai-client/types/models';
 
 /** Most logins read for the usage grouping; a tenant with more groups the first ones and leaves the rest by account. */
 export const USAGE_LOGIN_LIMIT = 50;

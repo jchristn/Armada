@@ -228,7 +228,7 @@ namespace Armada.Tui.Screens.Operations
                 {
                     Toast(NotificationSeverityEnum.Success, Tr("Merge queue processing started."));
                     Refresh();
-                }, null, ex => ShowMessage(Tr("Process all failed.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Process all failed.", ex)));
             }, "Process All");
         }
 
@@ -240,7 +240,7 @@ namespace Armada.Tui.Screens.Operations
                 {
                     Toast(NotificationSeverityEnum.Success, Tr("Merge entry {{id}} processing started.", LocalizationArgs.Of("id", e.Id)));
                     Refresh();
-                }, null, ex => ShowMessage(Tr("Process failed.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Process failed.", ex)));
             }, "Process");
         }
 
@@ -252,7 +252,7 @@ namespace Armada.Tui.Screens.Operations
                 {
                     Toast(NotificationSeverityEnum.Warning, Tr("Merge entry {{id}} cancelled.", LocalizationArgs.Of("id", e.Id)));
                     Refresh();
-                }, null, ex => ShowMessage(Tr("Cancel failed.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Cancel failed.", ex)));
             }, "Cancel Entry");
         }
 

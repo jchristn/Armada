@@ -7,8 +7,8 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import * as api from '@armada/client';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import * as api from 'armada-ai-client';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { describeError } from '../../transport/errors';
 import { ArmadaEventBus } from '../../transport/eventBus';
 import { renderMarkdown } from '../ask/markdown';

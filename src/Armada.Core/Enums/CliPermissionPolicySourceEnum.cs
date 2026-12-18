@@ -10,16 +10,16 @@ namespace Armada.Core.Enums
     public enum CliPermissionPolicySourceEnum
     {
         /// <summary>
-        /// The Ask thread's own override.
+        /// The conversation's own override.
         /// </summary>
-        [EnumMember(Value = "AskThread")]
-        AskThread,
+        [EnumMember(Value = "Conversation")]
+        Conversation,
 
         /// <summary>
-        /// The vessel's legacy AutoApprove override (missions on that vessel): true maps to Bypass; false caps the result below Bypass.
+        /// The employee's CliPermissionPolicy.
         /// </summary>
-        [EnumMember(Value = "VesselAutoApprove")]
-        VesselAutoApprove,
+        [EnumMember(Value = "Employee")]
+        Employee,
 
         /// <summary>
         /// The captain's CliPermissionPolicy.
@@ -28,16 +28,17 @@ namespace Armada.Core.Enums
         Captain,
 
         /// <summary>
-        /// The captain's legacy autoApprove runtime option: true maps to Bypass, false to Refuse (for Ask turns only when Ask.CaptainAutoApprove is on).
+        /// A Deny rule for every tool that applies to the run. It turns Bypass into Refuse.
         /// </summary>
-        [EnumMember(Value = "CaptainAutoApprove")]
-        CaptainAutoApprove,
+        [EnumMember(Value = "DenyRule")]
+        DenyRule,
 
         /// <summary>
-        /// The server default (Permissions.AskDefaultPolicy or Permissions.MissionDefaultPolicy).
+        /// The server default (Permissions.TurnDefaultPolicy or Permissions.MissionDefaultPolicy).
         /// </summary>
         [EnumMember(Value = "ServerDefault")]
         ServerDefault,
+
         /// <summary>Explicit per-dispatch unattended approval choice.</summary>
         RunApproval
     }

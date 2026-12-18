@@ -251,17 +251,6 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// Dashboard <c>stopAllCaptains</c>: POST '/api/v1/captains/stop-all'.
-        /// </summary>
-        /// <param name="token">Cancellation token.</param>
-        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        [DashboardExport("stopAllCaptains")]
-        public Task StopAllAsync(CancellationToken token = default)
-        {
-            return _Transport.SendNoResultAsync(HttpMethod.Post, "/api/v1/captains/stop-all", null, null, token);
-        }
-
-        /// <summary>
         /// Dashboard <c>restartCaptain</c>: restart a captain by deleting and recreating it with the same persisted configuration (GET, DELETE, POST).
         /// </summary>
         /// <param name="id">Captain id.</param>
@@ -282,6 +271,20 @@ namespace Armada.Client
             replacement.AllowedDuties = captain.AllowedDuties;
             replacement.RuntimeOptionsJson = captain.RuntimeOptionsJson;
             return await CreateAsync(replacement, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Dashboard <c>chatWithCaptain</c>: POST /api/v1/captains/{captainId}/chat (5.5 minute timeout; cancel the token to stop the turn).
+        /// </summary>
+        /// <param name="captainId">Captain id.</param>
+        /// <param name="body">Chat request.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("chatWithCaptain")]
+        public Task<CaptainChatResponse?> ChatAsync(string captainId, CaptainChatRequest body, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<CaptainChatResponse>($"/api/v1/captains/{ArmadaQueryString.Escape(captainId)}/chat", body, ArmadaRequestOptions.WithTimeout(330000), token);
         }
 
         private static string SpeedQuery(string? employee, DutyEnum? duty)

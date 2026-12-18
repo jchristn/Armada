@@ -11,9 +11,9 @@ namespace Test.Shared.Infrastructure
         public string BaseUrl { get; set; } = "";
 
         /// <summary>
-        /// API key of the server.
+        /// Personal token of the default administrator.
         /// </summary>
-        public string ApiKey { get; set; } = "";
+        public string AdminToken { get; set; } = "";
 
         /// <summary>
         /// A vessel to dispatch to.

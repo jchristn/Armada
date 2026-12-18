@@ -9,7 +9,7 @@ namespace Armada.Core.Enums
     public enum StageSubmissionSourceEnum
     {
         /// <summary>
-        /// The captain called the MCP submit tool with its mission-scoped token.
+        /// The captain called the MCP submit tool with its run token.
         /// </summary>
         Mcp,
 

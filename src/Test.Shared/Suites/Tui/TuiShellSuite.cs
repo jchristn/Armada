@@ -93,7 +93,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("ctrl+b");
                     TuiCase.NotContains(host.Screen(), "OPERATIONS", "sidebar hidden");
                     host.Press("ctrl+j");
-                    TuiCase.Contains(host.Screen(), "Ask Armada: New conversation", "dock");
+                    TuiCase.Contains(host.Screen(), "Executive: New conversation", "dock");
                     AssertTrue(host.Tui.Context.Prefs.Current.AskDockVisible, "dock persisted");
                 }
             }));
@@ -109,7 +109,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("home");
                     host.Press("down");
                     host.Press("enter");
-                    AssertEqual("/ask", host.Tui.Context.Router.Current!.Path, "sidebar opened Ask Armada");
+                    AssertEqual("/executives", host.Tui.Context.Router.Current!.Path, "sidebar opened Ask Armada");
                     AssertTrue(ReferenceEquals(shell.Scope.Focused, shell.Screen), "main focused after navigation");
                     host.Press("f6");
                     AssertTrue(ReferenceEquals(shell.Scope.Focused, shell.Sidebar), "f6 moves to the next pane (wraps to the sidebar)");

@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { evaluateVesselHealth, getJob, listJobs } from '@armada/client';
-import type { Job } from '@armada/client/types/models';
+import { evaluateVesselHealth, getJob, listJobs } from 'armada-ai-client';
+import type { Job } from 'armada-ai-client/types/models';
 import { describeEvaluationStart, HEALTH_JOB_NAME, useHealthEvaluation } from './useHealthEvaluation';
 import { onlyCallArgs } from '../../test/mockCalls';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   evaluateVesselHealth: vi.fn(),
   getJob: vi.fn(),
   listJobs: vi.fn(),

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiErrorMessage, getSettings, isApiStatus, updateSettings } from '@armada/client';
+import { apiErrorMessage, getSettings, isApiStatus, updateSettings } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
 import { USAGE_SELECTION_BOUNDS, USAGE_SELECTION_NUMERIC_FIELDS, USAGE_SELECTION_STRATEGY_KEYS, usageSelectionModeDescriptionKey, usageSelectionReadOnly, usageSelectionValid } from '../../lib/usageSelectionForm';
-import type { CaptainSelectionStrategy, SettingsData, UsageSelectionSettings } from '@armada/client/types/models';
+import type { CaptainSelectionStrategy, SettingsData, UsageSelectionSettings } from 'armada-ai-client/types/models';
 
 /** Uses the same server settings controls as usage capture, with optimistic revision checks. */
 export default function UsageSelectionSettingsPanel({ canEdit }: { canEdit: boolean }) {

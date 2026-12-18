@@ -1,5 +1,5 @@
-import { configureClient, getHealth } from '@armada/client';
-import { compareContract, type ContractProblem } from '@armada/client/contract';
+import { configureClient, getHealth } from 'armada-ai-client';
+import { compareContract, type ContractProblem } from 'armada-ai-client/contract';
 import { legacyRequest, modernRecord } from './legacyRecords';
 
 /**
@@ -33,8 +33,16 @@ export async function readServerContract(): Promise<ContractProblem | null | und
   }
 }
 
+let legacyServer = false;
+
+/** Whether the active Admiral is an older one, for code outside React. */
+export function isLegacyServer(): boolean {
+  return legacyServer;
+}
+
 /** Make the shared client speak with this Admiral: a 1.x one is asked in its own words, and its answers get the names of 2.0. */
 export function applyContract(problem: ContractProblem | null): void {
   const legacy = contractMode(problem) === 'legacy';
+  legacyServer = legacy;
   configureClient({ checkContract: false, mapResponse: legacy ? modernRecord : null, mapRequest: legacy ? legacyRequest : null });
 }

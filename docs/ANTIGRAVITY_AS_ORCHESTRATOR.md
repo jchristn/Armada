@@ -12,36 +12,28 @@ agents across your repositories.
 ## Setup
 
 ```bash
+armada login          # once, with the Admiral running (armada server start)
 armada mcp install
 ```
 
-This writes the MCP configuration for all supported tools. When `agy` is on your PATH it runs
-`agy mcp add --type http armada http://localhost:7891/mcp`, which writes `~/.gemini/config/mcp_config.json`. If you
-prefer to edit manually, the entry looks like this:
-
-```json
-{
-  "mcpServers": {
-    "armada": {
-      "disabled": false,
-      "serverUrl": "http://localhost:7891/mcp"
-    }
-  }
-}
-```
+This writes the MCP configuration for all supported tools. When `agy` is on your PATH it adds an `armada` entry to
+`~/.gemini/config/mcp_config.json` that starts `armada mcp stdio`, the bridge to the running Admiral. The entry holds no
+token.
 
 The command asks before each change; pass `--yes` to accept them all, or `--dry-run` to preview without writing.
-`armada mcp remove` runs `agy mcp remove armada`.
+`armada mcp remove` takes the entry out.
 
-`agy` keeps MCP servers in its profile directory (`~/.gemini` by default, or the directory given with `--gemini_dir`),
-so an Antigravity runtime login with its own directory needs its own entry: run
-`agy --gemini_dir <login directory> mcp add --type http armada http://localhost:7891/mcp` once for that login.
+**Antigravity as orchestrator and as captain need two profiles.** `agy` reads MCP servers only from its profile directory
+(`~/.gemini`, or the directory given with `--gemini_dir`), and Armada cannot keep an entry there out of a launch. A captain
+must not act with your token, so Armada refuses to start an Antigravity captain while its profile holds an Armada entry, and
+`armada doctor` reports the entry under `Harness entries`. If you use `agy` for both, give the captain a
+[runtime login](RUNTIME_LOGINS.md) with a directory of its own. `armada mcp install --yes` leaves Antigravity out when a
+captain uses `~/.gemini`; without `--yes` it asks.
 
 ## Default Permission Mode
 
 Armada runs Antigravity captains in print mode with `--dangerously-skip-permissions`, so tool calls are auto-approved
-without prompts. To run a captain without it, untick **Auto-approve agent tool use** when editing the captain in the
-dashboard (or pass `autoApprove: false` to the `create_captain` / `update_captain` MCP tools). Print mode then runs in
+without prompts. To run a captain without it, set its **CLI tool permissions** to Refuse in the dashboard (or call the MCP tool `set_captain_cli_permission_policy` with `Refuse`; `set_employee_cli_permission_policy` does the same for one employee). Print mode then runs in
 `request-review` mode and declines every tool call that needs approval, because there is nobody to ask, so a captain
 without auto-approve can read but not change the dock. `agy --mode` is not available in print mode.
 
@@ -58,7 +50,17 @@ agy --dangerously-skip-permissions --print "Check Armada status and dispatch a t
 
 ## Authentication
 
-The Admiral accepts MCP calls without a credential only while it listens on a loopback hostname (`rest.hostname` is `localhost`, `::1`, or a `127.x.x.x` address), the caller connects from the same machine, and `Mcp.AllowUnauthenticatedLoopback` is true (the default). Those calls act as the default tenant's tenant admin. If the Admiral is bound to any other hostname, or the setting is false, every MCP call must carry a credential: `Authorization: Bearer <token>`, `X-Token`, or `X-Api-Key`. With `agy mcp add`, pass the header as `--header "Authorization: Bearer <token>"`.
+Every MCP call needs a token. `armada mcp install` makes a **harness token** for the person who is signed in, asks for the
+password once, and keeps it in the credential store that `armada login` uses, where the bridge finds it, so it is not in the profile. The token acts with your
+permissions on the MCP endpoint and nowhere else: REST and the WebSocket refuse it. It is also refused the acts that only a
+person may do, such as approving a deployment (`PersonOnly`), unless you lend it that kind of approval with
+`PUT /api/v1/credentials/{id}/approvals`. `armada token list` shows it. `armada mcp remove` takes the entries out and revokes
+it; `armada token revoke <id>` revokes it alone. An entry that a 1.x version installed has no harness token and stops
+working with 2.0.0: run `armada mcp install` again.
+
+For an entry that you write yourself, make a token with `armada token create --kind harness --name <name>` and use it as
+`<token>` below. The stdio bridge takes it from the environment variable `ARMADA_TOKEN` when `armada mcp install` has not
+stored one.
 
 `armada mcp install` writes the MCP URL with the host the listener is bound with (for example `http://127.0.0.1:7891/mcp` when `rest.hostname` is `127.0.0.1`), because the listener answers only that host; the examples below use the default `localhost`.
 
@@ -103,9 +105,9 @@ Judge's findings. See [OPEN_MODELS.md](OPEN_MODELS.md).
 - **Prompt as an argument.** `agy` does not read a text prompt from stdin, so the prompt is passed as the value of
   `--print`. On Windows a command line is limited to 32,767 characters, which bounds the prompt size there.
 - **Auto-updater.** Armada sets `AGY_CLI_DISABLE_AUTO_UPDATE=true` for every captain run.
-- **MCP.** `agy` reads MCP servers only from its profile directory, so per-launch isolation and Ask Armada approval
-  gating are not available for Antigravity captains yet; they reach Armada through the entry `armada mcp install`
-  writes.
+- **MCP.** `agy` reads MCP servers only from its profile directory, so a captain cannot be handed its run token and has no
+  Armada tools; it reports through its output. A captain whose profile holds an Armada entry is refused at launch (see
+  [Setup](#setup)). Ask Armada approval gating is not available for it.
 - **Logins.** Google-account logins run with `--gemini_dir <login directory>`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true`
   and a nonempty `SSH_CONNECTION`. Before a Google-account session Armada checks that the `agy` executable honors the
   profile directory and the file token store, and refuses the launch only if one of them is missing or the version is
@@ -126,19 +128,20 @@ Judge's findings. See [OPEN_MODELS.md](OPEN_MODELS.md).
 If you prefer to configure MCP manually instead of using `armada mcp install`, add to `~/.gemini/config/mcp_config.json`
 (or use `agy mcp add`):
 
-**HTTP Transport (recommended)** - requires Admiral server running (`armada server start`):
+**HTTP Transport** - the entry holds the token (`agy mcp add` takes it with `--header "Authorization: Bearer <token>"`; not tried against an Admiral):
 
 ```json
 {
   "mcpServers": {
     "armada": {
-      "serverUrl": "http://localhost:7891/mcp"
+      "serverUrl": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
 ```
 
-**Stdio Transport** - Armada runs as a subprocess instead of over HTTP (`agy mcp add armada armada mcp stdio`):
+**Stdio Transport** (what `armada mcp install` uses; by hand `agy mcp add armada armada mcp stdio`):
 
 ```json
 {
@@ -151,4 +154,4 @@ If you prefer to configure MCP manually instead of using `armada mcp install`, a
 }
 ```
 
-The stdio bridge opens the local Armada database directly, so the MCP connection needs no HTTP listener and no credential. It works only on the Admiral host, missions still run only while the Admiral server is running, and it lists the same tools as the HTTP MCP server, but `stop_server` and the fleet action tools (`create_fleet_action`, `update_fleet_action`, `delete_fleet_action`, `run_fleet_action`, `fleet_action_run_status`, `cancel_fleet_action_run`) need the Admiral process and answer an `Unavailable` error over stdio; use the HTTP endpoint for them.
+The stdio bridge passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both.

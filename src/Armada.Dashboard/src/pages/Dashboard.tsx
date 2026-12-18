@@ -11,15 +11,15 @@ import {
   restartMission,
   enumerateFleetActionRuns,
   enumerateVoyageProgress,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { useAuth } from '../context/AuthContext';
-import type { MissionSummary, Vessel, Captain, Signal, Fleet } from '@armada/client/types/models';
+import type { MissionSummary, Vessel, Captain, Signal, Fleet } from 'armada-ai-client/types/models';
 import { useWebSocket } from '../context/WebSocketContext';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import StatusBadge from '../components/shared/StatusBadge';
 import ActionMenu from '../components/shared/ActionMenu';
 import RefreshButton from '../components/shared/RefreshButton';
@@ -259,7 +259,7 @@ export default function Dashboard() {
             <button
               className="btn btn-sm"
               onClick={openSetupWizard}
-              title={t('Open the setup wizard: connect a repository, add a captain and send a first mission, or see what to set up next.')}
+              title={t('Open the setup wizard: add a repository, choose an agent and ask your first question.')}
               aria-label={t('Open Setup Wizard')}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
             >
@@ -284,15 +284,15 @@ export default function Dashboard() {
         )}
       />
 
-      {/* Ask Armada lead band -- the primary workflow interface */}
+      {/* Executives lead band -- the primary workflow interface */}
       <div className="ask-hero">
         <div className="ask-hero-copy">
-          <h2 className="ask-hero-title">{t('Ask Armada')}</h2>
+          <h2 className="ask-hero-title">{t('Talk to an executive')}</h2>
           <p className="ask-hero-sub">{t('Ask about fleet state in plain language and dispatch work straight from the conversation.')}</p>
         </div>
         <div className="ask-hero-actions">
-          <button className="btn btn-primary" onClick={() => navigate('/ask')} title={t('Open Ask Armada to ask questions about your fleet in plain language and dispatch work from the conversation.')}>
-            {t('Ask Armada')} &rarr;
+          <button className="btn btn-primary" onClick={() => navigate('/executives')} title={t('Open Executives to ask questions about your fleet in plain language and dispatch work from the conversation.')}>
+            {t('Open Executives')} &rarr;
           </button>
           <button className="btn btn-sm" onClick={() => navigate('/inbox')} title={t('Open Needs You: reviews, approvals, failed missions and stalled captains waiting on you.')}>
             {t('Needs You')}

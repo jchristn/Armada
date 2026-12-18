@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using System.Text.Json.Serialization;
     using Armada.Core.Enums;
 
@@ -14,8 +15,11 @@ namespace Armada.Core.Models
     {
         #region Public-Members
 
-        /// <summary>Decision snapshotted when this prompt was created, used only on timeout.</summary>
-        public ApprovalTimeoutDecisionEnum TimeoutDecision { get; set; } = ApprovalTimeoutDecisionEnum.Deny;
+        /// <summary>
+        /// Approve when the run was dispatched with it as the answer nobody gives in time, or null: the request is then
+        /// parked and stays open.
+        /// </summary>
+        public ApprovalTimeoutDecisionEnum? TimeoutDecision { get; set; } = null;
 
         /// <summary>
         /// Unique identifier (cpr_ prefix).
@@ -27,12 +31,12 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Tenant of the mission or thread.
+        /// Tenant of the mission or conversation.
         /// </summary>
         public string? TenantId { get; set; } = null;
 
         /// <summary>
-        /// Owner of the mission or thread (the user the captain works for).
+        /// Owner of the mission or conversation (the user the captain works for).
         /// </summary>
         public string? UserId { get; set; } = null;
 
@@ -57,12 +61,12 @@ namespace Armada.Core.Models
         public string? VesselId { get; set; } = null;
 
         /// <summary>
-        /// Ask thread (ath_ prefix) of the turn, or null for a mission.
+        /// Conversation (ath_ prefix) of the turn, or null for a mission.
         /// </summary>
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
-        /// Ask message (amg_ prefix) that renders the request card in the thread, or null.
+        /// Ask message (amg_ prefix) that renders the request card in the conversation, or null.
         /// </summary>
         public string? MessageId { get; set; } = null;
 
@@ -130,7 +134,8 @@ namespace Armada.Core.Models
         public string? DecisionMessage { get; set; } = null;
 
         /// <summary>
-        /// UTC time the request expires while pending.
+        /// UTC time until which the process waits. Then the run is stopped and the request parked, or the answer of
+        /// <see cref="TimeoutDecision"/> applies.
         /// </summary>
         public DateTime ExpiresUtc { get; set; } = DateTime.UtcNow.AddMinutes(10);
 
@@ -138,6 +143,39 @@ namespace Armada.Core.Models
         /// UTC time of the decision, or null.
         /// </summary>
         public DateTime? DecidedUtc { get; set; } = null;
+
+        /// <summary>
+        /// UTC time the run was stopped to wait for the answer, or null. A parked request never expires.
+        /// </summary>
+        public DateTime? ParkedUtc { get; set; } = null;
+
+        /// <summary>
+        /// UTC time the decision of a parked request was handed to the run that asked again, or null.
+        /// </summary>
+        public DateTime? AppliedUtc { get; set; } = null;
+
+        /// <summary>
+        /// Employee the run was for, or null.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Executive whose organization the run belongs to, or null for work a person dispatched directly.
+        /// </summary>
+        public string? ExecutiveId { get; set; } = null;
+
+        /// <summary>
+        /// Key of the call, by which a later run that asks for the same call finds the decision.
+        /// </summary>
+        [JsonIgnore]
+        public string? InputKey { get; set; } = null;
+
+        /// <summary>
+        /// People who decide for the executive, beside the admins. Read with the request; empty for direct work and for an
+        /// executive without an owner.
+        /// </summary>
+        [JsonIgnore]
+        public List<string> ApproverUserIds { get; } = new List<string>();
 
         /// <summary>
         /// UTC creation time.
@@ -165,9 +203,9 @@ namespace Armada.Core.Models
         public string? MissionTitle { get; set; } = null;
 
         /// <summary>
-        /// Ask thread title (filled on read for callers who own the thread; not persisted).
+        /// Conversation title (filled on read for callers who own the conversation; not persisted).
         /// </summary>
-        public string? ThreadTitle { get; set; } = null;
+        public string? ConversationTitle { get; set; } = null;
 
         /// <summary>
         /// Whether the caller who read the request may decide it (filled on read; not persisted).
@@ -180,7 +218,7 @@ namespace Armada.Core.Models
         public bool CanRemember { get; set; } = false;
 
         /// <summary>
-        /// Whether the caller may also allow every later call in the request's Ask conversation (the thread owner, when
+        /// Whether the caller may also allow every later call in the request's conversation (the conversation's owner, when
         /// an admin; filled on read; not persisted).
         /// </summary>
         public bool CanAllowForConversation { get; set; } = false;

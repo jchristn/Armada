@@ -1,4 +1,4 @@
-import type { Duty } from '@armada/client/types/models';
+import type { Duty } from 'armada-ai-client/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
 import { DUTIES, DUTY_DESCRIPTIONS, dutyName } from '../../lib/duties';
 import { SwitchField } from '../ui/SwitchField';

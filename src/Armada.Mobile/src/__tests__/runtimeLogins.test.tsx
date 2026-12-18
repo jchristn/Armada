@@ -1,11 +1,11 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
-import * as client from '@armada/client';
-import { ApiError } from '@armada/client';
+import * as client from 'armada-ai-client';
+import { ApiError } from 'armada-ai-client';
 import { translateTemplate } from '@dashboard/i18n/catalog';
 import { emptyTargetDraft } from '@dashboard/lib/captainTarget';
 import { voyageCaptainAssignments } from '@dashboard/lib/voyageDetail';
-import type { Captain, CaptainAssignmentOverride, CaptainSelectionPreview, RuntimeLogin, RuntimeLoginSignIn, UsageSnapshotView, WebSocketMessage } from '@armada/client/types/models';
+import type { Captain, CaptainAssignmentOverride, CaptainSelectionPreview, RuntimeLogin, RuntimeLoginSignIn, UsageSnapshotView, WebSocketMessage } from 'armada-ai-client/types/models';
 import { CaptainTargetPicker } from '../components/app/CaptainTargetPicker';
 import { DispatchForm as AskDispatchForm } from '../components/ask/DispatchForm';
 import { useNotifications, notificationHref } from '../notifications/NotificationContext';
@@ -27,7 +27,7 @@ import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 import { AppText } from '../components/ui';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const mockAuth = { tenantAdmin: true };

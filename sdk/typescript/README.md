@@ -1,4 +1,4 @@
-# @armada/client
+# armada-ai-client
 
 The TypeScript client of an Armada Admiral: one function for each REST call, the types they take and return, helpers for
 paged lists, and a WebSocket connection that reconnects. It has no dependencies and uses only `fetch` and `WebSocket`, so it
@@ -15,7 +15,7 @@ npm install /path/to/armada/sdk/typescript   # from your own project
 ## Use
 
 ```ts
-import { authenticate, configureClient, listAll, listVessels, setAuthToken } from '@armada/client';
+import { authenticate, configureClient, listAll, listVessels, setAuthToken } from 'armada-ai-client';
 
 configureClient({ baseUrl: 'http://localhost:7890' });
 
@@ -26,16 +26,28 @@ const vessels = await listAll(listVessels);
 console.log(vessels.objects.map((vessel) => vessel.name));
 ```
 
-The client talks to one Admiral at a time: `configureClient` and `setAuthToken` apply to every call that follows. An access
-key or a credential's bearer token goes in `headers` instead: `configureClient({ baseUrl, headers: { Authorization: 'Bearer ...' } })`.
+The client talks to one Admiral at a time: `configureClient` and `setAuthToken` apply to every call that follows. A
+personal token goes in `headers` instead: `configureClient({ baseUrl, headers: { Authorization: 'Bearer ...' } })`.
+
+Some acts, such as creating a token, need a person who just gave their password. Set `askPassword` and the client asks once for
+calls that are refused together, keeps the elevation in memory, and sends each refused call again. Without it the call fails with
+`403` and the code `ElevationRequired`. A token gets the code `PersonOnly`: sign in instead. `refusalMessage` sets your own
+words for both codes, and `sendElevated` does the same for a `fetch` of your own.
+
+```ts
+configureClient({ askPassword: async (failure) => prompt(failure === 'wrong' ? 'Wrong password. Again:' : 'Password:') });
+```
+
+A client that can keep a secret behind the device's own check (the mobile app does, behind Face ID or a fingerprint) sends a random
+`elevationSecret` of at least 32 characters with `authenticate`, and answers `askPassword` with `{ elevationSecret }`.
 
 | Import | Holds |
 |---|---|
-| `@armada/client` | Everything below |
-| `@armada/client/paging` | `listAll`, `fetchAllPages` and `readPages` follow `continuationToken` to the end of a list; `pageAt` and `pageCount` give a numbered pager its `maxResults` and `skip` and its page count. A list call returns one page, and the Admiral caps its size |
-| `@armada/client/socket` | `ArmadaSocket` and the functions that build its URL |
-| `@armada/client/contract` | The contract version of this client and `compareContract` |
-| `@armada/client/types/models`, `blackbox`, `reliability`, `storage` | Types only |
+| `armada-ai-client` | Everything below |
+| `armada-ai-client/paging` | `listAll`, `fetchAllPages` and `readPages` follow `continuationToken` to the end of a list; `pageAt` and `pageCount` give a numbered pager its `maxResults` and `skip` and its page count. A list call returns one page, and the Admiral caps its size |
+| `armada-ai-client/socket` | `ArmadaSocket` and the functions that build its URL |
+| `armada-ai-client/contract` | The contract version of this client and `compareContract` |
+| `armada-ai-client/types/models`, `blackbox`, `reliability`, `storage` | Types only |
 
 `downloadBackup` and `downloadBlackBox` need a `platform` adapter in `configureClient` whose `saveFile` stores the file.
 
@@ -70,7 +82,7 @@ Admiral that refuses it still causes a `ContractMismatchError`.
 ## The event socket
 
 ```ts
-import { ArmadaSocket, buildSocketUrlForServer } from '@armada/client/socket';
+import { ArmadaSocket, buildSocketUrlForServer } from 'armada-ai-client/socket';
 
 const socket = new ArmadaSocket({
   url: () => buildSocketUrlForServer('http://localhost:7890', session.token),

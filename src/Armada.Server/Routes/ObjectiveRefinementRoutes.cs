@@ -72,8 +72,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective ID (obj_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<ObjectiveRefinementSession>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<ObjectiveRefinementSession>>("One page")));
 
             app.Post<ObjectiveRefinementSessionCreateRequest>("/api/v1/objectives/{id}/refinement-sessions", async (ApiRequest req) =>
             {
@@ -153,8 +152,7 @@ namespace Armada.Server.Routes
                 .WithResponse(201, OpenApiJson.For<ObjectiveRefinementSessionDetail>("Created objective refinement session detail"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post("/api/v1/backlog/{id}/refinement-sessions/enumerate", async (ApiRequest req) =>
             {
@@ -185,8 +183,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective ID (obj_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<ObjectiveRefinementSession>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<ObjectiveRefinementSession>>("One page")));
 
             app.Post<ObjectiveRefinementSessionCreateRequest>("/api/v1/backlog/{id}/refinement-sessions", async (ApiRequest req) =>
             {
@@ -266,8 +263,7 @@ namespace Armada.Server.Routes
                 .WithResponse(201, OpenApiJson.For<ObjectiveRefinementSessionDetail>("Created backlog refinement session detail"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Get("/api/v1/objective-refinement-sessions/{id}", async (ApiRequest req) =>
             {
@@ -310,8 +306,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective refinement session ID (ors_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<ObjectiveRefinementSessionDetail>("Objective refinement session detail"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post("/api/v1/objective-refinement-sessions/{id}/messages/enumerate", async (ApiRequest req) =>
             {
@@ -344,8 +339,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and order", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ObjectiveRefinementMessage>>("One page of messages"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<ObjectiveRefinementMessageRequest>("/api/v1/objective-refinement-sessions/{id}/messages", async (ApiRequest req) =>
             {
@@ -399,8 +393,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<ObjectiveRefinementSessionDetail>("Updated objective refinement session detail"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post<ObjectiveRefinementSummaryRequest>("/api/v1/objective-refinement-sessions/{id}/summarize", async (ApiRequest req) =>
             {
@@ -446,8 +439,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveRefinementSummaryRequest>("Objective refinement summary request", false))
                 .WithResponse(200, OpenApiJson.For<ObjectiveRefinementSummaryResponse>("Objective refinement summary"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post<ObjectiveRefinementApplyRequest>("/api/v1/objective-refinement-sessions/{id}/apply", async (ApiRequest req) =>
             {
@@ -509,8 +501,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveRefinementApplyRequest>("Objective refinement apply request", false))
                 .WithResponse(200, OpenApiJson.For<ObjectiveRefinementApplyResponse>("Objective refinement apply response"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post("/api/v1/objective-refinement-sessions/{id}/stop", async (ApiRequest req) =>
             {
@@ -554,8 +545,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective refinement session ID (ors_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<ObjectiveRefinementSessionDetail>("Stopped objective refinement session detail"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Delete("/api/v1/objective-refinement-sessions/{id}", async (ApiRequest req) =>
             {
@@ -601,8 +591,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective refinement session ID (ors_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
         }
 
         private async Task<EnumerationResult<ObjectiveRefinementSession>> EnumerateSessionsByObjectiveAsync(AuthContext ctx, string objectiveId, EnumerationQuery query)

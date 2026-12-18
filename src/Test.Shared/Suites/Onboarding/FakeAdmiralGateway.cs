@@ -339,6 +339,30 @@ namespace Test.Shared.Suites.Onboarding
             }
         }
 
+        /// <summary>
+        /// Account notices whose emails were not sent yet.
+        /// </summary>
+        public List<AccountNotice> UnsentNotices { get; } = new List<AccountNotice>();
+
+        /// <inheritdoc />
+        public Task<List<AccountNotice>> ListUnsentAccountNoticesAsync(CancellationToken token = default)
+        {
+            lock (_Lock)
+            {
+                return Task.FromResult(new List<AccountNotice>(UnsentNotices));
+            }
+        }
+
+        /// <inheritdoc />
+        public Task MarkAccountNoticeSentAsync(string noticeId, CancellationToken token = default)
+        {
+            lock (_Lock)
+            {
+                UnsentNotices.RemoveAll(n => n.Id == noticeId);
+                return Task.CompletedTask;
+            }
+        }
+
         /// <inheritdoc />
         public Task ChangePasswordAsync(string userToken, string currentPassword, string newPassword, CancellationToken token = default)
         {
@@ -348,6 +372,16 @@ namespace Test.Shared.Suites.Onboarding
                 if (Users[user.Id].Password != currentPassword) throw new AdmiralGatewayException(403, "The current password is incorrect.");
                 Users[user.Id].Password = newPassword;
                 return Task.CompletedTask;
+            }
+        }
+
+        /// <inheritdoc />
+        public Task<PortalExecutives> GetExecutivesAsync(string userToken, CancellationToken token = default)
+        {
+            lock (_Lock)
+            {
+                UserFor(userToken);
+                return Task.FromResult(new PortalExecutives { BuiltInName = "Armada", Others = 0 });
             }
         }
 

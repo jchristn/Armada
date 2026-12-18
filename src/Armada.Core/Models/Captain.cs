@@ -267,6 +267,11 @@ namespace Armada.Core.Models
         public bool MaxConcurrencySpecified => _MaxConcurrency.HasValue;
         /// <summary>Server-owned number of execution slots; retained verification ownership is excluded.</summary>
         public int ActiveMissionCount { get; set; }
+        /// <summary>
+        /// Running turns (conversation answers) that hold a slot of this captain. Filled by the dispatcher's capacity reads; zero elsewhere.
+        /// </summary>
+        [JsonIgnore]
+        public int ActiveTurnCount { get; set; } = 0;
         /// <summary>Server-owned mission identifiers occupying execution slots; verification is excluded.</summary>
         [CollectionBound(Constants.CaptainConcurrencyCeiling, Reason = "Bounded by the captain concurrency ceiling; ActiveMissionCount carries the total")]
         public List<string> ActiveMissionIds { get; set; } = new List<string>();
@@ -274,7 +279,7 @@ namespace Armada.Core.Models
         public string? CurrentSessionId { get; set; }
         /// <summary>Whether another mission can be admitted without interrupting existing work.</summary>
         [JsonIgnore]
-        public bool HasMissionCapacity => Active && CurrentSessionId == null && ActiveMissionCount < MaxConcurrency
+        public bool HasMissionCapacity => Active && CurrentSessionId == null && ActiveMissionCount + ActiveTurnCount < MaxConcurrency
             && (State == CaptainStateEnum.Idle || (State == CaptainStateEnum.Working && ActiveMissionCount > 0));
         /// <summary>Check execution slot identities or this explicitly scoped runtime context.</summary>
         public bool HoldsMission(string id) => ActiveMissionIds.Contains(id) || Assignment?.Id == id;

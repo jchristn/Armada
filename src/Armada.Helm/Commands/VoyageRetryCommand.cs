@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
 
             if (voyage == null)
             {
-                EnumerationResult<Voyage>? allResult = await GetAsync<EnumerationResult<Voyage>>("/api/v1/voyages").ConfigureAwait(false);
+                EnumerationResult<Voyage>? allResult = await GetAllAsync<Voyage>("/api/v1/voyages").ConfigureAwait(false);
                 List<Voyage>? all = allResult?.Objects;
                 if (all != null)
                     voyage = EntityResolver.ResolveVoyage(all, settings.Id);

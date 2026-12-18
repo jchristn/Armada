@@ -45,9 +45,9 @@ namespace Armada.Client
         public event EventHandler<ArmadaRequestCompletedEventArgs>? RequestCompleted;
 
         /// <summary>
-        /// Ask API calls.
+        /// Conversations with executives.
         /// </summary>
-        public AskClient Ask { get; }
+        public ConversationsClient Conversations { get; }
 
         /// <summary>
         /// Auth API calls.
@@ -85,7 +85,7 @@ namespace Armada.Client
         public CheckRunsClient CheckRuns { get; }
 
         /// <summary>
-        /// CLI tool permission calls: requests (<c>/api/v1/cli-permissions/requests</c>), rules (<c>/api/v1/cli-permissions/rules</c>), and the captain and Ask thread policy overrides.
+        /// CLI tool permission calls: requests (<c>/api/v1/cli-permissions/requests</c>), rules (<c>/api/v1/cli-permissions/rules</c>), and the captain policy override.
         /// </summary>
         public CliPermissionsClient CliPermissions { get; }
 
@@ -215,9 +215,34 @@ namespace Armada.Client
         public ObjectivesClient Objectives { get; }
 
         /// <summary>
+        /// Executives and the members of their offices.
+        /// </summary>
+        public ExecutivesClient Executives { get; }
+
+        /// <summary>
         /// Employees: their definitions, duties, revisions and captain priorities.
         /// </summary>
         public EmployeesClient Employees { get; }
+
+        /// <summary>
+        /// Lineages: what one piece of work caused.
+        /// </summary>
+        public LineagesClient Lineages { get; }
+
+        /// <summary>
+        /// Freezes: placed, previewed and released.
+        /// </summary>
+        public FreezesClient Freezes { get; }
+
+        /// <summary>
+        /// The agent audit: what employees and peers did, for whom and with what result.
+        /// </summary>
+        public AgentAuditClient AgentAudit { get; }
+
+        /// <summary>
+        /// Authority of employees: what each may do without asking.
+        /// </summary>
+        public AuthorityClient Authority { get; }
 
         /// <summary>
         /// The organization tree.
@@ -407,7 +432,8 @@ namespace Armada.Client
         {
             Options = options ?? throw new ArgumentNullException(nameof(options));
             _Transport = new ArmadaTransport(this, options, handler);
-            Ask = new AskClient(_Transport);
+            Conversations = new ConversationsClient(_Transport);
+            Executives = new ExecutivesClient(_Transport);
             Auth = new AuthClient(_Transport);
             Battery = new BatteryClient(_Transport);
             BlackBox = new BlackBoxClient(_Transport);
@@ -442,7 +468,11 @@ namespace Armada.Client
             Runtimes = new RuntimesClient(_Transport);
             Objectives = new ObjectivesClient(_Transport);
             Employees = new EmployeesClient(_Transport);
+            AgentAudit = new AgentAuditClient(_Transport);
+            Authority = new AuthorityClient(_Transport);
             Organization = new OrganizationClient(_Transport);
+            Lineages = new LineagesClient(_Transport);
+            Freezes = new FreezesClient(_Transport);
             Pipelines = new PipelinesClient(_Transport);
             PlanningSessions = new PlanningSessionsClient(_Transport);
             Playbooks = new PlaybooksClient(_Transport);
@@ -493,7 +523,7 @@ namespace Armada.Client
         /// <summary>
         /// Replace the session token sent as <c>X-Token</c> (the dashboard's <c>setAuthToken</c>). Null clears it.
         /// </summary>
-        /// <param name="token">Session token or API key, or null.</param>
+        /// <param name="token">Session, or null.</param>
         public void SetToken(string? token)
         {
             Options.Token = String.IsNullOrWhiteSpace(token) ? null : token.Trim();

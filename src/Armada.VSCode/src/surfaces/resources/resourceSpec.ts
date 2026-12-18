@@ -97,12 +97,25 @@ export type ResourceViewKey = 'backlog' | 'fleetActions' | 'delivery' | 'organiz
 /** Fields no edit form offers (identity, ownership and timestamps). */
 const COMMON_READ_ONLY = /^(id|tenantId|userId|ownerUserId|createdUtc|lastUpdateUtc|updatedUtc|createdByUserId|.*Count|.*Utc)$/;
 
+/** How many records a list has in all, kept with the rows of a page that holds only the newest of them. */
+const _Totals = new WeakMap<ResourceRecord[], number>();
+
+/** The number of records the server has when `rows` came from a page that left some out; otherwise undefined. */
+export function leftOutTotal(rows: ResourceRecord[]): number | undefined {
+  return _Totals.get(rows);
+}
+
 /** The records of an API result: an array, or an enumeration's objects. */
 export function rowsOf(result: unknown): ResourceRecord[] {
   if (Array.isArray(result)) return result as ResourceRecord[];
   if (result && typeof result === 'object') {
     const objects = (result as { objects?: unknown }).objects;
-    if (Array.isArray(objects)) return objects as ResourceRecord[];
+    if (Array.isArray(objects)) {
+      const rows = objects as ResourceRecord[];
+      const total = (result as { totalRecords?: unknown }).totalRecords;
+      if (typeof total === 'number' && total > rows.length) _Totals.set(rows, total);
+      return rows;
+    }
   }
   return [];
 }

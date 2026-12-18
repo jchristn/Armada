@@ -35,6 +35,9 @@ namespace Armada.Core.Services
         /// </summary>
         internal int CreatedCount => _Created.Count;
 
+        /// <summary>Missions the fan-out creates.</summary>
+        internal IReadOnlyList<Mission> Created => _Created;
+
         /// <summary>
         /// Instantiate over the voyage's missions as read.
         /// </summary>

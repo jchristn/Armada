@@ -1,5 +1,5 @@
-import { getClientBaseUrl } from '@armada/client';
-import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
+import { getClientBaseUrl, sendElevated } from 'armada-ai-client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from 'armada-ai-client/contract';
 import {
   buildExplorerOperations,
   findOperationForReplay,
@@ -83,12 +83,12 @@ export async function sendExplorerRequest(
   now: () => number = () => Date.now(),
 ): Promise<ExplorerResponse> {
   const startedAt = now();
-  const result = await fetch(request.url, {
+  const result = await sendElevated((elevation) => fetch(request.url, {
     method: request.method.toUpperCase(),
-    headers: { ...(hostHeaders ?? {}), ...request.headers },
+    headers: { ...(hostHeaders ?? {}), ...request.headers, ...elevation },
     body: request.body || undefined,
     signal,
-  });
+  }));
   const durationMs = now() - startedAt;
   const headers: Record<string, string> = {};
   result.headers.forEach((value, key) => { headers[key] = value; });

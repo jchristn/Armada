@@ -6,8 +6,8 @@ namespace Test.Shared.Infrastructure
     using Armada.Runtimes.Mcp;
 
     /// <summary>
-    /// One thread-scoped turn (Ask Armada, narration) handed to a <see cref="StubCaptainBehavior"/> script by
-    /// <see cref="StubCaptainRuntime"/>: the prompt plus a way to call the Admiral's MCP tools as the thread, exactly as
+    /// One conversation-scoped turn (Ask Armada, narration) handed to a <see cref="StubCaptainBehavior"/> script by
+    /// <see cref="StubCaptainRuntime"/>: the prompt plus a way to call the Admiral's MCP tools as the conversation, exactly as
     /// a real captain CLI would through its per-launch MCP configuration.
     /// </summary>
     public sealed class StubCaptainTurn
@@ -58,7 +58,7 @@ namespace Test.Shared.Infrastructure
         #region Public-Methods
 
         /// <summary>
-        /// Call an MCP tool as the thread (gated tools become proposals awaiting the user's approval).
+        /// Call an MCP tool as the conversation (gated tools become proposals awaiting the user's approval).
         /// </summary>
         /// <param name="name">Tool name.</param>
         /// <param name="argumentsJson">Arguments as JSON.</param>

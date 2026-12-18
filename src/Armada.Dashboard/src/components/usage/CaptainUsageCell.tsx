@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, UsageSnapshotView } from '@armada/client/types/models';
+import type { Captain, UsageSnapshotView } from 'armada-ai-client/types/models';
 import { USAGE_LEVEL_TEXT, captainCaptureActive, captainHeadline, captainUsagePath, usageLevel, viewKind, viewsForCaptainLogin } from '../../lib/usage';
 import type { UsageLoadStatus } from '../../lib/useUsage';
 import UsageState from './UsageState';

@@ -80,8 +80,7 @@ namespace Armada.Server.Routes
                 .WithTag("Backup")
                 .WithSummary("Download backup")
                 .WithDescription("Creates and streams a ZIP backup of the database and settings.")
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/restore", async (ApiRequest req) =>
             {
@@ -129,8 +128,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Restore from backup")
                 .WithRequestBody(OpenApiResponses.FileBody("The ZIP archive", "application/zip"))
                 .WithDescription("Accepts a ZIP backup file in the request body and restores the database and settings. Server restart recommended after restore.")
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
     }
 }

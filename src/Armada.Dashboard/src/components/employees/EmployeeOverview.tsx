@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { apiErrorMessage, enumerateEmployees, getEmployee, getEmployeeDuties } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Employee, EmployeeDuty } from '@armada/client/types/models';
+import { apiErrorMessage, enumerateEmployees, getEmployee, getEmployeeDuties } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { CliPermissionPolicy, Employee, EmployeeDuty } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { DUTY_EXPLANATION, dutyDescription, dutyName } from '../../lib/duties';
-import { EMPLOYEE_STATUS_TEXT, employeeHref } from '../../lib/employees';
+import { EMPLOYEE_CLI_POLICY_TOOLTIP, EMPLOYEE_STATUS_TEXT, employeeHref } from '../../lib/employees';
+import CliPermissionPolicySelect from '../cliPermissions/CliPermissionPolicySelect';
 import CopyButton from '../shared/CopyButton';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import ScopeBadge from '../shared/ScopeBadge';
@@ -15,8 +16,15 @@ import StatusBadge from '../shared/StatusBadge';
 /** What each kind of submission is called. */
 const CONTRACT_TEXT: Record<string, string> = { Plan: 'A plan', Verdict: 'A verdict with findings', Result: 'A result' };
 
+interface EmployeeOverviewProps {
+  employee: Employee;
+  /** The viewer is an admin and the employee can still be changed. */
+  canSetPolicy?: boolean;
+  onSetPolicy?: (policy: CliPermissionPolicy | null) => void;
+}
+
 /** Who the employee is, whom it reports to, who reports to it, and what each of its duties asks for. */
-export default function EmployeeOverview({ employee }: { employee: Employee }) {
+export default function EmployeeOverview({ employee, canSetPolicy = false, onSetPolicy }: EmployeeOverviewProps) {
   const { t, formatDateTime } = useLocale();
   const [manager, setManager] = useState<Employee | null>(null);
   const [reports, setReports] = useState<Employee[]>([]);
@@ -82,6 +90,19 @@ export default function EmployeeOverview({ employee }: { employee: Employee }) {
         </div>
         <div className="detail-field"><span className="detail-label">{t('Visibility')}</span><ScopeBadge scope={employee.scope} /></div>
         <div className="detail-field"><span className="detail-label" title={t('Every manager may give work to a shared employee.')}>{t('Shared')}</span><span>{t(employee.shared ? 'Yes' : 'No')}</span></div>
+        <div className="detail-field">
+          <span className="detail-label" title={t(EMPLOYEE_CLI_POLICY_TOOLTIP)}>{t('CLI tool permissions')}</span>
+          <CliPermissionPolicySelect
+            id="employee-cli-policy"
+            ariaLabel={t('CLI tool permissions')}
+            value={employee.cliPermissionPolicy ?? null}
+            onChange={(policy) => onSetPolicy?.(policy)}
+            allowBypass={canSetPolicy}
+            disabled={!canSetPolicy || !onSetPolicy}
+            inheritLabel={t('Inherit (captain, then server default)')}
+            title={t(EMPLOYEE_CLI_POLICY_TOOLTIP)}
+          />
+        </div>
         <div className="detail-field"><span className="detail-label" title={t('Built-in employees ship with Armada. They cannot be renamed or retired.')}>{t('Built-in')}</span>{employee.isBuiltIn ? <span className="tag built-in">{t('Built-in')}</span> : <span className="text-dim">{t('No')}</span>}</div>
         <div className="detail-field">
           <span className="detail-label" title={t('Unique employee ID. It stays the same when the employee is renamed.')}>{t('ID')}</span>

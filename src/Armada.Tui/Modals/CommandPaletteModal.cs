@@ -35,11 +35,11 @@ namespace Armada.Tui.Modals
         {
             ["msn_"] = "/missions/", ["vyg_"] = "/voyages/", ["vsl_"] = "/vessels/", ["cpt_"] = "/captains/",
             ["flt_"] = "/fleets/", ["dck_"] = "/docks/", ["sig_"] = "/signals/", ["evt_"] = "/events/",
-            ["mrg_"] = "/merge-queue/", ["far_"] = "/fleet-actions/runs/", ["ath_"] = "/ask/", ["obj_"] = "/backlog/",
+            ["mrg_"] = "/merge-queue/", ["far_"] = "/fleet-actions/runs/", ["ath_"] = "/conversations/", ["obj_"] = "/backlog/",
             ["dpl_"] = "/deployments/", ["env_"] = "/environments/", ["rel_"] = "/releases/", ["inc_"] = "/incidents/",
             ["chk_"] = "/checks/", ["rbk_"] = "/runbooks/", ["rbd_"] = "/runbooks/", ["req_"] = "/requests/",
             ["wfp_"] = "/workflow-profiles/", ["ppf_"] = "/project-profiles/", ["pbk_"] = "/playbooks/",
-            ["skl_"] = "/skills/", ["psn_"] = "/dispatch?tab=planning&session="
+            ["skl_"] = "/skills/", ["emp_"] = "/employees/", ["lin_"] = "/lineages/", ["psn_"] = "/dispatch?tab=planning&session="
         };
 
         #endregion

@@ -150,13 +150,17 @@ namespace Armada.Core.Services
                 if (utcNow - mission.LastUpdateUtc < TimeSpan.FromMinutes(5)
                     || _Missions.IsCompletionInFlight(mission.Id)
                     || MissionModeContract.IsReadOnly(mission.Mode) || mission.RequiresReview) continue;
+                // A freeze holds the landing: nothing was lost, and it runs when the freeze is released.
+                if (await _Admiral.LandingHolds.FindAsync(mission, token).ConfigureAwait(false) != null) continue;
                 Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
                 Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
-                LandingModeEnum landingMode = voyage?.LandingMode ?? vessel?.LandingMode ?? _Settings.LandingMode ?? LandingModeEnum.MergeAndPush;
+                LandingModeEnum landingMode = EffectiveLanding.Configured(voyage, vessel, _Settings);
                 bool mergeQueue = landingMode == LandingModeEnum.MergeQueue;
                 // A stage with a downstream stage hands off instead of landing (StageCompletionHandler); it rests here.
                 if (voyage != null && (await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false))
                     .Any(m => m.DependsOnMissionId == mission.Id)) continue;
+                // A held landing is not lost. A proposal that could not be filed is filed here.
+                if (await _Admiral.HeldLandings.HoldAsync(mission, token).ConfigureAwait(false)) continue;
                 if (mergeQueue)
                 {
                     // A live entry is landing it, and a Landed one completes it (landing reconciliation); an entry that
@@ -743,7 +747,7 @@ namespace Armada.Core.Services
                 List<Mission> after = await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false);
                 bool anyActive = after.Any(m => m.Status == MissionStatusEnum.Pending || m.Status == MissionStatusEnum.Blocked || m.Status == MissionStatusEnum.Assigned
                     || m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Verifying || m.Status == MissionStatusEnum.WorkProduced || m.Status == MissionStatusEnum.Review
-                    || m.Status == MissionStatusEnum.PullRequestOpen || m.Status == MissionStatusEnum.Testing);
+                    || m.Status == MissionStatusEnum.PullRequestOpen || m.Status == MissionStatusEnum.Testing || m.Status == MissionStatusEnum.WaitingForApproval);
                 if (!anyActive)
                 {
                     voyage.Status = after.Any(m => m.Status == MissionStatusEnum.Complete) ? VoyageStatusEnum.Complete : VoyageStatusEnum.Failed;

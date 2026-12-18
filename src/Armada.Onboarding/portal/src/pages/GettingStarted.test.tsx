@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { GettingStarted } from './GettingStarted';
 import { mockFetch, renderPage, userSession } from '../test/utils';
 
@@ -19,24 +18,36 @@ const mac = { os: 'macOS' as const, mobile: false, arch: null };
 describe('GettingStarted', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('creates a Harbor credential and shows the token once with a warning', async () => {
-    const user = userEvent.setup();
-    const calls = mockFetch({
-      'GET /harbor/downloads': { body: downloads },
-      'POST /credentials': { body: { Id: 'crd_1', Name: 'Harbor on macOS', BearerToken: 'tok_secret_value' } },
-    });
+  it('pairs a Harbor without handing out a token', async () => {
+    const calls = mockFetch({ 'GET /harbor/downloads': { body: downloads } });
     renderPage(<GettingStarted platform={mac} />, { session: { session: userSession } });
 
     expect(screen.getByDisplayValue('https://admiral.example.com')).toBeInTheDocument();
     expect(screen.getByDisplayValue('wss://admiral.example.com/v1.0/harbor/connect')).toBeInTheDocument();
-    expect(screen.queryByDisplayValue('tok_secret_value')).not.toBeInTheDocument();
+    expect(screen.getByText('Pair This Harbor')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /credential/i })).not.toBeInTheDocument();
+    await screen.findAllByTestId('harbor-asset');
+    expect(calls.some((c) => c.path === '/credentials')).toBe(false);
+  });
 
-    await user.click(screen.getByRole('button', { name: /Create credential "Harbor on macOS"/ }));
+  it('names the built-in executive and offers to create a first one', async () => {
+    mockFetch({ 'GET /harbor/downloads': { body: downloads }, 'GET /executives': { body: { BuiltInName: 'Armada', Others: 0 } } });
+    renderPage(<GettingStarted platform={mac} />, { session: { session: userSession } });
+    expect(await screen.findByRole('link', { name: 'Talk to Armada' })).toHaveAttribute('href', 'https://admiral.example.com/dashboard/ask');
+    expect(screen.getByRole('link', { name: 'Create your first executive' })).toHaveAttribute('href', 'https://admiral.example.com/dashboard/executives/new');
+  });
 
-    expect(await screen.findByDisplayValue('tok_secret_value')).toBeInTheDocument();
-    expect(screen.getByText(/You will not see this again/)).toBeInTheDocument();
-    expect(calls.find((c) => c.path === '/credentials')!.body).toEqual({ Name: 'Harbor on macOS' });
-    expect(screen.queryByRole('button', { name: /Create credential/ })).not.toBeInTheDocument();
+  it('offers another executive to an account that has one, and still reads well when the list fails', async () => {
+    mockFetch({ 'GET /harbor/downloads': { body: downloads }, 'GET /executives': { body: { BuiltInName: 'Armada', Others: 2 } } });
+    const { unmount } = renderPage(<GettingStarted platform={mac} />, { session: { session: userSession } });
+    expect(await screen.findByRole('link', { name: 'Create another executive' })).toBeInTheDocument();
+    unmount();
+
+    mockFetch({ 'GET /harbor/downloads': { body: downloads }, 'GET /executives': { status: 502, body: { Message: 'down' } } });
+    renderPage(<GettingStarted platform={mac} />, { session: { session: userSession } });
+    await screen.findAllByTestId('harbor-asset');
+    expect(screen.getByText(/starts with one that everyone/)).toBeInTheDocument();
+    expect(screen.queryByText('down')).not.toBeInTheDocument();
   });
 
   it('lists macOS downloads first for a Mac, both builds, with the checksums link', async () => {
@@ -56,10 +67,12 @@ describe('GettingStarted', () => {
     expect(screen.getByRole('link', { name: 'All releases' })).toBeInTheDocument();
   });
 
-  it('does not offer credential creation while restricted', async () => {
-    mockFetch({ 'GET /harbor/downloads': { body: downloads } });
+  it('says that a restricted account cannot pair, and asks for no executives', async () => {
+    const calls = mockFetch({ 'GET /harbor/downloads': { body: downloads } });
     renderPage(<GettingStarted platform={mac} />, { session: { session: { ...userSession, Restricted: true, AccountState: 'Suspended' } } });
-    expect(screen.queryByRole('button', { name: /Create credential/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/Credentials cannot be created/)).toBeInTheDocument();
+    expect(screen.getByText(/cannot be paired while the account is suspended/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /executive/ })).not.toBeInTheDocument();
+    await screen.findAllByTestId('harbor-asset');
+    expect(calls.some((c) => c.path === '/executives')).toBe(false);
   });
 });

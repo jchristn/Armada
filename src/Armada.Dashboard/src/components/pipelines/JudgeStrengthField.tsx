@@ -1,4 +1,4 @@
-import type { JudgeStrengthPolicy } from '@armada/client/types/models';
+import type { JudgeStrengthPolicy } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 
 export const JUDGE_STRENGTH_TIP = 'A Judge must be at least as strong as the stages it reviews. Wait holds the Judge stage with a blocker until a strong enough captain is free; Proceed and flag runs it on a weaker captain and flags the review; Off routes the Judge like any other stage.';

@@ -226,7 +226,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient wrongKeyClient = new HttpClient();
                 wrongKeyClient.BaseAddress = authClient.BaseAddress;
-                wrongKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "wrong-api-key");
+                wrongKeyClient.DefaultRequestHeaders.Add("Authorization", "Bearer wrong-api-key");
 
                 HttpResponseMessage response = await wrongKeyClient.GetAsync("/api/v1/status");
                 AssertNotNull(response);
@@ -283,7 +283,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient wrongKeyClient = new HttpClient();
                 wrongKeyClient.BaseAddress = authClient.BaseAddress;
-                wrongKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "totally-wrong-key");
+                wrongKeyClient.DefaultRequestHeaders.Add("Authorization", "Bearer totally-wrong-key");
 
                 HttpResponseMessage response = await wrongKeyClient.GetAsync("/api/v1/status/health");
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);

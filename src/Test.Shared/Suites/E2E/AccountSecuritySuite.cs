@@ -81,7 +81,7 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "o17", false).ConfigureAwait(false);
-                using (HttpClient self = CreateBearerClient(fx, user.BearerToken))
+                using (HttpClient self = user.CreateSessionClient(fx))
                 {
                     UserMaster me = await JsonHelper.DeserializeAsync<UserMaster>(await self.GetAsync("/api/v1/users/" + user.UserId).ConfigureAwait(false)).ConfigureAwait(false);
                     const string NewPassword = "o17-new-password";
@@ -113,6 +113,42 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(HttpStatusCode.OK, await LoginStatusAsync(fx, user.TenantId, AdminSet, target.Email).ConfigureAwait(false), "the admin-set password signs in");
             }));
 
+            cases.Add(CaseAsync("password_change_ends_other_sessions", "A password change ends the person's other sessions, keeps the one that made it, and leaves tokens alone", TestTags.Negative, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "pwend", false).ConfigureAwait(false);
+                UserMaster target = await JsonHelper.DeserializeAsync<UserMaster>(await fx.AuthClient.GetAsync("/api/v1/users/" + user.UserId).ConfigureAwait(false)).ConfigureAwait(false);
+                const string Second = "second-password-1";
+                const string Third = "third-password-1";
+                const string Fourth = "fourth-password-1";
+                using (HttpClient self = user.CreateSessionClient(fx))
+                using (HttpClient token = user.CreateClient(fx.BaseUrl))
+                {
+                    string other = await SessionAsync(fx, user.TenantId, target.Email, "testpass").ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.OK, await WhoAmIStatusAsync(fx, other).ConfigureAwait(false), "the other session works");
+
+                    HttpResponseMessage own = await self.PutAsync("/api/v1/account/password", JsonHelper.ToJsonContent(new { CurrentPassword = "testpass", NewPassword = Second })).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.OK, own.StatusCode, "own change");
+                    AssertEqual(HttpStatusCode.Unauthorized, await WhoAmIStatusAsync(fx, other).ConfigureAwait(false), "account route ended the other session");
+                    AssertEqual(HttpStatusCode.OK, (await self.GetAsync("/api/v1/whoami").ConfigureAwait(false)).StatusCode, "the caller stays signed in");
+
+                    other = await SessionAsync(fx, user.TenantId, target.Email, Second).ConfigureAwait(false);
+                    HttpResponseMessage edited = await self.PutAsync("/api/v1/users/" + user.UserId, JsonHelper.ToJsonContent(new { Email = target.Email, Password = Third, CurrentPassword = Second, Active = true })).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.OK, edited.StatusCode, "own change on the user route");
+                    AssertEqual(HttpStatusCode.Unauthorized, await WhoAmIStatusAsync(fx, other).ConfigureAwait(false), "user route ended the other session");
+                    AssertEqual(HttpStatusCode.OK, (await self.GetAsync("/api/v1/whoami").ConfigureAwait(false)).StatusCode, "the caller stays signed in");
+
+                    HttpResponseMessage renamed = await fx.AuthClient.PutAsync("/api/v1/users/" + user.UserId, JsonHelper.ToJsonContent(new { Email = target.Email, FirstName = "Renamed", Active = true })).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.OK, renamed.StatusCode, "an edit without a password");
+                    AssertEqual(HttpStatusCode.OK, (await self.GetAsync("/api/v1/whoami").ConfigureAwait(false)).StatusCode, "an edit without a password ends nothing");
+
+                    HttpResponseMessage reset = await fx.AuthClient.PutAsync("/api/v1/users/" + user.UserId, JsonHelper.ToJsonContent(new { Email = target.Email, Password = Fourth, Active = true })).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.OK, reset.StatusCode, "administrator reset");
+                    AssertEqual(HttpStatusCode.Unauthorized, (await self.GetAsync("/api/v1/whoami").ConfigureAwait(false)).StatusCode, "a reset ends every session of the person");
+                    AssertEqual(HttpStatusCode.OK, (await token.GetAsync("/api/v1/whoami").ConfigureAwait(false)).StatusCode, "a personal token goes on");
+                }
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Account Security (O-06, O-17)",
@@ -122,6 +158,21 @@ namespace Test.Shared.Suites.E2E
         #endregion
 
         #region Private-Methods
+
+        private static async Task<string> SessionAsync(E2EServerFixture fx, string tenantId, string email, string password)
+        {
+            HttpResponseMessage response = await fx.UnauthClient.PostAsync("/api/v1/authenticate", JsonHelper.ToJsonContent(new { TenantId = tenantId, Email = email, Password = password })).ConfigureAwait(false);
+            return (await JsonHelper.DeserializeAsync<AuthenticateResult>(response).ConfigureAwait(false)).Token!;
+        }
+
+        private static async Task<HttpStatusCode> WhoAmIStatusAsync(E2EServerFixture fx, string session)
+        {
+            using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/whoami"))
+            {
+                request.Headers.Add("X-Token", session);
+                return (await fx.UnauthClient.SendAsync(request).ConfigureAwait(false)).StatusCode;
+            }
+        }
 
         private static async Task<HttpStatusCode> LoginStatusAsync(E2EServerFixture fx, string tenantId, string password, string? email = null)
         {

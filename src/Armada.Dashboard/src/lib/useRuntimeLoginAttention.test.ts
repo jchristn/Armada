@@ -1,11 +1,11 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getHealth, listRuntimeLogins } from '@armada/client';
-import type { RuntimeLogin } from '@armada/client/types/models';
+import { getHealth, listRuntimeLogins } from 'armada-ai-client';
+import type { RuntimeLogin } from 'armada-ai-client/types/models';
 import { countLoginAttention, useRuntimeLoginAttention } from './useRuntimeLoginAttention';
 import { loginAttentionFromHealth, runtimeLoginAlerts } from './dashboardStatus';
 
-vi.mock('@armada/client', () => ({ getHealth: vi.fn(), listRuntimeLogins: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getHealth: vi.fn(), listRuntimeLogins: vi.fn() }));
 
 const t = (s: string, p?: Record<string, string | number | null | undefined>) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => String(p?.[k] ?? ''));
 const login = (over: Partial<RuntimeLogin>): RuntimeLogin => ({

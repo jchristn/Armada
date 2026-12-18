@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listBlackBox } from '@armada/client';
-import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
+import { listBlackBox } from 'armada-ai-client';
+import type { BlackBoxEntrySummary } from 'armada-ai-client/types/blackbox';
 import { PagedList } from '../../components/app/PagedList';
 import { ListRow, SelectField, StatusBadge } from '../../components/ui';
 import { useLiveRefresh } from '../../data/useLiveRefresh';

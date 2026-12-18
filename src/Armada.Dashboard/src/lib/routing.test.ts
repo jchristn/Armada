@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { buildEntityNotification, entityChangeFromMessage } from './notificationEvents';
 import { entityRoute, notificationRoute } from './routing';
 

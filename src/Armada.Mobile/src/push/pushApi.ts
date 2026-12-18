@@ -1,6 +1,6 @@
-import { ApiError } from '@armada/client';
+import { ApiError } from 'armada-ai-client';
 import { sessionRequest, type ServerSession, type SessionFetch } from '../api/serverSession';
-import { LEGACY_TIER_UP_CATEGORY, type PushCategory, type PushDevice, type PushDeviceRegisterRequest, type PushTestResult } from './types';
+import { LEGACY_CATEGORIES, type PushCategory, type PushDevice, type PushDeviceRegisterRequest, type PushTestResult } from './types';
 
 /**
  * /api/v1/push/devices for one session. Bodies use the server's PascalCase names; responses are camelized. Every call
@@ -21,8 +21,8 @@ async function sendCategories<T>(categories: PushCategory[] | null, send: (categ
   try {
     return await send(categories);
   } catch (err) {
-    if (!(err instanceof ApiError) || (err.status !== 400 && err.status !== 500) || !categories?.includes('MissionTieredUp')) throw err;
-    return send(categories.map((category) => (category === 'MissionTieredUp' ? LEGACY_TIER_UP_CATEGORY : category)));
+    if (!(err instanceof ApiError) || (err.status !== 400 && err.status !== 500) || !categories?.some((category) => LEGACY_CATEGORIES[category])) throw err;
+    return send(categories.map((category) => LEGACY_CATEGORIES[category] ?? category));
   }
 }
 

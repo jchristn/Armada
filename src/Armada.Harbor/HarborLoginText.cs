@@ -136,9 +136,7 @@ namespace Armada.Harbor
             if (ex == null) throw new ArgumentNullException(nameof(ex));
             if (ex.StatusCode == 0) return "cannot reach the Admiral (" + HarborUi.ApiErrorDetail(ex) + ").";
             if (ex.StatusCode == 401 || ex.StatusCode == 403)
-                return admiralLocal
-                    ? "not authorized; this Admiral's settings.json has no API key Harbor can use, or the key may not manage logins. Set an access key in Settings > General."
-                    : "not authorized; set an access key (an Armada credential that may manage logins) in Settings > General.";
+                return "not authorized; the account signed in here may not do this.";
             if (ex.StatusCode == 404) return "the Admiral does not know this Harbor or its logins (" + ex.Message + ").";
             return ex.Message;
         }

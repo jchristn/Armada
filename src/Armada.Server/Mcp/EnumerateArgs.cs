@@ -55,6 +55,11 @@ namespace Armada.Server.Mcp
         public string? CaptainId { get; set; }
 
         /// <summary>
+        /// Filter by the employee that does the work, an employee id or a name (missions only).
+        /// </summary>
+        public string? Employee { get; set; }
+
+        /// <summary>
         /// Filter by voyage ID.
         /// </summary>
         public string? VoyageId { get; set; }
@@ -66,6 +71,36 @@ namespace Armada.Server.Mcp
 
         /// <summary>Selection decision ID required for candidate enumeration.</summary>
         public string? DecisionId { get; set; }
+
+        /// <summary>
+        /// Scope of the freeze (freezes only).
+        /// </summary>
+        public Armada.Core.Enums.FreezeScopeEnum? Scope { get; set; }
+
+        /// <summary>
+        /// Employee or lineage that the freeze is placed on (freezes only).
+        /// </summary>
+        public string? ScopeId { get; set; }
+
+        /// <summary>
+        /// Who placed the freeze (freezes only).
+        /// </summary>
+        public Armada.Core.Enums.FreezePlacerEnum? PlacedBy { get; set; }
+
+        /// <summary>
+        /// What started the work (lineages only).
+        /// </summary>
+        public Armada.Core.Enums.LineageRootKindEnum? RootKind { get; set; }
+
+        /// <summary>
+        /// Executive that the work runs under (lineages only).
+        /// </summary>
+        public string? RootEmployeeId { get; set; }
+
+        /// <summary>
+        /// Only the lineages under this root (lineages only).
+        /// </summary>
+        public string? RootLineageId { get; set; }
 
         /// <summary>
         /// Employee whose revisions to list (employee_revisions).
@@ -156,9 +191,39 @@ namespace Armada.Server.Mcp
         public string? RunId { get; set; }
 
         /// <summary>
-        /// Ask thread ID filter (ath_ prefix); used by cli_permission_requests.
+        /// Conversation ID filter (ath_ prefix); used by cli_permission_requests.
         /// </summary>
-        public string? ThreadId { get; set; }
+        public string? ConversationId { get; set; }
+
+        /// <summary>
+        /// Message whose tool calls to return.
+        /// </summary>
+        public string? MessageId { get; set; }
+
+        /// <summary>
+        /// Running turn whose tool calls to return.
+        /// </summary>
+        public string? TurnId { get; set; }
+
+        /// <summary>
+        /// Return messages before this sequence.
+        /// </summary>
+        public int? BeforeSequence { get; set; }
+
+        /// <summary>
+        /// Objective of the conversations.
+        /// </summary>
+        public string? ObjectiveId { get; set; }
+
+        /// <summary>
+        /// True for the conversations shared in the caller's offices.
+        /// </summary>
+        public bool? SharedWithMe { get; set; }
+
+        /// <summary>
+        /// Include archived conversations.
+        /// </summary>
+        public bool? IncludeArchived { get; set; }
 
         /// <summary>
         /// Include RenderedText, OutputText and ErrorText on fleet action run targets (default false). When false,
@@ -242,6 +307,7 @@ namespace Armada.Server.Mcp
             query.ToCaptainId = ToCaptainId;
             query.UnreadOnly = UnreadOnly;
             query.ParentMissionId = ParentMissionId;
+            query.Employee = Employee;
             query.RootsOnly = RootsOnly;
             query.MaxConcurrency = MaxConcurrency;
             query.LoginId = LoginId;

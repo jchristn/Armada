@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { deleteFleetAction, enumerateFleetActions, getSettings } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { FleetAction } from '@armada/client/types/models';
+import { deleteFleetAction, enumerateFleetActions, getSettings } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { FleetAction } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';

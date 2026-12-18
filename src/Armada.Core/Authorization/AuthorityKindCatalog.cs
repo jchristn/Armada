@@ -1,0 +1,158 @@
+namespace Armada.Core.Authorization
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// One row for each authority kind: what it allows, who may grant it, and what an item of it carries.
+    /// </summary>
+    public static class AuthorityKindCatalog
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// The rows, in the order of <see cref="AuthorityKindEnum"/>.
+        /// </summary>
+        public static IReadOnlyList<AuthorityKindDefinition> Rows
+        {
+            get { return _Rows; }
+        }
+
+        #endregion
+
+        #region Private-Members
+
+        private static readonly AuthorityScopeKindEnum[] _Places = { AuthorityScopeKindEnum.Fleet, AuthorityScopeKindEnum.Vessel };
+        private static readonly AuthorityScopeKindEnum[] _Captains =
+        {
+            AuthorityScopeKindEnum.Captain, AuthorityScopeKindEnum.Login, AuthorityScopeKindEnum.Runtime, AuthorityScopeKindEnum.Model, AuthorityScopeKindEnum.Tier
+        };
+
+        private static readonly IReadOnlyList<AuthorityKindDefinition> _Rows = Build();
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The row of a kind.
+        /// </summary>
+        /// <param name="kind">Authority kind.</param>
+        /// <returns>The row.</returns>
+        public static AuthorityKindDefinition For(AuthorityKindEnum kind)
+        {
+            return _Rows.First(r => r.Kind == kind);
+        }
+
+        /// <summary>
+        /// Whether an item's scope reaches what an act concerns. Rows that name a place (a fleet or a vessel), or a captain
+        /// (a captain, a login or a runtime), widen each other; every other kind of row narrows on its own.
+        /// </summary>
+        /// <param name="scopes">Scope rows of the item.</param>
+        /// <param name="demand">What the act concerns.</param>
+        /// <returns>True when the scope reaches it.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static bool Reaches(IReadOnlyCollection<AuthorityScope> scopes, AuthorityDemand demand)
+        {
+            if (scopes == null) throw new ArgumentNullException(nameof(scopes));
+            if (demand == null) throw new ArgumentNullException(nameof(demand));
+            return scopes.GroupBy(s => GroupOf(s.Kind)).All(group => group.Any(scope => Names(scope, demand)));
+        }
+
+        /// <summary>
+        /// Whether a person with these roles holds a permission level.
+        /// </summary>
+        /// <param name="level">Permission level.</param>
+        /// <param name="isAdmin">Whether the person is a global administrator.</param>
+        /// <param name="isTenantAdmin">Whether the person is a tenant administrator.</param>
+        /// <returns>True when the roles cover it.</returns>
+        public static bool Holds(PermissionLevel level, bool isAdmin, bool isTenantAdmin)
+        {
+            switch (level)
+            {
+                case PermissionLevel.AdminOnly: return isAdmin;
+                case PermissionLevel.TenantAdmin: return isAdmin || isTenantAdmin;
+                default: return true;
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static bool Names(AuthorityScope scope, AuthorityDemand demand)
+        {
+            if (String.Equals(scope.Value, AuthorityScope.Any, StringComparison.Ordinal)) return true;
+            return demand.Subjects.TryGetValue(scope.Kind, out List<string>? names) && names.Contains(scope.Value, StringComparer.OrdinalIgnoreCase);
+        }
+
+        internal static AuthorityScopeKindEnum GroupOf(AuthorityScopeKindEnum kind)
+        {
+            switch (kind)
+            {
+                case AuthorityScopeKindEnum.Fleet: return AuthorityScopeKindEnum.Vessel;
+                case AuthorityScopeKindEnum.Login:
+                case AuthorityScopeKindEnum.Runtime: return AuthorityScopeKindEnum.Captain;
+                default: return kind;
+            }
+        }
+
+        private static AuthorityKindDefinition Row(AuthorityKindEnum kind, string text, AuthorityScopeKindEnum[] required, params AuthorityScopeKindEnum[] more)
+        {
+            return new AuthorityKindDefinition { Kind = kind, Text = text, RequiredScopes = required, Scopes = required.Concat(more).ToArray() };
+        }
+
+        private static AuthorityKindDefinition Later(AuthorityKindEnum kind, string text, string arrivesWith, params AuthorityScopeKindEnum[] scopes)
+        {
+            return new AuthorityKindDefinition { Kind = kind, Text = text, RequiredScopes = scopes, Scopes = scopes, ArrivesWith = arrivesWith };
+        }
+
+        private static IReadOnlyList<AuthorityKindDefinition> Build()
+        {
+            AuthorityScopeKindEnum[] none = Array.Empty<AuthorityScopeKindEnum>();
+            return new List<AuthorityKindDefinition>
+            {
+                new AuthorityKindDefinition
+                {
+                    Kind = AuthorityKindEnum.Dispatch, Text = "start, change, restart and cancel voyages and missions", RequiredScopes = _Places,
+                    Scopes = _Places.Append(AuthorityScopeKindEnum.WorkspaceKind).ToArray(), HasParallelLimit = true
+                },
+                Row(AuthorityKindEnum.ChoosePipeline, "pick the pipeline of a voyage", new[] { AuthorityScopeKindEnum.Pipeline }),
+                Row(AuthorityKindEnum.ChooseCaptain, "pick the captain, login, runtime, model or tier of a mission", _Captains),
+                new AuthorityKindDefinition
+                {
+                    Kind = AuthorityKindEnum.Hire, Text = "create direct reports", GrantorLevel = PermissionLevel.Authenticated,
+                    RequiredScopes = new[] { AuthorityScopeKindEnum.Duty }, Scopes = new[] { AuthorityScopeKindEnum.Duty, AuthorityScopeKindEnum.Captain }, HasTreeLimits = true
+                },
+                new AuthorityKindDefinition
+                {
+                    Kind = AuthorityKindEnum.Retune, Text = "change the definition of an employee below it", GrantorLevel = PermissionLevel.Authenticated,
+                    Scopes = new[] { AuthorityScopeKindEnum.Subtree, AuthorityScopeKindEnum.RetuneClass }
+                },
+                new AuthorityKindDefinition
+                {
+                    Kind = AuthorityKindEnum.Retire, Text = "retire an employee below it", GrantorLevel = PermissionLevel.Authenticated, Scopes = new[] { AuthorityScopeKindEnum.Subtree }
+                },
+                Row(AuthorityKindEnum.Land, "merge finished work", _Places, AuthorityScopeKindEnum.LandingMode),
+                Row(AuthorityKindEnum.OpenPullRequest, "open and update pull requests", _Places),
+                Later(AuthorityKindEnum.Publish, "publish a release with a granted secret", "AG-8.10", AuthorityScopeKindEnum.Registry, AuthorityScopeKindEnum.Vessel),
+                Later(AuthorityKindEnum.PostOutward, "post where outsiders read", "AG-8.18", AuthorityScopeKindEnum.Channel),
+                Row(AuthorityKindEnum.CreateVessel, "register a repository as a vessel", new[] { AuthorityScopeKindEnum.Account }, AuthorityScopeKindEnum.Visibility),
+                Later(AuthorityKindEnum.UseToolServer, "call a registered tool server", "AG-6", AuthorityScopeKindEnum.ToolServer, AuthorityScopeKindEnum.Tool),
+                Later(AuthorityKindEnum.ConsultOutside, "send work and questions to remote employees", "AG-4.13", AuthorityScopeKindEnum.RemoteEmployee),
+                new AuthorityKindDefinition
+                {
+                    Kind = AuthorityKindEnum.ActForTeam, Text = "take on requests from employees below it, under authority it may pass down",
+                    GrantorLevel = PermissionLevel.Authenticated, Scopes = new[] { AuthorityScopeKindEnum.Subtree }
+                },
+                Row(AuthorityKindEnum.ReadAcross, "read about employees outside its own team", new[] { AuthorityScopeKindEnum.Subtree }),
+                Later(AuthorityKindEnum.SetStandingOrders, "create and change its own standing orders", "AG-5", none)
+            }.AsReadOnly();
+        }
+
+        #endregion
+    }
+}

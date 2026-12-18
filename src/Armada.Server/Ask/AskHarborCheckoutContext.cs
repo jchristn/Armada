@@ -12,7 +12,7 @@ namespace Armada.Server.Ask
     using Armada.Core.Services.Ask;
 
     /// <summary>
-    /// Tells an Ask turn that runs on a Harbor where the conversation owner's vessels are checked out on that machine. The
+    /// Tells a conversation turn that runs on a Harbor where the conversation owner's vessels are checked out on that machine. The
     /// turn runs in a scratch folder there, and a vessel's LocalPath and WorkingDirectory describe the Admiral's machine,
     /// so without this the captain has no way to find a repository's files.
     /// </summary>
@@ -40,27 +40,27 @@ namespace Armada.Server.Ask
         /// </summary>
         /// <param name="database">Database.</param>
         /// <param name="checkouts">Where Harbors have vessels checked out (asks the Harbor and remembers its answers).</param>
-        /// <param name="threads">Ask thread service (for the owner's role).</param>
-        /// <param name="thread">The conversation.</param>
+        /// <param name="conversations">Conversation service (for the owner's role).</param>
+        /// <param name="conversation">The conversation.</param>
         /// <param name="harborId">The Harbor the turn runs on.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The section, or null when the Harbor has no checkout of any of the owner's vessels.</returns>
         /// <exception cref="ArgumentNullException">Thrown when a required argument is null.</exception>
-        public static async Task<string?> BuildAsync(DatabaseDriver database, HarborCheckoutDirectory checkouts, AskThreadService threads, AskThread thread, string harborId, CancellationToken token)
+        public static async Task<string?> BuildAsync(DatabaseDriver database, HarborCheckoutDirectory checkouts, ConversationService conversations, Conversation conversation, string harborId, CancellationToken token)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (checkouts == null) throw new ArgumentNullException(nameof(checkouts));
-            if (threads == null) throw new ArgumentNullException(nameof(threads));
-            if (thread == null) throw new ArgumentNullException(nameof(thread));
-            if (String.IsNullOrWhiteSpace(harborId) || String.IsNullOrEmpty(thread.TenantId)) return null;
+            if (conversations == null) throw new ArgumentNullException(nameof(conversations));
+            if (conversation == null) throw new ArgumentNullException(nameof(conversation));
+            if (String.IsNullOrWhiteSpace(harborId) || String.IsNullOrEmpty(conversation.TenantId)) return null;
 
             // The vessels the owner can see, as through the turn's scoped MCP session: the tenant's for an admin, else
             // the owner's own.
-            AuthContext? owner = await threads.ReadOwnerContextAsync(thread, token).ConfigureAwait(false);
+            AuthContext? owner = await conversations.ReadOwnerContextAsync(conversation, token).ConfigureAwait(false);
             bool tenantWide = owner != null && (owner.IsAdmin || owner.IsTenantAdmin);
-            List<Vessel> vessels = tenantWide || String.IsNullOrEmpty(thread.UserId)
-                ? await database.Vessels.EnumerateAsync(thread.TenantId!, token).ConfigureAwait(false)
-                : await database.Vessels.EnumerateAsync(thread.TenantId!, thread.UserId!, token).ConfigureAwait(false);
+            List<Vessel> vessels = tenantWide || String.IsNullOrEmpty(conversation.UserId)
+                ? await database.Vessels.EnumerateAsync(conversation.TenantId!, token).ConfigureAwait(false)
+                : await database.Vessels.EnumerateAsync(conversation.TenantId!, conversation.UserId!, token).ConfigureAwait(false);
             List<Vessel> candidates = vessels
                 .Where(v => v.Active)
                 .OrderByDescending(v => v.LastUpdateUtc)

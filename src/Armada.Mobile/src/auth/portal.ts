@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
-import { getHealth } from '@armada/client';
-import type { AccountState } from '@armada/client/types/models';
+import { getHealth } from 'armada-ai-client';
+import type { AccountState } from 'armada-ai-client/types/models';
 import { useQuery } from '../data/useQuery';
 import { externalUrl, openExternalUrl } from '../lib/externalLinks';
 import { normalizeServerUrl } from '../profiles/serverUrl';

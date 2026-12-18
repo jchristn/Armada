@@ -96,7 +96,7 @@ namespace Test.Shared.Suites.E2E
 
                 using HttpClient mcp = new HttpClient();
                 mcp.BaseAddress = fx.McpClient.BaseAddress;
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
 
                 string added = await McpTestCalls.CallToolAsync(mcp, "add_vessel", new
                 {

@@ -70,31 +70,6 @@ namespace Armada.Core.Database.Interfaces
         Task<List<TenantMetadata>> EnumerateByStateAsync(TenantStateEnum state, CancellationToken token = default);
 
         /// <summary>
-        /// Read the stored outcome of a tenant creation by its Idempotency-Key (2.0.0); null when the key is unknown.
-        /// </summary>
-        Task<TenantCreateRecord?> ReadCreateRecordAsync(string idempotencyKey, CancellationToken token = default);
-
-        /// <summary>
-        /// Claim an Idempotency-Key for a tenant creation (2.0.0). False when the key is already claimed.
-        /// </summary>
-        Task<bool> TryClaimCreateRecordAsync(TenantCreateRecord record, CancellationToken token = default);
-
-        /// <summary>
-        /// Store the response of a finished tenant creation under its Idempotency-Key (2.0.0).
-        /// </summary>
-        Task CompleteCreateRecordAsync(string idempotencyKey, string tenantId, string responseJson, CancellationToken token = default);
-
-        /// <summary>
-        /// Release a claimed Idempotency-Key whose creation failed, so the request can be retried (2.0.0).
-        /// </summary>
-        Task ReleaseCreateRecordAsync(string idempotencyKey, CancellationToken token = default);
-
-        /// <summary>
-        /// Delete tenant creation records older than the cutoff (2.0.0). Returns the number deleted.
-        /// </summary>
-        Task<int> PruneCreateRecordsAsync(DateTime olderThanUtc, CancellationToken token = default);
-
-        /// <summary>
         /// Count a tenant's rows in one of the tables <see cref="TenantHostingStore"/> allows for usage (2.0.0),
         /// optionally only those created in [fromUtc, toUtc).
         /// </summary>

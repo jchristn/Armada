@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listModelProfiles } from '@armada/client';
+import { listModelProfiles } from 'armada-ai-client';
 import { servedContextLabel } from '@dashboard/lib/modelProfiles';
-import type { ModelProfile } from '@armada/client/types/models';
+import type { ModelProfile } from 'armada-ai-client/types/models';
 import { useSplitSelection } from '../../components/app/useSplitSelection';
 import { PagedList } from '../../components/app/PagedList';
 import { EmptyState, ListRow, SearchField, SplitView, StatusBadge } from '../../components/ui';

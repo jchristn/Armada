@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { apiErrorMessage, deleteRuntimeLogin, listRuntimeLoginCaptains, listRuntimeLogins } from '@armada/client';
+import { apiErrorMessage, deleteRuntimeLogin, listRuntimeLoginCaptains, listRuntimeLogins } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, RuntimeLogin, RuntimeLoginDeleteResult } from '@armada/client/types/models';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, RuntimeLogin, RuntimeLoginDeleteResult } from 'armada-ai-client/types/models';
 import { loginFailureText, loginIdentity } from '../../lib/runtimeLogins';
 import { replacementLogins } from '../../lib/loginsTab';
 import DialogShell from '../shared/DialogShell';
@@ -40,7 +41,7 @@ export default function DeleteLoginDialog({ login, onClose, onDeleted }: DeleteL
     setReplacementId('');
     Promise.all([
       listRuntimeLoginCaptains(login.id, { maxResults: NAMED_CAPTAINS }),
-      listRuntimeLogins({ runtime: login.runtime, harborId: login.harborId ?? undefined, admiralHostOnly: login.harborId ? undefined : true, maxResults: 1000 }),
+      listAll(listRuntimeLogins, { runtime: login.runtime, harborId: login.harborId ?? undefined, admiralHostOnly: login.harborId ? undefined : true }),
     ]).then(([bound, same]) => {
       if (!live) return;
       setCaptains(bound.objects ?? []);

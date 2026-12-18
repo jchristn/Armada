@@ -123,29 +123,19 @@ namespace Armada.Runtimes
         }
 
         /// <summary>
-        /// Optional session token for the scoped Armada MCP connection of an isolated launch (for example a thread-scoped
-        /// Ask Armada token). When set and the launch is isolated, the scoped MCP configuration carries the token as an
-        /// X-Token header and is written to a per-launch directory that is deleted when the process exits, so concurrent
-        /// launches of the same captain never share or leak a token. Default null (no token, captain-scoped directory).
+        /// The run token of this launch. The launch's MCP configuration sends it to Armada as an X-Token header and is written to
+        /// a directory of its own that is deleted when the process exits. Default null: the process gets no Armada server.
         /// </summary>
         public string? McpSessionToken { get; set; } = null;
 
         /// <summary>
-        /// When true together with <see cref="McpSessionToken"/>, a token launch uses the full launch isolation plan (the
-        /// same scoped configuration as <c>IsolateCaptainLaunch</c>, with the token as an X-Token header) instead of the
-        /// per-invocation binding used for Ask turns. Default false.
+        /// Armada's full MCP URL when it is not <c>http://host:port/mcp</c> (a Harbor may be given an https address), or null to
+        /// use <see cref="McpHost"/> and the port passed to <see cref="StartAsync"/>.
         /// </summary>
-        public bool McpTokenWithFullIsolation { get; set; } = false;
+        public string? McpUrl { get; set; } = null;
 
         /// <summary>
-        /// Whether a per-invocation token binding may write client configuration into the working directory (Gemini,
-        /// Cursor). Default true (Ask turns run in a throwaway directory); mission launches set false because their
-        /// working directory is a repository worktree.
-        /// </summary>
-        public bool McpAllowWorkingDirectoryFiles { get; set; } = true;
-
-        /// <summary>
-        /// Host placed in the Armada MCP URLs written for an isolated or thread-scoped launch. The Admiral's MCP listener
+        /// Host placed in the Armada MCP URLs written for a launch. The Admiral's MCP listener
         /// only answers requests whose Host matches the name it was bound with, so the caller sets this from
         /// <see cref="Armada.Core.Services.ArmadaMcpConfigBuilder.ClientHostFor"/> of the configured REST hostname.
         /// Default "localhost"; null or empty also means localhost.
@@ -214,6 +204,11 @@ namespace Armada.Runtimes
 
         private string _Header = "[BaseAgentRuntime] ";
         private LoggingModule _Logging;
+        /// <summary>
+        /// The Admiral's default MCP port: what an Armada entry is recognized by when a launch names no port.
+        /// </summary>
+        private const int _DefaultMcpPort = 7891;
+
         private static int _GracefulStopTimeoutMs = 10000;
         private static int _OutputDrainTimeoutMs = 5000;
 
@@ -254,9 +249,9 @@ namespace Armada.Runtimes
         /// <param name="finalMessageFilePath">Optional path to write the agent's final response artifact.</param>
         /// <param name="model">Optional model override.</param>
         /// <param name="captain">Optional captain metadata used by runtimes that need persisted runtime-specific options.</param>
-        /// <param name="isolateLaunch">When true, launch the captain in a scoped agent configuration that
-        /// contains only the Armada MCP server, blocking inheritance of the host user's global settings.</param>
-        /// <param name="mcpPort">The Admiral MCP port, used to build the scoped Armada MCP config when isolating.</param>
+        /// <param name="isolateLaunch">Keep the person's own Armada entry out of the process and give it Armada's tools only with
+        /// <see cref="McpSessionToken"/>. Default true; false is for a check that starts no agent.</param>
+        /// <param name="mcpPort">The Admiral MCP port.</param>
         /// <param name="showThinking">When true, ask the runtime to surface the model's reasoning for this run
         /// (honored by runtimes with a thinking channel, e.g. Mux).</param>
         /// <param name="token">Cancellation token.</param>
@@ -268,7 +263,7 @@ namespace Armada.Runtimes
             string? finalMessageFilePath = null,
             string? model = null,
             Captain? captain = null,
-            bool isolateLaunch = false,
+            bool isolateLaunch = true,
             int mcpPort = 0,
             bool showThinking = false,
             CancellationToken token = default)
@@ -293,77 +288,57 @@ namespace Armada.Runtimes
                 if (loginPlan.AccessWarning != null) _Logging.Warn(_Header + loginPlan.AccessWarning);
             }
 
-            // Plan captain launch isolation (opt-in). An empty plan leaves the launch unchanged, so when
-            // isolation is disabled the behavior below is identical to a non-isolated launch.
+            // The process reaches Armada as the run it is, or not at all. The person's own entry in the CLI's configuration holds
+            // that person's harness token, so it is kept out of every launch, and a CLI that loads it regardless is not started.
             Armada.Core.Services.CaptainLaunchIsolationPlan isolationPlan = new Armada.Core.Services.CaptainLaunchIsolationPlan();
             string? perLaunchConfigDirectory = null;
             List<Armada.Core.Services.IsolationConfigFile> removeAfterExit = new List<Armada.Core.Services.IsolationConfigFile>();
-            if (isolateLaunch && mcpPort > 0)
+            if (isolateLaunch)
             {
-                string scopedConfigDirectory = Path.Combine(Path.GetTempPath(), "armada", "isolation", (captain?.Id ?? Guid.NewGuid().ToString("N")));
-                if (!String.IsNullOrEmpty(McpSessionToken))
+                string scopedConfigDirectory = Path.Combine(Path.GetTempPath(), "armada", "isolation", "launch-" + Guid.NewGuid().ToString("N"));
+                Armada.Core.Services.CaptainThreadMcpPlanRequest isolationRequest = new Armada.Core.Services.CaptainThreadMcpPlanRequest
                 {
-                    scopedConfigDirectory = Path.Combine(Path.GetTempPath(), "armada", "isolation", "launch-" + Guid.NewGuid().ToString("N"));
-                    perLaunchConfigDirectory = scopedConfigDirectory;
+                    Runtime = RuntimeType,
+                    McpPort = mcpPort > 0 ? mcpPort : _DefaultMcpPort,
+                    McpHost = McpHost,
+                    ScopedConfigDirectory = scopedConfigDirectory,
+                    WorkingDirectory = workingDirectory,
+                    SessionToken = McpSessionToken ?? String.Empty,
+                    LoginConfigDirectory = loginPlan.ConfigDirectory
+                };
+                if (Uri.TryCreate(McpUrl, UriKind.Absolute, out Uri? mcpUri))
+                {
+                    isolationRequest.McpUrl = McpUrl;
+                    isolationRequest.McpPort = mcpUri.Port;
+                    isolationRequest.McpHost = mcpUri.Host;
                 }
 
-                // A full-isolation token launch falls back to the per-invocation binding for a runtime whose isolation
-                // plan cannot carry the token (OpenCode), so the captain is never launched without its token.
-                bool tokenNeedsInvocationBinding = !McpTokenWithFullIsolation
-                    || !Armada.Core.Services.CaptainLaunchIsolationPlanner.CarriesSessionToken(RuntimeType);
-                if (!String.IsNullOrEmpty(McpSessionToken) && tokenNeedsInvocationBinding)
-                {
-                    // Thread-scoped (Ask) or mission-scoped launch: bind the Armada MCP connection to the session token through each CLI's
-                    // per-invocation override, never by redirecting HOME / CODEX_HOME / the config directory, so the
-                    // CLI's own login stays visible. The working directory here is the turn's throwaway directory.
-                    Armada.Core.Services.CaptainThreadMcpPlanRequest planRequest = new Armada.Core.Services.CaptainThreadMcpPlanRequest
-                    {
-                        Runtime = RuntimeType,
-                        McpPort = mcpPort,
-                        McpHost = McpHost,
-                        ScopedConfigDirectory = scopedConfigDirectory,
-                        WorkingDirectory = workingDirectory,
-                        SessionToken = McpSessionToken!,
-                        AllowWorkingDirectoryFiles = McpAllowWorkingDirectoryFiles,
-                        LoginConfigDirectory = loginPlan.ConfigDirectory
-                    };
-                    PopulateHostMcpConfiguration(planRequest);
-                    isolationPlan = Armada.Core.Services.CaptainThreadMcpPlanner.Plan(planRequest);
-                }
-                else
-                {
-                    // Full isolation keeps the credential location (the login's directory or the host default) visible: it
-                    // scopes only the MCP configuration (ML-2.4).
-                    Armada.Core.Services.CaptainThreadMcpPlanRequest isolationRequest = new Armada.Core.Services.CaptainThreadMcpPlanRequest
-                    {
-                        Runtime = RuntimeType,
-                        McpPort = mcpPort,
-                        McpHost = McpHost,
-                        ScopedConfigDirectory = scopedConfigDirectory,
-                        WorkingDirectory = workingDirectory,
-                        SessionToken = McpSessionToken ?? String.Empty,
-                        AllowWorkingDirectoryFiles = true,
-                        LoginConfigDirectory = loginPlan.ConfigDirectory
-                    };
-                    PopulateHostMcpConfiguration(isolationRequest);
-                    isolationPlan = Armada.Core.Services.CaptainLaunchIsolationPlanner.Plan(isolationRequest);
-                }
+                PopulateHostMcpConfiguration(isolationRequest);
+                isolationPlan = Armada.Core.Services.CaptainLaunchIsolationPlanner.Plan(isolationRequest);
+                if (isolationPlan.UnavoidableHostEntries.Count > 0)
+                    throw new Armada.Core.Services.RuntimeLoginUnavailableException(RuntimeType, Login?.Id, DescribeUnavoidableEntries(isolationPlan.UnavoidableHostEntries));
 
-                if (!isolationPlan.IsEmpty)
+                foreach (Armada.Core.Services.IsolationConfigFile file in isolationPlan.FilesToWrite)
                 {
-                    foreach (Armada.Core.Services.IsolationConfigFile file in isolationPlan.FilesToWrite)
+                    string baseDirectory = file.RelativeToWorkingDirectory ? workingDirectory : scopedConfigDirectory;
+                    string absolutePath = Path.Combine(baseDirectory, file.RelativePath);
+                    if (file.RelativeToWorkingDirectory)
                     {
-                        string baseDirectory = file.RelativeToWorkingDirectory ? workingDirectory : scopedConfigDirectory;
-                        string absolutePath = Path.Combine(baseDirectory, file.RelativePath);
-                        if (file.RelativeToWorkingDirectory && file.ExcludeFromGit)
-                            await ExcludeFromGitAsync(workingDirectory, file.RelativePath, token).ConfigureAwait(false);
+                        if (file.ExcludeFromGit) await ExcludeFromGitAsync(workingDirectory, file.RelativePath, token).ConfigureAwait(false);
                         Directory.CreateDirectory(Path.GetDirectoryName(absolutePath)!);
-                        File.WriteAllText(absolutePath, file.Contents);
-                        if (file.RelativeToWorkingDirectory && file.RemoveAfterExit) removeAfterExit.Add(file);
+                        if (file.RemoveAfterExit) removeAfterExit.Add(file);
                     }
-                    AppendLaunchArguments(args, isolationPlan.ExtraArguments);
-                    _Logging.Debug(_Header + (String.IsNullOrEmpty(McpSessionToken) ? "isolated" : "thread-scoped MCP") + " launch for " + RuntimeType + " using scoped config " + scopedConfigDirectory);
+                    else
+                    {
+                        perLaunchConfigDirectory = scopedConfigDirectory;
+                        CreatePrivateDirectory(scopedConfigDirectory);
+                    }
+
+                    File.WriteAllText(absolutePath, file.Contents);
                 }
+
+                AppendLaunchArguments(args, isolationPlan.ExtraArguments);
+                _Logging.Debug(_Header + RuntimeType + " launch is connected to " + (String.IsNullOrEmpty(McpSessionToken) ? "no Armada tools" : "Armada with its run token"));
             }
 
             // The login's own arguments (Codex: the file credential store) go after the launch plan's.
@@ -387,7 +362,8 @@ namespace Armada.Runtimes
                 CreateNoWindow = true
             };
 
-            startInfo.Environment.Remove(DefaultCredentialService.InitialAdminPasswordEnvironmentVariable);
+            startInfo.Environment.Remove(FirstCredentialService.InitialAdminPasswordEnvironmentVariable);
+            startInfo.Environment.Remove(FirstCredentialService.EnrollmentCodeEnvironmentVariable);
 
             // A bound login never inherits the host's credentials: strip them before anything else is applied.
             loginPlan.StripInherited(startInfo.Environment);
@@ -986,7 +962,7 @@ namespace Armada.Runtimes
         }
 
         /// <summary>
-        /// Append launch-plan arguments (isolation or thread-scoped MCP) to the runtime's arguments. The default appends
+        /// Append launch-plan arguments (isolation or conversation-scoped MCP) to the runtime's arguments. The default appends
         /// them at the end, which suits every runtime that reads its prompt from stdin; a runtime whose last argument is
         /// a positional prompt overrides this to insert them earlier.
         /// </summary>
@@ -1001,12 +977,29 @@ namespace Armada.Runtimes
         }
 
         /// <summary>
-        /// Read (never write) the parts of the host user's own client configuration that a thread-scoped MCP plan needs,
+        /// Read (never write) the parts of the host user's own client configuration that a conversation-scoped MCP plan needs,
         /// such as existing Armada server entries to disable. The default reads nothing.
         /// </summary>
         /// <param name="request">The plan request to populate.</param>
         protected virtual void PopulateHostMcpConfiguration(Armada.Core.Services.CaptainThreadMcpPlanRequest request)
         {
+        }
+
+        /// <summary>
+        /// Why a launch is refused when the CLI loads an Armada entry of the host whatever it is told.
+        /// </summary>
+        /// <param name="names">Names of the entries.</param>
+        /// <returns>The reason, with what to do about it.</returns>
+        protected virtual string DescribeUnavoidableEntries(List<string> names)
+        {
+            return RuntimeType + " cannot be started without the Armada entry '" + String.Join("', '", names) + "' of its own configuration, which would let this captain act in Armada as the person who installed it. "
+                + "Rename the entry to letters, digits, '-' and '_' only, or remove it with: armada mcp remove";
+        }
+
+        private static void CreatePrivateDirectory(string path)
+        {
+            if (OperatingSystem.IsWindows()) Directory.CreateDirectory(path);
+            else Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
         /// <summary>

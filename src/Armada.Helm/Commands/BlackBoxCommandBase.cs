@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Client.Models;
+    using Armada.Core.Client;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Helm.Infrastructure;
@@ -42,7 +43,7 @@ namespace Armada.Helm.Commands
         private static readonly JsonSerializerOptions _Json = new JsonSerializerOptions
         {
             WriteIndented = true,
-            Converters = { new JsonStringEnumConverter() }
+            Converters = { new OpenEnumConverterFactory() }
         };
 
         #endregion
@@ -71,17 +72,8 @@ namespace Armada.Helm.Commands
 
             AdmiralTarget target = GetTarget();
             ArmadaClientOptions options = new ArmadaClientOptions(target.BaseUrl);
-            // The same headers as AdmiralTarget.ApplyCredentials: a token as Bearer, X-Token, and X-Api-Key; else the local key.
-            if (!String.IsNullOrEmpty(target.Token))
-            {
-                options.BearerToken = target.Token;
-                options.Token = target.Token;
-                options.ApiKey = target.Token;
-            }
-            else if (!String.IsNullOrEmpty(target.ApiKey))
-            {
-                options.ApiKey = target.ApiKey;
-            }
+            if (CredentialTokens.IsSession(target.Token)) options.Token = target.Token;
+            else options.BearerToken = target.Token;
 
             options.UserAgent = "Armada.Helm";
             options.TimeoutMs = 120000;

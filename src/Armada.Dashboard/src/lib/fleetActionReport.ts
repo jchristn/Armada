@@ -1,6 +1,6 @@
-import { enumerateFleetActionRunTargets, getFleetActionRunTarget } from '@armada/client';
-import { readPages, type PageParams } from '@armada/client/paging';
-import type { FleetActionRun, FleetActionRunTargetSummary, FleetActionTargetStatus } from '@armada/client/types/models';
+import { enumerateFleetActionRunTargets, getFleetActionRunTarget } from 'armada-ai-client';
+import { readPages, type PageParams } from 'armada-ai-client/paging';
+import type { FleetActionRun, FleetActionRunTargetSummary, FleetActionTargetStatus } from 'armada-ai-client/types/models';
 import { MISSION_MODE_LABELS, TARGET_STATUS_META, reasonLabel, type Translate } from './fleetActionLabels';
 
 /** Targets per page in the run Report view. */

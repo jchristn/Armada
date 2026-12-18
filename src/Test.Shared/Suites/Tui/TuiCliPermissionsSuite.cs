@@ -13,6 +13,7 @@ namespace Test.Shared.Suites.Tui
     using Armada.Core.Models;
     using Armada.Tui.Approvals;
     using Armada.Tui.Screens.Ask;
+    using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;
     using Test.Shared.Infrastructure;
     using Test.Shared.Infrastructure.ApiSurface;
@@ -39,7 +40,7 @@ namespace Test.Shared.Suites.Tui
             {
                 using (TuiTestHost host = Host(Request(true, true), out StubHttpHandler stub))
                 {
-                    ApprovalsScreen screen = Load(host);
+                    InboxScreen screen = Load(host);
                     ApprovalItem item = screen.Current() ?? throw new AssertionException("selected item");
                     AssertEqual(ApprovalKindEnum.CliPermission, item.Kind, "kind");
                     AssertEqual("cpr_1", item.EntityId, "entity id");
@@ -75,7 +76,7 @@ namespace Test.Shared.Suites.Tui
             {
                 using (TuiTestHost host = Host(Request(true, true), out StubHttpHandler stub))
                 {
-                    ApprovalsScreen screen = Load(host);
+                    InboxScreen screen = Load(host);
                     host.Press("A");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "rule dialog");
                     string frame = host.Screen();
@@ -100,7 +101,7 @@ namespace Test.Shared.Suites.Tui
             {
                 using (TuiTestHost host = Host(Request(true, true), out StubHttpHandler stub))
                 {
-                    ApprovalsScreen screen = Load(host);
+                    InboxScreen screen = Load(host);
                     CliPermissionDecisionModal modal = screen.Actions.RememberCliPermission(screen.Current()!) ?? throw new AssertionException("dialog");
                     host.Pump();
                     host.Press("ctrl+u").Press("enter");
@@ -121,8 +122,8 @@ namespace Test.Shared.Suites.Tui
                 thread.VesselName = null;
                 thread.MissionId = null;
                 thread.MissionTitle = null;
-                thread.ThreadId = "ath_1";
-                thread.ThreadTitle = "Docs cleanup";
+                thread.ConversationId = "ath_1";
+                thread.ConversationTitle = "Docs cleanup";
                 CliPermissionDecisionModal modal = new CliPermissionDecisionModal(thread, true, null, null);
                 AssertEqual("Captain,Global", String.Join(",", modal.Scopes), "no vessel scope");
                 AssertFalse(modal.SelectScope(CliPermissionRuleScopeEnum.Vessel), "vessel cannot be chosen");
@@ -172,7 +173,7 @@ namespace Test.Shared.Suites.Tui
             {
                 using (TuiTestHost host = Host(Request(false, false), out StubHttpHandler stub))
                 {
-                    ApprovalsScreen screen = Load(host);
+                    InboxScreen screen = Load(host);
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "An admin must decide this request.", "admin notice");
                     TuiCase.NotContains(frame, "Allow once", "no decision keys");
@@ -191,7 +192,7 @@ namespace Test.Shared.Suites.Tui
             {
                 using (TuiTestHost host = Host(Request(true, false), out StubHttpHandler stub))
                 {
-                    ApprovalsScreen screen = Load(host);
+                    InboxScreen screen = Load(host);
                     TuiCase.Contains(host.Screen(), "[Allow once] a  [Deny] d", "decision buttons without remember");
                     AssertFalse(screen.Buttons().Any(b => b.Action.DecisionKey == 'A'), "no Allow and remember button");
                     host.Press("A");
@@ -221,7 +222,7 @@ namespace Test.Shared.Suites.Tui
             {
                 StubHttpHandler stub = TuiFixtures.SignedInServer();
                 stub.Page("/api/v1/inbox/enumerate", "[]");
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/approvals", stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/inbox?tier=decision", stub))
                 {
                     int arrived = 0;
                     host.Tui.Context.Approvals.Arrived += (s, e) => arrived++;
@@ -243,12 +244,12 @@ namespace Test.Shared.Suites.Tui
                 CliPermissionRequest request = Request(true, true);
                 request.MissionId = null;
                 request.MissionTitle = null;
-                request.ThreadId = "ath_9";
+                request.ConversationId = "ath_9";
                 request.UserId = "usr_admin";
-                InboxItem own = new InboxItem { Kind = InboxItemKinds.CliPermission, EntityId = "cpr_1", Href = "/ask/ath_9", CliPermission = request, ExpiresUtc = new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc) };
+                InboxItem own = new InboxItem { Kind = InboxItemKinds.CliPermission, EntityId = "cpr_1", Href = "/conversations/ath_9", CliPermission = request, ExpiresUtc = new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc) };
                 ApprovalItem mapped = ApprovalSources.FromInbox(own) ?? throw new AssertionException("mapped");
                 AssertEqual(ApprovalKindEnum.CliPermission, mapped.Kind, "kind");
-                AssertEqual("/ask/ath_9", mapped.Route, "own conversation");
+                AssertEqual("/conversations/ath_9", mapped.Route, "own conversation");
                 AssertEqual(new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc), mapped.ExpiresUtc, "expiry");
                 InboxItem other = new InboxItem { Kind = InboxItemKinds.CliPermission, EntityId = "cpr_1", Href = "/cli-permissions?request=cpr_1", CliPermission = request };
                 AssertEqual("/captains/cpt_1", ApprovalSources.FromInbox(other)!.Route, "another user's conversation opens the captain");
@@ -260,7 +261,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "transcript_card", "The Ask transcript renders CLI permission cards and explains a tool call the CLI refused", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskThread thread = AskFixtures.Thread("ath_1", "Release prep");
+                Conversation thread = AskFixtures.Thread("ath_1", "Release prep");
                 thread.CliPermission = new CliPermissionResolution
                 {
                     Requested = CliPermissionPolicyEnum.ApproveInArmada,
@@ -268,45 +269,45 @@ namespace Test.Shared.Suites.Tui
                     Source = CliPermissionPolicySourceEnum.Captain,
                     FallbackReason = CliPermissionFallbackReasonEnum.RuntimeUnsupported
                 };
-                AskMessage pending = AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.System, AskMessageKindEnum.CliPermission, "Bash: git push origin main");
+                ConversationMessage pending = AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.CliPermission, "Bash: git push origin main");
                 pending.CliPermissionRequest = Request(true, true);
                 pending.CliPermissionRequest.MissionId = null;
                 pending.CliPermissionRequest.MissionTitle = null;
                 pending.CliPermissionRequest.VesselId = null;
                 pending.CliPermissionRequest.VesselName = null;
-                pending.CliPermissionRequest.ThreadId = "ath_1";
-                AskMessage waiting = AskFixtures.Message("amg_2", "ath_1", 2, AskMessageRoleEnum.System, AskMessageKindEnum.CliPermission, "WebFetch: https://example.com");
+                pending.CliPermissionRequest.ConversationId = "ath_1";
+                ConversationMessage waiting = AskFixtures.Message("amg_2", "ath_1", 2, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.CliPermission, "WebFetch: https://example.com");
                 waiting.CliPermissionRequest = Request(false, false);
                 waiting.CliPermissionRequest.Id = "cpr_2";
                 waiting.CliPermissionRequest.ToolName = "WebFetch";
                 waiting.CliPermissionRequest.SummaryText = "https://example.com";
-                AskMessage allowed = AskFixtures.Message("amg_3", "ath_1", 3, AskMessageRoleEnum.System, AskMessageKindEnum.CliPermission, "Bash: npm test");
+                ConversationMessage allowed = AskFixtures.Message("amg_3", "ath_1", 3, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.CliPermission, "Bash: npm test");
                 allowed.CliPermissionRequest = Request(false, false);
                 allowed.CliPermissionRequest.Id = "cpr_3";
                 allowed.CliPermissionRequest.SummaryText = "npm test";
                 allowed.CliPermissionRequest.Status = CliPermissionRequestStatusEnum.Allowed;
                 allowed.CliPermissionRequest.DecisionSource = CliPermissionDecisionSourceEnum.AllowRule;
-                AskMessage denied = AskFixtures.Message("amg_4", "ath_1", 4, AskMessageRoleEnum.System, AskMessageKindEnum.CliPermission, "Bash: rm -rf build");
+                ConversationMessage denied = AskFixtures.Message("amg_4", "ath_1", 4, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.CliPermission, "Bash: rm -rf build");
                 denied.CliPermissionRequest = Request(false, false);
                 denied.CliPermissionRequest.Id = "cpr_4";
                 denied.CliPermissionRequest.SummaryText = "rm -rf build";
                 denied.CliPermissionRequest.Status = CliPermissionRequestStatusEnum.Denied;
                 denied.CliPermissionRequest.DecisionSource = CliPermissionDecisionSourceEnum.Approver;
                 denied.CliPermissionRequest.DecisionMessage = "Not in this repo";
-                AskMessage reply = AskFixtures.Message("amg_5", "ath_1", 5, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "I could not run the tests.");
-                AskMessageToolCall refused = new AskMessageToolCall();
+                ConversationMessage reply = AskFixtures.Message("amg_5", "ath_1", 5, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "I could not run the tests.");
+                ConversationToolCall refused = new ConversationToolCall();
                 refused.ToolName = "Bash";
                 refused.Ok = false;
                 refused.ResultText = "permission denied";
                 refused.PermissionDenied = true;
                 fx.SetToolCalls(reply, refused);
-                AskMessageToolCall fine = new AskMessageToolCall();
+                ConversationToolCall fine = new ConversationToolCall();
                 fine.ToolName = "Read";
                 fine.Ok = false;
                 fine.ResultText = "no such file";
                 fx.SetToolCalls(reply, fine);
                 fx.AddThread(thread, pending, waiting, allowed, denied, reply);
-                using (TuiTestHost host = TuiCase.SignedIn(160, 90, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(160, 90, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
                     AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count == 5 && host.Tui.Ask.Conversation.Thread?.CliPermission != null && host.Tui.Ask.Conversation.ToolCalls.ContainsKey("amg_5")), "loaded");
@@ -314,7 +315,7 @@ namespace Test.Shared.Suites.Tui
                     string collapsedText = String.Join("\n", screen.Transcript.PlainLines());
                     AssertFalse(collapsedText.Contains("Allowed by a saved rule.", StringComparison.Ordinal), "decided cards start collapsed");
                     TuiCase.Contains(collapsedText, "> CLI permission", "collapsed chevron");
-                    foreach (AskMessage message in host.Tui.Ask.Conversation.Messages)
+                    foreach (ConversationMessage message in host.Tui.Ask.Conversation.Messages)
                     {
                         if (message.CliPermissionRequest != null) screen.Transcript.ViewState.Toggle(screen.Transcript.ViewState.ExpandedCliPermissions, message.CliPermissionRequest.Id);
                     }
@@ -343,19 +344,19 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "live_tool_permission_denied", "A live ask.tool completion with permissionDenied explains the refusal while streaming", () =>
+            cases.Add(TuiCase.Sync(Suite, "live_tool_permission_denied", "A live conversation.tool completion with permissionDenied explains the refusal while streaming", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskThread thread = AskFixtures.Thread("ath_1", "Release prep");
+                Conversation thread = AskFixtures.Thread("ath_1", "Release prep");
                 thread.CliPermission = new CliPermissionResolution { Requested = CliPermissionPolicyEnum.ApproveInArmada, Effective = CliPermissionPolicyEnum.ApproveInArmada, Source = CliPermissionPolicySourceEnum.ServerDefault };
-                fx.AddThread(thread, AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "run the tests"));
-                using (TuiTestHost host = TuiCase.SignedIn(160, 50, "/ask/ath_1", fx.Stub))
+                fx.AddThread(thread, AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "run the tests"));
+                using (TuiTestHost host = TuiCase.SignedIn(160, 50, "/conversations/ath_1", fx.Stub))
                 {
                     EventPump events = host.Tui.Context.Events;
                     AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count == 1 && host.Tui.Ask.Conversation.Thread?.CliPermission != null), "loaded");
-                    events.Inject(AskFixtures.EventJson("ask.turn", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"started\"}"));
-                    events.Inject(AskFixtures.EventJson("ask.tool", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"phase\":\"started\",\"id\":\"c1\",\"name\":\"Bash\",\"arguments\":{\"command\":\"npm test\"}}"));
-                    events.Inject(AskFixtures.EventJson("ask.tool", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"phase\":\"completed\",\"id\":\"c1\",\"ok\":false,\"elapsedMs\":5,\"result\":\"denied\",\"permissionDenied\":true}"));
+                    events.Inject(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"started\"}"));
+                    events.Inject(AskFixtures.EventJson("conversation.tool", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"phase\":\"started\",\"id\":\"c1\",\"name\":\"Bash\",\"arguments\":{\"command\":\"npm test\"}}"));
+                    events.Inject(AskFixtures.EventJson("conversation.tool", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"phase\":\"completed\",\"id\":\"c1\",\"ok\":false,\"elapsedMs\":5,\"result\":\"denied\",\"permissionDenied\":true}"));
                     host.Pump();
                     AssertTrue(host.WaitForText("Denied in Armada (see the permission card)."), "explanation under the live chip\n" + host.Screen());
                     TuiCase.Contains(host.Screen(), "[x!] Bash", "refused chip");
@@ -371,7 +372,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("Expires in 4:12", CliPermissionText.ExpiresIn(null, now.AddSeconds(252), now), "expires in");
                 AssertEqual("Expired", CliPermissionText.ExpiresIn(null, now.AddSeconds(-1), now), "expired");
                 AssertEqual("Denied in Armada (see the permission card).", CliPermissionText.DeniedExplanation(null, new CliPermissionResolution { Effective = CliPermissionPolicyEnum.ApproveInArmada }), "approve in armada");
-                string refuse = CliPermissionText.DeniedExplanation(null, new CliPermissionResolution { Effective = CliPermissionPolicyEnum.Refuse, Source = CliPermissionPolicySourceEnum.AskThread });
+                string refuse = CliPermissionText.DeniedExplanation(null, new CliPermissionResolution { Effective = CliPermissionPolicyEnum.Refuse, Source = CliPermissionPolicySourceEnum.Conversation });
                 AssertTrue(refuse.StartsWith("Refused: CLI tools run with policy Refuse (from this conversation).", StringComparison.Ordinal), refuse);
                 AssertFalse(refuse.Contains("fell back"), "no fallback sentence without a reason");
                 string fallback = CliPermissionText.DeniedExplanation(null, new CliPermissionResolution { Effective = CliPermissionPolicyEnum.Refuse, Source = CliPermissionPolicySourceEnum.ServerDefault, FallbackReason = CliPermissionFallbackReasonEnum.RemoteHarbor });
@@ -450,14 +451,14 @@ namespace Test.Shared.Suites.Tui
             CliPermissionRequest decided = ArmadaJson.Deserialize<CliPermissionRequest>(ArmadaJson.Serialize(request))!;
             decided.Status = CliPermissionRequestStatusEnum.Allowed;
             stub.Json("POST", DecidePath, ArmadaJson.Serialize(decided));
-            return TuiCase.SignedIn(140, 45, "/approvals", stub);
+            return TuiCase.SignedIn(140, 45, "/inbox?tier=decision", stub);
         }
 
-        private static ApprovalsScreen Load(TuiTestHost host)
+        private static InboxScreen Load(TuiTestHost host)
         {
             host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
             AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.CliPermission, "cpr_1") != null), "CLI permission item queued");
-            ApprovalsScreen screen = (ApprovalsScreen)host.Tui.Shell.Screen!;
+            InboxScreen screen = (InboxScreen)host.Tui.Shell.Screen!;
             host.Press("home");
             host.Pump();
             AssertEqual(ApprovalKindEnum.CliPermission, screen.Current()?.Kind, "selected");

@@ -4,7 +4,7 @@ namespace Armada.Tui.Ask
     using System.Collections.Generic;
 
     /// <summary>
-    /// The dashboard's Ask Armada greeting quips (empty conversation) and rotating "thinking" phrases (while a turn has
+    /// The dashboard's greeting quips (empty conversation) and rotating "thinking" phrases (while a turn has
     /// produced no text yet), with typographic punctuation folded to ASCII. Thread-safe.
     /// </summary>
     public static class AskPhrases

@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import {
   cancelMergeEntry, deleteMergeEntry, getMergeEntry, getVesselLandingPreview, processMergeEntry,
-} from '@armada/client';
-import type { LandingPreviewResult, MergeEntry } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { LandingPreviewResult, MergeEntry } from 'armada-ai-client/types/models';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { JsonSheet } from '../../components/app/JsonSheet';
 import { useConfirm } from '../../components/app/useConfirm';

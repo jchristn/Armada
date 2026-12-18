@@ -35,14 +35,14 @@ namespace Armada.Helm.Commands
         {
             PropertyNameCaseInsensitive = true,
             WriteIndented = true,
-            Converters = { new JsonStringEnumConverter() }
+            Converters = { new OpenEnumConverterFactory() }
         };
         private static readonly JsonSerializerOptions _ResponseJsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
             WriteIndented = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            Converters = { new JsonStringEnumConverter() }
+            Converters = { new OpenEnumConverterFactory() }
         };
         private ArmadaApiClient? _ApiClient;
         private HttpClient? _Client;
@@ -52,6 +52,7 @@ namespace Armada.Helm.Commands
         private AdmiralTargetRequest _TargetRequest = new AdmiralTargetRequest();
         private AdmiralTarget? _Target;
         private bool _TargetNoticeShown = false;
+        private bool _Json = false;
 
         #endregion
 
@@ -68,6 +69,7 @@ namespace Armada.Helm.Commands
             if (settings is TargetSettings ts)
             {
                 _TargetRequest = new AdmiralTargetRequest { Server = ts.Server, Token = ts.Token, Profile = ts.Profile };
+                _Json = settings is OutputSettings output && output.Json;
             }
 
             return base.Validate(context, settings);
@@ -97,7 +99,7 @@ namespace Armada.Helm.Commands
         {
             if (_Target != null) return _Target;
             ArmadaSettings local = LoadLocalSettings();
-            AdmiralTargetResolver resolver = AdmiralTargetResolver.CreateDefault(local.AdmiralPort, local.ApiKey);
+            AdmiralTargetResolver resolver = AdmiralTargetResolver.CreateDefault(local.AdmiralPort);
             AdmiralTarget target = resolver.ResolveAsync(_TargetRequest).GetAwaiter().GetResult();
             LocalOnlyCommandInfo? localOnly = LocalOnly;
             if (localOnly != null && !target.IsLocal)
@@ -187,6 +189,15 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
+        /// Asks the person for their password when an act needs fresh proof that they are present. It asks on the terminal
+        /// only: with --json or a pipe the act is refused instead.
+        /// </summary>
+        protected virtual IElevationPrompt ElevationPrompt
+        {
+            get { return new TerminalElevationPrompt(_Json); }
+        }
+
+        /// <summary>
         /// Get the base URL of the target Admiral (see <see cref="GetTarget"/>).
         /// </summary>
         protected string GetBaseUrl()
@@ -246,7 +257,7 @@ namespace Armada.Helm.Commands
             AdmiralTarget target = GetTarget();
             // Every command first checks that the Admiral is on this CLI's contract major; a mismatch ends the command with
             // a message that says which side to update.
-            HttpClient client = new HttpClient(new ArmadaContractHandler(() => target.BaseUrl, new HttpClientHandler()));
+            HttpClient client = new HttpClient(new ArmadaContractHandler(() => target.BaseUrl, new ElevationHandler(target, ElevationPrompt, new HttpClientHandler())));
             target.ApplyCredentials(client.DefaultRequestHeaders);
             _Client = client;
             return client;
@@ -292,19 +303,11 @@ namespace Armada.Helm.Commands
 
             if (!healthy)
             {
-                AnsiConsole.MarkupLine("[dim]Admiral not running -- starting embedded server...[/]");
+                Notice("[dim]Admiral not running -- starting embedded server...[/]");
                 await EmbeddedServer.StartAsync().ConfigureAwait(false);
 
-                // The embedded server may have just generated the local API key; reload settings and re-resolve the
-                // target so subsequent authenticated calls carry it.
-                _CachedSettings = await ArmadaSettings.LoadAsync().ConfigureAwait(false);
-                if (target.CredentialSource != AdmiralCredentialSourceEnum.Flag)
-                {
-                    _Target = null;
-                    _Client = null;
-                    _ApiClient = null;
-                    GetTarget();
-                }
+                string notice = Path.Combine((_CachedSettings ?? LoadLocalSettings()).DataDirectory, FirstCredentialService.NoticeFileName);
+                if (File.Exists(notice)) Console.Error.WriteLine("armada: the first sign-in of this Admiral is in " + notice + ". Read it, then run: armada login");
             }
 
             // Mark server as available (whether external or embedded)
@@ -322,7 +325,7 @@ namespace Armada.Helm.Commands
         {
             try
             {
-                EnumerationResult<Fleet>? fleetResult = await GetAsync<EnumerationResult<Fleet>>("/api/v1/fleets").ConfigureAwait(false);
+                EnumerationResult<Fleet>? fleetResult = await GetAllAsync<Fleet>("/api/v1/fleets").ConfigureAwait(false);
                 List<Fleet>? fleets = fleetResult?.Objects;
                 if (fleets != null && fleets.Count > 0) return;
 
@@ -335,7 +338,7 @@ namespace Armada.Helm.Commands
 
                 if (defaultFleet != null)
                 {
-                    AnsiConsole.MarkupLine($"[dim]Created default fleet.[/]");
+                    Notice($"[dim]Created default fleet.[/]");
                 }
             }
             catch
@@ -350,7 +353,7 @@ namespace Armada.Helm.Commands
         /// </summary>
         protected async Task<List<Captain>> EnsureCaptainsAsync()
         {
-            EnumerationResult<Captain>? captainResult = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains").ConfigureAwait(false);
+            EnumerationResult<Captain>? captainResult = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
             List<Captain>? captains = captainResult?.Objects;
             if (captains != null && captains.Count > 0) return captains;
 
@@ -448,7 +451,7 @@ namespace Armada.Helm.Commands
             string? remoteUrl = GitInference.GetRemoteUrl(directory);
 
             // Check existing vessels
-            EnumerationResult<Vessel>? vesselResult = await GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels").ConfigureAwait(false);
+            EnumerationResult<Vessel>? vesselResult = await GetAllAsync<Vessel>("/api/v1/vessels").ConfigureAwait(false);
             List<Vessel>? vessels = vesselResult?.Objects;
             if (vessels != null && vessels.Count > 0)
             {
@@ -534,6 +537,21 @@ namespace Armada.Helm.Commands
                 throw await FailAsync(response, "GET " + path).ConfigureAwait(false);
             string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             return JsonSerializer.Deserialize<T>(json, _JsonOptions);
+        }
+
+        /// <summary>
+        /// Every row of a paged GET list, read page by page, for a command that looks a name up, acts on all rows or counts
+        /// them. A command that shows a list reads one page and says how to read the rest.
+        /// </summary>
+        /// <typeparam name="T">Row type.</typeparam>
+        /// <param name="path">Route path, with filters but without paging parameters.</param>
+        /// <returns>One result that holds all rows.</returns>
+        protected async Task<EnumerationResult<T>> GetAllAsync<T>(string path)
+        {
+            string separator = path.Contains('?') ? "&" : "?";
+            List<T> all = await ArmadaPaging.ReadAllAsync(new PagedQuery(), (query, ct) =>
+                GetAsync<EnumerationResult<T>>(path + separator + String.Join("&", PagingArguments.Parts(query)))).ConfigureAwait(false);
+            return new EnumerationResult<T> { Objects = all, TotalRecords = all.Count };
         }
 
         /// <summary>
@@ -753,9 +771,9 @@ namespace Armada.Helm.Commands
                 return lookup;
             }
 
-            string path = "/api/v1/runtime-logins?maxResults=1000&name=" + Uri.EscapeDataString(value)
+            string path = "/api/v1/runtime-logins?name=" + Uri.EscapeDataString(value)
                 + (runtime.HasValue ? "&runtime=" + runtime.Value : "");
-            EnumerationResult<RuntimeLogin>? page = await GetAsync<EnumerationResult<RuntimeLogin>>(path).ConfigureAwait(false);
+            EnumerationResult<RuntimeLogin>? page = await GetAllAsync<RuntimeLogin>(path).ConfigureAwait(false);
             List<RuntimeLogin> rows = page?.Objects ?? new List<RuntimeLogin>();
             List<RuntimeLogin> exact = rows.Where(l => String.Equals(l.Name, value, StringComparison.OrdinalIgnoreCase)).ToList();
             if (exact.Count == 1)
@@ -832,7 +850,7 @@ namespace Armada.Helm.Commands
             if (hasCaptain)
             {
                 string value = settings.Captain!.Trim();
-                EnumerationResult<Captain>? page = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains?maxResults=1000").ConfigureAwait(false);
+                EnumerationResult<Captain>? page = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
                 List<Captain> captains = page?.Objects ?? new List<Captain>();
                 Captain? captain = value.StartsWith(Constants.CaptainIdPrefix, StringComparison.OrdinalIgnoreCase)
                     ? captains.FirstOrDefault(c => c.Id.Equals(value, StringComparison.OrdinalIgnoreCase))
@@ -892,16 +910,48 @@ namespace Armada.Helm.Commands
 
         #region Private-Methods
 
+        // Under --json standard output carries one document and nothing else.
+        private void Notice(string markup)
+        {
+            (_Json ? HelmConsole.Error : AnsiConsole.Console).MarkupLine(markup);
+        }
+
         private async Task<Exception> FailAsync(HttpResponseMessage response, string description)
         {
             AdmiralTarget target = GetTarget();
-            if (!target.IsLocal && (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden))
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                string? act = await ActRefusalAsync(response).ConfigureAwait(false);
+                if (act != null) return new AdmiralTargetException(AdmiralTargetErrorEnum.Forbidden, "HTTP 403 on " + description + ": " + act);
+            }
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
                 return CredentialError(target, response.StatusCode, description);
             return await HelmHttpError.FromResponseAsync(response, description).ConfigureAwait(false);
         }
 
+        private async Task<string?> ActRefusalAsync(HttpResponseMessage response)
+        {
+            await response.Content.LoadIntoBufferAsync().ConfigureAwait(false);
+            string? code;
+            try
+            {
+                code = JsonSerializer.Deserialize<Armada.Core.Client.ApiErrorEnvelope>(await response.Content.ReadAsStringAsync().ConfigureAwait(false), _JsonOptions)?.Data?.Code;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+
+            if (String.Equals(code, ActRefusal.ElevationRequired, StringComparison.Ordinal))
+                return "this needs your password, and armada asks for it on a terminal only: not with --json, and not through a pipe.";
+            if (String.Equals(code, ActRefusal.PersonOnly, StringComparison.Ordinal))
+                return "only a signed-in person can do this, and no token can. Sign in with: armada login";
+            return null;
+        }
+
         /// <summary>
-        /// The typed error for a 401 or 403 from a remote Admiral, naming the target and where the credential came from.
+        /// The typed error for a 401 or 403 from an Admiral, naming the target and where the credential came from.
         /// </summary>
         /// <param name="target">Target.</param>
         /// <param name="status">401 or 403.</param>
@@ -921,14 +971,14 @@ namespace Armada.Helm.Commands
             {
                 return new AdmiralTargetException(
                     AdmiralTargetErrorEnum.Unauthorized,
-                    "HTTP 401 on " + description + ": the Admiral at " + target.Describe() + " requires a credential and none was sent. Pass --token <bearer>, set "
-                    + AdmiralTargetResolver.TokenEnvironmentVariable + ", or store one with 'armada profile add <name> --server " + target.BaseUrl + " --token <bearer>'.");
+                    "HTTP 401 on " + description + ": the Admiral at " + target.Describe() + " requires a credential and none was sent. Sign in with 'armada login', pass --token <token>, or set "
+                    + AdmiralTargetResolver.TokenEnvironmentVariable + ".");
             }
 
             return new AdmiralTargetException(
                 AdmiralTargetErrorEnum.Unauthorized,
                 "HTTP 401 on " + description + ": the Admiral at " + target.Describe() + " rejected the credential (" + target.DescribeCredential()
-                + "). It may be wrong, inactive, or an expired session; create a bearer token (dashboard: Credentials) and pass it with --token or store it with 'armada profile add'.");
+                + "). It may be wrong, revoked or expired. Sign in again with 'armada login', or pass a personal token with --token.");
         }
 
         private static ArmadaSettings LoadLocalSettings()
@@ -956,7 +1006,7 @@ namespace Armada.Helm.Commands
             // First run: save defaults silently
             settings.InitializeDirectories();
             settings.SaveAsync().GetAwaiter().GetResult();
-            AnsiConsole.MarkupLine($"[dim]Initialized Armada config at {Markup.Escape(ArmadaSettings.DefaultSettingsPath)}[/]");
+            Notice($"[dim]Initialized Armada config at {Markup.Escape(ArmadaSettings.DefaultSettingsPath)}[/]");
         }
 
         /// <summary>
@@ -975,7 +1025,7 @@ namespace Armada.Helm.Commands
             }
 
             // Get default fleet
-            EnumerationResult<Fleet>? fleetResult = await GetAsync<EnumerationResult<Fleet>>("/api/v1/fleets").ConfigureAwait(false);
+            EnumerationResult<Fleet>? fleetResult = await GetAllAsync<Fleet>("/api/v1/fleets").ConfigureAwait(false);
             string? fleetId = fleetResult?.Objects?.FirstOrDefault()?.Id;
 
             Vessel? vessel = await PostAsync<Vessel>("/api/v1/vessels", new

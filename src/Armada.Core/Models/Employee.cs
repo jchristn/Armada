@@ -69,6 +69,13 @@ namespace Armada.Core.Models
         public string? Description { get; set; } = null;
 
         /// <summary>
+        /// What happens when a run of this employee wants to use a tool that needs permission, or null to inherit: the
+        /// captain's policy, then the server default. Set through PUT /api/v1/employees/{id}/cli-permission-policy; saving the
+        /// employee keeps it.
+        /// </summary>
+        public CliPermissionPolicyEnum? CliPermissionPolicy { get; set; } = null;
+
+        /// <summary>
         /// Manager. Null for the root of a tree.
         /// </summary>
         public string? ParentEmployeeId { get; set; } = null;
@@ -216,6 +223,12 @@ namespace Armada.Core.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         public StageOverrunActionEnum? OverrunAction { get; set; } = null;
+
+        /// <summary>
+        /// What an executive sets for its own turns. Null, or a null field in it, follows the server's settings.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+        public ExecutiveTurnSettings? TurnSettings { get; set; } = null;
 
         /// <summary>
         /// Counts the writes to the stored record. A write that was prepared from an older number is not made.

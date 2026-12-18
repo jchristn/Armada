@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { apiErrorMessage, getModelProfile, updateModelProfile } from '@armada/client';
-import type { ModelProfile, TimeoutSource } from '@armada/client/types/models';
+import { apiErrorMessage, getModelProfile, updateModelProfile } from 'armada-ai-client';
+import type { ModelProfile, TimeoutSource } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';

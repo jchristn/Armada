@@ -78,7 +78,7 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="ask">Ask session.</param>
         /// <param name="action">Quick action.</param>
         /// <param name="load">Load choices from the server (tests may set them directly).</param>
-        public AskDispatchFormView(TuiContext context, AskController ask, AskQuickAction action, bool load = true)
+        public AskDispatchFormView(TuiContext context, AskController ask, ConversationAction action, bool load = true)
             : base(context, ask, action, "Dispatch")
         {
             Vessel.PickerTitle = "Vessel";
@@ -350,7 +350,7 @@ namespace Armada.Tui.Screens.Ask
                 {
                     ArmadaPageQuery vq = new ArmadaPageQuery();
                     vq.MaxResults = 1000;
-                    EnumerationResult<Vessel>? vessels = await client.Vessels.ListAsync(vq).ConfigureAwait(false);
+                    EnumerationResult<Vessel>? vessels = await ArmadaPaging.ReadWholeAsync(vq, client.Vessels.ListAsync).ConfigureAwait(false);
                     List<Pipeline> pipelines;
                     try
                     {
@@ -366,7 +366,7 @@ namespace Armada.Tui.Screens.Ask
                     {
                         ArmadaPageQuery cq = new ArmadaPageQuery();
                         cq.MaxResults = 1000;
-                        captains = (await client.Captains.ListAsync(cq).ConfigureAwait(false))?.Objects ?? new List<Captain>();
+                        captains = (await ArmadaPaging.ReadWholeAsync(cq, client.Captains.ListAsync).ConfigureAwait(false))?.Objects ?? new List<Captain>();
                     }
                     catch (Exception)
                     {

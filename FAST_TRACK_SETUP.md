@@ -26,40 +26,50 @@ By the end of the guide:
 
 ## Step 1: Connect Armada via MCP
 
-Wire Armada into whichever agent you're driving. The quickest way is `armada mcp install`, which registers Armada with
-Claude Code, Codex, Gemini, and Cursor (and Mux, OpenCode, and pi when they are installed); `armada mcp remove` undoes it.
-To wire it by hand, prefer the HTTP transport: it talks to the running Admiral, so a single Armada server can serve
-every agent on the box.
+With the Admiral running, sign in and let Armada write the entries:
 
-### Claude Code
+```bash
+armada login          # once; keeps your session in the OS keychain
+armada mcp install    # asks before each change, and for your password once
+```
 
-Edit `.mcp.json` at the project root (project scope), or add the same entry under `mcpServers` in `~/.claude.json`
-(user scope, which is what `armada mcp install` writes):
+This registers Armada with Claude Code, Codex, Gemini, and Cursor (and Mux, OpenCode, pi and Antigravity when they are
+installed). It makes one harness token for you. The token acts with your permissions on the MCP endpoint and nowhere else,
+and is refused the acts that only a person may do. `armada token list` shows it; `armada mcp remove` takes the entries out
+and revokes it. Entries from a 1.x version carry no such token and stop working with 2.0.0: run the install again.
+
+Restart the agent afterwards. Antigravity is the one to think about: an Antigravity captain cannot run with a profile that
+holds an Armada entry. See [docs/ANTIGRAVITY_AS_ORCHESTRATOR.md](docs/ANTIGRAVITY_AS_ORCHESTRATOR.md#setup).
+
+### By hand
+
+Make a token with `armada token create --kind harness --name my-agents`. It asks for your password and shows the token once.
+
+**Claude Code**: add this under `mcpServers` in `~/.claude.json` (user scope, where `armada mcp install` writes). Do not put a
+token in a `.mcp.json` that you commit.
 
 ```json
 {
   "mcpServers": {
     "armada": {
       "type": "http",
-      "url": "http://localhost:7891/mcp"
+      "url": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
 ```
 
-Or, equivalent CLI:
+Or the equivalent command:
 
 ```bash
-claude mcp add --transport http --scope user armada http://localhost:7891/mcp
+claude mcp add --transport http --scope user armada http://localhost:7891/mcp --header "Authorization: Bearer <token>"
 ```
 
 Restart Claude Code. The tools surface as `mcp__armada__*` - they're loaded lazily, so the first call may pause briefly.
 
-### Codex CLI
-
-`armada mcp install` registers Armada with Codex over stdio (`codex mcp add armada -- armada mcp stdio`). To edit the
-configuration by hand, open `~/.codex/config.toml` (or `%USERPROFILE%\.codex\config.toml` on Windows). MCP servers are
-declared under `[mcp_servers.<name>]`; for the stdio form:
+**Codex CLI**: `~/.codex/config.toml` (or `%USERPROFILE%\.codex\config.toml` on Windows) starts `armada mcp stdio`, a bridge
+to the running Admiral:
 
 ```toml
 [mcp_servers.armada]
@@ -67,21 +77,11 @@ command = "armada"
 args = ["mcp", "stdio"]
 ```
 
-Codex releases that support streamable HTTP servers can use `url = "http://localhost:7891/mcp"` in that table instead.
+The bridge sends the harness token that `armada mcp install` stored, or the one in the environment variable `ARMADA_TOKEN`.
+Codex can also connect over HTTP: `url = "http://localhost:7891/mcp"` with `bearer_token_env_var = "ARMADA_TOKEN"` in that
+table. Codex loads tools when a session starts; they surface with the prefix Codex configures (typically `armada__<tool>`).
 
-Codex auto-loads tools from configured MCP servers on session start; no restart needed beyond exiting the current session. Tools surface with the prefix configured by Codex (typically `armada__<tool>`).
-
-### Authenticated MCP (multi-user or remote)
-
-MCP is authenticated. For a local single-user server the bare URL above is enough: when the Admiral listens on
-localhost and `Mcp.AllowUnauthenticatedLoopback` is on (the default), a caller on the same machine that sends no
-credential runs as the default tenant's tenant admin. Any credential that is sent must be valid. When the Admiral
-listens on another address (Docker, a remote host), MCP requires a credential. To have the server scope every MCP call
-to your own user (the same per-user scoping the REST API enforces), create a bearer token in the dashboard (Server >
-Credentials; the token is shown once) and add an `Authorization: Bearer <token>` header alongside the `url` in your
-agent's MCP config (`X-Api-Key: <key>` with the local API key also works). Without a credential on a local server,
-user-scoped data (your inbox, Ask history, captain chat) resolves against the default tenant admin rather than your
-user.
+The guide of each harness in [docs/](docs/) shows its own format.
 
 ### Verify the connection
 
@@ -89,7 +89,7 @@ In whichever agent you're using, ask:
 
 > Do you have access to Armada via MCP?
 
-Expected: the agent confirms a long list of Armada tools (fleets, vessels, captains, missions, voyages, merge queue, employees, playbooks, signals, status, backup, restore). If it can't see them, confirm Armada is running locally (`armada status` or check `http://localhost:7891/mcp` returns a JSON-RPC error rather than a connection refused) and that the URL in your agent config matches.
+Expected: the agent confirms a long list of Armada tools (fleets, vessels, captains, missions, voyages, merge queue, employees, playbooks, signals, status, backup, restore). If it can't see them, confirm Armada is running locally (`armada status` or check `http://localhost:7891/mcp` returns a JSON-RPC error rather than a connection refused) and that the URL in your agent config matches. A `401` means that the entry has no token or that its token was revoked: run `armada mcp install` again.
 
 ## Step 2: Point the agent at your code
 

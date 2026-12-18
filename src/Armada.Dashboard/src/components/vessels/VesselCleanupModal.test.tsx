@@ -1,10 +1,10 @@
 import { nextToken, pageOf } from '../../test/asPage';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import VesselCleanupModal from './VesselCleanupModal';
-import { getVesselCleanupInventory, listVesselCleanupResources, runVesselCleanup, type VesselCleanupInventory, type VesselCleanupResource } from '@armada/client';
+import { getVesselCleanupInventory, listVesselCleanupResources, runVesselCleanup, type VesselCleanupInventory, type VesselCleanupResource } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getVesselCleanupInventory: vi.fn(),
   listVesselCleanupResources: vi.fn(),
   runVesselCleanup: vi.fn(),

@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Activity
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;
 
@@ -51,7 +52,7 @@ namespace Armada.Tui.Screens.Activity
                 _Pages = ArmadaPaging.Window(_Page, 25, result?.TotalRecords ?? 0).TotalPages;
                 Loaded = true; LoadError = null; _Message = null; Heading = Tr("Limits");
                 _Usage.Invalidate();
-            }, null, error => { Loaded = true; Heading = Tr("Limits"); _Message = Tr("Usage could not be loaded."); _Usage.Invalidate(); });
+            }, null, error => { Loaded = true; Heading = Tr("Limits"); _Message = FailureText.Of(Context.Loc, "Usage could not be loaded.", error); _Usage.Invalidate(); });
         }
         private OpsDocument BuildDocument(OpsDocument doc)
         {
@@ -69,7 +70,7 @@ namespace Armada.Tui.Screens.Activity
 
         private void LoadLogins()
         {
-            Call((client, token) => client.Captains.ListAsync(new ArmadaPageQuery(1000), token), result =>
+            Call((client, token) => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), client.Captains.ListAsync, token), result =>
             {
                 Dictionary<string, RuntimeLoginSummary> map = new Dictionary<string, RuntimeLoginSummary>(StringComparer.Ordinal);
                 foreach (Captain captain in result?.Objects ?? new List<Captain>())

@@ -28,7 +28,7 @@ namespace Armada.Core.Enums
         Denied,
 
         /// <summary>
-        /// Not decided before Permissions.PromptTimeoutSeconds elapsed; denied.
+        /// Not decided in time, and denied for that. 2.0 parks the request instead, so only older rows have this status.
         /// </summary>
         [EnumMember(Value = "Expired")]
         Expired,

@@ -4,7 +4,7 @@ namespace Armada.Core.Enums
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// Why a captain chat turn (direct chat, Ask Armada turn, narration) could not run, for errors a client can act on.
+    /// Why a captain chat turn (direct chat, conversation turn, narration) could not run, for errors a client can act on.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum CaptainChatErrorCodeEnum

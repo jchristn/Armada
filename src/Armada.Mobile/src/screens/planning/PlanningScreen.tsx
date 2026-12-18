@@ -1,8 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deletePlanningSession, listPlanningSessions, stopPlanningSession } from '@armada/client';
-import type { PlanningSession } from '@armada/client/types/models';
+import { deletePlanningSession, listPlanningSessions, stopPlanningSession } from 'armada-ai-client';
+import type { PlanningSession } from 'armada-ai-client/types/models';
 import { removeSession, upsertSession } from '@dashboard/lib/planningSessions';
 import { useActionRunner } from '../../build/fields';
 import { ListPane } from '../../build/ListPane';
@@ -24,8 +24,8 @@ export const PLANNING_LIST_EVENTS = ['planning-session.changed', 'planning-sessi
 /** Planning sessions read per page of the list. */
 const SESSION_PAGE_SIZE = 100;
 
-/** Where a prefilled start came from (the dashboard's fromObjective / fromIncident / fromWorkspace / fromSetupWizard). */
-export type PlanningPrefillSource = 'objective' | 'incident' | 'workspace' | 'setup';
+/** Where a prefilled start came from (the dashboard's fromObjective / fromIncident / fromWorkspace). */
+export type PlanningPrefillSource = 'objective' | 'incident' | 'workspace';
 
 function param(value: string | string[] | undefined): string | undefined {
   const v = Array.isArray(value) ? value[0] : value;
@@ -44,7 +44,7 @@ export function prefillFromParams(params: Record<string, string | string[] | und
     initialPrompt: param(params.prompt),
   };
   const from = param(params.from);
-  const source = from === 'objective' || from === 'incident' || from === 'workspace' || from === 'setup' ? from : null;
+  const source = from === 'objective' || from === 'incident' || from === 'workspace' ? from : null;
   const any = Object.values(prefill).some(Boolean);
   return { open: param(params.new) === '1' || any, source, prefill: any ? prefill : null };
 }
@@ -171,11 +171,9 @@ export function PlanningScreen({ initialSessionId = null, embedded = false, tabB
     ? t('Prefilled from a backlog item. Review the vessel and prompt, then start a planning session to turn that scoped work into an execution plan.')
     : fromRoute.source === 'incident'
       ? t('Prefilled from an incident. Review the vessel and prompt, then start a planning session for the hotfix or recovery path.')
-      : fromRoute.source === 'setup'
-        ? t('Prefilled from the setup wizard. Review the vessel and prompt, then start a planning session to turn onboarding follow-up into an execution plan.')
-        : fromRoute.source === 'workspace'
-          ? t('Prefilled from Workspace. Review the vessel and prompt, then start a planning session.')
-          : null;
+      : fromRoute.source === 'workspace'
+        ? t('Prefilled from Workspace. Review the vessel and prompt, then start a planning session.')
+        : null;
 
   const list = (
     <ListPane

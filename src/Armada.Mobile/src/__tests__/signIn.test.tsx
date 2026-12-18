@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { WhoAmIResult } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { useAuth } from '../auth/AuthContext';
 import { PREF_KEYS } from '../storage/prefs';
 import { PasswordChangeScreen } from '../screens/PasswordChangeScreen';
@@ -10,12 +10,14 @@ import { SignInScreen } from '../screens/SignInScreen';
 import { renderWithProviders } from '../test/render';
 import type { ServerProfile } from '../profiles/types';
 
-jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 const secureStore = (SecureStore as unknown as { __store: Map<string, string> }).__store;
 
 const ME = { tenant: { id: 'ten_1', name: 'Default' }, user: { id: 'usr_1', email: 'admin@armada', isAdmin: true }, passwordChangeRequired: false } as unknown as WhoAmIResult;
+
+const LEGACY_HEALTH = { status: 'healthy', version: '1.8.0' } as never;
 
 const PROFILE: ServerProfile = {
   id: 'prf_test', name: 'Local Admiral', kind: 'Direct', url: 'http://10.0.2.2:44010', signInMethod: 'password',
@@ -41,6 +43,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   statusProbe = '';
   api.whoami.mockResolvedValue(ME);
+  api.getHealth.mockReset();
 });
 
 describe('sign-in', () => {
@@ -67,7 +70,7 @@ describe('sign-in', () => {
     await user.type(screen.getByTestId('sign-in-password'), 'password');
     await user.press(screen.getByTestId('sign-in-submit'));
     await waitFor(() => expect(statusProbe).toBe('signedIn'));
-    expect(api.authenticate).toHaveBeenCalledWith({ email: 'admin@armada', password: 'password', tenantId: 'ten_1' });
+    expect(api.authenticate).toHaveBeenCalledWith({ email: 'admin@armada', password: 'password', tenantId: 'ten_1', locale: 'en', client: 'Mobile', elevationSecret: expect.any(String) });
     expect(secureStore.get('armada.token.prf_test')).toBe('tok_pw');
   });
 
@@ -137,28 +140,66 @@ describe('sign-in', () => {
     expect(statusProbe).toBe('signedOut');
   });
 
-  it('API key sign-in validates the key with whoami', async () => {
+  it('token sign-in validates the token with whoami', async () => {
     const user = userEvent.setup();
     await renderSignIn();
-    await user.press(screen.getByTestId('sign-in-mode-apikey'));
-    await user.type(screen.getByTestId('sign-in-apikey'), 'default');
+    await user.press(screen.getByTestId('sign-in-mode-token'));
+    await user.type(screen.getByTestId('sign-in-token'), 'default');
     await user.press(screen.getByTestId('sign-in-connect'));
     await waitFor(() => expect(statusProbe).toBe('signedIn'));
     expect(secureStore.get('armada.token.prf_test')).toBe('default');
   });
 
-  it('a rejected API key shows the dashboard message', async () => {
+  it('a rejected token shows the dashboard message', async () => {
     const user = userEvent.setup();
     await renderSignIn();
     api.whoami.mockRejectedValueOnce(new client.ApiError('Unauthorized', 401, null));
-    await user.press(screen.getByTestId('sign-in-mode-apikey'));
-    await user.type(screen.getByTestId('sign-in-apikey'), 'wrong');
+    await user.press(screen.getByTestId('sign-in-mode-token'));
+    await user.type(screen.getByTestId('sign-in-token'), 'wrong');
     await user.press(screen.getByTestId('sign-in-connect'));
-    expect(within(await screen.findByTestId('sign-in-error')).getByText('API key authentication failed.')).toBeTruthy();
+    expect(within(await screen.findByTestId('sign-in-error')).getByText('Token sign-in failed.')).toBeTruthy();
   });
 });
 
-describe('password change required', () => {
+describe('one-time code', () => {
+  it('trades the code for a session and shows no default password', async () => {
+    const user = userEvent.setup();
+    api.authenticate.mockResolvedValue({ success: true, token: 'ses_code' } as never);
+    await renderSignIn();
+    expect(screen.queryByText(/Default credentials/)).toBeNull();
+    await user.press(screen.getByTestId('sign-in-mode-code'));
+    await user.type(screen.getByTestId('sign-in-code'), ' one-time ');
+    await user.press(screen.getByTestId('sign-in-code-submit'));
+    await waitFor(() => expect(statusProbe).toBe('signedIn'));
+    expect(api.authenticate).toHaveBeenCalledWith({ code: 'one-time', locale: 'en', client: 'Mobile', elevationSecret: expect.any(String) });
+  });
+
+  it('is not offered by a 1.x Admiral', async () => {
+    api.getHealth.mockResolvedValue(LEGACY_HEALTH);
+    await renderSignIn();
+    await waitFor(() => expect(screen.queryByTestId('sign-in-mode-code')).toBeNull());
+  });
+});
+
+describe('first password', () => {
+  it('asks for a new password only, and cannot be skipped', async () => {
+    const user = userEvent.setup();
+    api.whoami.mockResolvedValue({ ...ME, passwordChangeRequired: true });
+    secureStore.set('armada.token.prf_test', 'ses');
+    await AsyncStorage.setItem(PREF_KEYS.profiles, JSON.stringify([PROFILE]));
+    await AsyncStorage.setItem(PREF_KEYS.activeProfile, JSON.stringify(PROFILE.id));
+    await renderWithProviders(<><PasswordChangeScreen /><Probe /></>);
+    await waitFor(() => expect(statusProbe).toBe('signedIn'));
+    expect(screen.queryByTestId('password-current')).toBeNull();
+    expect(screen.queryByTestId('password-change-skip')).toBeNull();
+    await user.type(screen.getByTestId('password-new'), 'a-better-one-1');
+    await user.type(screen.getByTestId('password-confirm'), 'a-better-one-1');
+    await user.press(screen.getByTestId('password-change-submit'));
+    await waitFor(() => expect(api.changePassword).toHaveBeenCalledWith({ NewPassword: 'a-better-one-1' }));
+  });
+});
+
+describe('password change required by a 1.x Admiral', () => {
   let skipped = false;
   let mustChange = false;
   function SkipProbe() {
@@ -169,6 +210,7 @@ describe('password change required', () => {
   }
 
   async function renderChange() {
+    api.getHealth.mockResolvedValue(LEGACY_HEALTH);
     api.whoami.mockResolvedValue({ ...ME, passwordChangeRequired: true });
     secureStore.set('armada.token.prf_test', 'default');
     await AsyncStorage.setItem(PREF_KEYS.profiles, JSON.stringify([PROFILE]));

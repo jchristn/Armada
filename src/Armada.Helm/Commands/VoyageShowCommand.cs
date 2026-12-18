@@ -36,7 +36,7 @@ namespace Armada.Helm.Commands
 
             if (voyage == null)
             {
-                EnumerationResult<Voyage>? allResult = await GetAsync<EnumerationResult<Voyage>>("/api/v1/voyages").ConfigureAwait(false);
+                EnumerationResult<Voyage>? allResult = await GetAllAsync<Voyage>("/api/v1/voyages").ConfigureAwait(false);
                 List<Voyage>? all = allResult?.Objects;
                 if (all != null)
                     voyage = EntityResolver.ResolveVoyage(all, settings.Id);
@@ -96,6 +96,8 @@ namespace Armada.Helm.Commands
                 }
 
                 AnsiConsole.Write(table);
+                if (missionResult!.TotalRecords > missions.Count)
+                    AnsiConsole.MarkupLine($"[dim]All {missionResult.TotalRecords} missions:[/] [green]armada mission list --voyage {Markup.Escape(voyage.Id)} --max-results 1000[/]");
 
                 // Suggest retry if there are failed missions (counted over the whole voyage, not just this page)
                 EnumerationResult<Mission>? failedResult = await GetAsync<EnumerationResult<Mission>>($"/api/v1/missions?voyageId={voyage.Id}&status=Failed&maxResults=1").ConfigureAwait(false);

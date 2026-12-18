@@ -4,13 +4,14 @@ namespace Armada.Helm.Infrastructure
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Tui.Services;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
 
     /// <summary>
     /// Resolves which Admiral a CLI command talks to. Order: <c>--server</c> or <c>--profile</c>, then
     /// <c>ARMADA_SERVER_URL</c> (or the TUI's <c>ARMADA_URL</c>), then the active profile in the shared TUI
     /// preferences (<c>tui.json</c>), then this machine's Admiral at <c>http://127.0.0.1:&lt;admiralPort&gt;</c> with the
-    /// local API key. Profiles and their tokens are the TUI's: one store, shared by <c>armada tui</c> and the CLI.
+    /// session <c>armada login</c> stored. Profiles and their tokens are the TUI's: one store, shared by <c>armada tui</c> and the CLI.
     /// </summary>
     public class AdmiralTargetResolver
     {
@@ -44,7 +45,6 @@ namespace Armada.Helm.Infrastructure
         private readonly PreferencesService _Preferences;
         private readonly ICredentialStore _Credentials;
         private readonly int _LocalPort;
-        private readonly string? _LocalApiKey;
 
         #endregion
 
@@ -57,27 +57,24 @@ namespace Armada.Helm.Infrastructure
         /// <param name="preferences">Loaded TUI preferences (profiles).</param>
         /// <param name="credentials">Credential store holding profile tokens.</param>
         /// <param name="localPort">The local Admiral's admiralPort.</param>
-        /// <param name="localApiKey">The local Admiral's API key, or null.</param>
-        public AdmiralTargetResolver(Func<string, string?> environment, PreferencesService preferences, ICredentialStore credentials, int localPort, string? localApiKey)
+        public AdmiralTargetResolver(Func<string, string?> environment, PreferencesService preferences, ICredentialStore credentials, int localPort)
         {
             _Environment = environment ?? throw new ArgumentNullException(nameof(environment));
             _Preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
             _Credentials = credentials ?? throw new ArgumentNullException(nameof(credentials));
             _LocalPort = localPort;
-            _LocalApiKey = localApiKey;
         }
 
         /// <summary>
         /// Create a resolver for this process: real environment, the TUI preferences file, and the TUI credential store.
         /// </summary>
         /// <param name="localPort">Local admiralPort.</param>
-        /// <param name="localApiKey">Local API key, or null.</param>
         /// <returns>Resolver.</returns>
-        public static AdmiralTargetResolver CreateDefault(int localPort, string? localApiKey)
+        public static AdmiralTargetResolver CreateDefault(int localPort)
         {
             PreferencesService prefs = new PreferencesService();
             prefs.Load();
-            return new AdmiralTargetResolver(Environment.GetEnvironmentVariable, prefs, CredentialStoreFactory.Create(), localPort, localApiKey);
+            return new AdmiralTargetResolver(Environment.GetEnvironmentVariable, prefs, CredentialStoreFactory.Create(), localPort);
         }
 
         #endregion
@@ -157,11 +154,11 @@ namespace Armada.Helm.Infrastructure
 
             if (flagProfile != null)
             {
-                if (String.Equals(flagProfile, LocalProfileName, StringComparison.OrdinalIgnoreCase)) return Tag(Local(AdmiralTargetSourceEnum.Flag, flagToken), "--profile");
+                if (String.Equals(flagProfile, LocalProfileName, StringComparison.OrdinalIgnoreCase)) return Tag(await LocalAsync(AdmiralTargetSourceEnum.Flag, flagToken, envToken, token).ConfigureAwait(false), "--profile");
                 ServerProfile? named = _Preferences.FindProfile(flagProfile);
                 if (named == null)
                     throw new AdmiralTargetException(AdmiralTargetErrorEnum.UnknownProfile, "No profile named '" + flagProfile + "'. List profiles with 'armada profile list' or add one with 'armada profile add " + flagProfile + " --server <url>'.");
-                if (FollowsLocalAdmiral(named)) return Tag(Local(AdmiralTargetSourceEnum.Flag, flagToken), "--profile");
+                if (FollowsLocalAdmiral(named)) return Tag(await LocalAsync(AdmiralTargetSourceEnum.Flag, flagToken, envToken, token).ConfigureAwait(false), "--profile");
                 return Tag(await BuildExplicitAsync(named.Url, AdmiralTargetSourceEnum.Flag, named, flagToken, envToken, token).ConfigureAwait(false), "--profile");
             }
 
@@ -186,41 +183,48 @@ namespace Armada.Helm.Infrastructure
                 return await BuildExplicitAsync(url, AdmiralTargetSourceEnum.Profile, active, flagToken, envToken, token).ConfigureAwait(false);
             }
 
-            return Local(AdmiralTargetSourceEnum.LocalDefault, flagToken);
+            return await LocalAsync(AdmiralTargetSourceEnum.LocalDefault, flagToken, envToken, token).ConfigureAwait(false);
         }
 
         #endregion
 
         #region Private-Methods
 
-        private AdmiralTarget Local(AdmiralTargetSourceEnum source, string? flagToken)
+        private async Task<AdmiralTarget> LocalAsync(AdmiralTargetSourceEnum source, string? flagToken, string? envToken, CancellationToken token)
         {
-            // The local target keeps the CLI's long-standing behavior: the local API key, unless --token names a user.
-            if (flagToken != null)
-                return new AdmiralTarget(LocalBaseUrl(_LocalPort), source, null, true, flagToken, null, AdmiralCredentialSourceEnum.Flag);
-            return new AdmiralTarget(LocalBaseUrl(_LocalPort), source, null, true, null, _LocalApiKey,
-                String.IsNullOrEmpty(_LocalApiKey) ? AdmiralCredentialSourceEnum.None : AdmiralCredentialSourceEnum.LocalApiKey);
+            string url = LocalBaseUrl(_LocalPort);
+            return await WithCredentialAsync(url, source, null, true, LocalCredentialKey(), flagToken, envToken, token).ConfigureAwait(false);
         }
 
         private async Task<AdmiralTarget> BuildExplicitAsync(string url, AdmiralTargetSourceEnum source, ServerProfile? profile, string? flagToken, string? envToken, CancellationToken token)
         {
             bool isLocal = IsLocalAdmiralUrl(url);
-            string? profileName = profile?.Name;
-            if (flagToken != null) return new AdmiralTarget(url, source, profileName, isLocal, flagToken, null, AdmiralCredentialSourceEnum.Flag);
-            if (envToken != null) return new AdmiralTarget(url, source, profileName, isLocal, envToken, null, AdmiralCredentialSourceEnum.Environment);
-            if (isLocal)
+            string? key = profile != null ? SessionService.CredentialKey(profile) : isLocal ? LocalCredentialKey() : null;
+            return await WithCredentialAsync(url, source, profile?.Name, isLocal, key, flagToken, envToken, token).ConfigureAwait(false);
+        }
+
+        private async Task<AdmiralTarget> WithCredentialAsync(string url, AdmiralTargetSourceEnum source, string? profileName, bool isLocal, string? key, string? flagToken, string? envToken, CancellationToken token)
+        {
+            if (flagToken != null) return new AdmiralTarget(url, source, profileName, isLocal, flagToken, key, AdmiralCredentialSourceEnum.Flag);
+            if (envToken != null) return new AdmiralTarget(url, source, profileName, isLocal, envToken, key, AdmiralCredentialSourceEnum.Environment);
+            string? stored = key == null ? null : Clean(await _Credentials.GetAsync(key, token).ConfigureAwait(false));
+            return new AdmiralTarget(url, source, profileName, isLocal, stored, key, stored == null ? AdmiralCredentialSourceEnum.None : AdmiralCredentialSourceEnum.ProfileStore);
+        }
+
+        /// <summary>
+        /// The local Admiral's key is the one armada tui uses for its local profile, so both share one sign-in.
+        /// </summary>
+        private string LocalCredentialKey()
+        {
+            string name = "default";
+            foreach (ServerProfile profile in _Preferences.Current.Profiles)
             {
-                return new AdmiralTarget(url, source, profileName, true, null, _LocalApiKey,
-                    String.IsNullOrEmpty(_LocalApiKey) ? AdmiralCredentialSourceEnum.None : AdmiralCredentialSourceEnum.LocalApiKey);
+                if (!FollowsLocalAdmiral(profile)) continue;
+                name = profile.Name;
+                break;
             }
 
-            if (profile != null)
-            {
-                string? stored = Clean(await _Credentials.GetAsync(SessionService.CredentialKey(profile), token).ConfigureAwait(false));
-                if (stored != null) return new AdmiralTarget(url, source, profileName, false, stored, null, AdmiralCredentialSourceEnum.ProfileStore);
-            }
-
-            return new AdmiralTarget(url, source, profileName, false, null, null, AdmiralCredentialSourceEnum.None);
+            return SessionService.CredentialKey(new ServerProfile { Name = name, Url = LocalBaseUrl(_LocalPort) });
         }
 
         private static AdmiralTarget Tag(AdmiralTarget target, string detail)

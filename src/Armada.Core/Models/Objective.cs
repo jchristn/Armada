@@ -39,6 +39,12 @@ namespace Armada.Core.Models
         public string? UserId { get; set; } = null;
 
         /// <summary>
+        /// The lineage it was created in, when an executive or an approved proposal created it. Work opened for the objective is
+        /// held to what every person of that lineage may do.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
         /// Human-facing title.
         /// </summary>
         public string Title

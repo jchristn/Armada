@@ -1,4 +1,4 @@
-import type { Vessel } from '@armada/client/types/models';
+import type { Vessel } from 'armada-ai-client/types/models';
 
 const VARIABLE_PATTERN = /\{\{\s*([^{}]*?)\s*\}\}/g;
 

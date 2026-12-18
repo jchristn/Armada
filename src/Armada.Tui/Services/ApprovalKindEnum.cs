@@ -9,9 +9,9 @@ namespace Armada.Tui.Services
     public enum ApprovalKindEnum
     {
         /// <summary>
-        /// An Ask Armada proposal awaiting approve or reject.
+        /// A proposal of an executive or an employee awaiting an answer.
         /// </summary>
-        AskProposal = 0,
+        Proposal = 0,
 
         /// <summary>
         /// A mission in Review.
@@ -36,6 +36,21 @@ namespace Armada.Tui.Services
         /// <summary>
         /// A captain's CLI tool permission prompt (for example a shell command) awaiting allow or deny.
         /// </summary>
-        CliPermission = 5
+        CliPermission = 5,
+
+        /// <summary>
+        /// A failed mission that can be restarted.
+        /// </summary>
+        FailedMission = 6,
+
+        /// <summary>
+        /// A model that does worse than expected, with suggested actions.
+        /// </summary>
+        ModelAlert = 7,
+
+        /// <summary>
+        /// Any other item of Needs You, which opens its page.
+        /// </summary>
+        Other = 8
     }
 }

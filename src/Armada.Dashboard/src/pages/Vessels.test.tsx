@@ -2,11 +2,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Vessels from './Vessels';
-import { getVesselBranches, getVesselGitStatus, listFleets, listPipelines, listVessels } from '@armada/client';
+import { getVesselBranches, getVesselGitStatus, listFleets, listPipelines, listVessels } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Vessel } from '@armada/client/types/models';
+import type { Vessel } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listVessels: vi.fn(),
   listFleets: vi.fn(),
   listPipelines: vi.fn(),

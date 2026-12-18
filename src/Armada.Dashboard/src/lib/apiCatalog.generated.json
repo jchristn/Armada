@@ -2,204 +2,36 @@
  "contractVersion": "2.0",
  "routes": [
   {
+   "method": "post",
+   "path": "/api/v1/audit/agents/enumerate",
+   "summary": "Enumerate agent acts",
+   "tag": "Audit",
+   "requestType": "AgentActQuery",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
-   "path": "/api/v1/ask/quick-actions",
-   "summary": "List quick actions",
-   "tag": "Ask",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads",
-   "summary": "Create an Ask Armada thread",
-   "tag": "Ask",
-   "requestType": "AskThreadCreateRequest",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/delete/multiple",
-   "summary": "Delete multiple Ask Armada threads",
-   "tag": "Ask",
-   "requestType": "DeleteMultipleRequest",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/enumerate",
-   "summary": "Enumerate my Ask Armada threads",
-   "tag": "Ask",
-   "requestType": "AskThreadEnumerateRequest",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "delete",
-   "path": "/api/v1/ask/threads/{id}",
-   "summary": "Delete an Ask Armada thread",
-   "tag": "Ask",
+   "path": "/api/v1/audit/agents/export",
+   "summary": "Export agent acts",
+   "tag": "Audit",
    "requestType": "",
    "auth": "Authenticated"
   },
   {
    "method": "get",
-   "path": "/api/v1/ask/threads/{id}",
-   "summary": "Read an Ask Armada thread",
-   "tag": "Ask",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "put",
-   "path": "/api/v1/ask/threads/{id}",
-   "summary": "Update an Ask Armada thread",
-   "tag": "Ask",
-   "requestType": "AskThreadUpdateRequest",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/actions",
-   "summary": "Run a quick action",
-   "tag": "Ask",
-   "requestType": "AskActionRequest",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/cancel",
-   "summary": "Stop the running turn",
-   "tag": "Ask",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "put",
-   "path": "/api/v1/ask/threads/{id}/cli-permission-policy",
-   "summary": "Set a thread's CLI tool permission policy",
-   "tag": "Ask",
-   "requestType": "CliPermissionPolicyUpdateRequest",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/messages",
-   "summary": "Send a message",
-   "tag": "Ask",
-   "requestType": "AskMessageSendRequest",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/messages/enumerate",
-   "summary": "Enumerate thread messages",
-   "tag": "Ask",
-   "requestType": "AskMessageEnumerateRequest",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/messages/{messageId}/tool-calls/enumerate",
-   "summary": "Enumerate a message's tool calls",
-   "tag": "Ask",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/proposals/enumerate",
-   "summary": "Enumerate a thread's proposals",
-   "tag": "Ask",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/proposals/{pid}/approve",
-   "summary": "Approve a proposal",
-   "tag": "Ask",
+   "path": "/api/v1/audit/agents/{id}",
+   "summary": "Get an agent act",
+   "tag": "Audit",
    "requestType": "",
    "auth": "Authenticated"
   },
   {
    "method": "post",
-   "path": "/api/v1/ask/threads/{id}/proposals/{pid}/reject",
-   "summary": "Reject a proposal",
-   "tag": "Ask",
-   "requestType": "",
+   "path": "/api/v1/account/elevate",
+   "summary": "Elevate the session",
+   "tag": "Authentication",
+   "requestType": "ElevateRequest",
    "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/read",
-   "summary": "Mark a thread read",
-   "tag": "Ask",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/summarize",
-   "summary": "Summarize a thread",
-   "tag": "Ask",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/turn/tool-calls/enumerate",
-   "summary": "Enumerate the running turn's tool calls",
-   "tag": "Ask",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/unread",
-   "summary": "Mark a thread unread",
-   "tag": "Ask",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/work/enumerate",
-   "summary": "Enumerate a thread's tracked work",
-   "tag": "Ask",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "get",
-   "path": "/api/v1/ask/threads/{id}/work/{workId}",
-   "summary": "Read a work snapshot",
-   "tag": "Ask",
-   "requestType": "",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/work/{workId}/missions/enumerate",
-   "summary": "Enumerate a tracked work item's missions",
-   "tag": "Ask",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/ask/threads/{id}/work/{workId}/targets/enumerate",
-   "summary": "Enumerate a tracked fleet action run's targets",
-   "tag": "Ask",
-   "requestType": "EnumerationQuery",
-   "auth": "Authenticated"
-  },
-  {
-   "method": "post",
-   "path": "/api/v1/captains/{id}/chat",
-   "summary": "Chat with a captain",
-   "tag": "Ask",
-   "requestType": "CaptainChatRequest",
-   "auth": "TenantAdmin"
   },
   {
    "method": "put",
@@ -210,9 +42,17 @@
    "auth": "Authenticated"
   },
   {
+   "method": "delete",
+   "path": "/api/v1/account/session",
+   "summary": "Sign out",
+   "tag": "Authentication",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "post",
    "path": "/api/v1/authenticate",
-   "summary": "Authenticate and get session token",
+   "summary": "Sign in",
    "tag": "Authentication",
    "requestType": "AuthenticateRequest",
    "auth": "NoAuthRequired"
@@ -946,14 +786,6 @@
    "auth": "Authenticated"
   },
   {
-   "method": "post",
-   "path": "/api/v1/captains/stop-all",
-   "summary": "Stop all captains",
-   "tag": "Captains",
-   "requestType": "",
-   "auth": "TenantAdmin"
-  },
-  {
    "method": "delete",
    "path": "/api/v1/captains/{id}",
    "summary": "Delete a captain",
@@ -975,6 +807,14 @@
    "summary": "Update a captain",
    "tag": "Captains",
    "requestType": "Captain",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/captains/{id}/chat",
+   "summary": "Chat with a captain",
+   "tag": "Captains",
+   "requestType": "CaptainChatRequest",
    "auth": "TenantAdmin"
   },
   {
@@ -1178,6 +1018,182 @@
    "auth": "TenantAdmin"
   },
   {
+   "method": "post",
+   "path": "/api/v1/conversations",
+   "summary": "Create a conversation",
+   "tag": "Conversations",
+   "requestType": "ConversationCreateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/conversations/actions",
+   "summary": "List actions",
+   "tag": "Conversations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/delete/multiple",
+   "summary": "Delete multiple conversations",
+   "tag": "Conversations",
+   "requestType": "DeleteMultipleRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/enumerate",
+   "summary": "Enumerate conversations",
+   "tag": "Conversations",
+   "requestType": "ConversationEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/conversations/{id}",
+   "summary": "Delete a conversation",
+   "tag": "Conversations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/conversations/{id}",
+   "summary": "Read a conversation",
+   "tag": "Conversations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/conversations/{id}",
+   "summary": "Update a conversation",
+   "tag": "Conversations",
+   "requestType": "ConversationUpdateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/actions",
+   "summary": "Run an action",
+   "tag": "Conversations",
+   "requestType": "ConversationActionRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/cancel",
+   "summary": "Stop the running turn",
+   "tag": "Conversations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/messages",
+   "summary": "Send a message",
+   "tag": "Conversations",
+   "requestType": "ConversationMessageSendRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/messages/enumerate",
+   "summary": "Enumerate conversation messages",
+   "tag": "Conversations",
+   "requestType": "ConversationMessageEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/proposals/enumerate",
+   "summary": "Enumerate a conversation's proposals",
+   "tag": "Conversations",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/proposals/{pid}/approve",
+   "summary": "Approve a proposal",
+   "tag": "Conversations",
+   "requestType": "ProposalAnswerRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/proposals/{pid}/reject",
+   "summary": "Reject a proposal",
+   "tag": "Conversations",
+   "requestType": "ProposalAnswerRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/read",
+   "summary": "Mark a conversation read",
+   "tag": "Conversations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/summarize",
+   "summary": "Summarize a conversation",
+   "tag": "Conversations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/tool-calls/enumerate",
+   "summary": "Enumerate tool calls",
+   "tag": "Conversations",
+   "requestType": "ConversationToolCallQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/unread",
+   "summary": "Mark a conversation unread",
+   "tag": "Conversations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/work/enumerate",
+   "summary": "Enumerate a conversation's tracked work",
+   "tag": "Conversations",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/conversations/{id}/work/{workId}",
+   "summary": "Read a work snapshot",
+   "tag": "Conversations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/work/{workId}/missions/enumerate",
+   "summary": "Enumerate a tracked work item's missions",
+   "tag": "Conversations",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/work/{workId}/targets/enumerate",
+   "summary": "Enumerate a tracked fleet action run's targets",
+   "tag": "Conversations",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/credentials",
    "summary": "List credentials",
@@ -1188,9 +1204,25 @@
   {
    "method": "post",
    "path": "/api/v1/credentials",
-   "summary": "Create credential",
+   "summary": "Create a personal token",
    "tag": "Credentials",
-   "requestType": "Credential",
+   "requestType": "CredentialIssueRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/credentials/enroll",
+   "summary": "Exchange an enrollment code",
+   "tag": "Credentials",
+   "requestType": "EnrollRequest",
+   "auth": "NoAuthRequired"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/credentials/enrollment-codes",
+   "summary": "Create an enrollment code",
+   "tag": "Credentials",
+   "requestType": "CredentialIssueRequest",
    "auth": "Authenticated"
   },
   {
@@ -1200,6 +1232,38 @@
    "tag": "Credentials",
    "requestType": "EnumerationQuery",
    "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/credentials/harbor",
+   "summary": "Create a Harbor credential",
+   "tag": "Credentials",
+   "requestType": "CredentialIssueRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/credentials/harness",
+   "summary": "Create a harness token",
+   "tag": "Credentials",
+   "requestType": "CredentialIssueRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/credentials/provisioning",
+   "summary": "Create a provisioning credential",
+   "tag": "Credentials",
+   "requestType": "CredentialIssueRequest",
+   "auth": "AdminOnly"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/credentials/rotate-issued-before-upgrade",
+   "summary": "Replace every token issued before 2.0",
+   "tag": "Credentials",
+   "requestType": "",
+   "auth": "TenantAdmin"
   },
   {
    "method": "delete",
@@ -1220,9 +1284,57 @@
   {
    "method": "put",
    "path": "/api/v1/credentials/{id}",
-   "summary": "Update credential (admin only)",
+   "summary": "Update credential",
    "tag": "Credentials",
    "requestType": "Credential",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/credentials/{id}/approvals",
+   "summary": "Get the approvals lent to a token",
+   "tag": "Credentials",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/credentials/{id}/approvals",
+   "summary": "Lend approvals to a token",
+   "tag": "Credentials",
+   "requestType": "LentApprovals",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/credentials/{id}/reveal",
+   "summary": "Reveal a token",
+   "tag": "Credentials",
+   "requestType": "RevealRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/credentials/{id}/rotate",
+   "summary": "Replace a token",
+   "tag": "Credentials",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/reveals",
+   "summary": "List reveals",
+   "tag": "Credentials",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/reveals/enumerate",
+   "summary": "Enumerate reveals",
+   "tag": "Credentials",
+   "requestType": "EnumerationQuery",
    "auth": "Authenticated"
   },
   {
@@ -1371,6 +1483,38 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/employees/{id}/authority",
+   "summary": "Grant an authority",
+   "tag": "Employee authority",
+   "requestType": "AuthorityGrantRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/authority/enumerate",
+   "summary": "Enumerate an employee's authority",
+   "tag": "Employee authority",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/authority/preview",
+   "summary": "Preview an employee's authority",
+   "tag": "Employee authority",
+   "requestType": "AuthorityPreviewRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/employees/{id}/authority/{itemId}",
+   "summary": "Revoke an authority",
+   "tag": "Employee authority",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/employees",
    "summary": "Create an employee",
    "tag": "Employees",
@@ -1416,6 +1560,14 @@
    "tag": "Employees",
    "requestType": "EmployeeUpdateRequest",
    "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employees/{id}/cli-permission-policy",
+   "summary": "Set an employee's CLI tool permission policy",
+   "tag": "Employees",
+   "requestType": "CliPermissionPolicyUpdateRequest",
+   "auth": "TenantAdmin"
   },
   {
    "method": "get",
@@ -1535,6 +1687,86 @@
    "summary": "Get an event",
    "tag": "Events",
    "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/executives",
+   "summary": "Create an executive",
+   "tag": "Executives",
+   "requestType": "ExecutiveCreateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/executives/enumerate",
+   "summary": "Enumerate executives",
+   "tag": "Executives",
+   "requestType": "EmployeeEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/executives/preview",
+   "summary": "Preview an executive",
+   "tag": "Executives",
+   "requestType": "ExecutiveCreateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/executives/templates",
+   "summary": "List executive templates",
+   "tag": "Executives",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/executives/{id}",
+   "summary": "Retire an executive",
+   "tag": "Executives",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/executives/{id}",
+   "summary": "Get an executive",
+   "tag": "Executives",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/executives/{id}",
+   "summary": "Update an executive",
+   "tag": "Executives",
+   "requestType": "EmployeeUpdateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/executives/{id}/members/enumerate",
+   "summary": "Enumerate the members of an office",
+   "tag": "Executives",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/executives/{id}/members/{userId}",
+   "summary": "Remove a member from an office",
+   "tag": "Executives",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/executives/{id}/members/{userId}",
+   "summary": "Add or change a member of an office",
+   "tag": "Executives",
+   "requestType": "OfficeMemberRequest",
    "auth": "Authenticated"
   },
   {
@@ -1858,6 +2090,46 @@
    "auth": "TenantAdmin"
   },
   {
+   "method": "post",
+   "path": "/api/v1/freezes",
+   "summary": "Place a freeze",
+   "tag": "Freezes",
+   "requestType": "FreezeRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/freezes/enumerate",
+   "summary": "Enumerate freezes",
+   "tag": "Freezes",
+   "requestType": "FreezeEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/freezes/preview",
+   "summary": "Preview a freeze",
+   "tag": "Freezes",
+   "requestType": "FreezeRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/freezes/{id}",
+   "summary": "Get a freeze",
+   "tag": "Freezes",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/freezes/{id}/release",
+   "summary": "Release a freeze",
+   "tag": "Freezes",
+   "requestType": "FreezeReleaseRequest",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/handoff-artifacts/{id}",
    "summary": "Get a handoff artifact",
@@ -1903,6 +2175,30 @@
    "summary": "Enumerate the needs-you inbox",
    "tag": "Inbox",
    "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/inbox/{id}",
+   "summary": "Read an inbox item",
+   "tag": "Inbox",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/inbox/{id}/answer",
+   "summary": "Answer an inbox item",
+   "tag": "Inbox",
+   "requestType": "InboxAnswerRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/inbox/{id}/snooze",
+   "summary": "Snooze an inbox item",
+   "tag": "Inbox",
+   "requestType": "InboxSnoozeRequest",
    "auth": "Authenticated"
   },
   {
@@ -1982,6 +2278,30 @@
    "path": "/api/v1/jobs/{id}/cancel",
    "summary": "Cancel a background job",
    "tag": "Jobs",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/lineages/enumerate",
+   "summary": "Enumerate lineages",
+   "tag": "Lineages",
+   "requestType": "LineageEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/lineages/{id}",
+   "summary": "Get a lineage",
+   "tag": "Lineages",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/lineages/{id}/close",
+   "summary": "Close a lineage",
+   "tag": "Lineages",
    "requestType": "",
    "auth": "Authenticated"
   },
@@ -3779,6 +4099,22 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/upgrade-report",
+   "summary": "Read what the last upgrade changed",
+   "tag": "Status",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/upgrade-report/seen",
+   "summary": "Record that the caller has seen what the upgrade changed",
+   "tag": "Status",
+   "requestType": "UpgradeReportSeenRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/openapi.json",
    "summary": "Get this OpenAPI document",
    "tag": "Status",
@@ -4072,6 +4408,30 @@
    "tag": "Usage",
    "requestType": "UsageQuery",
    "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/account-notices",
+   "summary": "List account notices",
+   "tag": "Users",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/account-notices/enumerate",
+   "summary": "Enumerate account notices",
+   "tag": "Users",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/account-notices/{id}/sent",
+   "summary": "Mark an account notice as sent (admin only)",
+   "tag": "Users",
+   "requestType": "",
+   "auth": "AdminOnly"
   },
   {
    "method": "get",

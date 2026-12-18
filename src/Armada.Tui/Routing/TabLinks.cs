@@ -20,6 +20,36 @@ namespace Armada.Tui.Routing
         public const string EmployeesPath = "/organization?tab=employees";
 
         /// <summary>
+        /// Executives: the conversations with the executive opened last.
+        /// </summary>
+        public const string ExecutivesPath = "/executives";
+
+        /// <summary>
+        /// The address of a conversation, without its id.
+        /// </summary>
+        public const string ExecutiveConversationPath = "/conversations/";
+
+        /// <summary>
+        /// Needs You, filtered to the items that need a decision.
+        /// </summary>
+        public const string DecisionsPath = "/inbox?tier=decision";
+
+        /// <summary>
+        /// Settings, Access tab.
+        /// </summary>
+        public const string AccessPath = "/server?tab=access";
+
+        /// <summary>
+        /// Settings, Freezes tab.
+        /// </summary>
+        public const string FreezesPath = "/server?tab=guards";
+
+        /// <summary>
+        /// Activity, Lineages tab.
+        /// </summary>
+        public const string LineagesPath = "/activity?source=lineages";
+
+        /// <summary>
         /// Dispatch, Planning tab.
         /// </summary>
         public const string PlanningPath = "/dispatch?tab=planning";
@@ -62,6 +92,30 @@ namespace Armada.Tui.Routing
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// Link to a conversation.
+        /// </summary>
+        /// <param name="conversationId">Conversation id, or null for the executive opened last.</param>
+        /// <returns>Path.</returns>
+        public static string Conversation(string? conversationId)
+        {
+            return String.IsNullOrEmpty(conversationId) ? ExecutivesPath : ExecutiveConversationPath + Uri.EscapeDataString(conversationId);
+        }
+
+        /// <summary>
+        /// Link to the Agent Acts tab of Activity, optionally for one employee or one lineage.
+        /// </summary>
+        /// <param name="employeeId">Employee, or null.</param>
+        /// <param name="lineageId">Lineage, or null.</param>
+        /// <returns>Path and query.</returns>
+        public static string AgentActs(string? employeeId = null, string? lineageId = null)
+        {
+            Dictionary<string, string> query = new Dictionary<string, string>(StringComparer.Ordinal) { ["source"] = "agent-acts" };
+            if (!String.IsNullOrEmpty(employeeId)) query["employee"] = employeeId;
+            if (!String.IsNullOrEmpty(lineageId)) query["lineage"] = lineageId;
+            return "/activity" + RouteMatch.BuildQuery(query);
+        }
 
         /// <summary>
         /// Link to the Planning tab, optionally opening one session, with extra query parameters.

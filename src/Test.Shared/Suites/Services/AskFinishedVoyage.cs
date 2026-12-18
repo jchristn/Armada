@@ -11,7 +11,7 @@ namespace Test.Shared.Suites.Services
         /// <summary>
         /// Tracked work row of the voyage.
         /// </summary>
-        public AskTrackedWork Work { get; set; } = new AskTrackedWork();
+        public TrackedWork Work { get; set; } = new TrackedWork();
 
         /// <summary>
         /// Identifier of the voyage's only mission.

@@ -48,6 +48,7 @@ namespace Armada.Helm.Commands
             table.AddColumn("Severity");
             table.AddColumn("Item");
             table.AddColumn("Detail");
+            table.AddColumn("Answer");
 
             foreach (InboxItem item in items)
             {
@@ -59,14 +60,17 @@ namespace Armada.Helm.Commands
                 };
                 string detail = $"[dim]{Markup.Escape(item.Detail)}[/]";
                 List<string> actions = ModelAlertActionLines(item);
+                if (item.MissingKind.HasValue) detail += "\nMissing authority: " + item.MissingKind;
                 if (actions.Count > 0) detail += "\n" + String.Join("\n", actions.Select(Markup.Escape));
                 table.AddRow(
                     $"[{color}]{item.Severity}[/]",
                     Markup.Escape(item.Title),
-                    detail);
+                    detail,
+                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.Options.Count == 0 ? "" : "\n" + Markup.Escape(String.Join(", ", item.Options))));
             }
 
             AnsiConsole.Write(table);
+            if (items.Any(i => i.Options.Count > 0)) AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option>. Hide one from you with: armada inbox snooze <id>[/]");
             if (items.Any(i => ModelAlertActionLines(i).Count > 0))
                 AnsiConsole.MarkupLine("[dim]Model alerts are advisory: nothing changes until a suggested action is applied (dashboard, TUI, POST /api/v1/model-alerts/{id}/apply, or MCP).[/]");
             return 0;

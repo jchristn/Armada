@@ -121,7 +121,7 @@ namespace Armada.Tui.Screens.Operations
                 LoadPreview();
             }, null, ex =>
             {
-                if (initial) LoadError = Tr("Failed to load merge entry.");
+                if (initial) LoadError = FailureText.Of(Context.Loc, "Failed to load merge entry.", ex);
             });
         }
 
@@ -171,7 +171,7 @@ namespace Armada.Tui.Screens.Operations
                 {
                     Toast(NotificationSeverityEnum.Success, Tr("Merge entry {{id}} processing started.", LocalizationArgs.Of("id", EntryId)));
                     Load();
-                }, null, ex => ShowMessage(Tr("Process failed.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Process failed.", ex)));
             }, "Process");
         }
 
@@ -184,7 +184,7 @@ namespace Armada.Tui.Screens.Operations
                 {
                     Toast(NotificationSeverityEnum.Warning, Tr("Merge entry {{id}} cancelled.", LocalizationArgs.Of("id", EntryId)));
                     Load();
-                }, null, ex => ShowMessage(Tr("Cancel failed.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Cancel failed.", ex)));
             }, "Cancel Entry");
         }
 

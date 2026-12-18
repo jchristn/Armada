@@ -3,8 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 const getVesselGitStatus = vi.fn();
 const getVesselBranchCount = vi.fn();
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   getVesselGitStatus: (...args: unknown[]) => getVesselGitStatus(...args),
   getVesselBranchCount: (...args: unknown[]) => getVesselBranchCount(...args),
 }));

@@ -1,4 +1,4 @@
-import type { ConcurrencyMetrics, MissionWaitGate } from '@armada/client/types/models';
+import type { ConcurrencyMetrics, MissionWaitGate } from 'armada-ai-client/types/models';
 
 /** Four gate groups, in fixed categorical order (never cycled). */
 export const WAIT_GROUPS = [

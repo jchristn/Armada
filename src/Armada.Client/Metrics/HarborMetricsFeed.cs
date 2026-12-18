@@ -111,7 +111,7 @@ namespace Armada.Client.Metrics
                     return "This Harbor has no ID yet. Save its settings once to create one.";
                 case HarborMetricsLoadStateEnum.Unauthorized:
                     return admiralLocal
-                        ? "The Admiral did not accept Harbor's credential: this Admiral's settings.json has no API key Harbor can use. Set an access key in Settings > General."
+                        ? "The Admiral did not accept Harbor's credential. Set this Harbor's own credential as the access key in Settings > General."
                         : "The Admiral did not accept Harbor's credential. Set an access key (an Armada credential) in Settings > General.";
                 case HarborMetricsLoadStateEnum.Forbidden:
                     return "Harbor's credential may not read this Harbor's charts. Use an access key of the user who owns this Harbor, or of a tenant administrator.";

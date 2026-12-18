@@ -98,7 +98,7 @@ namespace Armada.Helm.Commands
             if (string.IsNullOrEmpty(identifier))
             {
                 // Find the most recent in-progress or review mission
-                EnumerationResult<Mission>? missionResult = await GetAsync<EnumerationResult<Mission>>("/api/v1/missions").ConfigureAwait(false);
+                EnumerationResult<Mission>? missionResult = await GetAllAsync<Mission>("/api/v1/missions").ConfigureAwait(false);
                 List<Mission>? missions = missionResult?.Objects;
                 if (missions != null)
                 {
@@ -116,7 +116,7 @@ namespace Armada.Helm.Commands
 
             if (identifier.StartsWith("msn_")) return identifier;
 
-            EnumerationResult<Mission>? allResult = await GetAsync<EnumerationResult<Mission>>("/api/v1/missions").ConfigureAwait(false);
+            EnumerationResult<Mission>? allResult = await GetAllAsync<Mission>("/api/v1/missions").ConfigureAwait(false);
             List<Mission>? all = allResult?.Objects;
             if (all != null)
             {

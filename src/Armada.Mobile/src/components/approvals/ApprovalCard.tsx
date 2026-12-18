@@ -1,36 +1,36 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { enumerateAskProposals } from '@armada/client';
+import { answerInboxItem, enumerateProposals, getInboxItem, isApiStatus } from 'armada-ai-client';
 import { readAllPages } from '@dashboard/lib/askPaging';
-import type { AskActionProposal, CliPermissionRequest, InboxItem, InboxSeverity } from '@armada/client/types/models';
-import { inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
-import { CLI_PERMISSION_KIND, inboxActionLabel } from '@dashboard/lib/inboxKinds';
+import type { CliPermissionRequest, InboxItem, InboxItemDetail, InboxSeverity, ModelAlertSuggestedAction, Proposal } from 'armada-ai-client/types/models';
+import { inboxItemDetail, inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
+import { CLI_PERMISSION_KIND, inboxActionLabel, INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { isPendingRequest } from '@dashboard/lib/cliPermissions';
 import { approvalTargetFromInboxItem, decideApproval, interventionFor, runIntervention, type ApprovalTarget, type Intervention } from '../../approvals/actions';
+import { isOpen } from '../../approvals/decisions';
+import { isLegacyServer } from '../../contract/serverContract';
 import { useLocale } from '../../i18n/LocaleContext';
 import { appPathFromLink } from '../../navigation/deepLinks';
-import { useNotifications } from '../../notifications/NotificationContext';
+import { useApprovals } from '../../notifications/ApprovalsContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
 import type { Palette } from '../../theme/palette';
-import { ConfirmCard } from '../ask/ConfirmCard';
 import { CliPermissionCard } from '../cliPermissions/CliPermissionCard';
 import { CliPermissionCountdown } from '../cliPermissions/CliPermissionCountdown';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { StatusBadge } from '../ui/StatusBadge';
+import { DecisionStatus } from './DecisionStatus';
+import { ProposalCard } from './ProposalCard';
 import { ReviewSheet, type ReviewVerdict } from './ReviewSheet';
+import { SnoozeButton } from './SnoozeButton';
 
 function severityColor(severity: InboxSeverity): keyof Palette {
   if (severity === 'Critical') return 'danger';
   if (severity === 'Warning') return 'warning';
   return 'border';
-}
-
-function errorText(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
 }
 
 interface ApprovalCardProps {
@@ -53,60 +53,75 @@ function ItemHeader({ item, openLabel }: { item: InboxItem; openLabel?: string }
     <View style={styles.head}>
       <View style={styles.headText}>
         <AppText variant="label">{inboxItemTitle(t, item)}</AppText>
-        {item.detail ? <AppText variant="caption" muted>{item.detail}</AppText> : null}
+        {item.detail ? <AppText variant="caption" muted>{inboxItemDetail(t, item)}</AppText> : null}
       </View>
       <StatusBadge label={t(item.severity)} tone={item.severity === 'Critical' ? 'error' : item.severity === 'Warning' ? 'warning' : 'info'} />
-      {path && openLabel ? (
+      {path && path !== '/inbox' && openLabel ? (
         <AppText variant="caption" color="primary" accessibilityRole="link" onPress={() => router.push(path as Href)} style={styles.open}>{openLabel}</AppText>
       ) : null}
     </View>
   );
 }
 
-/** An Ask proposal waiting on the user: the confirm card with the exact arguments, read from its conversation. */
-function AskProposalApproval({ item, target, onChanged }: { item: InboxItem; target: Extract<ApprovalTarget, { kind: 'ask_proposal' }>; onChanged: () => void }) {
+/** Snooze for an item that can be put aside; nothing for one that cannot, or on an older Admiral. */
+function ItemSnooze({ item, disabled }: { item: InboxItem; disabled: boolean }) {
   const { t } = useLocale();
-  const [proposal, setProposal] = useState<AskActionProposal | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  return item.id && !isLegacyServer() ? <SnoozeButton kind={item.kind} itemId={item.id} title={inboxItemTitle(t, item)} disabled={disabled} /> : null;
+}
+
+/** The answer given to an item from this card, and the way to give one. */
+function useItemDecision(item: InboxItem, itemId: string) {
+  const { t } = useLocale();
+  const { decide, decisionFor } = useApprovals();
+  const decision = decisionFor(item.kind, itemId);
+  return {
+    decision,
+    busy: isOpen(decision),
+    decide: <T,>(done: string, send: () => Promise<T>) => decide({ kind: item.kind, itemId, title: inboxItemTitle(t, item), path: itemPath(item), done, send }),
+  };
+}
+
+/** Something an employee proposed, with everything needed to answer it. A run's proposal has no conversation. */
+function ProposalApproval({ item, target, onChanged }: { item: InboxItem; target: Extract<ApprovalTarget, { kind: 'proposal' }>; onChanged: () => void }) {
+  const { t } = useLocale();
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [detail, setDetail] = useState<InboxItemDetail | undefined>(undefined);
+  const [state, setState] = useState<'loading' | 'failed' | 'gone' | 'ready'>('loading');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    // The thread's pending proposals are paged; read them page by page until this one is found or none are left.
-    readAllPages((page) => enumerateAskProposals(target.threadId, { ...page, status: 'Pending' }))
-      .then((pending) => {
-        if (!active) return;
-        setProposal(pending.find((p) => p.id === target.proposalId) ?? null);
-      })
-      .catch(() => { /* the card falls back to the inbox text and the Open link */ })
-      .finally(() => { if (active) setLoaded(true); });
+    const read = async (): Promise<Proposal | null> => {
+      if (isLegacyServer()) {
+        if (!target.conversationId) return null;
+        const pending = await readAllPages((page) => enumerateProposals(target.conversationId!, { ...page, status: 'Pending' }));
+        return pending.find((p) => p.id === target.proposalId) ?? null;
+      }
+      const found = await getInboxItem(target.proposalId);
+      if (active) setDetail(found);
+      return found.proposal ?? null;
+    };
+    read()
+      .then((found) => { if (active) { setProposal(found); setState(found ? 'ready' : 'gone'); } })
+      .catch((err: unknown) => { if (active) setState(isApiStatus(err, 404) || isApiStatus(err, 409) ? 'gone' : 'failed'); });
     return () => { active = false; };
-  }, [target.threadId, target.proposalId]);
-
-  async function decide(approve: boolean) {
-    setBusy(true);
-    setError('');
-    try {
-      const result = await decideApproval(target, approve ? 'approve' : 'deny');
-      if (result.proposal?.id) setProposal(result.proposal);
-      onChanged();
-    } catch (err: unknown) {
-      setError(errorText(err, approve ? t('The action could not be approved.') : t('The action could not be rejected.')));
-    } finally {
-      setBusy(false);
-    }
-  }
+  }, [target.conversationId, target.proposalId, attempt]);
 
   return (
     <View style={styles.inner}>
-      <ItemHeader item={item} openLabel={inboxActionLabel(t, item)} />
+      <ItemHeader item={item} openLabel={target.conversationId ? inboxActionLabel(t, item) : t('Open')} />
       {proposal ? (
-        <ConfirmCard proposal={proposal} onApprove={() => void decide(true)} onReject={() => void decide(false)} busy={busy} argumentsOpen />
-      ) : loaded ? null : (
+        <ProposalCard proposal={proposal} detail={detail} onDecided={(next) => { setProposal(next); onChanged(); }} argumentsOpen />
+      ) : state === 'loading' ? (
         <AppText variant="caption" muted>{t('Loading...')}</AppText>
+      ) : state === 'gone' ? (
+        <AppText variant="caption" muted>{t('This no longer waits for an answer.')}</AppText>
+      ) : (
+        <>
+          <AppText variant="caption" color="danger" accessibilityRole="alert">{t('This request could not be read.')}</AppText>
+          <Button label={t('Try again')} variant="secondary" onPress={() => { setState('loading'); setAttempt((n) => n + 1); }} style={styles.noMargin} />
+        </>
       )}
-      {error ? <AppText variant="caption" color="danger" accessibilityRole="alert">{error}</AppText> : null}
     </View>
   );
 }
@@ -114,32 +129,26 @@ function AskProposalApproval({ item, target, onChanged }: { item: InboxItem; tar
 /** A mission review: Review opens the verdict sheet (feedback plus four verdicts). */
 function ReviewApproval({ item, target, onChanged }: { item: InboxItem; target: Extract<ApprovalTarget, { kind: 'review' }>; onChanged: () => void }) {
   const { t } = useLocale();
-  const { pushToast } = useNotifications();
+  const { decision, busy, decide } = useItemDecision(item, target.missionId);
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const title = item.entityName || item.title;
 
   async function submit(verdict: ReviewVerdict) {
-    setBusy(true);
-    setError(null);
-    try {
-      await decideApproval(target, verdict.decision, verdict.options);
-      setOpen(false);
-      pushToast(verdict.decision === 'approve' ? 'success' : 'warning', verdict.decision === 'approve' ? t('Review approved for "{{title}}".', { title: item.entityName || item.title }) : t('Review denied for "{{title}}".', { title: item.entityName || item.title }));
-      onChanged();
-    } catch (err: unknown) {
-      setError(t('Review decision failed: {{message}}', { message: errorText(err, '') }));
-    } finally {
-      setBusy(false);
-    }
+    setOpen(false);
+    const done = verdict.decision === 'approve' ? t('Review approved for "{{title}}".', { title }) : t('Review denied for "{{title}}".', { title });
+    if (await decide(done, () => decideApproval(target, verdict.decision, verdict.options))) onChanged();
   }
 
   return (
     <View style={styles.inner}>
       <ItemHeader item={item} openLabel={t('Open')} />
       <CliPermissionCountdown expiresUtc={item.expiresUtc} active timeoutDecision={item.timeoutDecision ?? undefined} />
-      <Button label={t('Review mission')} onPress={() => { setError(null); setOpen(true); }} testID={`review-open-${target.missionId}`} style={styles.noMargin} />
-      <ReviewSheet open={open} title={t('Review: {{title}}', { title: item.entityName || item.title })} busy={busy} error={error} onSubmit={(v) => void submit(v)} onClose={() => setOpen(false)} />
+      <DecisionStatus decision={decision} />
+      <View style={styles.actions}>
+        <ItemSnooze item={item} disabled={busy} />
+        <Button label={t('Review mission')} onPress={() => setOpen(true)} disabled={busy} busy={busy} testID={`review-open-${target.missionId}`} style={styles.noMargin} />
+      </View>
+      <ReviewSheet open={open} title={t('Review: {{title}}', { title })} onSubmit={(v) => void submit(v)} onClose={() => setOpen(false)} />
     </View>
   );
 }
@@ -147,35 +156,25 @@ function ReviewApproval({ item, target, onChanged }: { item: InboxItem; target: 
 /** A deployment approval: Approve / Deny, each confirmed with the dashboard's wording. */
 function DeploymentApproval({ item, target, onChanged }: { item: InboxItem; target: Extract<ApprovalTarget, { kind: 'deployment_approval' }>; onChanged: () => void }) {
   const { t } = useLocale();
-  const { pushToast } = useNotifications();
+  const { decision, busy, decide } = useItemDecision(item, target.deploymentId);
   const [confirm, setConfirm] = useState<'approve' | 'deny' | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const label = inboxItemTitle(t, item);
 
-  async function run(decision: 'approve' | 'deny') {
+  async function run(choice: 'approve' | 'deny') {
     setConfirm(null);
-    setBusy(true);
-    setError('');
-    try {
-      await decideApproval(target, decision);
-      pushToast(decision === 'approve' ? 'success' : 'warning', decision === 'approve' ? t('Approved "{{title}}".', { title: label }) : t('Denied "{{title}}".', { title: label }));
-      onChanged();
-    } catch (err: unknown) {
-      setError(errorText(err, t('Action failed.')));
-    } finally {
-      setBusy(false);
-    }
+    const done = choice === 'approve' ? t('Approved "{{title}}".', { title: label }) : t('Denied "{{title}}".', { title: label });
+    if (await decide(done, () => decideApproval(target, choice))) onChanged();
   }
 
   return (
     <View style={styles.inner}>
       <ItemHeader item={item} openLabel={inboxActionLabel(t, item)} />
+      <DecisionStatus decision={decision} />
       <View style={styles.actions}>
+        <ItemSnooze item={item} disabled={busy} />
         <Button label={t('Deny')} variant="secondary" onPress={() => setConfirm('deny')} disabled={busy} testID={`deployment-deny-${target.deploymentId}`} style={styles.noMargin} />
         <Button label={t('Approve')} onPress={() => setConfirm('approve')} disabled={busy} busy={busy} testID={`deployment-approve-${target.deploymentId}`} style={styles.noMargin} />
       </View>
-      {error ? <AppText variant="caption" color="danger" accessibilityRole="alert">{error}</AppText> : null}
       <ConfirmDialog
         open={confirm !== null}
         title={confirm === 'deny' ? t('Deny Deployment') : t('Approve Deployment')}
@@ -191,34 +190,30 @@ function DeploymentApproval({ item, target, onChanged }: { item: InboxItem; targ
   );
 }
 
-/** A pending CLI permission request: the full card with Allow once / Allow and remember / Deny when the user may decide. */
+/** A pending CLI permission request: the full card with its decision controls when the user may decide. */
 function CliApproval({ item, onChanged }: { item: InboxItem; onChanged: () => void }) {
   const { t } = useLocale();
+  const { busy } = useItemDecision(item, item.entityId ?? '');
   const [request, setRequest] = useState<CliPermissionRequest | null>(item.cliPermission ?? null);
-  if (!request) {
-    return (
-      <View style={styles.inner}>
-        <ItemHeader item={item} openLabel={inboxActionLabel(t, item)} />
-        <CliPermissionCountdown expiresUtc={item.expiresUtc} active timeoutDecision={item.timeoutDecision ?? undefined} />
-      </View>
-    );
-  }
   return (
     <View style={styles.inner}>
       <ItemHeader item={item} openLabel={inboxActionLabel(t, item)} />
-      <CliPermissionCard request={request} showThread onDecided={(updated) => { setRequest(updated); if (!isPendingRequest(updated)) onChanged(); }} />
+      {request
+        ? <CliPermissionCard request={request} showThread onDecided={(updated) => { setRequest(updated); if (!isPendingRequest(updated)) onChanged(); }} />
+        : <CliPermissionCountdown expiresUtc={item.expiresUtc} active timeoutDecision={item.timeoutDecision ?? undefined} />}
+      <View style={styles.actions}><ItemSnooze item={item} disabled={busy} /></View>
     </View>
   );
 }
 
-/** One "Waiting for your approval" item, with its decision controls inline. */
+/** One item that waits on a decision, with its decision controls inline. */
 export function ApprovalCard({ item, onChanged }: ApprovalCardProps) {
   const { t } = useLocale();
   const { colors } = useTheme();
   const target = approvalTargetFromInboxItem(item);
   let body;
   if (item.kind === CLI_PERMISSION_KIND) body = <CliApproval item={item} onChanged={onChanged} />;
-  else if (target?.kind === 'ask_proposal') body = <AskProposalApproval item={item} target={target} onChanged={onChanged} />;
+  else if (target?.kind === 'proposal') body = <ProposalApproval item={item} target={target} onChanged={onChanged} />;
   else if (target?.kind === 'review') body = <ReviewApproval item={item} target={target} onChanged={onChanged} />;
   else if (target?.kind === 'deployment_approval') body = <DeploymentApproval item={item} target={target} onChanged={onChanged} />;
   else body = <View style={styles.inner}><ItemHeader item={item} openLabel={inboxActionLabel(t, item)} /></View>;
@@ -229,59 +224,68 @@ export function ApprovalCard({ item, onChanged }: ApprovalCardProps) {
   );
 }
 
-/** One "Needs intervention" item: the failure, a link to its page, and the one-tap fix when there is one. */
+/** One fix of an item: its button, the question before it runs, and what it says when it is done. */
+interface ItemFix {
+  key: string;
+  action: string;
+  confirm: string;
+  done: string;
+  danger: boolean;
+  disabledReason?: string | null;
+  send: () => Promise<unknown>;
+}
+
+/** One problem or notice: what happened, a link to its page, its one-tap fixes, and Snooze. */
 export function InterventionCard({ item, onChanged }: ApprovalCardProps) {
   const { t } = useLocale();
   const { colors } = useTheme();
-  const { pushToast } = useNotifications();
-  const intervention = interventionFor(item);
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { decision, busy, decide } = useItemDecision(item, item.id ?? item.entityId ?? '');
+  const [confirming, setConfirming] = useState<ItemFix | null>(null);
   const title = inboxItemTitle(t, item);
+  const intervention = interventionFor(item);
 
   const labels: Record<Intervention['kind'], { action: string; confirm: string; done: string }> = {
     retry_landing: { action: t('Retry landing'), confirm: t('Retry landing "{{title}}"?', { title }), done: t('Landing retried for "{{title}}".', { title }) },
     restart_mission: { action: t('Restart mission'), confirm: t('Restart "{{title}}"?', { title }), done: t('Restarted "{{title}}".', { title }) },
     stop_captain: { action: t('Stop captain'), confirm: t('Stop "{{title}}"?', { title }), done: t('Stopped "{{title}}".', { title }) },
   };
-  const label = intervention ? labels[intervention.kind] : null;
+  const fixes: ItemFix[] = intervention
+    ? [{ key: 'run', ...labels[intervention.kind], danger: intervention.kind !== 'retry_landing', send: async () => { await runIntervention(intervention); return true; } }]
+    : item.kind === INBOX_KINDS.modelAlert && item.id && !isLegacyServer()
+      ? (item.modelAlert?.suggestedActions ?? []).map((action: ModelAlertSuggestedAction) => ({
+          key: action.action, action: t(action.label), confirm: t(action.description), done: t('Applied "{{action}}".', { action: t(action.label) }), danger: false,
+          disabledReason: action.available ? null : action.unavailableReason ?? t('Not available'),
+          send: () => answerInboxItem(item.id!, { option: 'apply', choice: action.action }),
+        }))
+      : [];
 
-  async function run() {
-    if (!intervention || !label) return;
-    setConfirming(false);
-    setBusy(true);
-    setError('');
-    try {
-      await runIntervention(intervention);
-      pushToast('success', label.done);
-      onChanged();
-    } catch (err: unknown) {
-      setError(errorText(err, t('Action failed.')));
-    } finally {
-      setBusy(false);
-    }
+  async function run(fix: ItemFix) {
+    setConfirming(null);
+    if (await decide(fix.done, fix.send)) onChanged();
   }
 
   return (
     <View testID={`intervention-${item.kind}-${item.entityId ?? ''}`} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderLeftColor: colors[severityColor(item.severity)] }]}>
       <View style={styles.inner}>
         <ItemHeader item={item} openLabel={t('Open')} />
-        {intervention && label ? (
-          <Button label={label.action} variant="secondary" onPress={() => setConfirming(true)} busy={busy} disabled={busy} testID={`intervention-run-${item.entityId ?? ''}`} style={styles.noMargin} />
-        ) : null}
-        {error ? <AppText variant="caption" color="danger" accessibilityRole="alert">{error}</AppText> : null}
+        <DecisionStatus decision={decision} />
+        <View style={styles.actions}>
+          <ItemSnooze item={item} disabled={busy} />
+          {fixes.map((fix) => (
+            <Button key={fix.key} label={fix.action} variant="secondary" onPress={() => setConfirming(fix)} busy={busy} disabled={busy || !!fix.disabledReason} accessibilityHint={fix.disabledReason ?? undefined} testID={`intervention-${fix.key}-${item.entityId ?? ''}`} style={styles.noMargin} />
+          ))}
+        </View>
       </View>
-      {label ? (
+      {confirming ? (
         <ConfirmDialog
-          open={confirming}
-          title={label.action}
-          message={label.confirm}
-          confirmLabel={label.action}
+          open
+          title={confirming.action}
+          message={confirming.confirm}
+          confirmLabel={confirming.action}
           cancelLabel={t('Cancel')}
-          danger={intervention?.kind !== 'retry_landing'}
-          onConfirm={() => void run()}
-          onCancel={() => setConfirming(false)}
+          danger={confirming.danger}
+          onConfirm={() => void run(confirming)}
+          onCancel={() => setConfirming(null)}
           testID="intervention-confirm"
         />
       ) : null}
@@ -295,6 +299,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', flexWrap: 'wrap', gap: spacing.sm },
   headText: { flex: 1, minWidth: 180, gap: 2 },
   open: { paddingVertical: spacing.xs },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: spacing.sm },
   noMargin: { marginBottom: 0 },
 });

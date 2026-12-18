@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import BatteryPacks from './BatteryPacks';
-import * as api from '@armada/client';
-import type { BatteryPackDetail } from '@armada/client/types/models';
-vi.mock('@armada/client', () => ({ listBatteryPacks: vi.fn(), getBatteryPack: vi.fn(), updateBatteryPackManifest: vi.fn(), deleteBatteryPack: vi.fn(), validateBatteryPack: vi.fn(), createBatteryPack: vi.fn(), readBatteryPackFile: vi.fn(), writeBatteryPackFile: vi.fn(), deleteBatteryPackFile: vi.fn() }));
+import * as api from 'armada-ai-client';
+import type { BatteryPackDetail } from 'armada-ai-client/types/models';
+vi.mock('armada-ai-client', () => ({ listBatteryPacks: vi.fn(), getBatteryPack: vi.fn(), updateBatteryPackManifest: vi.fn(), deleteBatteryPack: vi.fn(), validateBatteryPack: vi.fn(), createBatteryPack: vi.fn(), readBatteryPackFile: vi.fn(), writeBatteryPackFile: vi.fn(), deleteBatteryPackFile: vi.fn() }));
 const auth = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => ({ t: (text: string, params?: Record<string, string>) => text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => params?.[key] ?? key) }) }));

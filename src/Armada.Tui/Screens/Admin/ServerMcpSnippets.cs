@@ -55,13 +55,13 @@ namespace Armada.Tui.Screens.Admin
         }
 
         /// <summary>
-        /// MCP JSON-RPC URL for a port.
+        /// MCP URL for a port.
         /// </summary>
         /// <param name="mcpPort">MCP port (7891 when not positive).</param>
         /// <returns>URL.</returns>
         public static string RpcUrl(int mcpPort)
         {
-            return "http://localhost:" + (mcpPort > 0 ? mcpPort : 7891) + "/rpc";
+            return "http://localhost:" + (mcpPort > 0 ? mcpPort : 7891) + "/mcp";
         }
 
         /// <summary>
@@ -74,18 +74,18 @@ namespace Armada.Tui.Screens.Admin
         {
             if (client == "codex")
             {
-                return "[mcp_servers.armada]\nurl = \"http://localhost:" + (mcpPort > 0 ? mcpPort : 7891) + "/mcp\"\n";
+                return "[mcp_servers.armada]\nurl = \"" + RpcUrl(mcpPort) + "\"\nbearer_token_env_var = \"ARMADA_TOKEN\"\n";
             }
 
             string url = RpcUrl(mcpPort);
             switch (client)
             {
                 case "gemini":
-                    return Wrap("      \"httpUrl\": \"" + url + "\"");
+                    return Wrap("      \"httpUrl\": \"" + url + "\"" + _Headers);
                 case "cursor":
-                    return Wrap("      \"url\": \"" + url + "\"");
+                    return Wrap("      \"url\": \"" + url + "\"" + _Headers);
                 default:
-                    return Wrap("      \"type\": \"http\",\n      \"url\": \"" + url + "\"");
+                    return Wrap("      \"type\": \"http\",\n      \"url\": \"" + url + "\"" + _Headers);
             }
         }
 
@@ -116,6 +116,8 @@ namespace Armada.Tui.Screens.Admin
         #endregion
 
         #region Private-Methods
+
+        private const string _Headers = ",\n      \"headers\": {\n        \"Authorization\": \"Bearer <harness token>\"\n      }";
 
         private static string Wrap(string body)
         {

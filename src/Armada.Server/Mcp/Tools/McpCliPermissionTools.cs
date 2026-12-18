@@ -30,8 +30,8 @@ namespace Armada.Server.Mcp.Tools
         #region Public-Methods
 
         /// <summary>
-        /// Register the tools. When <paramref name="service"/> is null every tool is still registered and answers a typed
-        /// Unavailable error (the standalone stdio server), so the tool list matches the HTTP server's.
+        /// Register the tools. When <paramref name="service"/> is null, as when only their names are read for the tool
+        /// catalog, every tool is still registered and answers a typed Unavailable error.
         /// </summary>
         /// <param name="register">Registration delegate.</param>
         /// <param name="database">Database driver.</param>
@@ -42,7 +42,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 CliPermissionPolicyResolver.PromptToolName,
-                "Permission prompt tool for CLI captains (Claude Code --permission-prompt-tool). Only callable by a captain's own mission- or Ask-thread-scoped session; people decide requests with decide_cli_permission_request. Waits until an approver allows or denies the call, a CLI permission rule decides it, or it expires, then returns {\"behavior\":\"allow\",\"updatedInput\":{...}} or {\"behavior\":\"deny\",\"message\":\"...\"}.",
+                "Permission prompt tool for CLI captains (Claude Code --permission-prompt-tool). Only callable by a captain with its own run token; people decide requests with decide_cli_permission_request. Waits until an approver allows or denies the call, a CLI permission rule decides it, or it expires, then returns {\"behavior\":\"allow\",\"updatedInput\":{...}} or {\"behavior\":\"deny\",\"message\":\"...\"}.",
                 new
                 {
                     type = "object",
@@ -59,7 +59,7 @@ namespace Armada.Server.Mcp.Tools
                     if (service == null) return (object)McpToolError.Unavailable("CLI permission prompts are not available on this server.");
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     if (!McpToolHelpers.HasPresentedCredential() || !CliPermissionAccess.IsCaptainSession(caller))
-                        return (object)McpToolError.Forbidden("cli_permission_prompt can only be called by a captain's mission- or thread-scoped session.");
+                        return (object)McpToolError.Forbidden("cli_permission_prompt can only be called by a captain with its run token.");
 
                     CliPermissionPromptArgs request = args.HasValue
                         ? JsonSerializer.Deserialize<CliPermissionPromptArgs>(args.Value, _JsonOptions) ?? new CliPermissionPromptArgs()
@@ -96,14 +96,14 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "decide_cli_permission_request",
-                "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the Ask thread to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or thread owner when Permissions.AllowOwnerApproval is on. Requires a credential (not the unauthenticated loopback identity) and is refused for captain sessions, so a captain can never approve its own prompt.",
+                "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Requires a credential (not the unauthenticated loopback identity) and is refused for captain sessions, so a captain can never approve its own prompt.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
                         requestId = new { type = "string", description = "Request ID (cpr_ prefix)" },
-                        decision = new { type = "string", description = "AllowOnce, AllowAndRemember, AllowForConversation (allow this call and set its Ask conversation to Bypass; the admin thread owner only), or Deny" },
+                        decision = new { type = "string", description = "AllowOnce, AllowAndRemember, AllowForConversation (allow this call and set its conversation to Bypass; the admin thread owner only), or Deny" },
                         message = new { type = "string", description = "Optional message (returned to the captain with a denial)" },
                         rulePattern = new { type = "string", description = "Rule for AllowAndRemember, for example Bash(git status:*); defaults to the request's suggested rule" },
                         ruleScope = new { type = "string", description = "Global, Vessel, or Captain (default Captain)" }
@@ -140,9 +140,10 @@ namespace Armada.Server.Mcp.Tools
                     {
                         pattern = new { type = "string", description = "Rule, for example Bash(npm run test:*)" },
                         action = new { type = "string", description = "Allow or Deny" },
-                        scope = new { type = "string", description = "Global, Vessel, or Captain (default Global)" },
+                        scope = new { type = "string", description = "Global, Vessel, Captain, or Employee (default Global)" },
                         vesselId = new { type = "string", description = "Vessel for a Vessel rule" },
                         captainId = new { type = "string", description = "Captain for a Captain rule" },
+                        employeeId = new { type = "string", description = "Employee for an Employee rule" },
                         tenantId = new { type = "string", description = "Tenant for a Global rule (global admins); omit for every tenant" },
                         description = new { type = "string", description = "Optional note" }
                     },
@@ -158,7 +159,7 @@ namespace Armada.Server.Mcp.Tools
                         return (object)McpToolError.NotFound("Vessel not found");
                     if (Blank(request.CaptainId) != null && await McpCallerScope.ReadCaptainAsync(database, caller, request.CaptainId).ConfigureAwait(false) == null)
                         return (object)McpToolError.NotFound("Captain not found");
-                    CliPermissionRule rule = new CliPermissionRule { Pattern = request.Pattern, Description = request.Description, VesselId = Blank(request.VesselId), CaptainId = Blank(request.CaptainId), TenantId = Blank(request.TenantId) };
+                    CliPermissionRule rule = new CliPermissionRule { Pattern = request.Pattern, Description = request.Description, VesselId = Blank(request.VesselId), CaptainId = Blank(request.CaptainId), EmployeeId = Blank(request.EmployeeId), TenantId = Blank(request.TenantId) };
                     if (!EnumNames.TryParse(request.Action, true, out CliPermissionRuleActionEnum action))
                         return (object)McpToolError.InvalidArgument("action must be Allow or Deny.");
                     rule.Action = action;
@@ -246,30 +247,63 @@ namespace Armada.Server.Mcp.Tools
 
                     return (object)await service.SetCaptainPolicyAsync(caller, request.CaptainId, policy).ConfigureAwait(false);
                 });
+
+            register(
+                "set_employee_cli_permission_policy",
+                "Set or clear an employee's CLI tool permission policy (Refuse, ApproveInArmada, or Bypass; omit policy to inherit the captain's, then the server default). It wins over the policy of the captain the employee runs on. Requires a global admin or a tenant admin of the employee's tenant. Bypass runs the CLI with its permission-bypass flag: the employee can run any command as the Admiral's user.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        employeeId = new { type = "string", description = "Employee ID (emp_ prefix)" },
+                        policy = new { type = "string", description = "Refuse, ApproveInArmada, or Bypass; omit to clear" }
+                    },
+                    required = new[] { "employeeId" }
+                },
+                async (args) =>
+                {
+                    if (service == null) return (object)McpToolError.Unavailable("CLI permissions are not available on this server.");
+                    AuthContext caller = McpToolHelpers.ResolveCallerContext();
+                    if (CliPermissionAccess.IsCaptainSession(caller))
+                        return (object)McpToolError.Forbidden("A captain session cannot change CLI tool permission policies.");
+                    EmployeeCliPermissionPolicyArgs request = JsonSerializer.Deserialize<EmployeeCliPermissionPolicyArgs>(args!.Value, _JsonOptions)!;
+                    CliPermissionPolicyEnum? policy = null;
+                    if (!String.IsNullOrWhiteSpace(request.Policy))
+                    {
+                        if (!EnumNames.TryParse(request.Policy, true, out CliPermissionPolicyEnum parsed))
+                            return (object)McpToolError.InvalidArgument("policy must be one of " + McpToolHelpers.EnumNames<CliPermissionPolicyEnum>() + ".");
+                        policy = parsed;
+                    }
+
+                    return (object)await service.SetEmployeePolicyAsync(caller, request.EmployeeId, policy).ConfigureAwait(false);
+                });
         }
 
         /// <summary>
-        /// Resolve the session of a captain's scoped token: the Ask thread (owner checked against the token) or the
+        /// Resolve the session of a captain's run token: the conversation (owner checked against the token) or the
         /// mission (its captain, vessel, voyage, and dock).
         /// </summary>
         /// <param name="database">Database driver.</param>
-        /// <param name="caller">Caller with AskThreadId or MissionId.</param>
-        /// <returns>The context, or null when the thread or mission no longer exists.</returns>
+        /// <param name="caller">Caller with ConversationId or MissionId.</param>
+        /// <returns>The context, or null when the conversation or mission no longer exists.</returns>
         public static async Task<CliPermissionPromptContext?> BuildContextAsync(DatabaseDriver database, AuthContext caller)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             CliPermissionPromptContext context = new CliPermissionPromptContext { TenantId = caller.TenantId, UserId = caller.UserId };
 
-            if (!String.IsNullOrEmpty(caller.AskThreadId))
+            if (!String.IsNullOrEmpty(caller.ConversationId))
             {
-                AskThread? thread = await database.AskThreads.ReadByIdAsync(caller.AskThreadId!).ConfigureAwait(false);
+                Conversation? thread = await database.Conversations.ReadByIdAsync(caller.ConversationId!).ConfigureAwait(false);
                 if (thread == null
                     || !String.Equals(thread.TenantId, caller.TenantId, StringComparison.Ordinal)
                     || !String.Equals(thread.UserId, caller.UserId, StringComparison.Ordinal))
                     return null;
-                context.ThreadId = thread.Id;
+                context.ConversationId = thread.Id;
                 context.CaptainId = thread.CaptainId;
+                context.EmployeeId = thread.EmployeeId;
+                context.ExecutiveId = context.EmployeeId;
             }
             else if (!String.IsNullOrEmpty(caller.MissionId) && !String.IsNullOrEmpty(caller.TenantId))
             {
@@ -280,6 +314,8 @@ namespace Armada.Server.Mcp.Tools
                 context.VesselId = mission.VesselId;
                 context.CaptainId = mission.CaptainId;
                 context.UserId = mission.UserId;
+                context.EmployeeId = mission.EmployeeId;
+                context.ExecutiveId = await CliPermissionOrganization.ExecutiveOfAsync(database, mission.LineageId).ConfigureAwait(false);
                 if (!String.IsNullOrEmpty(mission.DockId))
                 {
                     Dock? dock = await database.Docks.ReadAsync(mission.DockId!).ConfigureAwait(false);

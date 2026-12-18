@@ -7,8 +7,9 @@
  */
 
 import * as vscode from 'vscode';
-import * as api from '@armada/client';
-import type { Credential, Harbor, UsageCost } from '@armada/client/types/models';
+import * as api from 'armada-ai-client';
+import type { Harbor, UsageCost } from 'armada-ai-client/types/models';
+import { listAll } from 'armada-ai-client/paging';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 import { buildHistoryTimelineQuery } from '@dashboard/lib/historyExport';
 import * as host from '../../transport/hostClient';
@@ -34,7 +35,6 @@ export interface CatalogDeps {
   openRefinement(sessionId: string): Promise<void>;
 }
 
-const page = { maxResults: 1000 };
 const recent = { maxResults: 200 };
 const str = (r: ResourceRecord, k: string): string => (typeof r[k] === 'string' ? (r[k] as string) : '');
 const id = (r: ResourceRecord): string => String(r.id ?? '');
@@ -163,7 +163,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     // Fleet and captains: listed in the Fleet and Captains views, edited here.
     {
       key: 'vessel', label: 'Vessel', plural: 'Vessels', icon: 'repo', view: 'configuration', hidden: true,
-      list: async () => rowsOf(await api.listVessels(page)),
+      list: async () => rowsOf(await listAll(api.listVessels)),
       get: async (i) => asRecord(await api.getVessel(i)),
       create: (d) => api.createVessel(d as never),
       update: (i, d) => api.updateVessel(i, d as never),
@@ -187,7 +187,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'fleet', label: 'Fleet', plural: 'Fleets', icon: 'folder-library', view: 'configuration', hidden: true,
-      list: async () => rowsOf(await api.listFleets(page)),
+      list: async () => rowsOf(await listAll(api.listFleets)),
       get: async (i) => asRecord(await api.getFleet(i)),
       create: (d) => api.createFleet(d as never),
       update: (i, d) => api.updateFleet(i, d as never),
@@ -200,7 +200,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'captain', label: 'Captain', plural: 'Captains', icon: 'person', view: 'configuration', hidden: true,
-      list: async () => rowsOf(await api.listCaptains(page)),
+      list: async () => rowsOf(await listAll(api.listCaptains)),
       get: async (i) => asRecord(await api.getCaptain(i)),
       create: (d) => api.createCaptain(d as never),
       // An empty login select means the host default login: an explicit null unbinds the captain.
@@ -370,7 +370,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     // Backlog
     {
       key: 'backlog', label: 'Backlog Item', plural: 'Backlog', icon: 'lightbulb', view: 'backlog',
-      list: async () => rowsOf(await api.listBacklog({ maxResults: 500 } as never)),
+      list: async () => rowsOf(await listAll(api.listBacklog)),
       get: async (i) => asRecord(await api.getBacklogItem(i)),
       create: (d) => api.createBacklogItem(d as never),
       update: (i, d) => api.updateBacklogItem(i, d as never),
@@ -409,7 +409,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'planningSession', label: 'Planning Session', plural: 'Planning Sessions', icon: 'comment-discussion', view: 'backlog',
-      list: async () => rowsOf(await api.listPlanningSessions({ maxResults: 200 } as never)),
+      list: async () => rowsOf(await listAll(api.listPlanningSessions)),
       remove: (i) => api.deletePlanningSession(i),
       describe: (r) => join(str(r, 'status'), str(r, 'createdUtc').slice(0, 10)),
       open: (r) => deps.openPlanning(id(r)),
@@ -420,7 +420,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     // Fleet Actions
     {
       key: 'fleetAction', label: 'Fleet Action', plural: 'Actions', icon: 'run-all', view: 'fleetActions',
-      list: async () => rowsOf(await api.enumerateFleetActions({ maxResults: 500 } as never)),
+      list: async () => rowsOf(await listAll(api.enumerateFleetActions)),
       get: async (i) => asRecord(await api.getFleetAction(i)),
       update: (i, d) => api.updateFleetAction(i, d as never),
       remove: (i) => api.deleteFleetAction(i),
@@ -485,7 +485,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'environment', label: 'Environment', plural: 'Environments', icon: 'server-environment', view: 'delivery',
-      list: async () => rowsOf(await api.listEnvironments(page as never)),
+      list: async () => rowsOf(await listAll(api.listEnvironments)),
       get: async (i) => asRecord(await api.getEnvironment(i)),
       create: (d) => api.createEnvironment(d as never),
       update: (i, d) => api.updateEnvironment(i, d as never),
@@ -515,7 +515,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'runbook', label: 'Runbook', plural: 'Runbooks', icon: 'notebook', view: 'delivery',
-      list: async () => rowsOf(await api.listRunbooks(page as never)),
+      list: async () => rowsOf(await listAll(api.listRunbooks)),
       get: async (i) => asRecord(await api.getRunbook(i)),
       update: (i, d) => api.updateRunbook(i, d as never),
       remove: (i) => api.deleteRunbook(i),
@@ -543,7 +543,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     // Configuration
     {
       key: 'pipeline', label: 'Pipeline', plural: 'Pipelines', icon: 'type-hierarchy', view: 'configuration',
-      list: async () => rowsOf(await api.listPipelines(page)),
+      list: async () => rowsOf(await listAll(api.listPipelines)),
       get: async (i) => asRecord(await api.getPipeline(i)),
       create: (d) => api.createPipeline(d as never),
       update: (i, d) => api.updatePipeline(i, d as never),
@@ -559,7 +559,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'playbook', label: 'Playbook', plural: 'Playbooks', icon: 'book', view: 'configuration',
-      list: async () => rowsOf(await api.listPlaybooks(page)),
+      list: async () => rowsOf(await listAll(api.listPlaybooks)),
       get: async (i) => asRecord(await api.getPlaybook(i)),
       create: (d) => api.createPlaybook(d as never),
       update: (i, d) => api.updatePlaybook(i, d as never),
@@ -574,7 +574,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'promptTemplate', label: 'Prompt Template', plural: 'Prompt Templates', icon: 'symbol-text', view: 'configuration', idKey: 'name',
-      list: async () => rowsOf(await api.listPromptTemplates(page)),
+      list: async () => rowsOf(await listAll(api.listPromptTemplates)),
       get: async (i) => asRecord(await api.getPromptTemplate(i)),
       create: (d) => api.createPromptTemplate(d as never),
       update: (i, d) => api.updatePromptTemplate(i, { content: String(d.content ?? ''), description: (d.description as string | undefined) ?? undefined }),
@@ -591,7 +591,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'workflowProfile', label: 'Workflow Profile', plural: 'Workflow Profiles', icon: 'workflow', view: 'configuration',
-      list: async () => rowsOf(await api.listWorkflowProfiles(page)),
+      list: async () => rowsOf(await listAll(api.listWorkflowProfiles)),
       get: async (i) => asRecord(await api.getWorkflowProfile(i)),
       create: (d) => api.createWorkflowProfile(d as never),
       update: (i, d) => api.updateWorkflowProfile(i, d as never),
@@ -607,7 +607,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'projectProfile', label: 'Project Profile', plural: 'Project Profiles', icon: 'project', view: 'configuration',
-      list: async () => rowsOf(await api.listProjectProfiles(page)),
+      list: async () => rowsOf(await listAll(api.listProjectProfiles)),
       get: async (i) => asRecord(await api.getProjectProfile(i)),
       create: (d) => api.createProjectProfile(d as never),
       update: (i, d) => api.updateProjectProfile(i, d as never),
@@ -621,7 +621,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'skill', label: 'Skill', plural: 'Skills', icon: 'tools', view: 'configuration',
-      list: async () => rowsOf(await api.listSkills(page)),
+      list: async () => rowsOf(await listAll(api.listSkills)),
       get: async (i) => asRecord(await api.getSkill(i)),
       create: (d) => api.createSkill(d as never),
       update: (i, d) => api.updateSkill(i, d as never),
@@ -650,7 +650,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
 
     {
       key: 'memory', label: 'Memory', plural: 'Memories', icon: 'database', view: 'configuration',
-      list: async () => rowsOf(await api.listMemories({ maxResults: 500 })),
+      list: async () => rowsOf(await listAll(api.listMemories)),
       get: async (i) => asRecord(await api.getMemory(i)),
       create: (d) => api.createMemory(d as never),
       update: (i, d) => api.updateMemory(i, d as never),
@@ -665,7 +665,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
 
     {
       key: 'failureCauseRule', label: 'Failure Cause Rule', plural: 'Failure Cause Rules', icon: 'law', view: 'configuration',
-      list: async () => rowsOf(await api.listFailureCauseRules(page)),
+      list: async () => rowsOf(await listAll(api.listFailureCauseRules)),
       get: async (i) => asRecord(await api.getFailureCauseRule(i)),
       create: (d) => api.createFailureCauseRule(d as never),
       update: (i, d) => api.updateFailureCauseRule(i, d as never),
@@ -813,7 +813,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'dock', label: 'Dock', plural: 'Docks', icon: 'archive', view: 'system',
-      list: async () => rowsOf(await api.listDocks(page)),
+      list: async () => rowsOf(await listAll(api.listDocks)),
       get: async (i) => asRecord(await api.getDock(i)),
       remove: (i) => api.deleteDock(i),
       describe: (r) => join(str(r, 'branchName'), r.active === false ? 'inactive' : 'active'),
@@ -830,7 +830,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'tenant', label: 'Tenant', plural: 'Tenants', icon: 'organization', view: 'system',
-      list: async () => rowsOf(await api.listTenants(page)),
+      list: async () => rowsOf(await listAll(api.listTenants)),
       create: (d) => api.createTenant(d as never),
       update: (i, d) => api.updateTenant(i, d as never),
       remove: (i) => api.deleteTenant(i),
@@ -840,7 +840,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'user', label: 'User', plural: 'Users', icon: 'person', view: 'system',
-      list: async () => rowsOf(await api.listUsers(page)),
+      list: async () => rowsOf(await listAll(api.listUsers)),
       create: (d) => api.createUser(d as never),
       update: (i, d) => api.updateUser(i, d as never),
       remove: (i) => api.deleteUser(i),
@@ -856,21 +856,34 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       key: 'credential', label: 'Credential', plural: 'Credentials', icon: 'key', view: 'system',
-      list: async () => rowsOf(await api.listCredentials(page)),
-      create: (d) => api.createCredential(d as never),
+      list: async () => rowsOf(await listAll(api.listCredentials)),
+      create: async (d) => {
+        // The only answer that carries the value: hand it over now.
+        const made = await api.createCredential(d as never);
+        if (made.bearerToken) {
+          await vscode.env.clipboard.writeText(made.bearerToken);
+          void vscode.window.showInformationMessage('Armada: the new token is on the clipboard. Store it safely now.');
+        }
+        return { ...made, bearerToken: null };
+      },
       update: (i, d) => api.updateCredential(i, d as never),
       remove: (i) => api.deleteCredential(i),
       readOnly: ['bearerToken', 'isProtected'],
-      describe: (r) => join(r.isProtected ? 'protected' : '', r.active === false ? 'inactive' : ''),
+      describe: (r) => join(str(r, 'kind'), r.active === false ? 'inactive' : ''),
       createFields: [{ key: 'name', label: 'Name', type: 'text' }],
       actions: [{
-        label: 'Copy Bearer Token',
+        label: 'Copy Token...',
+        adminOnly: true,
+        when: (r) => str(r, 'kind') !== 'Session',
         run: async (r) => {
-          await vscode.env.clipboard.writeText((r as unknown as Credential).bearerToken);
-          void vscode.window.showInformationMessage('Armada: bearer token copied.');
+          const reason = (await vscode.window.showInputBox({ title: 'Armada: show a token again', prompt: 'Why do you need it? The Admiral records who looked, when and why.', ignoreFocusOut: true }))?.trim();
+          if (!reason) return;
+          const shown = await api.revealCredential(str(r, 'id'), reason);
+          await vscode.env.clipboard.writeText(shown.bearerToken);
+          void vscode.window.showInformationMessage('Armada: token copied.');
         },
       }],
-      route: () => '/server?tab=credentials',
+      route: () => '/server?tab=access',
     },
     {
       key: 'batteryPack', label: 'Battery Pack', plural: 'Battery Packs', icon: 'package', view: 'system',

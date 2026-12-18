@@ -1,4 +1,4 @@
-import type { MissionAttempt, StageFinding, StageSubmission } from '@armada/client/types/models';
+import type { MissionAttempt, StageFinding, StageSubmission } from 'armada-ai-client/types/models';
 import type { StatusTone } from '../../../components/ui/StatusBadge';
 
 /** Pure: badge tone of an attempt disposition (StageDispositionEnum). */

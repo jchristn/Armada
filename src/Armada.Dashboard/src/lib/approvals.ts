@@ -1,0 +1,70 @@
+import type { AuthorityKind, AuthorityScope, Proposal, ProposalApprover } from 'armada-ai-client/types/models';
+import type { Translate } from './deploymentApprovalLabel';
+import { PERMISSION_TEXT } from './executives';
+
+/** Pure words of the approval cards: why an act needs an approval, and why this person is asked. */
+
+/** The name of an authority kind as the catalog has it, or the kind itself when this client does not know it. */
+export function permissionName(t: Translate, kind: string | null | undefined): string {
+  if (!kind) return '';
+  const text = PERMISSION_TEXT[kind as AuthorityKind];
+  return text ? t(text.name) : kind;
+}
+
+/** Why the act needed an approval: the rule that stopped it, with the permission that would have let it through. */
+export function proposalRuleText(t: Translate, proposal: Pick<Proposal, 'reason' | 'missingKind'>): string {
+  if (proposal.missingKind) {
+    const permission = permissionName(t, proposal.missingKind);
+    switch (proposal.reason) {
+      case 'OutOfScope': return t('Its permission "{{permission}}" does not reach this place.', { permission });
+      case 'LimitReached': return t('It has reached the limit of its permission "{{permission}}".', { permission });
+      case 'Expired': return t('Its permission "{{permission}}" has ended.', { permission });
+      case 'GrantorLostRights': return t('Its permission "{{permission}}" stopped, because the person who gave it may no longer do this.', { permission });
+      default: return t('It does not have the permission "{{permission}}".', { permission });
+    }
+  }
+
+  switch (proposal.reason) {
+    case 'OwnDefinition': return t('Employees never change themselves without a person.');
+    case 'OutsideSubtree': return t('It concerns an employee outside its team.');
+    case 'NotInDuty': return t('It is not part of the duties of this employee.');
+    case 'PersonBehindCannot': return t('The person it works for may not do this.');
+    default: return t('A person always decides about this.');
+  }
+}
+
+/** Why the person who looks is asked, from the server's list of approvers; null when they are not on it. */
+export function whyYouText(t: Translate, approvers: readonly ProposalApprover[] | null | undefined, userId: string | null | undefined): string | null {
+  const mine = approvers?.find((approver) => approver.id === userId);
+  if (!mine) return null;
+  const owner = /^Owner of (.+)$/.exec(mine.because);
+  if (owner) return t('You are responsible for {{executive}}.', { executive: owner[1] });
+  if (mine.because === 'Approver of the office') return t('You approve for this executive.');
+  if (mine.because === 'Asked for it') return t('You asked for this work.');
+  return t('You administer this tenant.');
+}
+
+/** Where a permission applies, in one line. Values are ids unless `nameOf` knows better. */
+export function scopeText(t: Translate, scopes: readonly AuthorityScope[], nameOf: (scope: AuthorityScope) => string | null | undefined = () => null): string {
+  if (scopes.length === 0) return t('Everywhere');
+  return scopes.map((scope) => (scope.value === '*'
+    ? t(SCOPE_ANY[scope.kind] ?? 'Everywhere')
+    : `${t(SCOPE_LABEL[scope.kind] ?? scope.kind)}: ${nameOf(scope) ?? scope.value}`)).join(', ');
+}
+
+export const SCOPE_ANY: Record<string, string> = {
+  Fleet: 'Every fleet', Vessel: 'Every vessel', Pipeline: 'Every pipeline', Captain: 'Every captain', Subtree: 'Every team', Account: 'Every account',
+};
+
+export const SCOPE_LABEL: Record<string, string> = {
+  Fleet: 'Fleet', Vessel: 'Vessel', WorkspaceKind: 'Workspace', LandingMode: 'Landing mode', Pipeline: 'Pipeline', Captain: 'Captain', Login: 'Login',
+  Runtime: 'Runtime', Model: 'Model', Tier: 'Tier', Duty: 'Duty', Subtree: 'Team', RetuneClass: 'Change', Account: 'Account',
+};
+
+/** How long a request can be put aside, in minutes. */
+export const SNOOZE_CHOICES: readonly { minutes: number; label: string }[] = [
+  { minutes: 60, label: 'For one hour' },
+  { minutes: 240, label: 'For four hours' },
+  { minutes: 1440, label: 'Until tomorrow' },
+  { minutes: 10080, label: 'For a week' },
+];

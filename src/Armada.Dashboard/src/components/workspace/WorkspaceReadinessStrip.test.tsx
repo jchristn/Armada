@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import WorkspaceReadinessStrip from './WorkspaceReadinessStrip';
 import { translateTemplate } from '../../i18n/runtime';
-import type { VesselReadinessIssue, VesselReadinessResult } from '@armada/client/types/models';
+import type { VesselReadinessIssue, VesselReadinessResult } from 'armada-ai-client/types/models';
 
 vi.mock('../../context/LocaleContext', () => {
   const locale = { t: (text: string, params?: Record<string, string | number>) => translateTemplate('en', text, null, params) };

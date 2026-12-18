@@ -39,6 +39,13 @@ namespace Armada.Client
             set { _Headers = value ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); }
         }
 
+        /// <summary>
+        /// Key that names a creating call, 1 to 128 printable ASCII characters, or null. With one, a repeat of the same
+        /// call returns the first answer and does nothing twice. The client makes a key for its own retry after a lost
+        /// connection. Set one to retry a call yourself, and send the same key each time.
+        /// </summary>
+        public string? IdempotencyKey { get; set; } = null;
+
         #endregion
 
         #region Private-Members

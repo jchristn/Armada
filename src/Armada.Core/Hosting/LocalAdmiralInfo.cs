@@ -55,12 +55,6 @@ namespace Armada.Core.Hosting
         }
 
         /// <summary>
-        /// The local API key from the settings file, which authorizes REST calls to this machine's Admiral; null when
-        /// none is configured or the file cannot be read. Never log it.
-        /// </summary>
-        public string? LocalApiKey { get; private set; } = null;
-
-        /// <summary>
         /// The log directory's layout.
         /// </summary>
         public ArmadaLogPaths Logs
@@ -103,12 +97,11 @@ namespace Armada.Core.Hosting
                     token.ThrowIfCancellationRequested();
                     ArmadaSettings settings = await ArmadaSettings.LoadAsync(info.SettingsFile).ConfigureAwait(false);
                     if (!String.IsNullOrWhiteSpace(settings.LogDirectory)) info.LogDirectory = settings.LogDirectory;
-                    if (!String.IsNullOrWhiteSpace(settings.ApiKey)) info.LocalApiKey = settings.ApiKey!.Trim();
                 }
                 catch (Exception ex) when (ex is System.Text.Json.JsonException || ex is ArgumentException)
                 {
-                    // A value the Admiral would reject (the settings editor reports it): still take the log directory and
-                    // API key, which the rest of the file does not affect.
+                    // A value the Admiral would reject (the settings editor reports it): still take the log directory,
+                    // which the rest of the file does not affect.
                     ApplyHints(info, info.SettingsFile);
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -218,7 +211,7 @@ namespace Armada.Core.Hosting
         #region Private-Methods
 
         /// <summary>
-        /// Read only the log directory and API key from a settings file that does not pass full validation.
+        /// Read only the log directory from a settings file that does not pass full validation.
         /// </summary>
         private static void ApplyHints(LocalAdmiralInfo info, string settingsFile)
         {
@@ -228,7 +221,6 @@ namespace Armada.Core.Hosting
                 LocalAdmiralSettingsHints? hints = System.Text.Json.JsonSerializer.Deserialize<LocalAdmiralSettingsHints>(File.ReadAllText(settingsFile), options);
                 if (hints == null) return;
                 if (!String.IsNullOrWhiteSpace(hints.LogDirectory)) info.LogDirectory = hints.LogDirectory!;
-                if (!String.IsNullOrWhiteSpace(hints.ApiKey)) info.LocalApiKey = hints.ApiKey!.Trim();
             }
             catch (Exception ex) when (ex is System.Text.Json.JsonException || ex is IOException || ex is UnauthorizedAccessException)
             {

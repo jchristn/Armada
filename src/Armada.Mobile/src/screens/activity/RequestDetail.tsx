@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { deleteRequestHistoryEntry, getRequestHistoryEntry } from '@armada/client';
+import { deleteRequestHistoryEntry, getRequestHistoryEntry } from 'armada-ai-client';
 import { formatBytes } from '@dashboard/lib/format';
 import { requestDetailMaps } from '@dashboard/lib/requestHistory';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, TextBlock } from '../../components/resource/DetailParts';

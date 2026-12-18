@@ -40,9 +40,8 @@ li > a:not(.btn):not([class]),
     text-decoration-thickness: 1px;
 }
 
-/* Login footer version and default-credentials hint were dimmed below 4.5:1. */
+/* Login footer version was dimmed below 4.5:1. */
 .login-footer > span { opacity: 1 !important; }
-.login-default-creds { opacity: 1; }
 .login-footer .github-link { opacity: 0.8; }
 
 /* Skip link: first Tab stop on every page, visible only while focused. */
@@ -91,8 +90,6 @@ li > a:not(.btn):not([class]),
 /* Already-imported rows in the import review were faded to 0.72 opacity (3.1:1); mark them with the row tint instead. */
 tr.row-muted td { opacity: 1; background: var(--bg-hover); }
 
-/* Login default-credentials code sample. */
-.login-default-creds code { opacity: 1; }
 /* Cards rendered as <button> do not inherit the text color (black on the dark theme). */
 button.card { color: var(--text); }
 

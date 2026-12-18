@@ -1,4 +1,4 @@
-import type { ModelEvaluationReport, ModelProbeKind, ModelProbeOutcome, ModelProbeResult } from '@armada/client/types/models';
+import type { ModelEvaluationReport, ModelProbeKind, ModelProbeOutcome, ModelProbeResult } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 
 /**

@@ -30,6 +30,11 @@ namespace Armada.Core.Services.Push
         public bool IsTenantAdmin { get; set; } = false;
 
         /// <summary>
+        /// The user's language, used for a device that reports none.
+        /// </summary>
+        public string? Locale { get; set; } = null;
+
+        /// <summary>
         /// Whether the user owns the entity.
         /// </summary>
         public bool IsOwner { get; set; } = false;

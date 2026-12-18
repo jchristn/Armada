@@ -1,14 +1,15 @@
 import { useState, type ReactElement } from 'react';
-import { createCaptain, deleteCaptain, recallCaptain, restartCaptain, stopAllCaptains, stopCaptain, unquarantineCaptain } from '@armada/client';
+import { createCaptain, deleteCaptain, recallCaptain, restartCaptain, stopCaptain, unquarantineCaptain } from 'armada-ai-client';
 import { buildCaptainDuplicatePayload } from '@dashboard/lib/duplicates';
-import type { Captain } from '@armada/client/types/models';
+import { activeWorkFreezes, releaseWorkFreezes, stopAllWork } from '@dashboard/lib/workFreeze';
+import type { Captain, Freeze } from 'armada-ai-client/types/models';
 import { errorMessage } from '../../build/useLiveResource';
 import { ConfirmDialog } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 
 /** Lifecycle actions on a captain, each with the dashboard's confirmation text. */
-export type CaptainAction = 'stop' | 'recall' | 'restart' | 'delete' | 'stopAll';
+export type CaptainAction = 'stop' | 'recall' | 'restart' | 'delete' | 'stopAll' | 'releaseAll';
 
 /** Which page asks: the list and the detail page word some confirmations differently (as on the dashboard). */
 export type CaptainActionContext = 'list' | 'detail';
@@ -16,6 +17,8 @@ export type CaptainActionContext = 'list' | 'detail';
 interface Pending {
   action: CaptainAction;
   captain: Captain | null;
+  /** The freezes to release, with the action releaseAll. */
+  freezes?: Freeze[];
 }
 
 export interface CaptainActions {
@@ -71,8 +74,13 @@ export function useCaptainActions(context: CaptainActionContext, onDone: (action
       break;
     case 'stopAll':
       title = t('Stop All Captains');
-      message = t('Stop ALL captains? All captain processes will be terminated. This cannot be undone.');
+      message = t('Stop ALL captains? Running missions are cancelled, with what they did kept on their branches. All other work waits until the freeze is released.');
       confirmLabel = t('Stop All');
+      break;
+    case 'releaseAll':
+      title = t('Release Freeze');
+      message = t('All work is frozen. Release it? Waiting missions start again.');
+      confirmLabel = t('Release');
       break;
     default:
       break;
@@ -98,12 +106,27 @@ export function useCaptainActions(context: CaptainActionContext, onDone: (action
           await deleteCaptain(p.captain!.id);
           pushToast('warning', context === 'detail' ? t('Captain "{{name}}" removed.', { name: n }) : t('Captain "{{name}}" deleted.', { name: n }));
           break;
-        case 'stopAll':
-          await stopAllCaptains();
-          pushToast('warning', t('All captains stopped.'));
+        case 'stopAll': {
+          const placed = await stopAllWork('Stop All in the mobile app');
+          pushToast('warning', placed.failures.length > 0 ? placed.failures.join(' ') : t('All captains stopped. New work waits until you release the freeze.'));
+          break;
+        }
+        case 'releaseAll':
+          await releaseWorkFreezes(p.freezes ?? []);
+          pushToast('success', t('Freeze released.'));
           break;
       }
       onDone(p.action, p.captain);
+    } catch (e) {
+      pushToast('error', errorMessage(e));
+    }
+  }
+
+  // Stop All freezes the tenant. While a freeze holds it, the same button releases it.
+  async function requestStopAll() {
+    try {
+      const freezes = await activeWorkFreezes();
+      setPending(freezes.length > 0 ? { action: 'releaseAll', captain: null, freezes } : { action: 'stopAll', captain: null });
     } catch (e) {
       pushToast('error', errorMessage(e));
     }
@@ -124,7 +147,10 @@ export function useCaptainActions(context: CaptainActionContext, onDone: (action
   );
 
   return {
-    request: (action, captain) => setPending({ action, captain }),
+    request: (action, captain) => {
+      if (action === 'stopAll') void requestStopAll();
+      else setPending({ action, captain });
+    },
     unquarantine: async (captain) => {
       try {
         await unquarantineCaptain(captain.id);

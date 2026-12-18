@@ -44,6 +44,49 @@ namespace Armada.Client
             return _Transport.EnumerateAllAsync<InboxItem>("/api/v1/inbox/enumerate", null, token);
         }
 
+        /// <summary>
+        /// Dashboard <c>getInboxItem</c>: GET `/api/v1/inbox/${id}`. The answers an item takes, and for a proposal what approving
+        /// it would allow.
+        /// </summary>
+        /// <param name="id">Item identifier, the EntityId of the list.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getInboxItem")]
+        public Task<InboxItemDetail?> GetItemAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<InboxItemDetail>($"/api/v1/inbox/{ArmadaQueryString.Escape(id)}", null, token);
+        }
+
+        /// <summary>
+        /// Dashboard <c>answerInboxItem</c>: POST `/api/v1/inbox/${id}/answer`. An approval runs the act, so this waits up to two
+        /// minutes.
+        /// </summary>
+        /// <param name="id">Item identifier.</param>
+        /// <param name="answer">One of the item's options, with a reason if there is one.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("answerInboxItem")]
+        public Task<InboxAnswer?> AnswerAsync(string id, InboxAnswerRequest answer, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<InboxAnswer>($"/api/v1/inbox/{ArmadaQueryString.Escape(id)}/answer", answer, ArmadaRequestOptions.WithTimeout(120000), token);
+        }
+
+        /// <summary>
+        /// Dashboard <c>snoozeInboxItem</c>: POST `/api/v1/inbox/${id}/snooze`. Hides the item from the caller's own inbox.
+        /// </summary>
+        /// <param name="id">Item identifier.</param>
+        /// <param name="minutes">Minutes to hide it, or 0 to show it again.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("snoozeInboxItem")]
+        public Task<InboxSnooze?> SnoozeAsync(string id, int minutes = 1440, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<InboxSnooze>($"/api/v1/inbox/{ArmadaQueryString.Escape(id)}/snooze", new { Minutes = minutes }, null, token);
+        }
+
         #endregion
     }
 }

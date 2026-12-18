@@ -52,6 +52,11 @@ namespace Armada.Runtimes
         public static readonly string SettingsRelativePath = Path.Combine("antigravity-cli", "settings.json");
 
         /// <summary>
+        /// Relative path of the profile's MCP server file. <c>agy</c> reads MCP servers from here and nowhere else.
+        /// </summary>
+        public static readonly string McpConfigRelativePath = Path.Combine("config", "mcp_config.json");
+
+        /// <summary>
         /// Exact inherited variable names removed for every login launch: credentials and account selectors that would
         /// point <c>agy</c> at another account.
         /// </summary>
@@ -113,6 +118,19 @@ namespace Armada.Runtimes
             plan.ExtraArguments.Add("--settings");
             plan.ExtraArguments.Add(overrides.ToJsonString());
             return plan;
+        }
+
+        /// <summary>
+        /// The MCP server file <c>agy</c> loads for a profile.
+        /// </summary>
+        /// <param name="profileDirectory">A login's directory, or null for the host's own profile (<c>~/.gemini</c>).</param>
+        /// <returns>Absolute path.</returns>
+        public static string McpConfigPath(string? profileDirectory)
+        {
+            string directory = !String.IsNullOrWhiteSpace(profileDirectory)
+                ? profileDirectory
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gemini");
+            return Path.Combine(directory, McpConfigRelativePath);
         }
 
         /// <summary>

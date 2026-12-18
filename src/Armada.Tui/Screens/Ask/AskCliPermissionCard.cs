@@ -12,8 +12,8 @@ namespace Armada.Tui.Screens.Ask
     using TUIKit.Content;
 
     /// <summary>
-    /// Renders a CLI permission card in the Ask transcript (an <see cref="AskMessage"/> of kind
-    /// <see cref="AskMessageKindEnum.CliPermission"/>): tool, command or input summary, captain (and vessel and mission
+    /// Renders a CLI permission card in the Ask transcript (an <see cref="ConversationMessage"/> of kind
+    /// <see cref="ConversationMessageKindEnum.CliPermission"/>): tool, command or input summary, captain (and vessel and mission
     /// for mission prompts), status, the expiry countdown while pending, and, for a request the user may decide, the
     /// clickable [Allow once] (a), [Allow and remember] (A, admins), [Allow for this conversation] (b, the admin owner),
     /// and [Deny] (d) buttons (the keys spelled out under them while the card is selected), or that an admin must decide.
@@ -168,9 +168,9 @@ namespace Armada.Tui.Screens.Ask
         }
 
         /// <summary>
-        /// The line under a tool chip the CLI refused for lack of permission, explained from the thread's resolution.
+        /// The line under a tool chip the CLI refused for lack of permission, explained from the conversation's resolution.
         /// </summary>
-        /// <param name="resolution">The thread's CLI permission resolution, or null.</param>
+        /// <param name="resolution">The conversation's CLI permission resolution, or null.</param>
         /// <param name="theme">Theme.</param>
         /// <param name="loc">Localization.</param>
         /// <param name="width">Width.</param>

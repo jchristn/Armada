@@ -102,7 +102,7 @@ namespace Test.Shared.Suites.Tui
             users.ExtraRoutes.Add(new[] { "GET", "/api/v1/tenants", "{\"Objects\":[{\"Id\":\"ten_default\",\"Name\":\"Default Tenant\",\"Active\":true}],\"TotalRecords\":1}" });
             specs.Add(users);
 
-            TuiFlowSpec credentials = TuiFlowSpec.Create("credentials", "/server?tab=credentials", "/api/v1/credentials", "crd_alpha", "Alpha token", null,
+            TuiFlowSpec credentials = TuiFlowSpec.Create("credentials", "/server?tab=access", "/api/v1/credentials", "crd_alpha", "Alpha token", null,
                 "{\"Id\":\"crd_alpha\",\"TenantId\":\"ten_default\",\"UserId\":\"usr_admin\",\"Name\":\"Alpha token\",\"BearerToken\":\"****WXYZ\",\"Active\":true}");
             credentials.ExtraRoutes.Add(new[] { "GET", "/api/v1/tenants", "{\"Objects\":[{\"Id\":\"ten_default\",\"Name\":\"Default Tenant\",\"Active\":true}],\"TotalRecords\":1}" });
             credentials.ExtraRoutes.Add(new[] { "GET", "/api/v1/users", "{\"Objects\":[{\"Id\":\"usr_admin\",\"TenantId\":\"ten_default\",\"Email\":\"admin@armada\",\"Active\":true}],\"TotalRecords\":1}" });

@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { apiErrorCode, applyFleetRecommendations, cancelJob, categorizeVesselImport } from '@armada/client';
-import type { FleetRecommendationApplyResult, VesselImportBatch, VesselImportFleetRecommendation, VesselImportItem } from '@armada/client/types/models';
+import { apiErrorCode, applyFleetRecommendations, cancelJob, categorizeVesselImport } from 'armada-ai-client';
+import type { FleetRecommendationApplyResult, VesselImportBatch, VesselImportFleetRecommendation, VesselImportItem } from 'armada-ai-client/types/models';
 import { categorizationBadge, importErrorLabel } from '@dashboard/lib/vesselImportLabels';
 import { buildApplyPayload, draftTotals, isUncategorized, moveVessel, newFleetDraft, toDrafts, validateDrafts, type FleetDraft } from '@dashboard/lib/vesselImport';
 import { ActionRow } from '../../../build/fields';

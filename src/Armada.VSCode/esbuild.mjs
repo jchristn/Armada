@@ -1,6 +1,6 @@
 // Bundles the extension into dist/extension.js (`vscode` is provided by the host at runtime). The dashboard's shared
 // modules (lib/) are imported through the @dashboard alias, the same one Mobile uses, and bundled in, and so is the source of
-// @armada/client (sdk/typescript), which the `armada-source` condition picks over the package's build.
+// armada-ai-client (sdk/typescript), which the `armada-source` condition picks over the package's build.
 //
 //   node esbuild.mjs [--production] [--watch]   the extension
 //   node esbuild.mjs --tests                    unit and integration tests into out/test (run by npm test)
@@ -21,7 +21,7 @@ const alias = {
   react: path.resolve(root, 'src', 'shims', 'react.ts'),
 };
 
-/** Compiles @armada/client from its source, so the package needs no build of its own first.
+/** Compiles armada-ai-client from its source, so the package needs no build of its own first.
  * `module` is esbuild's own default, which a list of conditions replaces. */
 const conditions = ['armada-source', 'module'];
 

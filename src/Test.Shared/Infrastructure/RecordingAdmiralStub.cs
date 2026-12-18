@@ -115,7 +115,6 @@ namespace Test.Shared.Infrastructure
                 recorded.Path = context.Request.Url?.AbsolutePath ?? "";
                 recorded.Authorization = context.Request.Headers["Authorization"];
                 recorded.SessionToken = context.Request.Headers["X-Token"];
-                recorded.ApiKey = context.Request.Headers["X-Api-Key"];
                 recorded.Query = context.Request.Url?.Query ?? "";
                 if (context.Request.HasEntityBody)
                 {

@@ -18,6 +18,7 @@ _WIRE_NAMES = camel_names(
     "PasswordSha256",
     "FirstName",
     "LastName",
+    "Locale",
     "IsAdmin",
     "IsTenantAdmin",
     "Active",
@@ -35,6 +36,7 @@ class UserUpsertRequest:
         password_sha_256 (None | str | Unset):
         first_name (None | str | Unset):
         last_name (None | str | Unset):
+        locale (None | str | Unset):
         is_admin (bool | Unset):
         is_tenant_admin (bool | Unset):
         active (bool | Unset):
@@ -47,6 +49,7 @@ class UserUpsertRequest:
     password_sha_256: None | str | Unset = UNSET
     first_name: None | str | Unset = UNSET
     last_name: None | str | Unset = UNSET
+    locale: None | str | Unset = UNSET
     is_admin: bool | Unset = UNSET
     is_tenant_admin: bool | Unset = UNSET
     active: bool | Unset = UNSET
@@ -90,6 +93,12 @@ class UserUpsertRequest:
         else:
             last_name = self.last_name
 
+        locale: None | str | Unset
+        if isinstance(self.locale, Unset):
+            locale = UNSET
+        else:
+            locale = self.locale
+
         is_admin = self.is_admin
 
         is_tenant_admin = self.is_tenant_admin
@@ -117,6 +126,8 @@ class UserUpsertRequest:
             field_dict["FirstName"] = first_name
         if last_name is not UNSET:
             field_dict["LastName"] = last_name
+        if locale is not UNSET:
+            field_dict["Locale"] = locale
         if is_admin is not UNSET:
             field_dict["IsAdmin"] = is_admin
         if is_tenant_admin is not UNSET:
@@ -186,6 +197,15 @@ class UserUpsertRequest:
 
         last_name = _parse_last_name(d.pop("LastName", UNSET))
 
+        def _parse_locale(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        locale = _parse_locale(d.pop("Locale", UNSET))
+
         is_admin = d.pop("IsAdmin", UNSET)
 
         is_tenant_admin = d.pop("IsTenantAdmin", UNSET)
@@ -208,6 +228,7 @@ class UserUpsertRequest:
             password_sha_256=password_sha_256,
             first_name=first_name,
             last_name=last_name,
+            locale=locale,
             is_admin=is_admin,
             is_tenant_admin=is_tenant_admin,
             active=active,

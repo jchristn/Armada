@@ -49,6 +49,8 @@ export interface UserMaster {
   isTenantAdmin: boolean;
   isProtected: boolean;
   active: boolean;
+  /** The person's language (a catalog locale code); null until their first sign-in, which employees read as English. */
+  locale?: string | null;
   createdUtc: string;
   lastUpdateUtc: string;
 }
@@ -65,6 +67,8 @@ export interface UserUpsertRequest {
   isAdmin?: boolean;
   isTenantAdmin?: boolean;
   active?: boolean;
+  /** Language; omitted keeps the stored one, an empty string clears it. */
+  locale?: string | null;
 }
 
 export interface Credential {
@@ -72,17 +76,118 @@ export interface Credential {
   tenantId: string;
   userId: string;
   name: string | null;
-  bearerToken: string;
+  /** What the credential may do. The route that creates it decides. */
+  kind: CredentialKind;
+  /** The Harbor of a Harbor credential (hbr_), else null. */
+  scope: string | null;
+  /** When it stops working; null for never. */
+  expiresUtc: string | null;
+  /** For a session, the client that signed in. */
+  client: CredentialClient | null;
+  /** The value, only in the answer that creates or replaces the credential. */
+  bearerToken: string | null;
+  /** A 1.x release issued the value, so copies of a 1.x database hold it in the clear. */
+  issuedBeforeUpgrade: boolean;
   isProtected: boolean;
   active: boolean;
+  lastUsedUtc: string | null;
   createdUtc: string;
   lastUpdateUtc: string;
 }
 
-export interface AuthenticateRequest {
-  email: string;
-  password: string;
+export type CredentialKind = 'Session' | 'Personal' | 'Harness' | 'Harbor' | 'Provisioning';
+
+/** The client a session was opened by. */
+export type CredentialClient = 'Unknown' | 'Dashboard' | 'Cli' | 'Tui' | 'Harbor' | 'Mobile' | 'VSCode';
+
+/** Body of the routes that create a token or an enrollment code. */
+export interface CredentialIssueRequest {
+  /** Administrators may name the owner; everybody else creates for themselves. */
+  tenantId?: string;
+  userId?: string;
+  name?: string | null;
+  /** The Harbor a Harbor credential, or the code that yields one, is for. */
+  harborId?: string | null;
+  expiresUtc?: string | null;
+}
+
+/** A code that is traded once for a credential. `code` is only in the answer that creates it. */
+export interface OneTimeCode {
+  id: string;
   tenantId: string;
+  userId: string;
+  kind: 'SignIn' | 'Enrollment';
+  credentialKind: CredentialKind;
+  scope: string | null;
+  name: string | null;
+  code: string | null;
+  createdByUserId: string | null;
+  expiresUtc: string | null;
+  usedUtc: string | null;
+  createdUtc: string;
+}
+
+/** What replacing the tokens of a 1.x release did. */
+export interface CredentialRotation {
+  rotated: Credential[];
+  remaining: number;
+}
+
+/** The value of a token, shown again. Show it, never store it. */
+export interface RevealedCredential {
+  revealId: string;
+  credentialId: string;
+  bearerToken: string;
+}
+
+/** The record of one reveal. */
+export interface Reveal {
+  id: string;
+  tenantId: string;
+  revealedByUserId: string;
+  subjectKind: string;
+  subjectId: string;
+  ownerUserId: string | null;
+  reason: string;
+  client: string | null;
+  address: string | null;
+  createdUtc: string;
+}
+
+/** A kind of approval an owner can lend to a token. */
+export type LendableApproval = 'Proposal' | 'Deployment' | 'MissionReview' | 'CommandRequest';
+
+export interface LentApprovalRequest {
+  kind: LendableApproval;
+  /** One vessel, or null for every vessel. */
+  vesselId?: string | null;
+  expiresUtc?: string | null;
+}
+
+export interface LentApproval extends LentApprovalRequest {
+  lentByUserId: string | null;
+  lentUtc: string | null;
+  lastUsedUtc: string | null;
+}
+
+export interface LentApprovals {
+  credentialId: string;
+  approvals: LentApproval[];
+}
+
+/** An email and password with a tenant, or a one-time sign-in code. */
+export interface AuthenticateRequest {
+  email?: string;
+  password?: string;
+  tenantId?: string;
+  /** One-time sign-in code, in place of the three above. */
+  code?: string;
+  /** The client that signs in. The Admiral treats a session that names none as one that is kept on disk. */
+  client?: CredentialClient;
+  /** The language this client shows; stored as the person's language at their first sign-in only. */
+  locale?: string | null;
+  /** A random secret of at least 32 characters that this client keeps to prove later that the person is present, in place of the password. */
+  elevationSecret?: string;
 }
 
 /** The state that blocks sign-in to an account's tenant (2.0.0 hosted platform). */
@@ -107,14 +212,13 @@ export interface AuthenticateResult {
 export interface WhoAmIResult {
   tenant: TenantMetadata | null;
   user: UserMaster | null;
-  /** The signed-in seeded admin still uses the default password; the API is limited until it changes. */
+  /** The account has no password yet, after a sign-in with a one-time code. The session can do nothing else until it has. */
   passwordChangeRequired?: boolean;
-  /** Default credentials are still in use on this server (admins and tenant admins only). */
-  defaultCredentialsInUse?: boolean;
 }
 
 export interface PasswordChangeRequest {
-  CurrentPassword: string;
+  /** Leave it out for an account that has no password yet. */
+  CurrentPassword?: string;
   NewPassword: string;
 }
 
@@ -243,8 +347,6 @@ export interface Vessel {
   maxParallelMissionsPerVoyage?: number;
   /** Chain a mission that overlaps an active one after it (DependsOnMissionId) at dispatch. */
   serializeOverlappingMissions?: boolean;
-  /** Per-vessel auto-approve override for missions; null or absent uses the captain setting. */
-  autoApprove?: boolean | null;
   defaultPipelineId: string | null;
   /** The Harbor this vessel's work prefers (routing tries it first), or null. */
   preferredHarborId?: string | null;
@@ -267,7 +369,8 @@ export type MissionStatus =
   | 'Failed'
   | 'LandingFailed'
   | 'Cancelled'
-  | 'Blocked';
+  | 'Blocked'
+  | 'WaitingForApproval';
 
 /** Wire values of VoyageStatusEnum. */
 /** Building: the voyage's missions are still being written; none starts until it is Open. */
@@ -442,6 +545,15 @@ export interface Mission {
   employeeId?: string | null;
   duty?: Duty | null;
   revisionId?: string | null;
+  /** Employee whose run dispatched the mission, or null for a person's work. */
+  requestedByEmployeeId?: string | null;
+  /** The only captains that may ever run it, or null for no limit. */
+  allowedCaptainSetId?: string | null;
+  /** The employee that asked for it may not land it, so the landing waits for someone who may. */
+  landingHeld?: boolean;
+  landingReleasedUtc?: string | null;
+  landingReleasedBy?: string | null;
+  landingProposedUtc?: string | null;
   tierUpCount?: number;
   tieredUpFromCaptainId?: string | null;
   tieredUpFromModel?: string | null;
@@ -504,7 +616,10 @@ export type MissionAssignmentBlockerReason =
   | 'BranchInUse'
   | 'ParentNotFinished'
   | 'SliceParallelLimit'
-  | 'SliceOverlap';
+  | 'SliceOverlap'
+  | 'NoCaptainInAllowedSet'
+  | 'LoginSignedOut'
+  | 'AllowanceExhausted';
 
 export interface MissionAssignmentCaptainStatus {
   captainId: string;
@@ -897,6 +1012,9 @@ export interface Voyage {
   maxArchitectSlices?: number | null;
   /** Parallel slice limit copied from the pipeline at creation (R17-5.14): null uses the server setting, 0 is no slice limit. Absent on older servers. */
   maxParallelSlices?: number | null;
+  requestedByEmployeeId?: string | null;
+  allowedCaptainSetId?: string | null;
+  landingHeld?: boolean;
 }
 
 /**
@@ -921,7 +1039,7 @@ export interface VoyageProgress {
 
 /** Why a stage keeps its voyage from finishing (R17-6.1). */
 export type VoyageBlockerReason =
-  | 'WaitingForCapacity' | 'WaitingOnDependency' | 'HeldForReview' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
+  | 'WaitingForCapacity' | 'WaitingOnDependency' | 'HeldForReview' | 'WaitingForApproval' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
   | 'BackingOff' | 'OverBudget' | 'PausedForPerson' | 'RecoveryPending' | 'NoEligibleCaptain' | 'Unknown';
 
 /** A suggested action for a voyage blocker; each names an existing mission endpoint. */
@@ -1908,11 +2026,23 @@ export interface WorkspaceDiffResult {
 export type InboxSeverity = 'Info' | 'Warning' | 'Critical';
 
 export interface InboxItem {
+  /** The id to answer or snooze it by; null when it takes neither. */
+  id?: string | null;
+  /** Decision, Problem or Notice. */
+  tier?: string;
+  /** Names of the answers it takes. */
+  options?: string[];
   timeoutDecision?: 'Deny' | 'Approve' | null;
   kind: string;
   severity: InboxSeverity;
   title: string;
   detail: string;
+  /** Catalog key of the title (the English template). */
+  titleKey?: string | null;
+  /** Catalog key of the detail; null when the detail is stored text shown as written. */
+  messageKey?: string | null;
+  /** Values for the placeholders of both keys. */
+  messageParams?: Record<string, string> | null;
   entityType: string | null;
   entityId: string | null;
   /** Display name of the entity (mission title, captain name, deployment environment, merge target branch). */
@@ -1921,8 +2051,12 @@ export interface InboxItem {
   environmentName?: string | null;
   /** Deployment items: the deployment title. */
   deploymentTitle?: string | null;
+  /** proposal and cli_permission items: the executive whose organization asks. */
+  executiveId?: string | null;
   /** cli_permission items: the pending CLI permission request (with the caller's canDecide / canRemember). */
   cliPermission?: CliPermissionRequest | null;
+  /** proposal items: the kind of authority the employee lacks, or null when none would let it act without asking. */
+  missingKind?: AuthorityKind | null;
   /** cli_permission items: when the pending request expires (UTC). */
   expiresUtc?: string | null;
   /** model_alert items: the scorecard alert with its suggested actions (Armada.Core.Models.ModelAlert). */
@@ -2735,6 +2869,74 @@ export interface DoctorCheck {
   message: string;
 }
 
+export type UpgradeReportStatus = 'Running' | 'Completed' | 'Failed';
+export type UpgradeFindingSeverity = 'Info' | 'Warning' | 'Blocker';
+export type UpgradeFindingKind =
+  | 'PersonaTenantAssigned' | 'PersonaRenamed' | 'NameNotResolved' | 'NameAmbiguous' | 'CaptainRestriction' | 'CaptainPreference'
+  | 'ProjectProfile' | 'MuxDirectory' | 'Setting' | 'SettingsTemplate' | 'AutoApprove' | 'DefaultCredential' | 'Backup' | 'Schema'
+  | 'Client' | 'TokensInBackup' | 'DefaultCredentialRetired' | 'SystemTenantMoved';
+
+/** Something the upgrade could not keep exactly, or that a person should check. The message is English, as it was recorded. */
+export interface UpgradeFinding {
+  kind: UpgradeFindingKind;
+  severity: UpgradeFindingSeverity;
+  subject: string;
+  message: string;
+  count: number;
+}
+
+export interface UpgradeCount {
+  name: string;
+  count: number;
+}
+
+export interface UpgradeMovedEmployee {
+  personaId: string;
+  personaName: string;
+  employeeId: string;
+  employeeName: string;
+  tenantId: string | null;
+  duty: Duty;
+  status: EmployeeStatus;
+}
+
+export interface UpgradeReportDetail {
+  employees: UpgradeMovedEmployee[];
+  counts: UpgradeCount[];
+  findings: UpgradeFinding[];
+  mismatches: string[];
+  dropped: string[];
+  clearTextFiles: string[];
+}
+
+export interface UpgradeReport {
+  id: string;
+  fromSchemaVersion: number | null;
+  toSchemaVersion: number | null;
+  fromProductVersion: string | null;
+  toProductVersion: string | null;
+  status: UpgradeReportStatus;
+  failureReason: string | null;
+  startedUtc: string;
+  completedUtc: string | null;
+  detail: UpgradeReportDetail;
+}
+
+/** A Harbor that takes no work until a newer one is installed. */
+export interface UpgradeHarbor {
+  id: string;
+  name: string;
+  osPlatform: string | null;
+}
+
+/** The What Changed page. `report` is null when the server was never upgraded. */
+export interface UpgradeReportPage {
+  report: UpgradeReport | null;
+  show: boolean;
+  restricted: boolean;
+  harbors: UpgradeHarbor[];
+}
+
 export interface DiffResult {
   diff: string;
   branch?: string;
@@ -3181,8 +3383,8 @@ export interface BatchDeleteResult {
   skipped: { id: string; reason: string }[];
 }
 
-/** Result of the Ask Armada bulk delete: deleted IDs plus skipped IDs and the reason each was skipped. */
-export interface AskThreadDeleteMultipleResult {
+/** Result of a bulk delete of conversations: deleted IDs plus skipped IDs and the reason each was skipped. */
+export interface ConversationDeleteMultipleResult {
   status?: string;
   deleted: number;
   deletedIds: string[];
@@ -3255,12 +3457,22 @@ export interface EmployeeDefinition {
   firstResponseTimeoutMs: number | null;
   stageBudgetMinutes: number | null;
   overrunAction: StageOverrunAction | null;
+  turnSettings?: ExecutiveTurnSettings | null;
 }
 
 /** A definition as a revision keeps it. */
 export interface EmployeeRevisionDefinition extends EmployeeDefinition {
   /** Text of the prompt template when the revision was written; a rollback never writes it back. */
   promptTemplateContent?: string | null;
+}
+
+/** How the turns of an executive differ from the server's `executives` settings; a missing field follows the server. */
+export interface ExecutiveTurnSettings {
+  historyTurns?: number | null;
+  turnTimeoutMinutes?: number | null;
+  narrateMilestones?: boolean | null;
+  narrationTimeoutSeconds?: number | null;
+  reportResultsOnCompletion?: boolean | null;
 }
 
 export interface Employee extends EmployeeDefinition {
@@ -3279,6 +3491,8 @@ export interface Employee extends EmployeeDefinition {
   status: EmployeeStatus;
   /** Every manager may give it work. */
   shared: boolean;
+  /** How its runs handle CLI tool calls that need permission; null inherits. Changed only with setEmployeeCliPermissionPolicy. */
+  cliPermissionPolicy?: CliPermissionPolicy | null;
   hasOffice: boolean;
   isBuiltIn: boolean;
   runtimeKind: string;
@@ -3315,6 +3529,7 @@ export interface EmployeeCreateRequest extends EmployeeChangeNote {
   firstResponseTimeoutMs?: number | null;
   stageBudgetMinutes?: number | null;
   overrunAction?: StageOverrunAction | null;
+  turnSettings?: ExecutiveTurnSettings | null;
 }
 
 /** PUT /api/v1/employees/{id}. A field left out keeps its value; null clears the manager, the captain, the strategy and the limits. */
@@ -3337,6 +3552,7 @@ export interface EmployeeUpdateRequest extends EmployeeChangeNote {
   firstResponseTimeoutMs?: number | null;
   stageBudgetMinutes?: number | null;
   overrunAction?: StageOverrunAction | null;
+  turnSettings?: ExecutiveTurnSettings | null;
 }
 
 export interface EmployeeQuery extends PageParams {
@@ -4301,31 +4517,25 @@ export interface FleetActionSettingsData {
 
 /** Server `Retention` settings group: days to keep each kind of data; 0 means never (0-3650). */
 export interface RetentionSettingsData {
-  askThreadArchiveAfterDays: number;
-  askThreadDeleteAfterDays: number;
+  conversationArchiveAfterDays: number;
+  conversationDeleteAfterDays: number;
   jobRetentionDays: number;
   importBatchRetentionDays: number;
   cliPermissionRequestRetentionDays: number;
 }
 
 /**
- * Server `Ask` settings group (Ask Armada conversations). PUT replaces the whole group, so clients send every field
- * and round-trip captainAutoApprove unchanged (a security setting governed by the CLI permission policy, not edited
- * in the UI).
+ * Server `Executives` settings group (conversations with executives). PUT replaces the whole group, so clients send every field.
  */
-export interface AskSettingsData {
+export interface ExecutiveSettingsData {
   /** Recent messages replayed to the captain each turn (2-200, default 20). */
   historyTurns: number;
-  /** Minutes a pending action proposal waits before it expires (1-1440, default 60). */
-  proposalExpiryMinutes: number;
   /** Seconds between work-tracker sweeps (2-300, default 5). */
   trackerIntervalSeconds: number;
   /** The captain narrates milestones when idle (default true). */
   narrateMilestones: boolean;
   /** The captain posts a WorkReport when tracked work finishes (default true). */
   reportResultsOnCompletion: boolean;
-  /** Ask turns run CLI captains with their auto-approve flags (default false). Preserved, never edited. */
-  captainAutoApprove: boolean;
   /** Seconds a milestone narration may take (10-600, default 60). */
   narrationTimeoutSeconds: number;
   /** Minutes a captain turn may run (1-120, default 15). */
@@ -4333,25 +4543,32 @@ export interface AskSettingsData {
 }
 
 // ---------------------------------------------------------------------------
-// Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md). The server sends PascalCase; the API client camelizes.
+// Conversations with executives (docs/ASK_ARMADA_HOME_BASE.md). The server sends PascalCase; the API client camelizes.
 // Every field the plan does not pin down is optional so the UI tolerates a slightly different server shape.
 // ---------------------------------------------------------------------------
 
-export type AskMessageRole = 'User' | 'Assistant' | 'System';
-export type AskMessageKind = 'Text' | 'ActionProposal' | 'ActionResult' | 'WorkUpdate' | 'Summary' | 'Error' | 'CliPermission' | 'WorkReport';
-export type AskProposalStatus = 'Pending' | 'Approved' | 'Rejected' | 'Expired' | 'Executed' | 'Failed';
-export type AskProposalSource = 'Captain' | 'QuickAction';
-export type AskTrackedEntityType = 'Voyage' | 'Mission' | 'FleetActionRun' | 'Job' | 'VesselImportBatch' | 'BlackBox';
-export type AskWorkState = 'Active' | 'Succeeded' | 'Failed' | 'Cancelled';
-export type AskTurnState = 'started' | 'completed' | 'failed' | 'cancelled';
+export type ConversationMessageRole = 'User' | 'Assistant' | 'System';
+export type ConversationMessageKind = 'Text' | 'ActionProposal' | 'ActionResult' | 'WorkUpdate' | 'Summary' | 'Error' | 'CliPermission' | 'WorkReport';
+export type ProposalStatus = 'Pending' | 'Approved' | 'Rejected' | 'Expired' | 'Executed' | 'Failed' | 'Stale';
+export type ProposalSource = 'Captain' | 'QuickAction';
+export type TrackedEntityType = 'Voyage' | 'Mission' | 'FleetActionRun' | 'Job' | 'VesselImportBatch' | 'BlackBox';
+export type TrackedWorkState = 'Active' | 'Succeeded' | 'Failed' | 'Cancelled';
+export type TurnPhase = 'started' | 'completed' | 'failed' | 'cancelled';
 
-export interface AskThread {
+export interface Conversation {
   id: string;
   tenantId?: string | null;
   userId?: string | null;
   title: string;
+  /** Executive (emp_) the conversation is with. */
+  employeeId?: string | null;
+  /** Vessel the conversation is about. */
+  vesselId?: string | null;
+  /** Objective the conversation is focused on. */
+  objectiveId?: string | null;
+  /** The owner and members of the office may read it; only the person who started it writes in it. */
+  shared?: boolean;
   captainId: string | null;
-  autoApprove: boolean;
   summaryText?: string | null;
   summaryUtc?: string | null;
   pinned: boolean;
@@ -4375,10 +4592,10 @@ export interface AskThread {
   lastUpdateUtc?: string;
 }
 
-export interface AskToolCall {
+export interface ConversationToolCall {
   id?: string;
   messageId?: string;
-  threadId?: string;
+  conversationId?: string;
   callId: string;
   toolName: string;
   argumentsText?: string | null;
@@ -4389,27 +4606,127 @@ export interface AskToolCall {
   permissionDenied?: boolean | null;
 }
 
-export interface AskActionProposal {
+export interface Proposal {
   id: string;
-  threadId: string;
+  conversationId: string;
+  /** Executive the action was proposed for. */
+  employeeId?: string | null;
+  /** Turn that proposed it. */
+  turnId?: string | null;
+  /** Lineage of the work it belongs to. */
+  lineageId?: string | null;
   messageId?: string | null;
   toolName: string;
   argumentsText?: string | null;
   summaryText?: string | null;
-  source: AskProposalSource | string;
-  status: AskProposalStatus | string;
+  source: ProposalSource | string;
+  status: ProposalStatus | string;
   resultText?: string | null;
   errorText?: string | null;
   decidedByUserId?: string | null;
+  /** The manager that took the request on (act_for_team), when an employee answered it. */
+  decidedByEmployeeId?: string | null;
   decidedUtc?: string | null;
   executedUtc?: string | null;
-  /** UI assumption: when a pending proposal expires. */
+  /** Set only when the employee put a deadline on its offer. A lapsed offer is Expired, never a denial. */
   expiresUtc?: string | null;
   createdUtc?: string;
+  /** Executive whose owner and approvers answer it. */
+  executiveId?: string | null;
+  /** Mission whose run asked. */
+  missionId?: string | null;
+  /** Why the act needed an approval. */
+  reason?: string | null;
+  /** Authority that would have allowed it. */
+  missingKind?: string | null;
+  /** The employee's own words. */
+  reasonText?: string | null;
+  /** What the answer is based on: BranchHead, MissionRun or EmployeeRevision. */
+  basisKind?: string | null;
+  basisReference?: string | null;
+  basisValue?: string | null;
+  /** WaitingForApproval, or WaitingForApprover when the person who asked could not do it. */
+  waitReason?: string | null;
+  decidedClient?: string | null;
+  decidedCredentialId?: string | null;
+  decisionReason?: string | null;
+  grantedItemId?: string | null;
+  diffText?: string | null;
+  filesChanged?: number;
+  linesAdded?: number;
+  linesRemoved?: number;
+  /** People who may approve it; only on a read of one item. */
+  approvers?: ProposalApprover[] | null;
+  /** What "approve and allow from now on" would create; only on a read of one item. */
+  standingAllow?: StandingAllowPreview | null;
+}
+
+export interface ProposalApprover {
+  kind: string;
+  id: string;
+  name: string;
+  because: string;
+}
+
+/** The authority item that "approve and allow from now on" creates, as narrow as the act. */
+export interface StandingAllowPreview {
+  employeeId: string;
+  employeeName: string;
+  kind: string;
+  kindText: string;
+  scopes: { kind: string; value: string }[];
+  /** Where to take it back. */
+  revokeHref: string;
+  approvedBefore: number;
+  deniedBefore: number;
+}
+
+/** An answer a kind of inbox item takes. */
+export interface InboxOption {
+  name: string;
+  /** Only a signed-in person may give it. */
+  personOnly: boolean;
+  /** Approval a person may lend a harness token for it. */
+  lendableKind?: string | null;
+  needsElevation: boolean;
+  needsConfirmation: boolean;
+}
+
+export interface InboxItemDetail {
+  id: string;
+  kind: string;
+  options: InboxOption[];
+  proposal?: Proposal | null;
+}
+
+export interface InboxAnswerRequest {
+  option: string;
+  reason?: string | null;
+  /** The choice some options need, such as the action of a model alert. */
+  choice?: string | null;
+  /** Needed for approve_and_allow, after the standing allow was shown. */
+  confirm?: boolean;
+  /** When an authority created by approve_and_allow ends. */
+  expiresUtc?: string | null;
+}
+
+export interface InboxAnswer {
+  itemId: string;
+  kind: string;
+  option: string;
+  message?: string | null;
+  proposal?: Proposal | null;
+}
+
+export interface InboxSnooze {
+  userId: string;
+  entityId: string;
+  kind: string;
+  untilUtc: string;
 }
 
 /** One mission row on a voyage (or mission) work card. */
-export interface AskMissionSnapshot {
+export interface TrackedWorkMissionSnapshot {
   id: string;
   title?: string | null;
   status: string;
@@ -4431,7 +4748,7 @@ export interface AskMissionSnapshot {
 }
 
 /** One target row on a fleet action run work card. */
-export interface AskTargetSnapshot {
+export interface TrackedWorkTargetSnapshot {
   id: string;
   vesselId?: string | null;
   vesselName?: string | null;
@@ -4445,26 +4762,26 @@ export interface AskTargetSnapshot {
  * The live card data for one tracked item. Voyage and Mission snapshots fill `missions`; FleetActionRun fills
  * `targets`; Job and VesselImportBatch use `completedCount` / `totalCount` and `errorText`.
  */
-export interface AskWorkSnapshot {
+export interface TrackedWorkSnapshot {
   trackedWorkId?: string;
-  entityType: AskTrackedEntityType | string;
+  entityType: TrackedEntityType | string;
   entityId: string;
   title?: string | null;
   status: string;
-  state?: AskWorkState | string;
+  state?: TrackedWorkState | string;
   /** Count of children by status (missions or targets); keys are status names. */
   counts?: Record<string, number> | null;
   totalCount?: number | null;
   completedCount?: number | null;
   failedCount?: number | null;
-  /** Number of mission rows (voyage or mission work); the rows are paged with enumerateAskWorkMissions. */
+  /** Number of mission rows (voyage or mission work); the rows are paged with enumerateTrackedWorkMissions. */
   missionCount?: number | null;
-  /** Number of target rows (fleet action runs); the rows are paged with enumerateAskWorkTargets. */
+  /** Number of target rows (fleet action runs); the rows are paged with enumerateTrackedWorkTargets. */
   targetCount?: number | null;
-  /** Client-side: the first page of mission rows, read with enumerateAskWorkMissions (the server never embeds them). */
-  missions?: AskMissionSnapshot[] | null;
-  /** Client-side: the first page of target rows, read with enumerateAskWorkTargets (the server never embeds them). */
-  targets?: AskTargetSnapshot[] | null;
+  /** Client-side: the first page of mission rows, read with enumerateTrackedWorkMissions (the server never embeds them). */
+  missions?: TrackedWorkMissionSnapshot[] | null;
+  /** Client-side: the first page of target rows, read with enumerateTrackedWorkTargets (the server never embeds them). */
+  targets?: TrackedWorkTargetSnapshot[] | null;
   /** Client-side: how many rows exist in all when only the first page is loaded. */
   rowTotal?: number | null;
   errorText?: string | null;
@@ -4472,11 +4789,11 @@ export interface AskWorkSnapshot {
   completedUtc?: string | null;
   capturedUtc?: string | null;
   /** The black box card of BlackBox work; null for every other kind. */
-  blackBox?: AskBlackBoxCard | null;
+  blackBox?: ConversationBlackBoxCard | null;
 }
 
 /** The black box summary on an Ask card (server BlackBoxDigest, MCP get_blackbox format summary). */
-export interface AskBlackBoxDigest {
+export interface ConversationBlackBoxDigest {
   entryId: string;
   subjectType?: string;
   missionId?: string | null;
@@ -4516,7 +4833,7 @@ export interface AskBlackBoxDigest {
 }
 
 /** One configuration recommendation on the Ask black box card. */
-export interface AskBlackBoxRecommendation {
+export interface ConversationBlackBoxRecommendation {
   id: string;
   setting: string;
   scope?: string;
@@ -4530,7 +4847,7 @@ export interface AskBlackBoxRecommendation {
 }
 
 /** A follow-up the card offers: a tool becomes a proposal the user approves; a prompt is sent to the captain. */
-export interface AskBlackBoxFollowUp {
+export interface ConversationBlackBoxFollowUp {
   /** fix, apply, armada-fix or compare. */
   name: string;
   /** English key rendered through t. */
@@ -4543,37 +4860,37 @@ export interface AskBlackBoxFollowUp {
 }
 
 /** The Ask black box card (MISSION_BLACKBOX_PLAN.md 10.3). */
-export interface AskBlackBoxCard {
-  digest: AskBlackBoxDigest;
+export interface ConversationBlackBoxCard {
+  digest: ConversationBlackBoxDigest;
   fingerprint?: string | null;
   conflictingMissions?: BlackBoxConflictingMission[];
   conflictedFiles?: string[];
-  recommendations?: AskBlackBoxRecommendation[];
-  followUps?: AskBlackBoxFollowUp[];
+  recommendations?: ConversationBlackBoxRecommendation[];
+  followUps?: ConversationBlackBoxFollowUp[];
   noteCount?: number;
 }
 
-export interface AskTrackedWork {
+export interface TrackedWork {
   id: string;
-  threadId: string;
-  entityType: AskTrackedEntityType | string;
+  conversationId: string;
+  entityType: TrackedEntityType | string;
   entityId: string;
   title?: string | null;
   status?: string | null;
-  state: AskWorkState | string;
+  state: TrackedWorkState | string;
   lastChangeUtc?: string | null;
   completedUtc?: string | null;
   createdUtc?: string;
   /** UI assumption: the latest snapshot, when the server includes it. */
-  snapshot?: AskWorkSnapshot | null;
+  snapshot?: TrackedWorkSnapshot | null;
 }
 
-export interface AskMessage {
+export interface ConversationMessage {
   id: string;
-  threadId: string;
+  conversationId: string;
   sequence: number;
-  role: AskMessageRole | string;
-  kind: AskMessageKind | string;
+  role: ConversationMessageRole | string;
+  kind: ConversationMessageKind | string;
   contentText?: string | null;
   thinkingText?: string | null;
   proposalId?: string | null;
@@ -4583,69 +4900,354 @@ export interface AskMessage {
   /** Telemetry of the captain turn that wrote this reply; null for user messages, cards, and older replies. */
   metrics?: CaptainChatMetrics | null;
   createdUtc?: string;
-  /** Number of tool calls the captain made while writing the message; the calls are paged with enumerateAskToolCalls. */
+  /** Number of tool calls the captain made while writing the message; the calls are paged with enumerateConversationToolCalls. */
   toolCallCount?: number;
   /** Client-side: every tool call of the message, read from its pages (the server never embeds them). */
-  toolCalls?: AskToolCall[] | null;
-  proposal?: AskActionProposal | null;
-  trackedWork?: AskTrackedWork | null;
+  toolCalls?: ConversationToolCall[] | null;
+  proposal?: Proposal | null;
+  trackedWork?: TrackedWork | null;
   /** CliPermission cards: the linked CLI permission request. */
   cliPermissionRequest?: CliPermissionRequest | null;
   /** Client-only: true for an optimistic user message not yet persisted by the server. Never sent by the server. */
   isLocal?: boolean;
 }
 
-/** What the captain turn still running in a thread has streamed so far (the reply is persisted only when it ends). */
-export interface AskTurnProgress {
+/** What the captain turn still running in a conversation has streamed so far (the reply is persisted only when it ends). */
+export interface ConversationTurnProgress {
   turnId: string;
   /** The reply message reserved for the turn. */
   messageId?: string | null;
   text?: string | null;
   thinkingText?: string | null;
-  /** Number of tool calls so far; the calls are paged with enumerateAskTurnToolCalls. */
+  /** Number of tool calls so far; the calls are paged with enumerateConversationToolCalls and the turn. */
   toolCallCount?: number;
   /** Client-side: the running turn's tool calls read from their pages; a call still running has a null `ok`. */
-  toolCalls?: AskToolCall[] | null;
+  toolCalls?: ConversationToolCall[] | null;
   startedUtc?: string;
+  /** Why the turn has not started; null or absent once it runs. */
+  waitReason?: string | null;
+  /** The wait in one sentence, with what would change it. */
+  waitDetail?: string | null;
 }
 
-/** A thread as the server returns it: counts of its collections, which are paged separately. */
-export interface AskThreadDetail {
-  thread: AskThread;
+/** A conversation as the server returns it: counts of its collections, which are paged separately. */
+export interface ConversationDetail {
+  conversation: Conversation;
   trackedWorkCount?: number;
   pendingProposalCount?: number;
   pendingCliPermissionCount?: number;
   /** The running turn's streamed reply, thinking, and tool call count so far; null or absent when no turn is running. */
-  activeTurn?: AskTurnProgress | null;
+  activeTurn?: ConversationTurnProgress | null;
+  /** Messages that wait for the next answer, oldest first. */
+  queue?: QueuedMessage[];
 }
 
-/** Client-side view of a thread: the detail plus every tracked work item, pending proposal, and pending CLI
+/** A message that waits for the next answer of an executive. */
+export interface QueuedMessage {
+  itemId: string;
+  messageId: string;
+  /** Place in the queue, from 1. */
+  position: number;
+  createdUtc: string;
+}
+
+/** Client-side view of a conversation: the detail plus every tracked work item, pending proposal, and pending CLI
  * permission request, each read from its paged enumeration (see lib/askPaging). */
-export interface AskThreadView extends AskThreadDetail {
-  trackedWork?: AskTrackedWork[] | null;
-  pendingProposals?: AskActionProposal[] | null;
+export interface ConversationView extends ConversationDetail {
+  trackedWork?: TrackedWork[] | null;
+  pendingProposals?: Proposal[] | null;
   pendingCliPermissions?: CliPermissionRequest[] | null;
 }
 
-export interface AskMessagePage {
-  messages: AskMessage[];
+export interface ConversationMessagePage {
+  messages: ConversationMessage[];
   hasMore: boolean;
 }
 
-export interface AskSendMessageResult {
+export interface ConversationMessageSendResult {
   messageId: string;
-  turnId: string;
+  /** The turn that answers it; null when the message waits for the turn under way. */
+  turnId?: string | null;
+  /** Place in the queue, from 1; null when a turn was started for the message. */
+  queuePosition?: number | null;
 }
 
-export interface AskThreadEnumerateQuery extends PageParams {
+export interface ConversationQuery extends PageParams {
   search?: string;
   includeArchived?: boolean;
+  /** The conversations other people shared in the offices the caller owns or is a member of, instead of the caller's own. */
+  sharedWithMe?: boolean;
+  employeeId?: string | null;
+  vesselId?: string | null;
+  objectiveId?: string | null;
 }
 
-export interface AskThreadUpdateRequest {
+/** One message's tool calls, or those of the running turn. Name exactly one of the two. */
+export interface ConversationToolCallQuery extends PagedQuery {
+  messageId?: string;
+  turnId?: string;
+}
+
+export interface ConversationCreateRequest {
   title?: string;
+  /** Executive to talk to; the built-in one when left out. */
+  employeeId?: string | null;
+  vesselId?: string | null;
+  objectiveId?: string | null;
+  shared?: boolean;
   captainId?: string | null;
-  autoApprove?: boolean;
+  harborId?: string | null;
+  workingDirectory?: string | null;
+}
+
+// ---- Authority and creating executives (2.0.0) ----
+
+/** What an employee can be allowed to do without asking. */
+export type AuthorityKind =
+  | 'Dispatch' | 'ChoosePipeline' | 'ChooseCaptain' | 'Hire' | 'Retune' | 'Retire' | 'Land' | 'OpenPullRequest'
+  | 'Publish' | 'PostOutward' | 'CreateVessel' | 'UseToolServer' | 'ConsultOutside' | 'ActForTeam' | 'ReadAcross' | 'SetStandingOrders';
+
+/** One limit of an authority, such as a vessel. The value `*` allows any of the kind. */
+export interface AuthorityScope {
+  kind: string;
+  value: string;
+}
+
+export interface AuthorityGrantRequest {
+  kind: AuthorityKind;
+  scopes?: AuthorityScope[];
+  delegable?: boolean;
+  parallelLimit?: number | null;
+  headcountLimit?: number | null;
+  depthLimit?: number | null;
+  expiresUtc?: string | null;
+  reason?: string | null;
+}
+
+/** Whether an authority item applies now. Stopped: the person who gave it lost the right, or its source no longer applies. */
+export type AuthorityItemState = 'Active' | 'Expired' | 'Revoked' | 'Stopped';
+
+/** One kind of act an employee may do without asking, and where. */
+export interface AuthorityItem {
+  id: string;
+  tenantId: string | null;
+  employeeId: string;
+  kind: AuthorityKind;
+  scopes: AuthorityScope[];
+  /** Its manager may pass it on to an employee below. */
+  delegable: boolean;
+  parallelLimit: number | null;
+  headcountLimit: number | null;
+  depthLimit: number | null;
+  grantedByUserId: string | null;
+  grantedByEmployeeId: string | null;
+  /** The item it was passed down from. */
+  sourceItemId: string | null;
+  reason: string | null;
+  expiresUtc: string | null;
+  revokedUtc: string | null;
+  revokedByUserId: string | null;
+  stoppedNoticeUtc: string | null;
+  state: AuthorityItemState;
+  createdUtc: string;
+}
+
+export interface AuthorityItemQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+}
+
+/** What Armada decided about a call of an employee. */
+export type AgentActDecision = 'Allowed' | 'NeedsApproval' | 'Refused';
+
+/** How the call ended. NotPerformed: it waited for an approval or was refused. */
+export type AgentActResult = 'Started' | 'Succeeded' | 'Failed' | 'NotPerformed';
+
+/** One call that an employee or a peer made. */
+export interface AgentAct {
+  id: string;
+  tenantId: string | null;
+  employeeId: string | null;
+  peerId: string | null;
+  /** The person it was done for. */
+  userId: string | null;
+  runTokenId: string | null;
+  turnId: string | null;
+  missionId: string | null;
+  lineageId: string | null;
+  tool: string;
+  readOnly: boolean;
+  decision: AgentActDecision;
+  /** The authority item that allowed it. */
+  authorityItemId: string | null;
+  proposalId: string | null;
+  result: AgentActResult;
+  errorCode: string | null;
+  subjectId: string | null;
+  summary: string | null;
+  durationMs: number | null;
+  createdUtc: string;
+}
+
+/** Filters of the agent audit. Reads are left out unless `includeReads` is set. */
+export interface AgentActQuery extends PageParams {
+  employeeId?: string | null;
+  userId?: string | null;
+  turnId?: string | null;
+  missionId?: string | null;
+  lineageId?: string | null;
+  tool?: string | null;
+  decision?: AgentActDecision | null;
+  result?: AgentActResult | null;
+  /** Also the calls that only read. */
+  includeReads?: boolean;
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  order?: 'CreatedAscending' | 'CreatedDescending';
+}
+
+/** An email Armada owes the people of a tenant about a change to an account. */
+export interface AccountNotice {
+  id: string;
+  tenantId: string;
+  userId: string;
+  email: string;
+  change: 'Created' | 'Promoted' | 'PasswordReset' | 'Reactivated' | 'EmailChanged' | string;
+  changedByUserId?: string | null;
+  bySignUpService: boolean;
+  recipients: string[];
+  heldUntilUtc?: string | null;
+  sentUtc?: string | null;
+  createdUtc: string;
+}
+
+/** A one-time enrollment code exchanged for a token. */
+export interface EnrollRequest {
+  code: string;
+  name?: string | null;
+}
+
+export interface AuthorityPreviewRequest {
+  drafts?: AuthorityGrantRequest[];
+  tool?: string | null;
+  arguments?: string | null;
+}
+
+/** A sentence with its catalog key and values, so that a client can say it in its own language. */
+export interface AuthorityPreviewLimit {
+  text: string;
+  textKey: string;
+  textParams: Record<string, string> | null;
+}
+
+export interface AuthorityPreviewGrant {
+  /** Null for authority that is not stored yet. */
+  itemId: string | null;
+  limits: AuthorityPreviewLimit[];
+}
+
+export interface AuthorityPreviewLine {
+  kind: AuthorityKind;
+  withoutAsking: boolean;
+  text: string;
+  itemIds: string[];
+  grants: AuthorityPreviewGrant[];
+  /** A captain that runs every command without asking can do it on its own computer, whatever Armada decides. */
+  captainsCanAnyway: boolean;
+  /** False for authority that a later version brings. */
+  canBeGranted: boolean;
+}
+
+/** What the containment level in use protects, in words with their catalog keys. */
+export interface ContainmentStatement {
+  level: string;
+  protects: string;
+  protectsKey: string;
+  reason: string;
+  reasonKey: string;
+  reasonParams: Record<string, string> | null;
+  recommendation: string | null;
+  recommendationKey: string | null;
+}
+
+export interface AuthorityPreview {
+  employeeId: string;
+  employeeName: string;
+  lines: AuthorityPreviewLine[];
+  containment: ContainmentStatement | null;
+  /** What authority does not cover. Each sentence is its own catalog key. */
+  notCovered: string[];
+}
+
+/** A named set of authority. Each adds to the one before it. */
+export type ExecutiveStartingPoint = 'AskFirst' | 'Dispatch' | 'RunATeam' | 'Ship';
+
+export interface ExecutiveTemplate {
+  id: string;
+  title: string;
+  description: string;
+  promptTemplateName: string;
+}
+
+/** GET /api/v1/executives/templates. */
+export interface ExecutiveTemplateList {
+  templates: ExecutiveTemplate[];
+}
+
+/** POST /api/v1/executives and /executives/preview. Only the name is required, and only to create. */
+export interface ExecutiveCreateRequest {
+  name?: string | null;
+  title?: string | null;
+  description?: string | null;
+  /** The person it answers to; the caller when left out. */
+  ownerUserId?: string | null;
+  /** Id of a template; a blank executive when left out. */
+  template?: string | null;
+  promptTemplateName?: string | null;
+  captainPriorities?: EmployeeCaptainPriority[];
+  /** Fleets and vessels it may work on. */
+  reach?: AuthorityScope[];
+  /** No authority when left out. */
+  startingPoint?: ExecutiveStartingPoint | null;
+  /** With Ship: how work reaches the main branch. */
+  shipBy?: 'OpenPullRequest' | 'Land' | null;
+  /** With RunATeam and Ship: most employees below it. */
+  headcountLimit?: number | null;
+  authority?: AuthorityGrantRequest[];
+  reason?: string | null;
+}
+
+export interface ExecutiveCaptains {
+  allowed: number;
+  supportApproval: number;
+  supportedRuntimes: string[];
+}
+
+export interface ExecutivePreview extends AuthorityPreview {
+  /** The starting point, written out item by item. */
+  authority: AuthorityGrantRequest[];
+  captains: ExecutiveCaptains;
+}
+
+/** A person in an executive's office. */
+export interface OfficeMember {
+  employeeId: string;
+  userId: string;
+  tenantId: string;
+  canApprove: boolean;
+  addedByUserId: string | null;
+  createdUtc: string;
+}
+
+export interface ConversationUpdateRequest {
+  title?: string;
+  /** '' clears the vessel. */
+  vesselId?: string;
+  /** '' clears the objective. */
+  objectiveId?: string;
+  shared?: boolean;
+  /** null clears the conversation's own command policy. */
+  cliPermissionPolicy?: CliPermissionPolicy | null;
+  captainId?: string | null;
   pinned?: boolean;
   archived?: boolean;
   /** The Harbor (hbr_) that runs the conversation's turns on the user's machine; '' clears it (run on the Admiral). */
@@ -4654,8 +5256,8 @@ export interface AskThreadUpdateRequest {
   workingDirectory?: string;
 }
 
-/** One entry of `GET /ask/quick-actions`. */
-export interface AskQuickAction {
+/** One entry of `GET /api/v1/conversations/actions`. */
+export interface ConversationAction {
   /** Stable name, e.g. `dispatch`, `fleet-action`, `status`, `health`, `import`. */
   name: string;
   /** The slash command, e.g. `/dispatch`. */
@@ -4676,7 +5278,7 @@ export interface AskQuickAction {
 /** Wire values of CliPermissionPolicyEnum. */
 export type CliPermissionPolicy = 'Refuse' | 'ApproveInArmada' | 'Bypass';
 /** Wire values of CliPermissionPolicySourceEnum: where the effective policy came from. */
-export type CliPermissionPolicySource = 'RunApproval' | 'AskThread' | 'VesselAutoApprove' | 'Captain' | 'CaptainAutoApprove' | 'ServerDefault';
+export type CliPermissionPolicySource = 'RunApproval' | 'Conversation' | 'Employee' | 'Captain' | 'DenyRule' | 'ServerDefault';
 /** Wire values of CliPermissionFallbackReasonEnum: why ApproveInArmada fell back to Refuse. */
 export type CliPermissionFallbackReason = 'RuntimeUnsupported' | 'NoSessionToken' | 'RemoteHarbor';
 /** Wire values of CliPermissionRequestStatusEnum. */
@@ -4686,7 +5288,7 @@ export type CliPermissionDecisionSource = 'Approver' | 'AllowRule' | 'DenyRule' 
 /** Wire values of CliPermissionDecisionEnum. */
 export type CliPermissionDecision = 'AllowOnce' | 'AllowAndRemember' | 'AllowForConversation' | 'Deny';
 /** Wire values of CliPermissionRuleScopeEnum. */
-export type CliPermissionRuleScope = 'Global' | 'Vessel' | 'Captain';
+export type CliPermissionRuleScope = 'Global' | 'Vessel' | 'Captain' | 'Employee';
 /** Wire values of CliPermissionRuleActionEnum. */
 export type CliPermissionRuleAction = 'Allow' | 'Deny';
 
@@ -4702,7 +5304,16 @@ export interface CliPermissionResolution {
 
 /** A CLI tool call waiting on (or decided by) an approver in Armada. */
 export interface CliPermissionRequest {
-  timeoutDecision?: 'Deny' | 'Approve';
+  /** Approve when the clock answers this request; null when the run stops and the request stays open instead. */
+  timeoutDecision?: 'Deny' | 'Approve' | null;
+  /** When the run was stopped to wait for the answer with its work kept, or null while it still runs. */
+  parkedUtc?: string | null;
+  /** When the run used the decision, or null. */
+  appliedUtc?: string | null;
+  /** Employee the run was for, or null. */
+  employeeId?: string | null;
+  /** Executive whose organization the run belongs to, or null. */
+  executiveId?: string | null;
   id: string;
   tenantId?: string | null;
   userId?: string | null;
@@ -4710,7 +5321,7 @@ export interface CliPermissionRequest {
   missionId?: string | null;
   voyageId?: string | null;
   vesselId?: string | null;
-  threadId?: string | null;
+  conversationId?: string | null;
   messageId?: string | null;
   runtime?: string | null;
   toolName: string;
@@ -4732,7 +5343,7 @@ export interface CliPermissionRequest {
   captainName?: string | null;
   vesselName?: string | null;
   missionTitle?: string | null;
-  threadTitle?: string | null;
+  conversationTitle?: string | null;
   /** True when the caller may allow or deny this request now. */
   canDecide?: boolean;
   /** True when the caller may also create an allow rule from it (Allow and remember). */
@@ -4753,7 +5364,7 @@ export interface CliPermissionDecisionRequest {
 export interface CliPermissionRequestQuery extends PageParams {
   status?: CliPermissionRequestStatus | null;
   missionId?: string | null;
-  threadId?: string | null;
+  conversationId?: string | null;
   captainId?: string | null;
   vesselId?: string | null;
 }
@@ -4765,6 +5376,7 @@ export interface CliPermissionRule {
   scope: CliPermissionRuleScope;
   vesselId?: string | null;
   captainId?: string | null;
+  employeeId?: string | null;
   pattern: string;
   action: CliPermissionRuleAction;
   description?: string | null;
@@ -4780,18 +5392,19 @@ export interface CliPermissionRuleCreateRequest {
   scope: CliPermissionRuleScope;
   vesselId?: string | null;
   captainId?: string | null;
+  employeeId?: string | null;
   tenantId?: string | null;
   description?: string | null;
 }
 
 /** Server `Permissions` settings group (global admin only). */
 export interface CliPermissionSettingsData {
-  timeoutDecision?: 'Deny' | 'Approve';
-  askDefaultPolicy: CliPermissionPolicy;
+  /** Policy of an executive's turns (an Ask conversation included) when nothing nearer sets one. */
+  turnDefaultPolicy: CliPermissionPolicy;
   missionDefaultPolicy: CliPermissionPolicy;
   allowOwnerApproval: boolean;
-  /** Seconds a request waits for a decision (10-3600, default 600). */
-  promptTimeoutSeconds: number;
+  /** Seconds a run waits for an answer before it is stopped with its work kept (10-3600, default 600). */
+  promptParkSeconds: number;
 }
 
 // ==================== Vessel History ====================
@@ -6241,7 +6854,7 @@ export interface RuntimeLoginSettings {
 
 export type CaptainTargetKind = 'Captain' | 'Login' | 'Runtime';
 /** Where a target or strategy came from (Armada.Core.Enums.CaptainTargetSourceEnum). */
-export type CaptainTargetSource = 'Mission' | 'Voyage' | 'Stage' | 'Employee' | 'Server';
+export type CaptainTargetSource = 'Mission' | 'Voyage' | 'Stage' | 'Employee' | 'Server' | 'Executive';
 
 /** What a dispatch, mission, voyage, stage or preview asks for when choosing a captain. */
 export interface CaptainTarget {
@@ -6263,4 +6876,184 @@ export interface CaptainTargetPreviewRequest extends PageParams {
   duty?: Duty | null;
   vesselId?: string;
   tier?: CaptainTier;
+}
+
+// ==================== Lineages and freezes (2.0.0) ====================
+export type LineageRootKind = 'Person' | 'Objective' | 'Schedule' | 'Trigger' | 'Peer';
+export type LineageState = 'Open' | 'Frozen' | 'Closed';
+export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Server';
+export type FreezeState = 'Active' | 'Released';
+export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
+export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun' | 'PlanningSession' | 'RefinementSession';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay';
+
+/** A person that a lineage runs for. */
+export interface LineagePerson {
+  userId: string;
+  addedUtc: string;
+}
+
+/** Everything that one piece of work caused. */
+export interface Lineage {
+  id: string;
+  tenantId: string | null;
+  rootKind: LineageRootKind;
+  rootReference: string | null;
+  rootEmployeeId: string | null;
+  /** True when no executive runs the work: a person dispatched it. */
+  direct: boolean;
+  people: LineagePerson[];
+  causedByLineageId: string | null;
+  rootLineageId: string;
+  originHop: number;
+  originDepth: number;
+  missionCount: number;
+  turnCount: number;
+  highestHop: number;
+  greatestDepth: number;
+  state: LineageState;
+  createdUtc: string;
+  lastActivityUtc: string;
+  closedUtc: string | null;
+  closedByUserId: string | null;
+}
+
+export interface LineageMission {
+  id: string;
+  title: string;
+  status: string;
+  employeeId: string | null;
+  voyageId: string | null;
+  hop: number;
+  depth: number;
+  createdUtc: string;
+}
+
+export interface LineageTotals {
+  lineages: number;
+  turns: number;
+  missions: number;
+  highestHop: number;
+  greatestDepth: number;
+  work: number;
+}
+
+/** The freeze that holds a piece of work. */
+export interface FreezeHold {
+  freezeId: string;
+  cancelsRunningWork: boolean;
+  reason: string | null;
+}
+
+/** A guard that refused or froze something. */
+export interface GuardEvent {
+  id: string;
+  tenantId: string | null;
+  guard: GuardName;
+  action: 'Refuse' | 'FreezeLineage' | 'FreezeOrganization';
+  lineageId: string | null;
+  rootLineageId: string | null;
+  employeeId: string | null;
+  freezeId: string | null;
+  limit: number;
+  used: number;
+  detail: string;
+  createdUtc: string;
+}
+
+export interface LineageDetail {
+  lineage: Lineage;
+  rootTotals: LineageTotals;
+  hold: FreezeHold | null;
+  missions: LineageMission[];
+  caused: Lineage[];
+  guardEvents: GuardEvent[];
+}
+
+export interface LineageQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  status?: LineageState | null;
+  rootKind?: LineageRootKind | null;
+  rootReference?: string | null;
+  rootEmployeeId?: string | null;
+  rootLineageId?: string | null;
+  causedByLineageId?: string | null;
+}
+
+/** What to hold. `scopeId` is an employee or a lineage; the scopes Tenant and Server take none. */
+export interface FreezeRequest {
+  scope: FreezeScope;
+  scopeId?: string | null;
+  /** Another tenant, with the scope Tenant (global admin only). */
+  tenantId?: string | null;
+  reason?: string | null;
+  /** Also stop the work that runs now. */
+  cancel?: boolean;
+}
+
+export interface Freeze {
+  id: string;
+  tenantId: string | null;
+  scope: FreezeScope;
+  scopeId: string | null;
+  reason: string;
+  cancel: boolean;
+  placedBy: FreezePlacer;
+  placedByUserId: string | null;
+  placedByEmployeeId: string | null;
+  guard: GuardName | null;
+  placedFrom: string | null;
+  createdUtc: string;
+  releasedUtc: string | null;
+  releasedByUserId: string | null;
+  releasedFrom: string | null;
+  releaseReason: string | null;
+  /** In a list, on active freezes the caller may look into. */
+  heldCount: number | null;
+  runningCount: number | null;
+  state: FreezeState;
+}
+
+export interface FreezableWorkItem {
+  kind: FreezableWorkKind;
+  id: string;
+  title: string;
+  status: string;
+  running: boolean;
+  employeeId: string | null;
+  lineageId: string | null;
+}
+
+export interface FreezeWork {
+  heldCount: number;
+  runningCount: number;
+  held: FreezableWorkItem[];
+  running: FreezableWorkItem[];
+}
+
+export interface FreezeDetail {
+  freeze: Freeze;
+  work: FreezeWork;
+  /** Running work that did not confirm its stop. Armada tries it again. */
+  failures: string[];
+}
+
+export interface FreezePreview {
+  scope: FreezeScope;
+  scopeId: string | null;
+  tenantId: string | null;
+  cancel: boolean;
+  work: FreezeWork;
+}
+
+export interface FreezeQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  status?: FreezeState | null;
+  scope?: FreezeScope | null;
+  scopeId?: string | null;
+  placedBy?: FreezePlacer | null;
 }

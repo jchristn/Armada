@@ -68,8 +68,7 @@ namespace Armada.Server.Routes
                 .WithTag("Playbooks")
                 .WithSummary("List playbooks")
                 .WithDescription("Returns tenant-scoped playbooks with optional filtering and pagination.")
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Playbook>>("Paginated playbook list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Playbook>>("Paginated playbook list")));
 
             app.Post<EnumerationQuery>("/api/v1/playbooks/enumerate", async (ApiRequest req) =>
             {
@@ -98,8 +97,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate playbooks")
                 .WithDescription("Paginated enumeration of tenant-scoped playbooks.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Playbook>>("Paginated playbooks visible to the caller"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Playbook>>("Paginated playbooks visible to the caller")));
 
             app.Post<Playbook>("/api/v1/playbooks", async (ApiRequest req) =>
             {
@@ -136,8 +134,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Creates a tenant-scoped markdown playbook.")
                 .WithRequestBody(OpenApiJson.BodyFor<Playbook>("Playbook data", true))
                 .WithResponse(201, OpenApiJson.For<Playbook>("Created playbook"))
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A playbook with that file name already exists (Data: DuplicateEntityErrorDetail)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A playbook with that file name already exists (Data: DuplicateEntityErrorDetail)")));
 
             app.Get("/api/v1/playbooks/{id}", async (ApiRequest req) =>
             {
@@ -170,8 +167,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single playbook by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Playbook ID (pbk_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Playbook>("Playbook details"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put<Playbook>("/api/v1/playbooks/{id}", async (ApiRequest req) =>
             {
@@ -229,8 +225,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<Playbook>("Updated playbook data", true))
                 .WithResponse(200, OpenApiJson.For<Playbook>("Updated playbook"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A playbook with that file name already exists (Data: DuplicateEntityErrorDetail)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A playbook with that file name already exists (Data: DuplicateEntityErrorDetail)")));
 
             app.Delete("/api/v1/playbooks/{id}", async (ApiRequest req) =>
             {
@@ -269,8 +264,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes a playbook. Existing mission snapshots remain immutable.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Playbook ID (pbk_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<PlaybookDeleteResult>("Deletion result"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
     }
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listBlackBoxObjects, readBlackBoxObject } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { BlackBoxObjectSummary } from '@armada/client/types/blackbox';
+import { listBlackBoxObjects, readBlackBoxObject } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { BlackBoxObjectSummary } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { BLACKBOX_OBJECT_CHUNK_BYTES, blackBoxErrorCode, blackBoxErrorStatus, formatBlackBoxBytes } from '../../lib/blackbox';
 import DialogShell from '../shared/DialogShell';

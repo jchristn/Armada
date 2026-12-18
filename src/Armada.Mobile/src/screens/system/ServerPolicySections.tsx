@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CliPermissionPolicy, VesselHealthCriterion } from '@armada/client/types/models';
+import type { CliPermissionPolicy, VesselHealthCriterion } from 'armada-ai-client/types/models';
 import { bypassWarning, policyLabel, PROMPT_TIMEOUT_RANGE } from '@dashboard/lib/cliPermissions';
 import { criterionLabel, formatCount, HEALTH_CRITERIA } from '@dashboard/lib/health/healthText';
 import {
@@ -132,8 +132,8 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
   const rangeText = useRangeText();
   const s = { ...RETENTION_DEFAULTS, ...(settings.retention ?? {}) };
   const draft = useDraft<RetentionDraft>({
-    askThreadArchiveAfterDays: String(s.askThreadArchiveAfterDays),
-    askThreadDeleteAfterDays: String(s.askThreadDeleteAfterDays),
+    conversationArchiveAfterDays: String(s.conversationArchiveAfterDays),
+    conversationDeleteAfterDays: String(s.conversationDeleteAfterDays),
     jobRetentionDays: String(s.jobRetentionDays),
     importBatchRetentionDays: String(s.importBatchRetentionDays),
     cliPermissionRequestRetentionDays: String(s.cliPermissionRequestRetentionDays),
@@ -147,8 +147,8 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
   );
   return (
     <SettingsSection title={t('Data Retention')} description={t('How long Armada keeps Ask threads, finished background jobs, and import history. 0 means never. Changes apply immediately; pruning runs in the background about once an hour.')}>
-      {field('askThreadArchiveAfterDays', t('Archive Ask threads after (days)'), t('Threads with no activity for this long are archived; pinned threads never are (0-3650, default 90).'))}
-      {field('askThreadDeleteAfterDays', t('Delete Ask threads after (days)'), t('Threads with no activity for this long are deleted with their messages; pinned threads never are (0-3650, default 0).'))}
+      {field('conversationArchiveAfterDays', t('Archive Ask threads after (days)'), t('Threads with no activity for this long are archived; pinned threads never are (0-3650, default 90).'))}
+      {field('conversationDeleteAfterDays', t('Delete Ask threads after (days)'), t('Threads with no activity for this long are deleted with their messages; pinned threads never are (0-3650, default 0).'))}
       {field('jobRetentionDays', t('Job retention (days)'), t('Finished background jobs older than this are deleted; the latest of each kind is kept (0-3650, default 30).'))}
       {field('importBatchRetentionDays', t('Import history retention (days)'), t('Finished vessel import batches older than this are deleted; imported vessels are not affected (0-3650, default 90).'))}
       {field('cliPermissionRequestRetentionDays', t('CLI permission request retention (days)'), t('Decided, expired, and cancelled CLI tool permission requests older than this are deleted; pending ones are kept (0-3650, default 90).'))}
@@ -161,8 +161,8 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
         onSave={async () => {
           const ok = await save({
             retention: {
-              askThreadArchiveAfterDays: Number(v.askThreadArchiveAfterDays),
-              askThreadDeleteAfterDays: Number(v.askThreadDeleteAfterDays),
+              conversationArchiveAfterDays: Number(v.conversationArchiveAfterDays),
+              conversationDeleteAfterDays: Number(v.conversationDeleteAfterDays),
               jobRetentionDays: Number(v.jobRetentionDays),
               importBatchRetentionDays: Number(v.importBatchRetentionDays),
               cliPermissionRequestRetentionDays: Number(v.cliPermissionRequestRetentionDays),
@@ -176,14 +176,13 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
 }
 
 /**
- * Ask Armada (`Ask`): result reports, milestone narration, history window, proposal expiry, tracking interval, and
- * timeouts. The server replaces the whole group, so the save sends every field and carries captainAutoApprove over
- * unchanged (governed by the CLI permission policy, never edited here).
+ * Executives (`Ask`): result reports, milestone narration, history window, proposal expiry, tracking interval, and
+ * timeouts. The server replaces the whole group, so the save sends every field.
  */
 export function AskSettingsSection({ settings, locked, onSaved }: SectionProps) {
   const { t } = useLocale();
   const rangeText = useRangeText();
-  const draft = useDraft<AskDraft>(askDraftFrom(settings.ask));
+  const draft = useDraft<AskDraft>(askDraftFrom(settings.executives));
   const { save, saving } = useSettingsSave(onSaved);
   const v = draft.value;
   const errors = validateAskDraft(v);
@@ -192,22 +191,21 @@ export function AskSettingsSection({ settings, locked, onSaved }: SectionProps) 
     <NumberField label={label} hint={help} error={errors[key] ? rangeText(ASK_RANGES[key]) : null} value={v[key]} onChange={(x) => draft.set({ [key]: x } as Partial<AskDraft>)} disabled={locked} testID={`settings-ask-${key}`} />
   );
   return (
-    <SettingsSection title={t('Ask Armada')} description={t('How Ask Armada conversations follow and report on the work they start. Changes apply immediately.')} testID="settings-ask">
+    <SettingsSection title={t('Executives')} description={t('How conversations with executives follow and report on the work they start. These apply to every executive. Changes apply immediately.')} testID="settings-ask">
       <SwitchField label={t('Report results when work finishes')} hint={t('When work started from a conversation finishes, its captain posts a short report of the outcome. The final progress update always includes the outcome.')} value={v.reportResultsOnCompletion} onChange={(x) => draft.set({ reportResultsOnCompletion: x })} disabled={locked} testID="settings-ask-reportResultsOnCompletion" />
       <SwitchField label={t('Narrate milestones')} hint={t('The captain writes progress updates in its own words when it is idle; otherwise a plain sentence is posted.')} value={v.narrateMilestones} onChange={(x) => draft.set({ narrateMilestones: x })} disabled={locked} testID="settings-ask-narrateMilestones" />
       {field('historyTurns', t('Conversation history (messages)'), t('Recent messages replayed to the captain each turn; older history is represented by the thread summary (2-200, default 20).'))}
-      {field('proposalExpiryMinutes', t('Proposal expiry (minutes)'), t('How long a pending action proposal waits for a decision before it expires (1-1440, default 60).'))}
       {field('trackerIntervalSeconds', t('Work tracking interval (seconds)'), t('Seconds between checks of tracked work; changes are also picked up immediately (2-300, default 5).'))}
       {field('narrationTimeoutSeconds', t('Narration timeout (seconds)'), t('Longest a milestone narration may take before the plain sentence is used instead (10-600, default 60).'))}
       {field('turnTimeoutMinutes', t('Turn timeout (minutes)'), t('Longest a captain turn may run before it is stopped and marked failed (1-120, default 15).'))}
       <SaveRow
-        label={t('Save Ask Armada Settings')}
+        label={t('Save Executive Settings')}
         saving={saving}
         disabled={locked || !valid || !draft.dirty}
         dirty={draft.dirty}
         onDiscard={draft.reset}
         onSave={async () => {
-          const ok = await save({ ask: askSettingsPayload(v, settings.ask) }, t('Ask Armada settings saved and applied.'));
+          const ok = await save({ executives: askSettingsPayload(v) }, t('Executive settings saved and applied.'));
           if (ok) draft.reset();
         }}
         testID="settings-ask-save"
@@ -247,27 +245,26 @@ function PolicyField({ label, hint, value, onChange, disabled, testID }: { label
   );
 }
 
-/** CLI Tool Permissions (`Permissions`, global admins only): default policies, owner approval, prompt timeout. */
+/** CLI Tool Permissions (`Permissions`, global admins only): default policies, owner approval, when a run stops to wait. */
 export function CliPermissionSettingsSection({ settings, locked, onSaved }: SectionProps) {
   const { t } = useLocale();
   const s = { ...CLI_PERMISSION_DEFAULTS, ...(settings.permissions ?? {}) };
-  const draft = useDraft({ askDefaultPolicy: s.askDefaultPolicy, missionDefaultPolicy: s.missionDefaultPolicy, allowOwnerApproval: !!s.allowOwnerApproval, timeoutDecision: s.timeoutDecision ?? 'Deny', promptTimeoutSeconds: String(s.promptTimeoutSeconds) });
+  const draft = useDraft({ turnDefaultPolicy: s.turnDefaultPolicy, missionDefaultPolicy: s.missionDefaultPolicy, allowOwnerApproval: !!s.allowOwnerApproval, promptParkSeconds: String(s.promptParkSeconds) });
   const { save, saving } = useSettingsSave(onSaved);
   const v = draft.value;
-  const timeoutValid = validPromptTimeout(v.promptTimeoutSeconds);
+  const timeoutValid = validPromptTimeout(v.promptParkSeconds);
   return (
-    <SettingsSection title={t('CLI Tool Permissions')} description={t('How CLI captains handle shell commands, file edits, and fetches that need permission when neither the conversation nor the captain sets a policy. Refuse lets the CLI refuse them; Approve in Armada asks an approver here (Claude Code, Mux 1.5 or later, and API endpoints; other runtimes fall back to Refuse); Bypass runs them without asking.')}>
-      <PolicyField label={t('Ask conversation default')} hint={t('Used by Ask conversation turns (default Approve in Armada). Narrations and summaries never ask; they refuse instead.')} value={v.askDefaultPolicy} onChange={(x) => draft.set({ askDefaultPolicy: x })} disabled={locked} testID="settings-cli-ask-default" />
-      <PolicyField label={t('Mission default')} hint={t('Used by missions (default Bypass, the previous behavior). A vessel with auto-approve off caps missions at Refuse.')} value={v.missionDefaultPolicy} onChange={(x) => draft.set({ missionDefaultPolicy: x })} disabled={locked} />
+    <SettingsSection title={t('CLI Tool Permissions')} description={t('How CLI captains handle shell commands, file edits, and fetches that need permission when no conversation, employee or captain sets a policy. Refuse lets the CLI refuse them; Approve in Armada asks an approver here (Claude Code, Mux 1.5 or later, pi, and API endpoints; other runtimes fall back to Refuse); Bypass runs them without asking.')}>
+      <PolicyField label={t('Turn default')} hint={t('Used by the turns of an executive, such as its answers in a conversation, when nothing nearer sets a policy (default Approve in Armada). Narrations and summaries never ask; they refuse instead.')} value={v.turnDefaultPolicy} onChange={(x) => draft.set({ turnDefaultPolicy: x })} disabled={locked} testID="settings-cli-turn-default" />
+      <PolicyField label={t('Mission default')} hint={t('Used by missions when neither the employee nor its captain sets a policy (default Bypass). A rule that denies every command turns Bypass into Refuse.')} value={v.missionDefaultPolicy} onChange={(x) => draft.set({ missionDefaultPolicy: x })} disabled={locked} />
       <NumberField
-        label={t('Prompt timeout (seconds)')}
-        hint={t('How long a request waits for a decision before applying the default answer (10-3600, default 600).')}
+        label={t('Stop the run after (seconds)')}
+        hint={t('How long a run waits for an answer before it is stopped with its work kept (10-3600, default 600). The request stays open, and the answer starts the run again.')}
         error={timeoutValid ? null : t('Must be a whole number from {{min}} to {{max}}.', { min: PROMPT_TIMEOUT_RANGE.min, max: PROMPT_TIMEOUT_RANGE.max.toLocaleString() })}
-        value={v.promptTimeoutSeconds}
-        onChange={(x) => draft.set({ promptTimeoutSeconds: x })}
+        value={v.promptParkSeconds}
+        onChange={(x) => draft.set({ promptParkSeconds: x })}
         disabled={locked}
       />
-      <SelectField closeLabel={t('Close')} label={t('Default answer on timeout')} value={v.timeoutDecision} options={[{ value: 'Deny', label: t('Deny') }, { value: 'Approve', label: t('Approve') }]} onChange={(timeoutDecision) => draft.set({ timeoutDecision: timeoutDecision as 'Deny' | 'Approve' })} disabled={locked} testID="settings-cli-timeout-decision" />
       <SwitchField label={t('Let owners approve their own requests')} hint={t('When on, the owner of a conversation or mission may allow or deny its requests. Admins and tenant admins can always decide; only they can create rules.')} value={v.allowOwnerApproval} onChange={(x) => draft.set({ allowOwnerApproval: x })} disabled={locked} />
       <SaveRow
         label={t('Save CLI Tool Permissions')}
@@ -277,7 +274,7 @@ export function CliPermissionSettingsSection({ settings, locked, onSaved }: Sect
         onDiscard={draft.reset}
         onSave={async () => {
           const ok = await save({
-            permissions: { askDefaultPolicy: v.askDefaultPolicy, missionDefaultPolicy: v.missionDefaultPolicy, allowOwnerApproval: v.allowOwnerApproval, promptTimeoutSeconds: Number(v.promptTimeoutSeconds), timeoutDecision: v.timeoutDecision },
+            permissions: { turnDefaultPolicy: v.turnDefaultPolicy, missionDefaultPolicy: v.missionDefaultPolicy, allowOwnerApproval: v.allowOwnerApproval, promptParkSeconds: Number(v.promptParkSeconds) },
           }, t('CLI tool permission settings saved.'));
           if (ok) draft.reset();
         }}

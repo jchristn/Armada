@@ -44,11 +44,11 @@ namespace Test.Shared.Suites.E2E
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("voyage_blockers_rest_and_mcp", "A voyage's blockers read the same through REST, MCP and includeBlockers; an unknown voyage is 404 and a page over 100 with includeBlockers is refused (R17-6.3)", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("voyage_blockers_rest_and_mcp", "A voyage's blockers read the same through REST, MCP and includeBlockers; an unknown voyage is 404 and a page over 100 with includeBlockers is lowered to 100 (R17-6.3)", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 string session = await InitMcpSessionAsync(mcp).ConfigureAwait(false);
                 Voyage voyage = JsonHelper.Deserialize<Voyage>(GetToolResultText(await CallToolAsync(mcp, session, "dispatch", new { title = "Blockers bare voyage" }).ConfigureAwait(false)));
 
@@ -73,23 +73,19 @@ namespace Test.Shared.Suites.E2E
                 using HttpResponseMessage missing = await fx.AuthClient.GetAsync("/api/v1/voyages/vyg_missing/blockers").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.NotFound, missing.StatusCode);
                 using HttpResponseMessage tooMany = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate?includeBlockers=true", JsonHelper.ToJsonContent(new { maxResults = 101 })).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.BadRequest, tooMany.StatusCode);
+                AssertEqual(HttpStatusCode.OK, tooMany.StatusCode);
+                AssertEqual(100, JsonHelper.Deserialize<EnumerationResult<VoyageProgress>>(await tooMany.Content.ReadAsStringAsync().ConfigureAwait(false)).MaxResults);
                 using HttpResponseMessage page = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate?includeBlockers=true", JsonHelper.ToJsonContent(new { maxResults = 100, status = "Open" })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, page.StatusCode);
-                AssertContains("InvalidArgument", GetToolResultText(await CallToolAsync(mcp, session, "list_voyage_progress", new { maxResults = 500, includeBlockers = true }).ConfigureAwait(false)));
+                AssertFalse(GetToolResultText(await CallToolAsync(mcp, session, "list_voyage_progress", new { maxResults = 500, includeBlockers = true }).ConfigureAwait(false)).Contains("InvalidArgument"), "MCP lowers it too");
             }));
 
             cases.Add(CaseAsync("dispatch_approval_snapshot_and_authorization", "MCP dispatch retains timed approvals and REST forbids unattended approval for regular users", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 string session = await InitMcpSessionAsync(mcp).ConfigureAwait(false);
-                string anonymousSession = await InitMcpSessionAsync(fx.McpClient).ConfigureAwait(false);
-                JsonElement deniedAnonymous = await CallToolAsync(fx.McpClient, anonymousSession, "dispatch", new { title = "No credential", approvalOptions = new { approveAll = true } }).ConfigureAwait(false);
-                AssertContains("credential", GetToolResultText(deniedAnonymous));
-                JsonElement deniedFleet = await CallToolAsync(fx.McpClient, anonymousSession, "run_fleet_action", new { vesselIds = new string[0], approvalOptions = new { approveAll = true } }).ConfigureAwait(false);
-                AssertContains("credential", GetToolResultText(deniedFleet));
                 JsonElement result = await CallToolAsync(mcp, session, "dispatch", new { title = "Timed bare voyage", approvalOptions = new { approveAll = true, timeoutSeconds = 40, timeoutDecision = "Approve" } }).ConfigureAwait(false);
                 AssertToolResultValid(result);
                 Voyage voyage = JsonHelper.Deserialize<Voyage>(GetToolResultText(result));
@@ -245,7 +241,7 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 List<string> toolNames = new List<string>();
-                Dictionary<string, string> headers = new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey };
+                Dictionary<string, string> headers = new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken };
                 using (Armada.Runtimes.Mcp.McpToolClient client = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, headers, null, 60))
                 {
                     // tools/list is paginated (100 per page); the client follows nextCursor so a tool on a later page
@@ -287,7 +283,10 @@ namespace Test.Shared.Suites.E2E
                     "create_captain",
                     "update_captain",
                     "stop_captain",
-                    "stop_all",
+                    "freeze",
+                    "preview_freeze",
+                    "unfreeze",
+                    "get_lineage",
                     "delete_captain",
                     "get_captain_log",
                     "send_signal",
@@ -307,51 +306,10 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("stdio_tool_list_matches_http_tool_list", "armada mcp stdio registers the same tools as the HTTP MCP server", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                SortedSet<string> httpNames = new SortedSet<string>(StringComparer.Ordinal);
-                Dictionary<string, string> headers = new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey };
-                using (Armada.Runtimes.Mcp.McpToolClient client = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, headers, null, 60))
-                {
-                    // tools/list is paginated; the client follows nextCursor.
-                    await client.InitializeAsync().ConfigureAwait(false);
-                    foreach (Armada.Runtimes.Mcp.McpRemoteTool tool in await client.ListToolsAsync().ConfigureAwait(false))
-                        httpNames.Add(tool.Name);
-                }
-
-                Dictionary<string, Func<JsonElement?, Task<object>>> stdioTools = new Dictionary<string, Func<JsonElement?, Task<object>>>(StringComparer.Ordinal);
-                string dataDir = TestTemp.NewDirectory("mcp-stdio-tools");
-                Armada.Core.Settings.ArmadaSettings settings = new Armada.Core.Settings.ArmadaSettings();
-                settings.DataDirectory = dataDir;
-                settings.LogDirectory = Path.Combine(dataDir, "logs");
-                settings.DocksDirectory = Path.Combine(dataDir, "docks");
-                settings.ReposDirectory = Path.Combine(dataDir, "repos");
-                SyslogLogging.LoggingModule logging = new SyslogLogging.LoggingModule();
-                logging.Settings.EnableConsole = false;
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
-                using (Armada.Helm.Commands.McpStdioToolSet toolSet = new Armada.Helm.Commands.McpStdioToolSet(settings, logging, testDb.Driver))
-                {
-                    toolSet.Register((name, description, schema, handler) => stdioTools[name] = handler);
-
-                    SortedSet<string> stdioNames = new SortedSet<string>(stdioTools.Keys, StringComparer.Ordinal);
-                    List<string> missingOverStdio = httpNames.Except(stdioNames).ToList();
-                    List<string> extraOverStdio = stdioNames.Except(httpNames).ToList();
-                    AssertTrue(missingOverStdio.Count == 0, "tools missing over stdio: " + String.Join(", ", missingOverStdio));
-                    AssertTrue(extraOverStdio.Count == 0, "tools only over stdio: " + String.Join(", ", extraOverStdio));
-
-                    // Tools that need the Admiral process answer a typed Unavailable error over stdio.
-                    McpToolError stop = (McpToolError)await stdioTools["stop_server"](null).ConfigureAwait(false);
-                    AssertEqual(McpToolErrorCodeEnum.Unavailable, stop.ErrorCode);
-                    McpToolError run = (McpToolError)await stdioTools["run_fleet_action"](JsonDocument.Parse("{\"actionId\":\"fla_x\"}").RootElement.Clone()).ConfigureAwait(false);
-                    AssertEqual(McpToolErrorCodeEnum.Unavailable, run.ErrorCode);
-                }
-            }));
-
             cases.Add(CaseAsync("pipeline_tools_set_stage_review_fields", "create_pipeline and update_pipeline set requiresReview and reviewDenyAction on stages", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                Dictionary<string, string> headers = new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey };
+                Dictionary<string, string> headers = new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken };
                 string name = "ReviewedMcp" + Guid.NewGuid().ToString("N").Substring(0, 8);
                 using (Armada.Runtimes.Mcp.McpToolClient client = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, headers, null, 60))
                 {
@@ -1230,30 +1188,6 @@ namespace Test.Shared.Suites.E2E
                 AssertToolNotFound(GetToolResultText(result));
             }));
 
-            cases.Add(CaseAsync("armada_stop_all_with_no_captains_returns_all_stopped", "ArmadaStopAll_WithNoCaptains_ReturnsAllStopped", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient mcpClient = fx.McpClient;
-                string sessionId = await InitMcpSessionAsync(mcpClient);
-
-                JsonElement result = await CallToolAsync(mcpClient, sessionId, "stop_all", new { }).ConfigureAwait(false);
-                AssertToolResultValid(result);
-                AssertEqual("all_stopped", JsonHelper.Deserialize<McpStatusResult>(GetToolResultText(result)).Status, "status");
-            }));
-
-            cases.Add(CaseAsync("armada_stop_all_with_captains_succeeds", "ArmadaStopAll_WithCaptains_Succeeds", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient mcpClient = fx.McpClient;
-                string sessionId = await InitMcpSessionAsync(mcpClient);
-
-                await RestCreateCaptainAsync(mcpClient, sessionId, "stop-all-captain-1").ConfigureAwait(false);
-                await RestCreateCaptainAsync(mcpClient, sessionId, "stop-all-captain-2").ConfigureAwait(false);
-                JsonElement result = await CallToolAsync(mcpClient, sessionId, "stop_all", new { }).ConfigureAwait(false);
-                AssertToolResultValid(result);
-                AssertEqual("all_stopped", JsonHelper.Deserialize<McpStatusResult>(GetToolResultText(result)).Status, "status");
-            }));
-
             cases.Add(CaseAsync("armada_cancel_mission_existing_mission_cancels_mission", "ArmadaCancelMission_ExistingMission_CancelsMission", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
@@ -1363,7 +1297,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 // The voyage and missions are created through REST with the API key, so MCP uses the same credential to see them.
                 using HttpClient mcpClient = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
-                mcpClient.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcpClient.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 string sessionId = await InitMcpSessionAsync(mcpClient).ConfigureAwait(false);
 
                 // Dispatch assigns only a Pending mission. A Blocked mission stays in the set cancel_voyage
@@ -1410,7 +1344,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(MissionStatusEnum.InProgress, runningMission.Status, "the running mission is InProgress");
 
                 using (WebSocketTestClient subscriber = await WebSocketTestClient.ConnectAsync(fx.RestPort, null,
-                    new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false))
+                    new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false))
                 {
                     await subscriber.SendAsync(new { Route = "subscribe" }).ConfigureAwait(false);
                     string? snapshot = await subscriber.WaitForAsync(message => message.Contains("status.snapshot"), 10000).ConfigureAwait(false);
@@ -2747,28 +2681,6 @@ namespace Test.Shared.Suites.E2E
                 AssertToolResultValid(result);
             }));
 
-            cases.Add(CaseAsync("all_tools_armada_stop_all_executes", "AllTools_ArmadaStopAll_Executes", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient mcpClient = fx.McpClient;
-                string sessionId = await InitMcpSessionAsync(mcpClient);
-
-                using CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-                try
-                {
-                    JsonElement result = await CallToolAsync(mcpClient, sessionId, "stop_all", new { }).ConfigureAwait(false);
-                    AssertToolResultValid(result);
-                }
-                catch (TaskCanceledException)
-                {
-                    // StopAll may take longer than expected with many active captains - acceptable
-                }
-                catch (HttpRequestException)
-                {
-                    // StopAll may terminate connections - acceptable
-                }
-            }));
-
             cases.Add(CaseAsync("all_tools_armada_enumerate_executes", "AllTools_ArmadaEnumerate_Executes", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
@@ -3046,7 +2958,7 @@ namespace Test.Shared.Suites.E2E
             cases.Add(CaseAsync("tool_errors_are_flagged_and_clean", "UT-12: a typed tool error carries isError true, an unbound enum value names the field and its values, and an argument no tool declares is refused", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                using Armada.Runtimes.Mcp.McpToolClient mcp = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey });
+                using Armada.Runtimes.Mcp.McpToolClient mcp = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken });
                 await mcp.InitializeAsync().ConfigureAwait(false);
 
                 Armada.Runtimes.Mcp.McpToolCallResult missing = await mcp.CallToolResultAsync("get_runtime_login", JsonHelper.Serialize(new { loginId = "rlg_nope" })).ConfigureAwait(false);
@@ -3100,7 +3012,7 @@ namespace Test.Shared.Suites.E2E
                 // Each of these used to surface as an untyped isError result carrying the exception text.
                 Dictionary<string, object> calls = new Dictionary<string, object>(StringComparer.Ordinal)
                 {
-                    ["approve_deployment"] = new { deploymentId = "dpl_missing", comment = "ok" },
+                    ["deny_deployment"] = new { deploymentId = "dpl_missing", comment = "ok" },
                     ["verify_deployment"] = new { deploymentId = "dpl_missing" },
                     ["rollback_deployment"] = new { deploymentId = "dpl_missing" },
                     ["create_deployment"] = new { vesselId = "vsl_missing" },
@@ -3179,9 +3091,11 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 string eventId = await SeedEventAsync(Path.Combine(fx.TempDir, "armada.db"), Armada.Core.Services.CommandAudit.EventType).ConfigureAwait(false);
-                string sessionId = await InitMcpSessionAsync(fx.McpClient).ConfigureAwait(false);
+                E2ETenantUser manager = await E2ETenantUser.CreateAsync(fx.AuthClient, "audit-manager", true, Armada.Core.Constants.DefaultTenantId).ConfigureAwait(false);
+                using HttpClient managed = manager.CreateClient(fx.McpClient.BaseAddress!.ToString());
+                string sessionId = await InitMcpSessionAsync(managed).ConfigureAwait(false);
 
-                JsonElement refused = await CallToolAsync(fx.McpClient, sessionId, "delete_event", new { eventId = eventId }).ConfigureAwait(false);
+                JsonElement refused = await CallToolAsync(managed, sessionId, "delete_event", new { eventId = eventId }).ConfigureAwait(false);
                 McpToolResultProbe probe = McpToolResultProbe.FromText(GetToolResultText(refused));
                 AssertEqual(McpToolErrorCodeEnum.Forbidden, probe.ErrorCode, "audit event delete");
 

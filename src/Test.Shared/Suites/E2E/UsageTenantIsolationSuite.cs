@@ -67,7 +67,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                     using HttpClient admin = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
-                    admin.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                    admin.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                     string missing = await McpTestCalls.CallToolAsync(admin, "capture_captain_usage", new { }).ConfigureAwait(false);
                     AssertContains("-32602", missing, "missing required argument is JSON-RPC invalid params");
                     McpRpcEnvelope envelope = JsonHelper.Deserialize<McpRpcEnvelope>(missing);
@@ -87,7 +87,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                     using HttpClient admin = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
-                    admin.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                    admin.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                     string unknown = await McpTestCalls.CallToolAsync(admin, "capture_captain_usage", new { captainId = "cpt_usage_guard_missing" }).ConfigureAwait(false);
                     AssertNull(JsonHelper.Deserialize<McpRpcEnvelope>(unknown).Error, "a present captainId is not a protocol error: " + unknown);
                     AssertContains("NotFound", unknown, "the handler ran and resolved the captain");
@@ -104,7 +104,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                     using HttpClient admin = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
-                    admin.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                    admin.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                     admin.DefaultRequestHeaders.Add("MCP-Protocol-Version", "2026-07-28");
                     admin.DefaultRequestHeaders.Add("Mcp-Method", "tools/call");
                     admin.DefaultRequestHeaders.Add("Mcp-Name", "capture_captain_usage");
@@ -168,7 +168,7 @@ namespace Test.Shared.Suites.E2E
                     using HttpClient ac = a.CreateClient(fx.McpClient.BaseAddress!.ToString());
                     using HttpClient bc = b.CreateClient(fx.McpClient.BaseAddress!.ToString());
                     using HttpClient admin = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
-                    admin.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                    admin.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                     string own = await McpTestCalls.CallToolAsync(ac, "usage_status", new { captainId = captain.Id, runtime = "ClaudeCode", from = DateTime.UtcNow.AddHours(-1).ToString("O"), to = DateTime.UtcNow.AddHours(1).ToString("O") }).ConfigureAwait(false);
                     AssertContains(snapshot.Id, own, "known own request succeeds, proving MCP auth and tool execution");
                     AssertFalse(own.Contains("tenant-admin-only-diagnostic", StringComparison.Ordinal));

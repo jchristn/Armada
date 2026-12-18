@@ -77,8 +77,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<MissionOverlapPreviewRequest>("The mission: title, description, dependsOnMissionId, excludeMissionId", true))
                 .WithResponse(200, OpenApiJson.For<MissionOverlapPreview>("Overlap preview"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/vessels/{id}/reservations", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Insights.EnumerateReservationsAsync(ctx, req.Parameters["id"], QueryOf(req)).ConfigureAwait(false)),
@@ -89,8 +88,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<VesselReservationPage>("Reservations"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/vessels/{id}/reservations/enumerate", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Insights.EnumerateReservationsAsync(ctx, req.Parameters["id"], EnumerationRequestReader.Read(req, _BodyJsonOptions)).ConfigureAwait(false)),
@@ -102,8 +100,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging query", false))
                 .WithResponse(200, OpenApiJson.For<VesselReservationPage>("Reservations"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/missions/lint-brief", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
             {
@@ -117,8 +114,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<BriefLintRequest>("Title, description, optional vesselId, dependsOnMissionId and voyageId", true))
                 .WithResponse(200, OpenApiJson.For<BriefLintResult>("Lint result"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/vessels/{id}/blackbox-doctor", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
             {
@@ -136,8 +132,7 @@ namespace Armada.Server.Routes
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<BlackBoxDoctorPage>("Doctor findings"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/vessels/{id}/blackbox-doctor/enumerate", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
             {
@@ -155,8 +150,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxDoctorRequest>("Window and paging", false))
                 .WithResponse(200, OpenApiJson.For<BlackBoxDoctorPage>("Doctor findings"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/blackbox/recovery-stats", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
             {
@@ -172,8 +166,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("ruleId", "Rule filter, for example BBX-LAND-001", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Vessel filter (vsl_ prefix)", false))
                 .WithPaging()
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxRecoveryStat>>("Recovery statistics"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxRecoveryStat>>("Recovery statistics")));
 
             app.Post("/api/v1/blackbox/recovery-stats/enumerate", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
             {
@@ -189,8 +182,7 @@ namespace Armada.Server.Routes
                 .WithDescription("POST form of GET /api/v1/blackbox/recovery-stats: ruleId, vesselId and paging come from the body, and querystring values override them.")
                 .WithRequestBody(OpenApiJson.BodyFor<BlackBoxRecoveryStatsRequest>("Filters and paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxRecoveryStat>>("Recovery statistics"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/blackbox/{id}/diff/{otherId}", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Insights.DiffAsync(ctx, req.Parameters["id"], req.Parameters["otherId"]).ConfigureAwait(false)),
@@ -202,8 +194,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("otherId", "Other black box entry ID (bbx_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<BlackBoxAttemptDiff>("Attempt diff"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/blackbox/{id}/nearby-successes", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Insights.EnumerateNearbySuccessesAsync(ctx, req.Parameters["id"], QueryOf(req)).ConfigureAwait(false)),
@@ -214,8 +205,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Black box entry ID (bbx_ prefix)"))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxNearbySuccess>>("Nearby successes"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/blackbox/{id}/nearby-successes/enumerate", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Insights.EnumerateNearbySuccessesAsync(ctx, req.Parameters["id"], EnumerationRequestReader.Read(req, _BodyJsonOptions)).ConfigureAwait(false)),
@@ -227,8 +217,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging query", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxNearbySuccess>>("Nearby successes"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/blackbox/{id}/timeline", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Insights.GetTimelineAsync(ctx, req.Parameters["id"], TimelineQueryOf(req, null)).ConfigureAwait(false)),
@@ -240,8 +229,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedAscending (default) or CreatedDescending", false))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<BlackBoxTimelinePage>("Timeline"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/blackbox/{id}/timeline/enumerate", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Insights.GetTimelineAsync(ctx, req.Parameters["id"], TimelineQueryOf(req, req.Http.Request.DataAsString)).ConfigureAwait(false)),
@@ -253,8 +241,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Order and paging", false))
                 .WithResponse(200, OpenApiJson.For<BlackBoxTimelinePage>("Timeline"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/voyages/{id}/blackbox/cascade", (ApiRequest req) => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Insights.GetVoyageCascadeAsync(ctx, req.Parameters["id"]).ConfigureAwait(false)),
@@ -264,8 +251,7 @@ namespace Armada.Server.Routes
                 .WithDescription("The voyage's missions (status, failure kind, current black box entry; at most 200, oldest first) and the edges between them: DependsOn, CancelledBecause (a dependent stopped because its dependency failed), BlockedBy (a dependent held behind a failed dependency) and Sibling (from the cascade root, the earliest failure with no failed dependency, to the voyage's other independent failures). At most 1000 edges; truncated is set when a cap applied.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<BlackBoxCascadeGraph>("Cascade graph"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

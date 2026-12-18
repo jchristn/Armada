@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { enumerateVesselImportBatches } from '@armada/client';
-import type { VesselImportBatch, VesselImportBatchStatus } from '@armada/client/types/models';
+import { enumerateVesselImportBatches } from 'armada-ai-client';
+import type { VesselImportBatch, VesselImportBatchStatus } from 'armada-ai-client/types/models';
 import { BATCH_STATUSES, BATCH_STATUS_META, batchStatusBadge, categorizationBadge } from '@dashboard/lib/vesselImportLabels';
 import { usePagedList } from '../../../build/usePagedList';
 import { AppText, Banner, Button, EmptyState, LoadingState, StatusBadge } from '../../../components/ui';

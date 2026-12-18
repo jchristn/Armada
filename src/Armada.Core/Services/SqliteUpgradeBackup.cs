@@ -181,7 +181,7 @@ namespace Armada.Core.Services
         private MigrationStoppedException InUse(Exception? cause)
         {
             return new MigrationStoppedException("Another process has the database " + _DatabasePath + " open, so the upgrade to 2.0 did not start and nothing was changed. "
-                + "Stop every other Armada that uses it (an Admiral, 'armada mcp stdio' started by an MCP client, a database browser), then start Armada again. See docs/UPGRADING.md.", cause);
+                + "Stop every other Armada that uses it (an Admiral, an 'armada mcp stdio' of 1.x that an MCP client started, a database browser), then start Armada again. See docs/UPGRADING.md.", cause);
         }
 
         private static async Task<bool> IsUsableAsync(string folder, CancellationToken token)

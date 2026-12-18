@@ -2,13 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Voyages from './Voyages';
-import { listVoyages, purgeVoyage } from '@armada/client';
+import { listVoyages, purgeVoyage } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Voyage } from '@armada/client/types/models';
+import type { Voyage } from 'armada-ai-client/types/models';
 
 const pushToast = vi.hoisted(() => vi.fn());
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listVoyages: vi.fn(),
   cancelVoyage: vi.fn(),
   purgeVoyage: vi.fn(),

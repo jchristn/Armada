@@ -50,7 +50,7 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="ask">Ask session.</param>
         /// <param name="action">Quick action.</param>
         /// <param name="load">Load choices from the server (tests may set them directly).</param>
-        public AskFleetActionFormView(TuiContext context, AskController ask, AskQuickAction action, bool load = true)
+        public AskFleetActionFormView(TuiContext context, AskController ask, ConversationAction action, bool load = true)
             : base(context, ask, action, "Run action")
         {
             ActionPicker.PickerTitle = "Action";
@@ -150,10 +150,10 @@ namespace Armada.Tui.Screens.Ask
                 {
                     FleetActionEnumerateQuery aq = new FleetActionEnumerateQuery();
                     aq.MaxResults = 500;
-                    EnumerationResult<FleetAction>? actions = await client.FleetActions.EnumerateAsync(aq).ConfigureAwait(false);
+                    EnumerationResult<FleetAction>? actions = await ArmadaPaging.ReadWholeAsync(aq, client.FleetActions.EnumerateAsync).ConfigureAwait(false);
                     ArmadaPageQuery vq = new ArmadaPageQuery();
                     vq.MaxResults = 1000;
-                    EnumerationResult<Vessel>? vessels = await client.Vessels.ListAsync(vq).ConfigureAwait(false);
+                    EnumerationResult<Vessel>? vessels = await ArmadaPaging.ReadWholeAsync(vq, client.Vessels.ListAsync).ConfigureAwait(false);
                     Context.Dispatcher.Post(() => SetChoices(actions?.Objects ?? new List<FleetAction>(), vessels?.Objects ?? new List<Vessel>()));
                 }
                 catch (ArmadaApiException ex)

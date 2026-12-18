@@ -51,7 +51,7 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser bob = await E2ETenantUser.CreateAsync(fx.AuthClient, "bndaskb", true, alice.TenantId).ConfigureAwait(false);
                 using HttpClient a = alice.CreateClient(fx.BaseUrl);
                 using HttpClient b = bob.CreateClient(fx.BaseUrl);
-                AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await a.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await a.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
 
                 string messageId;
                 string voyageWorkId;
@@ -59,34 +59,34 @@ namespace Test.Shared.Suites.E2E
                 {
                     for (int i = 0; i < 5; i++)
                     {
-                        AskTrackedWork work = new AskTrackedWork { TenantId = alice.TenantId, UserId = alice.UserId, ThreadId = thread.Id, EntityType = AskTrackedEntityTypeEnum.Mission, EntityId = "msn_bnd_missing" + i, Title = "missing " + i };
-                        await db.AskTrackedWork.CreateOrGetAsync(work).ConfigureAwait(false);
+                        TrackedWork work = new TrackedWork { TenantId = alice.TenantId, UserId = alice.UserId, ConversationId = thread.Id, EntityType = TrackedEntityTypeEnum.Mission, EntityId = "msn_bnd_missing" + i, Title = "missing " + i };
+                        await db.TrackedWork.CreateOrGetAsync(work).ConfigureAwait(false);
                     }
 
                     for (int i = 0; i < 4; i++)
                     {
-                        AskActionProposal proposal = new AskActionProposal { TenantId = alice.TenantId, UserId = alice.UserId, ThreadId = thread.Id, ToolName = "status", SummaryText = "p" + i };
-                        proposal = await db.AskActionProposals.CreateAsync(proposal).ConfigureAwait(false);
-                        if (i == 0) await db.AskActionProposals.TryTransitionAsync(alice.TenantId, proposal.Id, AskProposalStatusEnum.Pending, AskProposalStatusEnum.Rejected, alice.UserId).ConfigureAwait(false);
+                        Proposal proposal = new Proposal { TenantId = alice.TenantId, UserId = alice.UserId, ConversationId = thread.Id, ToolName = "status", SummaryText = "p" + i };
+                        proposal = await db.Proposals.CreateAsync(proposal).ConfigureAwait(false);
+                        if (i == 0) await db.Proposals.TryTransitionAsync(alice.TenantId, proposal.Id, ProposalStatusEnum.Pending, ProposalStatusEnum.Rejected, alice.UserId).ConfigureAwait(false);
                     }
 
-                    AskMessage message = new AskMessage { TenantId = alice.TenantId, UserId = alice.UserId, ThreadId = thread.Id, Role = AskMessageRoleEnum.Assistant, ContentText = "Used tools." };
-                    message = await db.AskMessages.CreateAsync(message, false).ConfigureAwait(false);
+                    ConversationMessage message = new ConversationMessage { TenantId = alice.TenantId, UserId = alice.UserId, ConversationId = thread.Id, Role = ConversationMessageRoleEnum.Assistant, ContentText = "Used tools." };
+                    message = await db.ConversationMessages.CreateAsync(message, false).ConfigureAwait(false);
                     messageId = message.Id;
-                    List<AskMessageToolCall> calls = Enumerable.Range(0, 5).Select(i => new AskMessageToolCall { TenantId = alice.TenantId, UserId = alice.UserId, ThreadId = thread.Id, MessageId = message.Id, CallId = "call_" + i, ToolName = "status" }).ToList();
-                    await db.AskMessageToolCalls.CreateManyAsync(calls).ConfigureAwait(false);
+                    List<ConversationToolCall> calls = Enumerable.Range(0, 5).Select(i => new ConversationToolCall { TenantId = alice.TenantId, UserId = alice.UserId, ConversationId = thread.Id, MessageId = message.Id, CallId = "call_" + i, ToolName = "status" }).ToList();
+                    await db.ConversationToolCalls.CreateManyAsync(calls).ConfigureAwait(false);
 
                     Vessel vessel = await db.Vessels.CreateAsync(new Vessel("bounded-ask", "https://example.invalid/bounded-ask.git") { TenantId = alice.TenantId, UserId = alice.UserId }).ConfigureAwait(false);
                     Voyage voyage = await db.Voyages.CreateAsync(new Voyage("Bounded voyage") { TenantId = alice.TenantId, UserId = alice.UserId }).ConfigureAwait(false);
                     for (int i = 0; i < 3; i++)
                         await db.Missions.CreateAsync(new Mission("Bounded mission " + i) { TenantId = alice.TenantId, UserId = alice.UserId, VesselId = vessel.Id, VoyageId = voyage.Id }).ConfigureAwait(false);
-                    AskTrackedWork voyageWork = await db.AskTrackedWork.CreateOrGetAsync(new AskTrackedWork { TenantId = alice.TenantId, UserId = alice.UserId, ThreadId = thread.Id, EntityType = AskTrackedEntityTypeEnum.Voyage, EntityId = voyage.Id, Title = "Bounded voyage" }).ConfigureAwait(false);
+                    TrackedWork voyageWork = await db.TrackedWork.CreateOrGetAsync(new TrackedWork { TenantId = alice.TenantId, UserId = alice.UserId, ConversationId = thread.Id, EntityType = TrackedEntityTypeEnum.Voyage, EntityId = voyage.Id, Title = "Bounded voyage" }).ConfigureAwait(false);
                     voyageWorkId = voyageWork.Id;
                 }
 
-                string root = "/api/v1/ask/threads/" + thread.Id;
+                string root = "/api/v1/conversations/" + thread.Id;
                 string detailJson = await (await a.GetAsync(root).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
-                AskThreadDetail detail = JsonHelper.Deserialize<AskThreadDetail>(detailJson);
+                ConversationDetail detail = JsonHelper.Deserialize<ConversationDetail>(detailJson);
                 AssertEqual(6L, detail.TrackedWorkCount, "tracked work counted");
                 AssertEqual(3L, detail.PendingProposalCount, "pending proposals counted");
                 foreach (string embedded in new[] { "\"TrackedWork\"", "\"PendingProposals\"", "\"PendingCliPermissions\"" })
@@ -95,71 +95,65 @@ namespace Test.Shared.Suites.E2E
                 List<string> seen = new List<string>();
                 for (int pageNumber = 1; pageNumber <= 3; pageNumber++)
                 {
-                    EnumerationResult<AskTrackedWork> page = await PostPageAsync<AskTrackedWork>(a, root + "/work/enumerate", new { Skip = (pageNumber - 1) * 2, MaxResults = 2 }).ConfigureAwait(false);
+                    EnumerationResult<TrackedWork> page = await PostPageAsync<TrackedWork>(a, root + "/work/enumerate", new { Skip = (pageNumber - 1) * 2, MaxResults = 2 }).ConfigureAwait(false);
                     AssertEqual(6L, page.TotalRecords, "work total on page " + pageNumber);
                     seen.AddRange(page.Objects.Select(w => w.Id));
                 }
 
                 AssertEqual(6, seen.Distinct().Count(), "pages cover every tracked item once");
-                EnumerationResult<AskTrackedWork> past = await PostPageAsync<AskTrackedWork>(a, root + "/work/enumerate", new { Skip = 16, MaxResults = 2 }).ConfigureAwait(false);
+                EnumerationResult<TrackedWork> past = await PostPageAsync<TrackedWork>(a, root + "/work/enumerate", new { Skip = 16, MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(0, past.Objects.Count, "a page past the end is empty");
                 AssertEqual(6L, past.TotalRecords, "with exact totals");
-                EnumerationResult<AskTrackedWork> huge = await PostPageAsync<AskTrackedWork>(a, root + "/work/enumerate?maxResults=50000", new { }).ConfigureAwait(false);
+                EnumerationResult<TrackedWork> huge = await PostPageAsync<TrackedWork>(a, root + "/work/enumerate?maxResults=50000", new { }).ConfigureAwait(false);
                 AssertEqual(CollectionLimits.MaxPageSize, huge.MaxResults, "an oversized page size is normalized to 1000");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync(root + "/work/enumerate", JsonHelper.ToJsonContent(new { Status = "Bogus" })).ConfigureAwait(false));
 
-                EnumerationResult<AskActionProposal> pending = await PostPageAsync<AskActionProposal>(a, root + "/proposals/enumerate", new { Status = "Pending", MaxResults = 2 }).ConfigureAwait(false);
+                EnumerationResult<Proposal> pending = await PostPageAsync<Proposal>(a, root + "/proposals/enumerate", new { Status = "Pending", MaxResults = 2 }).ConfigureAwait(false);
                 AssertEqual(3L, pending.TotalRecords, "pending filter counted before paging");
                 AssertEqual(2, pending.Objects.Count, "first page");
 
                 string pageJson = await (await a.PostAsync(root + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
-                AskMessagePage messages = JsonHelper.Deserialize<AskMessagePage>(pageJson);
+                ConversationMessagePage messages = JsonHelper.Deserialize<ConversationMessagePage>(pageJson);
                 AssertEqual(5, messages.Messages.Single(m => m.Id == messageId).ToolCallCount, "the message counts its tool calls");
                 AssertFalse(pageJson.Contains("\"ToolCalls\"", StringComparison.Ordinal), "messages embed no tool calls");
-                EnumerationResult<AskMessageToolCall> callPage = await PostPageAsync<AskMessageToolCall>(a, root + "/messages/" + messageId + "/tool-calls/enumerate", new { MaxResults = 2, Order = "CreatedAscending" }).ConfigureAwait(false);
+                EnumerationResult<ConversationToolCall> callPage = await PostPageAsync<ConversationToolCall>(a, root + "/tool-calls/enumerate", new { MessageId = messageId, MaxResults = 2, Order = "CreatedAscending" }).ConfigureAwait(false);
                 AssertEqual(5L, callPage.TotalRecords, "tool calls paged");
                 AssertEqual(2, callPage.Objects.Count, "page of two");
-                AssertEqual(0L, (await PostPageAsync<AskMessageToolCall>(a, root + "/turn/tool-calls/enumerate", new { }).ConfigureAwait(false)).TotalRecords, "an idle thread has no running-turn tool calls");
+                AssertEqual(0L, (await PostPageAsync<ConversationToolCall>(a, root + "/tool-calls/enumerate", new { TurnId = "trn_none" }).ConfigureAwait(false)).TotalRecords, "an idle thread has no running-turn tool calls");
 
                 string snapshotJson = await (await a.GetAsync(root + "/work/" + voyageWorkId).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
-                AskWorkSnapshot snapshot = JsonHelper.Deserialize<AskWorkSnapshot>(snapshotJson);
+                TrackedWorkSnapshot snapshot = JsonHelper.Deserialize<TrackedWorkSnapshot>(snapshotJson);
                 AssertEqual(3, snapshot.MissionCount, "the snapshot counts its mission rows");
                 AssertFalse(snapshotJson.Contains("\"Missions\"", StringComparison.Ordinal) || snapshotJson.Contains("\"Targets\"", StringComparison.Ordinal), "the snapshot embeds no rows");
-                EnumerationResult<AskWorkMissionSnapshot> rows = await PostPageAsync<AskWorkMissionSnapshot>(a, root + "/work/" + voyageWorkId + "/missions/enumerate", new { MaxResults = 2, Order = "CreatedAscending" }).ConfigureAwait(false);
+                EnumerationResult<TrackedWorkMissionSnapshot> rows = await PostPageAsync<TrackedWorkMissionSnapshot>(a, root + "/work/" + voyageWorkId + "/missions/enumerate", new { MaxResults = 2, Order = "CreatedAscending" }).ConfigureAwait(false);
                 AssertEqual(3L, rows.TotalRecords, "mission rows paged in the database");
                 AssertEqual(2, rows.Objects.Count, "page of two");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync(root + "/work/" + voyageWorkId + "/targets/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
 
-                foreach (string path in new[] { "/work/enumerate", "/proposals/enumerate", "/messages/" + messageId + "/tool-calls/enumerate", "/turn/tool-calls/enumerate", "/work/" + voyageWorkId + "/missions/enumerate" })
-                    AssertStatusCode(HttpStatusCode.NotFound, await b.PostAsync(root + path, JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
+                foreach (string path in new[] { "/work/enumerate", "/proposals/enumerate", "/tool-calls/enumerate", "/work/" + voyageWorkId + "/missions/enumerate" })
+                    AssertStatusCode(HttpStatusCode.NotFound, await b.PostAsync(root + path, path == "/tool-calls/enumerate" ? JsonHelper.ToJsonContent(new { MessageId = messageId }) : JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync(root + "/tool-calls/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false), "a message or a turn is named");
 
                 using HttpClient mcpA = McpAs(fx, alice);
                 using HttpClient mcpB = McpAs(fx, bob);
-                EnumerationResult<AskTrackedWork> mcpWork = JsonHelper.Deserialize<EnumerationResult<AskTrackedWork>>(await ToolTextAsync(mcpA, "list_ask_work", new { threadId = thread.Id, maxResults = 2 }).ConfigureAwait(false));
-                AssertEqual(6L, mcpWork.TotalRecords, "MCP list_ask_work pages with the same totals");
-                AssertEqual(2, mcpWork.Objects.Count, "MCP page size");
-                EnumerationResult<AskMessageToolCall> mcpCalls = JsonHelper.Deserialize<EnumerationResult<AskMessageToolCall>>(await ToolTextAsync(mcpA, "list_ask_tool_calls", new { threadId = thread.Id, messageId = messageId, maxResults = 10 }).ConfigureAwait(false));
-                AssertEqual(5, mcpCalls.Objects.Count, "MCP list_ask_tool_calls");
-                EnumerationResult<AskWorkMissionSnapshot> mcpRows = JsonHelper.Deserialize<EnumerationResult<AskWorkMissionSnapshot>>(await ToolTextAsync(mcpA, "list_ask_work_missions", new { threadId = thread.Id, workId = voyageWorkId }).ConfigureAwait(false));
-                AssertEqual(3L, mcpRows.TotalRecords, "MCP list_ask_work_missions");
-                string mcpDetail = await ToolTextAsync(mcpA, "get_ask_thread", new { threadId = thread.Id }).ConfigureAwait(false);
-                AssertFalse(mcpDetail.Contains("\"trackedWork\"", StringComparison.OrdinalIgnoreCase), "MCP get_ask_thread embeds no tracked work: " + mcpDetail);
-                McpToolError notFound = JsonHelper.Deserialize<McpToolError>(await ToolTextAsync(mcpB, "list_ask_proposals", new { threadId = thread.Id }).ConfigureAwait(false));
+                EnumerationResult<ConversationToolCall> mcpCalls = JsonHelper.Deserialize<EnumerationResult<ConversationToolCall>>(await ToolTextAsync(mcpA, "enumerate", new { entityType = "conversation_tool_calls", conversationId = thread.Id, messageId = messageId, maxResults = 10 }).ConfigureAwait(false));
+                AssertEqual(5, mcpCalls.Objects.Count, "MCP conversation_tool_calls");
+                string mcpDetail = await ToolTextAsync(mcpA, "get_conversation", new { conversationId = thread.Id }).ConfigureAwait(false);
+                AssertFalse(mcpDetail.Contains("\"trackedWork\"", StringComparison.OrdinalIgnoreCase), "MCP get_conversation embeds no tracked work: " + mcpDetail);
+                McpToolError notFound = JsonHelper.Deserialize<McpToolError>(await ToolTextAsync(mcpB, "enumerate", new { entityType = "proposals", conversationId = thread.Id }).ConfigureAwait(false));
                 AssertEqual(McpToolErrorCodeEnum.NotFound, notFound.ErrorCode, "another user's thread is not found over MCP");
             }));
 
-            cases.Add(CaseAsync("ask_bulk_delete_limit", "Deleting more than 1000 threads at once is a typed limit error on REST and MCP and deletes nothing", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("ask_bulk_delete_limit", "Deleting more than 1000 threads at once is a typed limit error and deletes nothing", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser alice = await E2ETenantUser.CreateAsync(fx.AuthClient, "bndaskdel").ConfigureAwait(false);
                 using HttpClient a = alice.CreateClient(fx.BaseUrl);
-                AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await a.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await a.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
                 List<string> ids = Enumerable.Range(0, CollectionLimits.MaxRequestItems).Select(i => "ath_none" + i).ToList();
                 ids.Add(thread.Id);
-                await AssertRestLimitAsync(await a.PostAsync("/api/v1/ask/threads/delete/multiple", JsonHelper.ToJsonContent(new { Ids = ids })).ConfigureAwait(false), "Ids", CollectionLimits.MaxRequestItems).ConfigureAwait(false);
-                using HttpClient mcp = McpAs(fx, alice);
-                AssertMcpLimit(await ToolTextAsync(mcp, "delete_ask_threads", new { threadIds = ids }).ConfigureAwait(false));
-                AssertStatusCode(HttpStatusCode.OK, await a.GetAsync("/api/v1/ask/threads/" + thread.Id).ConfigureAwait(false), "nothing was deleted");
+                await AssertRestLimitAsync(await a.PostAsync("/api/v1/conversations/delete/multiple", JsonHelper.ToJsonContent(new { Ids = ids })).ConfigureAwait(false), "Ids", CollectionLimits.MaxRequestItems).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, await a.GetAsync("/api/v1/conversations/" + thread.Id).ConfigureAwait(false), "nothing was deleted");
             }));
 
             cases.Add(CaseAsync("objective_and_memory_list_limits", "Objective config lists stop at 256, link id lists at 1000, reorder at 1000 items, and memory tags at 256, on REST and MCP", TestTags.Negative, async () =>
@@ -188,7 +182,7 @@ namespace Test.Shared.Suites.E2E
                 await AssertRestLimitAsync(await admin.PostAsync("/api/v1/memories", JsonHelper.ToJsonContent(new { Content = "Too many tags", Tags = overLimit })).ConfigureAwait(false), "Tags", CollectionLimits.MaxConfigItems).ConfigureAwait(false);
 
                 using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 AssertMcpLimit(await ToolTextAsync(mcp, "create_backlog_item", new { title = "Too many tags", tags = overLimit }).ConfigureAwait(false));
                 AssertMcpLimit(await ToolTextAsync(mcp, "update_objective", new { objectiveId = objective.Id, vesselIds = vessels }).ConfigureAwait(false));
                 AssertMcpLimit(await ToolTextAsync(mcp, "reorder_objectives", new { items = Enumerable.Range(0, CollectionLimits.MaxRequestItems + 1).Select(i => new { objectiveId = "obj_none" + i, rank = i }).ToList() }).ConfigureAwait(false));

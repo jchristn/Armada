@@ -31,33 +31,38 @@ namespace Armada.Core.Authorization
 
             // Account (self-service password change)
             Add("PUT", "/api/v1/account/password", "User", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/account/elevate", "User", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/account/session", "User", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
 
-            // AskRoutes
+            // Agent audit (the caller's scope is applied by AgentAuditService)
+            Add("POST", "/api/v1/audit/agents/enumerate", "AgentAct", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/audit/agents/export", "AgentAct", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/audit/agents/{id}", "AgentAct", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+
+            // ConversationRoutes
             Add("POST", "/api/v1/captains/{id}/chat", "Captain", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/ask/threads/enumerate", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads", "AskThread", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
-            Add("GET", "/api/v1/ask/threads/{id}", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("PUT", "/api/v1/ask/threads/{id}", "AskThread", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
-            Add("DELETE", "/api/v1/ask/threads/{id}", "AskThread", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/delete/multiple", "AskThread", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/messages/enumerate", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/messages", "AskThread", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/cancel", "AskThread", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/summarize", "AskThread", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/read", "AskThread", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/unread", "AskThread", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/actions", "AskThread", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/proposals/{pid}/approve", "AskThread", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/proposals/{pid}/reject", "AskThread", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("GET", "/api/v1/ask/threads/{id}/work/{workId}", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/work/enumerate", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/work/{workId}/missions/enumerate", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/work/{workId}/targets/enumerate", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/proposals/enumerate", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/messages/{messageId}/tool-calls/enumerate", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/ask/threads/{id}/turn/tool-calls/enumerate", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("GET", "/api/v1/ask/quick-actions", "AskThread", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
-            Add("PUT", "/api/v1/ask/threads/{id}/cli-permission-policy", "AskThread", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations", "Conversation", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/conversations/{id}", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/conversations/{id}", "Conversation", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/conversations/{id}", "Conversation", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/delete/multiple", "Conversation", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/messages/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/messages", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/cancel", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/summarize", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/read", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/unread", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/actions", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/proposals/{pid}/approve", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/proposals/{pid}/reject", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/conversations/{id}/work/{workId}", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/work/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/work/{workId}/missions/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/work/{workId}/targets/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/proposals/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/tool-calls/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/conversations/actions", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
             // CLI tool permissions (decisions and visibility are checked per request by CliPermissionAccess)
             Add("GET", "/api/v1/cli-permissions/requests/{id}", "CliPermission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -179,9 +184,9 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/captains/{id}/tools/enumerate", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/captains/{id}", "Captain", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("PUT", "/api/v1/captains/{id}/cli-permission-policy", "Captain", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("PUT", "/api/v1/employees/{id}/cli-permission-policy", "Employee", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/captains/{id}/unquarantine", "Captain", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/captains/{id}/stop", "Captain", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
-            Add("POST", "/api/v1/captains/stop-all", "Captain", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/captains/{id}/log", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/captains/{id}", "Captain", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/captains/delete/multiple", "Captain", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
@@ -298,6 +303,9 @@ namespace Armada.Core.Authorization
 
             // InboxRoutes
             Add("POST", "/api/v1/inbox/enumerate", "Inbox", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/inbox/{id}", "Inbox", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/inbox/{id}/answer", "Inbox", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/inbox/{id}/snooze", "Inbox", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
             // IncidentRoutes
             Add("GET", "/api/v1/incidents", "Incident", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -444,6 +452,28 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/backlog/{id}", "Objective", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/backlog/{id}", "Objective", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
+            // FreezeRoutes and LineageRoutes: FreezeService and LineageService decide who may place, release, see and close.
+            Add("POST", "/api/v1/freezes", "Freeze", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/freezes/preview", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/freezes/enumerate", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/freezes/{id}", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/freezes/{id}/release", "Freeze", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/lineages/enumerate", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/lineages/{id}", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/lineages/{id}/close", "Lineage", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+
+            // ExecutiveRoutes: OfficeService holds a caller to the executives they may talk to, and changes of an office to its owner and admins.
+            Add("POST", "/api/v1/executives/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/executives/templates", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/executives/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/executives", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/executives/{id}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/executives/{id}", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/executives/{id}", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/executives/{id}/members/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/executives/{id}/members/{userId}", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/executives/{id}/members/{userId}", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+
             // EmployeeRoutes: EmployeeService holds a caller who is no admin to its own employees.
             Add("POST", "/api/v1/employees", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -455,6 +485,10 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/employees/{id}/revisions/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/employees/{id}/revisions/{number}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/{id}/revisions/{number}/rollback", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/authority/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/authority/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/employees/{id}/authority/{itemId}", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/organization/tree", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/organization/tree/{id}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
@@ -603,6 +637,25 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/credentials/{id}", "Credential", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/credentials/{id}", "Credential", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/credentials/{id}", "Credential", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/credentials/{id}/approvals", "Credential", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/credentials/{id}/approvals", "Credential", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/credentials/harbor", "Credential", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/credentials/harness", "Credential", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/credentials/provisioning", "Credential", ResourceOperationEnum.Admin, PermissionLevel.AdminOnly);
+            Add("POST", "/api/v1/credentials/enrollment-codes", "Credential", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/credentials/enroll", "Credential", ResourceOperationEnum.Create, PermissionLevel.NoAuthRequired);
+            Add("POST", "/api/v1/credentials/rotate-issued-before-upgrade", "Credential", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/credentials/{id}/rotate", "Credential", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/credentials/{id}/reveal", "Credential", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/reveals", "Credential", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/reveals/enumerate", "Credential", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/account-notices", "User", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/account-notices/enumerate", "User", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/account-notices/{id}/sent", "User", ResourceOperationEnum.Execute, PermissionLevel.AdminOnly);
+
+            // UpgradeReportRoutes
+            Add("GET", "/api/v1/upgrade-report", "Status", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/upgrade-report/seen", "Status", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
 
             Add("POST", "/api/v1/activity/synthetic", "TokenUsage", ResourceOperationEnum.Create, PermissionLevel.AdminOnly);
 
@@ -809,7 +862,7 @@ namespace Armada.Core.Authorization
 
         private static void Add(string method, string template, string resourceType, ResourceOperationEnum operation, PermissionLevel level)
         {
-            AuthorizationRequirement requirement = new AuthorizationRequirement(resourceType, operation, level);
+            AuthorizationRequirement requirement = new AuthorizationRequirement(resourceType, operation, level, PersonOnlyActs.ForRoute(method, template));
             string key = Key(method, template);
             if (_Requirements.ContainsKey(key)) throw new InvalidOperationException("Duplicate route authorization declaration: " + key);
             _Requirements[key] = requirement;

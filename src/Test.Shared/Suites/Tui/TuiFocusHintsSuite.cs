@@ -40,7 +40,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "ask_hints_follow_focus", "Ask hints change between the composer, the transcript, and a focused proposal card", () =>
             {
                 AskFixtures fx = PendingThread(1);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = Loaded(host, 1);
                     AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Composer), "composer focused on open");
@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "pending_strip", "The pending-approval strip sits above the composer, adapts to focus, pluralizes, and disappears after the decisions", () =>
             {
                 AskFixtures fx = PendingThread(2);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = Loaded(host, 2);
                     string frame = host.Screen();
@@ -94,14 +94,14 @@ namespace Test.Shared.Suites.Tui
                     host.Press("esc");
                     TuiCase.Contains(host.Screen(), "! 2 actions waiting for approval: a to approve or r to reject (Ctrl+A for all)", "on a pending card: no \"Esc, then\"");
                     host.Press("a");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/proposals/aap_2/approve") == 1), "newest approved");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_2/approve") == 1), "newest approved");
                     AssertTrue(host.WaitForText("! 1 action waiting for approval:"), "singular after one decision:\n" + host.Screen());
                     TuiCase.NotContains(host.Screen(), "1 actions", "pluralized correctly");
 
                     host.Press("esc").Press("alt+down");
                     AssertEqual("amg_p1", screen.Transcript.SelectedKey, "Alt+Down reaches the remaining card");
                     host.Press("r");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/proposals/aap_1/reject") == 1), "oldest rejected");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/reject") == 1), "oldest rejected");
                     AssertTrue(host.PumpUntil(() => !host.Screen().Contains("waiting for approval", StringComparison.Ordinal)), "strip gone after the last decision:\n" + host.Screen());
                 }
             }));
@@ -109,7 +109,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "alt_down_to_oldest", "Alt+Down from the composer focuses the oldest pending card, and a then approves it", () =>
             {
                 AskFixtures fx = PendingThread(2);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = Loaded(host, 2);
                     host.Press("alt+down");
@@ -117,14 +117,14 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("amg_p1", screen.Transcript.SelectedKey, "oldest pending card selected");
                     AssertEqual("", screen.Composer.Text, "nothing typed into the composer");
                     host.Press("a");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/proposals/aap_1/approve") == 1), "approve call for the oldest");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/approve") == 1), "approve call for the oldest");
                 }
             }));
 
             cases.Add(TuiCase.Sync(Suite, "mouse_approve_on_card", "A click on a card's [Approve] sends the approve call while the composer has focus", () =>
             {
                 AskFixtures fx = PendingThread(1);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = Loaded(host, 1);
                     AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Composer), "composer focused");
@@ -137,11 +137,11 @@ namespace Test.Shared.Suites.Tui
                     int x = main.X + transcript.X + 2 + approve.X;
                     string row = host.Screen().Split('\n')[y];
                     AssertEqual("[Approve]", row.Substring(x, approve.Width), "the button is drawn where it is hit-tested: " + row);
-                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/proposals/aap_1/approve"), "nothing sent yet");
+                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/approve"), "nothing sent yet");
                     host.Click(x + 3, y);
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/proposals/aap_1/approve") == 1), "approve call");
-                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/proposals/aap_1/reject"), "no reject");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Proposals["aap_1"].Status == AskProposalStatusEnum.Executed), "executed");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/approve") == 1), "approve call");
+                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/reject"), "no reject");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Proposals["aap_1"].Status == ProposalStatusEnum.Executed), "executed");
                 }
             }));
 
@@ -175,7 +175,7 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/conversations/ath_1", fx.Stub))
                 {
                     host.PumpUntil(() => host.Tui.Ask.Conversation.Thread != null);
                     host.Tui.Context.Navigate("/missions");
@@ -193,13 +193,13 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "follow_after_decision", "After selecting a proposal and approving it, new messages keep the transcript at the live tail", () =>
             {
                 AskFixtures fx = LongThread(1);
-                using (TuiTestHost host = TuiCase.SignedIn(120, 30, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(120, 30, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = Loaded(host, 1);
                     host.Press("esc");
                     AssertEqual("amg_p1", screen.Transcript.SelectedKey, "proposal selected");
                     host.Press("a");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Proposals["aap_1"].Status == AskProposalStatusEnum.Executed), "approved");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Proposals["aap_1"].Status == ProposalStatusEnum.Executed), "approved");
                     Inject(host, fx, 100, 12);
                     AssertTrue(screen.Transcript.Following, "following the tail after the decision");
                     AssertEqual(0, screen.Transcript.NewBelow, "nothing hidden below");
@@ -210,7 +210,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "follow_with_selection_at_tail", "With a block selected at the tail, new messages keep following; PgUp detaches and counts new lines; End re-attaches", () =>
             {
                 AskFixtures fx = LongThread(0);
-                using (TuiTestHost host = TuiCase.SignedIn(120, 30, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(120, 30, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = Loaded(host, 0);
                     screen.Scope.Focus(screen.Transcript);
@@ -234,7 +234,7 @@ namespace Test.Shared.Suites.Tui
                     AssertFalse(screen.Transcript.Following, "detached again");
                     screen.Scope.Focus(screen.Composer);
                     host.Type("hello").Press("enter");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/messages") == 1), "sent");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/messages") == 1), "sent");
                     AssertTrue(screen.Transcript.Following, "a send re-attaches");
                 }
             }));
@@ -242,7 +242,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "new_below_shrinks", "While detached, lines that go away below the reader lower the new-below count (TUIKit's TailFollow.OnContentRemoved)", () =>
             {
                 AskFixtures fx = LongThread(0);
-                using (TuiTestHost host = TuiCase.SignedIn(120, 30, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(120, 30, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = Loaded(host, 0);
                     screen.Scope.Focus(screen.Transcript);
@@ -251,7 +251,7 @@ namespace Test.Shared.Suites.Tui
                     Inject(host, fx, 300, 3);
                     int counted = screen.Transcript.NewBelow;
                     AssertTrue(counted > 0, "new lines counted while detached");
-                    AskMessage local = AskFixtures.Message("local_1", "ath_1", 2000, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "a message that is dropped again");
+                    ConversationMessage local = AskFixtures.Message("local_1", "ath_1", 2000, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "a message that is dropped again");
                     local.IsLocal = true;
                     host.Tui.Ask.Conversation.OptimisticUser(local);
                     host.Screen();
@@ -303,15 +303,15 @@ namespace Test.Shared.Suites.Tui
         private static AskFixtures PendingThread(int count)
         {
             AskFixtures fx = new AskFixtures();
-            List<AskMessage> messages = new List<AskMessage> { AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "dispatch please") };
-            List<AskActionProposal> pending = new List<AskActionProposal>();
+            List<ConversationMessage> messages = new List<ConversationMessage> { AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "dispatch please") };
+            List<Proposal> pending = new List<Proposal>();
             for (int i = 1; i <= count; i++)
             {
-                AskActionProposal p = AskFixtures.Proposal("aap_" + i, "ath_1", "dispatch", AskProposalStatusEnum.Pending);
+                Proposal p = AskFixtures.Proposal("aap_" + i, "ath_1", "dispatch", ProposalStatusEnum.Pending);
                 p.CreatedUtc = DateTime.UtcNow.AddMinutes(-10 + i);
                 fx.Decisions(p);
                 pending.Add(p);
-                AskMessage m = AskFixtures.Message("amg_p" + i, "ath_1", 1 + i, AskMessageRoleEnum.Assistant, AskMessageKindEnum.ActionProposal, "");
+                ConversationMessage m = AskFixtures.Message("amg_p" + i, "ath_1", 1 + i, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.ActionProposal, "");
                 m.ProposalId = p.Id;
                 m.Proposal = p;
                 messages.Add(m);
@@ -328,20 +328,20 @@ namespace Test.Shared.Suites.Tui
         private static AskFixtures LongThread(int proposals)
         {
             AskFixtures fx = new AskFixtures();
-            List<AskMessage> messages = new List<AskMessage>();
+            List<ConversationMessage> messages = new List<ConversationMessage>();
             for (int i = 1; i <= 40; i++)
             {
-                AskMessageRoleEnum role = i % 2 == 1 ? AskMessageRoleEnum.User : AskMessageRoleEnum.Assistant;
-                messages.Add(AskFixtures.Message("amg_" + i, "ath_1", i, role, AskMessageKindEnum.Text, "message number " + i));
+                ConversationMessageRoleEnum role = i % 2 == 1 ? ConversationMessageRoleEnum.User : ConversationMessageRoleEnum.Assistant;
+                messages.Add(AskFixtures.Message("amg_" + i, "ath_1", i, role, ConversationMessageKindEnum.Text, "message number " + i));
             }
 
-            List<AskActionProposal> pending = new List<AskActionProposal>();
+            List<Proposal> pending = new List<Proposal>();
             for (int i = 1; i <= proposals; i++)
             {
-                AskActionProposal p = AskFixtures.Proposal("aap_" + i, "ath_1", "dispatch", AskProposalStatusEnum.Pending);
+                Proposal p = AskFixtures.Proposal("aap_" + i, "ath_1", "dispatch", ProposalStatusEnum.Pending);
                 fx.Decisions(p);
                 pending.Add(p);
-                AskMessage m = AskFixtures.Message("amg_p" + i, "ath_1", 40 + i, AskMessageRoleEnum.Assistant, AskMessageKindEnum.ActionProposal, "");
+                ConversationMessage m = AskFixtures.Message("amg_p" + i, "ath_1", 40 + i, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.ActionProposal, "");
                 m.ProposalId = p.Id;
                 m.Proposal = p;
                 messages.Add(m);
@@ -368,10 +368,10 @@ namespace Test.Shared.Suites.Tui
             for (int i = 0; i < count; i++)
             {
                 int n = start + i;
-                AskMessage m = AskFixtures.Message("amg_r" + n, "ath_1", 1000 + n, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "reply number " + n);
+                ConversationMessage m = AskFixtures.Message("amg_r" + n, "ath_1", 1000 + n, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "reply number " + n);
                 m.CreatedUtc = DateTime.UtcNow;
                 fx.Messages["ath_1"].Add(m);
-                host.Tui.Context.Events.Inject(AskFixtures.Event("ask.message", new AskMessageEvent { ThreadId = "ath_1", Message = m }));
+                host.Tui.Context.Events.Inject(AskFixtures.Event("conversation.message", new ConversationMessageEvent { ConversationId = "ath_1", Message = m }));
             }
 
             host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Any(x => x.Id == "amg_r" + (start + count - 1)));

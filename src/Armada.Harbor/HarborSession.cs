@@ -45,6 +45,11 @@ namespace Armada.Harbor
         public HarborLoginMonitor Logins { get; }
 
         /// <summary>
+        /// The person signed in to the Admiral from this app, for what a Harbor credential may not do.
+        /// </summary>
+        public HarborPersonSession Person { get; }
+
+        /// <summary>
         /// The Admiral's REST base URL derived from the link URL, or null when the link URL is invalid.
         /// </summary>
         public string? RestBaseUrl
@@ -80,6 +85,8 @@ namespace Armada.Harbor
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Window = window ?? throw new ArgumentNullException(nameof(window));
             Window.StateChanged += (sender, args) => RaiseChanged();
+            Person = new HarborPersonSession(() => RestBaseUrl, token => Dispatcher.UIThread.InvokeAsync(() => HarborSignInDialog.AskPasswordAsync(Window)), "Armada.Harbor/" + HarborDiagnostics.Version());
+            Person.Changed += (sender, args) => RaiseChanged();
             Logins = new HarborLoginMonitor(this);
         }
 
@@ -141,8 +148,8 @@ namespace Armada.Harbor
         }
 
         /// <summary>
-        /// A REST client for the linked Admiral, authorized with the local API key when the Admiral is on this machine
-        /// and has one, else with this Harbor's access key. Dispose it after use.
+        /// A REST client for the linked Admiral with this Harbor's own credential, which reads the Admiral's status and this
+        /// Harbor, and nothing else. Dispose it after use.
         /// </summary>
         /// <param name="timeoutMs">Request timeout.</param>
         /// <returns>The client, or null when the link URL has no REST equivalent.</returns>
@@ -154,8 +161,7 @@ namespace Armada.Harbor
             ArmadaClientOptions options = new ArmadaClientOptions(baseUrl);
             options.TimeoutMs = timeoutMs;
             options.UserAgent = "Armada.Harbor/" + HarborDiagnostics.Version();
-            if (IsAdmiralLocal && !String.IsNullOrWhiteSpace(Admiral!.LocalApiKey)) options.ApiKey = Admiral.LocalApiKey;
-            else if (!String.IsNullOrWhiteSpace(Settings.AccessKey)) options.BearerToken = Settings.AccessKey.Trim();
+            if (!String.IsNullOrWhiteSpace(Settings.AccessKey)) options.BearerToken = Settings.AccessKey.Trim();
             return new ArmadaClient(options);
         }
 

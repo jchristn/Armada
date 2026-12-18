@@ -24,7 +24,7 @@ vi.mock('../context/AuthContext', () => ({
 vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ darkMode: false, toggleTheme: vi.fn() }) }));
 vi.mock('../context/WebSocketContext', () => ({ useWebSocket: () => ({ connected: true, subscribe: () => () => {} }) }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ toasts: [], dismissToast: vi.fn() }) }));
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getHealth: () => new Promise(() => {}),
   listFleets: () => new Promise(() => {}),
   listVessels: () => new Promise(() => {}),
@@ -47,8 +47,8 @@ vi.mock('./shared/CommandPalette', () => ({ default: () => null }));
 import Layout from './Layout';
 
 function askLink(): HTMLElement {
-  const label = screen.getAllByText('Ask Armada').find((el) => el.closest('a')?.getAttribute('href') === '/ask');
-  if (!label) throw new Error('Ask Armada nav link not found');
+  const label = screen.getAllByText('Executives').find((el) => el.closest('a')?.getAttribute('href') === '/executives');
+  if (!label) throw new Error('Executives nav link not found');
   return label.closest('a') as HTMLElement;
 }
 
@@ -60,12 +60,12 @@ function renderLayout() {
   );
 }
 
-describe('Layout Ask Armada unread badge', () => {
+describe('Layout Executives unread badge', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('shows the number of unread conversations on the Ask Armada item', () => {
+  it('shows the number of unread conversations on the Executives item', () => {
     askUnread.count = 3;
     renderLayout();
     const link = askLink();
@@ -74,7 +74,7 @@ describe('Layout Ask Armada unread badge', () => {
     expect(badge.textContent).toBe('3');
     expect(badge.className).toBe('sidebar-nav-badge');
     expect(badge.getAttribute('aria-label')).toBe('3 unread conversations');
-    expect(badge.getAttribute('title')).toBe('3 conversations have unread messages. Click to open Ask Armada.');
+    expect(badge.getAttribute('title')).toBe('3 conversations have unread messages. Click to open Executives.');
     expect(link.className).toContain('has-attention');
   });
 

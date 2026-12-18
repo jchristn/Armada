@@ -144,6 +144,7 @@ namespace Test.Shared.Suites.Services
         private static readonly Dictionary<string, ExpectedRow> _Expected = new Dictionary<string, ExpectedRow>(StringComparer.Ordinal)
         {
             ["restart_requeue_unlaunched"] = new ExpectedRow(WorkRecoveryActionEnum.Requeue, "mission.redispatched"),
+            ["waiting_for_answer"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["restart_relaunch"] = new ExpectedRow(WorkRecoveryActionEnum.Relaunch, "mission.resumed"),
             ["restart_exhausted"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
             ["stage_failure_relaunch"] = new ExpectedRow(WorkRecoveryActionEnum.Relaunch, "mission.resumed"),

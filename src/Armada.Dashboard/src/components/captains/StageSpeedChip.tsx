@@ -1,6 +1,6 @@
 import { useLocale } from '../../context/LocaleContext';
 import { formatStageDuration } from '../../lib/stageSpeed';
-import type { StageDurationObservation } from '@armada/client/types/models';
+import type { StageDurationObservation } from 'armada-ai-client/types/models';
 
 interface StageSpeedChipProps {
   /** Employees the captain is slow for; nothing renders when empty. */

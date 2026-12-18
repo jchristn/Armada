@@ -19,6 +19,12 @@ namespace Armada.Core.Models
         /// <summary>Stage order, when sent.</summary>
         public int? Order { get => _Order; set { _Order = value; OrderSent = true; } }
 
+        /// <summary>Employee id, when sent.</summary>
+        public string? EmployeeId { get => _EmployeeId; set { _EmployeeId = value; EmployeeIdSent = true; } }
+
+        /// <summary>Duty, when sent (an explicit null clears the stored duty).</summary>
+        public DutyEnum? Duty { get => _Duty; set { _Duty = value; DutySent = true; } }
+
         /// <summary>Stage description, when sent.</summary>
         public string? Description { get => _Description; set { _Description = value; DescriptionSent = true; } }
 
@@ -56,6 +62,14 @@ namespace Armada.Core.Models
         /// <summary>Whether <see cref="Order"/> was sent.</summary>
         [JsonIgnore]
         public bool OrderSent { get; set; } = false;
+
+        /// <summary>Whether <see cref="EmployeeId"/> was sent.</summary>
+        [JsonIgnore]
+        public bool EmployeeIdSent { get; set; } = false;
+
+        /// <summary>Whether <see cref="Duty"/> was sent.</summary>
+        [JsonIgnore]
+        public bool DutySent { get; set; } = false;
 
         /// <summary>Whether <see cref="Description"/> was sent.</summary>
         [JsonIgnore]
@@ -101,6 +115,8 @@ namespace Armada.Core.Models
 
         private string? _Id = null;
         private int? _Order = null;
+        private string? _EmployeeId = null;
+        private DutyEnum? _Duty = null;
         private string? _Description = null;
         private bool? _IsOptional = null;
         private bool? _RequiresReview = null;

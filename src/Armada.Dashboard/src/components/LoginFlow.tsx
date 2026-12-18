@@ -2,24 +2,25 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useTheme } from '../context/ThemeContext';
-import { lookupTenants, authenticate, ApiError } from '@armada/client';
+import { lookupTenants, authenticate, ApiError } from 'armada-ai-client';
 import { lookupAllTenants } from '../lib/tenantLookup';
-import type { TenantListEntry } from '@armada/client/types/models';
+import type { TenantListEntry } from 'armada-ai-client/types/models';
 import LanguageSelector from './shared/LanguageSelector';
 
 type Step = 'email' | 'tenant' | 'password';
-type LoginMode = 'email' | 'apikey';
-type RevealField = 'password' | 'apikey';
+type LoginMode = 'email' | 'code' | 'token';
+type RevealField = 'password' | 'code' | 'token';
 
 export default function LoginFlow() {
   const { login } = useAuth();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { darkMode, toggleTheme } = useTheme();
   const [mode, setMode] = useState<LoginMode>('email');
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [apiKey, setApiKey] = useState('');
+  const [code, setCode] = useState('');
+  const [accessToken, setAccessToken] = useState('');
   const [tenants, setTenants] = useState<TenantListEntry[]>([]);
   const [selectedTenant, setSelectedTenant] = useState<TenantListEntry | null>(null);
   const [error, setError] = useState('');
@@ -76,7 +77,7 @@ export default function LoginFlow() {
     setError('');
     setBusy(true);
     try {
-      const result = await authenticate({ email, password, tenantId: selectedTenant.id });
+      const result = await authenticate({ email, password, tenantId: selectedTenant.id, locale, client: 'Dashboard' });
       if (!result.success || !result.token) throw new Error(t('Authentication failed.'));
       await login(result.token);
     } catch (err) {
@@ -88,14 +89,31 @@ export default function LoginFlow() {
     }
   }
 
-  async function handleApiKeySubmit(e: FormEvent) {
+  async function handleCodeSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
     setBusy(true);
     try {
-      await login(apiKey);
+      const result = await authenticate({ code: code.trim(), locale, client: 'Dashboard' });
+      if (!result.success || !result.token) throw new Error(t('Authentication failed.'));
+      await login(result.token);
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 429
+        ? t('Too many failed sign-in attempts. Wait a few minutes and try again.')
+        : t('The code is not right, was used already, or has expired.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleTokenSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      await login(accessToken.trim());
     } catch {
-      setError(t('API key authentication failed.'));
+      setError(t('Token sign-in failed.'));
     } finally {
       setBusy(false);
     }
@@ -118,37 +136,46 @@ export default function LoginFlow() {
             {t('Email Login')}
           </button>
           <button
-            className={`login-mode-tab${mode === 'apikey' ? ' active' : ''}`}
-            onClick={() => { setMode('apikey'); setError(''); }}
+            className={`login-mode-tab${mode === 'code' ? ' active' : ''}`}
+            onClick={() => { setMode('code'); setError(''); }}
             type="button"
-            title={t('Sign in with a bearer token instead of a password, such as a credential an admin created under Settings, Credentials.')}
+            title={t('Sign in with a code that works once, such as the one a new Admiral prints at its first start.')}
           >
-            {t('API Key Login')}
+            {t('One-time code')}
+          </button>
+          <button
+            className={`login-mode-tab${mode === 'token' ? ' active' : ''}`}
+            onClick={() => { setMode('token'); setError(''); }}
+            type="button"
+            title={t('Sign in with a personal token instead of a password. Acts that only a signed-in person may do stay closed.')}
+          >
+            {t('Token Login')}
           </button>
         </div>
 
         {error && <div className="login-error">{error}</div>}
 
-        {mode === 'apikey' && (
-          <form onSubmit={handleApiKeySubmit}>
-            <label htmlFor="apikey" title={t('A bearer token that identifies you and your tenant. An admin creates these under Settings, Credentials; it is sent as the Authorization header.')}>{t('API Key / Bearer Token')}</label>
+        {mode === 'code' && (
+          <form onSubmit={handleCodeSubmit}>
+            <label htmlFor="code" title={t('The code works once. A new Admiral prints one at its first start and keeps it in first-sign-in.txt in its data directory.')}>{t('One-time code')}</label>
             <div className="login-secret-field">
               <input
-                id="apikey"
-                type={revealedField === 'apikey' ? 'text' : 'password'}
-                value={apiKey}
-                onChange={e => setApiKey(e.target.value)}
-                placeholder={t('Paste your API key')}
-                title={t('A bearer token that identifies you and your tenant. An admin creates these under Settings, Credentials; it is sent as the Authorization header.')}
+                id="code"
+                type={revealedField === 'code' ? 'text' : 'password'}
+                value={code}
+                onChange={e => setCode(e.target.value)}
+                placeholder={t('Paste your one-time code')}
+                title={t('The code works once. A new Admiral prints one at its first start and keeps it in first-sign-in.txt in its data directory.')}
+                autoComplete="off"
                 required
                 autoFocus
               />
               <button
                 type="button"
                 className="login-secret-toggle"
-                aria-label={revealedField === 'apikey' ? t('Hide API key') : t('Show API key')}
-                title={t('Press and hold to show the API key; it hides again when you let go.')}
-                onPointerDown={(e) => { e.preventDefault(); beginReveal('apikey'); }}
+                aria-label={revealedField === 'code' ? t('Hide code') : t('Show code')}
+                title={t('Press and hold to show it; it hides again when you let go.')}
+                onPointerDown={(e) => { e.preventDefault(); beginReveal('code'); }}
                 onPointerUp={endReveal}
                 onPointerLeave={endReveal}
                 onPointerCancel={endReveal}
@@ -160,14 +187,50 @@ export default function LoginFlow() {
                 </svg>
               </button>
             </div>
-            <button type="submit" disabled={busy} title={t('Check the API key with the Admiral and open the dashboard as the user it belongs to.')}>{busy ? t('Connecting...') : t('Connect')}</button>
+            <button type="submit" disabled={busy}>{busy ? t('Signing in...') : t('Sign In')}</button>
+          </form>
+        )}
+
+        {mode === 'token' && (
+          <form onSubmit={handleTokenSubmit}>
+            <label htmlFor="token" title={t('A personal token you created under Settings, Credentials. It identifies you and your tenant.')}>{t('Token')}</label>
+            <div className="login-secret-field">
+              <input
+                id="token"
+                type={revealedField === 'token' ? 'text' : 'password'}
+                value={accessToken}
+                onChange={e => setAccessToken(e.target.value)}
+                placeholder={t('Paste your token')}
+                title={t('A personal token you created under Settings, Credentials. It identifies you and your tenant.')}
+                autoComplete="off"
+                required
+                autoFocus
+              />
+              <button
+                type="button"
+                className="login-secret-toggle"
+                aria-label={revealedField === 'token' ? t('Hide token') : t('Show token')}
+                title={t('Press and hold to show it; it hides again when you let go.')}
+                onPointerDown={(e) => { e.preventDefault(); beginReveal('token'); }}
+                onPointerUp={endReveal}
+                onPointerLeave={endReveal}
+                onPointerCancel={endReveal}
+                onBlur={endReveal}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            <button type="submit" disabled={busy}>{busy ? t('Connecting...') : t('Sign In')}</button>
           </form>
         )}
 
         {mode === 'email' && step === 'email' && (
           <form onSubmit={handleEmailSubmit}>
-            <label htmlFor="email" title={t('The email address of your Armada user, for example admin@armada on a new install. It is used to find the tenants you belong to.')}>{t('Email')}</label>
-            <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={t('you@company.com')} title={t('The email address of your Armada user, for example admin@armada on a new install. It is used to find the tenants you belong to.')} required autoFocus />
+            <label htmlFor="email" title={t('The email address of your Armada user. It is used to find the tenants you belong to.')}>{t('Email')}</label>
+            <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={t('you@company.com')} title={t('The email address of your Armada user. It is used to find the tenants you belong to.')} required autoFocus />
             <button type="submit" disabled={busy} title={t('Look up the tenants this email belongs to, then ask for the password.')}>{busy ? t('Looking up...') : t('Continue')}</button>
           </form>
         )}
@@ -249,9 +312,6 @@ export default function LoginFlow() {
           </button>
         </div>
       </div>
-      <p className="login-default-creds" title={t('The account every new install starts with. You are asked to change this password after signing in; change it before exposing the server beyond localhost.')}>
-        {t('Default credentials')}: <code>admin@armada</code> / <code>password</code>
-      </p>
     </div>
   );
 }

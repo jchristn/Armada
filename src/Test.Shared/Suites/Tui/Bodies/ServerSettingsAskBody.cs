@@ -18,11 +18,6 @@ namespace Test.Shared.Suites.Tui.Bodies
         public bool? NarrateMilestones { get; set; } = null;
 
         /// <summary>
-        /// Captain auto-approve (not edited in the TUI; must round-trip).
-        /// </summary>
-        public bool? CaptainAutoApprove { get; set; } = null;
-
-        /// <summary>
         /// History turns.
         /// </summary>
         public int? HistoryTurns { get; set; } = null;

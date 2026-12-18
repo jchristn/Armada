@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { enumerateVesselImportBatches } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { VesselImportBatch, VesselImportBatchStatus } from '@armada/client/types/models';
+import { enumerateVesselImportBatches } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { VesselImportBatch, VesselImportBatchStatus } from 'armada-ai-client/types/models';
 import { useLocale } from '../../../context/LocaleContext';
 import CodeStatusBadge from '../../shared/CodeStatusBadge';
 import DataTable, { type DataTableColumn } from '../../shared/DataTable';

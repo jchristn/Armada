@@ -5,22 +5,27 @@ import {
   createCliPermissionRule,
   deleteCliPermissionRule,
   getCliPermissionRequest,
+  enumerateEmployees,
   listCaptains,
   listCliPermissionRequests,
   listCliPermissionRules,
   enumerateCliPermissionRules,
   listVessels,
   updateCliPermissionRule,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { CliPermissionRequest, CliPermissionRule, EnumerationResult, WebSocketMessage } from '@armada/client/types/models';
+import type { CliPermissionRequest, CliPermissionRule, EnumerationResult, WebSocketMessage } from 'armada-ai-client/types/models';
 import { asPage } from '../test/asPage';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   createCliPermissionRule: vi.fn(),
   deleteCliPermissionRule: vi.fn(),
   decideCliPermissionRequest: vi.fn(),
+  snoozeInboxItem: vi.fn(),
+  getEmployee: vi.fn(() => Promise.reject(new Error('not read'))),
+  apiErrorMessage: (_: unknown, fallback: string) => fallback,
   getCliPermissionRequest: vi.fn(),
+  enumerateEmployees: vi.fn(),
   listCaptains: vi.fn(),
   listCliPermissionRequests: vi.fn(),
   listCliPermissionRules: vi.fn(),
@@ -78,6 +83,7 @@ beforeEach(() => {
   vi.mocked(listCliPermissionRules).mockResolvedValue(rules);
   vi.mocked(enumerateCliPermissionRules).mockImplementation((async (query: unknown) => asPage(await vi.mocked(listCliPermissionRules)(query as never))) as never);
   vi.mocked(listVessels).mockResolvedValue(page([{ id: 'vsl_1', name: 'payments-api' } as never]));
+  vi.mocked(enumerateEmployees).mockResolvedValue(page([{ id: 'emp_1', name: 'Builder' } as never]));
   vi.mocked(listCaptains).mockResolvedValue(page([{ id: 'cpt_1', name: 'Ada' } as never]));
 });
 
@@ -91,7 +97,7 @@ describe('CLI Tool Permissions page', () => {
 
   it('fits in the Settings tab: no page header, Requests and Rules as sub-sections synced to ?section=', async () => {
     renderAt('/server?tab=cli-permissions&request=cpr_1');
-    await screen.findByRole('group', { name: 'CLI permission: Bash' });
+    await screen.findByRole('group', { name: 'Command: Bash' });
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     const sections = screen.getByRole('radiogroup', { name: 'CLI Tool Permissions' });
@@ -136,12 +142,12 @@ describe('CLI Tool Permissions page', () => {
     vi.mocked(getCliPermissionRequest).mockResolvedValue(decided);
     renderAt('/server?tab=cli-permissions&request=cpr_2');
     await waitFor(() => expect(listCliPermissionRequests).toHaveBeenCalledWith({ status: 'Pending', maxResults: 1000 }));
-    const linked = await screen.findByRole('group', { name: 'CLI permission: WebFetch' });
+    const linked = await screen.findByRole('group', { name: 'Command: WebFetch' });
     expect(linked.className).toContain('is-highlighted');
     expect(within(linked).getByText('Denied by a saved rule.')).toBeInTheDocument();
-    const other = screen.getByRole('group', { name: 'CLI permission: Bash' });
+    const other = screen.getByRole('group', { name: 'Command: Bash' });
     expect(other.className).not.toContain('is-highlighted');
-    expect(within(other).getByRole('button', { name: 'Allow once' })).toBeInTheDocument();
+    expect(within(other).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: '' } });
     await waitFor(() => expect(listCliPermissionRequests).toHaveBeenLastCalledWith({ status: null, maxResults: 1000 }));
@@ -156,7 +162,7 @@ describe('CLI Tool Permissions page', () => {
 
   it('shows no limit notice when fewer requests than the limit come back', async () => {
     renderAt('/server?tab=cli-permissions');
-    await screen.findByRole('group', { name: 'CLI permission: Bash' });
+    await screen.findByRole('group', { name: 'Command: Bash' });
     expect(screen.queryByText(/Narrow the filter to see the rest/)).not.toBeInTheDocument();
   });
 
@@ -176,7 +182,7 @@ describe('CLI Tool Permissions page', () => {
     fireEvent.change(within(form).getByLabelText('Description'), { target: { value: 'Tests are safe' } });
     fireEvent.click(create);
     await waitFor(() => expect(createCliPermissionRule).toHaveBeenCalledWith({
-      pattern: 'Bash(npm test:*)', action: 'Allow', scope: 'Vessel', vesselId: 'vsl_1', captainId: null, description: 'Tests are safe',
+      pattern: 'Bash(npm test:*)', action: 'Allow', scope: 'Vessel', vesselId: 'vsl_1', captainId: null, employeeId: null, description: 'Tests are safe',
     }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete rule Bash(rm -rf:*)' }));
@@ -184,6 +190,22 @@ describe('CLI Tool Permissions page', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(deleteCliPermissionRule).toHaveBeenCalledWith('cpl_2'));
     await waitFor(() => expect(screen.queryByText('Bash(rm -rf:*)')).not.toBeInTheDocument());
+  });
+
+  it('creates a rule for one employee', async () => {
+    vi.mocked(createCliPermissionRule).mockResolvedValue({ id: 'cpl_4', scope: 'Employee', employeeId: 'emp_1', pattern: '*', action: 'Deny' });
+    renderAt('/server?tab=cli-permissions&section=rules');
+    const form = await screen.findByRole('form', { name: 'New rule' });
+    fireEvent.change(within(form).getByLabelText('Pattern'), { target: { value: '*' } });
+    fireEvent.change(within(form).getByLabelText('Action'), { target: { value: 'Deny' } });
+    fireEvent.change(within(form).getByLabelText('Scope'), { target: { value: 'Employee' } });
+    expect(within(form).getByText('Choose an employee.')).toBeInTheDocument();
+    await within(form).findByRole('option', { name: 'Builder' });
+    fireEvent.change(within(form).getByLabelText('Employee'), { target: { value: 'emp_1' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Create rule' }));
+    await waitFor(() => expect(createCliPermissionRule).toHaveBeenCalledWith({
+      pattern: '*', action: 'Deny', scope: 'Employee', vesselId: null, captainId: null, employeeId: 'emp_1', description: null,
+    }));
   });
 
   it('hides rule editing from users who are not admins', async () => {

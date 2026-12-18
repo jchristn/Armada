@@ -283,7 +283,7 @@ namespace Armada.Tui.Screens.Operations
                     switch (name)
                     {
                         case "vessels":
-                            List<Vessel> vessels = (await client.Vessels.ListAsync(q).ConfigureAwait(false))?.Objects ?? new List<Vessel>();
+                            List<Vessel> vessels = (await ArmadaPaging.ReadWholeAsync(q, client.Vessels.ListAsync).ConfigureAwait(false))?.Objects ?? new List<Vessel>();
                             Apply(name, () => Vessels = vessels);
                             break;
                         case "captains":
@@ -299,7 +299,7 @@ namespace Armada.Tui.Screens.Operations
                             Apply(name, () => Pipelines = pipelines);
                             break;
                         case "employees":
-                            List<Employee> employees = (await client.Employees.EnumerateAsync(new EmployeeEnumerateRequest { MaxResults = 1000, ExcludeRetired = true }).ConfigureAwait(false))?.Objects ?? new List<Employee>();
+                            List<Employee> employees = (await ArmadaPaging.ReadWholeAsync(new EmployeeEnumerateRequest { MaxResults = 1000, ExcludeRetired = true }, client.Employees.EnumerateAsync).ConfigureAwait(false))?.Objects ?? new List<Employee>();
                             Apply(name, () => Employees = employees);
                             break;
                         case "voyages":
@@ -313,7 +313,7 @@ namespace Armada.Tui.Screens.Operations
                                 break;
                             }
 
-                            List<UserMaster> users = (await client.Users.ListAsync().ConfigureAwait(false))?.Objects ?? new List<UserMaster>();
+                            List<UserMaster> users = (await ArmadaPaging.ReadWholeAsync(new PagedQuery(), client.Users.ListAsync).ConfigureAwait(false))?.Objects ?? new List<UserMaster>();
                             Apply(name, () => Users = users);
                             break;
                         case "playbooks":

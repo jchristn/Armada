@@ -143,7 +143,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Tenants")
                 .WithSummary("Replace tenant entitlements (admin only)")
-                .WithDescription("Replaces the tenant's limits; an omitted limit becomes null (unlimited). Creating a user, captain or vessel, or registering a Harbor, over a limit answers 409 with Data.Code TenantLimitExceeded; missions over MaxConcurrentMissions wait in Pending.")
+                .WithDescription("Replaces the tenant's limits; an omitted limit becomes null (unlimited). Creating a user, captain, vessel, employee or executive, or registering a Harbor, over a limit answers 409 with Data.Code TenantLimitExceeded; missions over MaxConcurrentMissions wait in Pending.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<TenantEntitlements>("Limits", true))
                 .WithResponse(200, OpenApiJson.For<TenantEntitlements>("Saved entitlements"))
@@ -171,7 +171,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Tenants")
                 .WithSummary("Get tenant usage")
-                .WithDescription("What the tenant has now (users, captains, Harbors, vessels, fleets) and used in [fromUtc, toUtc) (missions, voyages, input and output tokens). The range defaults to the last 30 days. Global admins, or tenant admins of the tenant.")
+                .WithDescription("What the tenant has now (users, captains, Harbors, vessels, fleets, employees, executives) and used in [fromUtc, toUtc) (missions, voyages, input and output tokens). The range defaults to the last 30 days. Global admins, or tenant admins of the tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("fromUtc", "Range start (ISO 8601)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("toUtc", "Range end, exclusive (ISO 8601)", false))

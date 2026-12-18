@@ -97,12 +97,6 @@ namespace Armada.Server.Mcp
         public string? MuxApprovalPolicy { get; set; }
 
         /// <summary>
-        /// Whether the CLI captain runs with its runtime's auto-approve or permission-bypass flag. Null leaves the
-        /// current value (default true); false runs it without auto-approve where the runtime supports it.
-        /// </summary>
-        public bool? AutoApprove { get; set; }
-
-        /// <summary>
         /// First-response timeout for stages this captain runs, in milliseconds (R17-4.1), 1000 to 1800000; 0 clears it.
         /// </summary>
         public int? FirstResponseTimeoutMs { get; set; }

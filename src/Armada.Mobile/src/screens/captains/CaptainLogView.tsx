@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { getCaptainLog } from '@armada/client';
-import type { FormattedLogEntry } from '@armada/client/types/models';
+import { getCaptainLog } from 'armada-ai-client';
+import type { FormattedLogEntry } from 'armada-ai-client/types/models';
 import { SwitchField } from '../../build/fields';
 import { AppText, Button, StatusBadge } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';

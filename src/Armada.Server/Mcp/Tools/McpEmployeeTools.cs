@@ -179,6 +179,7 @@ namespace Armada.Server.Mcp.Tools
             fields["firstResponseTimeoutMs"] = new { type = new[] { "integer", "null" }, description = "1000 to 1800000; null inherits" };
             fields["stageBudgetMinutes"] = new { type = new[] { "integer", "null" }, description = "1 to 1440; null inherits" };
             fields["overrunAction"] = Nullable(Enum.GetNames<StageOverrunActionEnum>(), "Null inherits");
+            fields["turnSettings"] = new { type = new[] { "object", "null" }, description = "Executive only: historyTurns, turnTimeoutMinutes, narrateMilestones, narrationTimeoutSeconds, reportResultsOnCompletion; a null value inherits" };
             fields["reason"] = _Reason;
             fields["evidence"] = _Evidence;
             return fields;

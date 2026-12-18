@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createRelease, deleteRelease, listReleases, updateRelease } from '@armada/client';
-import type { Release } from '@armada/client/types/models';
+import { createRelease, deleteRelease, listReleases, updateRelease } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Release } from 'armada-ai-client/types/models';
 import { RELEASE_STATUSES } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';
@@ -12,7 +13,7 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL, useNameMap, useVessels, valueOptions } from '../../resource/lookups';
+import { useNameMap, useVessels, valueOptions } from '../../resource/lookups';
 import { statusBadge } from '../../resource/status';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { useWorkflowProfiles } from './deliveryLookups';
@@ -34,7 +35,7 @@ export function ReleasesTab() {
   const { confirm, dialog } = useConfirm('release-confirm');
   const selection = useSelection((id) => `/releases/${id}`);
 
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listReleases(ALL)).objects ?? [], [], { fallbackError: t('Failed to load releases.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listReleases)).objects ?? [], [], { fallbackError: t('Failed to load releases.') });
   useReloadOnFocus(reload);
   const releases = useMemo(() => data ?? [], [data]);
 

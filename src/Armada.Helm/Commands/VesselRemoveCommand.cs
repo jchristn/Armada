@@ -21,7 +21,7 @@ namespace Armada.Helm.Commands
             string vesselId = settings.Id;
             if (!vesselId.StartsWith("vsl_"))
             {
-                EnumerationResult<Vessel>? vesselResult = await GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels").ConfigureAwait(false);
+                EnumerationResult<Vessel>? vesselResult = await GetAllAsync<Vessel>("/api/v1/vessels").ConfigureAwait(false);
                 List<Vessel>? vessels = vesselResult?.Objects;
                 if (vessels != null)
                 {

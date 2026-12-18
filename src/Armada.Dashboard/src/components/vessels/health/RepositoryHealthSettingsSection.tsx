@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getSettings, updateSettings } from '@armada/client';
+import { getSettings, updateSettings } from 'armada-ai-client';
 import { useAuth } from '../../../context/AuthContext';
 import { useLocale } from '../../../context/LocaleContext';
 import { useNotifications } from '../../../context/NotificationContext';
-import type { RepositoryHealthSettings, VesselHealthCriterion } from '@armada/client/types/models';
+import type { RepositoryHealthSettings, VesselHealthCriterion } from 'armada-ai-client/types/models';
 import { mergeRepositoryHealth, REPOSITORY_HEALTH_FIELDS, REPOSITORY_HEALTH_THRESHOLD_FIELDS, validateRange, type NumericFieldDef } from '../../../lib/settingsRanges';
 import { HEALTH_CRITERIA, criterionLabel, formatCount } from '../../../lib/health/healthText';
 import LoadingIndicator from '../../shared/LoadingIndicator';

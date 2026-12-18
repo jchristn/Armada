@@ -49,5 +49,38 @@ namespace Armada.Core.Services
 
         /// <summary>A rescue mission was created; the incident does not reference it yet.</summary>
         public const string RecoveryRescueCreated = "recovery.rescue-created";
+
+        /// <summary>A turn is stored as Queued; the dispatcher has not seen it.</summary>
+        public const string TurnQueued = "turn.queued";
+
+        /// <summary>A turn is Running and holds its captain's slot; its run token is not minted and no model started.</summary>
+        public const string TurnAdmitted = "turn.admitted";
+
+        /// <summary>A turn's run token is minted; the model has not answered.</summary>
+        public const string TurnTokenMinted = "turn.token-minted";
+
+        /// <summary>A turn's reply is stored; the turn is still Running.</summary>
+        public const string TurnReplyStored = "turn.reply-stored";
+
+        /// <summary>An item is in an employee's inbox; its message is not in the conversation and no turn was started for it.</summary>
+        public const string InboxItemFiled = "inbox.item-filed";
+
+        /// <summary>A person's message and its inbox item are stored; no turn was started for them.</summary>
+        public const string InboxMessageStored = "inbox.message-stored";
+
+        /// <summary>A running turn was handed its inbox items; the conversation holds no place for the reply.</summary>
+        public const string InboxItemsDelivered = "inbox.items-delivered";
+
+        /// <summary>The inbox items of a turn are done; the turn itself is still Running.</summary>
+        public const string InboxItemsDone = "inbox.items-done";
+
+        /// <summary>The new state of tracked work is stored with its milestones; none of them is posted.</summary>
+        public const string WorkStateStored = "work.state-stored";
+
+        /// <summary>A milestone of tracked work is in the conversation; it still counts as to be posted.</summary>
+        public const string WorkMilestonePosted = "work.milestone-posted";
+
+        /// <summary>The completion notice of ended work is filed; its milestone still counts as to be posted.</summary>
+        public const string WorkNoticeFiled = "work.notice-filed";
     }
 }

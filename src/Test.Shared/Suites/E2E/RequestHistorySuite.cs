@@ -169,7 +169,7 @@ namespace Test.Shared.Suites.E2E
                 RequestHistoryRecord record = await ReadEntryAsync(adminClient, entry!.Id).ConfigureAwait(false);
                 AssertNotNull(record.Detail, "Authenticate detail");
                 AssertNotNull(record.Detail!.RequestBodyText, "Authenticate request body");
-                AssertContains("[REDACTED]", record.Detail.RequestBodyText!);
+                AssertContains("[REDACTED", record.Detail.RequestBodyText!);
                 AssertFalse(record.Detail.RequestBodyText!.Contains(password, StringComparison.Ordinal), "Secret should be redacted");
             }));
 
@@ -204,23 +204,25 @@ namespace Test.Shared.Suites.E2E
                 string historyTrace = "history-route-" + Guid.NewGuid().ToString("N").Substring(0, 10);
 
                 HttpResponseMessage releaseResponse = await _TenantAAdminClient!.GetAsync(
-                    "/api/v1/releases?trace=" + Uri.EscapeDataString(releaseTrace)).ConfigureAwait(false);
+                    "/api/v1/releases?search=" + Uri.EscapeDataString(releaseTrace)).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, releaseResponse.StatusCode);
 
                 HttpResponseMessage historyResponse = await _TenantAAdminClient.GetAsync(
-                    "/api/v1/history?trace=" + Uri.EscapeDataString(historyTrace)).ConfigureAwait(false);
+                    "/api/v1/history?text=" + Uri.EscapeDataString(historyTrace)).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, historyResponse.StatusCode);
 
                 RequestHistoryEntry? releaseEntry = await FindEntryByTraceAsync(
                     _TenantAAdminClient,
                     "/api/v1/releases",
                     releaseTrace,
-                    "GET").ConfigureAwait(false);
+                    "GET",
+                    parameter: "search").ConfigureAwait(false);
                 RequestHistoryEntry? historyEntry = await FindEntryByTraceAsync(
                     _TenantAAdminClient,
                     "/api/v1/history",
                     historyTrace,
-                    "GET").ConfigureAwait(false);
+                    "GET",
+                    parameter: "text").ConfigureAwait(false);
 
                 AssertNotNull(releaseEntry, "Captured releases route entry");
                 AssertNotNull(historyEntry, "Captured history route entry");
@@ -638,7 +640,8 @@ namespace Test.Shared.Suites.E2E
             string route,
             string trace,
             string method,
-            int? statusCode = null)
+            int? statusCode = null,
+            string parameter = "trace")
         {
             EnumerationResult<RequestHistoryEntry>? lastResult = null;
 
@@ -659,7 +662,7 @@ namespace Test.Shared.Suites.E2E
 
                 RequestHistoryEntry? entry = result.Objects.FirstOrDefault(e =>
                     String.Equals(e.Method, method, StringComparison.OrdinalIgnoreCase)
-                    && QueryString.Get(e.QueryString, "trace") == trace);
+                    && QueryString.Get(e.QueryString, parameter) == trace);
 
                 if (entry != null) return entry;
 

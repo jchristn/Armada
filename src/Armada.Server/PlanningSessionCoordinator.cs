@@ -10,6 +10,8 @@ namespace Armada.Server
     using Armada.Core.Protocol;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Localization;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using Armada.Runtimes;
     using Armada.Server.WebSocket;
@@ -126,6 +128,7 @@ namespace Armada.Server
             if (!captain.SupportsPlanningSessions)
                 throw new InvalidOperationException(captain.PlanningSessionSupportReason ?? "This captain runtime is not supported for planning sessions.");
 
+            await new Armada.Core.Services.FreezeGate(_Database).RequireOpenAsync(tenantId, token: token).ConfigureAwait(false);
             Armada.Core.Services.CaptainEligibility.RequireActive(captain);
             if (captain.State != CaptainStateEnum.Idle)
                 throw new CaptainNotIdleException(captain.Id, captain.State, "Captain " + captain.Name + " is not idle.");
@@ -260,6 +263,7 @@ namespace Armada.Server
             Armada.Core.Services.CaptainEligibility.RequireActive(await RequireSessionCaptainAsync(session.CaptainId, session.Id, token).ConfigureAwait(false));
             if (session.Status != PlanningSessionStatusEnum.Active)
                 throw new InvalidOperationException("Planning session " + session.Id + " is not ready for a new message.");
+            await new Armada.Core.Services.FreezeGate(_Database).RequireOpenAsync(session.TenantId, token: token).ConfigureAwait(false);
 
             TurnState turnState = new TurnState { ShowThinking = showThinking, Stream = stream };
             if (!_ActiveTurns.TryAdd(session.Id, turnState))
@@ -375,9 +379,10 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Create a voyage from a planning session.
+        /// Create a voyage from a planning session. The voyage of a person belongs to the owner of the vessel. One that the run
+        /// of an employee dispatches is placed in the lineage of the run and settled under the authority of the employee.
         /// </summary>
-        public async Task<Voyage> DispatchAsync(PlanningSession session, PlanningSessionDispatchRequest request, CancellationToken token = default)
+        public async Task<Voyage> DispatchAsync(PlanningSession session, PlanningSessionDispatchRequest request, CancellationToken token = default, AuthContext? caller = null)
         {
             if (session == null) throw new ArgumentNullException(nameof(session));
             if (request == null) throw new ArgumentNullException(nameof(request));
@@ -406,7 +411,7 @@ namespace Armada.Server
 
             // The voyage description is the drafted objective: Architect slices give it to every Worker as the overall
             // objective. The planning session is linked through SourcePlanningSessionId, not through this text.
-            Voyage voyage = await _Admiral.CreateVoyageAsync(null, new VoyageCreationRequest
+            Voyage voyage = await _Admiral.CreateVoyageAsync(DispatchTermsService.ActsAlone(caller) ? caller : null, new VoyageCreationRequest
             {
                 Title = title,
                 Description = description,
@@ -497,7 +502,7 @@ namespace Armada.Server
                     "- Do not mention that this was generated from a planning session.\n" +
                     "- If the existing session title is already strong, keep it close to `" + preferredTitle.Replace("`", "'") + "`.\n\n" +
                     "Selected planning message:\n" +
-                    sourceMessage.Content.Trim();
+                    ImportedObjectiveText.Guard(sourceMessage.Content.Trim(), await new ImportedObjectiveText(_Database).ForPlanningSessionAsync(session, token).ConfigureAwait(false));
 
                 string turnDir = Path.Combine(_Settings.LogDirectory, "planning-sessions", session.Id);
                 Directory.CreateDirectory(turnDir);
@@ -810,7 +815,7 @@ namespace Armada.Server
                 TaskCompletionSource<int?> exitSource = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);
                 object outputLock = new object();
                 BoundedTextBuffer output = new BoundedTextBuffer(_MaxPlanningOutputChars);
-                // Turn telemetry is recorded by the same component as Ask Armada turns, on the monotonic clock: a
+                // Turn telemetry is recorded by the same component as conversation turns, on the monotonic clock: a
                 // wall-clock difference grows by however long the host slept during the turn (or goes negative on a
                 // backward NTP step).
                 Armada.Core.Services.ChatTurnTelemetryRecorder telemetry = new Armada.Core.Services.ChatTurnTelemetryRecorder();
@@ -836,7 +841,7 @@ namespace Armada.Server
                 bool streamReply = currentTurn?.Stream ?? true;
 
                 // For non-Mux runtimes (no native thinking channel), ask the model to emit a delimited
-                // reasoning block that we lift out of the final reply, mirroring Ask Armada.
+                // reasoning block that we lift out of the final reply, as in a conversation.
                 if (showThinking && !isMux)
                 {
                     prompt = prompt + " Before your final answer, briefly work through your reasoning inside a single block delimited by <thinking> and </thinking>, then write the answer after the closing </thinking> tag.";
@@ -956,6 +961,7 @@ namespace Armada.Server
 
                 // Best-effort token accounting for the planning turn: the runtime's reported usage where it has one
                 // (Claude Code's result event, Codex, OpenCode, pi, mux's run_completed usage), otherwise output estimated from the reply.
+                using IDisposable planned = Armada.Core.Services.WorkContext.Push(new WorkAttribution { TriggerKind = WorkTriggerKindEnum.Person });
                 await Armada.Core.Services.TokenUsageCapture.CaptureAsync(
                     _Database, _Logging, "planning",
                     model: captain.Model,
@@ -1113,13 +1119,21 @@ namespace Armada.Server
 
             string filePath = Path.Combine(turnDir, "context.md");
             string playbookMarkdown = await RenderPlaybooksMarkdownAsync(session, token).ConfigureAwait(false);
-            string transcript = RenderTranscript(messages, 24000);
 
+            List<Objective> imported = await new ImportedObjectiveText(_Database).ForPlanningSessionAsync(session, token).ConfigureAwait(false);
+            await File.WriteAllTextAsync(filePath, RenderContext(session, captain, vessel, dock, messages, playbookMarkdown, imported, await PersonLocale.PromptLineForAsync(_Database, session.UserId, token).ConfigureAwait(false)), token).ConfigureAwait(false);
+            return filePath;
+        }
+
+        // The file a planning turn reads. What the conversation quotes from an imported backlog item is wrapped (AG-2.28).
+        internal static string RenderContext(PlanningSession session, Captain captain, Vessel vessel, Dock dock, List<PlanningSessionMessage> messages, string playbookMarkdown, IReadOnlyList<Objective> imported, string language)
+        {
             StringBuilder builder = new StringBuilder();
             builder.AppendLine("# Armada Planning Session");
             builder.AppendLine();
             builder.AppendLine("You are helping a human plan work before dispatching it through Armada.");
             builder.AppendLine("Stay in planning mode. You may inspect the repository and reason concretely, but do not claim that work has been dispatched, landed, or merged unless the transcript explicitly says that already happened.");
+            builder.AppendLine(language);
             builder.AppendLine();
             builder.AppendLine("## Session Context");
             builder.AppendLine("- Session ID: `" + session.Id + "`");
@@ -1160,15 +1174,14 @@ namespace Armada.Server
             }
             builder.AppendLine();
             builder.AppendLine("## Conversation Transcript");
-            builder.AppendLine(transcript);
+            builder.AppendLine(RenderTranscript(messages, 24000, imported));
             builder.AppendLine();
             builder.AppendLine("## Response Guidance");
             builder.AppendLine("- Continue the conversation naturally.");
             builder.AppendLine("- Be concrete about architecture, implementation order, and risk when relevant.");
             builder.AppendLine("- If useful, include a short `Dispatch Draft` section that could be sent to Armada: one mission, or a few small missions naming the earlier mission each builds on (only when it needs that code) and the files each owns, with no file owned by two missions that can run at the same time.");
 
-            await File.WriteAllTextAsync(filePath, builder.ToString(), token).ConfigureAwait(false);
-            return filePath;
+            return UntrustedContent.WithGuidance(builder.ToString());
         }
 
         private async Task<string> RenderPlaybooksMarkdownAsync(PlanningSession session, CancellationToken token)
@@ -1199,17 +1212,17 @@ namespace Armada.Server
             }
         }
 
-        private static string RenderTranscript(List<PlanningSessionMessage> messages, int maxChars)
+        private static string RenderTranscript(List<PlanningSessionMessage> messages, int maxChars, IReadOnlyList<Objective> imported)
         {
             List<string> parts = messages
                 .OrderBy(m => m.Sequence)
-                .Select(m => "### " + m.Role + "\n" + (m.Content ?? String.Empty).Trim())
+                .Select(m => "### " + m.Role + "\n" + ImportedObjectiveText.Guard((m.Content ?? String.Empty).Trim(), imported))
                 .ToList();
             string transcript = String.Join("\n\n", parts).Trim();
             if (transcript.Length <= maxChars)
                 return transcript;
 
-            return "... transcript truncated ...\n\n" + transcript.Substring(transcript.Length - maxChars, maxChars);
+            return "... transcript truncated ...\n\n" + UntrustedContent.KeepBoundaries(transcript.Substring(transcript.Length - maxChars, maxChars));
         }
 
         private async Task<string> RunRuntimePromptAsync(
@@ -1623,7 +1636,7 @@ namespace Armada.Server
                     return muxEvent.Text;
 
                 case MuxProtocolEvent.AssistantThinking:
-                    // Mux reasoning channel (--show-thinking): stream it as its own event, mirroring Ask Armada.
+                    // Mux reasoning channel (--show-thinking): stream it as its own event, as in a conversation.
                     if (!String.IsNullOrEmpty(muxEvent.Text))
                         EmitPlanningThinking(sessionId, new { sessionId, messageId, delta = muxEvent.Text });
                     break;
@@ -1741,6 +1754,8 @@ namespace Armada.Server
             CaptainLaunchContext launch = new CaptainLaunchContext(captain, "planning session")
             {
                 Kind = Armada.Core.Harbor.HarborJobKindEnum.Planning,
+                LineageRootKind = Armada.Core.Enums.LineageRootKindEnum.Person,
+                LineageRootReference = session.Id,
                 TenantId = session.TenantId,
                 UserId = session.UserId,
                 Vessel = vessel,

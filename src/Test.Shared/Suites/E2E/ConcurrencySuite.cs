@@ -42,7 +42,7 @@ namespace Test.Shared.Suites.E2E
                         Vessel reread = await Get<Vessel>(client, "/api/v1/vessels/" + vessel.Id);
                         AssertEqual(2, reread.MaxParallelMissionsPerVoyage, "limits survive database persistence");
                         using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null,
-                            new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey });
+                            new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken });
                         await mcp.InitializeAsync();
                         string mcpResult = await mcp.CallToolAsync("update_vessel", JsonSerializer.Serialize(new
                         {

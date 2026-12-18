@@ -24,9 +24,13 @@ namespace Armada.Core
         {
             new string[] { "status", "shutdown" },
             new string[] { "server", "stop" },
+            new string[] { "server", "restart" },
+            new string[] { "server", "rebuild" },
+            new string[] { "server", "rollback" },
             new string[] { "status", "factory-reset" },
             new string[] { "server", "reset" },
-            new string[] { "restore" }
+            new string[] { "restore" },
+            new string[] { "account", "password" }
         };
 
         /// <summary>
@@ -74,6 +78,8 @@ namespace Armada.Core
                 return RelayedRouteDecision.Refuse(403, "This Armada route is blocked by proxy policy for remote access.");
 
             bool isRead = String.Equals(verb, "GET", StringComparison.Ordinal) || String.Equals(verb, "HEAD", StringComparison.Ordinal);
+            // A list is also read with POST <resource>/enumerate.
+            isRead = isRead || (String.Equals(verb, "POST", StringComparison.Ordinal) && route.Count > 1 && String.Equals(route[route.Count - 1], "enumerate", StringComparison.OrdinalIgnoreCase));
             bool isLoginPost = String.Equals(verb, "POST", StringComparison.Ordinal) && Matches(_AllowedLoginPostRoutes, route);
             if (!isRead && !isLoginPost && _ReadOnlyAdministrativeResources.Contains(route[0]))
                 return RelayedRouteDecision.Refuse(403, "This administrative Armada route is blocked by proxy policy for remote access.");

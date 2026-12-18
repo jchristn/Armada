@@ -4,7 +4,6 @@ namespace Armada.Tui.Screens.Admin
     using System.Collections.Generic;
     using System.Linq;
     using System.Text.Json;
-    using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Client.Models;
@@ -14,7 +13,6 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Modals;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Kit;
-    using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
@@ -22,13 +20,11 @@ namespace Armada.Tui.Screens.Admin
     using TUIKit.Input;
 
     /// <summary>
-    /// The setup wizard (dashboard <c>components/SetupWizard.tsx</c>, TUI route <c>/setup</c>): Objective, Fleet,
-    /// Vessel, Captain, Dispatch, and Handoff. Each of the Fleet, Vessel, and Captain steps reuses an existing record
-    /// or creates one; Dispatch sends one low-risk onboarding mission through the direct dispatch endpoint; Handoff
-    /// follows the mission until it settles and links into onboarding, backlog, planning, workspace, workflow
-    /// profiles, environments, checks, and playbooks. Skip Setup and Finish Setup set the "setup completed"
-    /// preference and land on Missions. <c>Ctrl+S</c> in a step form runs the step's primary action. Not
-    /// thread-safe.
+    /// The setup wizard (dashboard <c>components/SetupWizard.tsx</c>, TUI route <c>/setup</c>): Start, Fleet, Vessel,
+    /// Captain, and First Answer. Each of the Fleet, Vessel, and Captain steps reuses an existing record or creates one.
+    /// The last step asks the built-in executive about the vessel and shows its answer. Every step can be left: Skip
+    /// Setup and Finish set the "setup completed" preference and open the Dashboard. <c>Ctrl+S</c> in a step form runs
+    /// the step's primary action. Not thread-safe.
     /// </summary>
     public class SetupWizardScreen : ScreenBase
     {
@@ -37,32 +33,22 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>
         /// Step titles (English).
         /// </summary>
-        public static IReadOnlyList<string> StepTitles { get; } = new List<string> { "Objective", "Fleet", "Vessel", "Captain", "Dispatch", "Handoff" };
+        public static IReadOnlyList<string> StepTitles { get; } = new List<string> { "Start", "Fleet", "Vessel", "Captain", "First Answer" };
 
         /// <summary>
         /// Step summaries (English).
         /// </summary>
         public static IReadOnlyList<string> StepSummaries { get; } = new List<string>
         {
-            "Configure Armada to dispatch one safe first mission.",
-            "Create or choose the group that owns your repository.",
-            "Register the git repository that captains will work in.",
-            "Create or choose an AI runtime so dispatch has capacity.",
-            "Send a low-risk onboarding mission directly to Armada.",
-            "Refresh the mission and continue into onboarding, backlog, planning, and delivery setup.",
+            "See what you will set up.",
+            "Name a group for your repositories.",
+            "Add a git repository.",
+            "Choose an AI agent.",
+            "Ask about your repository.",
         };
 
         /// <summary>
-        /// Mission statuses after which the handoff step stops polling.
-        /// </summary>
-        public static IReadOnlyList<MissionStatusEnum> SettledStatuses { get; } = new List<MissionStatusEnum>
-        {
-            MissionStatusEnum.Complete, MissionStatusEnum.Failed, MissionStatusEnum.Cancelled, MissionStatusEnum.WorkProduced,
-            MissionStatusEnum.LandingFailed, MissionStatusEnum.PullRequestOpen,
-        };
-
-        /// <summary>
-        /// Current step (0-5).
+        /// Current step (0-4).
         /// </summary>
         public int Current { get; private set; } = 0;
 
@@ -266,19 +252,14 @@ namespace Armada.Tui.Screens.Admin
         public List<MuxEndpointInfo> MuxEndpoints { get; private set; } = new List<MuxEndpointInfo>();
 
         /// <summary>
-        /// Mission title.
+        /// The question for the executive.
         /// </summary>
-        public InputField MissionTitle { get; } = new InputField();
+        public MultilineField Question { get; } = new MultilineField();
 
         /// <summary>
-        /// Mission description.
+        /// The first question and its answer.
         /// </summary>
-        public MultilineField MissionDescription { get; } = new MultilineField();
-
-        /// <summary>
-        /// Priority text (invalid becomes 100).
-        /// </summary>
-        public InputField Priority { get; } = new InputField();
+        public SetupFirstAnswer Answer { get; }
 
         /// <summary>
         /// Fleet in use, or empty.
@@ -294,47 +275,6 @@ namespace Armada.Tui.Screens.Admin
         /// Captain in use, or empty.
         /// </summary>
         public string ActiveCaptainId { get; private set; } = "";
-
-        /// <summary>
-        /// The dispatched mission, or null.
-        /// </summary>
-        public Mission? DispatchedMission { get; private set; } = null;
-
-        /// <summary>
-        /// Rescue missions Armada's recovery started for the dispatched mission when it failed. Never null.
-        /// </summary>
-        public IReadOnlyList<Mission> RescueMissions
-        {
-            get { return _RescueMissions; }
-        }
-
-        /// <summary>
-        /// Mission statuses for which the handoff explains the failure (reason, log, rescues).
-        /// </summary>
-        public static IReadOnlyList<MissionStatusEnum> FailedStatuses { get; } = new List<MissionStatusEnum>
-        {
-            MissionStatusEnum.Failed, MissionStatusEnum.LandingFailed,
-        };
-
-        /// <summary>
-        /// Dispatch warning (no captain could take the mission yet), or empty.
-        /// </summary>
-        public string DispatchWarning { get; private set; } = "";
-
-        /// <summary>
-        /// Vessel readiness for the handoff step, or null.
-        /// </summary>
-        public VesselReadinessResult? Readiness { get; private set; } = null;
-
-        /// <summary>
-        /// Workflow profiles that apply to the vessel.
-        /// </summary>
-        public List<WorkflowProfile> MatchingProfiles { get; private set; } = new List<WorkflowProfile>();
-
-        /// <summary>
-        /// Environments of the vessel.
-        /// </summary>
-        public List<DeploymentEnvironment> MatchingEnvironments { get; private set; } = new List<DeploymentEnvironment>();
 
         /// <summary>
         /// Panels by step.
@@ -401,27 +341,22 @@ namespace Armada.Tui.Screens.Admin
         };
 
         private readonly List<SetupWizardPanel> _Panels = new List<SetupWizardPanel>();
-        private readonly SetupWizardTextView _HandoffText = new SetupWizardTextView();
-        private List<Mission> _RescueMissions = new List<Mission>();
-        private bool _RescueLoading = false;
+        private readonly MarkdownView _AnswerText = new MarkdownView();
+        private readonly FormView _QuestionForm = new FormView();
+        private string _QuestionVesselId = "";
         private readonly Button _Skip;
         private readonly Button _Back;
         private readonly Button _Next;
         private Button? _FleetPrimary = null;
         private Button? _VesselPrimary = null;
         private Button? _CaptainPrimary = null;
-        private Button? _DispatchPrimary = null;
-        private Button? _RefreshMission = null;
         private SetupWizardActionBar _FleetModes = new SetupWizardActionBar();
         private SetupWizardActionBar _VesselModes = new SetupWizardActionBar();
         private SetupWizardActionBar _CaptainModes = new SetupWizardActionBar();
         private FormView? _VesselForm = null;
         private FormView? _CaptainForm = null;
-        private bool _NextSetupLoading = false;
         private bool _MuxLoading = false;
         private string _MuxError = "";
-        private Timer? _PollTimer = null;
-        private int _PollGeneration = 0;
 
         #endregion
 
@@ -435,6 +370,7 @@ namespace Armada.Tui.Screens.Admin
         public SetupWizardScreen(RouteMatch route, TuiContext context)
             : base(route, context)
         {
+            Answer = new SetupFirstAnswer(context, RebuildAnswer);
             InitializeFields();
             _Skip = Navigation.Add("Skip Setup", Finish);
             _Back = Navigation.Add("Back", () => GoTo(Current - 1));
@@ -463,9 +399,7 @@ namespace Armada.Tui.Screens.Admin
                 case 3:
                     return new List<string> { "/captains" };
                 case 4:
-                    return new List<string> { "/dispatch" };
-                case 5:
-                    return new List<string> { "/vessels", "/dispatch", "/configuration", "/delivery" };
+                    return new List<string> { TabLinks.ExecutivesPath };
                 default:
                     return new List<string>();
             }
@@ -502,18 +436,7 @@ namespace Armada.Tui.Screens.Admin
         }
 
         /// <summary>
-        /// Parse the priority field like the dashboard (<c>parseInt</c>; anything else becomes 100).
-        /// </summary>
-        /// <param name="text">Text.</param>
-        /// <returns>Priority.</returns>
-        public static int ParsePriority(string? text)
-        {
-            int? value = ParseLeadingInt(text);
-            return value ?? 100;
-        }
-
-        /// <summary>
-        /// True when the Next button is enabled (the step's record is chosen, or the mission is dispatched).
+        /// True when the Next button is enabled (the step's record is chosen).
         /// </summary>
         /// <returns>True when Next is allowed.</returns>
         public bool CanAdvance()
@@ -524,8 +447,7 @@ namespace Armada.Tui.Screens.Admin
                 case 1: return ActiveFleet() != null;
                 case 2: return ActiveVessel() != null;
                 case 3: return ActiveCaptain() != null;
-                case 4: return DispatchedMission != null;
-                default: return true;
+                default: return false;
             }
         }
 
@@ -539,8 +461,7 @@ namespace Armada.Tui.Screens.Admin
             Current = index;
             ResultMessage = null;
             ShowStep();
-            if (Current == StepTitles.Count - 1) EnterHandoff();
-            else StopPolling();
+            if (Current == StepTitles.Count - 1) EnterFirstAnswer();
         }
 
         /// <summary>
@@ -577,12 +498,12 @@ namespace Armada.Tui.Screens.Admin
         }
 
         /// <summary>
-        /// Idle captains (the only ones offered for reuse).
+        /// Idle captains that are switched on (the only ones offered for reuse), those that can answer a question first.
         /// </summary>
         /// <returns>Captains.</returns>
         public List<Captain> IdleCaptains()
         {
-            return Captains.Where(c => c.State == CaptainStateEnum.Idle).ToList();
+            return Captains.Where(c => c.State == CaptainStateEnum.Idle && c.Active).OrderBy(c => SetupFirstAnswer.CanHost(c) ? 0 : 1).ToList();
         }
 
         /// <summary>
@@ -712,6 +633,12 @@ namespace Armada.Tui.Screens.Admin
                     return;
                 }
 
+                if (!SetupFirstAnswer.CanHost(selected))
+                {
+                    SetResult(SetupWizardResultKindEnum.Error, CannotHostText(selected));
+                    return;
+                }
+
                 ActiveCaptainId = selected.Id;
                 SetResult(SetupWizardResultKindEnum.Success, Context.Loc.T("Using {{entity}} \"{{name}}\".", LocalizationArgs.Of("entity", L("Captain").ToLowerInvariant(), "name", selected.Name)));
                 Advance(4);
@@ -780,76 +707,35 @@ namespace Armada.Tui.Screens.Admin
         }
 
         /// <summary>
-        /// Dispatch step: send the onboarding mission through <c>POST /api/v1/missions</c>.
+        /// Last step: ask the executive the question. Asks again after a failure.
         /// </summary>
-        public void SubmitDispatch()
+        public void SubmitQuestion()
         {
-            if (Busy) return;
+            if (Answer.State == SetupFirstAnswerStateEnum.Asking || Answer.State == SetupFirstAnswerStateEnum.Waiting) return;
             ResultMessage = null;
-            DispatchWarning = "";
             Vessel? vessel = ActiveVessel();
-            if (vessel == null)
+            Captain? captain = ActiveCaptain();
+            if (vessel == null || captain == null)
             {
-                SetResult(SetupWizardResultKindEnum.Error, L("Choose or create a vessel before dispatching."));
+                SetResult(SetupWizardResultKindEnum.Error, L("Choose a vessel and a captain first."));
                 return;
             }
 
-            if (ActiveCaptain() == null)
+            if (Question.Value.Trim().Length == 0)
             {
-                SetResult(SetupWizardResultKindEnum.Error, L("Choose or create a captain before dispatching."));
+                SetResult(SetupWizardResultKindEnum.Error, L("Write a question first."));
                 return;
             }
 
-            if (MissionTitle.Value.Trim().Length == 0 || MissionDescription.Value.Trim().Length == 0)
-            {
-                SetResult(SetupWizardResultKindEnum.Error, L("Mission title and description are required."));
-                return;
-            }
-
-            DispatchRequest request = new DispatchRequest();
-            request.VesselId = vessel.Id;
-            request.Title = MissionTitle.Value.Trim();
-            request.Description = MissionDescription.Value.Trim();
-            request.Priority = ParsePriority(Priority.Value);
-            RunStep(() => Context.Client.Missions.DispatchAsync(request), response =>
-            {
-                if (response == null || response.Mission == null)
-                {
-                    SetResult(SetupWizardResultKindEnum.Error, L("Dispatch succeeded but no mission was returned."));
-                    return;
-                }
-
-                DispatchedMission = response.Mission;
-                DispatchWarning = response.Mission.Status == MissionStatusEnum.Pending ? Context.Loc.T("usageSelection.missionWaiting") : response.Warning ?? "";
-                if (DispatchWarning.Length > 0) SetResult(SetupWizardResultKindEnum.Info, DispatchWarning);
-                else SetResult(SetupWizardResultKindEnum.Success, Context.Loc.T("Dispatched mission \"{{title}}\".", LocalizationArgs.Of("title", response.Mission.Title)));
-                Advance(5);
-            }, message => Context.Loc.T("Dispatch failed: {{message}}", LocalizationArgs.Of("message", message)));
+            Answer.Ask(vessel.Id, captain.Id, Question.Value.Trim());
         }
 
         /// <summary>
-        /// Handoff step: reload the dispatched mission.
-        /// </summary>
-        public void RefreshMission()
-        {
-            Mission? mission = DispatchedMission;
-            if (mission == null || Busy) return;
-            RunStep(() => Context.Client.Missions.GetAsync(mission.Id), loaded =>
-            {
-                if (loaded == null) return;
-                DispatchedMission = loaded;
-                RebuildHandoff();
-                LoadRescuesIfFailed();
-                SetResult(SetupWizardResultKindEnum.Success, Context.Loc.T("Mission status refreshed: {{status}}.", LocalizationArgs.Of("status", L(loaded.Status.ToString()))));
-            }, message => Context.Loc.T("Mission refresh failed: {{message}}", LocalizationArgs.Of("message", message)));
-        }
-
-        /// <summary>
-        /// Mark setup complete and land on Missions (Skip Setup, Finish Setup).
+        /// Mark setup complete and open the Dashboard (Skip Setup, Finish).
         /// </summary>
         public void Finish()
         {
-            FinishAndNavigate("/missions");
+            FinishAndNavigate("/");
         }
 
         /// <summary>
@@ -860,7 +746,7 @@ namespace Armada.Tui.Screens.Admin
         {
             Context.Prefs.Current.SetupCompleted = true;
             Context.Prefs.Save();
-            StopPolling();
+            Answer.Dispose();
             Context.Navigate(route);
         }
 
@@ -935,7 +821,7 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         public override void OnDeactivated()
         {
-            StopPolling();
+            Answer.Dispose();
         }
 
         /// <inheritdoc />
@@ -948,7 +834,7 @@ namespace Armada.Tui.Screens.Admin
             UpdateButtons();
             string stepCount = Context.Loc.T("Step {{current}} of {{total}}", LocalizationArgs.Of("current", Current + 1, "total", StepTitles.Count));
             int x = SurfaceText.Draw(surface, 0, 0, T("Setup Wizard") + "  ", Theme.Muted, width);
-            SurfaceText.Draw(surface, x, 0, T("Launch Armada With One Mission"), Theme.Accent.WithAttribute(CellAttributes.Bold, true), Math.Max(0, width - x - TextCells.Width(stepCount) - 1));
+            SurfaceText.Draw(surface, x, 0, T("Set Up Armada"), Theme.Accent.WithAttribute(CellAttributes.Bold, true), Math.Max(0, width - x - TextCells.Width(stepCount) - 1));
             SurfaceText.Draw(surface, Math.Max(0, width - TextCells.Width(stepCount)), 0, stepCount, Theme.Muted, width);
 
             int px = 0;
@@ -998,22 +884,13 @@ namespace Armada.Tui.Screens.Admin
 
         #region Private-Methods
 
-        private static string PlanningHandoff(string vesselId, string fleetId)
-        {
-            Dictionary<string, string> query = new Dictionary<string, string>(StringComparer.Ordinal) { ["fromSetupWizard"] = "true", ["vesselId"] = vesselId };
-            if (fleetId.Length > 0) query["fleetId"] = fleetId;
-            return TabLinks.Planning(null, query);
-        }
-
         private static string NavLabel(string route)
         {
             switch (route)
             {
                 case "/vessels": return "Vessels";
                 case "/captains": return "Captains";
-                case "/dispatch": return "Dispatch";
-                case "/configuration": return "Configuration";
-                case "/delivery": return "Delivery";
+                case TabLinks.ExecutivesPath: return "Executives";
                 default: return route;
             }
         }
@@ -1183,7 +1060,6 @@ namespace Armada.Tui.Screens.Admin
                 new SelectOption<string>("Premium", L("Premium")),
             };
             Tier.SetValue("Standard");
-            SystemInstructions.Value = L("For setup missions, prefer read-only repository inspection unless the mission explicitly asks for code changes.");
             SystemInstructions.ExternalEditor = text => Context.External.EditTextAsync(text, ".md");
             SystemInstructions.Dispatcher = Context.Dispatcher;
             MuxEndpoint.Placeholder = "Required endpoint name";
@@ -1203,33 +1079,34 @@ namespace Armada.Tui.Screens.Admin
             };
             MuxApprovalPolicy.SetValue("");
 
-            MissionTitle.Value = L("Repository onboarding survey");
-            MissionDescription.Value = L("Inspect this repository and report a concise onboarding summary. Do not modify files. Identify the project type, important directories, build/test commands, and one safe follow-up task.");
-            MissionDescription.ExternalEditor = text => Context.External.EditTextAsync(text, ".md");
-            MissionDescription.Dispatcher = Context.Dispatcher;
-            Priority.Value = "100";
+            Question.ExternalEditor = text => Context.External.EditTextAsync(text, ".md");
+            Question.Dispatcher = Context.Dispatcher;
+            CaptainSelect.ValueChanged += (s, e) =>
+            {
+                Captain? chosen = Captains.FirstOrDefault(c => c.Id == CaptainSelect.Value);
+                if (chosen != null && !SetupFirstAnswer.CanHost(chosen)) SetResult(SetupWizardResultKindEnum.Info, CannotHostText(chosen));
+                else if (Current == 3) ResultMessage = null;
+            };
         }
 
         private void BuildPanels()
         {
-            SetupWizardPanel welcome = new SetupWizardPanel("Set up Armada by dispatching one first mission");
+            SetupWizardPanel welcome = new SetupWizardPanel("From zero to your first answer");
             SetupWizardTextView welcomeText = new SetupWizardTextView();
             welcomeText.SetLines(new List<SetupWizardLine>
             {
-                new SetupWizardLine(L("What this wizard will do"), t => t.Accent),
+                new SetupWizardLine(L("What you will do"), t => t.Accent),
                 new SetupWizardLine(""),
-                new SetupWizardLine(L("Pick a fleet"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
-                new SetupWizardLine(L("Create or reuse the repository group Armada should organize work under."), t => t.Muted, 4),
-                new SetupWizardLine(L("Register a vessel"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
-                new SetupWizardLine(L("Provide the target git repository and optional project context, without leaving the wizard."), t => t.Muted, 4),
-                new SetupWizardLine(L("Prepare captain capacity"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
-                new SetupWizardLine(L("Create or reuse an AI runtime so Armada has a captain available for assignment."), t => t.Muted, 4),
-                new SetupWizardLine(L("Dispatch directly"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
-                new SetupWizardLine(L("Send a read-only onboarding mission through the dispatch endpoint and monitor the returned mission."), t => t.Muted, 4),
-                new SetupWizardLine(L("Hand off into onboarding"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
-                new SetupWizardLine(L("From there, continue in Vessel Onboarding, Backlog, Planning, Workspace, Workflow Profiles, Environments, and Checks."), t => t.Muted, 4),
+                new SetupWizardLine(L("Name a group"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
+                new SetupWizardLine(L("A fleet is a named group of repositories. One is enough to start."), t => t.Muted, 4),
+                new SetupWizardLine(L("Add a repository"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
+                new SetupWizardLine(L("Armada calls a git repository a vessel. It works in its own copy, not in your files."), t => t.Muted, 4),
+                new SetupWizardLine(L("Choose an AI agent"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
+                new SetupWizardLine(L("A captain is an AI coding agent, such as Claude Code or Codex. It must be installed and signed in on the computer that runs it."), t => t.Muted, 4),
+                new SetupWizardLine(L("Ask your first question"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
+                new SetupWizardLine(L("Your executive is the agent you talk to. Ask it about the repository and read its answer."), t => t.Muted, 4),
                 new SetupWizardLine(""),
-                new SetupWizardLine(L("The default mission is intentionally low-risk: it asks the captain to inspect and summarize the repository without modifying files. The wizard stops once Armada can dispatch safely, then hands you into the richer onboarding and delivery surfaces.")),
+                new SetupWizardLine(L("Each step saves as you go. You can leave at any time and come back later: what you created stays.")),
             });
             welcome.SetBody(welcomeText);
             AddPanel(welcome);
@@ -1241,43 +1118,32 @@ namespace Armada.Tui.Screens.Admin
             _FleetPrimary = fleet.Actions.Add("Create Fleet", SubmitFleet);
             AddPanel(fleet);
 
-            SetupWizardPanel vessel = new SetupWizardPanel("Register the vessel Armada will dispatch to");
-            vessel.Intro.Add(new SetupWizardLine(L("A vessel is a git repository. The setup mission will run against the vessel you choose here.")));
+            SetupWizardPanel vessel = new SetupWizardPanel("Add your repository");
+            vessel.Intro.Add(new SetupWizardLine(L("A vessel is a git repository. Your first question will be about the one you choose here.")));
             vessel.ContextLabel = "Fleet";
             _VesselModes = ModeBar(() => SetVesselMode(SetupWizardModeEnum.Existing), () => SetVesselMode(SetupWizardModeEnum.New), "Use Existing");
             vessel.SetModeBar(_VesselModes);
             _VesselPrimary = vessel.Actions.Add("Register Vessel", SubmitVessel);
             AddPanel(vessel);
 
-            SetupWizardPanel captain = new SetupWizardPanel("Prepare a captain for dispatch");
-            captain.Intro.Add(new SetupWizardLine(L("A captain is an AI runtime registered with Armada. Direct dispatch assigns work to an available captain, so this step ensures the pool has capacity.")));
+            SetupWizardPanel captain = new SetupWizardPanel("Choose who answers you");
+            captain.Intro.Add(new SetupWizardLine(L("A captain is an AI coding agent. The one you choose here answers your first question. It must be installed and signed in on the computer that runs it.")));
             captain.ContextLabel = "Vessel";
             _CaptainModes = ModeBar(() => SetCaptainMode(SetupWizardModeEnum.Existing), () => SetCaptainMode(SetupWizardModeEnum.New), "Use Existing Idle");
             captain.SetModeBar(_CaptainModes);
             _CaptainPrimary = captain.Actions.Add("Create Captain", SubmitCaptain);
             AddPanel(captain);
 
-            SetupWizardPanel dispatch = new SetupWizardPanel("Dispatch the first mission");
-            dispatch.Intro.Add(new SetupWizardLine(L("This uses Armada's direct mission dispatch path. It does not create a voyage from the setup wizard.")));
-            FormView dispatchForm = new FormView();
-            dispatchForm.ShowButtons = false;
-            dispatchForm.AddField("Mission Title", MissionTitle);
-            dispatchForm.AddField("Mission Description", MissionDescription, null, 7);
-            dispatchForm.AddField("Priority", Priority, "Scheduling priority for the mission. Lower values are higher priority in Armada.");
-            dispatchForm.SaveRequested += (s, e) => SubmitDispatch();
-            dispatch.SetBody(dispatchForm);
-            _DispatchPrimary = dispatch.Actions.Add("Dispatch Mission", SubmitDispatch);
-            AddPanel(dispatch);
-
-            SetupWizardPanel handoff = new SetupWizardPanel("Mission dispatched, handoff ready");
-            handoff.Intro.Add(new SetupWizardLine(L("Armada can dispatch safely now. Use the handoff actions below to move this vessel into onboarding, backlog, planning, workspace, workflow-profile, environment, and first-check setup.")));
-            handoff.SetBody(_HandoffText);
-            AddPanel(handoff);
+            SetupWizardPanel answer = new SetupWizardPanel("Ask your first question");
+            _QuestionForm.ShowButtons = false;
+            _QuestionForm.AddField("Your question", Question, null, 5);
+            _QuestionForm.SaveRequested += (s, e) => SubmitQuestion();
+            AddPanel(answer);
 
             RebuildFleetBody();
             RebuildVesselBody();
             RebuildCaptainBody();
-            RebuildHandoff();
+            RebuildAnswer();
         }
 
         private void AddPanel(SetupWizardPanel panel)
@@ -1334,23 +1200,8 @@ namespace Armada.Tui.Screens.Admin
                 _CaptainPrimary.Enabled = !Busy && !Loading;
             }
 
-            if (_DispatchPrimary != null)
-            {
-                _DispatchPrimary.Label = Busy ? "Dispatching..." : "Dispatch Mission";
-                _DispatchPrimary.Enabled = !Busy && ActiveVessel() != null && ActiveCaptain() != null;
-            }
-
-            if (_RefreshMission != null)
-            {
-                _RefreshMission.Label = Busy ? "Refreshing..." : "Refresh Mission Status";
-                _RefreshMission.Enabled = !Busy && DispatchedMission != null;
-            }
-
             _Panels[2].ContextValue = ActiveFleet()?.Name ?? L("No fleet selected");
             _Panels[3].ContextValue = ActiveVessel()?.Name ?? L("No vessel selected");
-            _Panels[4].Intro.Clear();
-            _Panels[4].Intro.Add(new SetupWizardLine(L("This uses Armada's direct mission dispatch path. It does not create a voyage from the setup wizard.")));
-            _Panels[4].Intro.Add(new SetupWizardLine(L("Fleet") + ": " + (ActiveFleet()?.Name ?? "-") + "    " + L("Vessel") + ": " + (ActiveVessel()?.Name ?? "-") + "    " + L("Available Captain") + ": " + (ActiveCaptain()?.Name ?? "-"), t => t.Text));
         }
 
         private static void MarkMode(SetupWizardActionBar bar, SetupWizardModeEnum mode, bool hasExisting)
@@ -1526,7 +1377,7 @@ namespace Armada.Tui.Screens.Admin
         private void RefreshCaptainOptions()
         {
             string? current = CaptainSelect.Value;
-            CaptainSelect.Options = IdleCaptains().Select(c => new SelectOption<string>(c.Id, c.Name + " (" + c.Runtime + ", " + c.State + ")")).ToList();
+            CaptainSelect.Options = IdleCaptains().Select(c => new SelectOption<string>(c.Id, c.Name + " (" + c.Runtime + ", " + c.State + ")" + (SetupFirstAnswer.CanHost(c) ? "" : " - " + L("Missions only")))).ToList();
             CaptainSelect.SetValue(current);
         }
 
@@ -1537,9 +1388,9 @@ namespace Armada.Tui.Screens.Admin
             {
                 try
                 {
-                    EnumerationResult<Fleet>? fleets = await Context.Client.Fleets.ListAsync(new ArmadaPageQuery(1000)).ConfigureAwait(false);
-                    EnumerationResult<Vessel>? vessels = await Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000)).ConfigureAwait(false);
-                    EnumerationResult<Captain>? captains = await Context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)).ConfigureAwait(false);
+                    EnumerationResult<Fleet>? fleets = await ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Fleets.ListAsync).ConfigureAwait(false);
+                    EnumerationResult<Vessel>? vessels = await ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Vessels.ListAsync).ConfigureAwait(false);
+                    EnumerationResult<Captain>? captains = await ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Captains.ListAsync).ConfigureAwait(false);
                     Context.Dispatcher.Post(() =>
                     {
                         Fleets = fleets?.Objects ?? new List<Fleet>();
@@ -1563,7 +1414,7 @@ namespace Armada.Tui.Screens.Admin
                         List<Captain> idle = IdleCaptains();
                         if (idle.Count > 0)
                         {
-                            CaptainMode = SetupWizardModeEnum.Existing;
+                            if (SetupFirstAnswer.CanHost(idle[0])) CaptainMode = SetupWizardModeEnum.Existing;
                             if (String.IsNullOrEmpty(CaptainSelect.Value)) CaptainSelect.SetValue(idle[0].Id);
                         }
 
@@ -1584,294 +1435,85 @@ namespace Armada.Tui.Screens.Admin
             });
         }
 
-        private void EnterHandoff()
+        private string CannotHostText(Captain captain)
         {
-            RebuildHandoff();
-            if (ActiveVesselId.Length > 0) LoadNextSetupState();
-            LoadRescuesIfFailed();
-            StartPolling();
+            return Context.Loc.T("{{captain}} runs on {{runtime}}, which can work on missions but cannot answer your questions here: Armada has no way to make it ask you before it acts. Choose another captain, or create a new one.", LocalizationArgs.Of("captain", captain.Name, "runtime", captain.Runtime.ToString()));
         }
 
-        private bool DispatchedMissionFailed()
-        {
-            Mission? mission = DispatchedMission;
-            return mission != null && FailedStatuses.Contains(mission.Status);
-        }
-
-        /// <summary>
-        /// Recovery opens an incident for a failed mission and dispatches "[Rescue]" missions shortly after the
-        /// failure; load them through the incidents linked to the mission so the handoff can mention them.
-        /// </summary>
-        private void LoadRescuesIfFailed()
-        {
-            Mission? mission = DispatchedMission;
-            if (mission == null || !DispatchedMissionFailed() || _RescueLoading) return;
-            string missionId = mission.Id;
-            _RescueLoading = true;
-            Task.Run(async () =>
-            {
-                List<Mission> rescues = new List<Mission>();
-                try
-                {
-                    IncidentQuery query = new IncidentQuery();
-                    query.MissionId = missionId;
-                    query.MaxResults = 50;
-                    EnumerationResult<Incident>? incidents = await Context.Client.Incidents.ListAsync(query).ConfigureAwait(false);
-                    List<string> ids = (incidents?.Objects ?? new List<Incident>())
-                        .SelectMany(i => i.RescueMissionIds ?? new List<string>())
-                        .Distinct(StringComparer.Ordinal)
-                        .ToList();
-                    foreach (string id in ids)
-                    {
-                        Mission? rescue = await Context.Client.Missions.GetAsync(id).ConfigureAwait(false);
-                        if (rescue != null) rescues.Add(rescue);
-                    }
-                }
-                catch (Exception)
-                {
-                    rescues = new List<Mission>();
-                }
-
-                Context.Dispatcher.Post(() =>
-                {
-                    _RescueLoading = false;
-                    if (DispatchedMission == null || DispatchedMission.Id != missionId) return;
-                    if (rescues.Count == 0 && _RescueMissions.Count > 0) return;
-                    _RescueMissions = rescues;
-                    RebuildHandoff();
-                });
-            });
-        }
-
-        private void ViewMissionLog()
-        {
-            Mission? mission = DispatchedMission;
-            if (mission == null) return;
-            string id = mission.Id;
-            OpsLogModal modal = new OpsLogModal(
-                Context.Loc.T("Log: {{title}}", LocalizationArgs.Of("title", mission.Title)),
-                (lines, token) => Context.Client.Missions.GetLogAsync(id, lines, token),
-                () => true,
-                Context.Dispatcher,
-                text => Context.Clipboard.Copy(text, "Log"),
-                Context.Loc,
-                Context.Theme.Current);
-            Context.Modals.Show(modal, r => modal.Dispose());
-        }
-
-        private void LoadNextSetupState()
-        {
-            string vesselId = ActiveVesselId;
-            string fleetId = ActiveFleetId;
-            _NextSetupLoading = true;
-            RebuildHandoff();
-            Task.Run(async () =>
-            {
-                VesselReadinessResult? readiness = null;
-                List<WorkflowProfile> profiles = new List<WorkflowProfile>();
-                List<DeploymentEnvironment> environments = new List<DeploymentEnvironment>();
-                try
-                {
-                    readiness = await Context.Client.Vessels.GetReadinessAsync(vesselId).ConfigureAwait(false);
-                    List<WorkflowProfile> allProfiles = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => Context.Client.WorkflowProfiles.ListAsync(q, ct)).ConfigureAwait(false);
-                    DeploymentEnvironmentQuery envQuery = new DeploymentEnvironmentQuery();
-                    envQuery.MaxResults = 1000;
-                    envQuery.VesselId = vesselId;
-                    EnumerationResult<DeploymentEnvironment>? envResult = await Context.Client.Environments.ListAsync(envQuery).ConfigureAwait(false);
-                    profiles = allProfiles.Where(p =>
-                        p.Scope == WorkflowProfileScopeEnum.Global
-                        || (p.Scope == WorkflowProfileScopeEnum.Fleet && fleetId.Length > 0 && p.FleetId == fleetId)
-                        || (p.Scope == WorkflowProfileScopeEnum.Vessel && p.VesselId == vesselId)).ToList();
-                    environments = envResult?.Objects ?? new List<DeploymentEnvironment>();
-                }
-                catch (Exception)
-                {
-                    readiness = null;
-                    profiles = new List<WorkflowProfile>();
-                    environments = new List<DeploymentEnvironment>();
-                }
-
-                Context.Dispatcher.Post(() =>
-                {
-                    Readiness = readiness;
-                    MatchingProfiles = profiles;
-                    MatchingEnvironments = environments;
-                    _NextSetupLoading = false;
-                    RebuildHandoff();
-                });
-            });
-        }
-
-        private void StartPolling()
-        {
-            StopPolling();
-            int generation = ++_PollGeneration;
-            _PollTimer = new Timer(_ => Context.Dispatcher.Post(() => PollTick(generation)), null, 5000, 5000);
-        }
-
-        private void StopPolling()
-        {
-            _PollGeneration++;
-            Timer? timer = _PollTimer;
-            _PollTimer = null;
-            timer?.Dispose();
-        }
-
-        private void PollTick(int generation)
-        {
-            if (generation != _PollGeneration || Current != StepTitles.Count - 1) return;
-            Mission? mission = DispatchedMission;
-            if (mission != null && DispatchedMissionFailed())
-            {
-                bool rescuesSettled = _RescueMissions.Count > 0 && _RescueMissions.All(r => SettledStatuses.Contains(r.Status) && r.Status != MissionStatusEnum.WorkProduced && r.Status != MissionStatusEnum.PullRequestOpen);
-                if (!rescuesSettled) LoadRescuesIfFailed();
-                return;
-            }
-
-            if (mission == null || SettledStatuses.Contains(mission.Status)) return;
-            ScreenOps.Quiet(Context, () => Context.Client.Missions.GetAsync(mission.Id), loaded =>
-            {
-                if (loaded == null || generation != _PollGeneration) return;
-                DispatchedMission = loaded;
-                RebuildHandoff();
-                LoadRescuesIfFailed();
-            });
-        }
-
-        private string HandoffBacklogPath()
+        // A new vessel gets a new suggestion; a question somebody wrote for this vessel stays.
+        private void EnterFirstAnswer()
         {
             Vessel? vessel = ActiveVessel();
-            string fleetId = ActiveFleetId.Length > 0 ? ActiveFleetId : vessel?.FleetId ?? "";
-            List<string> parts = new List<string> { "tab=backlog" };
-            if (fleetId.Length > 0) parts.Add("fleetId=" + Uri.EscapeDataString(fleetId));
-            if (ActiveVesselId.Length > 0) parts.Add("vesselId=" + Uri.EscapeDataString(ActiveVesselId));
-            return "/dispatch?" + String.Join("&", parts);
+            if (vessel != null && vessel.Id != _QuestionVesselId)
+            {
+                _QuestionVesselId = vessel.Id;
+                Answer.Reset();
+                Question.Value = SetupFirstAnswer.Question(Context, vessel);
+            }
+
+            RebuildAnswer();
         }
 
-        private void RebuildHandoff()
+        private void RebuildAnswer()
         {
-            List<SetupWizardLine> lines = new List<SetupWizardLine>();
-            if (DispatchWarning.Length > 0)
-            {
-                lines.Add(new SetupWizardLine(DispatchWarning, t => t.Info));
-                lines.Add(new SetupWizardLine(""));
-            }
+            if (_Panels.Count < StepTitles.Count) return;
+            SetupWizardPanel panel = _Panels[StepTitles.Count - 1];
+            SetupFirstAnswerStateEnum state = Answer.State;
+            panel.Intro.Clear();
+            panel.Intro.Add(new SetupWizardLine(Context.Loc.T("{{executive}} is your executive: the agent you talk to. It reads the repository and answers. It asks you before it changes anything.", LocalizationArgs.Of("executive", Answer.Executive))));
+            panel.Intro.Add(new SetupWizardLine(L("Vessel") + ": " + (ActiveVessel()?.Name ?? "-") + "    " + L("Captain") + ": " + (ActiveCaptain()?.Name ?? "-"), t => t.Text));
 
-            Mission? mission = DispatchedMission;
-            if (mission != null)
-            {
-                lines.Add(new SetupWizardLine(L("Mission") + ": " + mission.Title));
-                lines.Add(new SetupWizardLine(L("Mission ID") + ": " + mission.Id));
-                lines.Add(new SetupWizardLine(L("Status") + ": " + L(mission.Status.ToString()), t => StatusBadge.Style(mission.Status, t)));
-                lines.Add(new SetupWizardLine(L("Captain ID") + ": " + IdShort(mission.CaptainId)));
-                lines.Add(new SetupWizardLine(L("Vessel ID") + ": " + IdShort(mission.VesselId)));
-                lines.Add(new SetupWizardLine(L("Branch") + ": " + (String.IsNullOrEmpty(mission.BranchName) ? "-" : mission.BranchName)));
-                if (FailedStatuses.Contains(mission.Status))
-                {
-                    lines.Add(new SetupWizardLine(""));
-                    lines.Add(new SetupWizardLine(mission.Status == MissionStatusEnum.LandingFailed ? L("The mission ran, but its work could not land.") : L("The mission failed."), t => t.Error));
-                    string reason = String.IsNullOrWhiteSpace(mission.FailureReason) ? L("No reason was recorded. The mission log usually shows what went wrong.") : mission.FailureReason!;
-                    lines.Add(new SetupWizardLine(L("Reason") + ": " + reason, t => t.Error, 2));
-                    if (_RescueMissions.Count > 0)
-                    {
-                        lines.Add(new SetupWizardLine(_RescueMissions.Count == 1
-                            ? L("Armada started a rescue mission to retry this work:")
-                            : Context.Loc.T("Armada started {{count}} rescue missions to retry this work:", LocalizationArgs.Of("count", _RescueMissions.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))), t => t.Info, 2));
-                        foreach (Mission rescue in _RescueMissions)
-                            lines.Add(new SetupWizardLine(rescue.Title + " (" + L(rescue.Status.ToString()) + ") " + rescue.Id, t => t.Text, 4));
-                    }
-                    else
-                    {
-                        lines.Add(new SetupWizardLine(L("Armada may start a rescue mission for this failure automatically; it will appear here."), t => t.Muted, 2));
-                    }
+            _AnswerText.Markdown = AnswerMarkdown(state);
+            ArmadaWidget body = state == SetupFirstAnswerStateEnum.Idle ? _QuestionForm : _AnswerText;
+            if (!ReferenceEquals(panel.Body, body)) panel.SetBody(body);
 
-                    lines.Add(new SetupWizardLine(L("Use View Mission Log below to see what happened."), t => t.Muted, 2));
-                }
-            }
-            else
-            {
-                lines.Add(new SetupWizardLine(L("No mission has been dispatched yet."), t => t.Muted));
-            }
-
-            lines.Add(new SetupWizardLine(""));
-            string loading = L("Loading...");
-            lines.Add(new SetupWizardLine(L("Readiness") + ": " + (_NextSetupLoading ? loading : Readiness != null ? Readiness.SetupChecklistSatisfiedCount + "/" + Readiness.SetupChecklistTotalCount : "-")));
-            lines.Add(new SetupWizardLine(L("Blocking Issues") + ": " + (_NextSetupLoading ? loading : Readiness != null ? Readiness.ErrorCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")));
-            lines.Add(new SetupWizardLine(L("Workflow Profiles") + ": " + (_NextSetupLoading ? loading : MatchingProfiles.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))));
-            lines.Add(new SetupWizardLine(L("Environments") + ": " + (_NextSetupLoading ? loading : MatchingEnvironments.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))));
-            VesselSetupChecklistItem? next = Readiness?.SetupChecklist?.FirstOrDefault(i => !i.IsSatisfied);
-            if (next != null)
-            {
-                lines.Add(new SetupWizardLine(""));
-                lines.Add(new SetupWizardLine(L("Next Recommended Step"), t => t.Accent));
-                lines.Add(new SetupWizardLine(next.Title, t => t.Text.WithAttribute(CellAttributes.Bold, true), 2));
-                lines.Add(new SetupWizardLine(next.Message, t => t.Muted, 2));
-            }
-
-            lines.Add(new SetupWizardLine(""));
-            string[][] guide = new string[][]
-            {
-                new string[] { "Vessel Onboarding", "Review the readiness checklist, fix blocking issues, and follow the recommended onboarding actions for this vessel." },
-                new string[] { "Backlog", "Capture the follow-up work uncovered by the onboarding mission and keep it attached to this vessel." },
-                new string[] { "Planning", "Turn one of those follow-up tasks into a captain-backed execution plan before you dispatch code-changing work." },
-                new string[] { "Workspace", "Inspect the repository directly, review the onboarding findings, and continue setup or debugging without leaving Armada." },
-                new string[] { "Workflow Profiles", "Teach Armada how this repository builds, tests, deploys, rolls back, and verifies itself." },
-                new string[] { "Environments", "Capture at least one named rollout target with approval, verification, and monitoring metadata." },
-                new string[] { "Checks", "Run the first structured check once readiness and profile setup are in place." },
-                new string[] { "Playbooks", "Optional: capture reusable dispatch and planning guidance if your team wants consistent execution patterns." },
-            };
-            foreach (string[] item in guide)
-            {
-                lines.Add(new SetupWizardLine(L(item[0]), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2));
-                lines.Add(new SetupWizardLine(L(item[1]), t => t.Muted, 4));
-            }
-
-            _HandoffText.SetLines(lines);
-            RebuildHandoffActions();
-        }
-
-        private void RebuildHandoffActions()
-        {
-            if (_Panels.Count < 6) return;
-            SetupWizardPanel panel = _Panels[5];
             bool hadFocus = panel.Scope.Focused == panel.Actions;
-            int focusedButton = -1;
-            for (int i = 0; i < panel.Actions.Buttons.Count; i++)
-            {
-                if (ReferenceEquals(panel.Actions.Scope.Focused, panel.Actions.Buttons[i])) focusedButton = i;
-            }
-
             panel.Actions.Clear();
-            _RefreshMission = panel.Actions.Add("Refresh Mission Status", RefreshMission);
-            Mission? mission = DispatchedMission;
-            Vessel? vessel = ActiveVessel();
-            if (mission != null && FailedStatuses.Contains(mission.Status)) panel.Actions.Add("View Mission Log", ViewMissionLog);
-            if (mission != null) panel.Actions.Add("Open Mission", () => FinishAndNavigate("/missions/" + mission.Id));
-            if (vessel != null)
+            if (state == SetupFirstAnswerStateEnum.Idle) panel.Actions.Add("Ask", SubmitQuestion);
+            if (state == SetupFirstAnswerStateEnum.Failed)
             {
-                string vesselId = vessel.Id;
-                string fleetId = ActiveFleetId.Length > 0 ? ActiveFleetId : vessel.FleetId ?? "";
-                panel.Actions.Add("Open Vessel Onboarding", () => FinishAndNavigate("/vessels/" + vesselId + "/onboarding"));
-                panel.Actions.Add("Open Backlog", () => FinishAndNavigate(HandoffBacklogPath()));
-                panel.Actions.Add("Open Planning", () => FinishAndNavigate(PlanningHandoff(vesselId, fleetId)));
-                panel.Actions.Add("Open Workspace", () => FinishAndNavigate("/workspace/" + vesselId));
-                bool hasProfiles = MatchingProfiles.Count > 0;
-                panel.Actions.Add(hasProfiles ? "Open Workflow Profiles" : "Create Workflow Profile", () => FinishAndNavigate(hasProfiles ? "/configuration?tab=workflow-profiles" : "/workflow-profiles/new?scope=Vessel&vesselId=" + Uri.EscapeDataString(vesselId)));
-                bool hasEnvironments = MatchingEnvironments.Count > 0;
-                panel.Actions.Add(hasEnvironments ? "Open Environments" : "Create Environment", () => FinishAndNavigate(hasEnvironments ? "/delivery?tab=environments" : "/environments/new?vesselId=" + Uri.EscapeDataString(vesselId) + "&kind=Development"));
-                string branch = vessel.DefaultBranch ?? "";
-                panel.Actions.Add("Run First Check", () => FinishAndNavigate("/delivery?tab=checks&vesselId=" + Uri.EscapeDataString(vesselId) + "&branchName=" + Uri.EscapeDataString(branch)));
+                panel.Actions.Add("Try Again", SubmitQuestion);
+                panel.Actions.Add("Choose Another Captain", () => GoTo(3));
             }
 
-            panel.Actions.Add("Open Playbooks", () => FinishAndNavigate("/configuration?tab=playbooks"));
-            panel.Actions.Add("Finish Setup", Finish);
-            if (hadFocus && focusedButton >= 0 && focusedButton < panel.Actions.Buttons.Count) panel.Actions.Scope.Focus(panel.Actions.Buttons[focusedButton]);
+            string conversationId = Answer.ConversationId;
+            if (conversationId.Length > 0)
+                panel.Actions.Add(state == SetupFirstAnswerStateEnum.Answered ? "Keep Talking" : "Open Conversation", () => FinishAndNavigate(TabLinks.Conversation(conversationId)));
+            if (state == SetupFirstAnswerStateEnum.Answered)
+            {
+                panel.Actions.Add("Prepare Repository", () => FinishAndNavigate("/vessels/" + ActiveVesselId + "/onboarding"));
+                panel.Actions.Add("Finish", Finish);
+            }
+
+            if (hadFocus && panel.Actions.Buttons.Count > 0) panel.Actions.Scope.Focus(panel.Actions.Buttons[0]);
         }
 
-        private static string IdShort(string? id)
+        private string AnswerMarkdown(SetupFirstAnswerStateEnum state)
         {
-            if (String.IsNullOrEmpty(id)) return "-";
-            return id.Length > 12 ? id.Substring(0, 12) : id;
+            List<string> parts = new List<string>();
+            if (state == SetupFirstAnswerStateEnum.Failed)
+            {
+                parts.Add("**" + L("No answer this time.") + "** " + Answer.Error);
+                parts.Add(L("Try again, or choose another captain. If the agent is not signed in, sign in to it first on the computer that runs it."));
+            }
+            else if (state != SetupFirstAnswerStateEnum.Answered)
+            {
+                parts.Add(Answer.NeedsPermission
+                    ? L("The agent waits for your permission. Open the conversation to allow or refuse what it wants to do.")
+                    : Answer.WaitDetail.Length > 0 ? Answer.WaitDetail
+                    : Answer.Slow
+                        ? L("This takes longer than usual. You do not have to wait: close the wizard, and the answer will be in the conversation.")
+                        : Context.Loc.T("{{executive}} is reading the repository. The first answer can take a minute or two.", LocalizationArgs.Of("executive", Answer.Executive)));
+            }
+
+            if (Answer.Text.Length > 0)
+            {
+                parts.Add("### " + Answer.Executive);
+                parts.Add(Answer.Text);
+            }
+
+            if (state == SetupFirstAnswerStateEnum.Answered) parts.Add(L("Setup is done. You can keep talking, or look at your repository."));
+            return String.Join("\n\n", parts);
         }
 
         #endregion

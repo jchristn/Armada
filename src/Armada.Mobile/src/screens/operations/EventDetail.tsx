@@ -1,7 +1,7 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
-import { deleteEventsBatch, getEvent } from '@armada/client';
+import { deleteEventsBatch, getEvent } from 'armada-ai-client';
 import { formatEventPayload } from '@dashboard/lib/eventPayload';
 import { entityRoute } from '@dashboard/lib/routing';
 import { JsonSheet } from '../../components/app/JsonSheet';

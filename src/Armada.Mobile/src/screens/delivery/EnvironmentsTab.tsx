@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createEnvironment, deleteEnvironment, listEnvironments, updateEnvironment } from '@armada/client';
-import type { DeploymentEnvironment } from '@armada/client/types/models';
+import { createEnvironment, deleteEnvironment, listEnvironments, updateEnvironment } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { DeploymentEnvironment } from 'armada-ai-client/types/models';
 import { ENVIRONMENT_KINDS } from '@dashboard/lib/environmentForm';
 import { buildEnvironmentDuplicatePayload } from '@dashboard/lib/duplicates';
 import { useAuth } from '../../auth/AuthContext';
@@ -11,7 +12,7 @@ import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL, useNameMap, useVessels, valueOptions } from '../../resource/lookups';
+import { useNameMap, useVessels, valueOptions } from '../../resource/lookups';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { EnvironmentDetailView } from './EnvironmentDetail';
 import { environmentFields, environmentPayload, environmentValues, newEnvironmentValues } from './environmentForm';
@@ -32,7 +33,7 @@ export function EnvironmentsTab() {
   const { confirm, dialog } = useConfirm('environment-confirm');
   const selection = useSelection((id) => `/environments/${id}`);
 
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listEnvironments(ALL)).objects ?? [], [], { fallbackError: t('Failed to load environments.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listEnvironments)).objects ?? [], [], { fallbackError: t('Failed to load environments.') });
   useReloadOnFocus(reload);
   const environments = useMemo(() => data ?? [], [data]);
 

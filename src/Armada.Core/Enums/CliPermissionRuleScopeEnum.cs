@@ -25,6 +25,12 @@ namespace Armada.Core.Enums
         /// One captain (missions and Ask turns).
         /// </summary>
         [EnumMember(Value = "Captain")]
-        Captain
+        Captain,
+
+        /// <summary>
+        /// One employee, whichever captain it runs on.
+        /// </summary>
+        [EnumMember(Value = "Employee")]
+        Employee
     }
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createIncident, deleteIncident, listIncidents } from '@armada/client';
-import type { Incident } from '@armada/client/types/models';
+import { createIncident, deleteIncident, listIncidents } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Incident } from 'armada-ai-client/types/models';
 import { INCIDENT_SEVERITIES, INCIDENT_STATUSES } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';
@@ -12,7 +13,7 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL, useVessels, valueOptions } from '../../resource/lookups';
+import { useVessels, valueOptions } from '../../resource/lookups';
 import { statusBadge } from '../../resource/status';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { useDeployments, useEnvironments, useReleases } from './deliveryLookups';
@@ -35,7 +36,7 @@ export function IncidentsTab() {
   const { confirm, dialog } = useConfirm('incident-confirm');
   const selection = useSelection((id) => `/incidents/${id}`);
 
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listIncidents(ALL)).objects ?? [], [], { live: ['incident.'], fallbackError: t('Failed to load incidents.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listIncidents)).objects ?? [], [], { live: ['incident.'], fallbackError: t('Failed to load incidents.') });
   useReloadOnFocus(reload);
   const incidents = useMemo(() => data ?? [], [data]);
 

@@ -112,7 +112,7 @@ namespace Test.Shared.Suites.Database
                 device.UserId = "usr_b";
                 device.Platform = PushPlatformEnum.Android;
                 device.DeviceName = "renamed";
-                device.Categories = new List<PushCategoryEnum> { PushCategoryEnum.AskProposal };
+                device.Categories = new List<PushCategoryEnum> { PushCategoryEnum.Proposal };
                 device.LastSeenUtc = _Fixed.AddHours(1);
                 device.ExpoPushToken = "ExponentPushToken[ignoredonupdate]";
                 await db.PushDevices.UpdateAsync(device).ConfigureAwait(false);
@@ -122,7 +122,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual("usr_b", read.UserId);
                 AssertEqual(PushPlatformEnum.Android, read.Platform);
                 AssertEqual("renamed", read.DeviceName);
-                AssertEqual("AskProposal", String.Join(",", read.Categories));
+                AssertEqual("Proposal", String.Join(",", read.Categories));
                 AssertEqual(token, read.ExpoPushToken, "the token is fixed");
                 AssertSameInstant(_Fixed.AddHours(1), read.LastSeenUtc, "last seen");
                 AssertSameInstant(_Fixed, read.CreatedUtc, "created is fixed");

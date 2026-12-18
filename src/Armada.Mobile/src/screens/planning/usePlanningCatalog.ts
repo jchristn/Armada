@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { listCaptains, listFleets, listPipelines, listVessels } from '@armada/client';
-import type { Captain, Fleet, Pipeline, Vessel } from '@armada/client/types/models';
+import { listCaptains, listFleets, listPipelines, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, Fleet, Pipeline, Vessel } from 'armada-ai-client/types/models';
 import { sortByName } from '@dashboard/lib/sortByName';
 import { useLiveResource } from '../../build/useLiveResource';
 
@@ -16,19 +17,18 @@ export interface PlanningCatalog {
   pipelineName: (id: string | null) => string;
 }
 
-const ALL = { maxResults: 9999 };
 
 /**
  * Captains (live: reloaded on captain.changed so readiness to plan stays current), fleets, vessels (by name), and
  * pipelines. A list that fails to load is treated as empty, like the dashboard.
  */
 export function usePlanningCatalog(): PlanningCatalog {
-  const captains = useLiveResource(async () => (await listCaptains(ALL).catch(() => null))?.objects ?? [], [], { live: ['captain.changed', 'captain.created', 'captain.deleted'] });
+  const captains = useLiveResource(async () => (await listAll(listCaptains).catch(() => null))?.objects ?? [], [], { live: ['captain.changed', 'captain.created', 'captain.deleted'] });
   const rest = useLiveResource(async () => {
     const [fleets, vessels, pipelines] = await Promise.all([
-      listFleets(ALL).catch(() => null),
-      listVessels(ALL).catch(() => null),
-      listPipelines(ALL).catch(() => null),
+      listAll(listFleets).catch(() => null),
+      listAll(listVessels).catch(() => null),
+      listAll(listPipelines).catch(() => null),
     ]);
     return {
       fleets: fleets?.objects ?? [],

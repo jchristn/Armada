@@ -10,7 +10,7 @@ namespace Armada.Tui.Approvals
     /// <summary>
     /// Localized text for CLI tool permission requests shared by the Approvals center and the Ask transcript: the row
     /// title (tool and command), where the captain runs (captain, vessel, mission or conversation), the expiry
-    /// countdown, the status, and the one-line explanation of a refused tool call from the thread's typed
+    /// countdown, the status, and the one-line explanation of a refused tool call from the conversation's typed
     /// <see cref="CliPermissionResolution"/>. Every string goes through the shared catalog. Thread-safe (stateless).
     /// </summary>
     public static class CliPermissionText
@@ -48,7 +48,7 @@ namespace Armada.Tui.Approvals
             if (mission != null) parts.Add(L(loc, "Mission") + " " + mission);
             else
             {
-                string? thread = First(request.ThreadTitle, request.ThreadId);
+                string? thread = First(request.ConversationTitle, request.ConversationId);
                 if (thread != null) parts.Add(L(loc, "Conversation") + " " + thread);
             }
 
@@ -87,6 +87,20 @@ namespace Armada.Tui.Approvals
         }
 
         /// <summary>
+        /// How long a pending request still holds its run, or that the run was stopped and waits for the answer.
+        /// </summary>
+        /// <param name="loc">Localizer, or null for English.</param>
+        /// <param name="request">Request.</param>
+        /// <param name="nowUtc">Now.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">The request is missing.</exception>
+        public static string Remaining(ITextLocalizer? loc, CliPermissionRequest request, DateTime nowUtc)
+        {
+            if (request == null) throw new ArgumentNullException(nameof(request));
+            return request.ParkedUtc.HasValue ? L(loc, "Waiting for an answer. The run was stopped and its work is kept.") : ExpiresIn(loc, request.ExpiresUtc, nowUtc);
+        }
+
+        /// <summary>
         /// Status label.
         /// </summary>
         /// <param name="loc">Localizer, or null for English.</param>
@@ -115,6 +129,7 @@ namespace Armada.Tui.Approvals
         {
             switch (scope)
             {
+                case CliPermissionRuleScopeEnum.Employee: return L(loc, "This employee");
                 case CliPermissionRuleScopeEnum.Captain: return L(loc, "This captain");
                 case CliPermissionRuleScopeEnum.Vessel: return L(loc, "This vessel");
                 case CliPermissionRuleScopeEnum.Global: return L(loc, "Everywhere (global)");
@@ -192,6 +207,7 @@ namespace Armada.Tui.Approvals
             {
                 case CliPermissionRuleScopeEnum.Vessel: return L(loc, "Vessel");
                 case CliPermissionRuleScopeEnum.Captain: return L(loc, "Captain");
+                case CliPermissionRuleScopeEnum.Employee: return L(loc, "Employee");
                 default: return L(loc, "Global");
             }
         }
@@ -204,25 +220,27 @@ namespace Armada.Tui.Approvals
         /// <param name="rule">Rule.</param>
         /// <param name="vesselName">Vessel name for the rule's vessel, or null.</param>
         /// <param name="captainName">Captain name for the rule's captain, or null.</param>
+        /// <param name="employeeName">Name of the rule's employee, or null.</param>
         /// <returns>Text.</returns>
-        public static string Target(ITextLocalizer? loc, CliPermissionRule rule, string? vesselName, string? captainName)
+        public static string Target(ITextLocalizer? loc, CliPermissionRule rule, string? vesselName, string? captainName, string? employeeName = null)
         {
             if (rule == null) throw new ArgumentNullException(nameof(rule));
             string text;
             if (rule.Scope == CliPermissionRuleScopeEnum.Vessel) text = L(loc, "Vessel {{name}}", "name", First(vesselName, rule.VesselId) ?? "-");
             else if (rule.Scope == CliPermissionRuleScopeEnum.Captain) text = L(loc, "Captain {{name}}", "name", First(captainName, rule.CaptainId) ?? "-");
+            else if (rule.Scope == CliPermissionRuleScopeEnum.Employee) text = L(loc, "Employee {{name}}", "name", First(employeeName, rule.EmployeeId) ?? "-");
             else text = L(loc, "Global");
             if (String.IsNullOrEmpty(rule.TenantId)) text += " " + L(loc, "(all tenants)");
             return text;
         }
 
         /// <summary>
-        /// One-line explanation of a tool call the CLI refused for lack of permission, from the thread's resolution:
+        /// One-line explanation of a tool call the CLI refused for lack of permission, from the conversation's resolution:
         /// Refuse names the policy source (and the fallback reason) and where to change it; ApproveInArmada points at
         /// the permission card.
         /// </summary>
         /// <param name="loc">Localizer, or null for English.</param>
-        /// <param name="resolution">The thread's CLI permission resolution, or null when unknown.</param>
+        /// <param name="resolution">The conversation's CLI permission resolution, or null when unknown.</param>
         /// <returns>Explanation.</returns>
         public static string DeniedExplanation(ITextLocalizer? loc, CliPermissionResolution? resolution)
         {
@@ -245,10 +263,10 @@ namespace Armada.Tui.Approvals
             switch (source)
             {
                 case CliPermissionPolicySourceEnum.RunApproval: return L(loc, "this run");
-                case CliPermissionPolicySourceEnum.AskThread: return L(loc, "this conversation");
-                case CliPermissionPolicySourceEnum.VesselAutoApprove: return L(loc, "the vessel's auto-approve setting");
+                case CliPermissionPolicySourceEnum.Conversation: return L(loc, "this conversation");
+                case CliPermissionPolicySourceEnum.Employee: return L(loc, "the employee");
                 case CliPermissionPolicySourceEnum.Captain: return L(loc, "the captain");
-                case CliPermissionPolicySourceEnum.CaptainAutoApprove: return L(loc, "the captain's auto-approve setting");
+                case CliPermissionPolicySourceEnum.DenyRule: return L(loc, "a rule that denies every command");
                 case CliPermissionPolicySourceEnum.ServerDefault: return L(loc, "the server default");
                 default: return source.ToString();
             }

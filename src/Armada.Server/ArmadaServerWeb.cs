@@ -4,6 +4,7 @@ namespace Armada.Server
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Server.Routes;
     using ArmadaConstants = Armada.Core.Constants;
     using WatsonWebserver;
@@ -44,6 +45,24 @@ namespace Armada.Server
         #region Internal-Methods
 
         /// <summary>
+        /// Create what is recorded around every REST request and MCP call.
+        /// </summary>
+        internal void CreateRecords()
+        {
+            IdempotencyService idempotency = new IdempotencyService(_Components.Database);
+            AttentionService attention = new AttentionService(_Components.Database, _Components.Logging);
+            _Components.AgentAudit = new AgentAuditService(_Components.Database, _Components.Logging);
+            _Components.McpRecords = new Records.McpCallRecords(_Components.AgentAudit, attention, idempotency);
+            _Components.RequestRecords = new Records.RequestRecords(
+                idempotency,
+                attention,
+                ctx => _Components.RequestAuthContexts.TryGetValue(ctx, out AuthContext? caller) ? caller : null,
+                _Server.Routes.ResolveRegisteredRouteTemplate,
+                answer => _Components.App.Serializer.SerializeJson(answer, false),
+                _Components.Logging);
+        }
+
+        /// <summary>
         /// Build the web server from the settings. It is not started, and has no routes yet.
         /// </summary>
         /// <returns>The web server.</returns>
@@ -63,6 +82,10 @@ namespace Armada.Server
             // 409 Conflict, never a 500 carrying provider text.
             app.Middleware.Add(RouteErrorMapper.DuplicateEntityMiddlewareAsync);
             app.Middleware.Add(_Components.SocketCommandOrigin.ReplyFormatMiddlewareAsync);
+            // A repeat answered from its idempotency key runs nothing, so it is neither attributed nor counted as an act.
+            app.Middleware.Add(_Components.RequestRecords.RunOnceAsync);
+            app.Middleware.Add(_Components.RequestRecords.AttributeAsync);
+            app.Middleware.Add(_Components.RequestRecords.AttendAsync);
 
             _Components.OpenApi = OpenApi.OpenApiEndpoint.Register(app, openApi =>
             {
@@ -108,12 +131,12 @@ namespace Armada.Server
                     Scheme = "bearer",
                     Description = "A bearer token, sent as Authorization: Bearer <token>."
                 };
-                openApi.SecuritySchemes["ApiKey"] = new OpenApiSecurityScheme
+                openApi.SecuritySchemes["Session"] = new OpenApiSecurityScheme
                 {
                     Type = "apiKey",
-                    Name = "X-Api-Key",
+                    Name = "X-Token",
                     In = "header",
-                    Description = "API key for authenticating requests. Configure via ArmadaSettings.ApiKey."
+                    Description = "The token of a session, from POST /api/v1/authenticate."
                 };
             });
 

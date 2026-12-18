@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Build
     using System.Linq;
     using System.Text.Json;
     using System.Threading;
+    using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -58,8 +59,8 @@ namespace Armada.Tui.Screens.Build
             {
                 ArmadaPageQuery query = new ArmadaPageQuery();
                 query.MaxResults = 1000;
-                EnumerationResult<Captain>? captains = await c.Captains.ListAsync(query, t).ConfigureAwait(false);
-                EnumerationResult<BatteryPackInfo>? packs = await c.Battery.ListPacksAsync(new PagedQuery { MaxResults = 1000 }, t).ConfigureAwait(false);
+                EnumerationResult<Captain>? captains = await ArmadaPaging.ReadWholeAsync(query, c.Captains.ListAsync, t).ConfigureAwait(false);
+                EnumerationResult<BatteryPackInfo>? packs = await ArmadaPaging.ReadWholeAsync(new PagedQuery { MaxResults = 1000 }, c.Battery.ListPacksAsync, t).ConfigureAwait(false);
                 return new KeyValuePair<List<Captain>, List<BatteryPackInfo>>(captains?.Objects ?? new List<Captain>(), packs?.Objects ?? new List<BatteryPackInfo>());
             }, data => ShowForm(screen, captain, IdleEvaluators(captain, data.Key), data.Value), "Failed to load evaluation options.");
         }

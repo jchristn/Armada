@@ -3,11 +3,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RuntimeLoginDetail from './RuntimeLoginDetail';
 import {
   ApiError, getRuntimeLogin, getRuntimeLoginSignIn, getRuntimeLoginUsage, listHarbors, listRuntimeLoginCaptains, verifyRuntimeLogin,
-} from '@armada/client';
-import type { Captain, RuntimeLogin, WebSocketMessage } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { Captain, RuntimeLogin, WebSocketMessage } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   getRuntimeLogin: vi.fn(),
   getRuntimeLoginSignIn: vi.fn(),
   getRuntimeLoginUsage: vi.fn(),

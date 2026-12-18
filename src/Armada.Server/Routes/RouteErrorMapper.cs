@@ -19,7 +19,9 @@ namespace Armada.Server.Routes
     /// <see cref="VesselCheckoutUnavailableException"/> (the vessel has no checkout on the Admiral host or any connected
     /// Harbor) is always 409 with a <see cref="VesselCheckoutErrorDetail"/> in Data. A
     /// <see cref="HostedModeRefusedException"/> (a hosted Admiral refusing work on its own host) is always 409 with a
-    /// <see cref="HostedModeErrorDetail"/> (Code HostedModeRefused) in Data.
+    /// <see cref="HostedModeErrorDetail"/> (Code HostedModeRefused) in Data. A <see cref="FrozenException"/> and a
+    /// <see cref="GuardTrippedException"/> are always 409, and a <see cref="PersonOnlyException"/> 403, with a
+    /// <see cref="HoldErrorDetail"/> in Data.
     /// </summary>
     public static class RouteErrorMapper
     {
@@ -54,6 +56,7 @@ namespace Armada.Server.Routes
             if (UniqueConstraintViolation.Translate(ex) != null) return 409;
             if (ex is VesselCheckoutUnavailableException) return 409;
             if (ex is HostedModeRefusedException) return 409;
+            if (ex is FrozenException || ex is GuardTrippedException) return 409;
             if (ex is KeyNotFoundException) return 404;
             if (ex is ArgumentException) return 400;
             if (ex is UnauthorizedAccessException) return 403;
@@ -111,7 +114,7 @@ namespace Armada.Server.Routes
             }
             int statusCode = StatusCodeFor(ex, invalidOperationStatusCode);
             req.Http.Response.StatusCode = statusCode;
-            return new ApiErrorResponse { Error = ResultFor(statusCode), Message = UserFacingExceptionMessage.For(ex) };
+            return new ApiErrorResponse { Error = ResultFor(statusCode), Message = UserFacingExceptionMessage.For(ex), Data = HoldErrorDetail.For(ex) };
         }
 
         /// <summary>
@@ -260,6 +263,13 @@ namespace Armada.Server.Routes
                 // Work a hosted Admiral (2.0.0) will not run on its own host is a typed 409, never a 500.
                 WebserverException conflict = new WebserverException(ApiResultEnum.Conflict, hosted.Message, hosted);
                 conflict.Data = HostedModeErrorDetail.FromException(hosted);
+                throw conflict;
+            }
+            catch (Exception held) when (held is FrozenException || held is GuardTrippedException)
+            {
+                // Work a freeze holds or a guard refuses (2.0.0) is a typed 409, never a 500.
+                WebserverException conflict = new WebserverException(ApiResultEnum.Conflict, held.Message, held);
+                conflict.Data = HoldErrorDetail.For(held);
                 throw conflict;
             }
             catch (CollectionLimitExceededException limit)

@@ -6,10 +6,10 @@ import {
   markSignalRead,
   deleteSignalsBatch,
   listCaptains,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
-import { listAll } from '@armada/client/paging';
-import type { Signal, Captain } from '@armada/client/types/models';
+import { listAll } from 'armada-ai-client/paging';
+import type { Signal, Captain } from 'armada-ai-client/types/models';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import CopyButton from '../components/shared/CopyButton';

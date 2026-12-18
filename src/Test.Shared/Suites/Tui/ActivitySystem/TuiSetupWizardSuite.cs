@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
     using System.Linq;
     using System.Net;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
     using Armada.Tui.Screens;
     using Armada.Tui.Screens.Admin;
     using Armada.Tui.Widgets;
@@ -26,7 +27,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(TuiCase.Sync(Suite, "walk_all_steps", "Keyboard walk creates fleet, vessel, captain, dispatches, and hands off", () =>
+            cases.Add(TuiCase.Sync(Suite, "walk_all_steps", "Keyboard walk creates fleet, vessel and captain, asks the executive, and shows its answer", () =>
             {
                 StubHttpHandler stub = EmptyServer();
                 using (TuiTestHost host = TuiCase.SignedIn(140, 44, "/setup", stub))
@@ -35,9 +36,9 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertTrue(host.PumpUntil(() => !screen.Loading), "resources loaded");
                     string frame = host.Screen();
                     TuiScreenDump.Write("setup-objective", frame);
-                    TuiCase.Contains(frame, "Launch Armada With One Mission", "title");
-                    TuiCase.Contains(frame, "Step 1 of 6", "step count");
-                    TuiCase.Contains(frame, "Pick a fleet", "objective text");
+                    TuiCase.Contains(frame, "Set Up Armada", "title");
+                    TuiCase.Contains(frame, "Step 1 of 5", "step count");
+                    TuiCase.Contains(frame, "Name a group", "what the wizard does");
 
                     host.Press("tab");
                     AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Navigation), "navigation focused");
@@ -73,119 +74,109 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
 
                     TuiScreenDump.Write("setup-captain", host.Screen());
                     host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 4), "advanced to dispatch");
+                    AssertTrue(host.PumpUntil(() => screen.Current == 4), "advanced to the question");
                     AssertEqual(1, stub.CountFor("POST", "/api/v1/captains"), "one captain post");
                     StubRequest captainPost = stub.Last("POST", "/api/v1/captains");
                     SetupWizardCaptainBody captainBody = captainPost.BodyAs<SetupWizardCaptainBody>();
                     AssertEqual("Setup Captain", captainBody.Name, "captain name");
                     AssertEqual("ClaudeCode", captainBody.Runtime, "captain runtime");
                     AssertEqual("Standard", captainBody.Tier, "captain tier");
-                    AssertEqual("For setup missions, prefer read-only repository inspection unless the mission explicitly asks for code changes.", captainBody.SystemInstructions, "captain instructions");
+                    AssertNull(captainBody.SystemInstructions, "no instructions of the wizard's own");
                     AssertFalse(JsonShape.HasPropertyAnywhere(captainPost.Body, "RuntimeOptionsJson"), "no mux options: " + captainPost.Body);
 
-                    string dispatchFrame = host.Screen();
-                    TuiScreenDump.Write("setup-dispatch", dispatchFrame);
-                    TuiCase.Contains(dispatchFrame, "Available Captain: Setup Captain", "summary");
+                    TuiScreenDump.Write("setup-question", host.Screen());
+                    AssertTrue(host.WaitForText("Ada is your executive"), "the executive's name\n" + host.Screen());
+                    TuiCase.Contains(screen.Question.Value, "armada (/tmp/repo)", "the question names the vessel");
                     host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 5), "advanced to handoff");
-                    AssertEqual(1, stub.CountFor("POST", "/api/v1/missions"), "one mission post");
-                    SetupWizardDispatchBody dispatchBody = stub.LastBody<SetupWizardDispatchBody>("POST", "/api/v1/missions");
-                    AssertEqual("vsl_new", dispatchBody.VesselId, "dispatch vessel");
-                    AssertEqual("Repository onboarding survey", dispatchBody.Title, "dispatch title");
-                    AssertEqual(100, dispatchBody.Priority, "dispatch priority");
-                    AssertTrue(host.PumpUntil(() => stub.CountFor("GET", "/api/v1/vessels/vsl_new/readiness") == 1), "readiness loaded");
-                    AssertTrue(host.WaitForText("Readiness: 1/3"), "readiness shown");
-                    string handoff = host.Screen();
-                    TuiScreenDump.Write("setup-handoff", handoff);
-                    TuiCase.Contains(handoff, "Dispatched mission \"Repository onboarding survey\".", "dispatch result");
-                    TuiCase.Contains(handoff, "msn_setup1", "mission id");
-                    TuiCase.Contains(handoff, "Configure a workflow profile", "next recommended step");
-                    TuiCase.Contains(handoff, "Open Vessel Onboarding", "handoff link");
-                    TuiCase.Contains(handoff, "Create Workflow Profile", "no profiles yet");
+                    AssertTrue(host.WaitForText("Ada is reading the repository"), "waiting\n" + host.Screen());
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/conversations") == 1), "conversation opened");
+                    ConversationCreateRequest conversation = stub.LastBody<ConversationCreateRequest>("POST", "/api/v1/conversations");
+                    AssertEqual("vsl_new cpt_new", conversation.VesselId + " " + conversation.CaptainId, "about the vessel, with the captain");
+                    AssertTrue(host.WaitForText("It is an orchestrator."), "the answer\n" + host.Screen());
+                    AssertEqual(SetupFirstAnswerStateEnum.Answered, screen.Answer.State, "answered");
+                    AssertEqual(0, stub.CountFor("POST", "/api/v1/missions"), "no mission is sent");
+                    TuiScreenDump.Write("setup-answer", host.Screen());
 
-                    host.Press("tab");
-                    SetupWizardPanel panel = screen.Panels[5];
-                    AssertTrue(ReferenceEquals(panel.Scope.Focused, panel.Actions), "handoff actions focused");
-                    for (int i = 0; i < 20 && !Focused(panel.Actions, "Finish Setup"); i++) host.Press("right");
-                    AssertTrue(Focused(panel.Actions, "Finish Setup"), "finish focused");
+                    SetupWizardPanel panel = screen.Panels[4];
+                    for (int i = 0; i < 4 && !ReferenceEquals(panel.Scope.Focused, panel.Actions); i++) host.Press("tab");
+                    AssertTrue(Focused(panel.Actions, "Keep Talking"), "the first action");
                     host.Press("enter");
                     AssertTrue(host.Tui.Context.Prefs.Current.SetupCompleted, "completed flag");
-                    AssertEqual("/missions", host.Tui.Context.Router.Current!.Path, "lands on missions");
+                    AssertEqual("/conversations/cnv_1", host.Tui.Context.Router.Current!.Path, "the conversation");
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "dispatch_wrapped_warning", "A mission no captain can take yet: the wrapped { Mission, Warning } reply shows the warning and the mission id", () =>
+            cases.Add(TuiCase.Sync(Suite, "answer_fails", "An answer that fails says why, can be asked again in the same conversation, and leads back to the captains", () =>
             {
-                StubHttpHandler stub = EmptyServer();
-                stub.On("POST", "/api/v1/missions", body => StubHttpHandler.Response(HttpStatusCode.Created,
-                    "{\"Mission\":{\"Id\":\"msn_wait1\",\"Title\":\"Repository onboarding survey\",\"Status\":\"Pending\",\"VesselId\":\"vsl_new\"},\"Warning\":\"Mission created but could not be assigned to any captain.\"}"));
-                stub.Json("GET", "/api/v1/missions/msn_wait1", "{\"Id\":\"msn_wait1\",\"Title\":\"Repository onboarding survey\",\"Status\":\"Pending\",\"VesselId\":\"vsl_new\"}");
+                StubHttpHandler stub = PopulatedServer();
+                stub.Json("POST", "/api/v1/conversations/cnv_1/messages/enumerate", Messages("Error", "The agent is not signed in."));
+                using (TuiTestHost host = TuiCase.SignedIn(80, 30, "/setup", stub))
+                {
+                    SetupWizardScreen screen = Current(host);
+                    AssertTrue(host.PumpUntil(() => !screen.Loading), "loaded");
+                    screen.SubmitFleet();
+                    screen.SubmitVessel();
+                    screen.SubmitCaptain();
+                    AssertEqual(4, screen.Current, "question");
+                    screen.SubmitQuestion();
+                    AssertTrue(host.PumpUntil(() => screen.Answer.State == SetupFirstAnswerStateEnum.Failed), "failed");
+                    TuiCase.Contains(host.Screen(), "The agent is not signed in.", "why, in a narrow window");
+                    SetupWizardActionBar actions = screen.Panels[4].Actions;
+                    AssertEqual("Try Again|Choose Another Captain|Open Conversation", String.Join("|", actions.Buttons.Select(b => b.Label)), "ways on");
+                    actions.Buttons[0].Press();
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/conversations/cnv_1/messages") == 2), "asked again");
+                    AssertEqual(1, stub.CountFor("POST", "/api/v1/conversations"), "in the same conversation");
+                    AssertTrue(host.PumpUntil(() => screen.Answer.State == SetupFirstAnswerStateEnum.Failed), "failed again");
+                    actions.Buttons.First(b => b.Label == "Choose Another Captain").Press();
+                    AssertEqual(3, screen.Current, "captains");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "captain_cannot_host", "A captain that cannot host an executive is explained where it is picked, and the dashboard names the same runtimes", () =>
+            {
+                StubHttpHandler stub = PopulatedServer();
+                stub.Json("GET", "/api/v1/captains", "{\"Objects\":[{\"Id\":\"cpt_anti\",\"Name\":\"Robot\",\"Runtime\":\"Antigravity\",\"State\":\"Idle\"}],\"TotalRecords\":1}");
                 using (TuiTestHost host = TuiCase.SignedIn(140, 44, "/setup", stub))
                 {
                     SetupWizardScreen screen = Current(host);
-                    AssertTrue(host.PumpUntil(() => !screen.Loading), "resources loaded");
-                    TuiCase.Contains(host.Screen(), "Step 1 of 6", "objective step drawn");
-                    host.Press("tab");
-                    AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Navigation), "navigation focused");
-                    host.Press("right").Press("enter");
-                    AssertEqual(1, screen.Current, "fleet step");
-                    host.Press("ctrl+u").Type("Lab Fleet").Press("tab").Press("ctrl+u").Type("Setup lab");
-                    host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 2), "vessel step\n" + host.Screen());
-                    host.Type("armada").Press("tab").Press("tab").Type("/tmp/repo").Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 3), "captain step");
-                    host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 4), "dispatch step");
-                    host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 5), "handoff");
-                    AssertEqual("msn_wait1", screen.DispatchedMission?.Id, "mission id read from the wrapped reply");
-                    AssertEqual(Armada.Core.Services.UsageSelectionText.Get("usageSelection.missionWaiting"), screen.DispatchWarning, "a Pending mission shows the shared waiting message");
-                    AssertTrue(host.WaitForText("not assigned to a captain yet"), "warning shown\n" + host.Screen());
-                    TuiCase.Contains(host.Screen(), "msn_wait1", "mission id shown");
+                    AssertTrue(host.PumpUntil(() => !screen.Loading), "loaded");
+                    AssertEqual(SetupWizardModeEnum.New, screen.CaptainMode, "offers a new captain first");
+                    screen.GoTo(3);
+                    screen.SetCaptainMode(SetupWizardModeEnum.Existing);
+                    TuiCase.Contains(host.Screen(), "Missions only", "marked in the list");
+                    screen.SubmitCaptain();
+                    AssertTrue(host.WaitForText("Robot runs on Antigravity"), "why\n" + host.Screen());
+                    AssertEqual(3, screen.Current, "stays on the step");
                 }
+
+                string shared = System.IO.File.ReadAllText(System.IO.Path.Combine(DashboardSource.RepoRoot(), "src/Armada.Dashboard/src/lib/firstAnswer.ts"));
+                foreach (AgentRuntimeEnum runtime in Enum.GetValues<AgentRuntimeEnum>())
+                    AssertEqual(Armada.Core.Services.CaptainThreadMcpPlanner.SupportsApprovalGating(runtime), shared.Contains("'" + runtime + "'", StringComparison.Ordinal), "EXECUTIVE_RUNTIMES and " + runtime);
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "handoff_explains_failed_mission", "A failed first mission: the handoff shows the full id, the failure reason, the rescue missions, and a View Mission Log action", () =>
+            cases.Add(TuiCase.Sync(Suite, "what_changed", "The first sign-in after an upgrade opens What Changed and marks it seen; a server that was never upgraded has no such tab", () =>
             {
-                StubHttpHandler stub = EmptyServer();
-                string failed = "{\"Id\":\"msn_setupfail1\",\"Title\":\"Repository onboarding survey\",\"Status\":\"Failed\",\"VesselId\":\"vsl_new\",\"FailureReason\":\"Agent exited with code 1: nothing to commit\"}";
-                stub.On("POST", "/api/v1/missions", body => StubHttpHandler.Response(HttpStatusCode.Created, failed));
-                stub.Json("GET", "/api/v1/missions/msn_setupfail1", failed);
-                stub.Json("GET", "/api/v1/incidents", "{\"Objects\":[{\"Id\":\"inc_1\",\"Title\":\"Mission failed\",\"MissionId\":\"msn_setupfail1\",\"RescueMissionIds\":[\"msn_rescue1\"]}],\"TotalRecords\":1}");
-                stub.Json("GET", "/api/v1/missions/msn_rescue1", "{\"Id\":\"msn_rescue1\",\"Title\":\"[Rescue] Repository onboarding survey\",\"Status\":\"InProgress\",\"VesselId\":\"vsl_new\"}");
-                stub.Json("GET", "/api/v1/missions/msn_setupfail1/log", "{\"Log\":\"cloning\\nnothing to commit, working tree clean\",\"Lines\":2,\"TotalLines\":2}");
-                using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/setup", stub))
+                StubHttpHandler stub = PopulatedServer();
+                stub.Json("GET", "/api/v1/upgrade-report", "{\"Report\":{\"Id\":\"upg_1\",\"Status\":\"Completed\",\"ToProductVersion\":\"2.0.0\",\"CompletedUtc\":\"2026-12-01T00:00:00Z\",\"Detail\":{\"Findings\":[{\"Kind\":\"NameNotResolved\",\"Severity\":\"Warning\",\"Subject\":\"Old name\",\"Message\":\"has no employee\"}]}},\"Show\":true,\"Harbors\":[{\"Id\":\"hbr_1\",\"Name\":\"Laptop\"}]}");
+                stub.Json("POST", "/api/v1/upgrade-report/seen", "{\"Show\":false}");
+                using (TuiTestHost host = TuiCase.SignedIn(120, 60, "/missions", stub))
                 {
-                    SetupWizardScreen screen = Current(host);
-                    AssertTrue(host.PumpUntil(() => !screen.Loading), "resources loaded");
-                    TuiCase.Contains(host.Screen(), "Step 1 of 6", "objective step drawn");
-                    host.Press("tab");
-                    host.Press("right").Press("enter");
-                    AssertEqual(1, screen.Current, "fleet step");
-                    host.Press("ctrl+u").Type("Lab Fleet").Press("tab").Press("ctrl+u").Type("Setup lab");
-                    host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 2), "vessel step");
-                    host.Type("armada").Press("tab").Press("tab").Type("/tmp/repo").Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 3), "captain step");
-                    host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 4), "dispatch step");
-                    host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 5), "handoff");
+                    _ = SetupWizardAutoOpen.CheckAsync(host.Tui.Context);
+                    AssertTrue(host.WaitForText("armada login"), "opened\n" + host.Screen());
+                    string frame = host.Screen();
+                    TuiScreenDump.Write("what-changed", frame);
+                    foreach (string text in new string[] { "What Changed", "Harbors to update", "Laptop", "Please check", "Old name" }) TuiCase.Contains(frame, text, text);
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/upgrade-report/seen") == 1), "marked seen");
+                }
 
-                    AssertTrue(host.PumpUntil(() => screen.RescueMissions.Count == 1), "rescue missions loaded");
-                    AssertTrue(host.WaitForText("[Rescue] Repository onboarding survey"), "rescue shown\n" + host.Screen());
-                    string handoff = host.Screen();
-                    TuiScreenDump.Write("setup-handoff-failed", handoff);
-                    TuiCase.Contains(handoff, "msn_setupfail1", "full mission id");
-                    TuiCase.Contains(handoff, "The mission failed.", "failure headline");
-                    TuiCase.Contains(handoff, "Agent exited with code 1: nothing to commit", "failure reason");
-                    TuiCase.Contains(handoff, "Armada started a rescue mission to retry this work:", "rescue mentioned");
-                    TuiCase.Contains(handoff, "View Mission Log", "log action");
-                    AssertTrue(stub.Saw("GET", "/api/v1/incidents", r => r.Query.Contains("missionId=msn_setupfail1", StringComparison.Ordinal)), "incidents queried by mission");
-
-                    SetupWizardPanel panel = screen.Panels[5];
-                    panel.Actions.Buttons.First(b => b.Label == "View Mission Log").Press();
-                    AssertTrue(host.WaitForText("nothing to commit, working tree clean"), "log shown\n" + host.Screen());
+                stub = PopulatedServer();
+                stub.Json("GET", "/api/v1/upgrade-report", "{\"Report\":null,\"Show\":false,\"Harbors\":[]}");
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/server?tab=diagnostics", stub))
+                {
+                    System.Threading.Tasks.Task check = SetupWizardAutoOpen.CheckAsync(host.Tui.Context);
+                    AssertTrue(host.PumpUntil(() => check.IsCompleted), "checked");
+                    host.Pump();
+                    AssertFalse(host.Screen().Contains("What Changed", StringComparison.Ordinal), "no tab\n" + host.Screen());
                 }
             }));
 
@@ -256,7 +247,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "skip_setup", "Skip Setup sets the completed preference and lands on Missions", () =>
+            cases.Add(TuiCase.Sync(Suite, "skip_setup", "Skip Setup sets the completed preference and opens the Dashboard", () =>
             {
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/setup", EmptyServer()))
                 {
@@ -266,7 +257,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertTrue(Focused(screen.Navigation, "Skip Setup"), "skip focused");
                     host.Press("enter");
                     AssertTrue(host.Tui.Context.Prefs.Current.SetupCompleted, "completed after skip");
-                    AssertEqual("/missions", host.Tui.Context.Router.Current!.Path, "missions");
+                    AssertEqual("/", host.Tui.Context.Router.Current!.Path, "dashboard");
                 }
             }));
 
@@ -293,14 +284,6 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertTrue(host.PumpUntil(() => screen.Current == 4), "captain reused");
                     AssertEqual("cpt_idle", screen.ActiveCaptainId, "idle captain");
                     AssertEqual(0, stub.CountFor("POST", "/api/v1/fleets") + stub.CountFor("POST", "/api/v1/vessels") + stub.CountFor("POST", "/api/v1/captains"), "nothing created");
-
-                    host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => screen.Current == 5), "dispatched");
-                    AssertTrue(host.WaitForText("not assigned to a captain yet"), "dispatch warning shown");
-                    AssertEqual(SetupWizardResultKindEnum.Info, screen.ResultKind, "info result");
-                    AssertEqual("msn_wrapped", screen.DispatchedMission!.Id, "wrapped mission parsed");
-                    AssertTrue(host.WaitForText("Open Workflow Profiles"), "profiles exist");
-                    TuiCase.Contains(host.Screen(), "Workflow Profiles: 2", "global and vessel profiles count, other vessel excluded");
                 }
             }));
 
@@ -333,8 +316,6 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertEqual(2048, options.MaxTokens, "max tokens: " + json);
                     AssertEqual("deny", options.ApprovalPolicy, "approval policy: " + json);
                     AssertNull(SetupWizardScreen.BuildMuxRuntimeOptionsJson(AgentRuntimeEnum.ClaudeCode, "x", "", "", "", "", "", ""), "not mux");
-                    AssertEqual(100, SetupWizardScreen.ParsePriority("abc"), "invalid priority");
-                    AssertEqual(7, SetupWizardScreen.ParsePriority("7days"), "parseInt prefix");
                 }
             }));
 
@@ -371,16 +352,16 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "dispatch_guards", "Dispatch requires a vessel, a captain, and a title and description", () =>
+            cases.Add(TuiCase.Sync(Suite, "question_guards", "A question needs a vessel and a captain", () =>
             {
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/setup", EmptyServer()))
                 {
                     SetupWizardScreen screen = Current(host);
                     AssertTrue(host.PumpUntil(() => !screen.Loading), "loaded");
                     screen.GoTo(4);
-                    screen.SubmitDispatch();
-                    AssertTrue(host.WaitForText("Choose or create a vessel before dispatching."), "vessel guard");
-                    AssertFalse(screen.CanAdvance(), "next disabled before dispatch");
+                    screen.SubmitQuestion();
+                    AssertTrue(host.WaitForText("Choose a vessel and a captain first."), "guard");
+                    AssertFalse(screen.CanAdvance(), "the last step");
                 }
             }));
 
@@ -403,7 +384,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     SetupWizardAutoOpen.CheckAsync(host.Tui.Context);
                     AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is SetupWizardScreen), "wizard opened");
                     AssertFalse(host.Tui.Context.Prefs.Current.SetupCompleted, "stale flag cleared");
-                    TuiCase.Contains(host.Screen(), "Launch Armada With One Mission", "wizard rendered");
+                    TuiCase.Contains(host.Screen(), "Set Up Armada", "wizard rendered");
                 }
 
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/missions", PopulatedServer()))
@@ -429,11 +410,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
             stub.On("POST", "/api/v1/fleets", body => StubHttpHandler.Response(HttpStatusCode.Created, JsonHelper.Deserialize<SetupWizardFleetBody>(body).Name == "Fleet A" ? "{\"Id\":\"flt_new\",\"Name\":\"Fleet A\"}" : "{\"Id\":\"flt_new\",\"Name\":\"Lab Fleet\"}"));
             stub.Json("POST", "/api/v1/vessels", "{\"Id\":\"vsl_new\",\"Name\":\"armada\",\"FleetId\":\"flt_new\",\"RepoUrl\":\"/tmp/repo\",\"DefaultBranch\":\"main\"}");
             stub.Json("POST", "/api/v1/captains", "{\"Id\":\"cpt_new\",\"Name\":\"Setup Captain\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}");
-            stub.On("POST", "/api/v1/missions", body => StubHttpHandler.Response(HttpStatusCode.Created, "{\"Id\":\"msn_setup1\",\"Title\":\"Repository onboarding survey\",\"Status\":\"Assigned\",\"VesselId\":\"vsl_new\",\"CaptainId\":\"cpt_new\",\"BranchName\":\"armada/setup\"}"));
-            stub.Json("GET", "/api/v1/missions/msn_setup1", "{\"Id\":\"msn_setup1\",\"Title\":\"Repository onboarding survey\",\"Status\":\"InProgress\",\"VesselId\":\"vsl_new\"}");
-            stub.Json("GET", "/api/v1/vessels/vsl_new/readiness", "{\"VesselId\":\"vsl_new\",\"SetupChecklistSatisfiedCount\":1,\"SetupChecklistTotalCount\":3,\"ErrorCount\":0,\"SetupChecklist\":[{\"Code\":\"a\",\"Title\":\"Working directory\",\"IsSatisfied\":true},{\"Code\":\"b\",\"Title\":\"Configure a workflow profile\",\"Message\":\"Teach Armada how to build.\",\"IsSatisfied\":false}]}");
-            stub.Json("GET", "/api/v1/workflow-profiles", empty);
-            stub.Json("GET", "/api/v1/environments", empty);
+            Executive(stub);
             return stub;
         }
 
@@ -443,12 +420,24 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
             stub.Json("GET", "/api/v1/fleets", "{\"Objects\":[{\"Id\":\"flt_main\",\"Name\":\"Main\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/vessels", "{\"Objects\":[{\"Id\":\"vsl_main\",\"Name\":\"armada\",\"FleetId\":\"flt_main\",\"RepoUrl\":\"/tmp/a\",\"DefaultBranch\":\"main\"}],\"TotalRecords\":1}");
             stub.Json("GET", "/api/v1/captains", "{\"Objects\":[{\"Id\":\"cpt_busy\",\"Name\":\"Busy\",\"State\":\"Working\"},{\"Id\":\"cpt_idle\",\"Name\":\"Idle One\",\"State\":\"Idle\"}],\"TotalRecords\":2}");
-            stub.On("POST", "/api/v1/missions", body => StubHttpHandler.Response(HttpStatusCode.Created, "{\"Mission\":{\"Id\":\"msn_wrapped\",\"Title\":\"Repository onboarding survey\",\"Status\":\"Pending\",\"VesselId\":\"vsl_main\"},\"Warning\":\"Mission created but could not be assigned to any captain. It will be retried on the next health check cycle.\"}"));
-            stub.Json("GET", "/api/v1/missions/msn_wrapped", "{\"Id\":\"msn_wrapped\",\"Title\":\"Repository onboarding survey\",\"Status\":\"Pending\"}");
-            stub.Json("GET", "/api/v1/vessels/vsl_main/readiness", "{\"VesselId\":\"vsl_main\",\"SetupChecklistSatisfiedCount\":3,\"SetupChecklistTotalCount\":3}");
-            stub.Json("GET", "/api/v1/workflow-profiles", "{\"Objects\":[{\"Id\":\"wfp_1\",\"Name\":\"Global\",\"Scope\":\"Global\"},{\"Id\":\"wfp_2\",\"Name\":\"Mine\",\"Scope\":\"Vessel\",\"VesselId\":\"vsl_main\"},{\"Id\":\"wfp_3\",\"Name\":\"Other\",\"Scope\":\"Vessel\",\"VesselId\":\"vsl_other\"}],\"TotalRecords\":3}");
-            stub.Json("GET", "/api/v1/environments", "{\"Objects\":[],\"TotalRecords\":0}");
+            Executive(stub);
             return stub;
+        }
+
+        private static void Executive(StubHttpHandler stub)
+        {
+            SetupFirstAnswer.PollMs = 20;
+            stub.Json("POST", "/api/v1/employees/enumerate", "{\"Objects\":[{\"Id\":\"emp_1\",\"Name\":\"Ada\",\"IsBuiltIn\":true}],\"TotalRecords\":1}");
+            stub.Json("POST", "/api/v1/conversations", "{\"Id\":\"cnv_1\"}", HttpStatusCode.Created);
+            stub.Json("POST", "/api/v1/conversations/cnv_1/messages", "{\"MessageId\":\"cmsg_1\",\"TurnId\":\"turn_1\"}", HttpStatusCode.Accepted);
+            stub.Json("GET", "/api/v1/conversations/cnv_1", "{\"Conversation\":{\"Id\":\"cnv_1\"}}");
+            int polls = 0;
+            stub.On("POST", "/api/v1/conversations/cnv_1/messages/enumerate", body => StubHttpHandler.Response(HttpStatusCode.OK, ++polls < 5 ? "{\"Messages\":[],\"HasMore\":false}" : Messages("Text", "It is an orchestrator.")));
+        }
+
+        private static string Messages(string kind, string text)
+        {
+            return "{\"Messages\":[{\"Id\":\"cmsg_1\",\"Sequence\":1,\"Role\":\"User\",\"Kind\":\"Text\",\"ContentText\":\"q\"},{\"Id\":\"cmsg_2\",\"Sequence\":2,\"Role\":\"Assistant\",\"Kind\":\"" + kind + "\",\"ContentText\":\"" + text + "\"}],\"HasMore\":false}";
         }
 
         private static SetupWizardScreen Current(TuiTestHost host)

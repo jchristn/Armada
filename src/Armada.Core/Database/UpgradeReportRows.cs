@@ -96,8 +96,11 @@ namespace Armada.Core.Database
         {
             ArgumentNullException.ThrowIfNull(step);
             bool changed = step.Employees.Count > 0 || step.Counts.Any(c => c.Count > 0);
-            if (!changed && step.Findings.Count == 0) return;
+            if (!changed && step.Findings.Count == 0 && step.Dropped.Count == 0) return;
             UpgradeReport? latest = await ReadLatestAsync(context, token).ConfigureAwait(false);
+
+            // A new database runs the same steps and has no report. What is dropped there never held anything.
+            if (!changed && step.Findings.Count == 0 && latest == null) return;
             if (!changed && latest != null && latest.Status == UpgradeReportStatusEnum.Completed) return;
             UpgradeReport report = await OpenAsync(context, token).ConfigureAwait(false);
             Merge(report.Detail, step);
@@ -124,6 +127,8 @@ namespace Armada.Core.Database
                 target.Findings.RemoveAll(f => f.Kind == finding.Kind && f.Subject == finding.Subject);
                 target.Findings.Add(finding);
             }
+
+            target.Dropped = target.Dropped.Union(added.Dropped).ToList();
         }
 
         private static void Bind(SchemaStepContext context, DbCommand command, UpgradeReport report)

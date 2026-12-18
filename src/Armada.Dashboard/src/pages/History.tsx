@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { enumerateHistoryTimeline, listObjectives, listVessels, deleteRequestHistoryEntry } from '@armada/client';
-import type { HistoricalTimelineEntry, HistoricalTimelineQuery, Objective, Vessel } from '@armada/client/types/models';
+import { enumerateHistoryTimeline, listObjectives, listVessels, deleteRequestHistoryEntry } from 'armada-ai-client';
+import type { HistoricalTimelineEntry, HistoricalTimelineQuery, Objective, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import ActionMenu from '../components/shared/ActionMenu';
@@ -13,7 +13,7 @@ import LoadingIndicator from '../components/shared/LoadingIndicator';
 import LoadingValue from '../components/shared/LoadingValue';
 import PageHeader from '../components/shared/PageHeader';
 import { HISTORY_RANGE_OPTIONS, historyRangeStart, parseHistoryRange, type HistoryRangeId } from '../lib/historyRange';
-import { fetchAllPages, MAX_PAGE_SIZE, pageCount } from '@armada/client/paging';
+import { fetchAllPages, MAX_PAGE_SIZE, pageCount } from 'armada-ai-client/paging';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { canDeleteHistoryEntry } from '../lib/history';

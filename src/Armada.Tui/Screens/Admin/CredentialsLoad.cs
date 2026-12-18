@@ -21,6 +21,11 @@ namespace Armada.Tui.Screens.Admin
         public List<UserMaster> Users { get; set; } = new List<UserMaster>();
 
         /// <summary>
+        /// Vessels, for the places an approval is lent for.
+        /// </summary>
+        public List<Vessel> Vessels { get; set; } = new List<Vessel>();
+
+        /// <summary>
         /// Tenants.
         /// </summary>
         public List<TenantMetadata> Tenants { get; set; } = new List<TenantMetadata>();

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createPlaybook, deletePlaybook, listPlaybooks, updatePlaybook } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Playbook, ScopeEnum } from '@armada/client/types/models';
+import { createPlaybook, deletePlaybook, listPlaybooks, updatePlaybook } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Playbook, ScopeEnum } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, resolveCreateScope, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';

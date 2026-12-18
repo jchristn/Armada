@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import UsageOverTimeChart, { limitSegments } from './UsageOverTimeChart';
-import type { UsageSeries, UsageSeriesPoint } from '@armada/client/types/models';
+import type { UsageSeries, UsageSeriesPoint } from 'armada-ai-client/types/models';
 
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');

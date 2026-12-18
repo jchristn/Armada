@@ -1,10 +1,11 @@
-import type { VoyageBlocker, VoyageBlockerActionKind, VoyageBlockerReason, VoyageBlockerReport } from '@armada/client/types/models';
+import type { VoyageBlocker, VoyageBlockerActionKind, VoyageBlockerReason, VoyageBlockerReport } from 'armada-ai-client/types/models';
 
 /** English labels (translation keys) per blocker reason; the TUI uses the same strings. */
 export const BLOCKER_REASON_LABEL: Record<VoyageBlockerReason, string> = {
   WaitingForCapacity: 'Waiting for capacity',
   WaitingOnDependency: 'Waiting on another stage',
   HeldForReview: 'Held for review',
+  WaitingForApproval: 'Waiting for approval',
   AwaitingLanding: 'Awaiting landing',
   LandingInProgress: 'Landing in progress',
   LandingFailed: 'Landing failed',
@@ -28,13 +29,13 @@ export const BLOCKER_ACTION_LABEL: Record<VoyageBlockerActionKind, string> = {
 /** Reasons that wait for a person rather than clearing by themselves. */
 export function blockerNeedsPerson(reason: VoyageBlockerReason): boolean {
   return reason === 'LandingFailed' || reason === 'OverBudget' || reason === 'PausedForPerson'
-    || reason === 'NoEligibleCaptain' || reason === 'HeldForReview';
+    || reason === 'NoEligibleCaptain' || reason === 'HeldForReview' || reason === 'WaitingForApproval';
 }
 
 /** The tag class for a reason chip. */
 export function blockerTagClass(reason: VoyageBlockerReason): string {
   if (reason === 'LandingFailed' || reason === 'NoEligibleCaptain' || reason === 'PausedForPerson' || reason === 'OverBudget') return 'tag failed';
-  if (reason === 'HeldForReview' || reason === 'BackingOff' || reason === 'RecoveryPending') return 'tag review';
+  if (reason === 'HeldForReview' || reason === 'WaitingForApproval' || reason === 'BackingOff' || reason === 'RecoveryPending') return 'tag review';
   if (reason === 'LandingInProgress') return 'tag working';
   return 'tag pending';
 }

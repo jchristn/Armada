@@ -61,6 +61,39 @@ A reroute or tier-up for time spends no recovery allowance. The events are `miss
 from. [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) explains how the next captain is chosen and
 [PIPELINES.md](PIPELINES.md) where the settings live.
 
+## Stages that wait for a person
+
+A stage whose command prompt nobody answered is stopped and gets the status `WaitingForApproval`. Its work is on the
+mission branch and it holds no captain, so a restart, a lost Harbor or a timeout does not touch it and spends no
+allowance. The answer in Needs You returns it to `Pending`. A cancelled mission or voyage ends it. See
+[CAPTAINS.md](CAPTAINS.md#when-nobody-answers).
+
+## Turns
+
+An Ask Armada turn is stored as `Queued`, `Running`, and then `Finished`, `Failed`, `Cancelled` or `Interrupted`. A turn is
+never run again after a restart, because it may already have acted. `TurnRecoveryTable` says what the Admiral does with
+each state it finds at startup:
+
+| Found | Becomes | The conversation says | The next turn is told |
+|---|---|---|---|
+| `Queued` | `Interrupted` | Nothing was done. The next turn answers it | No |
+| `Running` | `Interrupted` | It was cut off; what was done stays done (a reply that was already stored stays) | Which acts the turn had made |
+| An end state | Unchanged | Nothing | Only of an interrupted turn no finished turn was told about |
+
+What an executive has to read is stored in `employee_inbox_items`: messages of people, notes that wake it, and notices of
+finished work. An item is `Pending`, `Delivered` to a turn that runs, and `Done` with what came of it. After a restart:
+
+| Item | Becomes |
+|---|---|
+| `Pending`, also one bound to a turn that never ran | Waits again; the next turn answers it |
+| A message `Delivered` to a turn that was cut off | `Done`, interrupted: the person decides whether to send it again |
+| A note or notice `Delivered` to a turn that was cut off | Waits again, at most three deliveries |
+
+The state of tracked work and the milestones already told are stored with the work, so a restart neither repeats a
+milestone nor loses the notice that the work ended.
+
+`Services.TurnRecovery` and `Services.AskWorkTracker` stop the Admiral at each transition and check this.
+
 ## Where to see it
 
 - **Mission attempts:** the dashboard's attempts card, the TUI attempts view, `armada mission attempts <id>` and
@@ -235,6 +268,7 @@ does not, and when a new mission status is neither in the table nor listed as ne
 | host_lost_relaunch | stopped | any | HostLost | left | any | Relaunch | mission.resumed |
 | host_lost_exhausted | stopped | any | HostLost | used up | any | Fail | mission.failed |
 | no_op_not_yet_complete | stopped | any | NoOp | any | any | NoAction | |
+| waiting_for_answer | WaitingForApproval | any | any | any | any | NoAction | |
 | restart_resume_landing | WorkProduced | MergeAndPush, LocalMerge, PullRequest | AdmiralRestart | left | any | ResumeLanding | mission.landing_handoff_resumed |
 | restart_requeue_merge_entry | WorkProduced | MergeQueue | AdmiralRestart | left | any | ResumeLanding | mission.landing_handoff_requeued |
 | restart_landing_held | WorkProduced | all but None | AdmiralRestart | used up | any | HoldForPerson | mission.landing_handoff_missing |

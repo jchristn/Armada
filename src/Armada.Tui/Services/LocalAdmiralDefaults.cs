@@ -7,8 +7,8 @@ namespace Armada.Tui.Services
     using Armada.Core;
 
     /// <summary>
-    /// Login defaults for an Admiral on this machine: the URL from the local <c>settings.json</c> port, the seeded
-    /// admin account, and the configured API key. Read-only; never writes the settings file. Immutable after load.
+    /// Login defaults for an Admiral on this machine: the URL from the local <c>settings.json</c> port, and the
+    /// first administrator's email. Read-only; never writes the settings file. Immutable after load.
     /// </summary>
     public class LocalAdmiralDefaults
     {
@@ -18,11 +18,6 @@ namespace Armada.Tui.Services
         /// REST port of the local Admiral (the settings value, or 7890).
         /// </summary>
         public int Port { get; }
-
-        /// <summary>
-        /// Admin API key from the local settings, or null.
-        /// </summary>
-        public string? ApiKey { get; }
 
         /// <summary>
         /// Base URL of the local Admiral.
@@ -40,14 +35,6 @@ namespace Armada.Tui.Services
             get { return Constants.DefaultUserEmail; }
         }
 
-        /// <summary>
-        /// Seeded admin password.
-        /// </summary>
-        public string Password
-        {
-            get { return Constants.DefaultUserPassword; }
-        }
-
         #endregion
 
         #region Constructors-and-Factories
@@ -56,11 +43,9 @@ namespace Armada.Tui.Services
         /// Instantiate.
         /// </summary>
         /// <param name="port">REST port (clamped to 1-65535; out of range uses 7890).</param>
-        /// <param name="apiKey">API key, or null.</param>
-        public LocalAdmiralDefaults(int port, string? apiKey)
+        public LocalAdmiralDefaults(int port)
         {
             Port = port >= 1 && port <= 65535 ? port : Constants.DefaultAdmiralPort;
-            ApiKey = String.IsNullOrWhiteSpace(apiKey) ? null : apiKey.Trim();
         }
 
         /// <summary>
@@ -79,7 +64,7 @@ namespace Armada.Tui.Services
                     JsonSerializerOptions options = new JsonSerializerOptions();
                     options.PropertyNameCaseInsensitive = true;
                     LocalAdmiralSettingsFile? file = JsonSerializer.Deserialize<LocalAdmiralSettingsFile>(File.ReadAllText(path), options);
-                    if (file != null) return new LocalAdmiralDefaults(file.AdmiralPort ?? Constants.DefaultAdmiralPort, file.ApiKey);
+                    if (file != null) return new LocalAdmiralDefaults(file.AdmiralPort ?? Constants.DefaultAdmiralPort);
                 }
             }
             catch (Exception)
@@ -87,7 +72,7 @@ namespace Armada.Tui.Services
                 // Unreadable or malformed settings: fall back to the built-in defaults.
             }
 
-            return new LocalAdmiralDefaults(Constants.DefaultAdmiralPort, null);
+            return new LocalAdmiralDefaults(Constants.DefaultAdmiralPort);
         }
 
         /// <summary>

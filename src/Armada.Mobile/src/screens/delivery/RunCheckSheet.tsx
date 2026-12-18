@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getVesselReadiness, previewWorkflowProfileForVessel, runCheck } from '@armada/client';
-import type { CheckRun, CheckRunRequest, CheckRunType, Vessel, VesselReadinessResult, WorkflowProfile, WorkflowProfileResolutionPreviewResult } from '@armada/client/types/models';
+import { getVesselReadiness, previewWorkflowProfileForVessel, runCheck } from 'armada-ai-client';
+import type { CheckRun, CheckRunRequest, CheckRunType, Vessel, VesselReadinessResult, WorkflowProfile, WorkflowProfileResolutionPreviewResult } from 'armada-ai-client/types/models';
 import { getAvailableCheckTypes, requiresEnvironment } from '@dashboard/lib/deliveryForms';
 import { FieldCard } from '../../components/resource/DetailParts';
 import { AppText } from '../../components/ui/AppText';

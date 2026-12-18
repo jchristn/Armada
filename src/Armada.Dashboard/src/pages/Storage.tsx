@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getStorage, listAllStorageHosts, refreshStorage } from '@armada/client';
+import { getStorage, listAllStorageHosts, refreshStorage } from 'armada-ai-client';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import PageHeader from '../components/shared/PageHeader';
 import CopyButton from '../components/shared/CopyButton';
 import StorageTable from '../components/storage/StorageTable';
-import type { StorageHostReport, StorageSnapshot } from '@armada/client/types/storage';
+import type { StorageHostReport, StorageSnapshot } from 'armada-ai-client/types/storage';
 import { formatStorageBytes } from '../lib/storageFormatting';
 import './Storage.css';
 

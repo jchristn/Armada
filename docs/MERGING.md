@@ -76,7 +76,7 @@ Because each entry (or batch) is landed before the next one starts, the next ent
 
 | Scenario | Behavior |
 |---|---|
-| **Merge conflict** | Entry marked `Failed` with message. Worktree cleaned up. Linked mission moves to `LandingFailed`. Next entry in the same group continues. |
+| **Merge conflict** | Entry marked `Failed` with message. Worktree cleaned up. The linked mission is sent back for rework on the moved target while it has conflict rework left, and moves to `LandingFailed` after that. Next entry in the same group continues. A conflict with the target that Armada finds before it enqueues the branch takes the same way: the branch is enqueued and the queue decides. |
 | **Test failure** | Entry marked `Failed` with exit code and output truncated to 4096 characters. Worktree cleaned up. Linked mission moves to `LandingFailed`. Next entry continues. |
 | **Push not a fast-forward** | The target moved after the entry was integrated. The entry is requeued and integrated again from a fresh fetch, up to `MergeQueueRequeueLimit` times; after that it is marked `Failed` (the reason names the limit) and the linked mission moves to `LandingFailed` with kind `Infra`. |
 | **Push refused** | The remote refused the push although the target did not move (force-push protection, a hook, permissions). Entry marked `Failed` with git's message. Linked mission moves to `LandingFailed`. |
@@ -130,6 +130,31 @@ When a mission's agent exits successfully, Armada sets the mission to `WorkProdu
 | `PullRequest` | Push the branch and create a pull request. Mission transitions to `PullRequestOpen` (or `LandingFailed` if the push or PR creation fails). Each health check polls open PRs; once merged, the mission transitions to `Complete`. When auto-merge is enabled (`AutoMergePullRequests`, global or per voyage), Armada also enables auto-merge on the PR. |
 | `MergeQueue` | Enqueue the mission branch into Armada's merge queue (target: the vessel's default branch) for serialized testing and landing. The mission stays `WorkProduced` while the entry is `Queued` or `Testing`, and its voyage stays `InProgress` (not `Complete`) until the entry settles: `Landed` moves the mission to `Complete`, a failure moves it to `LandingFailed`. |
 | `None` | No automated landing. The mission stays at `WorkProduced` for manual handling: merge its branch yourself (the dashboard and TUI mission pages offer **Merge in Manage Branches** instead of Land). Once the mission's commit is contained in the vessel's target branch (`git merge-base --is-ancestor`, checked right after a Manage Branches merge and on every health check), Armada moves the mission to `Complete`. |
+
+### Protected branches
+
+A vessel's branch policy holds for every landing: the automatic one, **Land** and **Retry landing** on a mission, and a push
+or merge in Manage Branches. It holds for everyone, administrators included.
+
+| Setting | Effect |
+|---|---|
+| `RequirePullRequestForProtectedBranches` with `ProtectedBranchPatterns` | Work lands on a matching target branch only with `PullRequest` or `MergeQueue`. `LocalMerge` and `MergeAndPush` are refused. A pattern is an exact name or a glob (`*`, `?`). |
+| `RequireMergeQueueForReleaseBranches` with `ReleaseBranchPrefix` | Work of a branch with the prefix lands only with `MergeQueue`. |
+
+A refused mission ends `LandingFailed` with kind `Infra` and a reason that names the branch, the pattern and the modes that
+are allowed; nothing is merged or pushed. Set the landing mode, then retry the landing. A refused push or merge in Manage
+Branches is `409`. `None` lands nothing and is never refused. The landing preview lists the same refusal beforehand.
+
+### Held landings
+
+An employee that dispatches work needs `Land` for the landing mode in effect, or `OpenPullRequest` for `PullRequest` (2.0.0).
+A pull request that merges itself (`AutoMergePullRequests`) needs both. Without them the landing is held: `LandingHeld` is set
+on the voyage and on each mission at dispatch, and no later update clears it.
+
+Held work stops at `WorkProduced`, as with `None`. Its branch is kept and nothing is merged, pushed or queued. Armada files a
+proposal to land once for each run: the event `mission.landing_proposed`, with the approvers, the landing mode, the commit and
+the size of the diff. Read the diff on the mission. **Land** (`POST /api/v1/missions/{id}/retry-landing`) allows the landing
+and lands the work. That covers the run you saw; another run is held and proposed again.
 
 ### The landing reconciler
 

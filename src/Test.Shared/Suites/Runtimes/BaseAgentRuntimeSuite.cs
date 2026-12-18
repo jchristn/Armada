@@ -107,7 +107,7 @@ namespace Test.Shared.Suites.Runtimes
 
             cases.Add(CaseAsync("start_async_does_not_pass_initial_admin_password", "StartAsync does not pass the initial admin password to the child process", TestTags.Positive, async () =>
             {
-                string variableName = DefaultCredentialService.InitialAdminPasswordEnvironmentVariable;
+                string variableName = FirstCredentialService.InitialAdminPasswordEnvironmentVariable;
                 string? previousValue = Environment.GetEnvironmentVariable(variableName);
                 List<string> outputLines = new List<string>();
                 TaskCompletionSource<int?> exited = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);

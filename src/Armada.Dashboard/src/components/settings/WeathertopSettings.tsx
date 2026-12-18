@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getUsagePricingStatus, refreshUsagePricing, updateSettings } from '@armada/client';
+import { getUsagePricingStatus, refreshUsagePricing, updateSettings } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
 import {
   WEATHERTOP_DEFAULT_BASE_URL,
@@ -8,7 +8,7 @@ import {
   isValidWeathertopUrl,
   isWholeInRange,
 } from '../../lib/usageCost';
-import type { UsagePricingStatus, WeathertopSettingsData } from '@armada/client/types/models';
+import type { UsagePricingStatus, WeathertopSettingsData } from 'armada-ai-client/types/models';
 
 interface WeathertopSettingsProps {
   weathertop: WeathertopSettingsData | null | undefined;

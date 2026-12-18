@@ -1,5 +1,5 @@
 import StatusBadge from '../shared/StatusBadge';
-import type { ObjectiveRefinementSession } from '@armada/client/types/models';
+import type { ObjectiveRefinementSession } from 'armada-ai-client/types/models';
 
 interface BacklogRefinementSessionListProps {
   sessions: ObjectiveRefinementSession[];

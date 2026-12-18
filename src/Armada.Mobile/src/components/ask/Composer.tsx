@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import type { AskQuickAction } from '@armada/client/types/models';
+import type { ConversationAction } from 'armada-ai-client/types/models';
 import { parseBlackBoxCommand } from '@dashboard/lib/askBlackBox';
 import { quickActionForm } from '@dashboard/lib/askQuickActions';
 import {
@@ -24,14 +24,14 @@ import { DispatchForm } from './DispatchForm';
 import { FleetActionForm } from './FleetActionForm';
 
 export interface ComposerProps {
-  quickActions: AskQuickAction[];
+  quickActions: ConversationAction[];
   /** A captain turn is running (Stop instead of Send). */
   turnActive: boolean;
   stopping: boolean;
   onStop: () => void;
   onSend: (text: string) => void;
   /** Runs a quick action; resolves true when it succeeded so the form can close. */
-  onQuickAction: (action: AskQuickAction, args: Record<string, unknown>) => Promise<boolean>;
+  onQuickAction: (action: ConversationAction, args: Record<string, unknown>) => Promise<boolean>;
   /** Runs a local command (/new, /summarize, ...); `/help` is handled here. */
   onLocalCommand: (command: AskLocalCommand, args: string) => Promise<AskCommandOutcome>;
   actionBusy: boolean;
@@ -50,7 +50,7 @@ export interface ComposerResetOptions {
 
 export interface ComposerHandle {
   /** Open a quick action as if it had been chosen from the `/` menu. */
-  choose: (action: AskQuickAction) => void;
+  choose: (action: ConversationAction) => void;
   focus: () => void;
   /** The current draft. */
   getText: () => string;
@@ -75,7 +75,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const { colors } = useTheme();
   const [input, setInput] = useState('');
   const [menuDismissed, setMenuDismissed] = useState(false);
-  const [openForm, setOpenForm] = useState<AskQuickAction | null>(null);
+  const [openForm, setOpenForm] = useState<ConversationAction | null>(null);
   const [hint, setHint] = useState<Hint | null>(null);
   const inputRef = useRef<TextInput>(null);
   // The message box and the Send (or Stop) button share one resting height: each is measured at its natural single-line
@@ -107,7 +107,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (options?.focus) inputRef.current?.focus();
   }
 
-  async function choose(action: AskQuickAction) {
+  async function choose(action: ConversationAction) {
     setText('');
     setHint(null);
     const kind = quickActionForm(action);
@@ -142,7 +142,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   }
 
   useImperativeHandle(ref, () => ({
-    choose: (action: AskQuickAction) => { void choose(action); },
+    choose: (action: ConversationAction) => { void choose(action); },
     focus: () => inputRef.current?.focus(),
     getText: () => input,
     reset,
@@ -155,7 +155,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   }
 
   const trimmed = input.trim();
-  const canSendText = pending.kind === 'text' && !!trimmed && !noCaptain && !turnActive;
+  const canSendText = pending.kind === 'text' && !!trimmed && !noCaptain;
   const canSubmit = pending.kind === 'command' || canSendText;
 
   function submit() {
@@ -249,7 +249,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           ) : null}
         </View>
         <View onLayout={measureButton} testID="ask-send-wrap">
-          {turnActive && pending.kind !== 'command' ? (
+          {turnActive && !canSubmit ? (
             <Button label={stopping ? t('Stopping...') : t('Stop')} variant="secondary" onPress={onStop} disabled={stopping} testID="ask-stop" style={[styles.sendButton, { minHeight: restingHeight }]} />
           ) : (
             <Button label={t('Send')} onPress={submit} disabled={!canSubmit} testID="ask-send" style={[styles.sendButton, { minHeight: restingHeight }]} />

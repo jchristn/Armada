@@ -2,9 +2,9 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TokenUsage from './TokenUsage';
-import { getTokenUsage, listCaptains } from '@armada/client';
+import { getTokenUsage, listCaptains } from 'armada-ai-client';
 
-vi.mock('@armada/client', () => ({ getTokenUsage: vi.fn(), listCaptains: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getTokenUsage: vi.fn(), listCaptains: vi.fn() }));
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => ({ locale: 'en', t: (text: string) => text }) }));
 
 const summary = {

@@ -177,9 +177,10 @@ namespace Armada.Core.Services
 
             // Register (or re-link) first: a Harbor id registered to another identity is refused before the live
             // connection is replaced, so another credential cannot take over the link.
+            Harbor registered;
             try
             {
-                await _Harbors.UpsertFromHandshakeAsync(
+                registered = await _Harbors.UpsertFromHandshakeAsync(
                     handshake.HarborId,
                     tenantId,
                     userId,
@@ -229,7 +230,7 @@ namespace Armada.Core.Services
             }
 
             DateTime now = _Clock();
-            HarborConnection connection = new HarborConnection(handshake.HarborId, tenantId, userId, send);
+            HarborConnection connection = new HarborConnection(handshake.HarborId, registered.TenantId, registered.UserId, send);
             connection.SetLiveJobs(handshake.LiveJobIds);
             connection.HostsDocks = HasAvailableCapability(handshake.Capabilities, HarborProtocol.DockCapability);
             connection.HostsCheckouts = connection.HostsDocks && HasAvailableCapability(handshake.Capabilities, HarborProtocol.CheckoutCapability);
@@ -239,6 +240,7 @@ namespace Armada.Core.Services
             connection.PromptRuntimes = ReadPromptRuntimes(handshake.Capabilities);
             connection.Capabilities = handshake.Capabilities != null ? new List<HarborCapability>(handshake.Capabilities) : new List<HarborCapability>();
             connection.Name = handshake.Name;
+            connection.Host = handshake.Host;
             connection.HeartbeatIntervalMs = handshake.HeartbeatIntervalMs;
             connection.LastSeenUtc = now;
             connection.LinkedUtc = now;
@@ -670,6 +672,19 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The connected Harbors and where each runs, for the containment level.
+        /// </summary>
+        /// <returns>The Harbors, by name.</returns>
+        public List<Containment.ContainmentHarbor> ReadHosts()
+        {
+            List<Containment.ContainmentHarbor> hosts = new List<Containment.ContainmentHarbor>();
+            foreach (HarborConnection connection in _Connections.Values)
+                hosts.Add(new Containment.ContainmentHarbor { Id = connection.HarborId, TenantId = connection.TenantId, Name = connection.Name, Host = connection.Host });
+            hosts.Sort((left, right) => String.CompareOrdinal(left.Name, right.Name));
+            return hosts;
+        }
+
+        /// <summary>
         /// A Harbor as people know it, for messages: "Name (id)" while it is connected, else its identifier.
         /// </summary>
         /// <param name="harborId">Harbor identifier.</param>
@@ -784,7 +799,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Whether any connected Harbor a tenant may use (one owned by the tenant, or a shared Harbor) can send permission
-        /// prompts to Armada for a runtime. Used where the launch host is not chosen yet, such as an Ask turn's policy.
+        /// prompts to Armada for a runtime. Used where the launch host is not chosen yet, such as a conversation turn's policy.
         /// </summary>
         /// <param name="tenantId">Tenant identifier, or null/empty for every Harbor.</param>
         /// <param name="runtime">Captain runtime.</param>

@@ -16,6 +16,7 @@ from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.employee_captain_priority import EmployeeCaptainPriority
+    from ..models.executive_turn_settings import ExecutiveTurnSettings
 
 
 T = TypeVar("T", bound="EmployeeDefinition")
@@ -34,6 +35,7 @@ _WIRE_NAMES = camel_names(
     "FirstResponseTimeoutMs",
     "StageBudgetMinutes",
     "OverrunAction",
+    "TurnSettings",
 )
 
 
@@ -54,6 +56,7 @@ class EmployeeDefinition:
         first_response_timeout_ms (int | None | Unset):
         stage_budget_minutes (int | None | Unset):
         overrun_action (None | StageOverrunActionEnum | Unset):
+        turn_settings (ExecutiveTurnSettings | None | Unset):
     """
 
     prompt_template_name: str
@@ -69,9 +72,12 @@ class EmployeeDefinition:
     first_response_timeout_ms: int | None | Unset = UNSET
     stage_budget_minutes: int | None | Unset = UNSET
     overrun_action: None | StageOverrunActionEnum | Unset = UNSET
+    turn_settings: ExecutiveTurnSettings | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.executive_turn_settings import ExecutiveTurnSettings  # noqa: PLC0415
+
         prompt_template_name = self.prompt_template_name
 
         duties = []
@@ -139,6 +145,14 @@ class EmployeeDefinition:
         else:
             overrun_action = self.overrun_action
 
+        turn_settings: dict[str, Any] | None | Unset
+        if isinstance(self.turn_settings, Unset):
+            turn_settings = UNSET
+        elif isinstance(self.turn_settings, ExecutiveTurnSettings):
+            turn_settings = self.turn_settings.to_dict()
+        else:
+            turn_settings = self.turn_settings
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -165,12 +179,15 @@ class EmployeeDefinition:
             field_dict["StageBudgetMinutes"] = stage_budget_minutes
         if overrun_action is not UNSET:
             field_dict["OverrunAction"] = overrun_action
+        if turn_settings is not UNSET:
+            field_dict["TurnSettings"] = turn_settings
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.employee_captain_priority import EmployeeCaptainPriority  # noqa: PLC0415
+        from ..models.executive_turn_settings import ExecutiveTurnSettings  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         prompt_template_name = d.pop("PromptTemplateName")
@@ -279,6 +296,23 @@ class EmployeeDefinition:
 
         overrun_action = _parse_overrun_action(d.pop("OverrunAction", UNSET))
 
+        def _parse_turn_settings(data: object) -> ExecutiveTurnSettings | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                turn_settings_type_0 = ExecutiveTurnSettings.from_dict(data)
+
+                return turn_settings_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ExecutiveTurnSettings | None | Unset, data)
+
+        turn_settings = _parse_turn_settings(d.pop("TurnSettings", UNSET))
+
         employee_definition = cls(
             prompt_template_name=prompt_template_name,
             duties=duties,
@@ -293,6 +327,7 @@ class EmployeeDefinition:
             first_response_timeout_ms=first_response_timeout_ms,
             stage_budget_minutes=stage_budget_minutes,
             overrun_action=overrun_action,
+            turn_settings=turn_settings,
         )
 
         employee_definition.additional_properties = d

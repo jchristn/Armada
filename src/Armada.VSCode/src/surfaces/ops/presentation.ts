@@ -22,6 +22,7 @@ export function missionLook(status: string): StatusLook {
     case 'Testing': return { icon: 'beaker', color: 'charts.blue' };
     case 'Verifying': return { icon: 'shield', color: 'charts.blue' };
     case 'Review': return { icon: 'eye', color: 'charts.yellow' };
+    case 'WaitingForApproval': return { icon: 'debug-pause', color: 'charts.yellow' };
     case 'Complete': return { icon: 'pass-filled', color: 'testing.iconPassed' };
     case 'Failed': return { icon: 'error', color: 'testing.iconFailed' };
     case 'LandingFailed': return { icon: 'git-merge', color: 'testing.iconFailed' };
@@ -35,6 +36,7 @@ export function voyageLook(status: string): StatusLook {
   switch (status) {
     case 'Open': return { icon: 'circle-large-outline', color: 'descriptionForeground' };
     case 'InProgress': return { icon: 'sync~spin', color: 'charts.blue' };
+    case 'WaitingForApproval': return { icon: 'debug-pause', color: 'charts.yellow' };
     case 'Complete': return { icon: 'pass-filled', color: 'testing.iconPassed' };
     case 'Failed': return { icon: 'error', color: 'testing.iconFailed' };
     case 'Cancelled': return { icon: 'circle-slash', color: 'disabledForeground' };

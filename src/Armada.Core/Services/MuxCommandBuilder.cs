@@ -23,7 +23,8 @@ namespace Armada.Core.Services
             MuxCaptainOptions? options,
             string? effort = null,
             bool showThinking = false,
-            MuxPermissionPrompt? permissionPrompt = null)
+            MuxPermissionPrompt? permissionPrompt = null,
+            bool refuse = false)
         {
             if (String.IsNullOrWhiteSpace(workingDirectory)) throw new ArgumentNullException(nameof(workingDirectory));
             if (String.IsNullOrWhiteSpace(prompt)) throw new ArgumentNullException(nameof(prompt));
@@ -64,7 +65,7 @@ namespace Armada.Core.Services
             }
             else
             {
-                if (String.IsNullOrWhiteSpace(approvalPolicy) && options?.AutoApprove == false) approvalPolicy = "deny";
+                if (String.IsNullOrWhiteSpace(approvalPolicy) && refuse) approvalPolicy = "deny";
                 AppendApprovalArguments(args, approvalPolicy);
             }
 

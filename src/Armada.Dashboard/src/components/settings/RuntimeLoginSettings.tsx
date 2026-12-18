@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
-import { updateSettings } from '@armada/client';
-import type { RuntimeLoginIdentityDisplay, RuntimeLoginSettings as RuntimeLoginSettingsData } from '@armada/client/types/models';
+import { updateSettings } from 'armada-ai-client';
+import type { RuntimeLoginIdentityDisplay, RuntimeLoginSettings as RuntimeLoginSettingsData } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import ListEditor from './ListEditor';
 import { runtimeLabel } from '../../lib/runtimeLogins';

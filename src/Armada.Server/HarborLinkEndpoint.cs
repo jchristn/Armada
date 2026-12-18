@@ -25,7 +25,7 @@ namespace Armada.Server
         private readonly HarborConnectionManager _Manager;
         private readonly HarborServerSettings _Settings;
         private readonly LoggingModule _Logging;
-        private readonly Func<string?, string?, string?, Task<AuthContext>>? _Authenticate;
+        private readonly Func<string?, string?, Task<AuthContext>>? _Authenticate;
         private readonly bool _ListenerIsLoopback;
 
         #endregion
@@ -38,13 +38,13 @@ namespace Armada.Server
         /// <param name="manager">Harbor connection manager.</param>
         /// <param name="settings">Harbor server settings.</param>
         /// <param name="logging">Logging module.</param>
-        /// <param name="authenticate">Credential validator (Authorization header, X-Token, X-Api-Key), as for REST.</param>
+        /// <param name="authenticate">Credential validator (Authorization header, X-Token), as for REST.</param>
         /// <param name="listenerIsLoopback">Whether the Admiral's listener is bound to a loopback hostname.</param>
         public HarborLinkEndpoint(
             HarborConnectionManager manager,
             HarborServerSettings settings,
             LoggingModule logging,
-            Func<string?, string?, string?, Task<AuthContext>>? authenticate = null,
+            Func<string?, string?, Task<AuthContext>>? authenticate = null,
             bool listenerIsLoopback = true)
         {
             _Manager = manager ?? throw new ArgumentNullException(nameof(manager));
@@ -104,7 +104,7 @@ namespace Armada.Server
                             break;
                         }
 
-                        HarborLinkIdentity identity = await AuthorizeAsync(ctx, session.RemoteIp).ConfigureAwait(false);
+                        HarborLinkIdentity identity = await AuthorizeAsync(ctx, session.RemoteIp, handshake.HarborId).ConfigureAwait(false);
                         if (identity.DenyReason != null)
                         {
                             _Logging.Warn(_Header + "refused link from " + session.RemoteIp + ": " + identity.DenyReason);
@@ -157,16 +157,16 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Authenticate the Harbor on the link upgrade. A presented credential (x-access-key, or an Authorization
-        /// header) must be a valid Armada credential (bearer token, session token, or the local API key); the Harbor
-        /// then registers under that credential's tenant and user (a global admin may name a tenant with
-        /// x-tenant-guid). Without a credential the link is accepted only when Harbor.RequireAuth is off, the Admiral
-        /// listens on a loopback hostname, and the Harbor connects from loopback (the local Harbor app); it then keeps
-        /// the tenant it names and has no owning user. The client-supplied x-user-guid header is never read: a user
-        /// identity is only ever taken from a validated credential, so a credential-less Harbor cannot satisfy the
-        /// user-scoped requireHarborForLaunch policy for a mission that has a user.
+        /// Authenticate the Harbor on the link upgrade. A presented credential (x-access-key, or an Authorization header)
+        /// must be a Harbor credential that names the Harbor of the handshake (AG-2.6); the Harbor registers under that
+        /// credential's tenant and user. A person's token is refused, so that no Harbor keeps one. Without a credential the
+        /// link is accepted only when Harbor.RequireAuth is off, the Admiral listens on a loopback hostname, and the Harbor
+        /// connects from loopback (the local Harbor app); it then keeps the tenant it names and has no owning user. The
+        /// client-supplied x-user-guid header is never read: a user identity is only ever taken from a validated credential,
+        /// so a credential-less Harbor cannot satisfy the user-scoped requireHarborForLaunch policy for a mission that has a
+        /// user.
         /// </summary>
-        private async Task<HarborLinkIdentity> AuthorizeAsync(HttpContextBase ctx, string? remoteIp)
+        private async Task<HarborLinkIdentity> AuthorizeAsync(HttpContextBase ctx, string? remoteIp, string? harborId)
         {
             string? accessKey = ctx.Request.Headers.Get("x-access-key");
             string? authorization = ctx.Request.Headers.Get("Authorization");
@@ -176,22 +176,22 @@ namespace Armada.Server
             if (presented)
             {
                 if (_Authenticate == null) return HarborLinkIdentity.Deny("This Admiral cannot validate Harbor credentials.");
-                AuthContext auth = !String.IsNullOrWhiteSpace(authorization)
-                    ? await _Authenticate(authorization, null, null).ConfigureAwait(false)
-                    : await _Authenticate("Bearer " + accessKey!.Trim(), accessKey, accessKey).ConfigureAwait(false);
-                if (!auth.IsAuthenticated || String.IsNullOrEmpty(auth.UserId) || !String.IsNullOrEmpty(auth.AskThreadId) || !String.IsNullOrEmpty(auth.MissionId))
-                    return HarborLinkIdentity.Deny("The Harbor credential (x-access-key) is not a valid Armada credential.");
-
-                string? tenantId = auth.IsAdmin && !String.IsNullOrWhiteSpace(requestedTenant) ? requestedTenant : auth.TenantId;
-                return HarborLinkIdentity.Allow(tenantId, auth.UserId);
+                AuthContext auth = await _Authenticate(!String.IsNullOrWhiteSpace(authorization) ? authorization : "Bearer " + accessKey!.Trim(), null).ConfigureAwait(false);
+                if (!auth.IsAuthenticated || String.IsNullOrEmpty(auth.UserId))
+                    return HarborLinkIdentity.Deny("The Harbor credential (x-access-key) is not valid.");
+                if (auth.CredentialKind != Armada.Core.Enums.CredentialKindEnum.Harbor)
+                    return HarborLinkIdentity.Deny("The access key is not a Harbor credential. Create one with: armada token create --kind harbor --harbor " + harborId);
+                if (String.IsNullOrEmpty(harborId) || !String.Equals(auth.CredentialScope, harborId, StringComparison.Ordinal))
+                    return HarborLinkIdentity.Deny("The Harbor credential belongs to another Harbor. Create one for this one with: armada token create --kind harbor --harbor " + harborId);
+                return HarborLinkIdentity.Allow(auth.TenantId, auth.UserId);
             }
 
             if (_Settings.RequireAuth)
-                return HarborLinkIdentity.Deny("Authentication is required on this Admiral: present an Armada credential as x-access-key.");
+                return HarborLinkIdentity.Deny("Authentication is required on this Admiral: present a Harbor credential as x-access-key.");
 
             bool remoteIsLoopback = System.Net.IPAddress.TryParse(remoteIp ?? String.Empty, out System.Net.IPAddress? address) && System.Net.IPAddress.IsLoopback(address);
             if (!_ListenerIsLoopback || !remoteIsLoopback)
-                return HarborLinkIdentity.Deny("A Harbor connecting from another host must present an Armada credential as x-access-key.");
+                return HarborLinkIdentity.Deny("A Harbor connecting from another host must present a Harbor credential as x-access-key.");
 
             return HarborLinkIdentity.Allow(requestedTenant, null);
         }

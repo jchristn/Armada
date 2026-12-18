@@ -8,6 +8,8 @@ const Events = lazy(() => import('./Events'));
 const Signals = lazy(() => import('./Signals'));
 const TokenUsage = lazy(() => import('./TokenUsage'));
 const Concurrency = lazy(() => import('../components/activity/ConcurrencyPanel'));
+const AgentActs = lazy(() => import('../components/activity/AgentActs'));
+const LineageList = lazy(() => import('../components/activity/LineageList'));
 const CaptainUsage = lazy(() => import('../components/usage/UsageActivityTabs').then((module) => ({ default: module.CaptainUsageTab })));
 
 function panel(node: ReactNode): ReactNode {
@@ -52,6 +54,8 @@ export default function Activity() {
     { key: 'tokens', label: 'Token Usage', tooltip: 'Model tokens and cost used by captains, by day, captain, vessel, and model.', render: () => panel(<TokenUsage />) },
     { key: 'usage-overview', label: 'Captain Usage', render: () => panel(<CaptainUsage />) },
     { key: 'concurrency', label: 'Concurrency', tooltip: 'How long missions waited for a free slot and on what: captain, voyage, vessel and global limits, and dependencies.', render: () => panel(<Concurrency />) },
+    { key: 'agent-acts', label: 'Agent Acts', tooltip: 'What employees did on their own, with the permission that allowed it.', render: () => panel(<AgentActs />) },
+    { key: 'lineages', label: 'Lineages', tooltip: 'Each piece of work with everything it caused, from the first request to the last mission.', render: () => panel(<LineageList />) },
   ];
 
   return <Tabs tabs={tabs} param="source" defaultTabKey="history" ariaLabel="Activity sources" />;

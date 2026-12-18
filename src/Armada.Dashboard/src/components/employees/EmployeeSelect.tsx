@@ -1,5 +1,5 @@
 import type { SelectHTMLAttributes } from 'react';
-import type { Duty, Employee } from '@armada/client/types/models';
+import type { Duty, Employee } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { dutyName, DUTY_EXPLANATION } from '../../lib/duties';
 

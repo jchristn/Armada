@@ -66,15 +66,15 @@ namespace Armada.Core.Services
         /// The display fields of an Ask Armada turn: the conversation, the user's question (its first line, cut to
         /// <see cref="HarborLaunchDisplay.MaxQuestionChars"/>), and the captain.
         /// </summary>
-        /// <param name="threadId">Conversation identifier.</param>
+        /// <param name="conversationId">Conversation identifier.</param>
         /// <param name="question">The user's question, or null (a summary or narration turn).</param>
         /// <param name="captain">Captain answering, or null.</param>
         /// <returns>The display fields.</returns>
-        public static HarborLaunchDisplay ForAskTurn(string threadId, string? question, Captain? captain)
+        public static HarborLaunchDisplay ForAskTurn(string conversationId, string? question, Captain? captain)
         {
             return new HarborLaunchDisplay
             {
-                AskThreadId = Blank(threadId),
+                ConversationId = Blank(conversationId),
                 AskQuestion = RuntimeActivityParser.FirstLine(question, HarborLaunchDisplay.MaxQuestionChars),
                 CaptainName = Blank(captain?.Name),
                 CaptainModel = Blank(captain?.Model)

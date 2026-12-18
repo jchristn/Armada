@@ -8,22 +8,23 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Pure planner that, for a given runtime, produces the steps to launch a captain in an isolated agent
-    /// configuration: what extra CLI arguments to append, what environment overrides to apply, and what
-    /// scoped configuration files to write so the agent reaches only the Armada MCP server.
+    /// Plans how a captain's process is kept to its own MCP configuration: extra arguments, environment overrides and files for
+    /// the launch to apply. Every launch uses it, so a process reaches Armada with the run token of the launch or not at all,
+    /// and never with the entry the person installed in that CLI, which holds the person's own harness token.
     ///
     /// Isolation scopes the MCP configuration only; it never moves the CLI's credential location, so the captain keeps
     /// its runtime login (or the host default login). Strategy per runtime:
-    /// - Claude Code: --strict-mcp-config + an injected --mcp-config file (strict ignores host servers, so
-    ///   the Armada server must be supplied explicitly) plus --setting-sources project,local.
+    /// - Claude Code: --strict-mcp-config with a scoped --mcp-config document, plus --setting-sources project,local.
     /// - Codex: -c overrides that disable every server in the effective config.toml and add a fresh Armada entry.
-    /// - Gemini: a scoped system settings file (GEMINI_CLI_SYSTEM_SETTINGS_PATH, merged last) with the Armada server and
-    ///   --allowed-mcp-server-names armada.
+    /// - Gemini: a scoped system settings file (GEMINI_CLI_SYSTEM_SETTINGS_PATH, merged last) with the Armada server, and
+    ///   --allowed-mcp-server-names.
     /// - Cursor: a project .cursor/mcp.json in the working directory (git-excluded, removed or restored on exit).
     /// - Mux: --mcp-config with a scoped server document plus --strict-mcp-config.
+    /// - OpenCode and pi: see <see cref="CaptainThreadMcpPlanner"/>.
+    /// - Antigravity: nothing can be added or left out, so an Armada entry in its profile is reported as unavoidable.
     ///
-    /// Side-effect free (writes nothing) so it can be unit tested in isolation; the caller materializes the
-    /// returned files and applies the environment/arguments.
+    /// Side-effect free (writes nothing) so it can be unit tested; the caller writes the returned files and applies the
+    /// environment and arguments.
     /// </summary>
     public static class CaptainLaunchIsolationPlanner
     {
@@ -43,6 +44,13 @@ namespace Armada.Core.Services
 
         #region Private-Members
 
+        private const string CursorTokenReference = "${env:" + CaptainThreadMcpPlanner.TokenEnvironmentVariable + "}";
+
+        /// <summary>
+        /// A name no server has. Gemini CLI loads only the servers it is given the names of.
+        /// </summary>
+        private const string NoServerName = "armada_no_mcp_servers";
+
         private static readonly JsonSerializerOptions _Indented = new JsonSerializerOptions { WriteIndented = true };
 
         #endregion
@@ -50,238 +58,194 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// Build the isolation plan for a runtime. Returns an empty plan (nothing to apply) when isolation
-        /// cannot be expressed for the runtime or when the MCP port is invalid.
-        /// </summary>
-        /// <param name="runtime">The captain's runtime.</param>
-        /// <param name="mcpPort">The Admiral MCP port (must be positive).</param>
-        /// <param name="scopedConfigDirectory">Absolute path to the per-launch scoped configuration directory.</param>
-        /// <returns>The isolation plan; never null.</returns>
-        public static CaptainLaunchIsolationPlan Plan(AgentRuntimeEnum runtime, int mcpPort, string scopedConfigDirectory)
-        {
-            return Plan(runtime, mcpPort, scopedConfigDirectory, null);
-        }
-
-        /// <summary>
-        /// Build the isolation plan for a runtime, optionally binding the scoped Armada MCP connection to a session token
-        /// (sent as an X-Token header) so the agent's tool calls reach Armada as that caller. Mux carries the token as API-key
-        /// authentication in its server document. OpenCode and Pi have no isolation plan (see <see cref="CarriesSessionToken"/>).
-        /// </summary>
-        /// <param name="runtime">The captain's runtime.</param>
-        /// <param name="mcpPort">The Admiral MCP port (must be positive).</param>
-        /// <param name="scopedConfigDirectory">Absolute path to the per-launch scoped configuration directory.</param>
-        /// <param name="mcpSessionToken">Session token for the scoped MCP connection, or null.</param>
-        /// <returns>The isolation plan; never null.</returns>
-        public static CaptainLaunchIsolationPlan Plan(AgentRuntimeEnum runtime, int mcpPort, string scopedConfigDirectory, string? mcpSessionToken)
-        {
-            return Plan(runtime, mcpPort, scopedConfigDirectory, mcpSessionToken, ArmadaMcpConfigBuilder.DefaultHost);
-        }
-
-        /// <summary>
-        /// Build the isolation plan for a runtime against an Armada MCP listener reached at a specific client host (see
-        /// <see cref="ArmadaMcpConfigBuilder.ClientHostFor"/>), optionally binding the connection to a session token.
-        /// </summary>
-        /// <param name="runtime">The captain's runtime.</param>
-        /// <param name="mcpPort">The Admiral MCP port (must be positive).</param>
-        /// <param name="scopedConfigDirectory">Absolute path to the per-launch scoped configuration directory.</param>
-        /// <param name="mcpSessionToken">Session token for the scoped MCP connection, or null.</param>
-        /// <param name="mcpHost">Host placed in the generated MCP URLs; empty means localhost.</param>
-        /// <returns>The isolation plan; never null.</returns>
-        public static CaptainLaunchIsolationPlan Plan(AgentRuntimeEnum runtime, int mcpPort, string scopedConfigDirectory, string? mcpSessionToken, string mcpHost)
-        {
-            CaptainThreadMcpPlanRequest request = new CaptainThreadMcpPlanRequest
-            {
-                Runtime = runtime,
-                McpPort = mcpPort,
-                McpHost = mcpHost,
-                ScopedConfigDirectory = scopedConfigDirectory,
-                SessionToken = mcpSessionToken ?? String.Empty
-            };
-            return Plan(request);
-        }
-
-        /// <summary>
-        /// Build the isolation plan from a full request: the runtime, MCP port and host, the per-launch scoped directory, the
-        /// optional session token, the working directory (Cursor's project configuration goes there), and what the runtime
-        /// read from the host client configuration (the Codex <c>config.toml</c> of the login or host default, whose servers
-        /// are disabled). No plan ever redirects a credential location: CLAUDE_CONFIG_DIR, CODEX_HOME, GEMINI_CLI_HOME, HOME,
-        /// USERPROFILE and MUX_CONFIG_DIR stay as the login (or the host default) sets them (ML-2.4). A session token travels
-        /// in <see cref="CaptainThreadMcpPlanner.TokenEnvironmentVariable"/>, never on the command line, except in the Claude
-        /// Code and Mux server documents, which live in the per-launch scoped directory.
+        /// Build the isolation plan from a full request. The process is given Armada's MCP server with the launch's token, or no
+        /// Armada server when it has none, and the host's own servers are kept out by whatever the CLI offers: a strict
+        /// document, switches that turn them off, or entries of the same name. What a CLI cannot be told to leave out, and which
+        /// would give the process somebody else's access to Armada, is named in
+        /// <see cref="CaptainLaunchIsolationPlan.UnavoidableHostEntries"/>, and the launch must refuse to start.
+        /// No plan ever redirects a credential location: CLAUDE_CONFIG_DIR, CODEX_HOME, GEMINI_CLI_HOME, HOME, USERPROFILE and
+        /// MUX_CONFIG_DIR stay as the login (or the host default) sets them. The token travels in
+        /// <see cref="CaptainThreadMcpPlanner.TokenEnvironmentVariable"/>, never on the command line, except in the document
+        /// written for Claude Code, which lives in the per-launch scoped directory.
         /// </summary>
         /// <param name="request">Plan inputs.</param>
-        /// <returns>The isolation plan; never null. Empty when the port or scoped directory is invalid.</returns>
+        /// <returns>The isolation plan; never null. Empty when the scoped directory is missing or the runtime has no CLI.</returns>
         /// <exception cref="ArgumentNullException">request is null.</exception>
         public static CaptainLaunchIsolationPlan Plan(CaptainThreadMcpPlanRequest request)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
-            string host = String.IsNullOrWhiteSpace(request.McpHost) ? ArmadaMcpConfigBuilder.DefaultHost : request.McpHost;
-            int mcpPort = request.McpPort;
-            string scopedConfigDirectory = request.ScopedConfigDirectory;
-            string? mcpSessionToken = String.IsNullOrEmpty(request.SessionToken) ? null : request.SessionToken;
             CaptainLaunchIsolationPlan plan = new CaptainLaunchIsolationPlan();
-            if (mcpPort <= 0 || mcpPort > 65535) return plan;
-            if (String.IsNullOrWhiteSpace(scopedConfigDirectory)) return plan;
-            string url = ArmadaMcpConfigBuilder.GetMcpUrl(mcpPort, host);
+            if (String.IsNullOrWhiteSpace(request.ScopedConfigDirectory)) return plan;
+
+            string? address = request.ResolveMcpUrl();
+            string? token = address == null || String.IsNullOrWhiteSpace(request.SessionToken) ? null : request.SessionToken;
+            string? url = token == null ? null : address;
+            // Entries that must be replaced but may not work point here; they carry no token.
+            string deadUrl = address ?? ArmadaMcpConfigBuilder.GetMcpUrl(1);
 
             switch (request.Runtime)
             {
                 case AgentRuntimeEnum.ClaudeCode:
-                    {
-                        // The login lives in CLAUDE_CONFIG_DIR (or the host default), which --setting-sources does not exclude.
-                        plan.FilesToWrite.Add(new IsolationConfigFile("armada-mcp.json", ArmadaMcpConfigBuilder.BuildKeyedMcpServersJson(mcpPort, mcpSessionToken, host)));
-                        string mcpConfigPath = Path.Combine(scopedConfigDirectory, "armada-mcp.json");
-                        plan.ExtraArguments.Add("--setting-sources");
-                        plan.ExtraArguments.Add("project,local");
-                        plan.ExtraArguments.Add("--strict-mcp-config");
-                        plan.ExtraArguments.Add("--mcp-config");
-                        plan.ExtraArguments.Add(mcpConfigPath);
-                        break;
-                    }
+                    AddClaudeCode(request, plan, url, token);
+                    break;
                 case AgentRuntimeEnum.Codex:
-                    {
-                        // CODEX_HOME stays the login's (it holds auth.json): disable every server of its config.toml through
-                        // -c overrides (verified on Codex 0.171.0; an empty mcp_servers table does not replace them) and add a
-                        // fresh Armada entry.
-                        List<string> names = CaptainThreadMcpPlanner.FindCodexServerNames(request.HostCodexConfigToml);
-                        foreach (string name in names)
-                        {
-                            if (!CaptainThreadMcpPlanner.IsBareTomlKey(name)) continue;
-                            plan.ExtraArguments.Add("-c");
-                            plan.ExtraArguments.Add("mcp_servers." + name + ".enabled=false");
-                        }
-
-                        string fresh = CaptainThreadMcpPlanner.FreshServerName(names);
-                        string entry = "{ url = \"" + url + "\"";
-                        if (mcpSessionToken != null)
-                        {
-                            entry += ", env_http_headers = { \"X-Token\" = \"" + CaptainThreadMcpPlanner.TokenEnvironmentVariable + "\" }";
-                            plan.EnvironmentOverrides[CaptainThreadMcpPlanner.TokenEnvironmentVariable] = mcpSessionToken;
-                        }
-                        entry += " }";
-                        plan.ExtraArguments.Add("-c");
-                        plan.ExtraArguments.Add("mcp_servers." + fresh + "=" + entry);
-                        break;
-                    }
+                    AddCodex(request, plan, url);
+                    break;
                 case AgentRuntimeEnum.Gemini:
-                    {
-                        // GEMINI_CLI_HOME and HOME stay the login's (they hold .gemini/oauth_creds.json): the Armada server comes
-                        // from a scoped system settings file (merged last, so it wins), and --allowed-mcp-server-names keeps
-                        // every other server out.
-                        JsonObject server = new JsonObject { ["httpUrl"] = url };
-                        if (mcpSessionToken != null)
-                        {
-                            server["headers"] = new JsonObject { ["X-Token"] = "$" + CaptainThreadMcpPlanner.TokenEnvironmentVariable };
-                            plan.EnvironmentOverrides[CaptainThreadMcpPlanner.TokenEnvironmentVariable] = mcpSessionToken;
-                        }
-                        JsonObject root = new JsonObject { ["mcpServers"] = new JsonObject { [CaptainThreadMcpPlanner.ServerName] = server } };
-                        plan.FilesToWrite.Add(new IsolationConfigFile(GeminiSystemSettingsFileName, root.ToJsonString(_Indented)));
-                        plan.EnvironmentOverrides[GeminiSystemSettingsVariable] = Path.Combine(scopedConfigDirectory, GeminiSystemSettingsFileName);
-                        plan.EnvironmentOverrides["GEMINI_CLI_TRUST_WORKSPACE"] = "true";
-                        plan.ExtraArguments.Add("--allowed-mcp-server-names");
-                        plan.ExtraArguments.Add(CaptainThreadMcpPlanner.ServerName);
-                        break;
-                    }
+                    AddGemini(request, plan, url);
+                    break;
                 case AgentRuntimeEnum.Cursor:
-                    {
-                        // HOME stays the login's: a project .cursor/mcp.json in the working directory (git-excluded, removed or
-                        // restored on exit) redefines armada and every host alias of it as the scoped server.
-                        if (String.IsNullOrWhiteSpace(request.WorkingDirectory)) return plan;
-                        List<string> names = new List<string> { CaptainThreadMcpPlanner.ServerName };
-                        foreach (string alias in CaptainThreadMcpPlanner.FindKeyedArmadaServerNames(request.HostCursorMcpJson, mcpPort, host))
-                        {
-                            if (!names.Contains(alias)) names.Add(alias);
-                        }
-
-                        JsonObject servers = new JsonObject();
-                        foreach (string name in names)
-                        {
-                            JsonObject entry = new JsonObject { ["url"] = url };
-                            if (mcpSessionToken != null) entry["headers"] = new JsonObject { ["X-Token"] = "${env:" + CaptainThreadMcpPlanner.TokenEnvironmentVariable + "}" };
-                            servers[name] = entry;
-                        }
-
-                        if (mcpSessionToken != null) plan.EnvironmentOverrides[CaptainThreadMcpPlanner.TokenEnvironmentVariable] = mcpSessionToken;
-                        JsonObject root = new JsonObject { ["mcpServers"] = servers };
-                        plan.FilesToWrite.Add(new IsolationConfigFile(Path.Combine(".cursor", "mcp.json"), root.ToJsonString(_Indented))
-                        {
-                            RelativeToWorkingDirectory = true,
-                            ExcludeFromGit = true,
-                            RemoveAfterExit = true,
-                            OriginalContents = request.ExistingCursorProjectMcpJson
-                        });
-                        break;
-                    }
+                    AddCursor(request, plan, url ?? deadUrl, token != null);
+                    break;
                 case AgentRuntimeEnum.Mux:
-                    {
-                        // MUX_CONFIG_DIR stays the login's (it holds endpoints.json): a strict scoped server document.
-                        plan.FilesToWrite.Add(new IsolationConfigFile("mcp-servers.json", BuildMuxServersJson(mcpPort, host, mcpSessionToken)));
-                        plan.ExtraArguments.Add("--mcp-config");
-                        plan.ExtraArguments.Add(Path.Combine(scopedConfigDirectory, "mcp-servers.json"));
-                        plan.ExtraArguments.Add("--strict-mcp-config");
-                        break;
-                    }
+                    AddMux(request, plan, url);
+                    break;
+                case AgentRuntimeEnum.OpenCode:
+                    CaptainThreadMcpPlanner.AddOpenCode(request, plan, url);
+                    break;
+                case AgentRuntimeEnum.Pi:
+                    CaptainThreadMcpPlanner.AddPi(request, plan, url ?? deadUrl, token != null);
+                    break;
                 case AgentRuntimeEnum.Antigravity:
-                    // agy reads MCP servers only from <gemini_dir>/config/mcp_config.json. A scoped --gemini_dir would also
-                    // move the login's profile (and its file token), so isolation is not expressed for agy yet.
-                    break;
+                    // agy reads MCP servers only from <gemini_dir>/config/mcp_config.json, and another --gemini_dir would hide the
+                    // login: it can neither be given a token nor be kept away from an entry that is there.
+                    plan.UnavoidableHostEntries.AddRange(CaptainThreadMcpPlanner.FindKeyedArmadaServerNames(request.HostAntigravityMcpJson, request.McpPort, request.McpHost));
+                    return plan;
                 default:
-                    break;
+                    return plan;
             }
 
+            // An empty value still says that Armada started this process, so 'armada mcp stdio' uses no other credential in it.
+            plan.EnvironmentOverrides[CaptainThreadMcpPlanner.TokenEnvironmentVariable] = token ?? String.Empty;
             return plan;
-        }
-
-        /// <summary>
-        /// True when <see cref="Plan(AgentRuntimeEnum, int, string, string?, string)"/> binds a session token for this
-        /// runtime. A token launch with full isolation for any other runtime (OpenCode and Pi, which have no isolation plan) must
-        /// use the per-invocation binding of <see cref="CaptainThreadMcpPlanner"/> instead, so it is never launched without
-        /// its token.
-        /// </summary>
-        /// <param name="runtime">The captain's runtime.</param>
-        /// <returns>True when the isolation plan carries the token.</returns>
-        public static bool CarriesSessionToken(AgentRuntimeEnum runtime)
-        {
-            switch (runtime)
-            {
-                case AgentRuntimeEnum.ClaudeCode:
-                case AgentRuntimeEnum.Codex:
-                case AgentRuntimeEnum.Gemini:
-                case AgentRuntimeEnum.Cursor:
-                case AgentRuntimeEnum.Mux:
-                    return true;
-                case AgentRuntimeEnum.Antigravity:
-                    return false;
-                default:
-                    return false;
-            }
         }
 
         #endregion
 
         #region Private-Methods
 
-        private static string BuildMuxServersJson(int mcpPort, string host, string? mcpSessionToken)
+        private static void AddClaudeCode(CaptainThreadMcpPlanRequest request, CaptainLaunchIsolationPlan plan, string? url, string? token)
         {
-            if (String.IsNullOrWhiteSpace(mcpSessionToken)) return ArmadaMcpConfigBuilder.BuildMuxServersJson(mcpPort, host);
+            // The login lives in CLAUDE_CONFIG_DIR (or the host default), which --setting-sources does not exclude.
+            JsonObject servers = new JsonObject();
+            if (url != null)
+                servers[CaptainThreadMcpPlanner.ServerName] = new JsonObject { ["type"] = "http", ["url"] = url, ["headers"] = new JsonObject { ["X-Token"] = token } };
+            plan.FilesToWrite.Add(new IsolationConfigFile("armada-mcp.json", new JsonObject { ["mcpServers"] = servers }.ToJsonString(_Indented)));
+            plan.ExtraArguments.Add("--setting-sources");
+            plan.ExtraArguments.Add("project,local");
+            plan.ExtraArguments.Add("--strict-mcp-config");
+            plan.ExtraArguments.Add("--mcp-config");
+            plan.ExtraArguments.Add(Path.Combine(request.ScopedConfigDirectory, "armada-mcp.json"));
+        }
 
-            // The scoped document lives in a per-launch directory deleted on exit, like the Claude Code and Codex files
-            // that carry the token as a literal header.
-            JsonObject server = new JsonObject
+        private static void AddCodex(CaptainThreadMcpPlanRequest request, CaptainLaunchIsolationPlan plan, string? url)
+        {
+            // CODEX_HOME stays the login's (it holds auth.json): turn off every server of its config.toml through -c overrides
+            // (verified on Codex 0.171.0; an empty mcp_servers table does not replace them) and add a fresh Armada entry.
+            List<string> names = CaptainThreadMcpPlanner.FindCodexServerNames(request.HostCodexConfigToml);
+            List<string> armadaNames = CaptainThreadMcpPlanner.FindCodexArmadaServerNames(request.HostCodexConfigToml, request.McpPort, request.McpHost);
+            foreach (string name in names)
             {
-                ["name"] = CaptainThreadMcpPlanner.ServerName,
-                ["transport"] = "http",
-                ["url"] = ArmadaMcpConfigBuilder.GetMcpBaseUrl(mcpPort, host),
-                ["mcpPath"] = "/mcp",
-                ["auth"] = new JsonObject
+                if (CaptainThreadMcpPlanner.IsBareTomlKey(name))
                 {
-                    ["type"] = "apikey",
-                    ["apiKeyHeader"] = "X-Token",
-                    ["apiKeyValue"] = mcpSessionToken,
-                },
-            };
-            JsonObject root = new JsonObject { ["servers"] = new JsonArray(server) };
-            return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+                    plan.ExtraArguments.Add("-c");
+                    plan.ExtraArguments.Add("mcp_servers." + name + ".enabled=false");
+                }
+                else if (armadaNames.Contains(name))
+                {
+                    plan.UnavoidableHostEntries.Add(name);
+                }
+            }
+
+            if (url == null) return;
+            // 'codex exec' runs with approval policy "never" and refuses MCP calls without this mode. Armada decides them.
+            plan.ExtraArguments.Add("-c");
+            plan.ExtraArguments.Add("mcp_servers." + CaptainThreadMcpPlanner.FreshServerName(names) + "={ url = \"" + url
+                + "\", env_http_headers = { \"X-Token\" = \"" + CaptainThreadMcpPlanner.TokenEnvironmentVariable + "\" }, default_tools_approval_mode = \"approve\" }");
+        }
+
+        private static void AddGemini(CaptainThreadMcpPlanRequest request, CaptainLaunchIsolationPlan plan, string? url)
+        {
+            // GEMINI_CLI_HOME and HOME stay the login's (they hold .gemini/oauth_creds.json): the Armada server comes from a
+            // scoped system settings file (merged last, so it wins), and --allowed-mcp-server-names keeps every other one out.
+            if (url != null)
+            {
+                JsonObject server = new JsonObject
+                {
+                    ["httpUrl"] = url,
+                    ["headers"] = new JsonObject { ["X-Token"] = "$" + CaptainThreadMcpPlanner.TokenEnvironmentVariable }
+                };
+                JsonObject root = new JsonObject { ["mcpServers"] = new JsonObject { [CaptainThreadMcpPlanner.ServerName] = server } };
+                plan.FilesToWrite.Add(new IsolationConfigFile(GeminiSystemSettingsFileName, root.ToJsonString(_Indented)));
+                plan.EnvironmentOverrides[GeminiSystemSettingsVariable] = Path.Combine(request.ScopedConfigDirectory, GeminiSystemSettingsFileName);
+                plan.EnvironmentOverrides["GEMINI_CLI_TRUST_WORKSPACE"] = "true";
+            }
+
+            plan.ExtraArguments.Add("--allowed-mcp-server-names");
+            plan.ExtraArguments.Add(url != null ? CaptainThreadMcpPlanner.ServerName : NoServerName);
+        }
+
+        private static void AddCursor(CaptainThreadMcpPlanRequest request, CaptainLaunchIsolationPlan plan, string url, bool hasToken)
+        {
+            // HOME stays the login's: a project .cursor/mcp.json in the working directory (git-excluded, removed or restored on
+            // exit) redefines armada and every host alias of it, and a project entry replaces a user entry of the same name.
+            if (String.IsNullOrWhiteSpace(request.WorkingDirectory)) return;
+            string? existing = IsGeneratedCursorFile(request.ExistingCursorProjectMcpJson) ? null : request.ExistingCursorProjectMcpJson;
+            List<string> names = new List<string>();
+            if (hasToken) names.Add(CaptainThreadMcpPlanner.ServerName);
+            foreach (string? document in new string?[] { request.HostCursorMcpJson, existing })
+            {
+                foreach (string alias in CaptainThreadMcpPlanner.FindKeyedArmadaServerNames(document, request.McpPort, request.McpHost))
+                {
+                    if (!names.Contains(alias)) names.Add(alias);
+                }
+            }
+
+            if (names.Count == 0) return;
+            JsonObject servers = new JsonObject();
+            foreach (string name in names)
+                servers[name] = new JsonObject { ["url"] = url, ["headers"] = new JsonObject { ["X-Token"] = CursorTokenReference } };
+
+            plan.FilesToWrite.Add(new IsolationConfigFile(Path.Combine(".cursor", "mcp.json"), new JsonObject { ["mcpServers"] = servers }.ToJsonString(_Indented))
+            {
+                RelativeToWorkingDirectory = true,
+                ExcludeFromGit = true,
+                RemoveAfterExit = true,
+                OriginalContents = existing
+            });
+        }
+
+        private static void AddMux(CaptainThreadMcpPlanRequest request, CaptainLaunchIsolationPlan plan, string? url)
+        {
+            // MUX_CONFIG_DIR stays the login's (it holds endpoints.json): a strict scoped server document.
+            JsonArray servers = new JsonArray();
+            if (url != null)
+            {
+                Uri uri = new Uri(url, UriKind.Absolute);
+                servers.Add(new JsonObject
+                {
+                    ["name"] = CaptainThreadMcpPlanner.ServerName,
+                    ["transport"] = "http",
+                    ["url"] = uri.GetLeftPart(UriPartial.Authority),
+                    ["mcpPath"] = uri.AbsolutePath,
+                    ["auth"] = new JsonObject
+                    {
+                        ["type"] = "apikey",
+                        ["apiKeyHeader"] = "X-Token",
+                        ["apiKeyValue"] = "${" + CaptainThreadMcpPlanner.TokenEnvironmentVariable + "}",
+                    },
+                });
+            }
+
+            plan.FilesToWrite.Add(new IsolationConfigFile("mcp-servers.json", new JsonObject { ["servers"] = servers }.ToJsonString(_Indented)));
+            plan.ExtraArguments.Add("--mcp-config");
+            plan.ExtraArguments.Add(Path.Combine(request.ScopedConfigDirectory, "mcp-servers.json"));
+            plan.ExtraArguments.Add("--strict-mcp-config");
+        }
+
+        private static bool IsGeneratedCursorFile(string? contents)
+        {
+            return contents != null && contents.Contains(CursorTokenReference, StringComparison.Ordinal);
         }
 
         #endregion

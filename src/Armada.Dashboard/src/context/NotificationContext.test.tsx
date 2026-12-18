@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { NotificationProvider, useNotifications, useOptionalNotifications, type Notification } from './NotificationContext';
 
 const listeners: Array<(msg: WebSocketMessage) => void> = [];

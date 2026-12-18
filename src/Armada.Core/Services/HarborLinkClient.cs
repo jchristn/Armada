@@ -11,6 +11,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
+    using Armada.Core.Services.Containment;
     using Armada.Core.Storage;
     using SyslogLogging;
 
@@ -423,7 +424,8 @@ namespace Armada.Core.Services
                 Capabilities = _Capabilities,
                 LiveJobIds = _JobState.LiveJobIds(),
                 HeartbeatIntervalMs = _HeartbeatIntervalMs,
-                JobOutboxEpoch = _JobState.Outbox.Epoch
+                JobOutboxEpoch = _JobState.Outbox.Epoch,
+                Host = HostIdentityReader.Current
             };
         }
 

@@ -205,6 +205,12 @@ export interface CredentialCreateRequest {
   Name: string;
 }
 
+/** The executives the signed-in person can talk to, for Getting started. */
+export interface PortalExecutives {
+  BuiltInName: string | null;
+  Others: number;
+}
+
 export interface CredentialCreateResult {
   Id: string;
   Name: string;
@@ -219,6 +225,8 @@ export interface TenantEntitlements {
   MaxCaptains: number | null;
   MaxHarbors: number | null;
   MaxVessels: number | null;
+  MaxEmployees: number | null;
+  MaxExecutives: number | null;
   MaxConcurrentMissions: number | null;
   RetentionDays: number | null;
   LastUpdateUtc?: string | null;
@@ -234,6 +242,8 @@ export interface TenantUsage {
   Harbors: number;
   HarborsConnected: number;
   Vessels: number;
+  Employees: number;
+  Executives: number;
   Fleets: number;
   MissionsTotal: number;
   MissionsInRange: number;

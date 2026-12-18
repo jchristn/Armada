@@ -2,12 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Server from './Server';
-import { getHealth, getSettings, updateSettings } from '@armada/client';
+import { getHealth, getSettings, updateSettings } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { getDefaultRemoteControlSettings, REDACTED_SECRET } from '../lib/serverSettings';
 import { onlyCallArgs } from '../test/mockCalls';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getHealth: vi.fn(),
   getSettings: vi.fn(),
   getUsageLatest: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0 })),
@@ -294,7 +294,7 @@ describe('Server page unsaved settings', () => {
     const planning = await shown(PLANNING_TIMEOUT);
     fireEvent.change(planning, { target: { value: '90' } });
     fireEvent.change(await shown('Conversation history (messages)'), { target: { value: '40' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Ask Armada Settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Executive Settings' }));
 
     await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
     expect((await shown(PLANNING_TIMEOUT)).value).toBe('90');

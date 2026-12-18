@@ -46,14 +46,14 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 ArmadaSettings settings = new ArmadaSettings();
-                settings.Push.Categories = new List<PushCategoryEnum> { PushCategoryEnum.AskProposal, PushCategoryEnum.CliPermission };
+                settings.Push.Categories = new List<PushCategoryEnum> { PushCategoryEnum.Proposal, PushCategoryEnum.CliPermission };
                 PushDeviceService service = new PushDeviceService(testDb.Driver, settings, Quiet());
                 AuthContext user = Auth("ten_r", "usr_r", false, false);
                 string token = NewToken();
 
                 PushDeviceRegistration first = await service.RegisterAsync(user, Register(token, "Phone")).ConfigureAwait(false);
                 AssertTrue(first.Created, "created");
-                AssertEqual("AskProposal,CliPermission", String.Join(",", first.Device.Categories), "defaults from settings");
+                AssertEqual("Proposal,CliPermission", String.Join(",", first.Device.Categories), "defaults from settings");
                 AssertTrue(first.Device.ExpoPushToken != token && first.Device.ExpoPushToken.StartsWith("ExponentPushToken[****", StringComparison.Ordinal), "masked: " + first.Device.ExpoPushToken);
 
                 await service.UpdateAsync(user, first.Device.Id, new PushDeviceUpdateRequest { Categories = new List<PushCategoryEnum> { PushCategoryEnum.VoyageFinished } }).ConfigureAwait(false);
@@ -146,10 +146,16 @@ namespace Test.Shared.Suites.Services
                 ArmadaSettings settings = new ArmadaSettings();
                 PushNotificationService push = new PushNotificationService(db, settings, Quiet(), new RecordingPushTransport());
 
-                AskActionProposal proposal = new AskActionProposal { TenantId = org.TenantId, UserId = org.Owner, ThreadId = "ath_r", ToolName = "dispatch", SummaryText = "Dispatch a mission" };
+                Proposal proposal = new Proposal { TenantId = org.TenantId, UserId = org.Owner, ConversationId = await ThreadIdAsync(db, org).ConfigureAwait(false), ToolName = "create_memory", SummaryText = "Remember a fact" };
+                await db.Proposals.CreateAsync(proposal).ConfigureAwait(false);
                 List<PushRecipient> ask = await push.ResolveRecipientsAsync(PushNotificationService.FromAskProposal(proposal)).ConfigureAwait(false);
                 AssertEqual(org.Owner, String.Join(",", ask.Select(r => r.UserId)), "proposal: owner only");
                 AssertTrue(ask[0].CanAct, "the owner decides proposals");
+
+                Employee executive = await db.Employees.CreateAsync(new Employee("Push Executive", "ask.system") { TenantId = org.TenantId, OwnerUserId = org.Owner, HasOffice = true }).ConfigureAwait(false);
+                Proposal beyond = await db.Proposals.CreateAsync(new Proposal { TenantId = org.TenantId, UserId = org.Owner, ConversationId = proposal.ConversationId, EmployeeId = executive.Id, ExecutiveId = executive.Id, ToolName = "dispatch", SummaryText = "Dispatch a mission" }).ConfigureAwait(false);
+                List<PushRecipient> able = await push.ResolveRecipientsAsync(PushNotificationService.FromAskProposal(beyond)).ConfigureAwait(false);
+                AssertTrue(able.Count > 0 && able.All(r => r.UserId != org.Owner), "an act its owner may not do goes to the administrators");
 
                 CliPermissionRequest request = new CliPermissionRequest { TenantId = org.TenantId, UserId = org.Owner, ToolName = "Bash", SummaryText = "git status", ExpiresUtc = DateTime.UtcNow.AddMinutes(10) };
                 List<PushRecipient> cli = await push.ResolveRecipientsAsync(PushNotificationService.FromCliPermission(request)).ConfigureAwait(false);
@@ -188,7 +194,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("payload_content_rules", "Payloads carry no secrets, no line breaks, truncated text, the deep link, kind, entity, category, and the actionable category only for deciders", async () =>
             {
                 string secretSummary = "curl -H 'Authorization: Bearer abcdefghijklmnop1234' https://example.com/x\nthen api_key=supersecretvalue99 and " + new string('z', 300);
-                CliPermissionRequest request = new CliPermissionRequest { TenantId = "ten_p", UserId = "usr_owner", ThreadId = "ath_p", ToolName = "Bash", SummaryText = secretSummary, CaptainName = "Builder" };
+                CliPermissionRequest request = new CliPermissionRequest { TenantId = "ten_p", UserId = "usr_owner", ConversationId = "ath_p", ToolName = "Bash", SummaryText = secretSummary, CaptainName = "Builder" };
                 PushOccurrence occurrence = PushNotificationService.FromCliPermission(request);
                 PushDevice device = new PushDevice { ExpoPushToken = NewToken(), TenantId = "ten_p", UserId = "usr_owner" };
 
@@ -201,11 +207,11 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(ownerMessage.Body.Contains("zzzzzzzzzz"), "summary truncated well before the long tail");
                 AssertTrue(ownerMessage.Body.Contains("..."), "truncation marker");
                 AssertTrue(ownerMessage.Body.StartsWith("Captain \"Builder\" wants to use Bash", StringComparison.Ordinal), ownerMessage.Body);
-                AssertEqual("/ask/ath_p", ownerMessage.Data.Url, "owner opens the thread");
+                AssertEqual("/ask/ath_p", ownerMessage.Data.Url, "owner opens the conversation");
                 AssertEqual(InboxItemKinds.CliPermission, ownerMessage.Data.Kind);
                 AssertEqual(request.Id, ownerMessage.Data.EntityId);
                 AssertEqual("CliPermission", ownerMessage.Data.Category);
-                AssertEqual("ath_p", ownerMessage.Data.ThreadId, "owner gets the thread");
+                AssertEqual("ath_p", ownerMessage.Data.ConversationId, "owner gets the conversation");
                 AssertEqual(device.Id, ownerMessage.Data.DeviceId, "the message names the device it was built for");
                 AssertNull(ownerMessage.CategoryId, "no actions for a recipient who cannot decide");
                 AssertEqual(3, ownerMessage.Badge, "badge");
@@ -214,7 +220,7 @@ namespace Test.Shared.Suites.Services
 
                 PushMessage adminMessage = PushNotificationService.BuildMessage(occurrence, new PushRecipient { TenantId = "ten_p", UserId = "usr_admin", IsTenantAdmin = true, CanAct = true }, device, null);
                 AssertEqual("/server?tab=cli-permissions&request=" + request.Id, adminMessage.Data.Url, "approver opens the permissions page");
-                AssertNull(adminMessage.Data.ThreadId, "approver does not get the owner's thread");
+                AssertNull(adminMessage.Data.ConversationId, "approver does not get the owner's thread");
                 AssertEqual(PushNotificationKinds.ApproveDenyCategoryId, adminMessage.CategoryId, "decider gets approve and deny actions");
                 AssertNull(adminMessage.Badge, "no badge when unknown");
 
@@ -229,7 +235,7 @@ namespace Test.Shared.Suites.Services
 
                 string json = System.Text.Json.JsonSerializer.Serialize(failed);
                 AssertTrue(json.Contains("\"to\":") && json.Contains("\"data\":{\"url\":") && json.Contains("\"entityId\":"), "Expo wire names: " + json);
-                AssertFalse(json.Contains("\"badge\"") || json.Contains("\"categoryId\"") || json.Contains("\"threadId\""), "null optional fields are omitted: " + json);
+                AssertFalse(json.Contains("\"badge\"") || json.Contains("\"categoryId\"") || json.Contains("\"conversationId\""), "null optional fields are omitted: " + json);
             }));
 
             cases.Add(CaseAsync("batches_of_100_and_ticket_deactivation", "250 devices go out in batches of 100, 100, 50; a DeviceNotRegistered ticket deactivates its device", async () =>
@@ -341,7 +347,7 @@ namespace Test.Shared.Suites.Services
 
                 AssertEqual(0, await push.DeliverAsync(Failed(org, "msn_n0")).ConfigureAwait(false), "no devices");
                 PushDevice device = await AddDeviceAsync(db, org.TenantId, org.Owner).ConfigureAwait(false);
-                device.Categories = new List<PushCategoryEnum> { PushCategoryEnum.AskProposal };
+                device.Categories = new List<PushCategoryEnum> { PushCategoryEnum.Proposal };
                 await db.PushDevices.UpdateAsync(device).ConfigureAwait(false);
                 AssertEqual(0, await push.DeliverAsync(Failed(org, "msn_n1")).ConfigureAwait(false), "category muted");
 
@@ -499,14 +505,14 @@ namespace Test.Shared.Suites.Services
                 transport.AlwaysThrow = false;
 
                 push.OnCliPermissionEvent("cli_permission.resolved", new CliPermissionRequest { TenantId = org.TenantId, UserId = org.Owner, Status = CliPermissionRequestStatusEnum.Pending });
-                push.OnAskProposalCreated(new AskActionProposal { TenantId = org.TenantId, UserId = org.Owner, ThreadId = "ath_h", ToolName = "x", Status = AskProposalStatusEnum.Approved });
+                push.OnAskProposalCreated(new Proposal { TenantId = org.TenantId, UserId = org.Owner, ConversationId = "ath_h", ToolName = "x", Status = ProposalStatusEnum.Approved });
                 await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
                 AssertEqual(3, transport.Messages.Count, "resolved requests and auto-approved proposals are not announced");
 
-                push.OnAskProposalCreated(new AskActionProposal { TenantId = org.TenantId, UserId = org.Owner, ThreadId = "ath_h", ToolName = "dispatch", SummaryText = "Dispatch", Status = AskProposalStatusEnum.Pending });
+                push.OnAskProposalCreated(await db.Proposals.CreateAsync(new Proposal { TenantId = org.TenantId, UserId = org.Owner, ConversationId = await ThreadIdAsync(db, org).ConfigureAwait(false), ToolName = "create_memory", SummaryText = "Remember", Status = ProposalStatusEnum.Pending }).ConfigureAwait(false));
                 await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
                 PushMessage last = transport.Messages.Last();
-                AssertEqual(InboxItemKinds.AskProposal, last.Data.Kind, "pending proposal announced");
+                AssertEqual(InboxItemKinds.Proposal, last.Data.Kind, "pending proposal announced");
                 AssertEqual(PushNotificationKinds.ApproveDenyCategoryId, last.CategoryId, "owner can approve or deny from the notification");
             }));
 
@@ -518,9 +524,9 @@ namespace Test.Shared.Suites.Services
                 RecordingPushTransport transport = new RecordingPushTransport();
                 PushNotificationService push = new PushNotificationService(db, new ArmadaSettings(), Quiet(), transport);
                 await AddDeviceAsync(db, org.TenantId, org.Owner).ConfigureAwait(false);
-                AskThread thread = await db.AskThreads.CreateAsync(new AskThread { TenantId = org.TenantId, UserId = org.Owner }).ConfigureAwait(false);
-                AskActionProposal proposal = new AskActionProposal { TenantId = org.TenantId, UserId = org.Owner, ThreadId = thread.Id, ToolName = "dispatch", SummaryText = "Dispatch", CreatedUtc = DateTime.UtcNow.AddMinutes(-1) };
-                await db.AskActionProposals.CreateAsync(proposal).ConfigureAwait(false);
+                Conversation thread = await db.Conversations.CreateAsync(new Conversation { TenantId = org.TenantId, UserId = org.Owner }).ConfigureAwait(false);
+                Proposal proposal = new Proposal { TenantId = org.TenantId, UserId = org.Owner, ConversationId = thread.Id, ToolName = "create_memory", SummaryText = "Remember", CreatedUtc = DateTime.UtcNow.AddMinutes(-1) };
+                await db.Proposals.CreateAsync(proposal).ConfigureAwait(false);
 
                 await push.DeliverAsync(PushNotificationService.FromAskProposal(proposal)).ConfigureAwait(false);
                 AssertEqual(1, transport.Messages.Single().Badge, "one pending approval");
@@ -652,6 +658,11 @@ namespace Test.Shared.Suites.Services
         {
             Mission mission = new Mission { Id = missionId, TenantId = org.TenantId, UserId = org.Owner, Title = "Broken build", Status = MissionStatusEnum.Failed };
             return PushNotificationService.FromMission(mission)!;
+        }
+
+        private static async Task<string> ThreadIdAsync(DatabaseDriver db, PushTestOrg org)
+        {
+            return (await db.Conversations.CreateAsync(new Conversation { TenantId = org.TenantId, UserId = org.Owner }).ConfigureAwait(false)).Id;
         }
 
         private static async Task<PushTestOrg> CreateOrgAsync(DatabaseDriver db)

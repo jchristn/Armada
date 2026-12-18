@@ -22,7 +22,7 @@ namespace Armada.Tui.Screens.Ask
         /// <summary>
         /// The proposal, for <see cref="AskPendingDecisionKindEnum.Proposal"/>.
         /// </summary>
-        public AskActionProposal? Proposal { get; }
+        public Proposal? Proposal { get; }
 
         /// <summary>
         /// The request, for <see cref="AskPendingDecisionKindEnum.CliPermission"/>.
@@ -50,7 +50,7 @@ namespace Armada.Tui.Screens.Ask
         /// A proposal decision.
         /// </summary>
         /// <param name="proposal">Pending proposal.</param>
-        public AskPendingDecision(AskActionProposal proposal)
+        public AskPendingDecision(Proposal proposal)
         {
             Proposal = proposal ?? throw new ArgumentNullException(nameof(proposal));
             Kind = AskPendingDecisionKindEnum.Proposal;

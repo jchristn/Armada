@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { listUsers } from '@armada/client';
+import { listUsers } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { userScopeLabel } from '@dashboard/lib/userScope';
-import type { UserMaster } from '@armada/client/types/models';
+import type { UserMaster } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { useLocale } from '../../i18n/LocaleContext';
 import { SelectField } from '../ui/SelectField';
@@ -19,7 +20,7 @@ export function UserScopeSelect({ value, onChange, testID }: { value: string; on
   useEffect(() => {
     if (!canScope) return undefined;
     let mounted = true;
-    listUsers()
+    listAll(listUsers)
       .then((result) => { if (mounted) setUsers(result?.objects ?? []); })
       .catch(() => undefined);
     return () => { mounted = false; };

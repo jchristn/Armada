@@ -57,6 +57,32 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// GET /api/v1/upgrade-report: what the last upgrade changed, and whether this client should open the page by itself.
+        /// </summary>
+        /// <param name="client">The client that asks.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page; its report is null when the server was never upgraded.</returns>
+        /// <exception cref="ArmadaApiException">Non-success status or network failure.</exception>
+        [DashboardExport("getUpgradeReport")]
+        public Task<UpgradeReportPage?> GetUpgradeReportAsync(CredentialClientEnum client = CredentialClientEnum.Unknown, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<UpgradeReportPage>("/api/v1/upgrade-report" + (client == CredentialClientEnum.Unknown ? "" : "?client=" + client), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/upgrade-report/seen: the page was shown to the signed-in person in this client.
+        /// </summary>
+        /// <param name="client">The client.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page.</returns>
+        /// <exception cref="ArmadaApiException">Non-success status or network failure.</exception>
+        [DashboardExport("markUpgradeReportSeen")]
+        public Task<UpgradeReportPage?> MarkUpgradeReportSeenAsync(CredentialClientEnum client, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<UpgradeReportPage>("/api/v1/upgrade-report/seen", new UpgradeReportSeenRequest { Client = client }, null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>getDoctor</c>: GET '/api/v1/doctor'.
         /// </summary>
         /// <param name="token">Cancellation token.</param>

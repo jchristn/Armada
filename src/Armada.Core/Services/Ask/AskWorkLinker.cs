@@ -9,7 +9,7 @@ namespace Armada.Core.Services.Ask
 
     /// <summary>
     /// Work linking by tool, in one mapping table: which work an executed action created (and should be tracked by the
-    /// thread) or affected (and should be refreshed). dispatch links a Voyage; create_mission and restart_mission a
+    /// conversation) or affected (and should be refreshed). dispatch links a Voyage; create_mission and restart_mission a
     /// Mission; run_fleet_action a FleetActionRun; evaluate_vessel_health a Job;
     /// import_vessels and discover_vessels a VesselImportBatch plus its Job when one runs in the background; cancel_voyage,
     /// cancel_mission, and cancel_fleet_action_run refresh the existing tracked item. get_blackbox (a read) links the
@@ -96,53 +96,53 @@ namespace Armada.Core.Services.Ask
             switch (tool)
             {
                 case "dispatch":
-                    Add(links, AskTrackedEntityTypeEnum.Voyage, FirstWithPrefix(Constants.VoyageIdPrefix, result.Id, result.VoyageId), false);
+                    Add(links, TrackedEntityTypeEnum.Voyage, FirstWithPrefix(Constants.VoyageIdPrefix, result.Id, result.VoyageId), false);
                     break;
 
                 case "create_mission":
                 case "restart_mission":
-                    Add(links, AskTrackedEntityTypeEnum.Mission, FirstWithPrefix(Constants.MissionIdPrefix, result.Id, result.MissionId, args.MissionId), false);
+                    Add(links, TrackedEntityTypeEnum.Mission, FirstWithPrefix(Constants.MissionIdPrefix, result.Id, result.MissionId, args.MissionId), false);
                     break;
 
                 case "run_fleet_action":
-                    Add(links, AskTrackedEntityTypeEnum.FleetActionRun, FirstWithPrefix(Constants.FleetActionRunIdPrefix, result.RunId, result.Id), false);
+                    Add(links, TrackedEntityTypeEnum.FleetActionRun, FirstWithPrefix(Constants.FleetActionRunIdPrefix, result.RunId, result.Id), false);
                     break;
 
                 case "evaluate_vessel_health":
-                    Add(links, AskTrackedEntityTypeEnum.Job, FirstWithPrefix(Constants.JobIdPrefix, result.JobId, result.Id), false);
+                    Add(links, TrackedEntityTypeEnum.Job, FirstWithPrefix(Constants.JobIdPrefix, result.JobId, result.Id), false);
                     break;
 
                 case "import_vessels":
-                    Add(links, AskTrackedEntityTypeEnum.VesselImportBatch, FirstWithPrefix(Constants.VesselImportBatchIdPrefix, args.BatchId, result.BatchId, result.Batch?.Id, result.Id), false);
-                    Add(links, AskTrackedEntityTypeEnum.Job, FirstWithPrefix(Constants.JobIdPrefix, result.JobId), false);
+                    Add(links, TrackedEntityTypeEnum.VesselImportBatch, FirstWithPrefix(Constants.VesselImportBatchIdPrefix, args.BatchId, result.BatchId, result.Batch?.Id, result.Id), false);
+                    Add(links, TrackedEntityTypeEnum.Job, FirstWithPrefix(Constants.JobIdPrefix, result.JobId), false);
                     break;
 
                 case "discover_vessels":
-                    Add(links, AskTrackedEntityTypeEnum.VesselImportBatch, FirstWithPrefix(Constants.VesselImportBatchIdPrefix, result.Batch?.Id, result.BatchId, result.Id), false);
-                    Add(links, AskTrackedEntityTypeEnum.Job, FirstWithPrefix(Constants.JobIdPrefix, result.JobId), false);
+                    Add(links, TrackedEntityTypeEnum.VesselImportBatch, FirstWithPrefix(Constants.VesselImportBatchIdPrefix, result.Batch?.Id, result.BatchId, result.Id), false);
+                    Add(links, TrackedEntityTypeEnum.Job, FirstWithPrefix(Constants.JobIdPrefix, result.JobId), false);
                     break;
 
                 case "cancel_voyage":
-                    Add(links, AskTrackedEntityTypeEnum.Voyage, FirstWithPrefix(Constants.VoyageIdPrefix, args.VoyageId, args.Id), true);
+                    Add(links, TrackedEntityTypeEnum.Voyage, FirstWithPrefix(Constants.VoyageIdPrefix, args.VoyageId, args.Id), true);
                     break;
 
                 case "cancel_mission":
-                    Add(links, AskTrackedEntityTypeEnum.Mission, FirstWithPrefix(Constants.MissionIdPrefix, args.MissionId, args.Id), true);
+                    Add(links, TrackedEntityTypeEnum.Mission, FirstWithPrefix(Constants.MissionIdPrefix, args.MissionId, args.Id), true);
                     break;
 
                 case "cancel_fleet_action_run":
-                    Add(links, AskTrackedEntityTypeEnum.FleetActionRun, FirstWithPrefix(Constants.FleetActionRunIdPrefix, args.RunId, args.Id), true);
+                    Add(links, TrackedEntityTypeEnum.FleetActionRun, FirstWithPrefix(Constants.FleetActionRunIdPrefix, args.RunId, args.Id), true);
                     break;
 
                 case "get_blackbox":
-                    Add(links, AskTrackedEntityTypeEnum.BlackBox, FirstWithPrefix(Constants.BlackBoxEntryIdPrefix, result.EntryId, args.EntryId), false);
+                    Add(links, TrackedEntityTypeEnum.BlackBox, FirstWithPrefix(Constants.BlackBoxEntryIdPrefix, result.EntryId, args.EntryId), false);
                     break;
 
                 case "run_blackbox_recovery":
                 case "apply_blackbox_recommendation":
                 case "resolve_blackbox":
                 case "annotate_blackbox":
-                    Add(links, AskTrackedEntityTypeEnum.BlackBox, FirstWithPrefix(Constants.BlackBoxEntryIdPrefix, result.EntryId, args.EntryId, result.Id), true);
+                    Add(links, TrackedEntityTypeEnum.BlackBox, FirstWithPrefix(Constants.BlackBoxEntryIdPrefix, result.EntryId, args.EntryId, result.Id), true);
                     break;
             }
 
@@ -173,7 +173,7 @@ namespace Armada.Core.Services.Ask
             return candidates.FirstOrDefault(c => !String.IsNullOrWhiteSpace(c) && c!.StartsWith(prefix, StringComparison.Ordinal));
         }
 
-        private static void Add(List<AskWorkLink> links, AskTrackedEntityTypeEnum type, string? id, bool refreshOnly)
+        private static void Add(List<AskWorkLink> links, TrackedEntityTypeEnum type, string? id, bool refreshOnly)
         {
             if (String.IsNullOrWhiteSpace(id)) return;
             if (links.Any(l => l.EntityType == type && String.Equals(l.EntityId, id, StringComparison.Ordinal))) return;

@@ -29,6 +29,7 @@ import argparse
 import datetime
 import json
 import os
+import secrets
 import re
 import shutil
 import subprocess
@@ -78,11 +79,12 @@ class Admiral:
         self.process = None
         self.extra_env = {}
         self.url = "http://127.0.0.1:%d" % PORT
-        self.headers = {"Authorization": "Bearer default", "Content-Type": "application/json"}
+        self.password = secrets.token_urlsafe(24)
+        self.headers = {"Content-Type": "application/json"}
 
     def start(self):
         env = dict(os.environ)
-        env.update({"ARMADA_DATA_DIR": self.data_dir, "ARMADA_CHAOS_STUB_SECONDS": "2",
+        env.update({"ARMADA_DATA_DIR": self.data_dir, "ARMADA_INITIAL_ADMIN_PASSWORD": self.password, "ARMADA_CHAOS_STUB_SECONDS": "2",
                     "PATH": os.path.join(BENCH, "stub", "chaos-agent") + os.pathsep + env.get("PATH", "")})
         env.update(self.extra_env)
         out = open(os.path.join(self.data_dir, "server-%s.log" % self.label), "w")
@@ -90,13 +92,17 @@ class Admiral:
         for _ in range(360):
             try:
                 urllib.request.urlopen(self.url + "/api/v1/status/health", timeout=2).read()
-                log("%s Admiral up (pid %d)" % (self.label, self.process.pid))
-                return
+                break
             except Exception:  # noqa: BLE001 - waiting for start
                 if self.process.poll() is not None:
                     raise RuntimeError("%s Admiral exited at start; see server-%s.log" % (self.label, self.label))
                 time.sleep(0.5)
-        raise RuntimeError("%s Admiral not healthy after 180 s" % self.label)
+        else:
+            raise RuntimeError("%s Admiral not healthy after 180 s" % self.label)
+        log("%s Admiral up (pid %d)" % (self.label, self.process.pid))
+        # A session of this Admiral: 1.8.0 takes the same request, and no token is known in advance on 2.0.
+        signed = self.call("POST", "/api/v1/authenticate", {"Email": "admin@armada", "Password": self.password, "TenantId": "default"})
+        self.headers["X-Token"] = signed["Token"]
 
     def stop(self):
         if self.process and self.process.poll() is None:
@@ -324,6 +330,7 @@ def run_provider(provider, from_dll, current_dll):
     result = {"provider": provider, "problems": []}
     old = Admiral(from_dll, data_dir, "old")
     new = Admiral(current_dll, data_dir, "new")
+    new.password = old.password
     try:
         old.start()
         result["from_version"] = (old.call("GET", "/api/v1/status/health") or {}).get("Version")

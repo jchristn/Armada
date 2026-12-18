@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { Captain, Fleet, Pipeline, VesselImportCandidateStatus, VesselImportHint, VesselImportItem } from '@armada/client/types/models';
+import type { Captain, Fleet, Pipeline, VesselImportCandidateStatus, VesselImportHint, VesselImportItem } from 'armada-ai-client/types/models';
 import { CANDIDATE_STATUSES, CANDIDATE_STATUS_META, IMPORTABLE_STATUSES, candidateStatusBadge, hintLabel } from '@dashboard/lib/vesselImportLabels';
 import { IMPORT_LANDING_MODES, isCaptainAvailable, validateCategorization, type CategorizationOptions } from '@dashboard/lib/vesselImport';
 import { ActionRow, SwitchField } from '../../../build/fields';

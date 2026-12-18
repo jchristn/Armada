@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { apiErrorMessage, getMergeEntry, deleteMergeEntry, processMergeEntry, cancelMergeEntry, listVessels, getMissionDiff, getMissionLog, getVesselLandingPreview } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { MergeEntry, Vessel, LandingPreviewResult } from '@armada/client/types/models';
+import { apiErrorMessage, getMergeEntry, deleteMergeEntry, processMergeEntry, cancelMergeEntry, listVessels, getMissionDiff, getMissionLog, getVesselLandingPreview } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { MergeEntry, Vessel, LandingPreviewResult } from 'armada-ai-client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';

@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Pipelines from './Pipelines';
 import PipelineDetail from './PipelineDetail';
-import { createPipeline, getPipeline, enumerateEmployees, listPipelines, listVessels, updatePipeline } from '@armada/client';
+import { createPipeline, getPipeline, enumerateEmployees, listPipelines, listVessels, updatePipeline } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Pipeline } from '@armada/client/types/models';
+import type { Pipeline } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@armada/client')>();
+vi.mock('armada-ai-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('armada-ai-client')>();
   return {
     ...actual,
     listPipelines: vi.fn(), enumerateEmployees: vi.fn(), listVessels: vi.fn(), createPipeline: vi.fn(), updatePipeline: vi.fn(), getPipeline: vi.fn(),

@@ -1,4 +1,4 @@
-import type { FirstResponseObservation, StageOverrunAction } from '@armada/client/types/models';
+import type { FirstResponseObservation, StageOverrunAction } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import {
   FIRST_RESPONSE_MAX_SECONDS,

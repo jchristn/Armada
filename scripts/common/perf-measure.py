@@ -35,7 +35,7 @@ ENDPOINTS = [
     ("vessel health summary", "GET", "/api/v1/vessel-health/summary", None),
     ("jobs (unpaged list)", "GET", "/api/v1/jobs", None),
     ("jobs active (header poll)", "GET", "/api/v1/jobs?status=Queued,Running&maxResults=50", None),
-    ("ask threads first page", "POST", "/api/v1/ask/threads/enumerate", {"MaxResults": 25}),
+    ("ask threads first page", "POST", "/api/v1/conversations/enumerate", {"MaxResults": 25}),
     ("fleet action runs count", "POST", "/api/v1/fleet-action-runs/enumerate", {"MaxResults": 1, "Status": "Running"}),
     ("latest account usage", "GET", "/api/v1/usage/latest?maxResults=25", None),
     ("selection summary", "GET", "/api/v1/missions/{selectionMissionId}/captain-selection", None),

@@ -285,7 +285,7 @@ namespace Test.Shared.Suites.E2E
                     AssertStatusCode(HttpStatusCode.Forbidden, await reader.PutAsync(root + "/manifest", JsonHelper.ToJsonContent(edit)).ConfigureAwait(false));
                     AssertStatusCode(HttpStatusCode.Forbidden, await reader.DeleteAsync(fileUrl).ConfigureAwait(false));
                     using (McpToolClient global = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null,
-                        new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }))
+                        new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }))
                     using (McpToolClient person = Mcp(fx, user))
                     {
                         await global.InitializeAsync().ConfigureAwait(false);

@@ -51,7 +51,15 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// Local API key (global admin).
         /// </summary>
-        public string ApiKey { get; private set; } = "";
+        public string AdminToken
+        {
+            get { return Admin.Token; }
+        }
+
+        /// <summary>
+        /// The default administrator, signed in once the server started.
+        /// </summary>
+        public TestAdmin Admin { get; private set; } = new TestAdmin();
 
         /// <summary>
         /// Temp directory holding the database and logs.
@@ -107,12 +115,11 @@ namespace Test.Shared.Infrastructure
             settings.DocksDirectory = Path.Combine(server.TempDir, "docks");
             settings.ReposDirectory = Path.Combine(server.TempDir, "repos");
             settings.SettingsFilePath = Path.Combine(server.TempDir, "settings.json");
-            settings.ApiKey = "test-key-" + Guid.NewGuid().ToString("N");
+            settings.Access.ElevationMinutes = 60;
             settings.HeartbeatIntervalSeconds = 300;
             settings.Rest.Hostname = hostname;
             settings.InitializeDirectories();
             server.Settings = settings;
-            server.ApiKey = settings.ApiKey;
             // Provisional ports so the settings never name a default port; StartAsync binds on fresh ones.
             int[] ports = TestPorts.Reserve(2);
             server.UsePorts(ports[0], ports[1]);
@@ -174,6 +181,7 @@ namespace Test.Shared.Infrastructure
                     throw;
                 }
             }).ConfigureAwait(false);
+            Admin = await TestAdmin.SignInAsync(Server).ConfigureAwait(false);
             StubAgents = new StubAgentProcesses(logging);
             StubAgents.InstallOn(Server);
 
@@ -202,24 +210,24 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// A client for the REST API with optional headers.
         /// </summary>
-        /// <param name="apiKey">Send the local API key.</param>
+        /// <param name="admin">Send the local API key.</param>
         /// <returns>Client; the caller disposes it.</returns>
-        public HttpClient CreateRestClient(bool apiKey)
+        public HttpClient CreateRestClient(bool admin)
         {
             HttpClient client = new HttpClient { BaseAddress = new Uri(BaseUrl), Timeout = TimeSpan.FromSeconds(30) };
-            if (apiKey) client.DefaultRequestHeaders.Add("X-Api-Key", ApiKey);
+            if (admin) Admin.SignIn(client);
             return client;
         }
 
         /// <summary>
         /// A client for the MCP server with optional API key.
         /// </summary>
-        /// <param name="apiKey">Send the local API key.</param>
+        /// <param name="admin">Send the local API key.</param>
         /// <returns>Client; the caller disposes it.</returns>
-        public HttpClient CreateMcpClient(bool apiKey)
+        public HttpClient CreateMcpClient(bool admin)
         {
             HttpClient client = new HttpClient { BaseAddress = new Uri(McpUrl), Timeout = TimeSpan.FromSeconds(30) };
-            if (apiKey) client.DefaultRequestHeaders.Add("X-Api-Key", ApiKey);
+            if (admin) client.DefaultRequestHeaders.Add("Authorization", "Bearer " + AdminToken);
             return client;
         }
 

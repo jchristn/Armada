@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { enumerateBlackBoxHotspots } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { BlackBoxFileRole, BlackBoxHotspot } from '@armada/client/types/blackbox';
-import type { Vessel } from '@armada/client/types/models';
+import { enumerateBlackBoxHotspots } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { BlackBoxFileRole, BlackBoxHotspot } from 'armada-ai-client/types/blackbox';
+import type { Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import { EmptyState, ErrorState, LoadingState } from '../shared/StateBlocks';

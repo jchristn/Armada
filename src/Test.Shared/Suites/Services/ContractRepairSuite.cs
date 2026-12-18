@@ -167,7 +167,7 @@ namespace Test.Shared.Suites.Services
                     "```json\n" + ValidPlanJson + "\n```\n```json\n" + ValidPlanJson + "\n```",
                     "```json\n" + ValidPlanJson + "\n```\n```armada-plan\n" + ValidPlanJson + "\n```",
                     "```armada-plan\n" + ValidPlanJson + "\n```",
-                    "```json\n{\"missions\":[{\"title\":\"A\",\"dependsOn\":\"one\"}]}\n```",
+                    "```json\n{\"missions\":[{\"title\":\"A\",\"parent\":\"one\"}]}\n```",
                     "```json\n{\"missions\":[]}\n```",
                     "```json\n{\"title\":\"not a plan\"}\n```"
                 };

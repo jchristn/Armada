@@ -11,13 +11,13 @@ server. The Admiral embeds it and serves it at `/dashboard/i18n/armada.json`, an
 |---|---|---|
 | Labels, buttons, help | The client | The catalog, in the language the client is set to |
 | A sentence about something the server did or refused | The server sends a catalog key and its parameters. The client renders it | The client's |
-| A push notification | The server sends the key and parameters in the payload, and the app words it. The English text goes along for a build that does not know the key | The device's |
+| A push notification | The server words the title and body, because the phone shows them without starting the app. The key and parameters go along, and the app uses them once it is open | The device's, else the person's, else English |
 | Text an employee writes for a person: a reason, a brief, a question with its options | The employee. Its prompt names the language | The person's |
 | Names, titles, branches, captain output | Whoever wrote them | As written |
 | Logs, error codes, audit rows | The server | English |
 
 A server answer keeps its English sentence beside the key, so a script or a log still reads. The fields are `MessageKey`
-and `MessageParams`. A parameter is a value (a name, a number, a UTC time, an enum value that has its own key) and never
+and `MessageParams` (an inbox item also has `TitleKey`). A parameter is a value (a name, a number, a UTC time, an enum value that has its own key) and never
 part of a sentence. The client formats numbers and times.
 
 ## Where a person's language is kept
@@ -26,8 +26,34 @@ A person's language is `users.locale`. It is set from the first client they sign
 may show another language on one device, and that choice stays on the device. `PushDevice.Locale` is the device's. When
 someone has no language set, the employee writes in English.
 
-1.8.0 wrote push text and several inbox sentences in English on the server. The columns, the fields and the change to
-those sentences arrive with 2.0.0's second phase (AG-2.29 in `AGENTS_PLAN.md`).
+The first sign-in stores the language the client shows, or the first one of its `Accept-Language` header that Armada ships.
+Later sign-ins leave it alone. A person changes it under **Your language** in the dashboard's Settings and in the mobile
+app's Preferences, and any client can send `Locale` to `PUT /api/v1/users/{id}`. Every prompt whose answer a person reads
+(Ask, captain chat, planning and refinement) names it.
+
+## Add a sentence the server writes
+
+Every sentence on a push, an inbox item or a push test is declared in `ServerMessages`
+(`src/Armada.Core/Services/Localization/`). The constant is the English template and also the catalog key:
+
+1. Add the constant, such as `"Mission \"{{mission}}\" failed."`. Write a whole sentence. If part of it can be missing,
+   declare a second sentence.
+2. Add its translation to every locale of `armada.json`, with the same placeholders.
+3. Build it with `new ServerMessage(ServerMessages.MissionFailedBody, "mission", title)`. A missing or extra value throws.
+
+`Services.ServerMessages` fails when a locale lacks a sentence, when an inbox kind or push kind has no key, or when a file
+that builds them assigns plain text. Clients word a sentence with `serverWords` (dashboard, mobile, VS Code) or
+`ServerWords` (TUI).
+
+### Still English
+
+| Text | Why |
+|---|---|
+| `FailureReason` on missions, and the test output and job reasons quoted as a parameter | Stored text, often with captain or tool output in it |
+| The long title and detail of a model alert record | The inbox and the push have their own translated, shorter sentences |
+| API error messages | A client words them by their error code |
+| Event and audit messages, logs | Records |
+| The CLI (`armada`) | It has no translations |
 
 ## Check a screen in the pseudo-locale
 

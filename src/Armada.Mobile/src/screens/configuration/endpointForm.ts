@@ -1,5 +1,5 @@
 import { defaultInferenceOptions, parseAllowedTools, streamingModeOf, validateInferenceOptions } from '@dashboard/lib/inferenceOptions';
-import type { InferenceStreamingMode, ModelEndpoint, ModelEndpointKind, ModelProvider } from '@armada/client/types/models';
+import type { InferenceStreamingMode, ModelEndpoint, ModelEndpointKind, ModelProvider } from 'armada-ai-client/types/models';
 import { MODEL_ENDPOINT_KINDS, MODEL_PROVIDERS, unsupportedEndpointReason } from '@dashboard/lib/configuration';
 import { resolveCreateScope, type ScopeViewer } from '@dashboard/lib/scoping';
 import { bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';

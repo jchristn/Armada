@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getGateReport, getReliabilitySummary } from '@armada/client';
+import { getGateReport, getReliabilitySummary } from 'armada-ai-client';
 import { formatDurationMs, formatRate, summarizeKinds, windowStartUtc } from '@dashboard/lib/reliability';
-import type { GateReport, ReliabilitySort, ReliabilitySummary, ReliabilitySummaryRow } from '@armada/client/types/reliability';
+import type { GateReport, ReliabilitySort, ReliabilitySummary, ReliabilitySummaryRow } from 'armada-ai-client/types/reliability';
 import { PagedList } from '../../components/app/PagedList';
 import { AppText, ListRow, SearchField, Section, SegmentedControl, SelectField, StatusBadge, SwitchRow } from '../../components/ui';
 import { KeyValueRow } from '../../components/ui/KeyValueRow';
@@ -11,7 +11,7 @@ import type { PageResult } from '../../data/pagedList';
 import { useQuery } from '../../data/useQuery';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
-import type { PageParams } from '@armada/client/types/models';
+import type { PageParams } from 'armada-ai-client/types/models';
 
 /** Days the summary covers (the dashboard's choices; the server allows at most 90). */
 export const RELIABILITY_WINDOWS = [7, 14, 30, 90];

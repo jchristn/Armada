@@ -25,7 +25,7 @@ namespace Armada.Helm.Commands
             {
                 using HttpClient client = CreateAdminHttpClient(TimeSpan.FromSeconds(5));
                 HttpResponseMessage response = await client.PostAsync(GetBaseUrl() + "/api/v1/server/stop", null, cancellationToken).ConfigureAwait(false);
-                if (!target.IsLocal && (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden))
+                if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
                     throw CredentialError(target, response.StatusCode, "POST /api/v1/server/stop");
                 if (!response.IsSuccessStatusCode)
                 {

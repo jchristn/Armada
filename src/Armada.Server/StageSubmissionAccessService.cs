@@ -57,7 +57,7 @@ namespace Armada.Server
         /// <summary>
         /// Submit for the caller's own mission.
         /// </summary>
-        /// <param name="caller">Caller; must hold a mission-scoped token.</param>
+        /// <param name="caller">Caller; must hold a run token.</param>
         /// <param name="kind">What the tool submits.</param>
         /// <param name="argumentsJson">Tool arguments as JSON.</param>
         /// <param name="source">How the submission arrived.</param>
@@ -70,8 +70,8 @@ namespace Armada.Server
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
-            if (String.IsNullOrEmpty(caller.MissionId) || String.IsNullOrEmpty(caller.TenantId) || !String.IsNullOrEmpty(caller.AskThreadId))
-                throw new UnauthorizedAccessException(StageSubmissionTools.ToolFor(kind) + " can only be called by the captain of a running mission, with that mission's scoped token.");
+            if (String.IsNullOrEmpty(caller.MissionId) || String.IsNullOrEmpty(caller.TenantId) || !String.IsNullOrEmpty(caller.ConversationId))
+                throw new UnauthorizedAccessException(StageSubmissionTools.ToolFor(kind) + " can only be called by the captain of a running mission, with that mission's run token.");
             Mission? mission = await _Database.Missions.ReadAsync(caller.TenantId!, caller.MissionId!, token).ConfigureAwait(false);
             if (mission == null) throw new KeyNotFoundException("Mission not found.");
             return await _Submissions.SubmitAsync(mission, kind, argumentsJson, source, token).ConfigureAwait(false);
@@ -91,7 +91,7 @@ namespace Armada.Server
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
-            if (!String.IsNullOrEmpty(caller.AskThreadId)) throw new UnauthorizedAccessException("An Ask session cannot read stage submissions.");
+            if (!String.IsNullOrEmpty(caller.ConversationId)) throw new UnauthorizedAccessException("An Ask session cannot read stage submissions.");
             if (!caller.IsAdmin && String.IsNullOrEmpty(caller.TenantId)) throw new UnauthorizedAccessException("A tenant is required.");
             if (String.IsNullOrWhiteSpace(missionId)) throw new KeyNotFoundException("Mission not found.");
             Mission? mission = await _Database.Missions.ReadAsync(missionId.Trim(), token).ConfigureAwait(false);

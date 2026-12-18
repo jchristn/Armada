@@ -1,4 +1,4 @@
-import type { AskThread } from '@armada/client/types/models';
+import type { Conversation } from 'armada-ai-client/types/models';
 import type { AskEvent } from './askEvents';
 import { isWorkActive } from './askWork';
 
@@ -19,7 +19,7 @@ function time(value: string | null | undefined): number {
 }
 
 /** Pinned first, then most recent message first (mirrors the server's order so live inserts land correctly). */
-export function sortThreads(threads: AskThread[]): AskThread[] {
+export function sortThreads(threads: Conversation[]): Conversation[] {
   return [...threads].sort((a, b) => {
     if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
     return time(b.lastMessageUtc ?? b.lastUpdateUtc ?? b.createdUtc) - time(a.lastMessageUtc ?? a.lastUpdateUtc ?? a.createdUtc);
@@ -29,21 +29,27 @@ export function sortThreads(threads: AskThread[]): AskThread[] {
 export interface ThreadListFilter {
   search: string;
   includeArchived: boolean;
+  /** Only the conversations with this executive. */
+  employeeId?: string | null;
+  /** The list holds what other people shared with this person, so a conversation of their own does not belong in it. */
+  sharedWith?: string | null;
 }
 
-function matchesFilter(thread: AskThread, filter: ThreadListFilter): boolean {
+function matchesFilter(thread: Conversation, filter: ThreadListFilter): boolean {
   if (thread.archived && !filter.includeArchived) return false;
+  if (filter.employeeId && thread.employeeId && thread.employeeId !== filter.employeeId) return false;
+  if (filter.sharedWith && thread.userId === filter.sharedWith) return false;
   const q = filter.search.trim().toLowerCase();
   if (!q) return true;
   return (thread.title ?? '').toLowerCase().includes(q) || (thread.summaryText ?? '').toLowerCase().includes(q);
 }
 
 /**
- * Fold an `ask.thread` update into the visible list: replace the row, insert a new thread that matches the
+ * Fold an `conversation.changed` update into the visible list: replace the row, insert a new thread that matches the
  * current filter, drop one that no longer matches (archived), and keep the open thread's unread count at zero.
  */
-export function applyThreadUpdate(threads: AskThread[], thread: AskThread, filter: ThreadListFilter, openThreadId: string | null): AskThread[] {
-  const incoming: AskThread = thread.id === openThreadId ? { ...thread, unreadCount: 0 } : thread;
+export function applyThreadUpdate(threads: Conversation[], thread: Conversation, filter: ThreadListFilter, openConversationId: string | null): Conversation[] {
+  const incoming: Conversation = thread.id === openConversationId ? { ...thread, unreadCount: 0 } : thread;
   const idx = threads.findIndex((t) => t.id === incoming.id);
   if (idx === -1) {
     if (!matchesFilter(incoming, filter)) return threads;
@@ -58,27 +64,27 @@ export function applyThreadUpdate(threads: AskThread[], thread: AskThread, filte
 
 /** Track live "working" / "replying" state per thread from socket events. Returns the same map when unchanged. */
 export function applyActivityEvent(map: ThreadActivityMap, event: AskEvent): ThreadActivityMap {
-  const current: ThreadActivity = map[event.threadId] ?? { work: {}, replying: false };
-  if (event.type === 'ask.work') {
+  const current: ThreadActivity = map[event.conversationId] ?? { work: {}, replying: false };
+  if (event.type === 'conversation.work') {
     const source = event.snapshot ?? event.trackedWork;
     const active = isWorkActive(source);
     if (current.work[event.trackedWorkId] === active) return map;
-    return { ...map, [event.threadId]: { ...current, work: { ...current.work, [event.trackedWorkId]: active } } };
+    return { ...map, [event.conversationId]: { ...current, work: { ...current.work, [event.trackedWorkId]: active } } };
   }
-  if (event.type === 'ask.turn') {
+  if (event.type === 'turn.changed') {
     const replying = event.state === 'started';
     if (current.replying === replying) return map;
-    return { ...map, [event.threadId]: { ...current, replying } };
+    return { ...map, [event.conversationId]: { ...current, replying } };
   }
-  if (event.type === 'ask.chunk' || event.type === 'ask.tool' || event.type === 'ask.thinking') {
+  if (event.type === 'conversation.chunk' || event.type === 'conversation.tool' || event.type === 'conversation.thinking') {
     if (current.replying) return map;
-    return { ...map, [event.threadId]: { ...current, replying: true } };
+    return { ...map, [event.conversationId]: { ...current, replying: true } };
   }
   return map;
 }
 
 /** Whether the thread has active tracked work: live events win, otherwise the server's `activeWorkCount`. */
-export function isThreadWorking(thread: AskThread, activity: ThreadActivityMap): boolean {
+export function isThreadWorking(thread: Conversation, activity: ThreadActivityMap): boolean {
   const live = activity[thread.id];
   if (live && Object.keys(live.work).length > 0) {
     if (Object.values(live.work).some(Boolean)) return true;
@@ -88,7 +94,7 @@ export function isThreadWorking(thread: AskThread, activity: ThreadActivityMap):
   return (thread.activeWorkCount ?? 0) > 0;
 }
 
-export function isThreadReplying(thread: AskThread, activity: ThreadActivityMap): boolean {
+export function isThreadReplying(thread: Conversation, activity: ThreadActivityMap): boolean {
   const live = activity[thread.id];
   if (live) return live.replying;
   return !!thread.activeTurnId;

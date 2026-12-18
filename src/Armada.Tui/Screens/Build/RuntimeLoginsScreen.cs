@@ -206,7 +206,7 @@ namespace Armada.Tui.Screens.Build
             q.IncludeUsage = true;
             string runtime = Filter("runtime");
             if (runtime.Length > 0 && Enum.TryParse<AgentRuntimeEnum>(runtime, out AgentRuntimeEnum r)) q.Runtime = r;
-            EnumerationResult<RuntimeLogin>? result = await Context.Client.RuntimeLogins.ListAsync(q, token).ConfigureAwait(false);
+            EnumerationResult<RuntimeLogin>? result = await ArmadaPaging.ReadWholeAsync(q, Context.Client.RuntimeLogins.ListAsync, token).ConfigureAwait(false);
             List<RuntimeLogin> all = result?.Objects ?? new List<RuntimeLogin>();
             await LoadHarborsAsync(token).ConfigureAwait(false);
             await LoadCaptainCountsAsync(token).ConfigureAwait(false);
@@ -312,7 +312,7 @@ namespace Armada.Tui.Screens.Build
         {
             try
             {
-                EnumerationResult<Captain>? captains = await Context.Client.Captains.ListAsync(new ArmadaPageQuery(1000), token).ConfigureAwait(false);
+                EnumerationResult<Captain>? captains = await ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Captains.ListAsync, token).ConfigureAwait(false);
                 Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);
                 foreach (Captain captain in captains?.Objects ?? new List<Captain>())
                 {

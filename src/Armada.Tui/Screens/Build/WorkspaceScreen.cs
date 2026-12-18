@@ -202,7 +202,7 @@ namespace Armada.Tui.Screens.Build
 
             RestorePrefs();
             RememberVessel();
-            Call((c, t) => c.Vessels.ListAsync(new ArmadaPageQuery(1000), t), r => Vessels = r?.Objects ?? new List<Vessel>(), null, ex => Error = String.IsNullOrEmpty(ex.Message) ? Tr("Failed to load vessels.") : ex.Message);
+            Call((c, t) => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), c.Vessels.ListAsync, t), r => Vessels = r?.Objects ?? new List<Vessel>(), null, ex => Error = String.IsNullOrEmpty(ex.Message) ? Tr("Failed to load vessels.") : ex.Message);
             LoadReadiness();
             RefreshWorkspace(Tree.Expanded.Where(p => p.Length > 0).ToList());
         }

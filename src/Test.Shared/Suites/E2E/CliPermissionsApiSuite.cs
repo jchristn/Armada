@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.E2E
     using System.Linq;
     using System.Net;
     using System.Net.Http;
+    using System.Text;
     using System.Text.Json.Serialization;
     using System.Threading;
     using System.Threading.Tasks;
@@ -52,10 +53,10 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpe-admin", true).ConfigureAwait(false);
                 E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpe-owner", false, admin.TenantId).ConfigureAwait(false);
-                using HttpClient a = admin.CreateClient(fx.BaseUrl);
-                using HttpClient o = owner.CreateClient(fx.BaseUrl);
-                AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await o.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
-                string threadToken = ThreadToken(fx, owner, thread.Id);
+                using HttpClient a = admin.CreateSessionClient(fx);
+                using HttpClient o = owner.CreateSessionClient(fx);
+                Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await o.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                string threadToken = await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id).ConfigureAwait(false);
 
                 using (WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(fx.RestPort, admin.BearerToken).ConfigureAwait(false))
                 using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", threadToken))
@@ -102,27 +103,27 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("thread_prompt_denied_and_card", "A denial returns deny with the reason; the thread shows the CliPermission card and pending list", async () =>
+            cases.Add(CaseAsync("thread_prompt_denied_and_card", "A denial returns deny with the reason; the conversation shows the CliPermission card and pending list", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpd-admin", true).ConfigureAwait(false);
                 E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpd-owner", false, admin.TenantId).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
                 using HttpClient o = owner.CreateClient(fx.BaseUrl);
-                AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await o.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await o.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
 
-                using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", ThreadToken(fx, owner, thread.Id)))
+                using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id).ConfigureAwait(false)))
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
                     Task<McpToolCallResult> call = mcp.CallToolResultAsync("cli_permission_prompt", "{\"tool_name\":\"WebFetch\",\"input\":{\"url\":\"https://example.com/x\",\"prompt\":\"read\"}}");
                     CliPermissionRequest pending = await WaitForPendingAsync(fx, a, thread, call).ConfigureAwait(false);
 
-                    AskThreadDetail detail = await JsonHelper.DeserializeAsync<AskThreadDetail>(await o.GetAsync("/api/v1/ask/threads/" + thread.Id).ConfigureAwait(false)).ConfigureAwait(false);
-                    AssertEqual(1L, detail.PendingCliPermissionCount, "pending counted on the thread");
-                    EnumerationResult<CliPermissionRequest> threadPending = await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await o.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ThreadId = thread.Id, Status = "Pending" })).ConfigureAwait(false)).ConfigureAwait(false);
-                    AssertEqual(pending.Id, threadPending.Objects.Single().Id, "pending list for the thread, paged");
-                    AskMessagePage page = await JsonHelper.DeserializeAsync<AskMessagePage>(await o.PostAsync("/api/v1/ask/threads/" + thread.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
-                    AskMessage card = page.Messages.Single(m => m.Kind == AskMessageKindEnum.CliPermission);
+                    ConversationDetail detail = await JsonHelper.DeserializeAsync<ConversationDetail>(await o.GetAsync("/api/v1/conversations/" + thread.Id).ConfigureAwait(false)).ConfigureAwait(false);
+                    AssertEqual(1L, detail.PendingCliPermissionCount, "pending counted on the conversation");
+                    EnumerationResult<CliPermissionRequest> threadPending = await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await o.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ConversationId = thread.Id, Status = "Pending" })).ConfigureAwait(false)).ConfigureAwait(false);
+                    AssertEqual(pending.Id, threadPending.Objects.Single().Id, "pending list for the conversation, paged");
+                    ConversationMessagePage page = await JsonHelper.DeserializeAsync<ConversationMessagePage>(await o.PostAsync("/api/v1/conversations/" + thread.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                    ConversationMessage card = page.Messages.Single(m => m.Kind == ConversationMessageKindEnum.CliPermission);
                     AssertEqual(pending.Id, card.CliPermissionRequest!.Id, "card carries its request");
 
                     List<InboxItem> inbox = (await JsonHelper.DeserializeAsync<EnumerationResult<InboxItem>>(await a.PostAsync("/api/v1/inbox/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
@@ -147,21 +148,21 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpf-owner", false, admin.TenantId).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
                 using HttpClient o = owner.CreateClient(fx.BaseUrl);
-                AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await o.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await o.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
 
                 // Fail the card post for this thread only (the server is shared with the other cases), with an error
                 // that is not transient, so there is no retry backoff either.
                 CliPermissionService svc = fx.Server.CliPermissions!;
-                Func<AskThread, AskMessage, CliPermissionRequest, CancellationToken, Task<AskMessage>>? previous = svc.CardPoster;
-                Armada.Core.Services.Ask.AskThreadService threads = svc.AskThreads!;
-                svc.CardPoster = (AskThread t, AskMessage card, CliPermissionRequest request, CancellationToken token) =>
+                Func<Conversation, ConversationMessage, CliPermissionRequest, CancellationToken, Task<ConversationMessage>>? previous = svc.CardPoster;
+                Armada.Core.Services.Ask.ConversationService threads = svc.Conversations!;
+                svc.CardPoster = (Conversation t, ConversationMessage card, CliPermissionRequest request, CancellationToken token) =>
                 {
                     if (t.Id == thread.Id) throw new InvalidOperationException("card store unavailable");
                     return previous != null ? previous(t, card, request, token) : threads.AppendCliPermissionCardAsync(t, card, request, token);
                 };
                 try
                 {
-                    using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", ThreadToken(fx, owner, thread.Id)))
+                    using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id).ConfigureAwait(false)))
                     {
                         await mcp.InitializeAsync().ConfigureAwait(false);
                         System.Diagnostics.Stopwatch elapsed = System.Diagnostics.Stopwatch.StartNew();
@@ -179,7 +180,7 @@ namespace Test.Shared.Suites.E2E
                     svc.CardPoster = previous;
                 }
 
-                List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ThreadId = thread.Id, MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
+                List<CliPermissionRequest> recorded = (await JsonHelper.DeserializeAsync<EnumerationResult<CliPermissionRequest>>(await a.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { ConversationId = thread.Id, MaxResults = 1000 })).ConfigureAwait(false)).ConfigureAwait(false)).Objects;
                 CliPermissionRequest denied = recorded.Single();
                 AssertEqual(CliPermissionRequestStatusEnum.Denied, denied.Status);
                 AssertEqual((CliPermissionDecisionSourceEnum?)CliPermissionDecisionSourceEnum.DeliveryFailed, denied.DecisionSource);
@@ -193,7 +194,7 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpm-admin", true).ConfigureAwait(false);
-                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                using HttpClient a = admin.CreateSessionClient(fx);
                 string missionId;
                 string vesselId;
                 string captainId;
@@ -219,8 +220,7 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.Created, denyRule);
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/cli-permissions/rules", JsonHelper.ToJsonContent(new { Pattern = "Bash(", Action = "Allow" })).ConfigureAwait(false), "invalid pattern");
 
-                SessionTokenService tokens = new SessionTokenService(fx.SessionTokenEncryptionKey);
-                string missionToken = tokens.CreateMissionScopedToken(admin.TenantId, admin.UserId, missionId, captainId, TimeSpan.FromMinutes(10)).Token!;
+                string missionToken = await RunTokenFixture.ForMissionAsync(fx, missionId).ConfigureAwait(false);
                 using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", missionToken))
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
@@ -241,12 +241,11 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.NotFound, await a.GetAsync("/api/v1/cli-permissions/rules/" + rule.Id).ConfigureAwait(false));
             }));
 
-            cases.Add(CaseAsync("prompt_requires_a_captain_session", "cli_permission_prompt refuses a caller without a mission- or thread-scoped session", async () =>
+            cases.Add(CaseAsync("prompt_requires_a_captain_session", "cli_permission_prompt refuses a caller without a mission- or conversation-scoped session", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpn-user", true).ConfigureAwait(false);
-                string plain = new SessionTokenService(fx.SessionTokenEncryptionKey).CreateToken(user.TenantId, user.UserId).Token!;
-                using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", plain))
+                using (McpToolClient mcp = user.CreateMcpClient(fx))
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
                     McpToolCallResult result = await mcp.CallToolResultAsync("cli_permission_prompt", "{\"tool_name\":\"Bash\",\"input\":{\"command\":\"ls\"}}").ConfigureAwait(false);
@@ -254,16 +253,19 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 List<McpRemoteTool> listed;
-                using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", plain))
+                using (McpToolClient mcp = user.CreateMcpClient(fx))
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
                     listed = await mcp.ListToolsAsync().ConfigureAwait(false);
                 }
 
                 foreach (string tool in new[] { "cli_permission_prompt", "get_cli_permission_request", "decide_cli_permission_request", "create_cli_permission_rule", "update_cli_permission_rule", "delete_cli_permission_rule", "set_captain_cli_permission_policy" })
-                    AssertTrue(listed.Any(t => t.Name == tool), "MCP lists " + tool);
+                    AssertTrue(fx.Server.RegisteredMcpTools.Contains(tool), "MCP has " + tool);
+                AssertTrue(listed.Any(t => t.Name == "get_cli_permission_request"), "MCP lists what the caller may call");
+                foreach (string hidden in new[] { "cli_permission_prompt" })
+                    AssertFalse(listed.Any(t => t.Name == hidden), "MCP does not list what the caller may never call: " + hidden);
                 foreach (string retired in new[] { "list_cli_permission_requests", "list_cli_permission_rules" })
-                    AssertFalse(listed.Any(t => t.Name == retired), "retired whole-collection tool is not registered: " + retired);
+                    AssertFalse(fx.Server.RegisteredMcpTools.Contains(retired), "retired whole-collection tool is not registered: " + retired);
             }));
 
             cases.Add(CaseAsync("owner_approval_setting_and_policies", "Owner approval follows Permissions.AllowOwnerApproval; Bypass needs an admin on threads and captains", async () =>
@@ -271,16 +273,16 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpo-admin", true).ConfigureAwait(false);
                 E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpo-owner", false, admin.TenantId).ConfigureAwait(false);
-                using HttpClient a = admin.CreateClient(fx.BaseUrl);
-                using HttpClient o = owner.CreateClient(fx.BaseUrl);
-                AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await o.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                using HttpClient a = admin.CreateSessionClient(fx);
+                using HttpClient o = owner.CreateSessionClient(fx);
+                Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await o.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
 
-                AssertStatusCode(HttpStatusCode.Forbidden, await o.PutAsync("/api/v1/ask/threads/" + thread.Id + "/cli-permission-policy", JsonHelper.ToJsonContent(new { Policy = "Bypass" })).ConfigureAwait(false), "a user cannot set Bypass");
-                HttpResponseMessage refuse = await o.PutAsync("/api/v1/ask/threads/" + thread.Id + "/cli-permission-policy", JsonHelper.ToJsonContent(new { Policy = "Refuse" })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.Forbidden, await o.PutAsync("/api/v1/conversations/" + thread.Id, JsonHelper.ToJsonContent(new { CliPermissionPolicy = "Bypass" })).ConfigureAwait(false), "a user cannot set Bypass");
+                HttpResponseMessage refuse = await o.PutAsync("/api/v1/conversations/" + thread.Id, JsonHelper.ToJsonContent(new { CliPermissionPolicy = "Refuse" })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, refuse);
-                AskThread refused = await JsonHelper.DeserializeAsync<AskThread>(refuse).ConfigureAwait(false);
+                Conversation refused = await JsonHelper.DeserializeAsync<Conversation>(refuse).ConfigureAwait(false);
                 AssertEqual(CliPermissionPolicyEnum.Refuse, refused.CliPermissionPolicy);
-                AssertStatusCode(HttpStatusCode.NotFound, await a.PutAsync("/api/v1/ask/threads/" + thread.Id + "/cli-permission-policy", JsonHelper.ToJsonContent(new { Policy = "Refuse" })).ConfigureAwait(false), "only the owner changes a thread");
+                AssertStatusCode(HttpStatusCode.NotFound, await a.PutAsync("/api/v1/conversations/" + thread.Id, JsonHelper.ToJsonContent(new { CliPermissionPolicy = "Refuse" })).ConfigureAwait(false), "only the owner changes a thread");
 
                 HttpResponseMessage createdCaptain = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "cpo-captain-" + Guid.NewGuid().ToString("N").Substring(0, 6), Runtime = "ClaudeCode" })).ConfigureAwait(false);
                 createdCaptain.EnsureSuccessStatusCode();
@@ -295,14 +297,25 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.OK, put);
                 AssertEqual(CliPermissionPolicyEnum.ApproveInArmada, (await JsonHelper.DeserializeAsync<Captain>(put).ConfigureAwait(false)).CliPermissionPolicy, "a captain update cannot change the policy");
 
+                Employee employee = await JsonHelper.DeserializeAsync<Employee>(await a.PostAsync("/api/v1/employees", JsonHelper.ToJsonContent(new { Name = "Careful " + Guid.NewGuid().ToString("N").Substring(0, 8), Duties = new[] { "Build" } })).ConfigureAwait(false)).ConfigureAwait(false);
+                HttpResponseMessage own = await a.PutAsync("/api/v1/employees/" + employee.Id + "/cli-permission-policy", JsonHelper.ToJsonContent(new { Policy = "Refuse" })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, own);
+                AssertEqual(CliPermissionPolicyEnum.Refuse, (await JsonHelper.DeserializeAsync<Employee>(own).ConfigureAwait(false)).CliPermissionPolicy, "an employee has its own policy");
+                AssertStatusCode(HttpStatusCode.Forbidden, await o.PutAsync("/api/v1/employees/" + employee.Id + "/cli-permission-policy", JsonHelper.ToJsonContent(new { Policy = "ApproveInArmada" })).ConfigureAwait(false), "a plain user cannot set it");
+                HttpResponseMessage rule = await a.PostAsync("/api/v1/cli-permissions/rules", JsonHelper.ToJsonContent(new { Pattern = "Bash(ls:*)", Action = "Allow", Scope = "Employee", EmployeeId = employee.Id })).ConfigureAwait(false);
+                AssertTrue(rule.IsSuccessStatusCode, "a rule for one employee");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PutAsync("/api/v1/captains/" + captain.Id, JsonHelper.ToJsonContent(new { captain.Name, Runtime = "ClaudeCode", RuntimeOptionsJson = "{\"autoApprove\":true}" })).ConfigureAwait(false), "the removed option is refused by name");
+
                 CliPermissionSettings original = (await JsonHelper.DeserializeAsync<SettingsProbe>(await fx.AuthClient.GetAsync("/api/v1/settings").ConfigureAwait(false)).ConfigureAwait(false)).Permissions!;
-                AssertEqual(CliPermissionPolicyEnum.ApproveInArmada, original.AskDefaultPolicy, "settings expose Permissions");
+                AssertEqual(CliPermissionPolicyEnum.ApproveInArmada, original.TurnDefaultPolicy, "settings expose Permissions");
                 AssertStatusCode(HttpStatusCode.Forbidden, await a.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { Permissions = new { AllowOwnerApproval = true } })).ConfigureAwait(false), "a tenant admin cannot change server settings");
+                foreach (string old in new[] { "{\"Permissions\":{\"AskDefaultPolicy\":\"Refuse\"}}", "{\"permissions\":{\"promptTimeoutSeconds\":60}}", "{\"Permissions\":{\"TimeoutDecision\":\"Deny\"}}" })
+                    AssertStatusCode(HttpStatusCode.BadRequest, await fx.AuthClient.PutAsync("/api/v1/settings", new StringContent(old, Encoding.UTF8, "application/json")).ConfigureAwait(false), "a removed settings name is refused: " + old);
                 try
                 {
-                    AssertStatusCode(HttpStatusCode.OK, await fx.AuthClient.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { Permissions = new { AllowOwnerApproval = true, AskDefaultPolicy = "ApproveInArmada", MissionDefaultPolicy = "Bypass", PromptTimeoutSeconds = 600 } })).ConfigureAwait(false));
-                    await o.PutAsync("/api/v1/ask/threads/" + thread.Id + "/cli-permission-policy", JsonHelper.ToJsonContent(new { Policy = (string?)null })).ConfigureAwait(false);
-                    using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", ThreadToken(fx, owner, thread.Id)))
+                    AssertStatusCode(HttpStatusCode.OK, await fx.AuthClient.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { Permissions = new { AllowOwnerApproval = true, TurnDefaultPolicy = "ApproveInArmada", MissionDefaultPolicy = "Bypass", PromptParkSeconds = 600 } })).ConfigureAwait(false));
+                    await o.PutAsync("/api/v1/conversations/" + thread.Id, JsonHelper.ToJsonContent(new { CliPermissionPolicy = (string?)null })).ConfigureAwait(false);
+                    using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id).ConfigureAwait(false)))
                     {
                         await mcp.InitializeAsync().ConfigureAwait(false);
                         Task<McpToolCallResult> call = mcp.CallToolResultAsync("cli_permission_prompt", "{\"tool_name\":\"Bash\",\"input\":{\"command\":\"npm test\"}}");
@@ -325,11 +338,11 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpd-owner", true).ConfigureAwait(false);
                 using HttpClient o = owner.CreateClient(fx.BaseUrl);
-                AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await o.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await o.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
                 string endpoint = "http://127.0.0.1:" + fx.McpPort + "/mcp";
                 using (HttpClient raw = new HttpClient { Timeout = TimeSpan.FromSeconds(60) })
                 {
-                    raw.DefaultRequestHeaders.TryAddWithoutValidation("X-Token", ThreadToken(fx, owner, thread.Id));
+                    raw.DefaultRequestHeaders.TryAddWithoutValidation("X-Token", await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id).ConfigureAwait(false));
                     HttpResponseMessage init = await raw.SendAsync(McpPost(endpoint, null, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"claude-code\",\"version\":\"test\"}}}")).ConfigureAwait(false);
                     AssertStatusCode(HttpStatusCode.OK, init, "initialize");
                     string session = init.Headers.GetValues("Mcp-Session-Id").First();
@@ -364,8 +377,8 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "cpw-owner", true).ConfigureAwait(false);
                 using HttpClient o = owner.CreateClient(fx.BaseUrl);
-                AskThread thread = await JsonHelper.DeserializeAsync<AskThread>(await o.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
-                using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", ThreadToken(fx, owner, thread.Id)))
+                Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await o.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                using (McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id).ConfigureAwait(false)))
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
                     Task<McpToolCallResult> call = mcp.CallToolResultAsync("cli_permission_prompt", "{\"tool_name\":\"Bash\",\"input\":{\"command\":\"make\"}}");
@@ -376,8 +389,11 @@ namespace Test.Shared.Suites.E2E
                     {
                         CommandReplyFrame refused = await CommandReplyFrame.CallAsync(strangerSocket, "decide_cli_permission_request", new Dictionary<string, object> { ["id"] = pending.Id, ["data"] = new { Decision = "AllowOnce" } }).ConfigureAwait(false);
                         AssertEqual("command.error", refused.Type, "another tenant cannot decide");
-                        AssertEqual("NotFound", refused.Code, "another tenant does not see the request");
+                        AssertEqual("Forbidden", refused.Code, "a token cannot allow a command, whoever owns it");
                     }
+
+                    using (HttpClient signedIn = stranger.CreateSessionClient(fx))
+                        AssertStatusCode(HttpStatusCode.NotFound, await signedIn.PostAsync("/api/v1/cli-permissions/requests/" + pending.Id + "/decide", JsonHelper.ToJsonContent(new { Decision = "AllowOnce" })).ConfigureAwait(false), "another tenant does not see the request");
 
                     using (System.Net.WebSockets.ClientWebSocket adminSocket = await E2EServerFixture.ConnectAuthenticatedWebSocketAsync(fx.RestPort).ConfigureAwait(false))
                     {
@@ -398,13 +414,7 @@ namespace Test.Shared.Suites.E2E
 
         #region Private-Methods
 
-        private static string ThreadToken(E2EServerFixture fx, E2ETenantUser owner, string threadId)
-        {
-            SessionTokenService tokens = new SessionTokenService(fx.SessionTokenEncryptionKey);
-            return tokens.CreateThreadScopedToken(owner.TenantId, owner.UserId, threadId, TimeSpan.FromMinutes(10)).Token!;
-        }
-
-        private static async Task<CliPermissionRequest> WaitForPendingAsync(E2EServerFixture fx, HttpClient client, AskThread thread, Task? call = null)
+        private static async Task<CliPermissionRequest> WaitForPendingAsync(E2EServerFixture fx, HttpClient client, Conversation thread, Task? call = null)
         {
             CliPermissionRequest? found = null;
             CliPermissionWaitTrace trace = new CliPermissionWaitTrace();
@@ -417,7 +427,7 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage resp;
                 try
                 {
-                    resp = await client.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { Status = "Pending", ThreadId = thread.Id, MaxResults = 1000 })).ConfigureAwait(false);
+                    resp = await client.PostAsync("/api/v1/cli-permissions/requests/enumerate", JsonHelper.ToJsonContent(new { Status = "Pending", ConversationId = thread.Id, MaxResults = 1000 })).ConfigureAwait(false);
                 }
                 catch (HttpRequestException ex)
                 {
@@ -447,7 +457,7 @@ namespace Test.Shared.Suites.E2E
 
             if (!ok || found == null)
             {
-                // Name the step that stalled: the polls, the server's prompts in flight, the stored rows, the thread pool,
+                // Name the step that stalled: the polls, the server's prompts in flight, the stored rows, the conversation pool,
                 // and the fixture's warnings.
                 string state = await trace.DescribeAsync(fx, thread, call).ConfigureAwait(false);
                 AssertTrue(false, "a pending request with its Ask card appeared within 15 s; state:" + Environment.NewLine + state);

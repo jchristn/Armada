@@ -4,7 +4,13 @@ from importlib import import_module
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from .account_change_enum import AccountChangeEnum
+    from .account_notice import AccountNotice
     from .admiral_runtime_inventory import AdmiralRuntimeInventory
+    from .agent_act import AgentAct
+    from .agent_act_decision_enum import AgentActDecisionEnum
+    from .agent_act_query import AgentActQuery
+    from .agent_act_result_enum import AgentActResultEnum
     from .agent_runtime_enum import AgentRuntimeEnum
     from .api_error_category import ApiErrorCategory
     from .api_error_data import ApiErrorData
@@ -16,47 +22,30 @@ if TYPE_CHECKING:
     from .armada_event import ArmadaEvent
     from .armada_status import ArmadaStatus
     from .armada_status_missions_by_status import ArmadaStatusMissionsByStatus
-    from .ask_action_proposal import AskActionProposal
-    from .ask_action_request import AskActionRequest
-    from .ask_action_request_arguments_type_0 import AskActionRequestArgumentsType0
-    from .ask_black_box_card import AskBlackBoxCard
-    from .ask_black_box_follow_up import AskBlackBoxFollowUp
-    from .ask_black_box_recommendation import AskBlackBoxRecommendation
-    from .ask_message import AskMessage
-    from .ask_message_enumerate_request import AskMessageEnumerateRequest
-    from .ask_message_kind_enum import AskMessageKindEnum
-    from .ask_message_page import AskMessagePage
-    from .ask_message_role_enum import AskMessageRoleEnum
-    from .ask_message_send_request import AskMessageSendRequest
-    from .ask_message_send_response import AskMessageSendResponse
-    from .ask_message_tool_call import AskMessageToolCall
-    from .ask_proposal_source_enum import AskProposalSourceEnum
-    from .ask_proposal_status_enum import AskProposalStatusEnum
-    from .ask_quick_action import AskQuickAction
-    from .ask_quick_action_argument import AskQuickActionArgument
-    from .ask_quick_action_arguments_schema_type_0 import AskQuickActionArgumentsSchemaType0
-    from .ask_settings import AskSettings
-    from .ask_settings_input import AskSettingsInput
-    from .ask_thread import AskThread
-    from .ask_thread_create_request import AskThreadCreateRequest
-    from .ask_thread_delete_multiple_result import AskThreadDeleteMultipleResult
-    from .ask_thread_detail import AskThreadDetail
-    from .ask_thread_enumerate_request import AskThreadEnumerateRequest
-    from .ask_thread_update_request import AskThreadUpdateRequest
-    from .ask_tracked_entity_type_enum import AskTrackedEntityTypeEnum
-    from .ask_tracked_work import AskTrackedWork
-    from .ask_tracked_work_state_enum import AskTrackedWorkStateEnum
-    from .ask_turn_cancel_result import AskTurnCancelResult
-    from .ask_turn_progress import AskTurnProgress
-    from .ask_work_mission_snapshot import AskWorkMissionSnapshot
-    from .ask_work_snapshot import AskWorkSnapshot
-    from .ask_work_snapshot_counts import AskWorkSnapshotCounts
-    from .ask_work_target_snapshot import AskWorkTargetSnapshot
     from .assignment_blocker_action_enum import AssignmentBlockerActionEnum
     from .assignment_blocker_advice import AssignmentBlockerAdvice
     from .assignment_blocker_advice_input import AssignmentBlockerAdviceInput
     from .authenticate_request import AuthenticateRequest
     from .authenticate_result import AuthenticateResult
+    from .authority_approver import AuthorityApprover
+    from .authority_approver_kind_enum import AuthorityApproverKindEnum
+    from .authority_decision import AuthorityDecision
+    from .authority_grant_request import AuthorityGrantRequest
+    from .authority_grant_request_input import AuthorityGrantRequestInput
+    from .authority_item import AuthorityItem
+    from .authority_item_state_enum import AuthorityItemStateEnum
+    from .authority_kind_enum import AuthorityKindEnum
+    from .authority_outcome_enum import AuthorityOutcomeEnum
+    from .authority_preview import AuthorityPreview
+    from .authority_preview_grant import AuthorityPreviewGrant
+    from .authority_preview_limit import AuthorityPreviewLimit
+    from .authority_preview_limit_text_params_type_0 import AuthorityPreviewLimitTextParamsType0
+    from .authority_preview_line import AuthorityPreviewLine
+    from .authority_preview_request import AuthorityPreviewRequest
+    from .authority_reason_enum import AuthorityReasonEnum
+    from .authority_scope import AuthorityScope
+    from .authority_scope_input import AuthorityScopeInput
+    from .authority_scope_kind_enum import AuthorityScopeKindEnum
     from .auto_land_decision import AutoLandDecision
     from .backup_restore_black_box import BackupRestoreBlackBox
     from .backup_restore_result import BackupRestoreResult
@@ -308,10 +297,41 @@ if TYPE_CHECKING:
     from .concurrency_metrics_bucket import ConcurrencyMetricsBucket
     from .concurrency_patch import ConcurrencyPatch
     from .concurrency_settings import ConcurrencySettings
+    from .containment_level_enum import ContainmentLevelEnum
+    from .containment_statement import ContainmentStatement
+    from .containment_statement_reason_params_type_0 import ContainmentStatementReasonParamsType0
     from .context_length_source_enum import ContextLengthSourceEnum
     from .contract_repair_kind_enum import ContractRepairKindEnum
+    from .conversation import Conversation
+    from .conversation_action import ConversationAction
+    from .conversation_action_argument import ConversationActionArgument
+    from .conversation_action_arguments_schema_type_0 import ConversationActionArgumentsSchemaType0
+    from .conversation_action_request import ConversationActionRequest
+    from .conversation_action_request_arguments_type_0 import ConversationActionRequestArgumentsType0
+    from .conversation_black_box_card import ConversationBlackBoxCard
+    from .conversation_black_box_follow_up import ConversationBlackBoxFollowUp
+    from .conversation_black_box_recommendation import ConversationBlackBoxRecommendation
+    from .conversation_create_request import ConversationCreateRequest
+    from .conversation_delete_multiple_result import ConversationDeleteMultipleResult
+    from .conversation_detail import ConversationDetail
+    from .conversation_enumerate_request import ConversationEnumerateRequest
+    from .conversation_message import ConversationMessage
+    from .conversation_message_enumerate_request import ConversationMessageEnumerateRequest
+    from .conversation_message_kind_enum import ConversationMessageKindEnum
+    from .conversation_message_page import ConversationMessagePage
+    from .conversation_message_role_enum import ConversationMessageRoleEnum
+    from .conversation_message_send_request import ConversationMessageSendRequest
+    from .conversation_message_send_response import ConversationMessageSendResponse
+    from .conversation_tool_call import ConversationToolCall
+    from .conversation_tool_call_query import ConversationToolCallQuery
+    from .conversation_turn_progress import ConversationTurnProgress
+    from .conversation_update_request import ConversationUpdateRequest
     from .credential import Credential
+    from .credential_client_enum import CredentialClientEnum
     from .credential_input import CredentialInput
+    from .credential_issue_request import CredentialIssueRequest
+    from .credential_kind_enum import CredentialKindEnum
+    from .credential_rotation import CredentialRotation
     from .delete_multiple_request import DeleteMultipleRequest
     from .delete_multiple_result import DeleteMultipleResult
     from .delete_multiple_skipped import DeleteMultipleSkipped
@@ -337,6 +357,8 @@ if TYPE_CHECKING:
     from .doctor_check_status_enum import DoctorCheckStatusEnum
     from .duty_enum import DutyEnum
     from .duty_run_kind_enum import DutyRunKindEnum
+    from .elevate_request import ElevateRequest
+    from .elevation_result import ElevationResult
     from .employee import Employee
     from .employee_captain_priority import EmployeeCaptainPriority
     from .employee_captain_priority_input import EmployeeCaptainPriorityInput
@@ -362,15 +384,13 @@ if TYPE_CHECKING:
     from .employee_status_enum import EmployeeStatusEnum
     from .employee_update_request import EmployeeUpdateRequest
     from .endpoint_health_status_enum import EndpointHealthStatusEnum
+    from .enroll_request import EnrollRequest
     from .enumeration_order_enum import EnumerationOrderEnum
     from .enumeration_query import EnumerationQuery
+    from .enumeration_result_of_account_notice import EnumerationResultOfAccountNotice
+    from .enumeration_result_of_agent_act import EnumerationResultOfAgentAct
     from .enumeration_result_of_armada_event import EnumerationResultOfArmadaEvent
-    from .enumeration_result_of_ask_action_proposal import EnumerationResultOfAskActionProposal
-    from .enumeration_result_of_ask_message_tool_call import EnumerationResultOfAskMessageToolCall
-    from .enumeration_result_of_ask_thread import EnumerationResultOfAskThread
-    from .enumeration_result_of_ask_tracked_work import EnumerationResultOfAskTrackedWork
-    from .enumeration_result_of_ask_work_mission_snapshot import EnumerationResultOfAskWorkMissionSnapshot
-    from .enumeration_result_of_ask_work_target_snapshot import EnumerationResultOfAskWorkTargetSnapshot
+    from .enumeration_result_of_authority_item import EnumerationResultOfAuthorityItem
     from .enumeration_result_of_battery_pack_info import EnumerationResultOfBatteryPackInfo
     from .enumeration_result_of_battery_run import EnumerationResultOfBatteryRun
     from .enumeration_result_of_battery_task_result import EnumerationResultOfBatteryTaskResult
@@ -392,6 +412,8 @@ if TYPE_CHECKING:
     from .enumeration_result_of_check_run import EnumerationResultOfCheckRun
     from .enumeration_result_of_cli_permission_request import EnumerationResultOfCliPermissionRequest
     from .enumeration_result_of_cli_permission_rule import EnumerationResultOfCliPermissionRule
+    from .enumeration_result_of_conversation import EnumerationResultOfConversation
+    from .enumeration_result_of_conversation_tool_call import EnumerationResultOfConversationToolCall
     from .enumeration_result_of_credential import EnumerationResultOfCredential
     from .enumeration_result_of_deployment import EnumerationResultOfDeployment
     from .enumeration_result_of_deployment_environment import EnumerationResultOfDeploymentEnvironment
@@ -403,6 +425,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_fleet_action import EnumerationResultOfFleetAction
     from .enumeration_result_of_fleet_action_run import EnumerationResultOfFleetActionRun
     from .enumeration_result_of_fleet_action_run_target_summary import EnumerationResultOfFleetActionRunTargetSummary
+    from .enumeration_result_of_freeze import EnumerationResultOfFreeze
     from .enumeration_result_of_gate_report import EnumerationResultOfGateReport
     from .enumeration_result_of_git_hub_pull_request_check import EnumerationResultOfGitHubPullRequestCheck
     from .enumeration_result_of_git_hub_pull_request_comment import EnumerationResultOfGitHubPullRequestComment
@@ -415,6 +438,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_inbox_item import EnumerationResultOfInboxItem
     from .enumeration_result_of_incident import EnumerationResultOfIncident
     from .enumeration_result_of_job import EnumerationResultOfJob
+    from .enumeration_result_of_lineage import EnumerationResultOfLineage
     from .enumeration_result_of_memory import EnumerationResultOfMemory
     from .enumeration_result_of_merge_entry import EnumerationResultOfMergeEntry
     from .enumeration_result_of_mission import EnumerationResultOfMission
@@ -427,6 +451,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_objective import EnumerationResultOfObjective
     from .enumeration_result_of_objective_refinement_message import EnumerationResultOfObjectiveRefinementMessage
     from .enumeration_result_of_objective_refinement_session import EnumerationResultOfObjectiveRefinementSession
+    from .enumeration_result_of_office_member import EnumerationResultOfOfficeMember
     from .enumeration_result_of_organization_tree_node import EnumerationResultOfOrganizationTreeNode
     from .enumeration_result_of_pipeline import EnumerationResultOfPipeline
     from .enumeration_result_of_planning_session import EnumerationResultOfPlanningSession
@@ -434,9 +459,11 @@ if TYPE_CHECKING:
     from .enumeration_result_of_playbook import EnumerationResultOfPlaybook
     from .enumeration_result_of_project_profile import EnumerationResultOfProjectProfile
     from .enumeration_result_of_prompt_template import EnumerationResultOfPromptTemplate
+    from .enumeration_result_of_proposal import EnumerationResultOfProposal
     from .enumeration_result_of_push_device import EnumerationResultOfPushDevice
     from .enumeration_result_of_release import EnumerationResultOfRelease
     from .enumeration_result_of_request_history_entry import EnumerationResultOfRequestHistoryEntry
+    from .enumeration_result_of_reveal import EnumerationResultOfReveal
     from .enumeration_result_of_runbook import EnumerationResultOfRunbook
     from .enumeration_result_of_runbook_execution import EnumerationResultOfRunbookExecution
     from .enumeration_result_of_runtime_login import EnumerationResultOfRuntimeLogin
@@ -447,6 +474,9 @@ if TYPE_CHECKING:
     from .enumeration_result_of_tenant_export import EnumerationResultOfTenantExport
     from .enumeration_result_of_tenant_metadata import EnumerationResultOfTenantMetadata
     from .enumeration_result_of_token_usage_record import EnumerationResultOfTokenUsageRecord
+    from .enumeration_result_of_tracked_work import EnumerationResultOfTrackedWork
+    from .enumeration_result_of_tracked_work_mission_snapshot import EnumerationResultOfTrackedWorkMissionSnapshot
+    from .enumeration_result_of_tracked_work_target_snapshot import EnumerationResultOfTrackedWorkTargetSnapshot
     from .enumeration_result_of_usage_snapshot_view import EnumerationResultOfUsageSnapshotView
     from .enumeration_result_of_user_master import EnumerationResultOfUserMaster
     from .enumeration_result_of_vessel import EnumerationResultOfVessel
@@ -461,6 +491,16 @@ if TYPE_CHECKING:
     from .environment_kind_enum import EnvironmentKindEnum
     from .error_code import ErrorCode
     from .evaluate_captain_request import EvaluateCaptainRequest
+    from .executive_captains import ExecutiveCaptains
+    from .executive_create_request import ExecutiveCreateRequest
+    from .executive_preview import ExecutivePreview
+    from .executive_settings import ExecutiveSettings
+    from .executive_settings_input import ExecutiveSettingsInput
+    from .executive_starting_point_enum import ExecutiveStartingPointEnum
+    from .executive_template import ExecutiveTemplate
+    from .executive_template_list import ExecutiveTemplateList
+    from .executive_turn_settings import ExecutiveTurnSettings
+    from .executive_turn_settings_input import ExecutiveTurnSettingsInput
     from .failure_cause_enum import FailureCauseEnum
     from .failure_cause_rule import FailureCauseRule
     from .failure_cause_rule_input import FailureCauseRuleInput
@@ -496,6 +536,19 @@ if TYPE_CHECKING:
     from .fleet_recommendation_apply_request import FleetRecommendationApplyRequest
     from .fleet_recommendation_apply_result import FleetRecommendationApplyResult
     from .fleet_recommendation_assignment import FleetRecommendationAssignment
+    from .freezable_work_item import FreezableWorkItem
+    from .freezable_work_kind_enum import FreezableWorkKindEnum
+    from .freeze import Freeze
+    from .freeze_detail import FreezeDetail
+    from .freeze_enumerate_request import FreezeEnumerateRequest
+    from .freeze_hold import FreezeHold
+    from .freeze_placer_enum import FreezePlacerEnum
+    from .freeze_preview import FreezePreview
+    from .freeze_release_request import FreezeReleaseRequest
+    from .freeze_request import FreezeRequest
+    from .freeze_scope_enum import FreezeScopeEnum
+    from .freeze_state_enum import FreezeStateEnum
+    from .freeze_work import FreezeWork
     from .gate_measure import GateMeasure
     from .gate_measure_input import GateMeasureInput
     from .gate_measure_status_enum import GateMeasureStatusEnum
@@ -505,6 +558,32 @@ if TYPE_CHECKING:
     from .gate_report_input import GateReportInput
     from .gate_report_query import GateReportQuery
     from .gate_wait_total import GateWaitTotal
+    from .get_account_notices_order import GetAccountNoticesOrder
+    from .get_blackbox_by_id_notes_order import GetBlackboxByIdNotesOrder
+    from .get_captains_order import GetCaptainsOrder
+    from .get_credentials_order import GetCredentialsOrder
+    from .get_docks_order import GetDocksOrder
+    from .get_events_order import GetEventsOrder
+    from .get_fleets_order import GetFleetsOrder
+    from .get_harbors_by_id_jobs_order import GetHarborsByIdJobsOrder
+    from .get_merge_queue_order import GetMergeQueueOrder
+    from .get_missions_order import GetMissionsOrder
+    from .get_missions_summaries_order import GetMissionsSummariesOrder
+    from .get_missions_summaries_waiting_gate import GetMissionsSummariesWaitingGate
+    from .get_missions_waiting_gate import GetMissionsWaitingGate
+    from .get_pipelines_order import GetPipelinesOrder
+    from .get_playbooks_order import GetPlaybooksOrder
+    from .get_prompt_templates_order import GetPromptTemplatesOrder
+    from .get_reveals_order import GetRevealsOrder
+    from .get_runtime_logins_order import GetRuntimeLoginsOrder
+    from .get_signals_order import GetSignalsOrder
+    from .get_tenants_order import GetTenantsOrder
+    from .get_usage_latest_status import GetUsageLatestStatus
+    from .get_usage_missions_status import GetUsageMissionsStatus
+    from .get_usage_snapshots_status import GetUsageSnapshotsStatus
+    from .get_users_order import GetUsersOrder
+    from .get_vessels_order import GetVesselsOrder
+    from .get_voyages_order import GetVoyagesOrder
     from .git_change_kind_enum import GitChangeKindEnum
     from .git_changed_file import GitChangedFile
     from .git_hub_actions_sync_request import GitHubActionsSyncRequest
@@ -515,6 +594,9 @@ if TYPE_CHECKING:
     from .git_hub_pull_request_comment import GitHubPullRequestComment
     from .git_hub_pull_request_detail import GitHubPullRequestDetail
     from .git_hub_pull_request_review import GitHubPullRequestReview
+    from .guard_action_enum import GuardActionEnum
+    from .guard_enum import GuardEnum
+    from .guard_event import GuardEvent
     from .handoff_artifact import HandoffArtifact
     from .handoff_finding import HandoffFinding
     from .handoff_finding_severity_enum import HandoffFindingSeverityEnum
@@ -547,8 +629,17 @@ if TYPE_CHECKING:
     from .host_command_result import HostCommandResult
     from .host_platform_enum import HostPlatformEnum
     from .host_shell_enum import HostShellEnum
+    from .idempotent_replay_notice import IdempotentReplayNotice
+    from .inbox_answer import InboxAnswer
+    from .inbox_answer_request import InboxAnswerRequest
     from .inbox_item import InboxItem
+    from .inbox_item_detail import InboxItemDetail
+    from .inbox_item_message_params_type_0 import InboxItemMessageParamsType0
+    from .inbox_option import InboxOption
     from .inbox_severity_enum import InboxSeverityEnum
+    from .inbox_snooze import InboxSnooze
+    from .inbox_snooze_request import InboxSnoozeRequest
+    from .inbox_tier_enum import InboxTierEnum
     from .incident import Incident
     from .incident_query import IncidentQuery
     from .incident_severity_enum import IncidentSeverityEnum
@@ -565,6 +656,19 @@ if TYPE_CHECKING:
     from .landing_mode_enum import LandingModeEnum
     from .landing_preview_issue import LandingPreviewIssue
     from .landing_preview_result import LandingPreviewResult
+    from .lendable_approval_enum import LendableApprovalEnum
+    from .lent_approval import LentApproval
+    from .lent_approval_input import LentApprovalInput
+    from .lent_approvals import LentApprovals
+    from .lent_approvals_input import LentApprovalsInput
+    from .lineage import Lineage
+    from .lineage_detail import LineageDetail
+    from .lineage_enumerate_request import LineageEnumerateRequest
+    from .lineage_mission import LineageMission
+    from .lineage_person import LineagePerson
+    from .lineage_root_kind_enum import LineageRootKindEnum
+    from .lineage_state_enum import LineageStateEnum
+    from .lineage_totals import LineageTotals
     from .memory import Memory
     from .memory_enumerate_request import MemoryEnumerateRequest
     from .memory_input import MemoryInput
@@ -713,8 +817,12 @@ if TYPE_CHECKING:
     from .objective_status_enum import ObjectiveStatusEnum
     from .objective_suggested_slice import ObjectiveSuggestedSlice
     from .objective_upsert_request import ObjectiveUpsertRequest
+    from .office_member import OfficeMember
+    from .office_member_request import OfficeMemberRequest
     from .onboarding_request import OnboardingRequest
     from .onboarding_result import OnboardingResult
+    from .one_time_code import OneTimeCode
+    from .one_time_code_kind_enum import OneTimeCodeKindEnum
     from .operation_status import OperationStatus
     from .organization_tree_node import OrganizationTreeNode
     from .password_change_request import PasswordChangeRequest
@@ -739,6 +847,107 @@ if TYPE_CHECKING:
     from .playbook_delete_result import PlaybookDeleteResult
     from .playbook_delivery_mode_enum import PlaybookDeliveryModeEnum
     from .playbook_input import PlaybookInput
+    from .post_account_notices_enumerate_order import PostAccountNoticesEnumerateOrder
+    from .post_audit_agents_enumerate_decision import PostAuditAgentsEnumerateDecision
+    from .post_audit_agents_enumerate_order import PostAuditAgentsEnumerateOrder
+    from .post_audit_agents_enumerate_result import PostAuditAgentsEnumerateResult
+    from .post_backlog_by_id_refinement_sessions_enumerate_order import PostBacklogByIdRefinementSessionsEnumerateOrder
+    from .post_backlog_enumerate_backlog_state import PostBacklogEnumerateBacklogState
+    from .post_backlog_enumerate_effort import PostBacklogEnumerateEffort
+    from .post_backlog_enumerate_kind import PostBacklogEnumerateKind
+    from .post_backlog_enumerate_priority import PostBacklogEnumeratePriority
+    from .post_backlog_enumerate_status import PostBacklogEnumerateStatus
+    from .post_battery_runs_by_id_results_enumerate_order import PostBatteryRunsByIdResultsEnumerateOrder
+    from .post_blackbox_by_id_notes_enumerate_order import PostBlackboxByIdNotesEnumerateOrder
+    from .post_blackbox_by_id_timeline_enumerate_order import PostBlackboxByIdTimelineEnumerateOrder
+    from .post_captains_by_id_tools_enumerate_source_kind import PostCaptainsByIdToolsEnumerateSourceKind
+    from .post_captains_enumerate_order import PostCaptainsEnumerateOrder
+    from .post_check_runs_enumerate_source import PostCheckRunsEnumerateSource
+    from .post_check_runs_enumerate_status import PostCheckRunsEnumerateStatus
+    from .post_check_runs_enumerate_type import PostCheckRunsEnumerateType
+    from .post_conversations_by_id_proposals_enumerate_order import PostConversationsByIdProposalsEnumerateOrder
+    from .post_conversations_by_id_tool_calls_enumerate_order import PostConversationsByIdToolCallsEnumerateOrder
+    from .post_conversations_by_id_work_by_work_id_missions_enumerate_order import (
+        PostConversationsByIdWorkByWorkIdMissionsEnumerateOrder,
+    )
+    from .post_conversations_by_id_work_enumerate_order import PostConversationsByIdWorkEnumerateOrder
+    from .post_credentials_enumerate_order import PostCredentialsEnumerateOrder
+    from .post_deployments_enumerate_status import PostDeploymentsEnumerateStatus
+    from .post_deployments_enumerate_verification_status import PostDeploymentsEnumerateVerificationStatus
+    from .post_docks_enumerate_order import PostDocksEnumerateOrder
+    from .post_employees_by_id_authority_enumerate_order import PostEmployeesByIdAuthorityEnumerateOrder
+    from .post_employees_by_id_revisions_enumerate_order import PostEmployeesByIdRevisionsEnumerateOrder
+    from .post_employees_enumerate_duty import PostEmployeesEnumerateDuty
+    from .post_employees_enumerate_order import PostEmployeesEnumerateOrder
+    from .post_environments_enumerate_kind import PostEnvironmentsEnumerateKind
+    from .post_events_enumerate_order import PostEventsEnumerateOrder
+    from .post_executives_enumerate_duty import PostExecutivesEnumerateDuty
+    from .post_executives_enumerate_order import PostExecutivesEnumerateOrder
+    from .post_fleet_action_runs_enumerate_order import PostFleetActionRunsEnumerateOrder
+    from .post_fleet_actions_enumerate_order import PostFleetActionsEnumerateOrder
+    from .post_fleets_enumerate_order import PostFleetsEnumerateOrder
+    from .post_freezes_enumerate_order import PostFreezesEnumerateOrder
+    from .post_freezes_enumerate_placed_by import PostFreezesEnumeratePlacedBy
+    from .post_freezes_enumerate_scope import PostFreezesEnumerateScope
+    from .post_harbors_by_id_jobs_enumerate_order import PostHarborsByIdJobsEnumerateOrder
+    from .post_harbors_enumerate_order import PostHarborsEnumerateOrder
+    from .post_history_enumerate_order import PostHistoryEnumerateOrder
+    from .post_incidents_enumerate_severity import PostIncidentsEnumerateSeverity
+    from .post_incidents_enumerate_status import PostIncidentsEnumerateStatus
+    from .post_lineages_enumerate_order import PostLineagesEnumerateOrder
+    from .post_lineages_enumerate_root_kind import PostLineagesEnumerateRootKind
+    from .post_memories_enumerate_order import PostMemoriesEnumerateOrder
+    from .post_memories_enumerate_scope import PostMemoriesEnumerateScope
+    from .post_memories_enumerate_sort_by import PostMemoriesEnumerateSortBy
+    from .post_memories_enumerate_type import PostMemoriesEnumerateType
+    from .post_merge_queue_enumerate_order import PostMergeQueueEnumerateOrder
+    from .post_missions_by_id_blackbox_entries_enumerate_order import PostMissionsByIdBlackboxEntriesEnumerateOrder
+    from .post_missions_by_id_github_pull_request_checks_enumerate_order import (
+        PostMissionsByIdGithubPullRequestChecksEnumerateOrder,
+    )
+    from .post_missions_by_id_github_pull_request_comments_enumerate_order import (
+        PostMissionsByIdGithubPullRequestCommentsEnumerateOrder,
+    )
+    from .post_missions_by_id_github_pull_request_reviews_enumerate_order import (
+        PostMissionsByIdGithubPullRequestReviewsEnumerateOrder,
+    )
+    from .post_missions_enumerate_order import PostMissionsEnumerateOrder
+    from .post_missions_enumerate_waiting_gate import PostMissionsEnumerateWaitingGate
+    from .post_missions_summaries_enumerate_order import PostMissionsSummariesEnumerateOrder
+    from .post_missions_summaries_enumerate_waiting_gate import PostMissionsSummariesEnumerateWaitingGate
+    from .post_model_endpoints_enumerate_order import PostModelEndpointsEnumerateOrder
+    from .post_objective_refinement_sessions_by_id_messages_enumerate_order import (
+        PostObjectiveRefinementSessionsByIdMessagesEnumerateOrder,
+    )
+    from .post_objectives_by_id_refinement_sessions_enumerate_order import (
+        PostObjectivesByIdRefinementSessionsEnumerateOrder,
+    )
+    from .post_objectives_enumerate_backlog_state import PostObjectivesEnumerateBacklogState
+    from .post_objectives_enumerate_effort import PostObjectivesEnumerateEffort
+    from .post_objectives_enumerate_kind import PostObjectivesEnumerateKind
+    from .post_objectives_enumerate_priority import PostObjectivesEnumeratePriority
+    from .post_objectives_enumerate_status import PostObjectivesEnumerateStatus
+    from .post_pipelines_enumerate_order import PostPipelinesEnumerateOrder
+    from .post_planning_sessions_by_id_messages_enumerate_order import PostPlanningSessionsByIdMessagesEnumerateOrder
+    from .post_planning_sessions_enumerate_order import PostPlanningSessionsEnumerateOrder
+    from .post_playbooks_enumerate_order import PostPlaybooksEnumerateOrder
+    from .post_project_profiles_enumerate_scope import PostProjectProfilesEnumerateScope
+    from .post_prompt_templates_enumerate_order import PostPromptTemplatesEnumerateOrder
+    from .post_releases_enumerate_status import PostReleasesEnumerateStatus
+    from .post_reveals_enumerate_order import PostRevealsEnumerateOrder
+    from .post_runbook_executions_enumerate_status import PostRunbookExecutionsEnumerateStatus
+    from .post_runbooks_enumerate_default_check_type import PostRunbooksEnumerateDefaultCheckType
+    from .post_runtime_logins_enumerate_order import PostRuntimeLoginsEnumerateOrder
+    from .post_runtime_logins_enumerate_runtime import PostRuntimeLoginsEnumerateRuntime
+    from .post_runtime_logins_enumerate_sort_by import PostRuntimeLoginsEnumerateSortBy
+    from .post_signals_enumerate_order import PostSignalsEnumerateOrder
+    from .post_tenants_enumerate_order import PostTenantsEnumerateOrder
+    from .post_users_enumerate_order import PostUsersEnumerateOrder
+    from .post_vessels_enumerate_order import PostVesselsEnumerateOrder
+    from .post_vessels_import_batches_enumerate_order import PostVesselsImportBatchesEnumerateOrder
+    from .post_voyages_enumerate_order import PostVoyagesEnumerateOrder
+    from .post_voyages_progress_enumerate_order import PostVoyagesProgressEnumerateOrder
+    from .post_workflow_profiles_enumerate_scope import PostWorkflowProfilesEnumerateScope
     from .project_profile import ProjectProfile
     from .project_profile_input import ProjectProfileInput
     from .project_profile_query import ProjectProfileQuery
@@ -749,6 +958,12 @@ if TYPE_CHECKING:
     from .prompt_template import PromptTemplate
     from .prompt_template_input import PromptTemplateInput
     from .prompt_variant_enum import PromptVariantEnum
+    from .proposal import Proposal
+    from .proposal_answer_request import ProposalAnswerRequest
+    from .proposal_basis_enum import ProposalBasisEnum
+    from .proposal_source_enum import ProposalSourceEnum
+    from .proposal_status_enum import ProposalStatusEnum
+    from .proposal_wait_enum import ProposalWaitEnum
     from .purge_merge_entries_request import PurgeMergeEntriesRequest
     from .push_category_enum import PushCategoryEnum
     from .push_device import PushDevice
@@ -760,6 +975,7 @@ if TYPE_CHECKING:
     from .push_settings_input import PushSettingsInput
     from .push_test_result import PushTestResult
     from .push_test_status_enum import PushTestStatusEnum
+    from .queued_message import QueuedMessage
     from .readiness_severity_enum import ReadinessSeverityEnum
     from .reasoning_effort_enum import ReasoningEffortEnum
     from .recovery_policy import RecoveryPolicy
@@ -789,6 +1005,9 @@ if TYPE_CHECKING:
     from .request_history_summary_result import RequestHistorySummaryResult
     from .retention_settings import RetentionSettings
     from .retention_settings_input import RetentionSettingsInput
+    from .reveal import Reveal
+    from .reveal_request import RevealRequest
+    from .revealed_credential import RevealedCredential
     from .review_deny_action_enum import ReviewDenyActionEnum
     from .routing_data_settings import RoutingDataSettings
     from .routing_data_settings_input import RoutingDataSettingsInput
@@ -895,6 +1114,7 @@ if TYPE_CHECKING:
     from .stage_submission_kind_enum import StageSubmissionKindEnum
     from .stage_submission_source_enum import StageSubmissionSourceEnum
     from .stage_verdict_submission import StageVerdictSubmission
+    from .standing_allow_preview import StandingAllowPreview
     from .status_transition_request import StatusTransitionRequest
     from .storage_database import StorageDatabase
     from .storage_file import StorageFile
@@ -943,7 +1163,26 @@ if TYPE_CHECKING:
     from .token_usage_synthetic_record import TokenUsageSyntheticRecord
     from .token_usage_synthetic_request import TokenUsageSyntheticRequest
     from .token_usage_synthetic_result import TokenUsageSyntheticResult
+    from .tracked_entity_type_enum import TrackedEntityTypeEnum
+    from .tracked_work import TrackedWork
+    from .tracked_work_mission_snapshot import TrackedWorkMissionSnapshot
+    from .tracked_work_snapshot import TrackedWorkSnapshot
+    from .tracked_work_snapshot_counts import TrackedWorkSnapshotCounts
+    from .tracked_work_state_enum import TrackedWorkStateEnum
+    from .tracked_work_target_snapshot import TrackedWorkTargetSnapshot
+    from .turn_cancel_result import TurnCancelResult
     from .unit_test_scope_enum import UnitTestScopeEnum
+    from .upgrade_count import UpgradeCount
+    from .upgrade_finding import UpgradeFinding
+    from .upgrade_finding_kind_enum import UpgradeFindingKindEnum
+    from .upgrade_finding_severity_enum import UpgradeFindingSeverityEnum
+    from .upgrade_harbor import UpgradeHarbor
+    from .upgrade_moved_employee import UpgradeMovedEmployee
+    from .upgrade_report import UpgradeReport
+    from .upgrade_report_detail import UpgradeReportDetail
+    from .upgrade_report_page import UpgradeReportPage
+    from .upgrade_report_seen_request import UpgradeReportSeenRequest
+    from .upgrade_report_status_enum import UpgradeReportStatusEnum
     from .usage_capture_args import UsageCaptureArgs
     from .usage_capture_mode_enum import UsageCaptureModeEnum
     from .usage_capture_receipt import UsageCaptureReceipt
@@ -1053,6 +1292,7 @@ if TYPE_CHECKING:
     from .weathertop_settings import WeathertopSettings
     from .weathertop_settings_input import WeathertopSettingsInput
     from .who_am_i_result import WhoAmIResult
+    from .work_trigger_kind_enum import WorkTriggerKindEnum
     from .worker_envelope import WorkerEnvelope
     from .worker_envelope_input import WorkerEnvelopeInput
     from .workflow_environment_profile import WorkflowEnvironmentProfile
@@ -1089,7 +1329,13 @@ if TYPE_CHECKING:
     from .workspace_tree_result import WorkspaceTreeResult
 
 _MODULES = {
+    "AccountChangeEnum": ".account_change_enum",
+    "AccountNotice": ".account_notice",
     "AdmiralRuntimeInventory": ".admiral_runtime_inventory",
+    "AgentAct": ".agent_act",
+    "AgentActDecisionEnum": ".agent_act_decision_enum",
+    "AgentActQuery": ".agent_act_query",
+    "AgentActResultEnum": ".agent_act_result_enum",
     "AgentRuntimeEnum": ".agent_runtime_enum",
     "ApiErrorCategory": ".api_error_category",
     "ApiErrorData": ".api_error_data",
@@ -1101,47 +1347,30 @@ _MODULES = {
     "ArmadaEvent": ".armada_event",
     "ArmadaStatus": ".armada_status",
     "ArmadaStatusMissionsByStatus": ".armada_status_missions_by_status",
-    "AskActionProposal": ".ask_action_proposal",
-    "AskActionRequest": ".ask_action_request",
-    "AskActionRequestArgumentsType0": ".ask_action_request_arguments_type_0",
-    "AskBlackBoxCard": ".ask_black_box_card",
-    "AskBlackBoxFollowUp": ".ask_black_box_follow_up",
-    "AskBlackBoxRecommendation": ".ask_black_box_recommendation",
-    "AskMessage": ".ask_message",
-    "AskMessageEnumerateRequest": ".ask_message_enumerate_request",
-    "AskMessageKindEnum": ".ask_message_kind_enum",
-    "AskMessagePage": ".ask_message_page",
-    "AskMessageRoleEnum": ".ask_message_role_enum",
-    "AskMessageSendRequest": ".ask_message_send_request",
-    "AskMessageSendResponse": ".ask_message_send_response",
-    "AskMessageToolCall": ".ask_message_tool_call",
-    "AskProposalSourceEnum": ".ask_proposal_source_enum",
-    "AskProposalStatusEnum": ".ask_proposal_status_enum",
-    "AskQuickAction": ".ask_quick_action",
-    "AskQuickActionArgument": ".ask_quick_action_argument",
-    "AskQuickActionArgumentsSchemaType0": ".ask_quick_action_arguments_schema_type_0",
-    "AskSettings": ".ask_settings",
-    "AskSettingsInput": ".ask_settings_input",
-    "AskThread": ".ask_thread",
-    "AskThreadCreateRequest": ".ask_thread_create_request",
-    "AskThreadDeleteMultipleResult": ".ask_thread_delete_multiple_result",
-    "AskThreadDetail": ".ask_thread_detail",
-    "AskThreadEnumerateRequest": ".ask_thread_enumerate_request",
-    "AskThreadUpdateRequest": ".ask_thread_update_request",
-    "AskTrackedEntityTypeEnum": ".ask_tracked_entity_type_enum",
-    "AskTrackedWork": ".ask_tracked_work",
-    "AskTrackedWorkStateEnum": ".ask_tracked_work_state_enum",
-    "AskTurnCancelResult": ".ask_turn_cancel_result",
-    "AskTurnProgress": ".ask_turn_progress",
-    "AskWorkMissionSnapshot": ".ask_work_mission_snapshot",
-    "AskWorkSnapshot": ".ask_work_snapshot",
-    "AskWorkSnapshotCounts": ".ask_work_snapshot_counts",
-    "AskWorkTargetSnapshot": ".ask_work_target_snapshot",
     "AssignmentBlockerActionEnum": ".assignment_blocker_action_enum",
     "AssignmentBlockerAdvice": ".assignment_blocker_advice",
     "AssignmentBlockerAdviceInput": ".assignment_blocker_advice_input",
     "AuthenticateRequest": ".authenticate_request",
     "AuthenticateResult": ".authenticate_result",
+    "AuthorityApprover": ".authority_approver",
+    "AuthorityApproverKindEnum": ".authority_approver_kind_enum",
+    "AuthorityDecision": ".authority_decision",
+    "AuthorityGrantRequest": ".authority_grant_request",
+    "AuthorityGrantRequestInput": ".authority_grant_request_input",
+    "AuthorityItem": ".authority_item",
+    "AuthorityItemStateEnum": ".authority_item_state_enum",
+    "AuthorityKindEnum": ".authority_kind_enum",
+    "AuthorityOutcomeEnum": ".authority_outcome_enum",
+    "AuthorityPreview": ".authority_preview",
+    "AuthorityPreviewGrant": ".authority_preview_grant",
+    "AuthorityPreviewLimit": ".authority_preview_limit",
+    "AuthorityPreviewLimitTextParamsType0": ".authority_preview_limit_text_params_type_0",
+    "AuthorityPreviewLine": ".authority_preview_line",
+    "AuthorityPreviewRequest": ".authority_preview_request",
+    "AuthorityReasonEnum": ".authority_reason_enum",
+    "AuthorityScope": ".authority_scope",
+    "AuthorityScopeInput": ".authority_scope_input",
+    "AuthorityScopeKindEnum": ".authority_scope_kind_enum",
     "AutoLandDecision": ".auto_land_decision",
     "BackupRestoreBlackBox": ".backup_restore_black_box",
     "BackupRestoreResult": ".backup_restore_result",
@@ -1393,10 +1622,41 @@ _MODULES = {
     "ConcurrencyMetricsBucket": ".concurrency_metrics_bucket",
     "ConcurrencyPatch": ".concurrency_patch",
     "ConcurrencySettings": ".concurrency_settings",
+    "ContainmentLevelEnum": ".containment_level_enum",
+    "ContainmentStatement": ".containment_statement",
+    "ContainmentStatementReasonParamsType0": ".containment_statement_reason_params_type_0",
     "ContextLengthSourceEnum": ".context_length_source_enum",
     "ContractRepairKindEnum": ".contract_repair_kind_enum",
+    "Conversation": ".conversation",
+    "ConversationAction": ".conversation_action",
+    "ConversationActionArgument": ".conversation_action_argument",
+    "ConversationActionArgumentsSchemaType0": ".conversation_action_arguments_schema_type_0",
+    "ConversationActionRequest": ".conversation_action_request",
+    "ConversationActionRequestArgumentsType0": ".conversation_action_request_arguments_type_0",
+    "ConversationBlackBoxCard": ".conversation_black_box_card",
+    "ConversationBlackBoxFollowUp": ".conversation_black_box_follow_up",
+    "ConversationBlackBoxRecommendation": ".conversation_black_box_recommendation",
+    "ConversationCreateRequest": ".conversation_create_request",
+    "ConversationDeleteMultipleResult": ".conversation_delete_multiple_result",
+    "ConversationDetail": ".conversation_detail",
+    "ConversationEnumerateRequest": ".conversation_enumerate_request",
+    "ConversationMessage": ".conversation_message",
+    "ConversationMessageEnumerateRequest": ".conversation_message_enumerate_request",
+    "ConversationMessageKindEnum": ".conversation_message_kind_enum",
+    "ConversationMessagePage": ".conversation_message_page",
+    "ConversationMessageRoleEnum": ".conversation_message_role_enum",
+    "ConversationMessageSendRequest": ".conversation_message_send_request",
+    "ConversationMessageSendResponse": ".conversation_message_send_response",
+    "ConversationToolCall": ".conversation_tool_call",
+    "ConversationToolCallQuery": ".conversation_tool_call_query",
+    "ConversationTurnProgress": ".conversation_turn_progress",
+    "ConversationUpdateRequest": ".conversation_update_request",
     "Credential": ".credential",
+    "CredentialClientEnum": ".credential_client_enum",
     "CredentialInput": ".credential_input",
+    "CredentialIssueRequest": ".credential_issue_request",
+    "CredentialKindEnum": ".credential_kind_enum",
+    "CredentialRotation": ".credential_rotation",
     "DeleteMultipleRequest": ".delete_multiple_request",
     "DeleteMultipleResult": ".delete_multiple_result",
     "DeleteMultipleSkipped": ".delete_multiple_skipped",
@@ -1422,6 +1682,8 @@ _MODULES = {
     "DoctorCheckStatusEnum": ".doctor_check_status_enum",
     "DutyEnum": ".duty_enum",
     "DutyRunKindEnum": ".duty_run_kind_enum",
+    "ElevateRequest": ".elevate_request",
+    "ElevationResult": ".elevation_result",
     "Employee": ".employee",
     "EmployeeCaptainPriority": ".employee_captain_priority",
     "EmployeeCaptainPriorityInput": ".employee_captain_priority_input",
@@ -1447,15 +1709,13 @@ _MODULES = {
     "EmployeeStatusEnum": ".employee_status_enum",
     "EmployeeUpdateRequest": ".employee_update_request",
     "EndpointHealthStatusEnum": ".endpoint_health_status_enum",
+    "EnrollRequest": ".enroll_request",
     "EnumerationOrderEnum": ".enumeration_order_enum",
     "EnumerationQuery": ".enumeration_query",
+    "EnumerationResultOfAccountNotice": ".enumeration_result_of_account_notice",
+    "EnumerationResultOfAgentAct": ".enumeration_result_of_agent_act",
     "EnumerationResultOfArmadaEvent": ".enumeration_result_of_armada_event",
-    "EnumerationResultOfAskActionProposal": ".enumeration_result_of_ask_action_proposal",
-    "EnumerationResultOfAskMessageToolCall": ".enumeration_result_of_ask_message_tool_call",
-    "EnumerationResultOfAskThread": ".enumeration_result_of_ask_thread",
-    "EnumerationResultOfAskTrackedWork": ".enumeration_result_of_ask_tracked_work",
-    "EnumerationResultOfAskWorkMissionSnapshot": ".enumeration_result_of_ask_work_mission_snapshot",
-    "EnumerationResultOfAskWorkTargetSnapshot": ".enumeration_result_of_ask_work_target_snapshot",
+    "EnumerationResultOfAuthorityItem": ".enumeration_result_of_authority_item",
     "EnumerationResultOfBatteryPackInfo": ".enumeration_result_of_battery_pack_info",
     "EnumerationResultOfBatteryRun": ".enumeration_result_of_battery_run",
     "EnumerationResultOfBatteryTaskResult": ".enumeration_result_of_battery_task_result",
@@ -1475,6 +1735,8 @@ _MODULES = {
     "EnumerationResultOfCheckRun": ".enumeration_result_of_check_run",
     "EnumerationResultOfCliPermissionRequest": ".enumeration_result_of_cli_permission_request",
     "EnumerationResultOfCliPermissionRule": ".enumeration_result_of_cli_permission_rule",
+    "EnumerationResultOfConversation": ".enumeration_result_of_conversation",
+    "EnumerationResultOfConversationToolCall": ".enumeration_result_of_conversation_tool_call",
     "EnumerationResultOfCredential": ".enumeration_result_of_credential",
     "EnumerationResultOfDeployment": ".enumeration_result_of_deployment",
     "EnumerationResultOfDeploymentEnvironment": ".enumeration_result_of_deployment_environment",
@@ -1486,6 +1748,7 @@ _MODULES = {
     "EnumerationResultOfFleetAction": ".enumeration_result_of_fleet_action",
     "EnumerationResultOfFleetActionRun": ".enumeration_result_of_fleet_action_run",
     "EnumerationResultOfFleetActionRunTargetSummary": ".enumeration_result_of_fleet_action_run_target_summary",
+    "EnumerationResultOfFreeze": ".enumeration_result_of_freeze",
     "EnumerationResultOfGateReport": ".enumeration_result_of_gate_report",
     "EnumerationResultOfGitHubPullRequestCheck": ".enumeration_result_of_git_hub_pull_request_check",
     "EnumerationResultOfGitHubPullRequestComment": ".enumeration_result_of_git_hub_pull_request_comment",
@@ -1498,6 +1761,7 @@ _MODULES = {
     "EnumerationResultOfInboxItem": ".enumeration_result_of_inbox_item",
     "EnumerationResultOfIncident": ".enumeration_result_of_incident",
     "EnumerationResultOfJob": ".enumeration_result_of_job",
+    "EnumerationResultOfLineage": ".enumeration_result_of_lineage",
     "EnumerationResultOfMemory": ".enumeration_result_of_memory",
     "EnumerationResultOfMergeEntry": ".enumeration_result_of_merge_entry",
     "EnumerationResultOfMission": ".enumeration_result_of_mission",
@@ -1510,6 +1774,7 @@ _MODULES = {
     "EnumerationResultOfObjective": ".enumeration_result_of_objective",
     "EnumerationResultOfObjectiveRefinementMessage": ".enumeration_result_of_objective_refinement_message",
     "EnumerationResultOfObjectiveRefinementSession": ".enumeration_result_of_objective_refinement_session",
+    "EnumerationResultOfOfficeMember": ".enumeration_result_of_office_member",
     "EnumerationResultOfOrganizationTreeNode": ".enumeration_result_of_organization_tree_node",
     "EnumerationResultOfPipeline": ".enumeration_result_of_pipeline",
     "EnumerationResultOfPlanningSession": ".enumeration_result_of_planning_session",
@@ -1517,9 +1782,11 @@ _MODULES = {
     "EnumerationResultOfPlaybook": ".enumeration_result_of_playbook",
     "EnumerationResultOfProjectProfile": ".enumeration_result_of_project_profile",
     "EnumerationResultOfPromptTemplate": ".enumeration_result_of_prompt_template",
+    "EnumerationResultOfProposal": ".enumeration_result_of_proposal",
     "EnumerationResultOfPushDevice": ".enumeration_result_of_push_device",
     "EnumerationResultOfRelease": ".enumeration_result_of_release",
     "EnumerationResultOfRequestHistoryEntry": ".enumeration_result_of_request_history_entry",
+    "EnumerationResultOfReveal": ".enumeration_result_of_reveal",
     "EnumerationResultOfRunbook": ".enumeration_result_of_runbook",
     "EnumerationResultOfRunbookExecution": ".enumeration_result_of_runbook_execution",
     "EnumerationResultOfRuntimeLogin": ".enumeration_result_of_runtime_login",
@@ -1530,6 +1797,9 @@ _MODULES = {
     "EnumerationResultOfTenantExport": ".enumeration_result_of_tenant_export",
     "EnumerationResultOfTenantMetadata": ".enumeration_result_of_tenant_metadata",
     "EnumerationResultOfTokenUsageRecord": ".enumeration_result_of_token_usage_record",
+    "EnumerationResultOfTrackedWork": ".enumeration_result_of_tracked_work",
+    "EnumerationResultOfTrackedWorkMissionSnapshot": ".enumeration_result_of_tracked_work_mission_snapshot",
+    "EnumerationResultOfTrackedWorkTargetSnapshot": ".enumeration_result_of_tracked_work_target_snapshot",
     "EnumerationResultOfUsageSnapshotView": ".enumeration_result_of_usage_snapshot_view",
     "EnumerationResultOfUserMaster": ".enumeration_result_of_user_master",
     "EnumerationResultOfVessel": ".enumeration_result_of_vessel",
@@ -1544,6 +1814,16 @@ _MODULES = {
     "EnvironmentKindEnum": ".environment_kind_enum",
     "ErrorCode": ".error_code",
     "EvaluateCaptainRequest": ".evaluate_captain_request",
+    "ExecutiveCaptains": ".executive_captains",
+    "ExecutiveCreateRequest": ".executive_create_request",
+    "ExecutivePreview": ".executive_preview",
+    "ExecutiveSettings": ".executive_settings",
+    "ExecutiveSettingsInput": ".executive_settings_input",
+    "ExecutiveStartingPointEnum": ".executive_starting_point_enum",
+    "ExecutiveTemplate": ".executive_template",
+    "ExecutiveTemplateList": ".executive_template_list",
+    "ExecutiveTurnSettings": ".executive_turn_settings",
+    "ExecutiveTurnSettingsInput": ".executive_turn_settings_input",
     "FailureCauseEnum": ".failure_cause_enum",
     "FailureCauseRule": ".failure_cause_rule",
     "FailureCauseRuleInput": ".failure_cause_rule_input",
@@ -1579,6 +1859,19 @@ _MODULES = {
     "FleetRecommendationApplyRequest": ".fleet_recommendation_apply_request",
     "FleetRecommendationApplyResult": ".fleet_recommendation_apply_result",
     "FleetRecommendationAssignment": ".fleet_recommendation_assignment",
+    "FreezableWorkItem": ".freezable_work_item",
+    "FreezableWorkKindEnum": ".freezable_work_kind_enum",
+    "Freeze": ".freeze",
+    "FreezeDetail": ".freeze_detail",
+    "FreezeEnumerateRequest": ".freeze_enumerate_request",
+    "FreezeHold": ".freeze_hold",
+    "FreezePlacerEnum": ".freeze_placer_enum",
+    "FreezePreview": ".freeze_preview",
+    "FreezeReleaseRequest": ".freeze_release_request",
+    "FreezeRequest": ".freeze_request",
+    "FreezeScopeEnum": ".freeze_scope_enum",
+    "FreezeStateEnum": ".freeze_state_enum",
+    "FreezeWork": ".freeze_work",
     "GateMeasure": ".gate_measure",
     "GateMeasureInput": ".gate_measure_input",
     "GateMeasureStatusEnum": ".gate_measure_status_enum",
@@ -1588,6 +1881,32 @@ _MODULES = {
     "GateReportInput": ".gate_report_input",
     "GateReportQuery": ".gate_report_query",
     "GateWaitTotal": ".gate_wait_total",
+    "GetAccountNoticesOrder": ".get_account_notices_order",
+    "GetBlackboxByIdNotesOrder": ".get_blackbox_by_id_notes_order",
+    "GetCaptainsOrder": ".get_captains_order",
+    "GetCredentialsOrder": ".get_credentials_order",
+    "GetDocksOrder": ".get_docks_order",
+    "GetEventsOrder": ".get_events_order",
+    "GetFleetsOrder": ".get_fleets_order",
+    "GetHarborsByIdJobsOrder": ".get_harbors_by_id_jobs_order",
+    "GetMergeQueueOrder": ".get_merge_queue_order",
+    "GetMissionsOrder": ".get_missions_order",
+    "GetMissionsSummariesOrder": ".get_missions_summaries_order",
+    "GetMissionsSummariesWaitingGate": ".get_missions_summaries_waiting_gate",
+    "GetMissionsWaitingGate": ".get_missions_waiting_gate",
+    "GetPipelinesOrder": ".get_pipelines_order",
+    "GetPlaybooksOrder": ".get_playbooks_order",
+    "GetPromptTemplatesOrder": ".get_prompt_templates_order",
+    "GetRevealsOrder": ".get_reveals_order",
+    "GetRuntimeLoginsOrder": ".get_runtime_logins_order",
+    "GetSignalsOrder": ".get_signals_order",
+    "GetTenantsOrder": ".get_tenants_order",
+    "GetUsageLatestStatus": ".get_usage_latest_status",
+    "GetUsageMissionsStatus": ".get_usage_missions_status",
+    "GetUsageSnapshotsStatus": ".get_usage_snapshots_status",
+    "GetUsersOrder": ".get_users_order",
+    "GetVesselsOrder": ".get_vessels_order",
+    "GetVoyagesOrder": ".get_voyages_order",
     "GitChangeKindEnum": ".git_change_kind_enum",
     "GitChangedFile": ".git_changed_file",
     "GitHubActionsSyncRequest": ".git_hub_actions_sync_request",
@@ -1598,6 +1917,9 @@ _MODULES = {
     "GitHubPullRequestComment": ".git_hub_pull_request_comment",
     "GitHubPullRequestDetail": ".git_hub_pull_request_detail",
     "GitHubPullRequestReview": ".git_hub_pull_request_review",
+    "GuardActionEnum": ".guard_action_enum",
+    "GuardEnum": ".guard_enum",
+    "GuardEvent": ".guard_event",
     "HandoffArtifact": ".handoff_artifact",
     "HandoffFinding": ".handoff_finding",
     "HandoffFindingSeverityEnum": ".handoff_finding_severity_enum",
@@ -1630,8 +1952,17 @@ _MODULES = {
     "HostCommandResult": ".host_command_result",
     "HostPlatformEnum": ".host_platform_enum",
     "HostShellEnum": ".host_shell_enum",
+    "IdempotentReplayNotice": ".idempotent_replay_notice",
+    "InboxAnswer": ".inbox_answer",
+    "InboxAnswerRequest": ".inbox_answer_request",
     "InboxItem": ".inbox_item",
+    "InboxItemDetail": ".inbox_item_detail",
+    "InboxItemMessageParamsType0": ".inbox_item_message_params_type_0",
+    "InboxOption": ".inbox_option",
     "InboxSeverityEnum": ".inbox_severity_enum",
+    "InboxSnooze": ".inbox_snooze",
+    "InboxSnoozeRequest": ".inbox_snooze_request",
+    "InboxTierEnum": ".inbox_tier_enum",
     "Incident": ".incident",
     "IncidentQuery": ".incident_query",
     "IncidentSeverityEnum": ".incident_severity_enum",
@@ -1648,6 +1979,19 @@ _MODULES = {
     "LandingModeEnum": ".landing_mode_enum",
     "LandingPreviewIssue": ".landing_preview_issue",
     "LandingPreviewResult": ".landing_preview_result",
+    "LendableApprovalEnum": ".lendable_approval_enum",
+    "LentApproval": ".lent_approval",
+    "LentApprovalInput": ".lent_approval_input",
+    "LentApprovals": ".lent_approvals",
+    "LentApprovalsInput": ".lent_approvals_input",
+    "Lineage": ".lineage",
+    "LineageDetail": ".lineage_detail",
+    "LineageEnumerateRequest": ".lineage_enumerate_request",
+    "LineageMission": ".lineage_mission",
+    "LineagePerson": ".lineage_person",
+    "LineageRootKindEnum": ".lineage_root_kind_enum",
+    "LineageStateEnum": ".lineage_state_enum",
+    "LineageTotals": ".lineage_totals",
     "Memory": ".memory",
     "MemoryEnumerateRequest": ".memory_enumerate_request",
     "MemoryInput": ".memory_input",
@@ -1796,8 +2140,12 @@ _MODULES = {
     "ObjectiveStatusEnum": ".objective_status_enum",
     "ObjectiveSuggestedSlice": ".objective_suggested_slice",
     "ObjectiveUpsertRequest": ".objective_upsert_request",
+    "OfficeMember": ".office_member",
+    "OfficeMemberRequest": ".office_member_request",
     "OnboardingRequest": ".onboarding_request",
     "OnboardingResult": ".onboarding_result",
+    "OneTimeCode": ".one_time_code",
+    "OneTimeCodeKindEnum": ".one_time_code_kind_enum",
     "OperationStatus": ".operation_status",
     "OrganizationTreeNode": ".organization_tree_node",
     "PasswordChangeRequest": ".password_change_request",
@@ -1822,6 +2170,95 @@ _MODULES = {
     "PlaybookDeleteResult": ".playbook_delete_result",
     "PlaybookDeliveryModeEnum": ".playbook_delivery_mode_enum",
     "PlaybookInput": ".playbook_input",
+    "PostAccountNoticesEnumerateOrder": ".post_account_notices_enumerate_order",
+    "PostAuditAgentsEnumerateDecision": ".post_audit_agents_enumerate_decision",
+    "PostAuditAgentsEnumerateOrder": ".post_audit_agents_enumerate_order",
+    "PostAuditAgentsEnumerateResult": ".post_audit_agents_enumerate_result",
+    "PostBacklogByIdRefinementSessionsEnumerateOrder": ".post_backlog_by_id_refinement_sessions_enumerate_order",
+    "PostBacklogEnumerateBacklogState": ".post_backlog_enumerate_backlog_state",
+    "PostBacklogEnumerateEffort": ".post_backlog_enumerate_effort",
+    "PostBacklogEnumerateKind": ".post_backlog_enumerate_kind",
+    "PostBacklogEnumeratePriority": ".post_backlog_enumerate_priority",
+    "PostBacklogEnumerateStatus": ".post_backlog_enumerate_status",
+    "PostBatteryRunsByIdResultsEnumerateOrder": ".post_battery_runs_by_id_results_enumerate_order",
+    "PostBlackboxByIdNotesEnumerateOrder": ".post_blackbox_by_id_notes_enumerate_order",
+    "PostBlackboxByIdTimelineEnumerateOrder": ".post_blackbox_by_id_timeline_enumerate_order",
+    "PostCaptainsByIdToolsEnumerateSourceKind": ".post_captains_by_id_tools_enumerate_source_kind",
+    "PostCaptainsEnumerateOrder": ".post_captains_enumerate_order",
+    "PostCheckRunsEnumerateSource": ".post_check_runs_enumerate_source",
+    "PostCheckRunsEnumerateStatus": ".post_check_runs_enumerate_status",
+    "PostCheckRunsEnumerateType": ".post_check_runs_enumerate_type",
+    "PostConversationsByIdProposalsEnumerateOrder": ".post_conversations_by_id_proposals_enumerate_order",
+    "PostConversationsByIdToolCallsEnumerateOrder": ".post_conversations_by_id_tool_calls_enumerate_order",
+    "PostConversationsByIdWorkByWorkIdMissionsEnumerateOrder": ".post_conversations_by_id_work_by_work_id_missions_enumerate_order",
+    "PostConversationsByIdWorkEnumerateOrder": ".post_conversations_by_id_work_enumerate_order",
+    "PostCredentialsEnumerateOrder": ".post_credentials_enumerate_order",
+    "PostDeploymentsEnumerateStatus": ".post_deployments_enumerate_status",
+    "PostDeploymentsEnumerateVerificationStatus": ".post_deployments_enumerate_verification_status",
+    "PostDocksEnumerateOrder": ".post_docks_enumerate_order",
+    "PostEmployeesByIdAuthorityEnumerateOrder": ".post_employees_by_id_authority_enumerate_order",
+    "PostEmployeesByIdRevisionsEnumerateOrder": ".post_employees_by_id_revisions_enumerate_order",
+    "PostEmployeesEnumerateDuty": ".post_employees_enumerate_duty",
+    "PostEmployeesEnumerateOrder": ".post_employees_enumerate_order",
+    "PostEnvironmentsEnumerateKind": ".post_environments_enumerate_kind",
+    "PostEventsEnumerateOrder": ".post_events_enumerate_order",
+    "PostExecutivesEnumerateDuty": ".post_executives_enumerate_duty",
+    "PostExecutivesEnumerateOrder": ".post_executives_enumerate_order",
+    "PostFleetActionRunsEnumerateOrder": ".post_fleet_action_runs_enumerate_order",
+    "PostFleetActionsEnumerateOrder": ".post_fleet_actions_enumerate_order",
+    "PostFleetsEnumerateOrder": ".post_fleets_enumerate_order",
+    "PostFreezesEnumerateOrder": ".post_freezes_enumerate_order",
+    "PostFreezesEnumeratePlacedBy": ".post_freezes_enumerate_placed_by",
+    "PostFreezesEnumerateScope": ".post_freezes_enumerate_scope",
+    "PostHarborsByIdJobsEnumerateOrder": ".post_harbors_by_id_jobs_enumerate_order",
+    "PostHarborsEnumerateOrder": ".post_harbors_enumerate_order",
+    "PostHistoryEnumerateOrder": ".post_history_enumerate_order",
+    "PostIncidentsEnumerateSeverity": ".post_incidents_enumerate_severity",
+    "PostIncidentsEnumerateStatus": ".post_incidents_enumerate_status",
+    "PostLineagesEnumerateOrder": ".post_lineages_enumerate_order",
+    "PostLineagesEnumerateRootKind": ".post_lineages_enumerate_root_kind",
+    "PostMemoriesEnumerateOrder": ".post_memories_enumerate_order",
+    "PostMemoriesEnumerateScope": ".post_memories_enumerate_scope",
+    "PostMemoriesEnumerateSortBy": ".post_memories_enumerate_sort_by",
+    "PostMemoriesEnumerateType": ".post_memories_enumerate_type",
+    "PostMergeQueueEnumerateOrder": ".post_merge_queue_enumerate_order",
+    "PostMissionsByIdBlackboxEntriesEnumerateOrder": ".post_missions_by_id_blackbox_entries_enumerate_order",
+    "PostMissionsByIdGithubPullRequestChecksEnumerateOrder": ".post_missions_by_id_github_pull_request_checks_enumerate_order",
+    "PostMissionsByIdGithubPullRequestCommentsEnumerateOrder": ".post_missions_by_id_github_pull_request_comments_enumerate_order",
+    "PostMissionsByIdGithubPullRequestReviewsEnumerateOrder": ".post_missions_by_id_github_pull_request_reviews_enumerate_order",
+    "PostMissionsEnumerateOrder": ".post_missions_enumerate_order",
+    "PostMissionsEnumerateWaitingGate": ".post_missions_enumerate_waiting_gate",
+    "PostMissionsSummariesEnumerateOrder": ".post_missions_summaries_enumerate_order",
+    "PostMissionsSummariesEnumerateWaitingGate": ".post_missions_summaries_enumerate_waiting_gate",
+    "PostModelEndpointsEnumerateOrder": ".post_model_endpoints_enumerate_order",
+    "PostObjectiveRefinementSessionsByIdMessagesEnumerateOrder": ".post_objective_refinement_sessions_by_id_messages_enumerate_order",
+    "PostObjectivesByIdRefinementSessionsEnumerateOrder": ".post_objectives_by_id_refinement_sessions_enumerate_order",
+    "PostObjectivesEnumerateBacklogState": ".post_objectives_enumerate_backlog_state",
+    "PostObjectivesEnumerateEffort": ".post_objectives_enumerate_effort",
+    "PostObjectivesEnumerateKind": ".post_objectives_enumerate_kind",
+    "PostObjectivesEnumeratePriority": ".post_objectives_enumerate_priority",
+    "PostObjectivesEnumerateStatus": ".post_objectives_enumerate_status",
+    "PostPipelinesEnumerateOrder": ".post_pipelines_enumerate_order",
+    "PostPlanningSessionsByIdMessagesEnumerateOrder": ".post_planning_sessions_by_id_messages_enumerate_order",
+    "PostPlanningSessionsEnumerateOrder": ".post_planning_sessions_enumerate_order",
+    "PostPlaybooksEnumerateOrder": ".post_playbooks_enumerate_order",
+    "PostProjectProfilesEnumerateScope": ".post_project_profiles_enumerate_scope",
+    "PostPromptTemplatesEnumerateOrder": ".post_prompt_templates_enumerate_order",
+    "PostReleasesEnumerateStatus": ".post_releases_enumerate_status",
+    "PostRevealsEnumerateOrder": ".post_reveals_enumerate_order",
+    "PostRunbookExecutionsEnumerateStatus": ".post_runbook_executions_enumerate_status",
+    "PostRunbooksEnumerateDefaultCheckType": ".post_runbooks_enumerate_default_check_type",
+    "PostRuntimeLoginsEnumerateOrder": ".post_runtime_logins_enumerate_order",
+    "PostRuntimeLoginsEnumerateRuntime": ".post_runtime_logins_enumerate_runtime",
+    "PostRuntimeLoginsEnumerateSortBy": ".post_runtime_logins_enumerate_sort_by",
+    "PostSignalsEnumerateOrder": ".post_signals_enumerate_order",
+    "PostTenantsEnumerateOrder": ".post_tenants_enumerate_order",
+    "PostUsersEnumerateOrder": ".post_users_enumerate_order",
+    "PostVesselsEnumerateOrder": ".post_vessels_enumerate_order",
+    "PostVesselsImportBatchesEnumerateOrder": ".post_vessels_import_batches_enumerate_order",
+    "PostVoyagesEnumerateOrder": ".post_voyages_enumerate_order",
+    "PostVoyagesProgressEnumerateOrder": ".post_voyages_progress_enumerate_order",
+    "PostWorkflowProfilesEnumerateScope": ".post_workflow_profiles_enumerate_scope",
     "ProjectProfile": ".project_profile",
     "ProjectProfileInput": ".project_profile_input",
     "ProjectProfileQuery": ".project_profile_query",
@@ -1832,6 +2269,12 @@ _MODULES = {
     "PromptTemplate": ".prompt_template",
     "PromptTemplateInput": ".prompt_template_input",
     "PromptVariantEnum": ".prompt_variant_enum",
+    "Proposal": ".proposal",
+    "ProposalAnswerRequest": ".proposal_answer_request",
+    "ProposalBasisEnum": ".proposal_basis_enum",
+    "ProposalSourceEnum": ".proposal_source_enum",
+    "ProposalStatusEnum": ".proposal_status_enum",
+    "ProposalWaitEnum": ".proposal_wait_enum",
     "PurgeMergeEntriesRequest": ".purge_merge_entries_request",
     "PushCategoryEnum": ".push_category_enum",
     "PushDevice": ".push_device",
@@ -1843,6 +2286,7 @@ _MODULES = {
     "PushSettingsInput": ".push_settings_input",
     "PushTestResult": ".push_test_result",
     "PushTestStatusEnum": ".push_test_status_enum",
+    "QueuedMessage": ".queued_message",
     "ReadinessSeverityEnum": ".readiness_severity_enum",
     "ReasoningEffortEnum": ".reasoning_effort_enum",
     "RecoveryPolicy": ".recovery_policy",
@@ -1872,6 +2316,9 @@ _MODULES = {
     "RequestHistorySummaryResult": ".request_history_summary_result",
     "RetentionSettings": ".retention_settings",
     "RetentionSettingsInput": ".retention_settings_input",
+    "Reveal": ".reveal",
+    "RevealRequest": ".reveal_request",
+    "RevealedCredential": ".revealed_credential",
     "ReviewDenyActionEnum": ".review_deny_action_enum",
     "RoutingDataSettings": ".routing_data_settings",
     "RoutingDataSettingsInput": ".routing_data_settings_input",
@@ -1976,6 +2423,7 @@ _MODULES = {
     "StageSubmissionKindEnum": ".stage_submission_kind_enum",
     "StageSubmissionSourceEnum": ".stage_submission_source_enum",
     "StageVerdictSubmission": ".stage_verdict_submission",
+    "StandingAllowPreview": ".standing_allow_preview",
     "StatusTransitionRequest": ".status_transition_request",
     "StorageDatabase": ".storage_database",
     "StorageFile": ".storage_file",
@@ -2024,7 +2472,26 @@ _MODULES = {
     "TokenUsageSyntheticRecord": ".token_usage_synthetic_record",
     "TokenUsageSyntheticRequest": ".token_usage_synthetic_request",
     "TokenUsageSyntheticResult": ".token_usage_synthetic_result",
+    "TrackedEntityTypeEnum": ".tracked_entity_type_enum",
+    "TrackedWork": ".tracked_work",
+    "TrackedWorkMissionSnapshot": ".tracked_work_mission_snapshot",
+    "TrackedWorkSnapshot": ".tracked_work_snapshot",
+    "TrackedWorkSnapshotCounts": ".tracked_work_snapshot_counts",
+    "TrackedWorkStateEnum": ".tracked_work_state_enum",
+    "TrackedWorkTargetSnapshot": ".tracked_work_target_snapshot",
+    "TurnCancelResult": ".turn_cancel_result",
     "UnitTestScopeEnum": ".unit_test_scope_enum",
+    "UpgradeCount": ".upgrade_count",
+    "UpgradeFinding": ".upgrade_finding",
+    "UpgradeFindingKindEnum": ".upgrade_finding_kind_enum",
+    "UpgradeFindingSeverityEnum": ".upgrade_finding_severity_enum",
+    "UpgradeHarbor": ".upgrade_harbor",
+    "UpgradeMovedEmployee": ".upgrade_moved_employee",
+    "UpgradeReport": ".upgrade_report",
+    "UpgradeReportDetail": ".upgrade_report_detail",
+    "UpgradeReportPage": ".upgrade_report_page",
+    "UpgradeReportSeenRequest": ".upgrade_report_seen_request",
+    "UpgradeReportStatusEnum": ".upgrade_report_status_enum",
     "UsageCaptureArgs": ".usage_capture_args",
     "UsageCaptureModeEnum": ".usage_capture_mode_enum",
     "UsageCaptureReceipt": ".usage_capture_receipt",
@@ -2134,6 +2601,7 @@ _MODULES = {
     "WeathertopSettings": ".weathertop_settings",
     "WeathertopSettingsInput": ".weathertop_settings_input",
     "WhoAmIResult": ".who_am_i_result",
+    "WorkTriggerKindEnum": ".work_trigger_kind_enum",
     "WorkerEnvelope": ".worker_envelope",
     "WorkerEnvelopeInput": ".worker_envelope_input",
     "WorkflowEnvironmentProfile": ".workflow_environment_profile",
@@ -2171,7 +2639,13 @@ _MODULES = {
 }
 
 __all__ = (
+    "AccountChangeEnum",
+    "AccountNotice",
     "AdmiralRuntimeInventory",
+    "AgentAct",
+    "AgentActDecisionEnum",
+    "AgentActQuery",
+    "AgentActResultEnum",
     "AgentRuntimeEnum",
     "ApiErrorCategory",
     "ApiErrorData",
@@ -2183,47 +2657,30 @@ __all__ = (
     "ArmadaEvent",
     "ArmadaStatus",
     "ArmadaStatusMissionsByStatus",
-    "AskActionProposal",
-    "AskActionRequest",
-    "AskActionRequestArgumentsType0",
-    "AskBlackBoxCard",
-    "AskBlackBoxFollowUp",
-    "AskBlackBoxRecommendation",
-    "AskMessage",
-    "AskMessageEnumerateRequest",
-    "AskMessageKindEnum",
-    "AskMessagePage",
-    "AskMessageRoleEnum",
-    "AskMessageSendRequest",
-    "AskMessageSendResponse",
-    "AskMessageToolCall",
-    "AskProposalSourceEnum",
-    "AskProposalStatusEnum",
-    "AskQuickAction",
-    "AskQuickActionArgument",
-    "AskQuickActionArgumentsSchemaType0",
-    "AskSettings",
-    "AskSettingsInput",
-    "AskThread",
-    "AskThreadCreateRequest",
-    "AskThreadDeleteMultipleResult",
-    "AskThreadDetail",
-    "AskThreadEnumerateRequest",
-    "AskThreadUpdateRequest",
-    "AskTrackedEntityTypeEnum",
-    "AskTrackedWork",
-    "AskTrackedWorkStateEnum",
-    "AskTurnCancelResult",
-    "AskTurnProgress",
-    "AskWorkMissionSnapshot",
-    "AskWorkSnapshot",
-    "AskWorkSnapshotCounts",
-    "AskWorkTargetSnapshot",
     "AssignmentBlockerActionEnum",
     "AssignmentBlockerAdvice",
     "AssignmentBlockerAdviceInput",
     "AuthenticateRequest",
     "AuthenticateResult",
+    "AuthorityApprover",
+    "AuthorityApproverKindEnum",
+    "AuthorityDecision",
+    "AuthorityGrantRequest",
+    "AuthorityGrantRequestInput",
+    "AuthorityItem",
+    "AuthorityItemStateEnum",
+    "AuthorityKindEnum",
+    "AuthorityOutcomeEnum",
+    "AuthorityPreview",
+    "AuthorityPreviewGrant",
+    "AuthorityPreviewLimit",
+    "AuthorityPreviewLimitTextParamsType0",
+    "AuthorityPreviewLine",
+    "AuthorityPreviewRequest",
+    "AuthorityReasonEnum",
+    "AuthorityScope",
+    "AuthorityScopeInput",
+    "AuthorityScopeKindEnum",
     "AutoLandDecision",
     "BackupRestoreBlackBox",
     "BackupRestoreResult",
@@ -2475,10 +2932,41 @@ __all__ = (
     "ConcurrencyMetricsBucket",
     "ConcurrencyPatch",
     "ConcurrencySettings",
+    "ContainmentLevelEnum",
+    "ContainmentStatement",
+    "ContainmentStatementReasonParamsType0",
     "ContextLengthSourceEnum",
     "ContractRepairKindEnum",
+    "Conversation",
+    "ConversationAction",
+    "ConversationActionArgument",
+    "ConversationActionArgumentsSchemaType0",
+    "ConversationActionRequest",
+    "ConversationActionRequestArgumentsType0",
+    "ConversationBlackBoxCard",
+    "ConversationBlackBoxFollowUp",
+    "ConversationBlackBoxRecommendation",
+    "ConversationCreateRequest",
+    "ConversationDeleteMultipleResult",
+    "ConversationDetail",
+    "ConversationEnumerateRequest",
+    "ConversationMessage",
+    "ConversationMessageEnumerateRequest",
+    "ConversationMessageKindEnum",
+    "ConversationMessagePage",
+    "ConversationMessageRoleEnum",
+    "ConversationMessageSendRequest",
+    "ConversationMessageSendResponse",
+    "ConversationToolCall",
+    "ConversationToolCallQuery",
+    "ConversationTurnProgress",
+    "ConversationUpdateRequest",
     "Credential",
+    "CredentialClientEnum",
     "CredentialInput",
+    "CredentialIssueRequest",
+    "CredentialKindEnum",
+    "CredentialRotation",
     "DeleteMultipleRequest",
     "DeleteMultipleResult",
     "DeleteMultipleSkipped",
@@ -2504,6 +2992,8 @@ __all__ = (
     "DoctorCheckStatusEnum",
     "DutyEnum",
     "DutyRunKindEnum",
+    "ElevateRequest",
+    "ElevationResult",
     "Employee",
     "EmployeeCaptainPriority",
     "EmployeeCaptainPriorityInput",
@@ -2529,15 +3019,13 @@ __all__ = (
     "EmployeeStatusEnum",
     "EmployeeUpdateRequest",
     "EndpointHealthStatusEnum",
+    "EnrollRequest",
     "EnumerationOrderEnum",
     "EnumerationQuery",
+    "EnumerationResultOfAccountNotice",
+    "EnumerationResultOfAgentAct",
     "EnumerationResultOfArmadaEvent",
-    "EnumerationResultOfAskActionProposal",
-    "EnumerationResultOfAskMessageToolCall",
-    "EnumerationResultOfAskThread",
-    "EnumerationResultOfAskTrackedWork",
-    "EnumerationResultOfAskWorkMissionSnapshot",
-    "EnumerationResultOfAskWorkTargetSnapshot",
+    "EnumerationResultOfAuthorityItem",
     "EnumerationResultOfBatteryPackInfo",
     "EnumerationResultOfBatteryRun",
     "EnumerationResultOfBatteryTaskResult",
@@ -2557,6 +3045,8 @@ __all__ = (
     "EnumerationResultOfCheckRun",
     "EnumerationResultOfCliPermissionRequest",
     "EnumerationResultOfCliPermissionRule",
+    "EnumerationResultOfConversation",
+    "EnumerationResultOfConversationToolCall",
     "EnumerationResultOfCredential",
     "EnumerationResultOfDeployment",
     "EnumerationResultOfDeploymentEnvironment",
@@ -2568,6 +3058,7 @@ __all__ = (
     "EnumerationResultOfFleetAction",
     "EnumerationResultOfFleetActionRun",
     "EnumerationResultOfFleetActionRunTargetSummary",
+    "EnumerationResultOfFreeze",
     "EnumerationResultOfGateReport",
     "EnumerationResultOfGitHubPullRequestCheck",
     "EnumerationResultOfGitHubPullRequestComment",
@@ -2580,6 +3071,7 @@ __all__ = (
     "EnumerationResultOfInboxItem",
     "EnumerationResultOfIncident",
     "EnumerationResultOfJob",
+    "EnumerationResultOfLineage",
     "EnumerationResultOfMemory",
     "EnumerationResultOfMergeEntry",
     "EnumerationResultOfMission",
@@ -2592,6 +3084,7 @@ __all__ = (
     "EnumerationResultOfObjective",
     "EnumerationResultOfObjectiveRefinementMessage",
     "EnumerationResultOfObjectiveRefinementSession",
+    "EnumerationResultOfOfficeMember",
     "EnumerationResultOfOrganizationTreeNode",
     "EnumerationResultOfPipeline",
     "EnumerationResultOfPlanningSession",
@@ -2599,9 +3092,11 @@ __all__ = (
     "EnumerationResultOfPlaybook",
     "EnumerationResultOfProjectProfile",
     "EnumerationResultOfPromptTemplate",
+    "EnumerationResultOfProposal",
     "EnumerationResultOfPushDevice",
     "EnumerationResultOfRelease",
     "EnumerationResultOfRequestHistoryEntry",
+    "EnumerationResultOfReveal",
     "EnumerationResultOfRunbook",
     "EnumerationResultOfRunbookExecution",
     "EnumerationResultOfRuntimeLogin",
@@ -2612,6 +3107,9 @@ __all__ = (
     "EnumerationResultOfTenantExport",
     "EnumerationResultOfTenantMetadata",
     "EnumerationResultOfTokenUsageRecord",
+    "EnumerationResultOfTrackedWork",
+    "EnumerationResultOfTrackedWorkMissionSnapshot",
+    "EnumerationResultOfTrackedWorkTargetSnapshot",
     "EnumerationResultOfUsageSnapshotView",
     "EnumerationResultOfUserMaster",
     "EnumerationResultOfVessel",
@@ -2626,6 +3124,16 @@ __all__ = (
     "EnvironmentKindEnum",
     "ErrorCode",
     "EvaluateCaptainRequest",
+    "ExecutiveCaptains",
+    "ExecutiveCreateRequest",
+    "ExecutivePreview",
+    "ExecutiveSettings",
+    "ExecutiveSettingsInput",
+    "ExecutiveStartingPointEnum",
+    "ExecutiveTemplate",
+    "ExecutiveTemplateList",
+    "ExecutiveTurnSettings",
+    "ExecutiveTurnSettingsInput",
     "FailureCauseEnum",
     "FailureCauseRule",
     "FailureCauseRuleInput",
@@ -2661,6 +3169,19 @@ __all__ = (
     "FleetRecommendationApplyRequest",
     "FleetRecommendationApplyResult",
     "FleetRecommendationAssignment",
+    "FreezableWorkItem",
+    "FreezableWorkKindEnum",
+    "Freeze",
+    "FreezeDetail",
+    "FreezeEnumerateRequest",
+    "FreezeHold",
+    "FreezePlacerEnum",
+    "FreezePreview",
+    "FreezeReleaseRequest",
+    "FreezeRequest",
+    "FreezeScopeEnum",
+    "FreezeStateEnum",
+    "FreezeWork",
     "GateMeasure",
     "GateMeasureInput",
     "GateMeasureStatusEnum",
@@ -2670,6 +3191,32 @@ __all__ = (
     "GateReportInput",
     "GateReportQuery",
     "GateWaitTotal",
+    "GetAccountNoticesOrder",
+    "GetBlackboxByIdNotesOrder",
+    "GetCaptainsOrder",
+    "GetCredentialsOrder",
+    "GetDocksOrder",
+    "GetEventsOrder",
+    "GetFleetsOrder",
+    "GetHarborsByIdJobsOrder",
+    "GetMergeQueueOrder",
+    "GetMissionsOrder",
+    "GetMissionsSummariesOrder",
+    "GetMissionsSummariesWaitingGate",
+    "GetMissionsWaitingGate",
+    "GetPipelinesOrder",
+    "GetPlaybooksOrder",
+    "GetPromptTemplatesOrder",
+    "GetRevealsOrder",
+    "GetRuntimeLoginsOrder",
+    "GetSignalsOrder",
+    "GetTenantsOrder",
+    "GetUsageLatestStatus",
+    "GetUsageMissionsStatus",
+    "GetUsageSnapshotsStatus",
+    "GetUsersOrder",
+    "GetVesselsOrder",
+    "GetVoyagesOrder",
     "GitChangedFile",
     "GitChangeKindEnum",
     "GitHubActionsSyncRequest",
@@ -2680,6 +3227,9 @@ __all__ = (
     "GitHubPullRequestComment",
     "GitHubPullRequestDetail",
     "GitHubPullRequestReview",
+    "GuardActionEnum",
+    "GuardEnum",
+    "GuardEvent",
     "HandoffArtifact",
     "HandoffFinding",
     "HandoffFindingSeverityEnum",
@@ -2712,8 +3262,17 @@ __all__ = (
     "HostCommandResult",
     "HostPlatformEnum",
     "HostShellEnum",
+    "IdempotentReplayNotice",
+    "InboxAnswer",
+    "InboxAnswerRequest",
     "InboxItem",
+    "InboxItemDetail",
+    "InboxItemMessageParamsType0",
+    "InboxOption",
     "InboxSeverityEnum",
+    "InboxSnooze",
+    "InboxSnoozeRequest",
+    "InboxTierEnum",
     "Incident",
     "IncidentQuery",
     "IncidentSeverityEnum",
@@ -2730,6 +3289,19 @@ __all__ = (
     "LandingModeEnum",
     "LandingPreviewIssue",
     "LandingPreviewResult",
+    "LendableApprovalEnum",
+    "LentApproval",
+    "LentApprovalInput",
+    "LentApprovals",
+    "LentApprovalsInput",
+    "Lineage",
+    "LineageDetail",
+    "LineageEnumerateRequest",
+    "LineageMission",
+    "LineagePerson",
+    "LineageRootKindEnum",
+    "LineageStateEnum",
+    "LineageTotals",
     "Memory",
     "MemoryEnumerateRequest",
     "MemoryInput",
@@ -2878,8 +3450,12 @@ __all__ = (
     "ObjectiveStatusEnum",
     "ObjectiveSuggestedSlice",
     "ObjectiveUpsertRequest",
+    "OfficeMember",
+    "OfficeMemberRequest",
     "OnboardingRequest",
     "OnboardingResult",
+    "OneTimeCode",
+    "OneTimeCodeKindEnum",
     "OperationStatus",
     "OrganizationTreeNode",
     "PasswordChangeRequest",
@@ -2904,6 +3480,95 @@ __all__ = (
     "PlaybookDeleteResult",
     "PlaybookDeliveryModeEnum",
     "PlaybookInput",
+    "PostAccountNoticesEnumerateOrder",
+    "PostAuditAgentsEnumerateDecision",
+    "PostAuditAgentsEnumerateOrder",
+    "PostAuditAgentsEnumerateResult",
+    "PostBacklogByIdRefinementSessionsEnumerateOrder",
+    "PostBacklogEnumerateBacklogState",
+    "PostBacklogEnumerateEffort",
+    "PostBacklogEnumerateKind",
+    "PostBacklogEnumeratePriority",
+    "PostBacklogEnumerateStatus",
+    "PostBatteryRunsByIdResultsEnumerateOrder",
+    "PostBlackboxByIdNotesEnumerateOrder",
+    "PostBlackboxByIdTimelineEnumerateOrder",
+    "PostCaptainsByIdToolsEnumerateSourceKind",
+    "PostCaptainsEnumerateOrder",
+    "PostCheckRunsEnumerateSource",
+    "PostCheckRunsEnumerateStatus",
+    "PostCheckRunsEnumerateType",
+    "PostConversationsByIdProposalsEnumerateOrder",
+    "PostConversationsByIdToolCallsEnumerateOrder",
+    "PostConversationsByIdWorkByWorkIdMissionsEnumerateOrder",
+    "PostConversationsByIdWorkEnumerateOrder",
+    "PostCredentialsEnumerateOrder",
+    "PostDeploymentsEnumerateStatus",
+    "PostDeploymentsEnumerateVerificationStatus",
+    "PostDocksEnumerateOrder",
+    "PostEmployeesByIdAuthorityEnumerateOrder",
+    "PostEmployeesByIdRevisionsEnumerateOrder",
+    "PostEmployeesEnumerateDuty",
+    "PostEmployeesEnumerateOrder",
+    "PostEnvironmentsEnumerateKind",
+    "PostEventsEnumerateOrder",
+    "PostExecutivesEnumerateDuty",
+    "PostExecutivesEnumerateOrder",
+    "PostFleetActionRunsEnumerateOrder",
+    "PostFleetActionsEnumerateOrder",
+    "PostFleetsEnumerateOrder",
+    "PostFreezesEnumerateOrder",
+    "PostFreezesEnumeratePlacedBy",
+    "PostFreezesEnumerateScope",
+    "PostHarborsByIdJobsEnumerateOrder",
+    "PostHarborsEnumerateOrder",
+    "PostHistoryEnumerateOrder",
+    "PostIncidentsEnumerateSeverity",
+    "PostIncidentsEnumerateStatus",
+    "PostLineagesEnumerateOrder",
+    "PostLineagesEnumerateRootKind",
+    "PostMemoriesEnumerateOrder",
+    "PostMemoriesEnumerateScope",
+    "PostMemoriesEnumerateSortBy",
+    "PostMemoriesEnumerateType",
+    "PostMergeQueueEnumerateOrder",
+    "PostMissionsByIdBlackboxEntriesEnumerateOrder",
+    "PostMissionsByIdGithubPullRequestChecksEnumerateOrder",
+    "PostMissionsByIdGithubPullRequestCommentsEnumerateOrder",
+    "PostMissionsByIdGithubPullRequestReviewsEnumerateOrder",
+    "PostMissionsEnumerateOrder",
+    "PostMissionsEnumerateWaitingGate",
+    "PostMissionsSummariesEnumerateOrder",
+    "PostMissionsSummariesEnumerateWaitingGate",
+    "PostModelEndpointsEnumerateOrder",
+    "PostObjectiveRefinementSessionsByIdMessagesEnumerateOrder",
+    "PostObjectivesByIdRefinementSessionsEnumerateOrder",
+    "PostObjectivesEnumerateBacklogState",
+    "PostObjectivesEnumerateEffort",
+    "PostObjectivesEnumerateKind",
+    "PostObjectivesEnumeratePriority",
+    "PostObjectivesEnumerateStatus",
+    "PostPipelinesEnumerateOrder",
+    "PostPlanningSessionsByIdMessagesEnumerateOrder",
+    "PostPlanningSessionsEnumerateOrder",
+    "PostPlaybooksEnumerateOrder",
+    "PostProjectProfilesEnumerateScope",
+    "PostPromptTemplatesEnumerateOrder",
+    "PostReleasesEnumerateStatus",
+    "PostRevealsEnumerateOrder",
+    "PostRunbookExecutionsEnumerateStatus",
+    "PostRunbooksEnumerateDefaultCheckType",
+    "PostRuntimeLoginsEnumerateOrder",
+    "PostRuntimeLoginsEnumerateRuntime",
+    "PostRuntimeLoginsEnumerateSortBy",
+    "PostSignalsEnumerateOrder",
+    "PostTenantsEnumerateOrder",
+    "PostUsersEnumerateOrder",
+    "PostVesselsEnumerateOrder",
+    "PostVesselsImportBatchesEnumerateOrder",
+    "PostVoyagesEnumerateOrder",
+    "PostVoyagesProgressEnumerateOrder",
+    "PostWorkflowProfilesEnumerateScope",
     "ProjectProfile",
     "ProjectProfileInput",
     "ProjectProfileQuery",
@@ -2914,6 +3579,12 @@ __all__ = (
     "PromptTemplate",
     "PromptTemplateInput",
     "PromptVariantEnum",
+    "Proposal",
+    "ProposalAnswerRequest",
+    "ProposalBasisEnum",
+    "ProposalSourceEnum",
+    "ProposalStatusEnum",
+    "ProposalWaitEnum",
     "PurgeMergeEntriesRequest",
     "PushCategoryEnum",
     "PushDevice",
@@ -2925,6 +3596,7 @@ __all__ = (
     "PushSettingsInput",
     "PushTestResult",
     "PushTestStatusEnum",
+    "QueuedMessage",
     "ReadinessSeverityEnum",
     "ReasoningEffortEnum",
     "RecoveryPolicy",
@@ -2954,6 +3626,9 @@ __all__ = (
     "RequestHistorySummaryResult",
     "RetentionSettings",
     "RetentionSettingsInput",
+    "Reveal",
+    "RevealedCredential",
+    "RevealRequest",
     "ReviewDenyActionEnum",
     "RoutingDataSettings",
     "RoutingDataSettingsInput",
@@ -3058,6 +3733,7 @@ __all__ = (
     "StageSubmissionKindEnum",
     "StageSubmissionSourceEnum",
     "StageVerdictSubmission",
+    "StandingAllowPreview",
     "StatusTransitionRequest",
     "StorageDatabase",
     "StorageFile",
@@ -3106,7 +3782,26 @@ __all__ = (
     "TokenUsageSyntheticRecord",
     "TokenUsageSyntheticRequest",
     "TokenUsageSyntheticResult",
+    "TrackedEntityTypeEnum",
+    "TrackedWork",
+    "TrackedWorkMissionSnapshot",
+    "TrackedWorkSnapshot",
+    "TrackedWorkSnapshotCounts",
+    "TrackedWorkStateEnum",
+    "TrackedWorkTargetSnapshot",
+    "TurnCancelResult",
     "UnitTestScopeEnum",
+    "UpgradeCount",
+    "UpgradeFinding",
+    "UpgradeFindingKindEnum",
+    "UpgradeFindingSeverityEnum",
+    "UpgradeHarbor",
+    "UpgradeMovedEmployee",
+    "UpgradeReport",
+    "UpgradeReportDetail",
+    "UpgradeReportPage",
+    "UpgradeReportSeenRequest",
+    "UpgradeReportStatusEnum",
     "UsageCaptureArgs",
     "UsageCaptureModeEnum",
     "UsageCaptureReceipt",
@@ -3250,6 +3945,7 @@ __all__ = (
     "WorkspaceTerminalLocationEnum",
     "WorkspaceTreeEntry",
     "WorkspaceTreeResult",
+    "WorkTriggerKindEnum",
 )
 
 if not TYPE_CHECKING:

@@ -1,0 +1,164 @@
+namespace Armada.Server.Mcp
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Text.Json;
+    using System.Threading.Tasks;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
+
+    /// <summary>
+    /// Wraps the outside text in what Armada's MCP tools answer (AG-2.28): imported backlog items, check and merge test output,
+    /// mission and captain logs, failure reasons and black box evidence. One decorator covers every tool that returns one of
+    /// these types, so a new tool cannot forget it. REST answers are for people's clients and keep the plain text.
+    /// </summary>
+    public static class McpUntrustedOutput
+    {
+        #region Public-Methods
+
+        /// <summary>
+        /// Decorate a registration delegate so each tool's result passes through <see cref="Guard"/>.
+        /// </summary>
+        /// <param name="register">Inner registration delegate.</param>
+        /// <returns>Wrapping delegate.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when register is null.</exception>
+        public static RegisterToolDelegate Decorate(RegisterToolDelegate register)
+        {
+            if (register == null) throw new ArgumentNullException(nameof(register));
+            return (name, description, inputSchema, handler) =>
+            {
+                if (handler == null)
+                {
+                    register(name, description, inputSchema, handler!);
+                    return;
+                }
+
+                Func<JsonElement?, Task<object>> guarded = async (JsonElement? args) => Guard(await handler(args).ConfigureAwait(false));
+                register(name, description, inputSchema, guarded);
+            };
+        }
+
+        /// <summary>
+        /// The result with its outside text wrapped. The object a service returned is never changed: it can be one the server
+        /// still uses.
+        /// </summary>
+        /// <param name="result">What the tool returned.</param>
+        /// <returns>The same object when it holds no such type, else a copy.</returns>
+        public static object Guard(object result)
+        {
+            switch (result)
+            {
+                case Objective objective: return GuardObjective(objective);
+                case EnumerationResult<Objective> page: return GuardPage(page, GuardObjective);
+                case CheckRun run: return GuardCheckRun(run);
+                case EnumerationResult<CheckRun> page: return GuardPage(page, GuardCheckRun);
+                case MergeEntry entry: return GuardMergeEntry(entry);
+                case EnumerationResult<MergeEntry> page: return GuardPage(page, GuardMergeEntry);
+                case Mission mission: return GuardMission(mission);
+                case StageOutcome outcome: return GuardOutcome(outcome);
+                case EnumerationResult<StageOutcome> page: return GuardPage(page, GuardOutcome);
+                case ObjectiveRefinementSessionDetail detail:
+                    if (!ImportedObjectiveText.IsImported(detail.Objective)) return detail;
+                    detail.Objective = GuardObjective(detail.Objective!);
+                    return detail;
+                case ObjectiveRefinementApplyResponse applied:
+                    applied.Objective = GuardObjective(applied.Objective);
+                    return applied;
+                case BlackBoxObjectChunk chunk:
+                    if (String.Equals(chunk.Encoding, "utf-8", StringComparison.OrdinalIgnoreCase))
+                        chunk.Content = UntrustedContent.WrapPart(UntrustedSourceEnum.BlackBoxEvidence, chunk.Content, chunk.Name);
+                    return chunk;
+                case BlackBoxDigest digest:
+                    digest.Reason = Evidence(digest.Reason);
+                    return digest;
+                case BlackBoxSectionResult section:
+                    section.Record = GuardRecord(section.Record);
+                    return section;
+                case BlackBoxRecord record: return GuardRecord(record);
+                default: return result;
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static EnumerationResult<T> GuardPage<T>(EnumerationResult<T> page, Func<T, T> guard)
+        {
+            page.Objects = page.Objects.Select(guard).ToList();
+            return page;
+        }
+
+        private static Objective GuardObjective(Objective objective)
+        {
+            if (!ImportedObjectiveText.IsImported(objective)) return objective;
+            Objective copy = Copy(objective);
+            UntrustedSourceEnum source = ImportedObjectiveText.SourceOf(objective);
+            copy.Title = UntrustedContent.WrapInline(source, objective.Title, objective.SourceId);
+            if (!String.IsNullOrWhiteSpace(objective.Description)) copy.Description = UntrustedContent.Wrap(source, objective.Description, objective.SourceId);
+            return copy;
+        }
+
+        private static CheckRun GuardCheckRun(CheckRun run)
+        {
+            if (String.IsNullOrWhiteSpace(run.Output) && String.IsNullOrWhiteSpace(run.Summary)) return run;
+            CheckRun copy = Copy(run);
+            if (!String.IsNullOrWhiteSpace(run.Output)) copy.Output = UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, run.Output);
+            if (!String.IsNullOrWhiteSpace(run.Summary)) copy.Summary = UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, run.Summary);
+            return copy;
+        }
+
+        private static MergeEntry GuardMergeEntry(MergeEntry entry)
+        {
+            if (String.IsNullOrWhiteSpace(entry.TestOutput)) return entry;
+            MergeEntry copy = Copy(entry);
+            copy.TestOutput = UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, entry.TestOutput);
+            return copy;
+        }
+
+        // mission_status reads the row for this call, so the object is the tool's own.
+        private static Mission GuardMission(Mission mission)
+        {
+            string reason = FailureReasonText.ForPrompt(mission.FailureReason);
+            if (reason.Length == 0 || String.Equals(reason, mission.FailureReason, StringComparison.Ordinal)) return mission;
+            Mission copy = Copy(mission);
+            copy.FailureReason = reason;
+            return copy;
+        }
+
+        private static StageOutcome GuardOutcome(StageOutcome outcome)
+        {
+            if (!String.IsNullOrEmpty(outcome.FailureReason)) outcome.FailureReason = FailureReasonText.ForPrompt(outcome.FailureReason);
+            return outcome;
+        }
+
+        private static BlackBoxRecord GuardRecord(BlackBoxRecord record)
+        {
+            BlackBoxRecord copy = Copy(record);
+            if (copy.Classification != null) copy.Classification.RawReason = Evidence(copy.Classification.RawReason);
+            if (copy.Mechanism != null)
+            {
+                copy.Mechanism.ExceptionMessage = Evidence(copy.Mechanism.ExceptionMessage);
+                copy.Mechanism.CommandOutputTail = Evidence(copy.Mechanism.CommandOutputTail);
+                copy.Mechanism.GitStderrTail = Evidence(copy.Mechanism.GitStderrTail);
+            }
+
+            return copy;
+        }
+
+        private static string? Evidence(string? text)
+        {
+            return String.IsNullOrWhiteSpace(text) ? text : UntrustedContent.Wrap(UntrustedSourceEnum.BlackBoxEvidence, text);
+        }
+
+        private static T Copy<T>(T value)
+        {
+            return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value))
+                ?? throw new InvalidOperationException("Could not copy a " + typeof(T).Name + ".");
+        }
+
+        #endregion
+    }
+}

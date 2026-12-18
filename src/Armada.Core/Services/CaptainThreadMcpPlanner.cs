@@ -11,44 +11,24 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Pure planner for an Ask Armada thread turn: binds a CLI captain's connection to Armada's MCP server to a
-    /// thread-scoped session token (so mutating tool calls are held for approval) WITHOUT hiding the CLI's own login.
-    /// Unlike <see cref="CaptainLaunchIsolationPlanner"/>, it never redirects HOME, CODEX_HOME, or a config directory;
-    /// it uses each CLI's per-invocation override mechanism instead, so the user's credentials stay where the CLI
-    /// expects them. The token itself travels in the <see cref="TokenEnvironmentVariable"/> environment variable and is
-    /// referenced from the generated configuration wherever the CLI supports environment expansion, so it is not written
-    /// to disk or placed on the command line.
-    ///
-    /// Strategy per runtime (verified against Codex 0.159, Gemini CLI 0.62, cursor-agent 2026.10.01, OpenCode 1.18, and
-    /// Mux 1.1 source):
-    /// - Claude Code: the strict per-launch MCP config of <see cref="CaptainLaunchIsolationPlanner"/> (its login does not
-    ///   live in the settings it excludes).
-    /// - Codex: <c>-c</c> overrides that disable every host Armada entry and add a fresh streamable HTTP entry whose
-    ///   <c>env_http_headers</c> sends X-Token from the environment. Codex merges <c>-c</c> into an existing table, so a
-    ///   host entry is never reused. The entry sets <c>default_tools_approval_mode = "approve"</c>: 'codex exec' runs
-    ///   with approval policy "never" and would otherwise refuse every MCP tool call; the human approval happens in
-    ///   Armada's Ask gate instead.
-    /// - Gemini: a workspace <c>.gemini/settings.json</c> in the throwaway working directory (workspace settings replace a
-    ///   user server of the same name), <c>GEMINI_CLI_TRUST_WORKSPACE=true</c> (untrusted folders load no MCP servers), and
-    ///   <c>--allowed-mcp-server-names armada</c> so no other Armada alias is reachable.
-    /// - Cursor: a project <c>.cursor/mcp.json</c> in the throwaway working directory that redefines <c>armada</c> and every
-    ///   host Armada alias as the scoped server (project entries replace global ones of the same name). The runtime's
-    ///   existing <c>--force</c> also approves project MCP servers.
-    /// - Mux: <c>--mcp-config</c> with a scoped server document (API-key auth in the X-Token header) plus
-    ///   <c>--strict-mcp-config</c>; the endpoint configuration in the Mux config directory is untouched.
-    /// - OpenCode: <c>OPENCODE_CONFIG_CONTENT</c> (merged over the user's configuration) that disables every host Armada
-    ///   entry and adds a fresh remote entry. OpenCode deep-merges entries, so a host entry is never reused.
-    /// - Pi (pi 1.4.0): a project <c>.pi/mcp.json</c> in the working directory (also a dock) that redefines <c>armada</c>
-    ///   and every host Armada alias as the scoped http server with deferred tool exposure, plus <c>--approve</c> so the
-    ///   headless run trusts the project and loads the file. The file is git-excluded and removed (or a pre-existing file
-    ///   restored) when the process exits.
+    /// What a launch knows about the MCP entries a person has in their own CLI configuration: which of them reach Armada, and
+    /// which name is free for the entry of this launch. Also plans the two runtimes that take the whole configuration of a
+    /// launch in one document of their own (OpenCode, pi); <see cref="CaptainLaunchIsolationPlanner"/> plans every runtime and
+    /// is what a launch calls.
+    /// - OpenCode (1.18): <c>OPENCODE_CONFIG_CONTENT</c> (merged over the user's configuration) disables every host entry and
+    ///   adds a fresh remote one. OpenCode deep-merges entries, so a host entry is never reused.
+    /// - pi (1.4.0): a project <c>.pi/mcp.json</c> in the working directory redefines <c>armada</c> and every host Armada alias
+    ///   as the scoped http server with deferred tool exposure, and <c>--approve</c> makes the headless run load it. The file
+    ///   is git-excluded and removed (or a file it replaced restored) when the process exits.
+    /// The token travels in <see cref="TokenEnvironmentVariable"/> and the configuration refers to it, so it is neither on disk
+    /// nor on the command line. A launch with no token sets the variable empty.
     /// </summary>
     public static class CaptainThreadMcpPlanner
     {
         #region Public-Members
 
         /// <summary>
-        /// Environment variable that carries the thread-scoped session token to the captain process.
+        /// Environment variable that carries the run token to the captain process.
         /// </summary>
         public const string TokenEnvironmentVariable = "ARMADA_MCP_TOKEN";
 
@@ -73,7 +53,7 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// True when Ask thread turns of this runtime connect to Armada's MCP server with a thread-scoped token, so
+        /// True when conversation turns of this runtime connect to Armada's MCP server with a run token, so
         /// mutating Armada tool calls are held for approval.
         /// </summary>
         /// <param name="runtime">The captain's runtime.</param>
@@ -92,7 +72,7 @@ namespace Armada.Core.Services
                 case AgentRuntimeEnum.ApiEndpoint:
                     return true;
                 case AgentRuntimeEnum.Antigravity:
-                    // agy has no per-invocation MCP override that leaves the login's profile in place (see Plan).
+                    // agy has no per-invocation MCP override that leaves the login's profile in place (see CaptainLaunchIsolationPlanner).
                     return false;
                 default:
                     return false;
@@ -100,198 +80,102 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Build the thread-scoped MCP plan for a CLI runtime. Returns an empty plan when the request is incomplete (no
-        /// token, invalid port, missing directories) or the runtime has no CLI launch (ApiEndpoint is bound in-process).
+        /// Add OpenCode's configuration to a plan: every MCP server of the host off, and Armada's on when the launch has a token.
         /// </summary>
         /// <param name="request">Plan inputs.</param>
-        /// <returns>The plan; never null.</returns>
-        public static CaptainLaunchIsolationPlan Plan(CaptainThreadMcpPlanRequest request)
+        /// <param name="plan">Plan to add to.</param>
+        /// <param name="url">Armada's MCP URL, or null when the launch has no token.</param>
+        internal static void AddOpenCode(CaptainThreadMcpPlanRequest request, CaptainLaunchIsolationPlan plan, string? url)
         {
-            if (request == null) throw new ArgumentNullException(nameof(request));
-
-            CaptainLaunchIsolationPlan plan = new CaptainLaunchIsolationPlan();
-            if (request.McpPort <= 0 || request.McpPort > 65535) return plan;
-            if (String.IsNullOrWhiteSpace(request.SessionToken)) return plan;
-            if (String.IsNullOrWhiteSpace(request.ScopedConfigDirectory)) return plan;
-            if (String.IsNullOrWhiteSpace(request.WorkingDirectory)) return plan;
-
-            string url = ArmadaMcpConfigBuilder.GetMcpUrl(request.McpPort, request.McpHost);
-
-            switch (request.Runtime)
+            List<string> hostNames = new List<string>();
+            List<string> documents = new List<string>(request.HostOpenCodeConfigDocuments);
+            if (!String.IsNullOrWhiteSpace(request.ExistingOpenCodeConfigContent)) documents.Add(request.ExistingOpenCodeConfigContent!);
+            foreach (string document in documents)
             {
-                case AgentRuntimeEnum.ClaudeCode:
-                    {
-                        return CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.ClaudeCode, request.McpPort, request.ScopedConfigDirectory, request.SessionToken, request.McpHost);
-                    }
-                case AgentRuntimeEnum.Codex:
-                    {
-                        List<string> aliases = FindCodexArmadaServerNames(request.HostCodexConfigToml, request.McpPort, request.McpHost);
-                        foreach (string alias in aliases)
-                        {
-                            if (!_TomlBareKey.IsMatch(alias)) continue;
-                            plan.ExtraArguments.Add("-c");
-                            plan.ExtraArguments.Add("mcp_servers." + alias + ".enabled=false");
-                        }
-
-                        string name = ChooseFreshName(aliases);
-                        plan.ExtraArguments.Add("-c");
-                        plan.ExtraArguments.Add("mcp_servers." + name + "={ url = \"" + url + "\", env_http_headers = { \"X-Token\" = \"" + TokenEnvironmentVariable + "\" }, default_tools_approval_mode = \"approve\" }");
-                        break;
-                    }
-                case AgentRuntimeEnum.Gemini:
-                    {
-                        if (!request.AllowWorkingDirectoryFiles) return plan;
-                        JsonObject server = new JsonObject
-                        {
-                            ["httpUrl"] = url,
-                            ["headers"] = new JsonObject { ["X-Token"] = "$" + TokenEnvironmentVariable },
-                        };
-                        JsonObject root = new JsonObject { ["mcpServers"] = new JsonObject { [ServerName] = server } };
-                        plan.FilesToWrite.Add(new IsolationConfigFile(Path.Combine(".gemini", "settings.json"), root.ToJsonString(_Indented)) { RelativeToWorkingDirectory = true });
-                        plan.ExtraArguments.Add("--allowed-mcp-server-names");
-                        plan.ExtraArguments.Add(ServerName);
-                        plan.EnvironmentOverrides["GEMINI_CLI_TRUST_WORKSPACE"] = "true";
-                        break;
-                    }
-                case AgentRuntimeEnum.Cursor:
-                    {
-                        if (!request.AllowWorkingDirectoryFiles) return plan;
-                        List<string> names = new List<string> { ServerName };
-                        foreach (string alias in FindKeyedArmadaServerNames(request.HostCursorMcpJson, request.McpPort, request.McpHost))
-                        {
-                            if (!names.Contains(alias)) names.Add(alias);
-                        }
-
-                        JsonObject servers = new JsonObject();
-                        foreach (string name in names)
-                        {
-                            servers[name] = new JsonObject
-                            {
-                                ["url"] = url,
-                                ["headers"] = new JsonObject { ["X-Token"] = "${env:" + TokenEnvironmentVariable + "}" },
-                            };
-                        }
-
-                        JsonObject root = new JsonObject { ["mcpServers"] = servers };
-                        plan.FilesToWrite.Add(new IsolationConfigFile(Path.Combine(".cursor", "mcp.json"), root.ToJsonString(_Indented)) { RelativeToWorkingDirectory = true });
-                        break;
-                    }
-                case AgentRuntimeEnum.Mux:
-                    {
-                        JsonObject server = new JsonObject
-                        {
-                            ["name"] = ServerName,
-                            ["transport"] = "http",
-                            ["url"] = ArmadaMcpConfigBuilder.GetMcpBaseUrl(request.McpPort, request.McpHost),
-                            ["mcpPath"] = "/mcp",
-                            ["auth"] = new JsonObject
-                            {
-                                ["type"] = "apikey",
-                                ["apiKeyHeader"] = "X-Token",
-                                ["apiKeyValue"] = "${" + TokenEnvironmentVariable + "}",
-                            },
-                        };
-                        JsonObject root = new JsonObject { ["servers"] = new JsonArray(server) };
-                        plan.FilesToWrite.Add(new IsolationConfigFile("mcp-servers.json", root.ToJsonString(_Indented)));
-                        plan.ExtraArguments.Add("--mcp-config");
-                        plan.ExtraArguments.Add(Path.Combine(request.ScopedConfigDirectory, "mcp-servers.json"));
-                        plan.ExtraArguments.Add("--strict-mcp-config");
-                        break;
-                    }
-                case AgentRuntimeEnum.OpenCode:
-                    {
-                        List<string> aliases = new List<string>();
-                        List<string> documents = new List<string>(request.HostOpenCodeConfigDocuments);
-                        if (!String.IsNullOrWhiteSpace(request.ExistingOpenCodeConfigContent)) documents.Add(request.ExistingOpenCodeConfigContent!);
-                        foreach (string document in documents)
-                        {
-                            foreach (string alias in FindKeyedArmadaServerNames(document, request.McpPort, request.McpHost))
-                            {
-                                if (!aliases.Contains(alias)) aliases.Add(alias);
-                            }
-                        }
-
-                        JsonObject root = ParseObjectOrEmpty(request.ExistingOpenCodeConfigContent);
-                        JsonObject mcp = root["mcp"] as JsonObject ?? new JsonObject();
-                        root["mcp"] = mcp;
-                        foreach (string alias in aliases)
-                        {
-                            JsonObject entry = mcp[alias] as JsonObject ?? new JsonObject();
-                            entry["enabled"] = false;
-                            mcp[alias] = entry;
-                        }
-
-                        string name = ChooseFreshName(aliases);
-                        mcp[name] = new JsonObject
-                        {
-                            ["type"] = "remote",
-                            ["url"] = url,
-                            ["headers"] = new JsonObject { ["X-Token"] = "{env:" + TokenEnvironmentVariable + "}" },
-                            ["enabled"] = true,
-                        };
-                        plan.EnvironmentOverrides["OPENCODE_CONFIG_CONTENT"] = root.ToJsonString();
-                        break;
-                    }
-                case AgentRuntimeEnum.Pi:
-                    {
-                        // pi has no per-invocation MCP flag or config-content variable: it reads ~/.pi/agent/mcp.json and,
-                        // for a trusted project, .pi/mcp.json, where a project entry replaces a user entry of the same name.
-                        // Write the project file (also for isolated mission launches, which have no other way to carry the
-                        // token): the Armada server plus every host alias of it, each bound to the scoped token through
-                        // ${ARMADA_MCP_TOKEN}. --approve makes the headless run trust the project so the file is loaded.
-                        // The runtime excludes the file from git and removes (or restores) it when the process exits.
-                        List<string> names = new List<string> { ServerName };
-                        foreach (string document in request.HostPiMcpConfigDocuments)
-                        {
-                            foreach (string alias in FindKeyedArmadaServerNames(document, request.McpPort, request.McpHost))
-                            {
-                                if (!names.Contains(alias)) names.Add(alias);
-                            }
-                        }
-
-                        string? existing = PiProjectMcpConfig.IsGenerated(request.ExistingPiProjectMcpJson) ? null : request.ExistingPiProjectMcpJson;
-                        foreach (string alias in FindKeyedArmadaServerNames(existing, request.McpPort, request.McpHost))
-                        {
-                            if (!names.Contains(alias)) names.Add(alias);
-                        }
-
-                        JsonObject root = ParseObjectOrEmpty(existing);
-                        JsonObject servers = root["mcpServers"] as JsonObject ?? new JsonObject();
-                        root["mcpServers"] = servers;
-                        foreach (string name in names)
-                        {
-                            servers[name] = new JsonObject
-                            {
-                                ["type"] = "http",
-                                ["url"] = url,
-                                ["headers"] = new JsonObject { ["X-Token"] = "${" + TokenEnvironmentVariable + "}" },
-                                ["exposure"] = PiProjectMcpConfig.Exposure,
-                                ["description"] = PiProjectMcpConfig.GeneratedDescription,
-                            };
-                        }
-
-                        plan.FilesToWrite.Add(new IsolationConfigFile(PiProjectMcpConfig.RelativePath, root.ToJsonString(_Indented))
-                        {
-                            RelativeToWorkingDirectory = true,
-                            ExcludeFromGit = true,
-                            RemoveAfterExit = true,
-                            OriginalContents = existing
-                        });
-                        plan.ExtraArguments.Add("--approve");
-                        // Armada's pi permission gate extension (Approve in Armada) calls cli_permission_prompt at this URL.
-                        plan.EnvironmentOverrides[UrlEnvironmentVariable] = url;
-                        break;
-                    }
-                case AgentRuntimeEnum.Antigravity:
-                    // agy 1.5.18 reads MCP servers only from <gemini_dir>/config/mcp_config.json and has no workspace file,
-                    // flag or content variable for them; redirecting --gemini_dir would hide the login, so no plan.
-                    return plan;
-                default:
-                    return plan;
+                foreach (string name in FindKeyedServerNames(document))
+                {
+                    if (!hostNames.Contains(name)) hostNames.Add(name);
+                }
             }
 
-            plan.EnvironmentOverrides[TokenEnvironmentVariable] = request.SessionToken;
-            return plan;
+            JsonObject root = ParseObjectOrEmpty(request.ExistingOpenCodeConfigContent);
+            JsonObject mcp = root["mcp"] as JsonObject ?? new JsonObject();
+            root["mcp"] = mcp;
+            foreach (string name in hostNames)
+            {
+                JsonObject entry = mcp[name] as JsonObject ?? new JsonObject();
+                entry["enabled"] = false;
+                mcp[name] = entry;
+            }
+
+            if (url != null)
+            {
+                mcp[ChooseFreshName(hostNames)] = new JsonObject
+                {
+                    ["type"] = "remote",
+                    ["url"] = url,
+                    ["headers"] = new JsonObject { ["X-Token"] = "{env:" + TokenEnvironmentVariable + "}" },
+                    ["enabled"] = true,
+                };
+            }
+
+            if (mcp.Count > 0) plan.EnvironmentOverrides["OPENCODE_CONFIG_CONTENT"] = root.ToJsonString();
+        }
+
+        /// <summary>
+        /// Add pi's project file to a plan. pi has no per-launch MCP flag: it reads its user file and, for a trusted project,
+        /// <c>.pi/mcp.json</c>, where a project entry replaces a user entry of the same name. Without a token the file is
+        /// written only when the host has an Armada entry to replace, and what replaces it carries an empty token.
+        /// </summary>
+        /// <param name="request">Plan inputs.</param>
+        /// <param name="plan">Plan to add to.</param>
+        /// <param name="url">Armada's MCP URL.</param>
+        /// <param name="hasToken">Whether the launch has a token.</param>
+        internal static void AddPi(CaptainThreadMcpPlanRequest request, CaptainLaunchIsolationPlan plan, string url, bool hasToken)
+        {
+            if (String.IsNullOrWhiteSpace(request.WorkingDirectory)) return;
+            List<string> names = new List<string>();
+            if (hasToken) names.Add(ServerName);
+            foreach (string document in request.HostPiMcpConfigDocuments)
+            {
+                foreach (string alias in FindKeyedArmadaServerNames(document, request.McpPort, request.McpHost))
+                {
+                    if (!names.Contains(alias)) names.Add(alias);
+                }
+            }
+
+            string? existing = PiProjectMcpConfig.IsGenerated(request.ExistingPiProjectMcpJson) ? null : request.ExistingPiProjectMcpJson;
+            foreach (string alias in FindKeyedArmadaServerNames(existing, request.McpPort, request.McpHost))
+            {
+                if (!names.Contains(alias)) names.Add(alias);
+            }
+
+            if (names.Count == 0) return;
+            JsonObject root = ParseObjectOrEmpty(existing);
+            JsonObject servers = root["mcpServers"] as JsonObject ?? new JsonObject();
+            root["mcpServers"] = servers;
+            foreach (string name in names)
+            {
+                servers[name] = new JsonObject
+                {
+                    ["type"] = "http",
+                    ["url"] = url,
+                    ["headers"] = new JsonObject { ["X-Token"] = "${" + TokenEnvironmentVariable + "}" },
+                    ["exposure"] = PiProjectMcpConfig.Exposure,
+                    ["description"] = PiProjectMcpConfig.GeneratedDescription,
+                };
+            }
+
+            plan.FilesToWrite.Add(new IsolationConfigFile(PiProjectMcpConfig.RelativePath, root.ToJsonString(_Indented))
+            {
+                RelativeToWorkingDirectory = true,
+                ExcludeFromGit = true,
+                RemoveAfterExit = true,
+                OriginalContents = existing
+            });
+            plan.ExtraArguments.Add("--approve");
+            // Armada's pi permission gate extension (Approve in Armada) calls cli_permission_prompt at this URL.
+            if (hasToken) plan.EnvironmentOverrides[UrlEnvironmentVariable] = url;
         }
 
         /// <summary>
@@ -438,28 +322,31 @@ namespace Armada.Core.Services
         public static List<string> FindKeyedArmadaServerNames(string? json, int mcpPort, string mcpHost)
         {
             List<string> names = new List<string>();
-            if (String.IsNullOrWhiteSpace(json)) return names;
-
-            HostMcpConfigDocument? document = null;
-            try
+            foreach (Dictionary<string, object?> map in ReadKeyedServers(json))
             {
-                document = JsonSerializer.Deserialize<HostMcpConfigDocument>(json!, _Lenient);
-            }
-            catch (JsonException)
-            {
-                return names;
-            }
-
-            if (document == null) return names;
-
-            List<Dictionary<string, object?>?> maps = new List<Dictionary<string, object?>?> { document.Mcp, document.McpServers };
-            foreach (Dictionary<string, object?>? map in maps)
-            {
-                if (map == null) continue;
                 foreach (KeyValuePair<string, object?> entry in map)
                 {
                     string body = entry.Value?.ToString() ?? String.Empty;
                     if (IsArmadaServer(entry.Key, body, mcpPort, mcpHost) && !names.Contains(entry.Key)) names.Add(entry.Key);
+                }
+            }
+
+            return names;
+        }
+
+        /// <summary>
+        /// Every MCP server name in a keyed JSON or JSONC client configuration. Unparseable input yields an empty list.
+        /// </summary>
+        /// <param name="json">The configuration text, or null.</param>
+        /// <returns>Distinct server names in file order.</returns>
+        public static List<string> FindKeyedServerNames(string? json)
+        {
+            List<string> names = new List<string>();
+            foreach (Dictionary<string, object?> map in ReadKeyedServers(json))
+            {
+                foreach (string name in map.Keys)
+                {
+                    if (!names.Contains(name)) names.Add(name);
                 }
             }
 
@@ -501,6 +388,25 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
+        private static List<Dictionary<string, object?>> ReadKeyedServers(string? json)
+        {
+            List<Dictionary<string, object?>> maps = new List<Dictionary<string, object?>>();
+            if (String.IsNullOrWhiteSpace(json)) return maps;
+            HostMcpConfigDocument? document;
+            try
+            {
+                document = JsonSerializer.Deserialize<HostMcpConfigDocument>(json!, _Lenient);
+            }
+            catch (JsonException)
+            {
+                return maps;
+            }
+
+            if (document?.Mcp != null) maps.Add(document.Mcp);
+            if (document?.McpServers != null) maps.Add(document.McpServers);
+            return maps;
+        }
+
         private static void AddBody(Dictionary<string, string> bodies, List<string> order, string name, string text)
         {
             if (!bodies.ContainsKey(name))
@@ -516,6 +422,7 @@ namespace Armada.Core.Services
         {
             if (name.IndexOf("armada", StringComparison.OrdinalIgnoreCase) >= 0) return true;
             if (String.IsNullOrEmpty(body)) return false;
+            if (body.Contains(CredentialTokens.HarnessPrefix, StringComparison.Ordinal)) return true;
             if (mcpPort > 0)
             {
                 foreach (Match urlMatch in _HttpUrl.Matches(body))
@@ -532,7 +439,8 @@ namespace Armada.Core.Services
 
         private static bool IsMcpPathOnPort(string url, int mcpPort)
         {
-            // Any host serving /mcp on the Admiral MCP port (the rule before loopback aliases were recognized).
+            // Any host serving /mcp on the Admiral MCP port. The standard web ports say nothing about whose server it is.
+            if (mcpPort == 80 || mcpPort == 443) return false;
             if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)) return false;
             if (uri.Port != mcpPort) return false;
             return String.Equals(uri.AbsolutePath.TrimEnd('/'), "/mcp", StringComparison.OrdinalIgnoreCase);

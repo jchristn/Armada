@@ -55,7 +55,12 @@ namespace Test.Automated
                         if (next != null) resultsPath = next;
                         break;
                     case "--suites":
-                        if (next != null) Environment.SetEnvironmentVariable("ARMADA_TEST_SUITES", next);
+                        if (String.IsNullOrWhiteSpace(next))
+                        {
+                            Console.Error.WriteLine("--suites needs suite ids or prefixes, separated by commas.");
+                            return 2;
+                        }
+                        Environment.SetEnvironmentVariable("ARMADA_TEST_SUITES", next);
                         break;
                     case "--db-type":
                         if (next != null) Environment.SetEnvironmentVariable("ARMADA_TEST_DB_TYPE", next);
@@ -88,6 +93,12 @@ namespace Test.Automated
                         if (next != null) Environment.SetEnvironmentVariable("ARMADA_TEST_DB_NAME", next);
                         break;
                     default:
+                        // A value of the option before it, or an option this runner does not know. The second must not start every suite.
+                        if (current.StartsWith("--", StringComparison.Ordinal))
+                        {
+                            Console.Error.WriteLine("Unknown option " + current + ". Run selected suites with --suites <ids>, and all of them with no option.");
+                            return 2;
+                        }
                         break;
                 }
             }

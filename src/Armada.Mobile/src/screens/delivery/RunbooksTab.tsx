@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { createRunbook, deleteRunbook, listRunbookExecutions, listRunbooks } from '@armada/client';
-import type { Runbook, RunbookExecution } from '@armada/client/types/models';
+import { createRunbook, deleteRunbook, listRunbookExecutions, listRunbooks } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Runbook, RunbookExecution } from 'armada-ai-client/types/models';
 import { buildRunbookDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit as canEditScoped, resolveCreateScope, scopeLabel } from '@dashboard/lib/scoping';
 import { useAuth } from '../../auth/AuthContext';
@@ -16,7 +17,6 @@ import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { prefillQuery } from '../../resource/links';
-import { ALL } from '../../resource/lookups';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { useEnvironments, useWorkflowProfiles } from './deliveryLookups';
 import { RunbookDetailView } from './RunbookDetail';
@@ -49,7 +49,7 @@ export function RunbooksTab() {
   const selection = useSelection((id) => `/runbooks/${id}${carry}`);
 
   const { data, loading, refreshing, error, reload, refresh } = useLoad<RunbookData>(async () => {
-    const [runbooks, executions] = await Promise.all([listRunbooks(ALL), listRunbookExecutions(ALL)]);
+    const [runbooks, executions] = await Promise.all([listAll(listRunbooks), listAll(listRunbookExecutions)]);
     return { runbooks: runbooks.objects ?? [], executions: executions.objects ?? [] };
   }, [], { live: ['runbook-execution.'], fallbackError: t('Failed to load runbooks.') });
   useReloadOnFocus(reload);

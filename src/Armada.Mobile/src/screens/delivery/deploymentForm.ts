@@ -1,4 +1,4 @@
-import type { Deployment, DeploymentEnvironment, DeploymentUpsertRequest, Release, Vessel, WorkflowProfile } from '@armada/client/types/models';
+import type { Deployment, DeploymentEnvironment, DeploymentUpsertRequest, Release, Vessel, WorkflowProfile } from 'armada-ai-client/types/models';
 import { buildEnvironmentOptions } from '@dashboard/lib/deploymentEnvironments';
 import { bool, str, strOrNull, type FormField, type FormValues } from '../../components/resource/FormSheet';
 import { recordOptions } from '../../resource/lookups';

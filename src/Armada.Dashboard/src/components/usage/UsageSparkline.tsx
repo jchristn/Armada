@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getUsageSeries } from '@armada/client';
+import { getUsageSeries } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
 import { accountAlias } from '../../lib/usage';
-import type { UsageSeries, UsageSnapshotView } from '@armada/client/types/models';
+import type { UsageSeries, UsageSnapshotView } from 'armada-ai-client/types/models';
 import LoadingValue from '../shared/LoadingValue';
 
 interface UsageSparklineProps {

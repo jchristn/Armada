@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Freezes;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
@@ -23,7 +24,7 @@ namespace Armada.Tui.Screens.Configuration
     /// created, last updated) and Backing Prompt, an inline editor for the backing prompt template's description and
     /// content (<c>Ctrl+E</c> opens <c>$EDITOR</c>) with Save Prompt, Reset to Default for built-in templates, and Open
     /// Full Template. The History panel lists the revisions of the definition (<see cref="EmployeeRevisionsPanel"/>).
-    /// <c>?tab=</c> with <c>overview</c>, <c>definition</c> or <c>history</c> opens a panel, as on the dashboard.
+    /// <c>?tab=</c> with <c>overview</c>, <c>definition</c>, <c>authority</c> or <c>history</c> opens a panel, as on the dashboard.
     /// </summary>
     public class EmployeeScreen : EntityDetailScreen<Employee>
     {
@@ -44,6 +45,11 @@ namespace Armada.Tui.Screens.Configuration
         /// Revisions panel.
         /// </summary>
         public EmployeeRevisionsPanel Revisions { get; }
+
+        /// <summary>
+        /// Authority panel.
+        /// </summary>
+        public AuthorityPanel Authority { get; }
 
         /// <summary>
         /// Backing prompt summary.
@@ -93,6 +99,7 @@ namespace Armada.Tui.Screens.Configuration
             : base(route, context)
         {
             Revisions = new EmployeeRevisionsPanel(context, Reload);
+            Authority = new AuthorityPanel(context);
         }
 
         #endregion
@@ -146,6 +153,10 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("compare-current", "Compare with Current", Revisions.CompareWithCurrent, () => OnHistory() && Revisions.Grid.Current != null, "d");
             AddAction("compare-previous", "Compare with Previous", Revisions.CompareWithPrevious, () => OnHistory() && Revisions.HasPrevious(), "p");
             AddAction("rollback", "Roll Back", Revisions.RollBack, () => OnHistory() && CanEditEmployee() && Revisions.CanRollBack(), "b");
+            AddAction("grant", "Give a permission", () => Authority.Grant(), () => ActivePanel == "authority" && CanEditEmployee(), "g");
+            AddAction("revoke", "Take back", Authority.Revoke, () => ActivePanel == "authority" && CanEditEmployee() && Authority.CanRevoke(), "t");
+            AddAction("acts", "Agent Acts", Authority.OpenActs, () => ActivePanel == "authority");
+            AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
             AddAction("retire", "Retire", RequestRetire, () => Entity != null && !Entity.IsBuiltIn && Entity.Status != EmployeeStatusEnum.Retired && CanEditEmployee(), "delete");
         }
 
@@ -165,6 +176,10 @@ namespace Armada.Tui.Screens.Configuration
             prompt.Add(PromptSummary, 4, "Backing Prompt");
             prompt.Add(form.View, null);
             AddPanel("definition", "Definition", prompt);
+            StackPanel authority = new StackPanel();
+            authority.Add(Authority.Grid, 7, "Permissions");
+            authority.Add(Authority.Meaning, null, "What this means");
+            AddPanel("authority", "Authority", authority);
             StackPanel history = new StackPanel();
             history.Add(Revisions.Grid, null, "Revisions");
             AddPanel("history", "History", history);
@@ -201,6 +216,7 @@ namespace Armada.Tui.Screens.Configuration
             Captain? captain = _Captains.FirstOrDefault(c => c.Id == p.DefaultCaptainId);
             string captainText = String.IsNullOrEmpty(p.DefaultCaptainId) ? T("None (default routing)") : captain != null ? captain.Name + " (" + captain.Id + ")" : p.DefaultCaptainId!;
             Overview.Link("Default Captain", captainText, String.IsNullOrEmpty(p.DefaultCaptainId) ? (Action?)null : () => Context.Navigate("/captains/" + p.DefaultCaptainId));
+            Overview.Row("CLI tool permissions", p.CliPermissionPolicy.HasValue ? Armada.Tui.Approvals.CliPermissionText.Policy(Context.Loc, p.CliPermissionPolicy) : T("Inherit (captain, then server default)"));
             Dictionary<string, string> names = _Captains.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Name, StringComparer.Ordinal);
             Overview.Row("Captain priorities", String.Join(" -> ", p.CaptainPriorities.Select(priority => EmployeePriorityEditor.Describe(priority, names))));
             Overview.Row("Selection strategy", T(CaptainTargetText.Strategy(p.SelectionStrategy)));
@@ -213,6 +229,7 @@ namespace Armada.Tui.Screens.Configuration
             Overview.Row("Created", EntityUi.Date(Context, p.CreatedUtc));
             Overview.Row("Last Updated", EntityUi.Date(Context, p.LastUpdateUtc));
 
+            Authority.Show(p);
             Revisions.Show(p, _LoadedTemplate?.Content, _Captains);
             if (PromptForm == null || !PromptForm.View.IsDirty || Template == null || _LoadedTemplate == null || Template.Name != _LoadedTemplate.Name) ApplyTemplate(_LoadedTemplate);
         }

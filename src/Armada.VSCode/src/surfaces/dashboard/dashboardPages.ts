@@ -8,6 +8,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
+import { sendElevated } from 'armada-ai-client';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { CONTRACT_HEADERS, credentialHeaders, dashboardPageUrl, normalizeBaseUrl } from '../../transport/hostClient';
 import { ArmadaEventBus } from '../../transport/eventBus';
@@ -312,11 +313,14 @@ export class DashboardPages implements vscode.Disposable {
     const controller = new AbortController();
     page.inflight.set(message.id, controller);
     try {
-      const response = await fetch(`${normalizeBaseUrl(active.baseUrl)}${message.path}`, {
-        method: message.method,
-        headers,
-        body: message.body ? Buffer.from(message.body, 'base64') : undefined,
-        signal: controller.signal,
+      const response = await sendElevated((elevation) => {
+        for (const [name, value] of Object.entries(elevation)) headers.set(name, value);
+        return fetch(`${normalizeBaseUrl(active.baseUrl)}${message.path}`, {
+          method: message.method,
+          headers,
+          body: message.body ? Buffer.from(message.body, 'base64') : undefined,
+          signal: controller.signal,
+        });
       });
       const body = Buffer.from(await response.arrayBuffer()).toString('base64');
       const replyHeaders: HeaderPair[] = [];

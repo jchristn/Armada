@@ -1,0 +1,38 @@
+namespace Armada.Core.Services.Untrusted
+{
+    using System.Collections.Generic;
+    using Armada.Core.Enums;
+
+    /// <summary>
+    /// Every place where outside text enters a prompt or an agent's tool result (AG-2.28). <c>Services.UntrustedContent</c>
+    /// sends hostile text through each one and fails when it arrives unwrapped, when a file uses
+    /// <see cref="UntrustedContent"/> without being listed, and when a new prompt builder is neither listed nor excused.
+    /// </summary>
+    public static class UntrustedEntryPoints
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// The entry points.
+        /// </summary>
+        public static IReadOnlyList<UntrustedEntryPoint> All { get; } = new List<UntrustedEntryPoint>
+        {
+            new UntrustedEntryPoint("mission.instructions", "Armada.Core/Services/MissionInstructionWriter.cs", UntrustedSourceEnum.GitHubIssue, "The title and body of an imported issue or pull request, quoted in a mission's title or description."),
+            new UntrustedEntryPoint("mission.launch_prompt", "Armada.Core/Services/MissionPromptBuilder.cs", UntrustedSourceEnum.GitHubIssue, "The title of an imported issue or pull request, used as the mission's title."),
+            new UntrustedEntryPoint("mission.resume_note", "Armada.Core/Services/AdmiralProcessExitHandler.cs", UntrustedSourceEnum.CommandOutput, "The output of the failed check that stopped the last attempt."),
+            new UntrustedEntryPoint("mission.tier_up_note", "Armada.Core/Services/TierUpMemoryRenderer.cs", UntrustedSourceEnum.CaptainLog, "The end of the last attempt's output and the output of its failed check."),
+            new UntrustedEntryPoint("mission.rescue_brief", "Armada.Core/Services/MissionRecoveryCoordinator.cs", UntrustedSourceEnum.CommandOutput, "The output of the failed check in the original mission's failure reason."),
+            new UntrustedEntryPoint("objective.refinement", "Armada.Server/ObjectiveRefinementCoordinator.cs", UntrustedSourceEnum.GitHubIssue, "An imported backlog item and what the conversation quotes from it."),
+            new UntrustedEntryPoint("planning.session", "Armada.Server/PlanningSessionCoordinator.cs", UntrustedSourceEnum.GitHubIssue, "What a planning conversation quotes from the imported backlog item it is linked to."),
+            new UntrustedEntryPoint("fleet.categorization", "Armada.Core/Services/FleetCategorizationService.cs", UntrustedSourceEnum.RepositoryFile, "The start of each repository's README."),
+            new UntrustedEntryPoint("blackbox.summary", "Armada.Core/BlackBox/ModelEndpointBlackBoxSummaryWriter.cs", UntrustedSourceEnum.BlackBoxEvidence, "The raw failure reason and exception message."),
+            new UntrustedEntryPoint("blackbox.brief", "Armada.Core/BlackBox/BlackBoxBriefRenderer.cs", UntrustedSourceEnum.BlackBoxEvidence, "The raw failure reason, exception message, command output and git errors."),
+            new UntrustedEntryPoint("ask.work_report", "Armada.Core/Services/Ask/AskWorkOutcomeFormatter.cs", UntrustedSourceEnum.CommandOutput, "The output of a failed check in a mission's failure reason."),
+            new UntrustedEntryPoint("mcp.results", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.GitHubIssue, "Imported backlog items, check and merge test output, failure reasons and black box evidence that a tool answers with."),
+            new UntrustedEntryPoint("mcp.mission_log", "Armada.Server/Mcp/Tools/McpMissionTools.cs", UntrustedSourceEnum.CaptainLog, "A mission's session log."),
+            new UntrustedEntryPoint("mcp.captain_log", "Armada.Server/Mcp/Tools/McpCaptainTools.cs", UntrustedSourceEnum.CaptainLog, "A captain's current log.")
+        };
+
+        #endregion
+    }
+}

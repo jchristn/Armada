@@ -5,7 +5,7 @@ namespace Armada.Core.Services.Push
 
     /// <summary>
     /// Who may see and manage push devices: the owner; a tenant admin of the device's tenant; a global admin. A captain
-    /// session (a mission- or thread-scoped token) never may.
+    /// session (a run token) never may.
     /// </summary>
     public static class PushDeviceAccess
     {

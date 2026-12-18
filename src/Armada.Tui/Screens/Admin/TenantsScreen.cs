@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Admin
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
@@ -114,11 +115,11 @@ namespace Armada.Tui.Screens.Admin
             }
 
             Grid.SetLoading();
-            ScreenOps.Run(Context, () => Context.Client.Tenants.ListAsync(), r =>
+            ScreenOps.Run(Context, () => ArmadaPaging.ReadWholeAsync(new PagedQuery(), Context.Client.Tenants.ListAsync), r =>
             {
                 _Items = r?.Objects ?? new List<TenantMetadata>();
                 Apply();
-            }, "Failed to load tenants.", ex => Grid.SetError(Context.Loc.T("Failed to load tenants.")));
+            }, "Failed to load tenants.", ex => Grid.SetError(FailureText.Of(Context.Loc, "Failed to load tenants.", ex)));
         }
 
         /// <summary>

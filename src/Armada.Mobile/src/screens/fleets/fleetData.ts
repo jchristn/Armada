@@ -1,6 +1,6 @@
-import { listFleets, listPipelines, listVessels } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Fleet, Pipeline, Vessel } from '@armada/client/types/models';
+import { listFleets, listPipelines, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Fleet, Pipeline, Vessel } from 'armada-ai-client/types/models';
 
 /** Everything the fleet screens show: fleets, every vessel (for counts and the fleet's vessel list), pipelines. */
 export interface FleetData {

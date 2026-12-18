@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
-import type { BlackBoxAttemptDiff, BlackBoxDoctorPage, BlackBoxEntrySummary, BlackBoxTimelinePage, MissionOverlapPreview } from '@armada/client/types/blackbox';
+import type { BlackBoxAttemptDiff, BlackBoxDoctorPage, BlackBoxEntrySummary, BlackBoxTimelinePage, MissionOverlapPreview } from 'armada-ai-client/types/blackbox';
 import { InsightCommands, TIMELINE_NEXT } from '../../src/surfaces/blackbox/insightCommands';
 import { isEntryViewMessage, recoveryExtras, renderEntryHtml } from '../../src/surfaces/blackbox/entryHtml';
 import { cell, renderDiffMarkdown, renderOverlapMarkdown, renderTimelineMarkdown } from '../../src/surfaces/blackbox/insightMarkdown';

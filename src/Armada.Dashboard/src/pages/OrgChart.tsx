@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, getOrganizationTree } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { OrganizationTreeNode } from '@armada/client/types/models';
+import { apiErrorMessage, getOrganizationTree } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { OrganizationTreeNode } from 'armada-ai-client/types/models';
 import DutyBadges from '../components/employees/DutyBadges';
 import PageHeader from '../components/shared/PageHeader';
 import RefreshButton from '../components/shared/RefreshButton';

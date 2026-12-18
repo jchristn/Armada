@@ -21,7 +21,7 @@ namespace Armada.Server
 
         /// <summary>
         /// Weathertop pricing behind the cost fields of the series and missions reads and the pricing status, or null when
-        /// the host has none (armada mcp stdio).
+        /// the host has none.
         /// </summary>
         public Armada.Core.Services.Pricing.UsagePricingService? Pricing { get; }
 
@@ -75,7 +75,7 @@ namespace Armada.Server
         public async Task<UsagePricingStatus> RefreshPricingAsync(AuthContext caller, System.Threading.CancellationToken token = default)
         {
             if (caller == null || !caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
-            if (!caller.IsAdmin || caller.MissionId != null || caller.AskThreadId != null) throw new UnauthorizedAccessException("Only administrators may refresh pricing.");
+            if (!caller.IsAdmin || caller.MissionId != null || caller.ConversationId != null) throw new UnauthorizedAccessException("Only administrators may refresh pricing.");
             if (Pricing == null) return new UsagePricingStatus();
             return await Pricing.RefreshNowAsync(token).ConfigureAwait(false);
         }
@@ -364,7 +364,7 @@ namespace Armada.Server
         {
             UsageQuery query = new UsageQuery { CaptainId = captainId };
             await ScopeAsync(caller, query).ConfigureAwait(false);
-            if (!caller.IsAdmin && !caller.IsTenantAdmin || caller.MissionId != null || caller.AskThreadId != null) throw new UnauthorizedAccessException("Only tenant administrators may capture usage.");
+            if (!caller.IsAdmin && !caller.IsTenantAdmin || caller.MissionId != null || caller.ConversationId != null) throw new UnauthorizedAccessException("Only tenant administrators may capture usage.");
             Captain captain = (await _Database.Captains.ReadAsync(captainId).ConfigureAwait(false))!;
             if (AgentRuntimeCapabilities.UsageCapture(captain.Runtime).Kind == UsageCaptureKindEnum.Passive)
             {

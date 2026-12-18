@@ -1,4 +1,5 @@
-import type { InboxItem } from '@armada/client/types/models';
+import type { InboxItem } from 'armada-ai-client/types/models';
+import { serverWords } from './serverWords';
 
 /** Translator signature shared with `useLocale().t`. */
 export type Translate = (text: string, params?: Record<string, string | number | null | undefined>) => string;
@@ -40,13 +41,18 @@ export function deploymentApprovalLabel(
 /**
  * Display title of an inbox item. A deployment approval is rebuilt from the typed environmentName and
  * deploymentTitle fields so it is localized; an item from an older server without them uses entityName as the
- * environment (unless it is just the deployment id). Every other kind shows the server's title.
+ * environment (unless it is just the deployment id). Every other kind is worded from the server's catalog key.
  */
 export function inboxItemTitle(t: Translate, item: InboxItem): string {
-  if (item.kind !== 'deployment_approval') return item.title;
+  if (item.kind !== 'deployment_approval') return serverWords(t, { key: item.titleKey, params: item.messageParams }, item.title);
   let environment = item.environmentName ?? null;
   if (!clean(environment) && !clean(item.deploymentTitle) && item.entityName && item.entityName !== item.entityId) {
     environment = item.entityName;
   }
   return deploymentApprovalLabel(t, environment, item.deploymentTitle, item.entityId);
+}
+
+/** Detail of an inbox item in the client's language; the stored reason of a failure is shown as written. */
+export function inboxItemDetail(t: Translate, item: InboxItem): string {
+  return serverWords(t, { key: item.messageKey, params: item.messageParams }, item.detail);
 }

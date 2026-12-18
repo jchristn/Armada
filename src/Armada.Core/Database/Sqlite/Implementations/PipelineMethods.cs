@@ -522,7 +522,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             stage.Id = reader["id"].ToString()!;
             stage.PipelineId = SqliteDatabaseDriver.NullableString(reader["pipeline_id"]);
             stage.Order = Convert.ToInt32(reader["stage_order"]);
-            stage.EmployeeName = reader["employee_name"].ToString()!;
+            stage.EmployeeName = Armada.Core.Database.EmployeeColumns.ReadCurrentName(reader);
             stage.EmployeeId = Armada.Core.Database.EmployeeColumns.ReadId(reader);
             stage.Duty = Armada.Core.Database.EmployeeColumns.ReadDuty(reader);
             stage.IsOptional = Convert.ToInt64(reader["is_optional"]) == 1;

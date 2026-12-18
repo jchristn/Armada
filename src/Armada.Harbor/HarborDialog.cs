@@ -100,7 +100,7 @@ namespace Armada.Harbor
 
         #region Private-Methods
 
-        private static async Task ShowAsync(HarborDialog dialog, Window? owner)
+        internal static async Task ShowAsync(Window dialog, Window? owner)
         {
             if (owner != null && owner.IsVisible)
             {

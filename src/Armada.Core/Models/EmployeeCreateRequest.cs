@@ -105,6 +105,11 @@ namespace Armada.Core.Models
         /// </summary>
         public StageOverrunActionEnum? OverrunAction { get; set; } = null;
 
+        /// <summary>
+        /// What an executive sets for its own turns, or null to follow the server.
+        /// </summary>
+        public ExecutiveTurnSettings? TurnSettings { get; set; } = null;
+
         #endregion
 
         #region Public-Methods
@@ -135,7 +140,8 @@ namespace Armada.Core.Models
                 PriorityExhaustion = PriorityExhaustion,
                 FirstResponseTimeoutMs = FirstResponseTimeoutMs,
                 StageBudgetMinutes = StageBudgetMinutes,
-                OverrunAction = OverrunAction
+                OverrunAction = OverrunAction,
+                TurnSettings = ExecutiveTurnSettings.CopyOf(TurnSettings)
             };
             string? template = String.IsNullOrWhiteSpace(PromptTemplateName) ? TemplateOfFirstDuty(employee.Duties) : PromptTemplateName;
             if (template != null) employee.PromptTemplateName = template;

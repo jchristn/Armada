@@ -28,27 +28,27 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// Threads returned by enumerate.
         /// </summary>
-        public List<AskThread> Threads { get; } = new List<AskThread>();
+        public List<Conversation> Threads { get; } = new List<Conversation>();
 
         /// <summary>
         /// Messages per thread.
         /// </summary>
-        public Dictionary<string, List<AskMessage>> Messages { get; } = new Dictionary<string, List<AskMessage>>(StringComparer.Ordinal);
+        public Dictionary<string, List<ConversationMessage>> Messages { get; } = new Dictionary<string, List<ConversationMessage>>(StringComparer.Ordinal);
 
         /// <summary>
         /// Tracked work per thread.
         /// </summary>
-        public Dictionary<string, List<AskTrackedWork>> Work { get; } = new Dictionary<string, List<AskTrackedWork>>(StringComparer.Ordinal);
+        public Dictionary<string, List<TrackedWork>> Work { get; } = new Dictionary<string, List<TrackedWork>>(StringComparer.Ordinal);
 
         /// <summary>
         /// Pending proposals per thread.
         /// </summary>
-        public Dictionary<string, List<AskActionProposal>> Pending { get; } = new Dictionary<string, List<AskActionProposal>>(StringComparer.Ordinal);
+        public Dictionary<string, List<Proposal>> Pending { get; } = new Dictionary<string, List<Proposal>>(StringComparer.Ordinal);
 
         /// <summary>
         /// Tool calls per message id, served by the message tool call enumeration.
         /// </summary>
-        public Dictionary<string, List<AskMessageToolCall>> ToolCalls { get; } = new Dictionary<string, List<AskMessageToolCall>>(StringComparer.Ordinal);
+        public Dictionary<string, List<ConversationToolCall>> ToolCalls { get; } = new Dictionary<string, List<ConversationToolCall>>(StringComparer.Ordinal);
 
         /// <summary>
         /// Captains.
@@ -58,7 +58,7 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// Older pages served for BeforeSequence requests (thread id to messages).
         /// </summary>
-        public Dictionary<string, List<AskMessage>> OlderPages { get; } = new Dictionary<string, List<AskMessage>>(StringComparer.Ordinal);
+        public Dictionary<string, List<ConversationMessage>> OlderPages { get; } = new Dictionary<string, List<ConversationMessage>>(StringComparer.Ordinal);
 
         /// <summary>
         /// HasMore flag for the newest page per thread.
@@ -82,11 +82,11 @@ namespace Test.Shared.Infrastructure
             Captains.Add(c);
             Stub.On("GET", "/api/v1/captains", body => Ok(Page(Captains)));
             Stub.On("GET", "/api/v1/captains/cpt_1/tools", body => Ok("{\"CaptainId\":\"cpt_1\",\"CaptainName\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"ArmadaToolCount\":0}"));
-            Stub.On("GET", "/api/v1/ask/quick-actions", body => Ok("[]"));
-            Stub.On("POST", "/api/v1/ask/threads/enumerate", body => Ok(Page(Threads)));
-            Stub.On("POST", "/api/v1/ask/threads", body =>
+            Stub.On("GET", "/api/v1/conversations/actions", body => Ok("[]"));
+            Stub.On("POST", "/api/v1/conversations/enumerate", body => Ok(Page(Threads)));
+            Stub.On("POST", "/api/v1/conversations", body =>
             {
-                AskThread t = Thread("ath_new", "New conversation");
+                Conversation t = Thread("ath_new", "New conversation");
                 t.CaptainId = "cpt_1";
                 Threads.Insert(0, t);
                 return StubHttpHandler.Response(HttpStatusCode.Created, ArmadaJson.Serialize(t));
@@ -104,40 +104,39 @@ namespace Test.Shared.Infrastructure
         /// Serve a snapshot's mission and target rows from the paged work row routes (the snapshot itself is serialized
         /// with counts only). Call again with a newer snapshot to change what the routes return.
         /// </summary>
-        /// <param name="threadId">Thread ID.</param>
+        /// <param name="conversationId">Thread ID.</param>
         /// <param name="workId">Tracked work ID.</param>
         /// <param name="snapshot">Snapshot whose rows to serve.</param>
         /// <returns>The snapshot.</returns>
-        public AskWorkSnapshot ServeWorkRows(string threadId, string workId, AskWorkSnapshot snapshot)
+        public TrackedWorkSnapshot ServeWorkRows(string conversationId, string workId, TrackedWorkSnapshot snapshot)
         {
-            string key = threadId + "/" + workId;
+            string key = conversationId + "/" + workId;
             _MissionRows[key] = snapshot.Missions.ToList();
             _TargetRows[key] = snapshot.Targets.ToList();
-            Stub.On("POST", "/api/v1/ask/threads/" + threadId + "/work/" + workId + "/missions/enumerate", body => Ok(Page(_MissionRows.TryGetValue(key, out List<AskWorkMissionSnapshot>? m) ? m : new List<AskWorkMissionSnapshot>())));
-            Stub.On("POST", "/api/v1/ask/threads/" + threadId + "/work/" + workId + "/targets/enumerate", body => Ok(Page(_TargetRows.TryGetValue(key, out List<AskWorkTargetSnapshot>? t) ? t : new List<AskWorkTargetSnapshot>())));
+            Stub.On("POST", "/api/v1/conversations/" + conversationId + "/work/" + workId + "/missions/enumerate", body => Ok(Page(_MissionRows.TryGetValue(key, out List<TrackedWorkMissionSnapshot>? m) ? m : new List<TrackedWorkMissionSnapshot>())));
+            Stub.On("POST", "/api/v1/conversations/" + conversationId + "/work/" + workId + "/targets/enumerate", body => Ok(Page(_TargetRows.TryGetValue(key, out List<TrackedWorkTargetSnapshot>? t) ? t : new List<TrackedWorkTargetSnapshot>())));
             return snapshot;
         }
 
         /// <summary>
         /// Add tool calls to a message: sets its ToolCallCount and serves the calls from the paged tool call route.
         /// </summary>
-        /// <param name="message">Message (ThreadId and Id set).</param>
+        /// <param name="message">Message (ConversationId and Id set).</param>
         /// <param name="calls">Tool calls.</param>
         /// <returns>The message.</returns>
-        public AskMessage SetToolCalls(AskMessage message, params AskMessageToolCall[] calls)
+        public ConversationMessage SetToolCalls(ConversationMessage message, params ConversationToolCall[] calls)
         {
-            List<AskMessageToolCall> list = ToolCalls.TryGetValue(message.Id, out List<AskMessageToolCall>? existing) ? existing : new List<AskMessageToolCall>();
+            List<ConversationToolCall> list = ToolCalls.TryGetValue(message.Id, out List<ConversationToolCall>? existing) ? existing : new List<ConversationToolCall>();
             list.AddRange(calls);
-            foreach (AskMessageToolCall call in list)
+            foreach (ConversationToolCall call in list)
             {
                 call.MessageId = message.Id;
-                call.ThreadId = message.ThreadId;
+                call.ConversationId = message.ConversationId;
             }
 
             ToolCalls[message.Id] = list;
             message.ToolCallCount = list.Count;
-            string messageId = message.Id;
-            Stub.On("POST", "/api/v1/ask/threads/" + message.ThreadId + "/messages/" + messageId + "/tool-calls/enumerate", body => Ok(Page(ToolCalls.TryGetValue(messageId, out List<AskMessageToolCall>? c) ? c : new List<AskMessageToolCall>())));
+            Stub.On("POST", "/api/v1/conversations/" + message.ConversationId + "/tool-calls/enumerate", body => Ok(Page(ToolCalls.TryGetValue(JsonHelper.Deserialize<ConversationToolCallQuery>(body).MessageId ?? "", out List<ConversationToolCall>? c) ? c : new List<ConversationToolCall>())));
             return message;
         }
 
@@ -147,28 +146,28 @@ namespace Test.Shared.Infrastructure
         /// <param name="thread">Thread.</param>
         /// <param name="messages">Newest page.</param>
         /// <returns>This.</returns>
-        public AskFixtures AddThread(AskThread thread, params AskMessage[] messages)
+        public AskFixtures AddThread(Conversation thread, params ConversationMessage[] messages)
         {
             Threads.Add(thread);
             Messages[thread.Id] = messages.ToList();
             string id = thread.Id;
-            Stub.On("GET", "/api/v1/ask/threads/" + id, body =>
+            Stub.On("GET", "/api/v1/conversations/" + id, body =>
             {
-                AskThreadDetail detail = new AskThreadDetail();
-                detail.Thread = Threads.First(t => t.Id == id);
-                detail.TrackedWorkCount = Work.TryGetValue(id, out List<AskTrackedWork>? w) ? w.Count : 0;
-                detail.PendingProposalCount = Pending.TryGetValue(id, out List<AskActionProposal>? p) ? p.Count : 0;
+                ConversationDetail detail = new ConversationDetail();
+                detail.Conversation = Threads.First(t => t.Id == id);
+                detail.TrackedWorkCount = Work.TryGetValue(id, out List<TrackedWork>? w) ? w.Count : 0;
+                detail.PendingProposalCount = Pending.TryGetValue(id, out List<Proposal>? p) ? p.Count : 0;
                 return Ok(ArmadaJson.Serialize(detail));
             });
-            Stub.On("POST", "/api/v1/ask/threads/" + id + "/work/enumerate", body => Ok(Page(Work.TryGetValue(id, out List<AskTrackedWork>? w) ? w : new List<AskTrackedWork>())));
-            Stub.On("POST", "/api/v1/ask/threads/" + id + "/proposals/enumerate", body => Ok(Page(Pending.TryGetValue(id, out List<AskActionProposal>? p) ? p : new List<AskActionProposal>())));
-            Stub.On("POST", "/api/v1/ask/threads/" + id + "/messages/enumerate", body =>
+            Stub.On("POST", "/api/v1/conversations/" + id + "/work/enumerate", body => Ok(Page(Work.TryGetValue(id, out List<TrackedWork>? w) ? w : new List<TrackedWork>())));
+            Stub.On("POST", "/api/v1/conversations/" + id + "/proposals/enumerate", body => Ok(Page(Pending.TryGetValue(id, out List<Proposal>? p) ? p : new List<Proposal>())));
+            Stub.On("POST", "/api/v1/conversations/" + id + "/messages/enumerate", body =>
             {
-                bool older = JsonHelper.Deserialize<AskMessageEnumerateQuery>(body).BeforeSequence.HasValue;
-                AskMessagePage page = new AskMessagePage();
+                bool older = JsonHelper.Deserialize<ConversationMessageEnumerateQuery>(body).BeforeSequence.HasValue;
+                ConversationMessagePage page = new ConversationMessagePage();
                 if (older)
                 {
-                    page.Messages = OlderPages.TryGetValue(id, out List<AskMessage>? o) ? o : new List<AskMessage>();
+                    page.Messages = OlderPages.TryGetValue(id, out List<ConversationMessage>? o) ? o : new List<ConversationMessage>();
                     page.HasMore = false;
                 }
                 else
@@ -179,22 +178,21 @@ namespace Test.Shared.Infrastructure
 
                 return Ok(ArmadaJson.Serialize(page));
             });
-            Stub.On("POST", "/api/v1/ask/threads/" + id + "/read", body => Ok("{}"));
-            Stub.On("POST", "/api/v1/ask/threads/" + id + "/messages", body => StubHttpHandler.Response(HttpStatusCode.Accepted, "{\"MessageId\":\"amg_sent\",\"TurnId\":\"atn_1\"}"));
-            Stub.On("POST", "/api/v1/ask/threads/" + id + "/cancel", body => Ok("{}"));
-            Stub.On("POST", "/api/v1/ask/threads/" + id + "/summarize", body => StubHttpHandler.Response(HttpStatusCode.Accepted, "{}"));
-            Stub.On("PUT", "/api/v1/ask/threads/" + id, body =>
+            Stub.On("POST", "/api/v1/conversations/" + id + "/read", body => Ok("{}"));
+            Stub.On("POST", "/api/v1/conversations/" + id + "/messages", body => StubHttpHandler.Response(HttpStatusCode.Accepted, "{\"MessageId\":\"amg_sent\",\"TurnId\":\"atn_1\"}"));
+            Stub.On("POST", "/api/v1/conversations/" + id + "/cancel", body => Ok("{}"));
+            Stub.On("POST", "/api/v1/conversations/" + id + "/summarize", body => StubHttpHandler.Response(HttpStatusCode.Accepted, "{}"));
+            Stub.On("PUT", "/api/v1/conversations/" + id, body =>
             {
-                AskThread t = Threads.First(x => x.Id == id);
-                AskThreadUpdateRequest patch = JsonHelper.Deserialize<AskThreadUpdateRequest>(body);
+                Conversation t = Threads.First(x => x.Id == id);
+                ConversationUpdateRequest patch = JsonHelper.Deserialize<ConversationUpdateRequest>(body);
                 if (patch.Title != null) t.Title = patch.Title;
                 if (patch.Pinned.HasValue) t.Pinned = patch.Pinned.Value;
                 if (patch.Archived.HasValue) t.Archived = patch.Archived.Value;
-                if (patch.AutoApprove.HasValue) t.AutoApprove = patch.AutoApprove.Value;
                 if (JsonShape.TopLevelProperty(body, "CaptainId") != null) t.CaptainId = patch.CaptainId;
                 return Ok(ArmadaJson.Serialize(t));
             });
-            Stub.On("DELETE", "/api/v1/ask/threads/" + id, body =>
+            Stub.On("DELETE", "/api/v1/conversations/" + id, body =>
             {
                 Threads.RemoveAll(x => x.Id == id);
                 return StubHttpHandler.Response(HttpStatusCode.NoContent, "");
@@ -207,17 +205,17 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         /// <param name="proposal">Proposal.</param>
         /// <returns>This.</returns>
-        public AskFixtures Decisions(AskActionProposal proposal)
+        public AskFixtures Decisions(Proposal proposal)
         {
-            string path = "/api/v1/ask/threads/" + proposal.ThreadId + "/proposals/" + proposal.Id;
+            string path = "/api/v1/conversations/" + proposal.ConversationId + "/proposals/" + proposal.Id;
             Stub.On("POST", path + "/approve", body =>
             {
-                AskActionProposal p = Proposal(proposal.Id, proposal.ThreadId, proposal.ToolName, AskProposalStatusEnum.Executed);
+                Proposal p = Proposal(proposal.Id, proposal.ConversationId, proposal.ToolName, ProposalStatusEnum.Executed);
                 p.ResultText = "{\"VoyageId\":\"vyg_1\"}";
                 p.ExecutedUtc = DateTime.UtcNow;
                 return Ok(ArmadaJson.Serialize(p));
             });
-            Stub.On("POST", path + "/reject", body => Ok(ArmadaJson.Serialize(Proposal(proposal.Id, proposal.ThreadId, proposal.ToolName, AskProposalStatusEnum.Rejected))));
+            Stub.On("POST", path + "/reject", body => Ok(ArmadaJson.Serialize(Proposal(proposal.Id, proposal.ConversationId, proposal.ToolName, ProposalStatusEnum.Rejected))));
             return this;
         }
 
@@ -227,9 +225,9 @@ namespace Test.Shared.Infrastructure
         /// <param name="id">Id.</param>
         /// <param name="title">Title.</param>
         /// <returns>Thread.</returns>
-        public static AskThread Thread(string id, string title)
+        public static Conversation Thread(string id, string title)
         {
-            AskThread t = new AskThread();
+            Conversation t = new Conversation();
             t.Id = id;
             t.Title = title;
             t.CaptainId = "cpt_1";
@@ -241,17 +239,17 @@ namespace Test.Shared.Infrastructure
         /// A message.
         /// </summary>
         /// <param name="id">Id.</param>
-        /// <param name="threadId">Thread.</param>
+        /// <param name="conversationId">Thread.</param>
         /// <param name="sequence">Sequence.</param>
         /// <param name="role">Role.</param>
         /// <param name="kind">Kind.</param>
         /// <param name="text">Text.</param>
         /// <returns>Message.</returns>
-        public static AskMessage Message(string id, string threadId, int sequence, AskMessageRoleEnum role, AskMessageKindEnum kind, string text)
+        public static ConversationMessage Message(string id, string conversationId, int sequence, ConversationMessageRoleEnum role, ConversationMessageKindEnum kind, string text)
         {
-            AskMessage m = new AskMessage();
+            ConversationMessage m = new ConversationMessage();
             m.Id = id;
-            m.ThreadId = threadId;
+            m.ConversationId = conversationId;
             m.Sequence = sequence;
             m.Role = role;
             m.Kind = kind;
@@ -264,20 +262,20 @@ namespace Test.Shared.Infrastructure
         /// A proposal.
         /// </summary>
         /// <param name="id">Id.</param>
-        /// <param name="threadId">Thread.</param>
+        /// <param name="conversationId">Thread.</param>
         /// <param name="tool">Tool.</param>
         /// <param name="status">Status.</param>
         /// <returns>Proposal.</returns>
-        public static AskActionProposal Proposal(string id, string threadId, string tool, AskProposalStatusEnum status)
+        public static Proposal Proposal(string id, string conversationId, string tool, ProposalStatusEnum status)
         {
-            AskActionProposal p = new AskActionProposal();
+            Proposal p = new Proposal();
             p.Id = id;
-            p.ThreadId = threadId;
+            p.ConversationId = conversationId;
             p.ToolName = tool;
             p.ArgumentsText = "{\"title\":\"Fix tables\",\"vesselId\":\"vsl_a\",\"missions\":[{\"title\":\"Fix tables\",\"description\":\"Fix tables\"}]}";
             p.SummaryText = "Dispatch voyage \"Fix tables\" to Alpha (1 mission)";
             p.Status = status;
-            p.ExpiresUtc = status == AskProposalStatusEnum.Pending ? DateTime.UtcNow.AddMinutes(59) : (DateTime?)null;
+            p.ExpiresUtc = status == ProposalStatusEnum.Pending ? DateTime.UtcNow.AddMinutes(59) : (DateTime?)null;
             return p;
         }
 
@@ -285,27 +283,27 @@ namespace Test.Shared.Infrastructure
         /// A voyage snapshot with missions in the given statuses.
         /// </summary>
         /// <param name="workId">Tracked work id.</param>
-        /// <param name="threadId">Thread.</param>
+        /// <param name="conversationId">Thread.</param>
         /// <param name="status">Voyage status.</param>
         /// <param name="active">Still active.</param>
         /// <param name="missionStatuses">Mission statuses.</param>
         /// <returns>Snapshot.</returns>
-        public static AskWorkSnapshot VoyageSnapshot(string workId, string threadId, string status, bool active, params string[] missionStatuses)
+        public static TrackedWorkSnapshot VoyageSnapshot(string workId, string conversationId, string status, bool active, params string[] missionStatuses)
         {
-            AskWorkSnapshot s = new AskWorkSnapshot();
+            TrackedWorkSnapshot s = new TrackedWorkSnapshot();
             s.TrackedWorkId = workId;
-            s.ThreadId = threadId;
-            s.EntityType = AskTrackedEntityTypeEnum.Voyage;
+            s.ConversationId = conversationId;
+            s.EntityType = TrackedEntityTypeEnum.Voyage;
             s.EntityId = "vyg_1";
             s.Title = "Fix tables";
             s.Status = status;
-            s.State = active ? AskTrackedWorkStateEnum.Active : AskTrackedWorkStateEnum.Succeeded;
+            s.State = active ? TrackedWorkStateEnum.Active : TrackedWorkStateEnum.Succeeded;
             s.CapturedUtc = DateTime.UtcNow;
             int i = 0;
             foreach (string ms in missionStatuses)
             {
                 i++;
-                AskWorkMissionSnapshot m = new AskWorkMissionSnapshot();
+                TrackedWorkMissionSnapshot m = new TrackedWorkMissionSnapshot();
                 m.Id = "msn_" + i;
                 m.Title = "Mission " + i;
                 m.Status = ms;
@@ -352,8 +350,8 @@ namespace Test.Shared.Infrastructure
 
         #region Private-Methods
 
-        private readonly Dictionary<string, List<AskWorkMissionSnapshot>> _MissionRows = new Dictionary<string, List<AskWorkMissionSnapshot>>(StringComparer.Ordinal);
-        private readonly Dictionary<string, List<AskWorkTargetSnapshot>> _TargetRows = new Dictionary<string, List<AskWorkTargetSnapshot>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<TrackedWorkMissionSnapshot>> _MissionRows = new Dictionary<string, List<TrackedWorkMissionSnapshot>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<TrackedWorkTargetSnapshot>> _TargetRows = new Dictionary<string, List<TrackedWorkTargetSnapshot>>(StringComparer.Ordinal);
 
         private static System.Net.Http.HttpResponseMessage Ok(string json)
         {

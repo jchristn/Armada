@@ -1,5 +1,5 @@
 import { describeCaptainTarget, type TargetNameLookups } from '@dashboard/lib/captainTarget';
-import type { CaptainAssignmentOverride, CaptainTarget } from '@armada/client/types/models';
+import type { CaptainAssignmentOverride, CaptainTarget } from 'armada-ai-client/types/models';
 import type { Translate } from '../../../i18n/LocaleContext';
 
 /**

@@ -11,7 +11,7 @@
     "test:run": "vitest run"
   },
   "dependencies": {
-    "@armada/client": "file:../../sdk/typescript",
+    "armada-ai-client": "file:../../sdk/typescript",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-markdown": "^10.1.0",

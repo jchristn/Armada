@@ -159,7 +159,7 @@ namespace Test.Shared.Suites.Client
             {
                 VesselSetup setup = await CreateHistoryVesselAsync(c, "hist-cli").ConfigureAwait(false);
                 string name = setup.Vessel.Name;
-                string[] target = new[] { "--server", fx.BaseUrl, "--token", fx.ApiKey };
+                string[] target = new[] { "--server", fx.BaseUrl, "--token", fx.AdminToken };
 
                 HelmCliRun list = await HelmCliHarness.RunCapturedAsync(Args(new[] { "vessel", "history", name, "--limit", "2" }, target)).ConfigureAwait(false);
                 AssertEqual(0, list.ExitCode, list.Output);

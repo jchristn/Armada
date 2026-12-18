@@ -8,6 +8,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -71,6 +72,16 @@ namespace Armada.Core.Services
             return GenerateClaudeMdOnHostAsync(null, worktreePath, mission, vessel, captain, token);
         }
 
+        // The title and description are stored as a person sent them; what they quote from an imported backlog item is wrapped
+        // here, on the way into the prompt (AG-2.28).
+        private async Task GuardImportedTextAsync(Mission mission, Dictionary<string, string> templateParams, CancellationToken token)
+        {
+            List<Objective> imported = await new ImportedObjectiveText(_Database).ForMissionAsync(mission, token).ConfigureAwait(false);
+            if (imported.Count == 0) return;
+            templateParams["MissionTitle"] = ImportedObjectiveText.Guard(templateParams["MissionTitle"], imported);
+            templateParams["MissionDescription"] = ImportedObjectiveText.Guard(templateParams["MissionDescription"], imported);
+        }
+
         /// <summary>
         /// Generate the mission's instruction file into a dock: on this machine when <paramref name="harborHost"/> is null,
         /// else on that Harbor (file writes, git anchors, and exclude entries all go through the Harbor).
@@ -95,6 +106,7 @@ namespace Armada.Core.Services
                 ? await RenderHandoffAsync(harborHost, worktreePath, previousStage, reader, byReference, token).ConfigureAwait(false)
                 : null;
             Dictionary<string, string> templateParams = MissionPromptBuilder.BuildTemplateParams(mission, vessel, captain, null, previousStage, handoff);
+            await GuardImportedTextAsync(mission, templateParams, token).ConfigureAwait(false);
             await _Context.MissionOwnershipService.AddOwnershipParamsAsync(mission, templateParams, token).ConfigureAwait(false);
             List<MissionPlaybookSnapshot> playbookSnapshots = await LoadMissionPlaybookSnapshotsAsync(mission, token).ConfigureAwait(false);
 
@@ -200,6 +212,9 @@ namespace Armada.Core.Services
                 ? employeeOverride.PromptTemplateName!.Trim()
                 : !String.IsNullOrWhiteSpace(employeeTemplateName) ? employeeTemplateName!.Trim() : MissionPromptBuilder.GetEmployeeVariantTemplateName(MissionPromptBuilder.GetEmployeeTemplateName(DutyResolver.Of(mission), mission.EmployeeName), promptVariant);
             employeePrompt = _Context.WorkerEnvelopeService.EnsureWorkerEnvelopeSection(employeePrompt, mission, employeeTemplateLabel, templateParams);
+            // A template a person edited keeps its text; the rule is added to the prompt that needs it.
+            if (UntrustedContent.HasBlock(employeePrompt + templateParams["MissionTitle"] + templateParams["MissionDescription"]) && !UntrustedContent.HasGuidance(employeePrompt))
+                employeePrompt = employeePrompt.TrimEnd() + "\n\n" + UntrustedContent.Guidance + "\n";
             templateParams["EmployeePrompt"] = employeePrompt;
             sections.Add(new InstructionSection("mission", await ResolveSectionAsync("mission.metadata", templateParams, token).ConfigureAwait(false) + "\n"));
             if (appendedHandoff != null) sections.Add(new InstructionSection("prior stage output", appendedHandoff));
@@ -300,7 +315,7 @@ namespace Armada.Core.Services
             {
                 promptVoyage = await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
             }
-            LandingModeEnum landingMode = promptVoyage?.LandingMode ?? vessel.LandingMode ?? _Settings.LandingMode ?? LandingModeEnum.MergeAndPush;
+            LandingModeEnum landingMode = EffectiveLanding.For(mission, promptVoyage, vessel, _Settings);
             bool readOnlyMission = MissionModeContract.IsReadOnly(mission.Mode);
             templateParams["MissionCommitInstruction"] = readOnlyMission ? String.Empty : "- Commit all changes to the current branch\n";
             // An undefined landing mode keeps the captain push instruction.

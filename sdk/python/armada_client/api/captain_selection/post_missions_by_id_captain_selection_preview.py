@@ -15,6 +15,7 @@ def _get_kwargs(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    tenant_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -24,6 +25,8 @@ def _get_kwargs(
     params["skip"] = skip
 
     params["continuationToken"] = continuation_token
+
+    params["tenantId"] = tenant_id
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -54,6 +57,7 @@ def sync(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    tenant_id: str | Unset = UNSET,
 ) -> CaptainSelectionPreview:
     """Read captain selection preview
 
@@ -64,6 +68,7 @@ def sync(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
+        tenant_id (str | Unset): Tenant filter for a global administrator
 
     """
 
@@ -73,6 +78,7 @@ def sync(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
+            tenant_id=tenant_id,
         ),
         _parse_response,
     )
@@ -85,6 +91,7 @@ async def asyncio(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    tenant_id: str | Unset = UNSET,
 ) -> CaptainSelectionPreview:
     """Read captain selection preview
 
@@ -95,6 +102,7 @@ async def asyncio(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
+        tenant_id (str | Unset): Tenant filter for a global administrator
 
     """
 
@@ -104,6 +112,7 @@ async def asyncio(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
+            tenant_id=tenant_id,
         ),
         _parse_response,
     )

@@ -1,0 +1,161 @@
+import * as assert from 'assert';
+import { beforeEach, describe, it } from 'node:test';
+import { conversationReducer, initialConversation } from '@dashboard/lib/askConversation';
+import type { InboxItem } from 'armada-ai-client/types/models';
+import { buildChatView } from '../../src/surfaces/ask/askViewModel';
+import { executiveText } from '../../src/surfaces/ask/executivePicker';
+import { answerProposal } from '../../src/surfaces/ask/proposalAnswers';
+import { hostHandledRoute } from '../../src/surfaces/dashboard/protocol';
+import { OpsStatusBar } from '../../src/surfaces/ops/opsStatusBar';
+import { OpsStore } from '../../src/surfaces/ops/opsStore';
+import { inboxTier, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider } from '../../src/surfaces/ops/opsTrees';
+import { useAdmiral } from '../../src/transport/hostClient';
+import { MockFetch } from '../fakes/fetch';
+import { fake } from '../fakes/vscode';
+
+function page(objects: unknown[], total = objects.length): Record<string, unknown> {
+  return { Success: true, TotalRecords: total, Objects: objects, TotalMs: 1 };
+}
+
+function item(kind: string, n: number, tier?: string): InboxItem {
+  return { id: `prp_${n}`, kind, tier, severity: 'Warning', title: `${kind} ${n}`, detail: '', entityType: null, entityId: `x_${n}`, href: '/inbox' } as InboxItem;
+}
+
+function admiral(): MockFetch {
+  useAdmiral('http://127.0.0.1:7890', { secret: 'tok', header: 'Bearer' });
+  return new MockFetch().install();
+}
+
+beforeEach(() => fake.reset());
+
+describe('executive addresses', () => {
+  it('opens talking to an executive in the chat view and keeps the desk, members and the create page as pages', () => {
+    assert.deepStrictEqual(hostHandledRoute('/executives'), { command: 'armada.executive.open', args: [null, null] });
+    assert.deepStrictEqual(hostHandledRoute('/executives?executive=emp_2&prompt=Why%3F'), { command: 'armada.executive.open', args: ['emp_2', 'Why?'] });
+    assert.deepStrictEqual(hostHandledRoute('/executives/emp_2'), { command: 'armada.executive.open', args: ['emp_2', null] });
+    assert.deepStrictEqual(hostHandledRoute('/executives/emp_2?tab=conversations'), { command: 'armada.executive.open', args: ['emp_2', null] });
+    assert.strictEqual(hostHandledRoute('/executives/emp_2?tab=desk'), undefined);
+    assert.strictEqual(hostHandledRoute('/executives/emp_2?tab=members'), undefined);
+    assert.strictEqual(hostHandledRoute('/executives/new'), undefined);
+    assert.deepStrictEqual(hostHandledRoute('/conversations/cnv_1'), { command: 'armada.conversations.open', args: ['cnv_1'] });
+    assert.deepStrictEqual(hostHandledRoute('/ask?prompt=hello'), { command: 'armada.executive.open', args: [null, 'hello'] }, 'the retired address keeps its prompt');
+    assert.deepStrictEqual(hostHandledRoute('/ask/cnv_9'), { command: 'armada.conversations.open', args: ['cnv_9'] });
+    assert.strictEqual(hostHandledRoute('/inbox'), undefined);
+  });
+
+  it('names an executive with its title', () => {
+    assert.strictEqual(executiveText({ name: 'Ada', title: 'Head of releases' }), 'Ada, Head of releases');
+    assert.strictEqual(executiveText({ name: 'Ada', title: null }), 'Ada');
+  });
+});
+
+describe('the chat with an executive', () => {
+  it('names the executive as the speaker and says who asks, why it needs you and why you are asked', () => {
+    let state = initialConversation('cnv_1');
+    state = conversationReducer(state, {
+      type: 'proposal',
+      proposal: {
+        id: 'prp_1', conversationId: 'cnv_1', messageId: 'msg_2', toolName: 'dispatch', summaryText: 'Send out a mission', source: 'Captain', status: 'Pending',
+        employeeId: 'emp_1', reason: 'OutsideSubtree', reasonText: 'The fix belongs to the release team.', approvers: [{ kind: 'User', id: 'usr_1', name: 'Dev', because: 'Owner of Ada' }],
+      },
+    });
+    state = conversationReducer(state, { type: 'event', event: { type: 'conversation.message', conversationId: 'cnv_1', message: { id: 'msg_2', conversationId: 'cnv_1', sequence: 2, role: 'Assistant', kind: 'ActionProposal', contentText: 'I can do that', proposalId: 'prp_1' } } });
+    const view = buildChatView(state, true, null, { speaker: 'Ada', userId: 'usr_1', employeeName: (id) => (id === 'emp_1' ? 'Ada' : null) });
+    assert.strictEqual(view.speaker, 'Ada');
+    const card = view.messages.find((m) => m.id === 'msg_2')?.card;
+    assert.strictEqual(card?.asker, 'Ada asks for your approval');
+    assert.deepStrictEqual(card?.facts, [
+      { label: 'What it recommends, in its own words', text: 'The fix belongs to the release team.' },
+      { label: 'Why it needs you', text: 'It concerns an employee outside its team.' },
+      { label: 'Why you are asked', text: 'You are responsible for Ada.' },
+    ]);
+  });
+});
+
+describe('answering a request', () => {
+  it('denies with the reason the person gives, and does nothing when the person closes the box', async () => {
+    const mock = admiral().on('POST', '/api/v1/inbox/prp_1/answer', { json: { ItemId: 'prp_1', Kind: 'proposal', Option: 'deny', Proposal: { Id: 'prp_1', Status: 'Rejected' } } });
+    fake.inputBox.push('Use the test script instead.');
+    const denied = await answerProposal('prp_1', 'deny');
+    assert.strictEqual(denied.outcome, 'sent');
+    assert.deepStrictEqual(mock.calls('POST', '/api/v1/inbox/prp_1/answer')[0].body, { Option: 'deny', Reason: 'Use the test script instead.' });
+    fake.inputBox.push(undefined);
+    assert.strictEqual((await answerProposal('prp_1', 'deny')).outcome, 'cancelled');
+    assert.strictEqual(mock.calls('POST', '/api/v1/inbox/prp_1/answer').length, 1);
+  });
+
+  it('shows what approving and allowing permits before it confirms', async () => {
+    const mock = admiral()
+      .on('GET', '/api/v1/inbox/prp_1', { json: { Id: 'prp_1', Kind: 'proposal', Options: [{ Name: 'approve' }, { Name: 'approve_and_allow' }], Proposal: { Id: 'prp_1', Status: 'Pending', StandingAllow: { EmployeeId: 'emp_1', EmployeeName: 'Ada', Kind: 'Dispatch', KindText: 'Send out work', Scopes: [], RevokeHref: '/employees/emp_1', ApprovedBefore: 3, DeniedBefore: 0 } } } })
+      .on('POST', '/api/v1/inbox/prp_1/answer', { json: { ItemId: 'prp_1', Kind: 'proposal', Option: 'approve_and_allow' } });
+    fake.warning.push('Approve and allow');
+    assert.strictEqual((await answerProposal('prp_1', 'allow')).outcome, 'sent');
+    const shown = fake.messages.find((m) => m.text === 'Approve and allow from now on');
+    assert.match(String((shown?.options as { detail?: string } | undefined)?.detail), /Send out work: Everywhere[\s\S]*3 approved, 0 denied[\s\S]*page of Ada, under Permissions/);
+    assert.deepStrictEqual(mock.calls('POST', '/api/v1/inbox/prp_1/answer')[0].body, { Option: 'approve_and_allow', Confirm: true });
+  });
+
+  it('reads the request again when the connection breaks, so the person learns whether the answer arrived', async () => {
+    admiral()
+      .on('POST', '/api/v1/inbox/prp_1/answer', { networkError: new TypeError('fetch failed') })
+      .on('GET', '/api/v1/inbox/prp_1', { status: 404, json: { Error: 'NotFound' } });
+    assert.strictEqual((await answerProposal('prp_1', 'approve')).outcome, 'sent');
+    assert.ok(fake.messages.some((m) => m.text.includes('Your answer arrived.')));
+
+    fake.reset();
+    admiral()
+      .on('POST', '/api/v1/inbox/prp_2/answer', { networkError: new TypeError('fetch failed') })
+      .on('GET', '/api/v1/inbox/prp_2', { json: { Id: 'prp_2', Kind: 'proposal', Options: [] } });
+    assert.strictEqual((await answerProposal('prp_2', 'approve')).outcome, 'failed');
+    assert.ok(fake.messages.some((m) => m.text.includes('Your answer did not arrive. Nothing was decided.')));
+  });
+
+  it('says so when someone else answered first', async () => {
+    admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'answered' } });
+    assert.strictEqual((await answerProposal('prp_1', 'approve')).outcome, 'gone');
+    assert.ok(fake.messages.some((m) => m.text.includes('This no longer waits for an answer.')));
+  });
+});
+
+describe('needs you and the status bar', () => {
+  it('sorts items into answers, problems and notices, a page at a time', async () => {
+    const wire = (i: InboxItem): Record<string, unknown> => ({ Id: i.id, Kind: i.kind, Tier: i.tier, Severity: i.severity, Title: i.title, Detail: '', EntityType: null, EntityId: i.entityId, Href: i.href });
+    admiral().on('POST', '/api/v1/inbox/enumerate', { json: page([
+      ...Array.from({ length: 20 }, (_, n) => wire(item('failed', n))),
+      ...Array.from({ length: 10 }, (_, n) => wire(item('proposal', 100 + n, 'Decision'))),
+      wire(item('model_alert', 200, 'Notice')),
+    ]) });
+    const store = new OpsStore({ isConnected: () => true });
+    await store.refresh('inbox');
+    assert.strictEqual(inboxTier(item('review', 1)), 'Decision', 'an Admiral before 2.0 sends no tier');
+    const tree = new NeedsYouTreeProvider(store);
+    const roots = tree.getChildren();
+    assert.deepStrictEqual(roots.map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your answer (10)', 'Problems to fix (20)', 'Show more (6 left)']);
+    const more = roots[2];
+    assert.ok(more.kind === 'message' && more.command === NEEDS_YOU_MORE_COMMAND);
+    tree.showMore();
+    assert.deepStrictEqual(tree.getChildren().map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your answer (10)', 'Problems to fix (20)', 'Good to know (1)']);
+    const proposal = tree.getTreeItem(tree.getChildren(roots[0])[0]) as unknown as { contextValue: string };
+    assert.match(proposal.contextValue, /armadaInbox\.proposal\b/);
+    assert.match(proposal.contextValue, /armadaInbox\.answerable\b/);
+  });
+
+  it('counts the requests that wait for an answer and shows when work is frozen', async () => {
+    admiral()
+      .on('GET', '/api/v1/missions/summaries', { json: page([]) })
+      .on('POST', '/api/v1/inbox/enumerate', { json: page([{ Id: 'prp_1', Kind: 'proposal', Tier: 'Decision', Severity: 'Warning', Title: 'Ada asks', Detail: '', EntityType: null, EntityId: 'prp_1', Href: '/inbox' }, { Kind: 'failed', Tier: 'Problem', Severity: 'Critical', Title: 'Failed', Detail: '', EntityType: 'mission', EntityId: 'msn_1', Href: '/missions/msn_1' }]) })
+      .on('POST', '/api/v1/freezes/enumerate', { json: page([{ Id: 'frz_1', Scope: 'Employee', ScopeId: 'emp_1', Reason: 'The release must wait.', State: 'Active' }], 2) });
+    const store = new OpsStore({ isConnected: () => true });
+    const bar = new OpsStatusBar(store);
+    await Promise.all([store.refresh('missions'), store.refresh('inbox'), store.refresh('freezes')]);
+    const [work, frozen] = fake.statusBarItems;
+    assert.strictEqual(work.text, '$(pulse) 0  $(bell-dot) 1');
+    assert.match(String(work.tooltip), /1 request waits for your answer\n1 other item needs you/);
+    assert.deepStrictEqual(work.command, { command: 'armadaNeedsYou.focus', title: 'Open Needs You' });
+    assert.ok(frozen.visible);
+    assert.strictEqual(frozen.text, '$(debug-pause) 2 freezes');
+    assert.match(String(frozen.tooltip), /Reason: The release must wait\./);
+    assert.deepStrictEqual(frozen.command, { command: 'armada.page.open', title: 'See freezes', arguments: ['/server?tab=guards'] });
+    bar.dispose();
+  });
+});

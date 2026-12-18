@@ -104,6 +104,7 @@ namespace Armada.Server.Mcp.Tools
                     string? createReferenceError = await new CaptainReferenceValidator(database).CheckStagesAsync(caller.IsAdmin ? null : pipeline.TenantId, pipeline.Stages).ConfigureAwait(false);
                     if (createReferenceError != null) return (object)McpToolError.InvalidArgument(createReferenceError);
 
+                    await PipelineStageEmployees.BindAsync(database, pipeline, pipeline.Stages).ConfigureAwait(false);
                     await DuplicateEntityGuard.EnsurePipelineNameAvailableAsync(database, pipeline).ConfigureAwait(false);
                     pipeline = await database.Pipelines.CreateAsync(pipeline).ConfigureAwait(false);
                     return (object)pipeline;
@@ -215,6 +216,7 @@ namespace Armada.Server.Mcp.Tools
                         if (updateReferenceError != null) return (object)McpToolError.InvalidArgument(updateReferenceError);
                         // MCP stage arguments are optional: an omitted one keeps the stored stage's value.
                         PipelineStageMerge.PreserveOmitted(pipeline.Stages, stages, request.Stages.Select(StagePresence).ToList());
+                        await PipelineStageEmployees.BindAsync(database, pipeline, stages).ConfigureAwait(false);
                         pipeline.Stages = stages;
                     }
 

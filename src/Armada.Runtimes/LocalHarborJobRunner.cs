@@ -283,46 +283,43 @@ namespace Armada.Runtimes
             _Logging.Info("[LocalHarborJobRunner] launching " + runtimeType + " for job " + jobId + " in " + workingDirectory);
 
             // Rebuild the captain the Admiral launched from what the request carries: its runtime options (a Mux
-            // captain's endpoint, config directory, and so on), its reasoning effort, and the auto-approve decision the
-            // Admiral resolved (captain setting plus vessel override), applied on top. The Harbor has no database, so
+            // captain's endpoint, config directory, and so on), its reasoning effort, and whether the policy the Admiral
+            // resolved lets it run with the bypass flag. The Harbor has no database, so
             // all of it travels in the launch request; fields an older Admiral does not send keep the defaults.
             Armada.Core.Models.Captain? launchCaptain = null;
             if (request.AutoApprove.HasValue || !String.IsNullOrWhiteSpace(request.RuntimeOptionsJson) || request.ReasoningEffort.HasValue)
             {
                 launchCaptain = new Armada.Core.Models.Captain("harbor-job-" + jobId);
                 launchCaptain.Runtime = runtimeType;
-                launchCaptain.RuntimeOptionsJson = request.AutoApprove.HasValue
-                    ? CaptainRuntimeOptions.WithAutoApprove(request.RuntimeOptionsJson, request.AutoApprove.Value)
-                    : request.RuntimeOptionsJson;
+                launchCaptain.RuntimeOptionsJson = request.RuntimeOptionsJson;
                 launchCaptain.ReasoningEffort = request.ReasoningEffort;
+                launchCaptain = CaptainRuntimeOptions.WithEffectiveAutoApprove(launchCaptain, request.AutoApprove);
             }
 
-            // Bind the captain's Armada MCP connection to the mission-scoped token the Admiral shipped (O-04): the API
-            // endpoint runtime reads ARMADA_MCP_URL / ARMADA_MCP_TOKEN; CLI runtimes get the same per-invocation binding
-            // as a local mission launch, against the MCP URL the Admiral advertised in the handshake.
+            // Bind the captain's Armada MCP connection to the run token the Admiral shipped (O-04): the API
+            // endpoint runtime reads ARMADA_MCP_URL / ARMADA_MCP_TOKEN; CLI runtimes get the same scoped
+            // configuration as a local mission launch, against the MCP URL the Admiral advertised in the handshake.
             Dictionary<string, string> environment = new Dictionary<string, string>(request.Environment ?? new Dictionary<string, string>());
             // A launch without a scoped binding must not inherit the Harbor process's credentials.
             environment[CaptainThreadMcpPlanner.TokenEnvironmentVariable] = String.Empty;
             environment["ARMADA_MCP_URL"] = String.Empty;
             bool bindMcp = false;
-            int mcpPort = 0;
+            // Also without a token: the address is what this host's own Armada entries are recognized by, to keep them out.
+            if (runtime is BaseAgentRuntime addressed) addressed.McpUrl = mcpBaseUrl;
             if (!String.IsNullOrEmpty(request.McpSessionToken) && !String.IsNullOrWhiteSpace(mcpBaseUrl))
             {
                 environment[CaptainThreadMcpPlanner.TokenEnvironmentVariable] = request.McpSessionToken!;
                 environment["ARMADA_MCP_URL"] = mcpBaseUrl!;
                 if (runtime is BaseAgentRuntime hosted)
                 {
-                    if (ArmadaMcpConfigBuilder.TryParsePlainMcpUrl(mcpBaseUrl, out string mcpHost, out int parsedPort))
+                    if (Uri.TryCreate(mcpBaseUrl, UriKind.Absolute, out Uri? mcpUri) && (mcpUri.Scheme == Uri.UriSchemeHttp || mcpUri.Scheme == Uri.UriSchemeHttps))
                     {
                         hosted.McpSessionToken = request.McpSessionToken;
-                        hosted.McpHost = mcpHost;
-                        hosted.McpAllowWorkingDirectoryFiles = false;
                         bindMcp = true;
-                        mcpPort = parsedPort;
                     }
                     else
                     {
-                        _Logging.Warn("[LocalHarborJobRunner] advertised MCP URL " + mcpBaseUrl + " is not a plain http://host:port/mcp URL; job " + jobId + " runs without a per-launch MCP binding");
+                        _Logging.Warn("[LocalHarborJobRunner] advertised MCP URL " + mcpBaseUrl + " is not an http or https URL; job " + jobId + " runs without Armada's tools");
                     }
                 }
             }
@@ -355,8 +352,7 @@ namespace Armada.Runtimes
                     finalMessageFilePath: finalMessageFilePath,
                     model: request.Model,
                     captain: launchCaptain,
-                    isolateLaunch: bindMcp,
-                    mcpPort: mcpPort,
+                    isolateLaunch: true,
                     showThinking: request.ShowThinking,
                     token: token).ConfigureAwait(false);
             }
@@ -431,7 +427,7 @@ namespace Armada.Runtimes
                 && (String.IsNullOrWhiteSpace(request.WorkingDirectory) || !Directory.Exists(RequestedDirectory(request)));
         }
 
-        // The requested working directory with a leading ~ expanded to this host's home directory (an Ask conversation
+        // The requested working directory with a leading ~ expanded to this host's home directory (a conversation
         // can name a folder such as ~/Code, meaning the Harbor machine's home).
         private static string? RequestedDirectory(HarborLaunchRequest request)
         {

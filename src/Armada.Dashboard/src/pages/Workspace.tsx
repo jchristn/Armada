@@ -15,8 +15,8 @@ import {
   saveWorkspaceFile,
   updateVesselContext,
   isApiStatus,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import type {
   Vessel,
   WorkspaceActiveMission,
@@ -25,7 +25,7 @@ import type {
   WorkspaceStatusResult,
   WorkspaceTreeEntry,
   VesselReadinessResult,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { copyToClipboard } from '../components/shared/CopyButton';
@@ -82,7 +82,7 @@ interface WorkspaceDispatchState {
 }
 
 interface WorkspaceCheckState {
-  prefill: Partial<import('@armada/client/types/models').CheckRunRequest>;
+  prefill: Partial<import('armada-ai-client/types/models').CheckRunRequest>;
 }
 
 const LAST_VESSEL_KEY = 'armada_workspace_last_vessel';
@@ -770,7 +770,7 @@ export default function Workspace() {
     if (!currentVessel) return;
     const draft = buildWorkspaceAskDraft(currentVessel, actionablePaths, readiness?.checkoutPath, readiness?.harborName);
     const state: AskNavigationState = { draft };
-    navigate('/ask', { state });
+    navigate('/executives', { state });
   }
 
   function handleRunCheck() {
@@ -853,7 +853,7 @@ export default function Workspace() {
                 <button type="button" className="btn btn-sm" onClick={handlePlanSelection} disabled={actionablePaths.length === 0} title={t('Start a planning chat with a captain, pre-filled with the selected files (or the active tab), to work out the change before dispatching.')}>{t('Plan')}</button>
                 <button type="button" className="btn btn-sm" onClick={handleDispatchSelection} disabled={actionablePaths.length === 0} title={t('Go to Dispatch with a mission draft scoped to the selected files (or the active tab). Nothing runs until you submit it there.')}>{t('Dispatch')}</button>
                 <button type="button" className="btn btn-sm" onClick={() => void handleOpenTerminal()} disabled={openingTerminal} title={t('Open a terminal window at this vessel\'s checkout, on the Harbor that holds it or on the Admiral host. Where that is not possible, a cd command for the checkout is copied instead.')}>{openingTerminal ? t('Opening...') : t('Open in Terminal')}</button>
-                <button type="button" className="btn btn-sm" onClick={handleAskArmada} title={t('Start an Ask Armada conversation about this vessel, with its checkout and the selected files (or the active tab) filled in for you to finish and send.')}>{t('Ask Armada')}</button>
+                <button type="button" className="btn btn-sm" onClick={handleAskArmada} title={t('Start a conversation about this vessel, with its checkout and the selected files (or the active tab) filled in for you to finish and send.')}>{t('Ask an executive')}</button>
                 <button type="button" className="btn btn-sm" onClick={openContextModal} title={t('Edit this vessel Project Context, Style Guide and Model Context, which are added to every captain prompt for it.')}>{t('Context')}</button>
               </div>
 

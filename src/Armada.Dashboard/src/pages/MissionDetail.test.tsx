@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import MissionDetail from './MissionDetail';
-import { deleteMission, getHarbor, getMissionDiff, getMission, getMissionBlackBox, getMissionLandingPreview, listCaptains, listCheckRuns, listDeployments, listVessels, purgeMission, retryMissionLanding } from '@armada/client';
+import { deleteMission, getHarbor, getMissionDiff, getMission, getMissionBlackBox, getMissionLandingPreview, listCaptains, listCheckRuns, listDeployments, listVessels, purgeMission, retryMissionLanding } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Captain, Harbor, LandingPreviewResult, Mission } from '@armada/client/types/models';
+import type { Captain, Harbor, LandingPreviewResult, Mission } from 'armada-ai-client/types/models';
 import { blackBoxEntryFixture } from '../test/fixtures/blackbox';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getMission: vi.fn(),
   getMissionAttempts: vi.fn(() => Promise.reject(new Error('not found'))),
   listMissionSubmissions: vi.fn(() => Promise.resolve([])),

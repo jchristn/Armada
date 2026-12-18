@@ -86,14 +86,14 @@ namespace Test.Shared.Suites.E2E
             cases.Add(CaseAsync("refusals_carry_the_rest_reply", "A refusal carries the REST category, status, message and data code", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                using (WebSocketTestClient client = await AdminAsync(fx).ConfigureAwait(false))
+                using (WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, fx.Admin.Session, null).ConfigureAwait(false))
                 {
                     E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "wsdup").ConfigureAwait(false);
                     string email = "dup-" + Guid.NewGuid().ToString("N") + "@example.com";
                     object body = new { TenantId = user.TenantId, Email = email, PasswordSha256 = new string('a', 64) };
-                    CommandReplyFrame first = await CallAsync(client, "create_user", Fields("data", body)).ConfigureAwait(false);
+                    CommandReplyFrame first = await CallAsync(client, "create_user", Fields("data", body, "elevation", fx.Admin.Elevation)).ConfigureAwait(false);
                     AssertEqual("command.result", first.Type, first.Error);
-                    CommandReplyFrame second = await CallAsync(client, "create_user", Fields("data", body)).ConfigureAwait(false);
+                    CommandReplyFrame second = await CallAsync(client, "create_user", Fields("data", body, "elevation", fx.Admin.Elevation)).ConfigureAwait(false);
                     AssertEqual("command.error", second.Type, "a duplicate is refused");
                     AssertEqual("Conflict", second.Code, "category");
                     AssertEqual(409, second.StatusCode, "status");
@@ -173,20 +173,22 @@ namespace Test.Shared.Suites.E2E
 
             cases.Add(Case("credential_policy", "Expiry, another identity and a lost role close a socket; agent tokens never open one", () =>
             {
-                AuthContext admin = AuthContext.Authenticated("ten_1", "usr_1", true, true, "Session");
-                AssertFalse(WebSocketCredentialPolicy.MustClose(admin, AuthContext.Authenticated("ten_1", "usr_1", true, true, "Session")), "unchanged");
+                AuthContext admin = Session("ten_1", true, true);
+                AssertFalse(WebSocketCredentialPolicy.MustClose(admin, Session("ten_1", true, true)), "unchanged");
                 AssertTrue(WebSocketCredentialPolicy.MustClose(admin, new AuthContext()), "expired");
-                AssertTrue(WebSocketCredentialPolicy.MustClose(admin, AuthContext.Authenticated("ten_2", "usr_1", true, true, "Session")), "another tenant");
-                AssertTrue(WebSocketCredentialPolicy.MustClose(admin, AuthContext.Authenticated("ten_1", "usr_1", false, true, "Session")), "no longer global admin");
-                AuthContext mission = AuthContext.Authenticated("ten_1", "usr_1", false, false, "Session");
+                AssertTrue(WebSocketCredentialPolicy.MustClose(admin, Session("ten_2", true, true)), "another tenant");
+                AssertTrue(WebSocketCredentialPolicy.MustClose(admin, Session("ten_1", false, true)), "no longer global admin");
+                AuthContext mission = Session("ten_1", false, false);
                 mission.MissionId = "msn_1";
+                mission.RunTokenId = "rtk_1";
                 AssertFalse(WebSocketCredentialPolicy.MayConnect(mission), "a mission token");
-                AuthContext thread = AuthContext.Authenticated("ten_1", "usr_1", false, false, "Session");
-                thread.AskThreadId = "ath_1";
+                AuthContext thread = Session("ten_1", false, false);
+                thread.ConversationId = "ath_1";
+                thread.RunTokenId = "rtk_2";
                 AssertFalse(WebSocketCredentialPolicy.MayConnect(thread), "a thread token");
                 AssertTrue(WebSocketCredentialPolicy.MayRunWithoutRoute(admin), "an administrator's session");
                 AssertFalse(WebSocketCredentialPolicy.MayRunWithoutRoute(AuthContext.Authenticated("ten_1", "usr_1", true, true, "Bearer")), "a credential is no session");
-                AssertFalse(WebSocketCredentialPolicy.MayRunWithoutRoute(AuthContext.Authenticated("ten_1", "usr_1", false, true, "Session")), "a tenant administrator");
+                AssertFalse(WebSocketCredentialPolicy.MayRunWithoutRoute(Session("ten_1", false, true)), "a tenant administrator");
             }));
 
             cases.Add(CaseAsync("contract_header_on_rest", "REST refuses another contract major and names the side to update", async () =>
@@ -212,14 +214,14 @@ namespace Test.Shared.Suites.E2E
             cases.Add(CaseAsync("contract_header_on_the_handshake", "The WebSocket handshake refuses another contract major", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                using (WebSocketTestClient same = await WebSocketTestClient.ConnectAsync(fx.RestPort, fx.ApiKey, new Dictionary<string, string> { [Constants.ContractHeader] = Constants.ContractVersion }).ConfigureAwait(false))
+                using (WebSocketTestClient same = await WebSocketTestClient.ConnectAsync(fx.RestPort, fx.AdminToken, new Dictionary<string, string> { [Constants.ContractHeader] = Constants.ContractVersion }).ConfigureAwait(false))
                     AssertEqual(WebSocketState.Open, same.Socket.State, "the same major opens");
 
                 using (ClientWebSocket other = new ClientWebSocket())
                 {
                     other.Options.CollectHttpResponseDetails = true;
                     other.Options.SetRequestHeader(Constants.ContractHeader, "1.8");
-                    other.Options.SetRequestHeader("X-Api-Key", fx.ApiKey);
+                    other.Options.SetRequestHeader("Authorization", "Bearer " + fx.AdminToken);
                     await AssertThrowsAsync<WebSocketException>(() => other.ConnectAsync(new Uri("ws://127.0.0.1:" + fx.RestPort + "/ws"), CancellationToken.None)).ConfigureAwait(false);
                     AssertEqual(422, (int)other.HttpStatusCode, "refused before the handshake");
                 }
@@ -268,9 +270,16 @@ namespace Test.Shared.Suites.E2E
 
         #region Private-Methods
 
+        private static AuthContext Session(string tenantId, bool isAdmin, bool isTenantAdmin)
+        {
+            AuthContext caller = AuthContext.Authenticated(tenantId, "usr_1", isAdmin, isTenantAdmin, "Session");
+            caller.CredentialKind = Armada.Core.Enums.CredentialKindEnum.Session;
+            return caller;
+        }
+
         private static Task<WebSocketTestClient> AdminAsync(E2EServerFixture fx)
         {
-            return WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey });
+            return WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken });
         }
 
         private static Task<CommandReplyFrame> CallAsync(WebSocketTestClient client, string action, Dictionary<string, object> fields)
@@ -342,7 +351,7 @@ namespace Test.Shared.Suites.E2E
         {
             using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, fx.BaseUrl + path))
             {
-                request.Headers.Add("X-Api-Key", fx.ApiKey);
+                request.Headers.Add("Authorization", "Bearer " + fx.AdminToken);
                 if (contract.Length > 0) request.Headers.Add(Constants.ContractHeader, contract);
                 return await fx.UnauthClient.SendAsync(request).ConfigureAwait(false);
             }

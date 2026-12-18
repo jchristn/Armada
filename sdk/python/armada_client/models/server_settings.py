@@ -12,10 +12,10 @@ from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
-    from ..models.ask_settings import AskSettings
     from ..models.black_box_settings import BlackBoxSettings
     from ..models.cli_permission_settings import CliPermissionSettings
     from ..models.concurrency_settings import ConcurrencySettings
+    from ..models.executive_settings import ExecutiveSettings
     from ..models.fleet_action_settings import FleetActionSettings
     from ..models.push_settings import PushSettings
     from ..models.remote_control_settings import RemoteControlSettings
@@ -95,7 +95,7 @@ _WIRE_NAMES = camel_names(
     "Storage",
     "BlackBox",
     "Permissions",
-    "Ask",
+    "Executives",
     "Push",
     "Weathertop",
     "SelfVesselId",
@@ -169,7 +169,7 @@ class ServerSettings:
         storage (StorageSettings):
         black_box (BlackBoxSettings):
         permissions (CliPermissionSettings):
-        ask (AskSettings):
+        executives (ExecutiveSettings):
         push (PushSettings):
         weathertop (WeathertopSettings):
         self_vessel_id (None | str | Unset):
@@ -238,7 +238,7 @@ class ServerSettings:
     storage: StorageSettings
     black_box: BlackBoxSettings
     permissions: CliPermissionSettings
-    ask: AskSettings
+    executives: ExecutiveSettings
     push: PushSettings
     weathertop: WeathertopSettings
     self_vessel_id: None | str | Unset = UNSET
@@ -369,7 +369,7 @@ class ServerSettings:
 
         permissions = self.permissions.to_dict()
 
-        ask = self.ask.to_dict()
+        executives = self.executives.to_dict()
 
         push = self.push.to_dict()
 
@@ -458,7 +458,7 @@ class ServerSettings:
                 "Storage": storage,
                 "BlackBox": black_box,
                 "Permissions": permissions,
-                "Ask": ask,
+                "Executives": executives,
                 "Push": push,
                 "Weathertop": weathertop,
             }
@@ -474,10 +474,10 @@ class ServerSettings:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.ask_settings import AskSettings  # noqa: PLC0415
         from ..models.black_box_settings import BlackBoxSettings  # noqa: PLC0415
         from ..models.cli_permission_settings import CliPermissionSettings  # noqa: PLC0415
         from ..models.concurrency_settings import ConcurrencySettings  # noqa: PLC0415
+        from ..models.executive_settings import ExecutiveSettings  # noqa: PLC0415
         from ..models.fleet_action_settings import FleetActionSettings  # noqa: PLC0415
         from ..models.push_settings import PushSettings  # noqa: PLC0415
         from ..models.remote_control_settings import RemoteControlSettings  # noqa: PLC0415
@@ -615,7 +615,7 @@ class ServerSettings:
 
         permissions = CliPermissionSettings.from_dict(d.pop("Permissions"))
 
-        ask = AskSettings.from_dict(d.pop("Ask"))
+        executives = ExecutiveSettings.from_dict(d.pop("Executives"))
 
         push = PushSettings.from_dict(d.pop("Push"))
 
@@ -710,7 +710,7 @@ class ServerSettings:
             storage=storage,
             black_box=black_box,
             permissions=permissions,
-            ask=ask,
+            executives=executives,
             push=push,
             weathertop=weathertop,
             self_vessel_id=self_vessel_id,

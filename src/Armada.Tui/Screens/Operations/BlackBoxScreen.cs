@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
@@ -184,7 +185,7 @@ namespace Armada.Tui.Screens.Operations
             BlackBoxFingerprintEnumerateRequest request = new BlackBoxFingerprintEnumerateRequest();
             request.MaxResults = FingerprintPageSize;
             if (!String.IsNullOrEmpty(VesselFilter.Value)) request.VesselId = VesselFilter.Value;
-            Call((c, t) => c.BlackBox.EnumerateFingerprintsAsync(request, t), r =>
+            Call((c, t) => ArmadaPaging.ReadWholeAsync(request, c.BlackBox.EnumerateFingerprintsAsync, t), r =>
             {
                 Fingerprints = r?.Objects ?? new List<BlackBoxFingerprintSummary>();
                 if (Fingerprints.Count == 0)
@@ -215,7 +216,7 @@ namespace Armada.Tui.Screens.Operations
             BlackBoxRecoveryStatsRequest request = new BlackBoxRecoveryStatsRequest();
             request.MaxResults = RecoveryStatsPageSize;
             if (!String.IsNullOrEmpty(VesselFilter.Value)) request.VesselId = VesselFilter.Value;
-            Call((c, t) => c.BlackBoxInsights.GetRecoveryStatsAsync(request, t), r =>
+            Call((c, t) => ArmadaPaging.ReadWholeAsync(request, c.BlackBoxInsights.GetRecoveryStatsAsync, t), r =>
             {
                 RecoveryStats = r?.Objects ?? new List<BlackBoxRecoveryStat>();
                 if (RecoveryStats.Count == 0)

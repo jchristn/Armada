@@ -12,12 +12,12 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
-        /// Tenant of the thread or mission.
+        /// Tenant of the conversation or mission.
         /// </summary>
         public string? TenantId { get; set; } = null;
 
         /// <summary>
-        /// Owner of the thread or mission.
+        /// Owner of the conversation or mission.
         /// </summary>
         public string? UserId { get; set; } = null;
 
@@ -47,14 +47,24 @@ namespace Armada.Core.Models
         public string? VesselId { get; set; } = null;
 
         /// <summary>
-        /// Ask thread, or null for a mission.
+        /// Conversation, or null for a mission.
         /// </summary>
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// Working directory relative path rules resolve against (the mission dock), or null.
         /// </summary>
         public string? WorkingDirectory { get; set; } = null;
+
+        /// <summary>
+        /// Employee the run is for, or null.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Executive whose organization the run belongs to, or null for work a person dispatched directly.
+        /// </summary>
+        public string? ExecutiveId { get; set; } = null;
 
         #endregion
 

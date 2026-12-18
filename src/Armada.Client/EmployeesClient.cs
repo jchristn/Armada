@@ -200,7 +200,7 @@ namespace Armada.Client
             return $"{Item(id)}/revisions/{number.ToString(CultureInfo.InvariantCulture)}";
         }
 
-        private static JsonObject BodyOf(EmployeeUpdateRequest request)
+        internal static JsonObject BodyOf(EmployeeUpdateRequest request)
         {
             // The shared options leave nulls out, and here a null the caller chose has to reach the server.
             JsonObject body = JsonSerializer.SerializeToNode(request, ArmadaJson.Options)!.AsObject();
@@ -210,6 +210,7 @@ namespace Armada.Client
             if (request.FirstResponseTimeoutMsPresent && request.FirstResponseTimeoutMs == null) body[nameof(request.FirstResponseTimeoutMs)] = null;
             if (request.StageBudgetMinutesPresent && request.StageBudgetMinutes == null) body[nameof(request.StageBudgetMinutes)] = null;
             if (request.OverrunActionPresent && request.OverrunAction == null) body[nameof(request.OverrunAction)] = null;
+            if (request.TurnSettingsPresent && request.TurnSettings == null) body[nameof(request.TurnSettings)] = null;
             return body;
         }
 

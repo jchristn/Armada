@@ -59,8 +59,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("isDefault", "Optional default-environment filter", false, OpenApiSchemaMetadata.Boolean()))
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Optional active-state filter", false, OpenApiSchemaMetadata.Boolean()))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional free-text search", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<DeploymentEnvironment>>("Paginated environments"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<DeploymentEnvironment>>("Paginated environments")));
 
             app.Post("/api/v1/environments/enumerate", async (ApiRequest req) =>
             {
@@ -77,8 +76,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate environments")
                 .WithDescription("Paginated environment enumeration using a JSON body and optional querystring overrides.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeploymentEnvironmentQuery>("Environment query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<DeploymentEnvironment>>("Paginated environments"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<DeploymentEnvironment>>("Paginated environments")));
 
             app.Post("/api/v1/environments", async (ApiRequest req) =>
             {
@@ -104,8 +102,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create an environment")
                 .WithDescription("Creates a first-class deployment environment for a vessel.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeploymentEnvironmentUpsertRequest>("Environment create request", true))
-                .WithResponse(201, OpenApiJson.For<DeploymentEnvironment>("Created environment"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<DeploymentEnvironment>("Created environment")));
 
             app.Get("/api/v1/environments/{id}", async (ApiRequest req) =>
             {
@@ -127,8 +124,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one environment by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Environment ID (env_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<DeploymentEnvironment>("Environment"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/environments/{id}", async (ApiRequest req) =>
             {
@@ -154,8 +150,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Environment ID (env_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<DeploymentEnvironmentUpsertRequest>("Environment update request", true))
                 .WithResponse(200, OpenApiJson.For<DeploymentEnvironment>("Updated environment"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/environments/{id}", async (ApiRequest req) =>
             {
@@ -179,8 +174,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one environment record within the caller scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Environment ID (env_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static DeploymentEnvironmentQuery BuildQueryFromRequest(ApiRequest req)

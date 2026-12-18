@@ -89,8 +89,7 @@ namespace Armada.Server.Routes
                 .WithPaging(100)
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Comma-separated job statuses, e.g. Queued,Running", false))
                 .WithParameter(OpenApiParameterMetadata.Query("kind", "Job kind, e.g. Report", false))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/jobs/enumerate", async (ApiRequest req) =>
             {
@@ -117,8 +116,7 @@ namespace Armada.Server.Routes
                     + "Statuses, Kind, MaxResults (1-1000, default 100), Skip and ContinuationToken; maxResults, skip and continuationToken querystring values override it.")
                 .WithRequestBody(OpenApiJson.BodyFor<JobQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<Job>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/jobs/{id}", async (ApiRequest req) =>
             {
@@ -142,8 +140,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Job ID (job_ prefix)"))
                 .WithTag("Jobs")
                 .WithSummary("Get a background job")
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/jobs/{id}/cancel", async (ApiRequest req) =>
             {
@@ -178,8 +175,7 @@ namespace Armada.Server.Routes
                 .WithTag("Jobs")
                 .WithSummary("Cancel a background job")
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state")));
         }
 
         #endregion

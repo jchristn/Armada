@@ -142,7 +142,7 @@ def non_ascii(text):
 
 
 def signed_in(text):
-    return "? Help" in text and ("Missions" in text or "Armada" in text) and "API Key Login" not in text
+    return "? Help" in text and ("Missions" in text or "Armada" in text) and "Token Login" not in text
 
 
 class Results:

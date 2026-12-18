@@ -209,6 +209,10 @@ namespace Armada.Server
             if (branchHarborId != null)
                 return DockPlacement.WaitFor("its branch " + request.BranchName + " is in the repository on Harbor " + harbors.Describe(branchHarborId) + ", which cannot take it now (" + why + ")");
 
+            // On the Admiral host the launch would be refused, because the captain's login lives on a Harbor.
+            if (!String.IsNullOrEmpty(captain.LoginId) && captain.LaunchHarborId != null)
+                return DockPlacement.WaitFor("the captain's runtime login lives on Harbor " + harbors.Describe(captain.LaunchHarborId) + ", which cannot take it now (" + why + ")");
+
             if (olderHarborId != null && refusals.Count == 1)
                 return DockPlacement.OnAdmiral(why + "; the dock is created on the Admiral host");
 

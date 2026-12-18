@@ -79,7 +79,7 @@ namespace Armada.Core.Services
             DispatchPassCache? pass = _Pass.Value;
             if (pass?.Capacity != null) return pass.Capacity;
             List<Captain> captains = await PassCaptainsAsync(token).ConfigureAwait(false);
-            int slots = await PassExecutionSlotsAsync(token).ConfigureAwait(false);
+            int slots = await PassExecutionSlotsAsync(token).ConfigureAwait(false) + captains.Sum(c => c.ActiveTurnCount);
             Dictionary<string, ModelEndpoint?> endpoints = new Dictionary<string, ModelEndpoint?>(StringComparer.Ordinal);
             foreach (string endpointId in CapacityModel.EndpointIds(captains))
                 endpoints[endpointId] = await PassEndpointAsync(endpointId, token).ConfigureAwait(false);
@@ -115,8 +115,8 @@ namespace Armada.Core.Services
         internal async Task<List<Captain>> PassCaptainsAsync(CancellationToken token)
         {
             DispatchPassCache? pass = _Pass.Value;
-            if (pass == null) return await WithProfileTiersAsync(await _Database.Captains.EnumerateAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
-            if (pass.Captains == null) { pass.Captains = await WithProfileTiersAsync(await _Database.Captains.EnumerateAsync(token).ConfigureAwait(false), token).ConfigureAwait(false); pass.Reads++; }
+            if (pass == null) return await ReadCaptainsAsync(token).ConfigureAwait(false);
+            if (pass.Captains == null) { pass.Captains = await ReadCaptainsAsync(token).ConfigureAwait(false); pass.Reads++; }
             return new List<Captain>(pass.Captains);
         }
 
@@ -125,7 +125,7 @@ namespace Armada.Core.Services
             if (_Pass.Value == null)
             {
                 Captain? captain = await _Database.Captains.ReadAsync(captainId, token).ConfigureAwait(false);
-                if (captain != null) await WithProfileTiersAsync(new List<Captain> { captain }, token).ConfigureAwait(false);
+                if (captain != null) await WithRoutingFactsAsync(new List<Captain> { captain }, token).ConfigureAwait(false);
                 return captain;
             }
             return (await PassCaptainsAsync(token).ConfigureAwait(false)).FirstOrDefault(c => c.Id == captainId);
@@ -160,8 +160,16 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private async Task<List<Captain>> WithProfileTiersAsync(List<Captain> captains, CancellationToken token)
+        private async Task<List<Captain>> ReadCaptainsAsync(CancellationToken token)
         {
+            return await WithRoutingFactsAsync(await _Database.Captains.EnumerateAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+        }
+
+        // What routing needs beside the stored captain: the tier of its model profile, and the turns that hold its slots.
+        private async Task<List<Captain>> WithRoutingFactsAsync(List<Captain> captains, CancellationToken token)
+        {
+            Dictionary<string, int> turns = await _Database.Turns.CountRunningByCaptainAsync(token).ConfigureAwait(false);
+            foreach (Captain captain in captains) captain.ActiveTurnCount = turns.TryGetValue(captain.Id, out int running) ? running : 0;
             await CaptainProfileTiers.ApplyAsync(captains, id => PassProfileAsync(id, token)).ConfigureAwait(false);
             return captains;
         }

@@ -11,7 +11,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Periodic hosted-platform housekeeping (2.0.0): purges tenants in PendingDeletion whose deletion time has passed,
-    /// deletes tenant creation idempotency records older than 24 hours, and deletes expired export archives.
+    /// and deletes expired export archives.
     /// </summary>
     public class TenantLifecycleSweeper
     {
@@ -21,11 +21,6 @@ namespace Armada.Core.Services
         /// How often the Admiral runs <see cref="TickAsync"/>.
         /// </summary>
         public static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
-
-        /// <summary>
-        /// How long tenant creation idempotency records are kept.
-        /// </summary>
-        public static readonly TimeSpan CreateRecordRetention = TimeSpan.FromHours(24);
 
         #endregion
 
@@ -90,15 +85,6 @@ namespace Armada.Core.Services
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
                 _Logging.Warn(_Header + "listing tenants pending deletion failed: " + ex.Message);
-            }
-
-            try
-            {
-                await _Database.Tenants.PruneCreateRecordsAsync(nowUtc - CreateRecordRetention, token).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (!(ex is OperationCanceledException))
-            {
-                _Logging.Warn(_Header + "pruning tenant creation records failed: " + ex.Message);
             }
 
             try

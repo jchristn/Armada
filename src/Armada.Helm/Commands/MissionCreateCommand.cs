@@ -46,7 +46,7 @@ namespace Armada.Helm.Commands
             // Resolve vessel by name or ID
             if (!string.IsNullOrEmpty(settings.Vessel))
             {
-                EnumerationResult<Vessel>? vesselResult = await GetAsync<EnumerationResult<Vessel>>("/api/v1/vessels").ConfigureAwait(false);
+                EnumerationResult<Vessel>? vesselResult = await GetAllAsync<Vessel>("/api/v1/vessels").ConfigureAwait(false);
                 List<Vessel>? vessels = vesselResult?.Objects;
                 if (vessels != null)
                 {

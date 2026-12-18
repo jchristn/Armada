@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Vessel, WorkspaceStatusResult } from '@armada/client/types/models';
+import type { Vessel, WorkspaceStatusResult } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 
 interface WorkspaceVesselPickerProps {

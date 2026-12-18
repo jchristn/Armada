@@ -24,7 +24,7 @@ echo Proxy                      http://proxy.armada.test/
 echo.
 echo Harbor on this machine:
 echo   ServerLinkUrl  ws://admiral.armada.test/v1.0/harbor/connect
-echo   AccessKey      a bearer token (Server ^> Credentials on the Admiral)
+echo   AccessKey      from: armada token create --kind harbor --harbor HARBOR_ID
 echo.
 echo Without ingress, forward the ports instead (then use 127.0.0.1:7890 and 127.0.0.1:7891):
 echo   kubectl --context %PROFILE% -n armada port-forward svc/armada-admiral 7890:7890 7891:7891

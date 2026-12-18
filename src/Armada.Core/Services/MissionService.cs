@@ -150,6 +150,11 @@ namespace Armada.Core.Services
         /// </summary>
         public TimeSpan HarborReconnectWait { get; set; } = TimeSpan.FromMinutes(3);
 
+        /// <summary>
+        /// Opens lineages, passes them on to new missions and says what a freeze holds.
+        /// </summary>
+        public LineageContext Lineages => _Context.Lineages;
+
         #endregion
 
         #region Private-Members
@@ -275,6 +280,7 @@ namespace Armada.Core.Services
             _Context.LocalCommands = new LocalHostCommandExecutor();
             _Context.LocalFiles = new LocalDockFileSystem();
             _Context.Logging = _Logging;
+            _Context.Lineages = new LineageContext(_Database, _Settings, _Logging);
             _Context.Pass = _Pass;
             _Context.PromptTemplates = _PromptTemplates;
             _Context.Settings = _Settings;
@@ -288,6 +294,7 @@ namespace Armada.Core.Services
             _Context.MissionAdmissionPipeline = new MissionAdmissionPipeline(this, _Context);
             _Context.MissionCaptainRouter = new MissionCaptainRouter(this, _Context);
             _Context.MissionDispatchPass = new MissionDispatchPass(this, _Context);
+            _Context.TurnAdmissionPass = new TurnAdmissionPass(_Context);
             _Context.MissionTierUpService = new MissionTierUpService(this, _Context);
             _Context.MissionFailureCapture = new MissionFailureCapture(this, _Context);
             _Context.MissionHandoffService = new MissionHandoffService(this, _Context);
@@ -352,6 +359,10 @@ namespace Armada.Core.Services
         /// <inheritdoc />
         public IDisposable BeginDispatchPass()
             => _Context.MissionDispatchPass.BeginDispatchPass();
+
+        /// <inheritdoc />
+        public Task AdmitTurnsAsync(TurnDispatcher turns, string? memoryHold, CancellationToken token = default)
+            => _Context.TurnAdmissionPass.AdmitAsync(turns, memoryHold, token);
 
         /// <inheritdoc />
         public Task<DispatchCapacity> ReadDispatchCapacityAsync(CancellationToken token = default)

@@ -9,13 +9,13 @@ import libSource from '../../lib/harborMetrics.ts?raw';
 import harborsSource from '../../pages/Harbors.tsx?raw';
 import tokenUsageSource from '../../pages/TokenUsage.tsx?raw';
 import HarborMetricsPanel from './HarborMetricsPanel';
-import { getHarborMetrics } from '@armada/client';
+import { getHarborMetrics } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
 import type { I18nCatalog } from '../../i18n/runtime';
-import type { HarborMetrics } from '@armada/client/types/models';
+import type { HarborMetrics } from 'armada-ai-client/types/models';
 import { LINK_STATE_LABELS, formatDurationMs, linkStrip, sparklineRuns, tokenUsageLink, bucketTimes, hasAnyData } from '../../lib/harborMetrics';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getHarborMetrics: vi.fn(),
   getTokenUsage: vi.fn().mockResolvedValue({ buckets: [], totalTokens: 0, recordCount: 0 }),
 }));

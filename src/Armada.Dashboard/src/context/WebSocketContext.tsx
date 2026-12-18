@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { useAuth } from './AuthContext';
-import { ArmadaSocket, buildSocketUrl } from '@armada/client/socket';
+import { ArmadaSocket, buildSocketUrl } from 'armada-ai-client/socket';
 
 type MessageHandler = (msg: WebSocketMessage) => void;
 

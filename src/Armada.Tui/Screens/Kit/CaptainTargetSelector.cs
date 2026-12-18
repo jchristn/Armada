@@ -277,7 +277,7 @@ namespace Armada.Tui.Screens.Kit
                 List<Captain>? captains = null;
                 try
                 {
-                    EnumerationResult<Captain>? page = await client.Captains.ListAsync(new ArmadaPageQuery(1000), token).ConfigureAwait(false);
+                    EnumerationResult<Captain>? page = await ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), client.Captains.ListAsync, token).ConfigureAwait(false);
                     captains = page?.Objects;
                 }
                 catch (Exception)
@@ -308,7 +308,7 @@ namespace Armada.Tui.Screens.Kit
                 {
                     RuntimeLoginQuery query = new RuntimeLoginQuery();
                     query.MaxResults = 1000;
-                    EnumerationResult<RuntimeLogin>? page = await client.RuntimeLogins.ListAsync(query, token).ConfigureAwait(false);
+                    EnumerationResult<RuntimeLogin>? page = await ArmadaPaging.ReadWholeAsync(query, client.RuntimeLogins.ListAsync, token).ConfigureAwait(false);
                     logins = page?.Objects ?? new List<RuntimeLogin>();
                 }
                 catch (Exception)

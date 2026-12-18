@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Employee, EmployeeRevision, OrganizationTreeNode } from '@armada/client/types/models';
+import type { Employee, EmployeeRevision, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import {
   ApiError, enumerateEmployeeRevisions, enumerateEmployees, getEmployee, getEmployeeDuties, getEmployeeRevision, getOrganizationTree,
   getPromptTemplate, listCaptains, listPromptTemplates, retireEmployee, rollbackEmployee, updateEmployee,
-} from '@armada/client';
+} from 'armada-ai-client';
 import Configuration from './Configuration';
 import EmployeeDetail from './EmployeeDetail';
 import NotFound from './NotFound';
@@ -13,8 +13,8 @@ import OrganizationHub from './OrganizationHub';
 import { NAVIGATION_MAP_URL } from '../lib/navTargets';
 import { translateTemplate } from '../i18n/runtime';
 
-vi.mock('@armada/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@armada/client')>();
+vi.mock('armada-ai-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('armada-ai-client')>();
   return {
     ...actual,
     enumerateEmployees: vi.fn(), getEmployee: vi.fn(), getEmployeeDuties: vi.fn(), getOrganizationTree: vi.fn(), enumerateEmployeeRevisions: vi.fn(),
@@ -160,7 +160,7 @@ describe('Employee page', () => {
   it('shows the manager and what each duty asks for', async () => {
     renderAt('/employees/emp_ann');
     expect(await screen.findByRole('link', { name: 'Lead' })).toHaveAttribute('href', '/employees/emp_lead');
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Definition', 'History']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Definition', 'Permissions', 'Activity', 'History']);
     expect(await screen.findByText('Changes the code and submits a result.')).toBeInTheDocument();
   });
 

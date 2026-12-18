@@ -181,7 +181,7 @@ namespace Armada.Tui.Screens.Operations
                 new KeyHint("c", "Copy FIX THIS"),
                 new KeyHint("x", "Export"),
                 new KeyHint("r", "Recovery"),
-                new KeyHint("a", "Ask Armada"),
+                new KeyHint("a", "Ask your executive"),
                 new KeyHint("j", "JSON"),
                 new KeyHint("s", "Resolve"),
                 new KeyHint("p", Entry.Pinned ? "Unpin" : "Pin"),
@@ -368,14 +368,14 @@ namespace Armada.Tui.Screens.Operations
         }
 
         /// <summary>
-        /// Open Ask Armada with the canonical failure prompt in the composer; without an Ask session, copy the prompt.
+        /// Open the executive dock with the canonical failure prompt in the composer; without an Ask session, copy the prompt.
         /// </summary>
         public void AskArmada()
         {
             if (Entry == null) return;
             string prompt = BlackBoxText.AskPrompt(BlackBoxText.SubjectId(Entry));
             if (_Screen.Context.Ask != null) _Screen.Context.Ask.AskWithPrompt(prompt);
-            else _Screen.Context.Clipboard.Copy(prompt, "Ask Armada prompt");
+            else _Screen.Context.Clipboard.Copy(prompt, "Prompt");
         }
 
         /// <summary>
@@ -401,7 +401,7 @@ namespace Armada.Tui.Screens.Operations
 
             ArmadaPageQuery query = new ArmadaPageQuery();
             query.MaxResults = 1000;
-            _Screen.Call((c, t) => c.Vessels.ListAsync(query, t), r => OpenDispatch(change, BlackBoxResilienceText.ArmadaVesselId(r?.Objects)), null, ex => OpenDispatch(change, null));
+            _Screen.Call((c, t) => ArmadaPaging.ReadWholeAsync(query, c.Vessels.ListAsync, t), r => OpenDispatch(change, BlackBoxResilienceText.ArmadaVesselId(r?.Objects)), null, ex => OpenDispatch(change, null));
             return true;
         }
 
@@ -630,7 +630,7 @@ namespace Armada.Tui.Screens.Operations
                 return doc;
             }
 
-            doc.Note("c " + _Screen.Tr("Copy FIX THIS") + "   x " + _Screen.Tr("Export") + "   r " + _Screen.Tr("Recovery") + "   a " + _Screen.Tr("Ask Armada")
+            doc.Note("c " + _Screen.Tr("Copy FIX THIS") + "   x " + _Screen.Tr("Export") + "   r " + _Screen.Tr("Recovery") + "   a " + _Screen.Tr("Ask your executive")
                 + "   j JSON   s " + _Screen.Tr("Resolve") + "   p " + _Screen.Tr(e.Pinned ? "Unpin" : "Pin") + "   n " + _Screen.Tr("Note") + (OffersOpen ? "   o " + _Screen.Tr("Open entry") : "")
                 + (BlackBoxResilienceText.TopChange(e) != null ? "   A " + _Screen.Tr("Draft Armada fix") : ""), doc.Theme.Accent);
             doc.Section("Black Box");

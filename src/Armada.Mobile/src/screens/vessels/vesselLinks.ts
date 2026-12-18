@@ -1,4 +1,4 @@
-import type { Vessel } from '@armada/client/types/models';
+import type { Vessel } from 'armada-ai-client/types/models';
 
 /**
  * App paths the vessel screens open, in one place. Where the dashboard passes router state (Dispatch, Run Check), the

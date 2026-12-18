@@ -1,33 +1,34 @@
 namespace Armada.Core.Services
 {
     using System;
+    using System.Collections.Generic;
+    using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Settings;
 
     /// <summary>
-    /// Resolves the CLI tool permission policy of a captain launch. Most specific wins.
-    /// <para>Ask turns (and milestone narrations):</para>
+    /// Resolves the CLI tool permission policy of a captain launch. The first source that has one decides.
+    /// <para>Turns of a conversation (and milestone narrations):</para>
     /// <list type="number">
-    /// <item>the thread's CliPermissionPolicy;</item>
-    /// <item>the captain's CliPermissionPolicy, except that a captain-level Bypass is honored only when
-    /// Ask.CaptainAutoApprove is true (Ask turns can be started by any user of the tenant);</item>
-    /// <item>when Ask.CaptainAutoApprove is true, the captain's legacy autoApprove option (absent or true is Bypass,
-    /// false is Refuse), which reproduces the behavior before CLI tool permissions;</item>
-    /// <item>Permissions.AskDefaultPolicy (default ApproveInArmada).</item>
+    /// <item>the conversation's CliPermissionPolicy;</item>
+    /// <item>the employee's CliPermissionPolicy;</item>
+    /// <item>the captain's CliPermissionPolicy, except that a captain-level Bypass counts only when
+    /// Permissions.TurnDefaultPolicy is Bypass too (any user of the tenant can start a turn);</item>
+    /// <item>Permissions.TurnDefaultPolicy (default ApproveInArmada).</item>
     /// </list>
     /// <para>Missions:</para>
     /// <list type="number">
-    /// <item>the vessel's legacy AutoApprove override: true is Bypass;</item>
+    /// <item>the run's Approve all choice, which is Bypass;</item>
+    /// <item>the employee's CliPermissionPolicy;</item>
     /// <item>the captain's CliPermissionPolicy;</item>
-    /// <item>the captain's explicit legacy autoApprove option (true is Bypass, false is Refuse);</item>
-    /// <item>Permissions.MissionDefaultPolicy (default Bypass, the behavior of a captain without autoApprove before).</item>
+    /// <item>Permissions.MissionDefaultPolicy (default Bypass).</item>
     /// </list>
-    /// A vessel AutoApprove of false caps a mission's result below Bypass (Bypass becomes Refuse). Finally,
-    /// ApproveInArmada falls back to Refuse when the runtime has no prompt hook (see <see cref="SupportsPromptHook"/>), a
-    /// Claude Code, Mux or Pi launch has no scoped MCP token, or the launch runs on a Harbor that cannot send the runtime's
-    /// prompts to Armada (it advertises <see cref="Armada.Core.Harbor.HarborProtocol.CliPermissionPromptCapability"/>
-    /// when it can).
+    /// A Deny rule for every tool that applies to a mission turns Bypass into Refuse, unless the run was approved as a
+    /// whole: with the bypass flag the CLI never asks, so the rule would not be seen. Finally, ApproveInArmada falls back to
+    /// Refuse when the runtime has no prompt hook (see <see cref="SupportsPromptHook"/>), a Claude Code, Mux or Pi launch has
+    /// no scoped MCP token, or the launch runs on a Harbor that cannot send the runtime's prompts to Armada (it advertises
+    /// <see cref="Armada.Core.Harbor.HarborProtocol.CliPermissionPromptCapability"/> when it can).
     /// </summary>
     public static class CliPermissionPolicyResolver
     {
@@ -75,7 +76,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Whether a runtime reaches Armada's permission prompt tool over its scoped MCP connection, so ApproveInArmada
-        /// needs a scoped session token.
+        /// needs a run token.
         /// </summary>
         /// <param name="runtime">Runtime.</param>
         /// <returns>True for Claude Code, Mux and Pi.</returns>
@@ -85,54 +86,69 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Resolve the policy of an Ask turn.
+        /// Resolve the policy of a conversation turn.
         /// </summary>
         /// <param name="settings">Admiral settings.</param>
         /// <param name="thread">Thread, or null.</param>
         /// <param name="captain">Captain.</param>
-        /// <param name="hasSessionToken">Whether the turn's captain gets a thread-scoped MCP token.</param>
+        /// <param name="hasSessionToken">Whether the turn's captain gets a run token.</param>
         /// <returns>The resolution; never null.</returns>
-        public static CliPermissionResolution ResolveForAsk(ArmadaSettings settings, AskThread? thread, Captain captain, bool hasSessionToken)
+        public static CliPermissionResolution ResolveForAsk(ArmadaSettings settings, Conversation? thread, Captain captain, bool hasSessionToken)
         {
-            return ResolveForAsk(settings, thread, captain, hasSessionToken, false);
+            return ResolveForAsk(settings, thread, captain, hasSessionToken, false, null);
         }
 
         /// <summary>
-        /// Resolve the policy of an Ask turn, where the turn may run on a Harbor (chosen when it launches).
+        /// Resolve the policy of a conversation turn whose employee is not known, where the turn may run on a Harbor.
         /// </summary>
         /// <param name="settings">Admiral settings.</param>
         /// <param name="thread">Thread, or null.</param>
         /// <param name="captain">Captain.</param>
-        /// <param name="hasSessionToken">Whether the turn's captain gets a thread-scoped MCP token.</param>
-        /// <param name="harborCanPrompt">Whether a connected Harbor the turn may run on can send the runtime's permission
-        /// prompts to Armada (see <see cref="Armada.Core.Harbor.HarborProtocol.CliPermissionPromptCapability"/>).</param>
+        /// <param name="hasSessionToken">Whether the turn's captain gets a run token.</param>
+        /// <param name="harborCanPrompt">Whether a connected Harbor can send the runtime's permission prompts to Armada.</param>
         /// <returns>The resolution; never null.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="settings"/> or <paramref name="captain"/> is null.</exception>
-        public static CliPermissionResolution ResolveForAsk(ArmadaSettings settings, AskThread? thread, Captain captain, bool hasSessionToken, bool harborCanPrompt)
+        public static CliPermissionResolution ResolveForAsk(ArmadaSettings settings, Conversation? thread, Captain captain, bool hasSessionToken, bool harborCanPrompt)
+        {
+            return ResolveForAsk(settings, thread, captain, hasSessionToken, harborCanPrompt, null);
+        }
+
+        /// <summary>
+        /// Resolve the policy of a conversation turn, where the turn may run on a Harbor (chosen when it launches).
+        /// </summary>
+        /// <param name="settings">Admiral settings.</param>
+        /// <param name="thread">Thread, or null.</param>
+        /// <param name="captain">Captain.</param>
+        /// <param name="hasSessionToken">Whether the turn's captain gets a run token.</param>
+        /// <param name="harborCanPrompt">Whether a connected Harbor the turn may run on can send the runtime's permission
+        /// prompts to Armada (see <see cref="Armada.Core.Harbor.HarborProtocol.CliPermissionPromptCapability"/>).</param>
+        /// <param name="employee">The executive who answers, or null.</param>
+        /// <returns>The resolution; never null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="settings"/> or <paramref name="captain"/> is null.</exception>
+        public static CliPermissionResolution ResolveForAsk(ArmadaSettings settings, Conversation? thread, Captain captain, bool hasSessionToken, bool harborCanPrompt, Employee? employee)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             if (captain == null) throw new ArgumentNullException(nameof(captain));
 
             CliPermissionResolution resolution = new CliPermissionResolution();
-            bool trustCaptain = settings.Ask.CaptainAutoApprove;
             if (thread != null && thread.CliPermissionPolicy.HasValue)
             {
                 resolution.Requested = thread.CliPermissionPolicy.Value;
-                resolution.Source = CliPermissionPolicySourceEnum.AskThread;
+                resolution.Source = CliPermissionPolicySourceEnum.Conversation;
             }
-            else if (captain.CliPermissionPolicy.HasValue && (captain.CliPermissionPolicy.Value != CliPermissionPolicyEnum.Bypass || trustCaptain))
+            else if (employee?.CliPermissionPolicy != null)
+            {
+                resolution.Requested = employee.CliPermissionPolicy.Value;
+                resolution.Source = CliPermissionPolicySourceEnum.Employee;
+            }
+            else if (captain.CliPermissionPolicy.HasValue && (captain.CliPermissionPolicy.Value != CliPermissionPolicyEnum.Bypass || settings.Permissions.TurnDefaultPolicy == CliPermissionPolicyEnum.Bypass))
             {
                 resolution.Requested = captain.CliPermissionPolicy.Value;
                 resolution.Source = CliPermissionPolicySourceEnum.Captain;
             }
-            else if (trustCaptain && !captain.CliPermissionPolicy.HasValue)
-            {
-                resolution.Requested = CaptainRuntimeOptions.GetAutoApprove(captain) ? CliPermissionPolicyEnum.Bypass : CliPermissionPolicyEnum.Refuse;
-                resolution.Source = CliPermissionPolicySourceEnum.CaptainAutoApprove;
-            }
             else
             {
-                resolution.Requested = settings.Permissions.AskDefaultPolicy;
+                resolution.Requested = settings.Permissions.TurnDefaultPolicy;
                 resolution.Source = CliPermissionPolicySourceEnum.ServerDefault;
             }
 
@@ -146,54 +162,35 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="settings">Admiral settings.</param>
         /// <param name="captain">Captain.</param>
-        /// <param name="vessel">Mission vessel, or null.</param>
-        /// <param name="hasSessionToken">Whether the launch carries a mission-scoped MCP token.</param>
+        /// <param name="employee">Employee the mission is for, or null.</param>
+        /// <param name="hasSessionToken">Whether the launch carries a run token.</param>
         /// <param name="remoteHarbor">Whether the launch runs on a Harbor.</param>
-        /// <returns>The resolution; never null.</returns>
-        public static CliPermissionResolution ResolveForMission(ArmadaSettings settings, Captain captain, Vessel? vessel, bool hasSessionToken, bool remoteHarbor)
-        {
-            return ResolveForMission(settings, captain, vessel, hasSessionToken, remoteHarbor, false);
-        }
-
-        /// <summary>
-        /// Resolve the policy of a mission launch, knowing whether its Harbor can send permission prompts to Armada.
-        /// </summary>
-        /// <param name="settings">Admiral settings.</param>
-        /// <param name="captain">Captain.</param>
-        /// <param name="vessel">Mission vessel, or null.</param>
-        /// <param name="hasSessionToken">Whether the launch carries a mission-scoped MCP token.</param>
-        /// <param name="remoteHarbor">Whether the launch runs on a Harbor.</param>
-        /// <param name="approvalOptions">Optional per-run approval override.</param>
         /// <param name="harborCanPrompt">With <paramref name="remoteHarbor"/>, whether that Harbor can send the runtime's
         /// permission prompts to Armada.</param>
+        /// <param name="approvalOptions">Approval choices of the run, or null.</param>
+        /// <param name="deniesEveryTool">Whether a Deny rule for every tool applies (see <see cref="DeniesEveryTool"/>).</param>
         /// <returns>The resolution; never null.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="settings"/> or <paramref name="captain"/> is null.</exception>
-        public static CliPermissionResolution ResolveForMission(ArmadaSettings settings, Captain captain, Vessel? vessel, bool hasSessionToken, bool remoteHarbor, bool harborCanPrompt, RunApprovalOptions? approvalOptions = null)
+        public static CliPermissionResolution ResolveForMission(ArmadaSettings settings, Captain captain, Employee? employee, bool hasSessionToken, bool remoteHarbor, bool harborCanPrompt = false, RunApprovalOptions? approvalOptions = null, bool deniesEveryTool = false)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             if (captain == null) throw new ArgumentNullException(nameof(captain));
 
             CliPermissionResolution resolution = new CliPermissionResolution();
-            bool? legacy = CaptainRuntimeOptions.GetExplicitAutoApprove(captain.RuntimeOptionsJson);
             if (approvalOptions?.ApproveAll == true)
             {
                 resolution.Requested = CliPermissionPolicyEnum.Bypass;
                 resolution.Source = CliPermissionPolicySourceEnum.RunApproval;
             }
-            else if (vessel != null && vessel.AutoApprove == true)
+            else if (employee?.CliPermissionPolicy != null)
             {
-                resolution.Requested = CliPermissionPolicyEnum.Bypass;
-                resolution.Source = CliPermissionPolicySourceEnum.VesselAutoApprove;
+                resolution.Requested = employee.CliPermissionPolicy.Value;
+                resolution.Source = CliPermissionPolicySourceEnum.Employee;
             }
             else if (captain.CliPermissionPolicy.HasValue)
             {
                 resolution.Requested = captain.CliPermissionPolicy.Value;
                 resolution.Source = CliPermissionPolicySourceEnum.Captain;
-            }
-            else if (legacy.HasValue)
-            {
-                resolution.Requested = legacy.Value ? CliPermissionPolicyEnum.Bypass : CliPermissionPolicyEnum.Refuse;
-                resolution.Source = CliPermissionPolicySourceEnum.CaptainAutoApprove;
             }
             else
             {
@@ -201,15 +198,27 @@ namespace Armada.Core.Services
                 resolution.Source = CliPermissionPolicySourceEnum.ServerDefault;
             }
 
-            if (approvalOptions?.ApproveAll != true && vessel != null && vessel.AutoApprove == false && resolution.Requested == CliPermissionPolicyEnum.Bypass)
+            if (deniesEveryTool && resolution.Requested == CliPermissionPolicyEnum.Bypass && resolution.Source != CliPermissionPolicySourceEnum.RunApproval)
             {
                 resolution.Requested = CliPermissionPolicyEnum.Refuse;
-                resolution.Source = CliPermissionPolicySourceEnum.VesselAutoApprove;
+                resolution.Source = CliPermissionPolicySourceEnum.DenyRule;
             }
 
             ApplyFallback(resolution, captain.Runtime, hasSessionToken, remoteHarbor, harborCanPrompt);
             resolution.Note = BuildNote(resolution, captain.Runtime, false);
             return resolution;
+        }
+
+        /// <summary>
+        /// Whether one of the rules denies every tool.
+        /// </summary>
+        /// <param name="rules">Rules that apply to the run.</param>
+        /// <returns>True when a Deny rule has the pattern <c>*</c>.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="rules"/> is null.</exception>
+        public static bool DeniesEveryTool(IEnumerable<CliPermissionRule> rules)
+        {
+            if (rules == null) throw new ArgumentNullException(nameof(rules));
+            return rules.Any(r => r.Action == CliPermissionRuleActionEnum.Deny && r.Pattern == CliPermissionRulePattern.EveryTool);
         }
 
         /// <summary>
@@ -261,16 +270,16 @@ namespace Armada.Core.Services
             switch (resolution.Source)
             {
                 case CliPermissionPolicySourceEnum.RunApproval: from = "this run's Approve all override"; break;
-                case CliPermissionPolicySourceEnum.AskThread: from = "this conversation's CLI tools setting"; break;
-                case CliPermissionPolicySourceEnum.VesselAutoApprove: from = "the vessel's auto-approve override"; break;
+                case CliPermissionPolicySourceEnum.Conversation: from = "this conversation's CLI tools setting"; break;
+                case CliPermissionPolicySourceEnum.Employee: from = "the employee's CLI tool permission policy"; break;
+                case CliPermissionPolicySourceEnum.DenyRule: from = "a Deny rule for every tool"; break;
                 case CliPermissionPolicySourceEnum.Captain: from = "the captain's CLI tool permission policy"; break;
-                case CliPermissionPolicySourceEnum.CaptainAutoApprove: from = "the captain's auto-approve option"; break;
-                default: from = ask ? "the server default (Permissions.AskDefaultPolicy)" : "the server default (Permissions.MissionDefaultPolicy)"; break;
+                default: from = ask ? "the server default (Permissions.TurnDefaultPolicy)" : "the server default (Permissions.MissionDefaultPolicy)"; break;
             }
 
             string where = ask
-                ? "Change it in the conversation header (CLI tools), on the captain, or in Settings > CLI Tool Permissions."
-                : "Change it on the captain, with the vessel's auto-approve override, or in Settings > CLI Tool Permissions.";
+                ? "Change it in the conversation header (CLI tools), on the employee or the captain, or in Settings > CLI Tool Permissions."
+                : "Change it on the employee or the captain, or in Settings > CLI Tool Permissions.";
 
             string text = NotePrefix + resolution.Effective + " (from " + from + ").";
             if (resolution.FallbackReason.HasValue)
@@ -283,7 +292,7 @@ namespace Armada.Core.Services
                             ? "neither the Admiral host nor a connected Harbor has Mux " + MuxCapabilities.PermissionPromptToolVersion.ToString(3) + " or later, which added --permission-prompt-tool"
                             : "this captain's runtime has no permission prompt hook Armada can answer";
                         break;
-                    case CliPermissionFallbackReasonEnum.NoSessionToken: why = "the launch has no scoped Armada MCP token (Mcp.MissionScopedTokens is off or the owner is unknown)"; break;
+                    case CliPermissionFallbackReasonEnum.NoSessionToken: why = "the launch has no run token (nobody owns the mission)"; break;
                     default:
                         why = runtime == AgentRuntimeEnum.Mux
                             ? "the captain runs on a Harbor that cannot send Mux permission prompts to Armada (update the Harbor, and install Mux " + MuxCapabilities.PermissionPromptToolVersion.ToString(3) + " or later there)"

@@ -1,13 +1,13 @@
 import { useDuplicateRequest } from '../lib/useDuplicateRequest';
-import { getVessel } from '@armada/client';
+import { getVessel } from 'armada-ai-client';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { listVessels, listFleets, listPipelines, createVessel, deleteVessel } from '@armada/client';
+import { listVessels, listFleets, listPipelines, createVessel, deleteVessel } from 'armada-ai-client';
 import { useVesselSyncStatus } from '../lib/useVesselSyncStatus';
-import { listAll } from '@armada/client/paging';
+import { listAll } from 'armada-ai-client/paging';
 import BranchesModal from '../components/vessels/BranchesModal';
 import VesselCleanupModal from '../components/vessels/VesselCleanupModal';
-import type { Fleet, Vessel, Pipeline } from '@armada/client/types/models';
+import type { Fleet, Vessel, Pipeline } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingValue from '../components/shared/LoadingValue';
 import ActionMenu from '../components/shared/ActionMenu';

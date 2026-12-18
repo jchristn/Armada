@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { Employee, EmployeeRevision, OrganizationTreeNode, PromptTemplate } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Employee, EmployeeRevision, OrganizationTreeNode, PromptTemplate } from 'armada-ai-client/types/models';
 import WorkLayout from '../app/(app)/(work)/_layout';
 import EmployeeRoute from '../app/(app)/(work)/employees/[id]';
 import OrganizationRoute from '../app/(app)/(work)/organization';
@@ -11,7 +11,7 @@ import { employeeCopy, employeePayload, employeeValues, managerChoices } from '.
 import { orgChartRows, searchOrgChart } from '../screens/organization/orgChart';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 

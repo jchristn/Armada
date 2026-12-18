@@ -550,7 +550,7 @@ for admins) run as you: from Ask they are refused when you lack the role, never 
   proposal (approving it runs a dry run, then confirms it); **Draft an Armada fix mission** (built from the entry's top
   proposed Armada change, its acceptance and regression tests and the code pointers at the build commit) and
   **Compare with similar failures** ask the captain. A mission id mentioned in the conversation links its entry's card automatically.
-- **Prompt guidance**: the built-in `ask.system` template has a "Black box" section with the answer shape above, the
+- **Prompt guidance**: the built-in `executive.system` template has a "Black box" section with the answer shape above, the
   resilience bias (first assess whether Armada's handoff and landing could have handled it, cite the Resilience
   section, offer Draft an Armada fix mission), the rule never to invent files, commits or missions that are not in the entry, saying so when a fact is missing (for
   example an entry captured by the sweeper), offering the mission's FailureReason when there is no entry, and offering
@@ -1773,7 +1773,7 @@ request)` run only what the entry recorded:
 `BlackBoxConfigurationResolver.Resolve` records, with sources: LandingMode (voyage, vessel, global, MergeAndPush),
 AutoMergePullRequests (voyage, global), BranchCleanupPolicy (vessel, global), the
 mission's RequiresReview, WaitForVoyageWorkers, DependsOnMissionId, Employee, MissionMode and Tier, the vessel's
-MaxParallelVoyages, MaxParallelMissionsPerVoyage, AutoApprove, RequirePassingChecksToLand, DefinitionOfDone settings, AutoLandEnabled,
+MaxParallelVoyages, MaxParallelMissionsPerVoyage, RequirePassingChecksToLand, DefinitionOfDone settings, AutoLandEnabled,
 ProtectedPathPatterns and DefaultPipelineId, the workflow profile's name, BuildCommand and UnitTestCommand, TestCommand
 and LintCommand (vessel override, else profile), MergeQueueTestCommand, the captain's runtime, model, endpoint,
 reasoning effort and permission policy, the employee's CaptainPriorities, PriorityAvailability, PriorityExhaustion and
@@ -2088,7 +2088,7 @@ Plan section 10. The pieces, in `Armada.Core.Services.Ask` unless noted:
   admin-level reads stay allowlisted because the gate wraps the registry check: a thread call runs as the thread
   owner, so `get_blackbox_retention` (TenantAdmin) and `get_blackbox_storage` / `export_blackbox_fixture` (AdminOnly)
   are refused with Forbidden for an owner without the role (`E2E.AskThreads` admin_reads_keep_caller_authorization).
-- **Prompt** (`AskBlackBoxGuidance.Section`): the "## Black box" section of the built-in `ask.system` template (get
+- **Prompt** (`AskBlackBoxGuidance.Section`): the "## Black box" section of the built-in `executive.system` template (get
   the summary first, read only the needed sections, page evidence, answer with What happened / Why / My opinion /
   What could have been done differently / Next steps, never invent files, commits or missions, say when facts are
   missing, offer FailureReason when there is no entry, offer to save the opinion as a note). An untouched earlier

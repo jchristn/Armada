@@ -102,6 +102,7 @@ namespace Armada.Tui.Screens.Kit
                 case CaptainTargetSourceEnum.Stage: return "Pipeline stage";
                 case CaptainTargetSourceEnum.Employee: return "Employee";
                 case CaptainTargetSourceEnum.Server: return "Server setting";
+                case CaptainTargetSourceEnum.Executive: return "Employee that asked for the work";
                 default: return "Unknown";
             }
         }

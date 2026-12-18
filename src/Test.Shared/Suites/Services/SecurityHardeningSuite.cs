@@ -38,25 +38,13 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(Case("auto_approve_defaults_to_true", "Auto-approve stays on unless a captain turns it off", TestTags.Positive, () =>
+            cases.Add(Case("bypass_follows_the_policy", "A captain without a command policy bypasses, as the mission default does; every other policy does not", TestTags.Positive, () =>
             {
                 AssertTrue(CaptainRuntimeOptions.GetAutoApprove(null));
                 AssertTrue(CaptainRuntimeOptions.GetAutoApprove(new Captain("c1")));
-                AssertTrue(CaptainRuntimeOptions.GetAutoApprove(new Captain("c2") { RuntimeOptionsJson = "{\"autoApprove\":true}" }));
-                AssertFalse(CaptainRuntimeOptions.GetAutoApprove(new Captain("c3") { RuntimeOptionsJson = "{\"autoApprove\":false}" }));
-                AssertTrue(CaptainRuntimeOptions.GetAutoApprove(new Captain("c4") { RuntimeOptionsJson = "not json" }));
-            }));
-
-            cases.Add(Case("with_auto_approve_preserves_other_keys", "Setting autoApprove keeps runtime-specific options", TestTags.Positive, () =>
-            {
-                string? json = CaptainRuntimeOptions.WithAutoApprove("{\"endpoint\":\"local\",\"approvalPolicy\":\"ask\"}", false);
-                AssertNotNull(json);
-                RuntimeOptionsProbe options = JsonHelper.Deserialize<RuntimeOptionsProbe>(json!);
-                AssertEqual("local", options.Endpoint, "endpoint kept");
-                AssertEqual("ask", options.ApprovalPolicy, "approvalPolicy kept");
-                AssertEqual((bool?)false, options.AutoApprove, "autoApprove written as false");
-                AssertEqual(false, CaptainRuntimeOptions.GetExplicitAutoApprove(json));
-                AssertNull(CaptainRuntimeOptions.WithAutoApprove("{\"autoApprove\":false}", null));
+                AssertTrue(CaptainRuntimeOptions.GetAutoApprove(new Captain("c2") { CliPermissionPolicy = CliPermissionPolicyEnum.Bypass }));
+                AssertFalse(CaptainRuntimeOptions.GetAutoApprove(new Captain("c3") { CliPermissionPolicy = CliPermissionPolicyEnum.Refuse }));
+                AssertFalse(CaptainRuntimeOptions.GetAutoApprove(new Captain("c4") { CliPermissionPolicy = CliPermissionPolicyEnum.ApproveInArmada }));
             }));
 
             cases.Add(Case("claude_code_without_auto_approve", "Claude Code drops --dangerously-skip-permissions when auto-approve is off", TestTags.Positive, () =>
@@ -117,7 +105,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("pi_token_never_in_argv_or_file", "A pi launch plan carries the session token only in the environment: not in argv, not in .pi/mcp.json", TestTags.Positive, () =>
             {
                 string token = "ses_secret_" + Guid.NewGuid().ToString("N");
-                CaptainLaunchIsolationPlan plan = CaptainThreadMcpPlanner.Plan(new CaptainThreadMcpPlanRequest
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(new CaptainThreadMcpPlanRequest
                 {
                     Runtime = AgentRuntimeEnum.Pi,
                     McpPort = 7891,
@@ -137,10 +125,10 @@ namespace Test.Shared.Suites.Services
             {
                 List<string> on = MuxCommandBuilder.BuildPrintArguments(Path.GetTempPath(), "p", null, null, new MuxCaptainOptions { Endpoint = "local" }, null, false);
                 AssertTrue(on.Contains("--yolo"));
-                List<string> off = MuxCommandBuilder.BuildPrintArguments(Path.GetTempPath(), "p", null, null, new MuxCaptainOptions { Endpoint = "local", AutoApprove = false }, null, false);
+                List<string> off = MuxCommandBuilder.BuildPrintArguments(Path.GetTempPath(), "p", null, null, new MuxCaptainOptions { Endpoint = "local" }, null, false, refuse: true);
                 AssertFalse(off.Contains("--yolo"));
                 AssertTrue(off.Contains("--approval-policy") && off.Contains("deny"));
-                List<string> explicitPolicy = MuxCommandBuilder.BuildPrintArguments(Path.GetTempPath(), "p", null, null, new MuxCaptainOptions { Endpoint = "local", AutoApprove = false, ApprovalPolicy = "auto" }, null, false);
+                List<string> explicitPolicy = MuxCommandBuilder.BuildPrintArguments(Path.GetTempPath(), "p", null, null, new MuxCaptainOptions { Endpoint = "local", ApprovalPolicy = "auto" }, null, false, refuse: true);
                 AssertTrue(explicitPolicy.Contains("--yolo"), "an explicit Mux policy wins");
             }));
 
@@ -172,13 +160,17 @@ namespace Test.Shared.Suites.Services
                     AssertFalse(RequestHistoryCaptureService.IsSensitiveKey(key), key);
             }));
 
-            cases.Add(Case("credential_redaction", "Credential reads mask the bearer token", TestTags.Positive, () =>
+            cases.Add(Case("credential_redaction", "Credential reads show no part of the token, its hash or its copy", TestTags.Positive, () =>
             {
-                Credential credential = new Credential("default", "default");
-                string token = credential.BearerToken;
+                Credential credential = TestAdmin.NewCredential("default", "default");
+                string token = credential.BearerToken!;
                 Credential redacted = Credential.Redact(credential);
-                AssertFalse(redacted.BearerToken.Contains(token.Substring(0, 8)));
-                AssertTrue(redacted.BearerToken.EndsWith(token.Substring(token.Length - 4)));
+                credential.TokenHash = CredentialTokens.Hash(token);
+                credential.EncryptedToken = "sealed";
+                redacted = Credential.Redact(credential);
+                AssertFalse(redacted.BearerToken!.Contains(token.Substring(token.Length - 4)), "no part of the token");
+                AssertNull(redacted.TokenHash, "no hash");
+                AssertNull(redacted.EncryptedToken, "no encrypted copy");
                 AssertEqual(credential.Id, redacted.Id);
             }));
 
@@ -192,9 +184,9 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("loopback_hostnames", "Loopback hostname detection", TestTags.Positive, () =>
             {
                 foreach (string host in new string[] { "localhost", "127.0.0.1", "127.0.0.2", "::1", "[::1]", "LOCALHOST" })
-                    AssertTrue(DefaultCredentialService.IsLoopbackHostname(host), host);
+                    AssertTrue(FirstCredentialService.IsLoopbackHostname(host), host);
                 foreach (string host in new string[] { "*", "+", "0.0.0.0", "192.168.1.10", "armada.example.com", "", "::" })
-                    AssertFalse(DefaultCredentialService.IsLoopbackHostname(host), host);
+                    AssertFalse(FirstCredentialService.IsLoopbackHostname(host), host);
             }));
 
             return new TestSuiteDescriptor(
@@ -216,7 +208,7 @@ namespace Test.Shared.Suites.Services
 
         private static Captain Off()
         {
-            return new Captain("off") { RuntimeOptionsJson = "{\"autoApprove\":false}" };
+            return new Captain("off") { CliPermissionPolicy = CliPermissionPolicyEnum.Refuse };
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Action body)

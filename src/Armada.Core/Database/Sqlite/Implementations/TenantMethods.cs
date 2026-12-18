@@ -339,55 +339,6 @@ namespace Armada.Core.Database.Sqlite.Implementations
         }
 
         /// <inheritdoc />
-        public async Task<TenantCreateRecord?> ReadCreateRecordAsync(string idempotencyKey, CancellationToken token = default)
-        {
-            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
-            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                return await TenantHostingStore.ReadCreateRecordAsync(conn, idempotencyKey, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
-        public async Task<bool> TryClaimCreateRecordAsync(TenantCreateRecord record, CancellationToken token = default)
-        {
-            if (record == null) throw new ArgumentNullException(nameof(record));
-            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
-            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                return await TenantHostingStore.TryClaimCreateRecordAsync(conn, true, record, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
-        public async Task CompleteCreateRecordAsync(string idempotencyKey, string tenantId, string responseJson, CancellationToken token = default)
-        {
-            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
-            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
-            if (responseJson == null) throw new ArgumentNullException(nameof(responseJson));
-            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
-            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                await TenantHostingStore.CompleteCreateRecordAsync(conn, idempotencyKey, tenantId, responseJson, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
-        public async Task ReleaseCreateRecordAsync(string idempotencyKey, CancellationToken token = default)
-        {
-            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
-            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
-            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                await TenantHostingStore.ReleaseCreateRecordAsync(conn, idempotencyKey, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
         public async Task<long> CountRowsAsync(string tenantId, string table, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
@@ -420,17 +371,6 @@ namespace Armada.Core.Database.Sqlite.Implementations
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 return await TenantHostingStore.PurgeRowsAsync(conn, true, tenantId, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
-        public async Task<int> PruneCreateRecordsAsync(DateTime olderThanUtc, CancellationToken token = default)
-        {
-            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
-            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                return await TenantHostingStore.PruneCreateRecordsAsync(conn, true, olderThanUtc, token).ConfigureAwait(false);
             }
         }
 

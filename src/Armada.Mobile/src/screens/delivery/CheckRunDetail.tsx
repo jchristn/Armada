@@ -1,7 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from '@armada/client';
-import type { CheckRun, Vessel, WorkflowProfile } from '@armada/client/types/models';
+import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { CheckRun, Vessel, WorkflowProfile } from 'armada-ai-client/types/models';
 import { formatCheckDuration, formatCoverageMetric } from '@dashboard/lib/deliveryForms';
 import {
   buildCheckRunComparison, formatCheckRunComparisonScope, formatCheckRunComparisonSummary, formatSignedCountDelta, formatSignedDurationDelta,
@@ -51,7 +52,7 @@ export function CheckRunDetailView({ id, embedded, onDeleted, onChanged }: Check
     const [vessel, profile, related] = await Promise.all([
       run.vesselId ? getVessel(run.vesselId).catch(() => null) : Promise.resolve(null),
       run.workflowProfileId ? getWorkflowProfile(run.workflowProfileId).catch(() => null) : Promise.resolve(null),
-      run.vesselId ? listCheckRuns({ maxResults: 1000, filters: { vesselId: run.vesselId, type: run.type } }).catch(() => null) : Promise.resolve(null),
+      run.vesselId ? listAll(listCheckRuns, { filters: { vesselId: run.vesselId, type: run.type } }).catch(() => null) : Promise.resolve(null),
     ]);
     return { run, vessel, profile, comparison: related?.objects ? buildCheckRunComparison(run, related.objects) : null };
   }, [id], { live: ['check-run.'], fallbackError: t('Failed to load check run.') });

@@ -9,7 +9,7 @@ namespace Armada.Core.Models
     /// launched, started, produced its first output, and ended, and how it ended. Written by the connection manager as
     /// the Harbor reports the job's lifecycle; read by the Harbor metrics series.
     /// </summary>
-    public class HarborJobRecord
+    public class HarborJobRecord : AttributedRecord
     {
         #region Public-Members
 

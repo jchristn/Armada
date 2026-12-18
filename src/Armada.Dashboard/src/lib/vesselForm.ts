@@ -1,4 +1,4 @@
-import type { Vessel, WorkerEnvelope } from '@armada/client/types/models';
+import type { Vessel, WorkerEnvelope } from 'armada-ai-client/types/models';
 
 /**
  * Editable vessel fields as held by the shared vessel form (Vessels list Create/Edit and the vessel page Edit).
@@ -22,7 +22,6 @@ export interface VesselFormState {
   maxParallelVoyages: string;
   maxParallelMissionsPerVoyage: string;
   serializeOverlappingMissions: boolean;
-  autoApproveMode: string;
   defaultPipelineId: string;
   requirePassingChecksToLand: boolean;
   protectedBranchPatterns: string;
@@ -65,7 +64,7 @@ export interface LandingModeOption {
 export const emptyVesselForm: VesselFormState = {
   name: '', fleetId: '', repoUrl: '', defaultBranch: 'main', localPath: '', workingDirectory: '',
   projectContext: '', styleGuide: '', enableModelContext: true, modelContext: '', gitHubTokenOverride: '', clearGitHubTokenOverride: false,
-  landingMode: 'LocalMerge', branchCleanupPolicy: 'LocalAndRemote', maxParallelVoyages: '1', maxParallelMissionsPerVoyage: '4', serializeOverlappingMissions: true, autoApproveMode: 'inherit', defaultPipelineId: '',
+  landingMode: 'LocalMerge', branchCleanupPolicy: 'LocalAndRemote', maxParallelVoyages: '1', maxParallelMissionsPerVoyage: '4', serializeOverlappingMissions: true, defaultPipelineId: '',
   requirePassingChecksToLand: false, protectedBranchPatterns: '', releaseBranchPrefix: 'release/', hotfixBranchPrefix: 'hotfix/',
   requirePullRequestForProtectedBranches: false, requireMergeQueueForReleaseBranches: false,
   secretScanEnabled: false, protectedPathPatterns: '', privateIdentifierDenylist: '',
@@ -129,7 +128,6 @@ export function vesselToForm(v: Vessel): VesselFormState {
     maxParallelVoyages: String(v.maxParallelVoyages ?? 1),
     maxParallelMissionsPerVoyage: String(v.maxParallelMissionsPerVoyage ?? 4),
     serializeOverlappingMissions: v.serializeOverlappingMissions ?? false,
-    autoApproveMode: v.autoApprove === true ? 'on' : v.autoApprove === false ? 'off' : 'inherit',
     defaultPipelineId: v.defaultPipelineId ?? '',
     requirePassingChecksToLand: v.requirePassingChecksToLand ?? false,
     protectedBranchPatterns: (v.protectedBranchPatterns || []).join('\n'),
@@ -218,7 +216,6 @@ export function buildVesselPayload(form: VesselFormState, existing: Vessel | nul
   payload.maxParallelVoyages = limit(form.maxParallelVoyages, 1);
   payload.maxParallelMissionsPerVoyage = limit(form.maxParallelMissionsPerVoyage, 4);
   payload.serializeOverlappingMissions = form.serializeOverlappingMissions;
-  payload.autoApprove = form.autoApproveMode === 'on' ? true : form.autoApproveMode === 'off' ? false : null;
   payload.defaultPipelineId = form.defaultPipelineId || null;
   payload.requirePassingChecksToLand = form.requirePassingChecksToLand;
   payload.protectedBranchPatterns = splitLines(form.protectedBranchPatterns);

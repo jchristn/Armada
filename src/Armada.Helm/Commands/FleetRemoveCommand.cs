@@ -21,7 +21,7 @@ namespace Armada.Helm.Commands
             string fleetId = settings.Id;
             if (!fleetId.StartsWith("flt_"))
             {
-                EnumerationResult<Fleet>? fleetResult = await GetAsync<EnumerationResult<Fleet>>("/api/v1/fleets").ConfigureAwait(false);
+                EnumerationResult<Fleet>? fleetResult = await GetAllAsync<Fleet>("/api/v1/fleets").ConfigureAwait(false);
                 List<Fleet>? fleets = fleetResult?.Objects;
                 if (fleets != null)
                 {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { createPlanningSession, getVesselReadiness, TimeoutError } from '@armada/client';
-import type { SelectedPlaybook, VesselReadinessResult } from '@armada/client/types/models';
+import { createPlanningSession, getVesselReadiness, TimeoutError } from 'armada-ai-client';
+import type { SelectedPlaybook, VesselReadinessResult } from 'armada-ai-client/types/models';
 import { canCaptainStartPlanning } from '@dashboard/lib/captains';
 import { errorMessage } from '../../build/useLiveResource';
 import { AppText, Banner, BottomSheet, Button, FormActions, TextField } from '../../components/ui';

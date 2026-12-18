@@ -4,14 +4,14 @@ name: 04-tablet-smoke
 ---
 - runFlow: ../01-sign-in.yaml
 - assertVisible:
-    id: "sidebar-/ask"
+    id: "sidebar-/executives"
 - assertNotVisible:
     id: "tab-ask"
 - takeScreenshot: tablet-ask
 - tapOn:
     id: "sidebar-toggle"
 - assertVisible:
-    id: "sidebar-/ask"
+    id: "sidebar-/executives"
 - takeScreenshot: tablet-rail
 - tapOn:
     id: "sidebar-toggle"
@@ -23,9 +23,9 @@ name: 04-tablet-smoke
     timeout: 15000
 - takeScreenshot: tablet-dashboard
 - tapOn:
-    id: "sidebar-/approvals"
+    id: "sidebar-/inbox"
 - extendedWaitUntil:
-    visible: "Approvals"
+    visible: "Needs You"
     timeout: 15000
 - takeScreenshot: tablet-approvals
 - openLink: "armada://configuration?tab=endpoints"

@@ -24,6 +24,12 @@ namespace Armada.Server.WebSocket
         public string? Id { get; set; } = null;
 
         /// <summary>
+        /// Elevation of the socket's session, for a command that needs one. Sent as the X-Armada-Elevation header of the
+        /// command's request, never in its body, and never stored.
+        /// </summary>
+        public string? Elevation { get; set; } = null;
+
+        /// <summary>
         /// Parameters of the path by name.
         /// </summary>
         public Dictionary<string, string>? Path { get; set; } = null;

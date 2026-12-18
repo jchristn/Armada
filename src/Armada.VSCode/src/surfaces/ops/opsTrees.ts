@@ -5,10 +5,11 @@
  */
 
 import * as vscode from 'vscode';
-import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from '@armada/client/types/models';
+import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { formatAge } from '../../util/format';
 import { ACTIVE_MISSION_STATUSES, FINISHED_MISSION_STATUSES, OpsDomain, OpsStore, QUEUED_MISSION_STATUSES, REVIEW_MISSION_STATUSES } from './opsStore';
+import { APPROVAL_KINDS } from '@dashboard/lib/inboxKinds';
 import { runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { captainLogin, captainLoginText, loginHostText, loginKey, loginNeedsSignIn, statusText } from './captainTargets';
 
@@ -19,6 +20,7 @@ const LOGIN_TOOLTIP = {
 };
 import { captainLook, elapsed, humanize, inboxLook, mergeLook, missionLook, StatusLook, voyageLook } from './presentation';
 import { BLOCKER_REASON_LABEL } from '@dashboard/lib/voyageBlockers';
+import { inboxDetail, inboxTitle } from './inboxWords';
 
 /** View ids (package.json contributes.views.armada). */
 export const OPS_VIEW_IDS = {
@@ -36,6 +38,10 @@ export const OPEN_VOYAGE_COMMAND = 'armada.voyage.open';
 export const OPEN_CAPTAIN_COMMAND = 'armada.captain.open';
 export const OPEN_INBOX_ITEM_COMMAND = 'armada.inbox.open';
 export const OPEN_MERGE_ENTRY_COMMAND = 'armada.merge.open';
+export const NEEDS_YOU_MORE_COMMAND = 'armada.needsYou.more';
+
+/** How many Needs You items the view adds at a time. */
+const NEEDS_YOU_PAGE = 25;
 
 /** How many finished missions and voyages the Recent groups show. */
 const RECENT_LIMIT = 40;
@@ -50,7 +56,7 @@ export type OpsNode =
   | { kind: 'vessel'; vessel: Vessel }
   | { kind: 'merge'; entry: MergeEntry }
   | { kind: 'inbox'; item: InboxItem; index: number }
-  | { kind: 'message'; key: string; label: string; icon: string; tooltip?: string };
+  | { kind: 'message'; key: string; label: string; icon: string; tooltip?: string; command?: string };
 
 /** One operational tree. */
 export abstract class OpsTreeProvider implements vscode.TreeDataProvider<OpsNode>, vscode.Disposable {
@@ -125,6 +131,7 @@ export abstract class OpsTreeProvider implements vscode.TreeDataProvider<OpsNode
         item.id = `${this.idPrefix()}:message:${node.key}`;
         item.iconPath = new vscode.ThemeIcon(node.icon);
         item.tooltip = node.tooltip;
+        if (node.command) item.command = { command: node.command, title: item.label as string };
         return item;
       }
     }
@@ -145,10 +152,34 @@ export abstract class OpsTreeProvider implements vscode.TreeDataProvider<OpsNode
   }
 }
 
-/** Needs You: everything waiting on a person (reviews, failures, permission requests, alerts). */
+/** Where a Needs You item belongs: it waits for an answer, it is a problem to fix, or it is good to know. */
+export type InboxTier = 'Decision' | 'Problem' | 'Notice';
+
+/** The tier of an item; an Admiral before 2.0 sends none, so it follows from the kind and severity there. */
+export function inboxTier(item: Pick<InboxItem, 'tier' | 'kind' | 'severity'>): InboxTier {
+  if (item.tier === 'Decision' || item.tier === 'Problem' || item.tier === 'Notice') return item.tier;
+  if (APPROVAL_KINDS.has(item.kind)) return 'Decision';
+  return String(item.severity) === 'Info' ? 'Notice' : 'Problem';
+}
+
+const TIERS: ReadonlyArray<{ tier: InboxTier; label: string; icon: string }> = [
+  { tier: 'Decision', label: 'Waiting for your answer', icon: 'bell-dot' },
+  { tier: 'Problem', label: 'Problems to fix', icon: 'warning' },
+  { tier: 'Notice', label: 'Good to know', icon: 'info' },
+];
+
+/** Needs You: what waits for your answer, then problems to fix, then what is good to know, a page at a time. */
 export class NeedsYouTreeProvider extends OpsTreeProvider {
+  private _Shown = NEEDS_YOU_PAGE;
+
   public constructor(store: OpsStore, now?: () => Date) {
     super(store, ['inbox'], now);
+  }
+
+  /** Shows the next page of items. */
+  public showMore(): void {
+    this._Shown += NEEDS_YOU_PAGE;
+    this.refresh();
   }
 
   public badge(): vscode.ViewBadge | undefined {
@@ -161,7 +192,17 @@ export class NeedsYouTreeProvider extends OpsTreeProvider {
   }
 
   protected roots(): OpsNode[] {
-    return this.store.inbox.map((item, index) => ({ kind: 'inbox', item, index }));
+    const all = this.store.inbox.map((item, index) => ({ item, index, tier: inboxTier(item) }));
+    const ordered = TIERS.flatMap(({ tier }) => all.filter((entry) => entry.tier === tier));
+    const shown = ordered.slice(0, this._Shown);
+    const groups: OpsNode[] = TIERS.flatMap(({ tier, label, icon }) => {
+      const children: OpsNode[] = shown.filter((entry) => entry.tier === tier).map(({ item, index }) => ({ kind: 'inbox', item, index }));
+      const total = all.filter((entry) => entry.tier === tier).length;
+      return children.length ? [{ kind: 'group', key: tier, label: `${t(label)} (${total})`, icon, expanded: true, children } satisfies OpsNode] : [];
+    });
+    const left = ordered.length - shown.length;
+    if (left > 0) groups.push({ kind: 'message', key: 'more', label: tf('Show more ({{count}} left)', { count: left }), icon: 'ellipsis', command: NEEDS_YOU_MORE_COMMAND });
+    return groups;
   }
 
   protected empty(): OpsNode {
@@ -192,6 +233,7 @@ export class MissionsTreeProvider extends OpsTreeProvider {
       group('active', 'Active', 'pulse', this.store.missionsIn(ACTIVE_MISSION_STATUSES), true),
       group('queued', 'Queued', 'list-ordered', this.store.missionsIn(QUEUED_MISSION_STATUSES), true),
       group('recent', 'Recent', 'history', this.store.missionsIn(FINISHED_MISSION_STATUSES).slice(0, RECENT_LIMIT), false),
+      leftOut(this.store.missions.length, this.store.missionTotal),
     ].filter((g): g is OpsNode => g !== undefined);
   }
 
@@ -215,7 +257,8 @@ export class VoyagesTreeProvider extends OpsTreeProvider {
     const recent = this.store.voyages.filter((v) => v.voyage.status !== 'Open' && v.voyage.status !== 'InProgress').slice(0, RECENT_LIMIT);
     const roots: OpsNode[] = active.map((progress) => ({ kind: 'voyage', progress }));
     if (recent.length) roots.push({ kind: 'group', key: 'recent', label: `Recent (${recent.length})`, icon: 'history', expanded: active.length === 0, children: recent.map((progress) => ({ kind: 'voyage', progress })) });
-    return roots;
+    const more = leftOut(this.store.voyages.length, this.store.voyageTotal);
+    return more ? [...roots, more] : roots;
   }
 
   protected empty(): OpsNode {
@@ -304,12 +347,18 @@ export class MergeQueueTreeProvider extends OpsTreeProvider {
     const done = this.store.mergeQueue.filter((e) => !pending.includes(e)).slice(0, RECENT_LIMIT);
     const roots: OpsNode[] = pending.map((entry) => ({ kind: 'merge', entry }));
     if (done.length) roots.push({ kind: 'group', key: 'done', label: `Recent (${done.length})`, icon: 'history', expanded: pending.length === 0, children: done.map((entry) => ({ kind: 'merge', entry })) });
-    return roots;
+    const more = leftOut(this.store.mergeQueue.length, this.store.mergeTotal);
+    return more ? [...roots, more] : roots;
   }
 
   protected empty(): OpsNode {
     return { kind: 'message', key: 'empty', label: 'The merge queue is empty', icon: 'git-merge' };
   }
+}
+
+/** The row that says a tree was built from the newest records only, or undefined when it holds them all. */
+function leftOut(shown: number, total: number): OpsNode | undefined {
+  return total > shown ? { kind: 'message', key: 'left-out', label: tf('Showing {{shown}} of {{total}}', { shown, total }), icon: 'info' } : undefined;
 }
 
 function themeIcon(look: StatusLook): vscode.ThemeIcon {
@@ -436,12 +485,12 @@ function mergeItem(entry: MergeEntry, idPrefix: string, store: OpsStore, now: Da
 }
 
 function inboxItem(entry: InboxItem, index: number, idPrefix: string, now: Date): vscode.TreeItem {
-  const item = new vscode.TreeItem(entry.title, vscode.TreeItemCollapsibleState.None);
+  const item = new vscode.TreeItem(inboxTitle(entry), vscode.TreeItemCollapsibleState.None);
   item.id = `${idPrefix}:inbox:${entry.kind}:${entry.entityId ?? index}`;
   item.iconPath = themeIcon(inboxLook(entry.severity));
   item.description = [entry.entityName ?? undefined, entry.expiresUtc ? `expires ${formatAge(entry.expiresUtc, now)}` : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
-  item.tooltip = md([`$(${inboxLook(entry.severity).icon}) **${escapeMd(entry.title)}**`, escapeMd(entry.detail), entry.entityId && code(entry.entityId)]);
-  item.contextValue = `armadaInbox armadaInbox.${entry.kind}${entry.entityType ? ` armadaInbox.entity.${entry.entityType}` : ''}`;
+  item.tooltip = md([`$(${inboxLook(entry.severity).icon}) **${escapeMd(inboxTitle(entry))}**`, escapeMd(inboxDetail(entry)), entry.entityId && code(entry.entityId)]);
+  item.contextValue = `armadaInbox armadaInbox.${entry.kind}${entry.entityType ? ` armadaInbox.entity.${entry.entityType}` : ''}${entry.id ? ' armadaInbox.answerable' : ''}`;
   item.command = { command: OPEN_INBOX_ITEM_COMMAND, title: 'Open', arguments: [entry] };
   return item;
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { GitChangedFile, VesselCommit } from '@armada/client/types/models';
+import type { GitChangedFile, VesselCommit } from 'armada-ai-client/types/models';
 import { useLocale } from '../../../context/LocaleContext';
 import CopyButton from '../../shared/CopyButton';
 import { formatIsoDay, groupCommitsByDay } from '../../../lib/vesselHistory';

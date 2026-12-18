@@ -61,7 +61,7 @@ namespace Armada.Tui
                 c.Register(go);
             }
 
-            c.Register(Group(Cmd("go.approvals", "Approvals", CommandMenuEnum.Go, () => context.Navigate("/approvals"), signedIn), "Go to"));
+            c.Register(Group(Cmd("go.approvals", "Waiting for a decision", CommandMenuEnum.Go, () => context.Navigate(TabLinks.DecisionsPath), signedIn), "Go to"));
             c.Register(Group(Cmd("go.back", "Back", CommandMenuEnum.Go, () => context.Router.Back(), signedIn, "alt+left"), "Go to"));
             c.Register(Group(Cmd("go.forward", "Forward", CommandMenuEnum.Go, () => context.Router.Forward(), signedIn, "alt+right"), "Go to"));
 
@@ -75,18 +75,24 @@ namespace Armada.Tui
             c.Register(Cmd("view.icons.ascii", "Icons: ASCII", CommandMenuEnum.View, () => SetGlyphs(context, GlyphModeEnum.Ascii)));
             c.Register(Cmd("view.language", "Language...", CommandMenuEnum.View, () => PickLanguage(context)));
             c.Register(Cmd("view.sidebar", "Toggle sidebar", CommandMenuEnum.View, shell.ToggleSidebar, signedIn, "ctrl+b"));
-            c.Register(Cmd("view.dock", "Toggle Ask dock", CommandMenuEnum.View, shell.ToggleDock, signedIn, "ctrl+j"));
+            c.Register(Cmd("view.dock", "Toggle executive dock", CommandMenuEnum.View, shell.ToggleDock, signedIn, "ctrl+j"));
             c.Register(Cmd("view.next-pane", "Next pane", CommandMenuEnum.View, shell.NextPane, signedIn, "f6"));
             c.Register(Cmd("view.refresh", "Refresh", CommandMenuEnum.View, () => context.Refresh.RefreshNow(), signedIn, "f5"));
             c.Register(Cmd("view.refresh-interval", "Auto-refresh interval...", CommandMenuEnum.View, () => PickInterval(context), signedIn));
             c.Register(Cmd("view.mouse", "Toggle mouse capture (terminal selection)", CommandMenuEnum.View, () => context.App.ToggleMouseCapture(), null, "f12"));
 
             // Ask
-            c.Register(Cmd("ask.new", "New conversation", CommandMenuEnum.Ask, () => { if (context.Ask != null) context.Ask.NewConversation(); else context.Navigate("/ask"); }, signedIn));
-            c.Register(Cmd("ask.approvals", "Approvals center", CommandMenuEnum.Ask, () => context.Navigate("/approvals"), signedIn, "ctrl+a"));
+            c.Register(Cmd("ask.new", "New conversation", CommandMenuEnum.Ask, () => { if (context.Ask != null) context.Ask.NewConversation(); else context.Navigate(TabLinks.ExecutivesPath); }, signedIn));
+            c.Register(Cmd("ask.executive", "Switch executive...", CommandMenuEnum.Ask, () => context.Ask?.SwitchExecutive(), signedIn, "alt+e"));
+            c.Register(Cmd("ask.create-executive", "New executive", CommandMenuEnum.Ask, () => context.Navigate(TabLinks.ExecutivesPath + "/new"), signedIn));
+            c.Register(Cmd("ask.approvals", "Needs You: decisions", CommandMenuEnum.Ask, () => context.Navigate(TabLinks.DecisionsPath), signedIn, "ctrl+a"));
             c.Register(Cmd("ask.about-this", "Ask about this", CommandMenuEnum.Ask, () => context.Ask?.AskAbout(context.Router.Current), signedIn, "alt+a"));
             c.Register(Cmd("ask.notifications", "Notifications", CommandMenuEnum.Ask, () => ShowNotifications(context), null, "ctrl+n"));
             c.Register(Cmd("ask.toast-action", "Run the latest toast action", CommandMenuEnum.Ask, () => context.Notifications.RunLatestToastAction(), null, "ctrl+o"));
+
+            // Freeze
+            c.Register(Cmd("ask.freeze", "Freeze...", CommandMenuEnum.Ask, () => new Freezes.FreezeDialogs(context).Ask(), signedIn, "f4"));
+            c.Register(Cmd("ask.freezes", "Freezes", CommandMenuEnum.Ask, () => context.Navigate(TabLinks.FreezesPath), signedIn));
 
             // Help
             c.Register(Cmd("help.keys", "Keyboard shortcuts", CommandMenuEnum.Help, () => ShowHelp(context, shell), null, "?", "f1"));
@@ -191,7 +197,7 @@ namespace Armada.Tui
         {
             RouteMatch match = Router.Resolve(target);
             if (match.Tab == null) return true;
-            return (!match.Tab.GlobalAdminOnly || context.Session.IsGlobalAdmin) && (!match.Tab.TenantAdminOnly || context.Session.IsTenantAdmin);
+            return (!match.Tab.GlobalAdminOnly || context.Session.IsGlobalAdmin) && (!match.Tab.TenantAdminOnly || context.Session.IsTenantAdmin) && (!match.Tab.UpgradedOnly || context.Session.ServerUpgraded);
         }
 
         private static void SetTheme(TuiContext context, ThemeModeEnum mode)

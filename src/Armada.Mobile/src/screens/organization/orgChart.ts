@@ -1,4 +1,4 @@
-import type { Employee, OrganizationTreeNode } from '@armada/client/types/models';
+import type { Employee, OrganizationTreeNode } from 'armada-ai-client/types/models';
 
 /** One line of the Org Chart list: the heading of a manager's group, or one of the direct reports in it. */
 export type OrgChartRow =

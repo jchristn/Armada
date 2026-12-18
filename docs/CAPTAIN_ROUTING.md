@@ -55,7 +55,7 @@ await client.Employees.UpdateAsync(employee.Id, new EmployeeUpdateRequest { Capt
 
 An employee priority selects a configured captain bound to a particular inference endpoint. The endpoint's `inferenceOptions` apply to every run of that captain, including pipeline stages and Harbor launches. The captain's explicit model override takes precedence over the endpoint's model; it does not override tool restrictions.
 
-Pipeline missions prefer an eligible Harbor and run the API agent loop there, inside the mission's dock. Built-in file and process tools execute on that host against that worktree. Scoped MCP tools call their MCP server, normally the Admiral's mission-scoped Armada MCP service. Tool calls are executed by Armada, rather than by the inference provider. Interactive API captain sessions default to the Admiral unless the endpoint requires a Harbor.
+Pipeline missions prefer an eligible Harbor and run the API agent loop there, inside the mission's dock. Built-in file and process tools execute on that host against that worktree. Scoped MCP tools call their MCP server, normally the Admiral's Armada MCP server, with the mission's run token. Tool calls are executed by Armada, rather than by the inference provider. Interactive API captain sessions default to the Admiral unless the endpoint requires a Harbor.
 
 Configure the endpoint in dashboard, mobile, or TUI create/edit, or use the REST/MCP/.NET SDK `inferenceOptions` object:
 
@@ -269,9 +269,31 @@ different stories about why a mission is waiting.
    is on a connected Harbor without the `runtime-logins` capability), `LoginInactive` (1.6.0: the captains' login is
    inactive or drained), `RuntimeMissionLimit`, `EndpointMissionLimit`, `EndpointUnavailable`, `PlacementWaiting`.
 
+   A mission that an employee asked for may wait with `NoCaptainInAllowedSet` (2.0.0, below).
+
+   A turn of an executive (2.0.0) uses the executive's own routing, tries its captains in order, and waits with the reason
+   of the first one, or with `Frozen`, `LoginSignedOut` or `AllowanceExhausted`. A conversation that names a captain uses
+   only that one.
+
 A mission of a voyage that is still `Building` is never admitted. A mission that nothing blocks shows
 `AwaitingDispatch` until the next pass, or a launch policy such as a required Harbor connection, lets it start. Each blocker carries a summary that names what clears it, and for captain reasons a per-captain
 detail line. [SCHEDULING.md](SCHEDULING.md#why-a-mission-is-waiting) explains each reason from the operator's side.
+
+## Captains an employee may use (2.0.0)
+
+The run of an employee that dispatches work names captains only inside its `ChooseCaptain` authority. At dispatch Armada
+writes the captains that authority reaches on the voyage and on every mission (`AllowedCaptainSetId`). The set is a hard
+filter on every choice made later: the first assignment, employee priorities, a fallback, a reroute, a tier-up, rework and
+rescue. When no captain in it can take a mission, the mission waits with `NoCaptainInAllowedSet`. When one of them is only
+busy, the mission waits with the usual reason.
+
+- The set holds the captains that existed at dispatch. One added later is not in it.
+- An authority for any captain limits nothing. An employee with no `ChooseCaptain` authority names no captain, and its work
+  is routed like any other.
+- A person who restarts a mission with `RequestedCaptainId` lifts the set for that mission.
+
+The selection shows `Executive` as the source of a target that the employee chose, and `NotInAllowedSet` for each captain
+outside the set.
 
 ## Capability-aware routing (1.5.0)
 

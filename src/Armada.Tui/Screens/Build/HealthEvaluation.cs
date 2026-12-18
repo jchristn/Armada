@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Build
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Operations;
@@ -150,7 +151,7 @@ namespace Armada.Tui.Screens.Build
         /// </summary>
         public void Discover()
         {
-            _Screen.Call((c, t) => c.Jobs.ListAsync(t), jobs =>
+            _Screen.Call((c, t) => ArmadaPaging.ReadWholeAsync(new PagedQuery(), c.Jobs.ListAsync, t), jobs =>
             {
                 Job? match = (jobs?.Objects ?? new List<Job>()).Where(j => j.Name == JobName).OrderByDescending(j => j.CreatedUtc).FirstOrDefault();
                 if (match == null) return;

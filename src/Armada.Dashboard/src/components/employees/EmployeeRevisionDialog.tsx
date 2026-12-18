@@ -1,4 +1,4 @@
-import type { EmployeeRevision } from '@armada/client/types/models';
+import type { EmployeeRevision } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { definitionChanges, definitionFields } from '../../lib/employees';
 import type { PrioritySummaryNames } from '../../lib/employeePriorities';

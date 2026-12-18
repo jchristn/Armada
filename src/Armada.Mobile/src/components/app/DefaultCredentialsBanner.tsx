@@ -1,14 +1,18 @@
+import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
+import { contractMode } from '../../contract/serverContract';
 import { useLocale } from '../../i18n/LocaleContext';
 import { Banner } from '../ui';
 
 /**
- * Mirrors the dashboard's DefaultCredentialsBanner: while the server reports the well-known default credentials
- * (shown to admins), or the user skipped changing the default password, keep the risk visible.
+ * A 1.x Admiral only: while it reports the well-known default credentials (shown to admins), or the user skipped
+ * changing the default password, keep the risk visible. 2.0 has no default password.
  */
 export function DefaultCredentialsBanner() {
-  const { user, passwordChangeSkipped } = useAuth();
+  const { user: me, passwordChangeSkipped, contract } = useAuth();
+  const user = me as (WhoAmIResult & { defaultCredentialsInUse?: boolean }) | null;
   const { t } = useLocale();
+  if (contractMode(contract) !== 'legacy') return null;
   if (!user?.defaultCredentialsInUse && !(passwordChangeSkipped && user?.passwordChangeRequired)) return null;
   return (
     <Banner

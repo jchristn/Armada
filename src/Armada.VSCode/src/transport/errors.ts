@@ -3,7 +3,7 @@
  * data.code, NetworkError, TimeoutError, RequestCancelledError) and for the host's own NotConnectedError.
  */
 
-import { ApiError, apiErrorCode, NetworkError, RequestCancelledError, TimeoutError } from '@armada/client';
+import { ApiError, apiErrorCode, ELEVATION_REQUIRED_CODE, NetworkError, PERSON_ONLY_CODE, RequestCancelledError, TimeoutError } from 'armada-ai-client';
 import { runtimeLoginErrorText } from '@dashboard/lib/runtimeLogins';
 import { t } from '../i18n';
 
@@ -45,8 +45,10 @@ export function describeError(err: unknown): string {
     if (loginAdvice && (code !== 'DuplicateEntity' || /login/i.test(message ?? ''))) return t(loginAdvice);
     switch (err.status) {
       case 401:
-        return 'Armada rejected the credential (401). Run "Armada: Connect" and enter a valid API key or token.';
+        return 'Armada rejected the credential (401). Run "Armada: Connect" and sign in again.';
       case 403:
+        // The extension's own words for these two say what to do (connection/passwordPrompt.ts).
+        if (message && (code === PERSON_ONLY_CODE || code === ELEVATION_REQUIRED_CODE)) return message;
         return `Your Armada credential is not allowed to do this (403)${detail}.`;
       case 404:
         return code === 'BlackBoxNotFound'

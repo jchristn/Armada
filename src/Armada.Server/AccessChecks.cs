@@ -1,0 +1,144 @@
+namespace Armada.Server
+{
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Containment;
+    using Armada.Core.Settings;
+    using Armada.Server.Responses;
+
+    /// <summary>
+    /// The doctor rows about who can approve, who can read the master key, and which executives cannot run (AG-2.37).
+    /// </summary>
+    internal sealed class AccessChecks
+    {
+        private const int _MaxNamed = 20;
+        private readonly DatabaseDriver _Database;
+        private readonly ArmadaSettings _Settings;
+        private readonly ContainmentService? _Containment;
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <param name="settings">Server settings.</param>
+        /// <param name="containment">What separates captains from the Admiral, or null when it is not known.</param>
+        public AccessChecks(DatabaseDriver database, ArmadaSettings settings, ContainmentService? containment)
+        {
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _Containment = containment;
+        }
+
+        /// <summary>
+        /// Read the rows the caller may see: all of them for a global admin, those of the tenant for a tenant admin, and for
+        /// anyone else the tokens of their own.
+        /// </summary>
+        /// <param name="caller">Signed-in caller.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The rows.</returns>
+        public async Task<List<DoctorCheckResult>> InspectAsync(AuthContext caller, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ContainmentLevelEnum level = _Containment == null ? ContainmentLevelEnum.Unknown : (await _Containment.AssessAsync(caller.TenantId, token).ConfigureAwait(false)).Level;
+            List<DoctorCheckResult> rows = new List<DoctorCheckResult> { await ReadTokensAsync(caller, level, token).ConfigureAwait(false) };
+            if (caller.IsAdmin) rows.Add(ReadKeyHolders(level));
+            if (caller.IsAdmin || caller.IsTenantAdmin) rows.Add(await ReadExecutivesAsync(caller, token).ConfigureAwait(false));
+            return rows;
+        }
+
+        private async Task<DoctorCheckResult> ReadTokensAsync(AuthContext caller, ContainmentLevelEnum level, CancellationToken token)
+        {
+            List<string> found = new List<string>();
+            DateTime now = DateTime.UtcNow;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize };
+            while (true)
+            {
+                EnumerationResult<Credential> page = caller.IsAdmin
+                    ? await _Database.Credentials.EnumerateAsync(query, token).ConfigureAwait(false)
+                    : caller.IsTenantAdmin
+                        ? await _Database.Credentials.EnumerateAsync(caller.TenantId!, query, token).ConfigureAwait(false)
+                        : await _Database.Credentials.EnumerateByUserAsync(caller.TenantId!, caller.UserId!, query, token).ConfigureAwait(false);
+                foreach (Credential credential in page.Objects.Where(c => c.Active && c.Kind == CredentialKindEnum.Harness && (!c.ExpiresUtc.HasValue || c.ExpiresUtc > now)))
+                {
+                    List<LentApproval> lent = (await _Database.CredentialApprovals.EnumerateAsync(credential.Id, token).ConfigureAwait(false)).Where(a => !a.ExpiresUtc.HasValue || a.ExpiresUtc > now).ToList();
+                    if (lent.Count == 0) continue;
+                    DateTime? approved = lent.Max(a => a.LastUsedUtc);
+                    found.Add((credential.Name ?? credential.Id) + " (" + credential.Id + ") may answer " + String.Join(", ", lent.Select(a => a.Kind).Distinct())
+                        + ", last approved " + When(approved) + ", last used " + When(credential.LastUsedUtc));
+                }
+
+                if (!query.MoveNext(page)) break;
+            }
+
+            string shared = level == ContainmentLevelEnum.SeparateAccount ? "" : " Captains may share the account these tokens are stored under, and can then approve with them. Run captains under a separate account, or take the approvals back.";
+            return new DoctorCheckResult
+            {
+                Name = DoctorCheckNames.ApprovalTokens,
+                Status = found.Count == 0 || shared.Length == 0 ? DoctorCheckStatusEnum.Pass : DoctorCheckStatusEnum.Warn,
+                Message = found.Count == 0 ? "No token may approve for its owner, and none may reveal a token." : Join(found) + "." + shared
+            };
+        }
+
+        private DoctorCheckResult ReadKeyHolders(ContainmentLevelEnum level)
+        {
+            string path = _Settings.Vault.MasterKeyFile ?? Path.Combine(Path.GetFullPath(_Settings.DataDirectory), "master.key");
+            bool file = File.Exists(path);
+            bool open = file && IsOpen(path);
+            bool captains = level != ContainmentLevelEnum.SeparateAccount;
+            string message = "The master key is in " + (file ? path : "the credential store of the account the Admiral runs under") + ". "
+                + (open ? "Other accounts of this computer can read the file. Close it with: chmod 600 '" + path.Replace("'", "'\\''", StringComparison.Ordinal) + "'. " : "Only that account and an administrator of the computer can read it. ")
+                + (captains ? "Captains that run under that account can read it too." : "Captains run under another account and cannot.");
+            if (_Settings.Database.Type != DatabaseTypeEnum.Sqlite && !String.IsNullOrEmpty(_Settings.Database.Password))
+            {
+                string settings = _Settings.EffectiveSettingsFilePath;
+                bool exposed = File.Exists(settings) && IsOpen(settings);
+                open |= exposed;
+                message += " The database password is in " + settings + (exposed ? ", which other accounts can read." : ", for the same readers.");
+            }
+
+            return new DoctorCheckResult { Name = DoctorCheckNames.KeyReaders, Status = open ? DoctorCheckStatusEnum.Warn : DoctorCheckStatusEnum.Pass, Message = message };
+        }
+
+        private async Task<DoctorCheckResult> ReadExecutivesAsync(AuthContext caller, CancellationToken token)
+        {
+            ScopedEnumerationFilter scope = caller.IsAdmin ? new ScopedEnumerationFilter() : ScopedEnumerationFilter.ForTenant(caller.TenantId!);
+            List<Employee> executives = (await _Database.Employees.EnumerateAsync(scope, null, token).ConfigureAwait(false))
+                .Where(e => e.HasOffice && e.Status == EmployeeStatusEnum.Active && !String.IsNullOrEmpty(e.TenantId)).OrderBy(e => e.Name, StringComparer.Ordinal).ToList();
+            List<Captain> captains = await _Database.Captains.EnumerateAsync(token).ConfigureAwait(false);
+            List<string> stuck = executives.Where(e => ExecutiveCaptainReader.Read(e, captains).SupportApproval == 0).Select(e => e.Name).ToList();
+            return new DoctorCheckResult
+            {
+                Name = DoctorCheckNames.ExecutiveCaptains,
+                Status = stuck.Count == 0 ? DoctorCheckStatusEnum.Pass : DoctorCheckStatusEnum.Warn,
+                Message = stuck.Count == 0
+                    ? "Every executive has a captain that can hold an act for approval"
+                    : "No captain of these executives can hold an act for approval, so they cannot answer: " + Join(stuck) + ". Add a captain on one of these runtimes: " + String.Join(", ", ExecutiveCaptainReader.SupportedRuntimes()) + "."
+            };
+        }
+
+        private static bool IsOpen(string path)
+        {
+            if (OperatingSystem.IsWindows()) return false;
+            const UnixFileMode others = UnixFileMode.GroupRead | UnixFileMode.OtherRead | UnixFileMode.GroupWrite | UnixFileMode.OtherWrite;
+            return (File.GetUnixFileMode(path) & others) != 0;
+        }
+
+        private static string When(DateTime? at)
+        {
+            return at.HasValue ? at.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : "never";
+        }
+
+        private static string Join(List<string> items)
+        {
+            return String.Join("; ", items.Take(_MaxNamed)) + (items.Count > _MaxNamed ? "; and " + (items.Count - _MaxNamed) + " more" : "");
+        }
+    }
+}

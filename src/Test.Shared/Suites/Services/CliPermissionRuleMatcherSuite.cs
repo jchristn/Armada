@@ -46,12 +46,13 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("echo (a)", CliPermissionRuleParser.Parse("Bash(echo (a))").Specifier, "inner parentheses kept");
                 AssertEqual("mcp__github__*", CliPermissionRuleParser.Parse("mcp__github__*").ToolName);
                 AssertEqual("mcp__github", CliPermissionRuleParser.Parse("mcp__github").ToolName);
+                AssertEqual("*", CliPermissionRuleParser.Parse(" * ").Raw, "every tool");
                 AssertEqual("domain:example.com", CliPermissionRuleParser.Parse("WebFetch(domain:example.com)").Specifier);
             }));
 
             cases.Add(Case("parser_rejects_malformed_rules", "Empty, unterminated, empty-specifier, multi-line, and misplaced wildcard rules are ArgumentException", () =>
             {
-                foreach (string bad in new[] { "", "   ", "Bash(", "Bash()", "Bash(ls", "Ba sh", "*", "Bash*", "Bash__*", "mcp__x__*(y)", "Bash(a)\nRead", new string('a', 1001) })
+                foreach (string bad in new[] { "", "   ", "Bash(", "Bash()", "Bash(ls", "Ba sh", "**", "*(ls)", "Bash*", "Bash__*", "mcp__x__*(y)", "Bash(a)\nRead", new string('a', 1001) })
                 {
                     AssertThrows<ArgumentException>(() => CliPermissionRuleParser.Parse(bad), "rejects: " + bad.Replace("\n", "\\n"));
                     AssertFalse(CliPermissionRuleParser.TryParse(bad, out CliPermissionRulePattern? _), "TryParse false: " + bad.Replace("\n", "\\n"));

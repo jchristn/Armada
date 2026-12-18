@@ -139,5 +139,16 @@ namespace Armada.Core.Models
         /// </summary>
         [JsonIgnore]
         public bool OverrunActionPresent { get; set; } = false;
+
+        /// <summary>
+        /// New settings for the employee's turns as an executive. They replace the ones it has.
+        /// </summary>
+        public ExecutiveTurnSettings? TurnSettings { get; set; } = null;
+
+        /// <summary>
+        /// Whether the caller sent <see cref="TurnSettings"/>.
+        /// </summary>
+        [JsonIgnore]
+        public bool TurnSettingsPresent { get; set; } = false;
     }
 }

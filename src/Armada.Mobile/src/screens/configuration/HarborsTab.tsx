@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { createHarbor, deleteHarbor, disableHarbor, enableHarbor, enumerateHarbors, getHarbor, updateHarbor } from '@armada/client';
-import type { Harbor } from '@armada/client/types/models';
+import { createHarbor, deleteHarbor, disableHarbor, enableHarbor, enumerateHarbors, getHarbor, updateHarbor } from 'armada-ai-client';
+import type { Harbor } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { ActionBar, DetailHeader, DetailPending, Field, FieldCard, JsonSheet } from '../../components/resource/DetailParts';
 import { bool, FormSheet, str, type FormValues } from '../../components/resource/FormSheet';

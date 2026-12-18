@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
 import * as vscode from 'vscode';
 import { blackBoxAskPrompt } from '@dashboard/lib/blackbox';
-import type { BlackBoxEntrySummary } from '@armada/client/types/blackbox';
+import type { BlackBoxEntrySummary } from 'armada-ai-client/types/blackbox';
 import { ArmadaSettings } from '../../src/config';
 import { BlackBoxCommands, CHAT_OPEN_COMMAND, CommandConnection, DATA_LOSS_ACK_LABEL, describePlan, entryFromArg } from '../../src/surfaces/blackbox/blackBoxCommands';
 import { NotConnectedError } from '../../src/transport/errors';
@@ -264,7 +264,7 @@ describe('FIX THIS commands', () => {
   });
 });
 
-describe('Entry picking, resolve, notes and Ask Armada', () => {
+describe('Entry picking, resolve, notes and asking an executive', () => {
   it('picks a recent failure from the quick pick and opens it', async () => {
     const mock = new MockFetch().on('POST', '/api/v1/blackbox/enumerate', { json: page([summary({ Id: 'bbx_7' })]) });
     fake.quickPick.push((items: Array<{ label: string; entry?: BlackBoxEntrySummary }>) => items.find((i) => i.entry?.id === 'bbx_7'));
@@ -321,7 +321,7 @@ describe('Entry picking, resolve, notes and Ask Armada', () => {
   it('opens the dashboard Ask page with the canonical prompt pre-filled, without touching the clipboard', async () => {
     const before = fake.clipboard;
     const result = await commands(new MockFetch()).askArmada(NODE);
-    const url = 'http://armada.test:7890/dashboard/ask?prompt=' + encodeURIComponent(blackBoxAskPrompt('msn_x'));
+    const url = 'http://armada.test:7890/dashboard/executives?prompt=' + encodeURIComponent(blackBoxAskPrompt('msn_x'));
     assert.deepStrictEqual(result, { url, prefilled: true });
     assert.deepStrictEqual(fake.openedExternal, [url]);
     assert.strictEqual(fake.clipboard, before, 'nothing copied when the page is pre-filled');
@@ -331,7 +331,7 @@ describe('Entry picking, resolve, notes and Ask Armada', () => {
     fake.openExternalResult = false;
     await commands(new MockFetch()).askArmada(NODE);
     assert.strictEqual(fake.clipboard, blackBoxAskPrompt('msn_x'));
-    assert.ok(fake.messages.some((m) => /could not open/.test(m.text)));
+    assert.ok(fake.messages.some((m) => /could not be opened/.test(m.text)));
   });
 
   it('extracts entries from tree nodes and entry objects only', () => {

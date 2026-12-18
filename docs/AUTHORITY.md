@@ -1,0 +1,217 @@
+# Authority
+
+Authority is what an employee may do through Armada without asking a person. An employee holds none until a person
+grants it, so out of the box every executive asks before it starts work. With this page you can grant an employee what it
+needs and no more, read why it asked or was refused, decide who answers when it asks, lend an approval to an agent harness,
+and know which acts stay with a person whatever anyone grants.
+
+Authority governs calls to Armada's tools. A shell command or a file write that a captain makes with its own tools follows
+the command policy instead ([CAPTAINS.md](CAPTAINS.md#cli-tool-permissions)). Neither is an operating system boundary:
+[CONTAINMENT.md](CONTAINMENT.md) says what holds against a captain that sets out to go around them.
+
+## How a call is decided
+
+Every call an employee's run makes is checked by the Admiral against the employee, in this order:
+
+1. An act that only a person may do is refused (`PersonOnly`). So is a tool that has no declaration.
+2. An employee may never change itself or anyone above it, nor anyone outside its own subtree.
+3. The tools of the employee's duty run. A Worker submits its result, a Judge its verdict.
+4. When a person's request started the chain of work, the act must be one that person could do. Otherwise it waits for
+   approval.
+5. An employee may freeze an employee below it. Otherwise an authority item that covers the act lets it run, and the record
+   names the item.
+6. An employee that directs others may read. One that only does stage work may not read beyond its duty.
+7. Everything else waits for approval: the employee holds no such authority, the item does not reach that vessel, a limit
+   is reached, the item expired, or the person who granted it lost the right.
+
+"Waits for approval" means different things for different runs. In a conversation the call becomes a proposal. A mission of
+an employee that directs others is parked as `WaitingForApproval` with a proposal. A stage worker's call is refused with
+`AuthorityRequired`, and the error names what is missing and who could approve it.
+
+People's own calls skip all of this. A person, or a token of a person, may do what their role allows, except the acts that
+need a signed-in person (below).
+
+## Kinds
+
+| Kind | Lets the employee | Scopes |
+|---|---|---|
+| `Dispatch` | Start, change, restart and cancel voyages and missions. `ParallelLimit` caps its unfinished work | `Fleet` or `Vessel` (required), `WorkspaceKind` |
+| `ChoosePipeline` | Pick the pipeline of a voyage | `Pipeline` (required) |
+| `ChooseCaptain` | Pick the captain, login, runtime, model or tier of a mission | `Captain`, `Login`, `Runtime`, `Model`, `Tier` (one required) |
+| `Hire` | Create direct reports. `HeadcountLimit` and `DepthLimit` bound them | `Duty` (required), `Captain` |
+| `Retune` | Change the definition of an employee below it | `Subtree`, `RetuneClass` |
+| `Retire` | Retire an employee below it | `Subtree` |
+| `Land` | Merge finished work | `Fleet` or `Vessel` (required), `LandingMode` |
+| `OpenPullRequest` | Open and update pull requests | `Fleet` or `Vessel` (required) |
+| `CreateVessel` | Register a repository as a vessel | `Account` (required), `Visibility` |
+| `ActForTeam` | Take on a request from an employee below it and do it under its own authority | `Subtree` |
+| `ReadAcross` | Read about employees outside its own team | `Subtree` (required) |
+
+`Publish`, `PostOutward`, `UseToolServer`, `ConsultOutside` and `SetStandingOrders` are named already, but nothing in this
+version uses them, and a grant of one is refused.
+
+A scope is a kind and a value. The value `*` means any, so a wide grant is written out: a kind with a required scope is
+refused without one. Each item may also be **delegable** (its holder may pass it down), and may expire.
+
+Landing is checked when work is dispatched, because a voyage lands by the landing mode of its vessel. An employee whose
+dispatch is not covered by `Land` for that mode, or by `OpenPullRequest` when the mode opens a pull request, still gets its
+voyage, with landing held: the missions stop at finished work, and a proposal to land goes to the approvers.
+
+## Granting and taking back
+
+```bash
+armada authority grant Product dispatch --scope Vessel=my-app --reason "Runs the payments work" --dry-run
+armada authority grant Product dispatch --scope Vessel=my-app --reason "Runs the payments work"
+armada authority show Product
+armada authority revoke Product <item id>
+```
+
+`--dry-run` shows what the item would allow and changes nothing. The same request over REST:
+
+```bash
+curl -X POST http://localhost:7890/api/v1/employees/emp_abc123/authority -H "X-Token: $SESSION" -H "X-Armada-Elevation: $ELEVATION" \
+  -H "Content-Type: application/json" \
+  -d '{ "Kind": "Dispatch", "Scopes": [ { "Kind": "Vessel", "Value": "vsl_abc123" } ], "Reason": "Runs the payments work" }'
+```
+
+Rules for a grant:
+
+- Only a signed-in person grants, with a fresh [elevation](#elevation), from every client. No token can.
+- You may grant only what you could do yourself. `Hire`, `Retune`, `Retire` and `ActForTeam` need someone who may manage the
+  employee; every other kind needs a tenant admin.
+- A tenant-wide employee needs a tenant admin. Your own employees you manage yourself.
+
+An item is `Active`, `Expired`, `Revoked` or `Stopped`. It never outlives the right of the person who granted it: when that
+person leaves, is deactivated or could no longer do the act, the item is `Stopped`, the owner of the organization is told
+once, and the employee asks again. Revoking an item takes down everything that was passed down from it. Granting and
+revoking are recorded as `authority.granted` and `authority.revoked` events.
+
+A new executive gets its authority in the same step that creates it, from a starting point
+([EXECUTIVES.md](EXECUTIVES.md#creating-an-executive)). Approving a proposal with **approve and allow from now on** grants
+the narrowest item that would have covered it.
+
+## Passing authority down
+
+An executive passes a delegable item to an employee below it with the `grant_authority` tool of its own run. The new item
+has to fit inside the one it comes from, in scopes, limits and expiry, and a person behind the work must be able to grant
+it. It stops when its source stops. A hire's authority is computed the same way, so an organization never holds more than
+its root was given.
+
+`ActForTeam` lets a manager take a request from below off the approvers' list: the act is checked again under the
+manager's own authority, the item must be one the manager may pass down, and the record names both employees. A request
+that no manager takes on reaches the people who approve for the executive at the top.
+
+## Who answers a request
+
+A proposal goes to the executive's owner, the members of its office who may approve, the tenant admins, and the person
+whose request raised it. Each may approve only an act their own role covers. With no owner, as for Ask Armada after an
+upgrade, the tenant admins and the person who asked are left. See
+[EXECUTIVES.md](EXECUTIVES.md#what-the-executive-does-with-your-request) for the choices on the card.
+
+## Acts that stay with a person
+
+Some acts are never authority. No employee can be given them, and no token can do them either, so a script, an agent's
+harness token and a run all get `403` with `Code` `PersonOnly`. They take a session that a person signed in to: the
+dashboard, the mobile app, the TUI, the Harbor app, or the CLI after `armada login`. MCP accepts no session, so an act
+that is only ever a person's has no MCP tool.
+
+| Area | Only a person may |
+|---|---|
+| Approvals | Approve a proposal, a deployment, a mission review or one call of a command permission request, unless they lent that kind to a harness token of their own (below). Let a whole conversation act or run commands without asking. Give an inbox item an answer its kind does not declare |
+| Versions | Change the version number of a release |
+| Authority | Grant authority. Create an executive or change who belongs to its office. Change the person an employee or executive answers to. Store a rule or a policy that lets commands run without asking, including `Bypass` on a captain or an employee and the `permissions` settings |
+| Identity | Create a user or a tenant. Set a user's password, email or role. Create, replace or reactivate a token, a Harbor or harness credential or an enrollment code. Change the remote access settings (`remoteControl`). Restore a backup or reset the server |
+| Secrets and tokens | Reveal a token. Lend a token an approval |
+| Guards | Release a freeze that a guard placed, even for an admin. No run of an employee releases any freeze. Changing guard or budget settings and extending a lineage past a limit are a person's too; today guard settings are set only in `settings.json`, and no route, tool or command changes them |
+
+Turning something down is not on the list. A token that may see a request may deny it, and needs no loan to do so.
+
+### Elevation
+
+A stored session only shows that its person signed in once. A session the CLI or the TUI keeps on disk can be read by any
+process of that account, a coding agent included. So some acts also need an **elevation**: proof, minutes old, that the
+person is present.
+
+`POST /api/v1/account/elevate` with the password answers an elevation. Send it as `X-Armada-Elevation` next to the
+session. It belongs to that session, lives in the client's memory only, and ends `access.elevationMinutes` (15, 1 to 60)
+after its last use, at sign-out, and when the Admiral restarts. The clients ask for the password when the Admiral answers
+`403` with `ElevationRequired`, and send the request again once.
+
+| Session from | Needs an elevation for |
+|---|---|
+| The CLI or the TUI | Every act in the table above, except changing one's own password, which takes the old one |
+| Any client | Granting authority (and approve and allow from now on). Creating a user or a tenant, changing a user. Creating, replacing or revealing a token. Lending an approval. Changing the remote access settings. Restoring a backup |
+
+A command with no terminal cannot ask for a password, so a script that runs `armada` cannot do these acts.
+
+## Lending an approval to a harness token
+
+A harness token is what `armada mcp install` writes for Claude Code, Codex and the other agent harnesses on your machine.
+It acts as you over MCP and nowhere else. By default it cannot approve anything. You can lend it four kinds of approval,
+so that the agent you are working with can answer for you:
+
+| Kind | Lets the token | MCP tools |
+|---|---|---|
+| `Proposal` | Approve a proposal for one act | `approve_proposal`, or `answer_inbox_item` with `approve` |
+| `Deployment` | Approve a deployment | `approve_deployment`, or `answer_inbox_item` with `approve` |
+| `MissionReview` | Approve the review of a mission | `approve_mission_review`, or `answer_inbox_item` with `approve` |
+| `CommandRequest` | Allow one call of a command permission request | `decide_cli_permission_request` with `AllowOnce`, or `answer_inbox_item` with `allow_once` |
+
+```bash
+armada token create --kind harness --name "claude on laptop" --approve Proposal,MissionReview
+```
+
+To change what an existing token holds, `PUT /api/v1/credentials/{id}/approvals` with the full list; an empty list takes
+everything back. Each kind may name one vessel and an expiry.
+
+```bash
+curl -X PUT http://localhost:7890/api/v1/credentials/crd_abc123/approvals -H "X-Token: $SESSION" -H "X-Armada-Elevation: $ELEVATION" \
+  -H "Content-Type: application/json" \
+  -d '{ "Approvals": [ { "Kind": "Deployment", "VesselId": "vsl_abc123", "ExpiresUtc": "2027-01-31T00:00:00Z" } ] }'
+```
+
+The limits:
+
+- Only a harness token of a person can be lent anything, and only by its owner, signed in and elevated.
+- A lent approval is checked against what the owner could approve. It is recorded as the owner's, given through that
+  token, with an `approval.delegated` event.
+- It never covers what stays standing afterwards: a proposal that hires or retunes an employee, changes how Armada is set
+  up or grants authority; approve and allow from now on; a remembered command rule; an allow for a whole conversation.
+- A run token is never a harness token, so no employee approves its own work through Armada.
+
+A lent approval is only as safe as the place the token is kept. When captains run under the same account as the token's
+file, they can approve with it too. `armada doctor` lists every token that may approve under **Tokens That Approve**, and
+warns while captains share that account.
+
+## How a decision is explained
+
+Before you grant anything, ask what it would allow:
+
+```bash
+curl -X POST http://localhost:7890/api/v1/employees/emp_abc123/authority/preview -H "X-Token: $SESSION" -H "Content-Type: application/json" \
+  -d '{ "Tool": "dispatch", "Arguments": "{\"vesselId\":\"vsl_abc123\",\"title\":\"Fix the login\"}" }'
+```
+
+The preview has one line for each kind with what the employee holds, the decision on that call (`Allowed`,
+`NeedsApproval` or `Refused`, with a reason and a sentence), what is missing (`MissingKind`, `MissingScopes`), the
+people who could approve it, nearest first, and what the [containment level](CONTAINMENT.md) in use protects. A line says
+when an active captain runs every command without asking, because such a captain can do the act on its own host whatever
+Armada decides. Add `Drafts` to judge items as if they were granted.
+
+A refused or held call carries the same fields: `Code` `AuthorityRequired`, `MissingKind`, `MissingScopes` and `Approvers`.
+
+Afterwards, every call an employee made is in the agent audit with the decision, the item or the approval behind it, and
+the person it acted for:
+
+```bash
+armada audit agents --employee Product --hours 24
+armada audit agents --decision NeedsApproval
+```
+
+## For developers
+
+The routes are under [Employee authority](REST_API.md#employee-authority), [Credential Management](REST_API.md#credential-management)
+and [Agent audit](REST_API.md#agent-audit) in the REST reference, and the tools under
+[Authority tools](MCP_API.md#authority-tools) and [Harness Tokens](MCP_API.md#harness-tokens) in the MCP reference. The
+decision order above is `AuthorityDecisionTable` in `src/Armada.Core/Authorization`, the person-only acts are
+`PersonOnlyActs` beside it, and `Services.AuthorityDecisionTable` and `Services.PersonOnly` test both.

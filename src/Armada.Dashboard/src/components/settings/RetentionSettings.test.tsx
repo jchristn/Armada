@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
 import componentSource from './RetentionSettings.tsx?raw';
 import RetentionSettings, { RETENTION_DEFAULTS, validateRetentionDraft } from './RetentionSettings';
-import { updateSettings } from '@armada/client';
+import { updateSettings } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
 import type { I18nCatalog } from '../../i18n/runtime';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   updateSettings: vi.fn(),
 }));
 
@@ -22,8 +22,8 @@ vi.mock('../../context/LocaleContext', () => ({
 }));
 
 const draft = (overrides: Partial<Record<keyof typeof RETENTION_DEFAULTS, string>> = {}) => ({
-  askThreadArchiveAfterDays: '90',
-  askThreadDeleteAfterDays: '0',
+  conversationArchiveAfterDays: '90',
+  conversationDeleteAfterDays: '0',
   jobRetentionDays: '30',
   importBatchRetentionDays: '90',
   cliPermissionRequestRetentionDays: '90',
@@ -33,7 +33,7 @@ const draft = (overrides: Partial<Record<keyof typeof RETENTION_DEFAULTS, string
 describe('validateRetentionDraft', () => {
   it('accepts whole days from 0 (never) to 3650', () => {
     expect(validateRetentionDraft(draft())).toEqual({});
-    expect(validateRetentionDraft(draft({ askThreadArchiveAfterDays: '0', jobRetentionDays: '3650' }))).toEqual({});
+    expect(validateRetentionDraft(draft({ conversationArchiveAfterDays: '0', jobRetentionDays: '3650' }))).toEqual({});
   });
 
   it('rejects negative, too large, fractional, and empty values', () => {
@@ -49,7 +49,7 @@ describe('RetentionSettings', () => {
   });
 
   it('shows the server values and saves the whole Retention group', async () => {
-    const saved = { retention: { askThreadArchiveAfterDays: 30, askThreadDeleteAfterDays: 365, jobRetentionDays: 30, importBatchRetentionDays: 90, cliPermissionRequestRetentionDays: 14 } };
+    const saved = { retention: { conversationArchiveAfterDays: 30, conversationDeleteAfterDays: 365, jobRetentionDays: 30, importBatchRetentionDays: 90, cliPermissionRequestRetentionDays: 14 } };
     vi.mocked(updateSettings).mockResolvedValue(saved);
     const onSaved = vi.fn();
     const notify = vi.fn();
@@ -68,7 +68,7 @@ describe('RetentionSettings', () => {
 
     await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
     expect(updateSettings).toHaveBeenCalledWith({
-      retention: { askThreadArchiveAfterDays: 30, askThreadDeleteAfterDays: 365, jobRetentionDays: 30, importBatchRetentionDays: 90, cliPermissionRequestRetentionDays: 14 },
+      retention: { conversationArchiveAfterDays: 30, conversationDeleteAfterDays: 365, jobRetentionDays: 30, importBatchRetentionDays: 90, cliPermissionRequestRetentionDays: 14 },
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
     expect(notify).toHaveBeenCalledWith('success', 'Retention settings saved and applied.');

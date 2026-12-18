@@ -116,7 +116,7 @@ namespace Armada.Tui.Services
 
         /// <summary>
         /// Attach the active screen's refresh action with the screen's own default interval (used until the user picks
-        /// one). Live screens such as Ask Armada default to 0 (off) because the socket keeps them current.
+        /// one). Live screens such as a conversation default to 0 (off) because the socket keeps them current.
         /// </summary>
         /// <param name="screenKey">Screen key, or null.</param>
         /// <param name="refresh">Refresh action, or null.</param>

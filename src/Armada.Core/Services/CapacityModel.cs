@@ -105,7 +105,7 @@ namespace Armada.Core.Services
         /// <summary>Whether this captain could take one more mission under every cap.</summary>
         internal bool CaptainHasRoom(Captain captain)
             => captain.HasMissionCapacity
-            && captain.ActiveMissionCount < ConcurrencyClamp.CaptainLimit(captain.MaxConcurrency, _CaptainCeiling)
+            && captain.ActiveMissionCount + captain.ActiveTurnCount < ConcurrencyClamp.CaptainLimit(captain.MaxConcurrency, _CaptainCeiling)
             && RuntimeBlocker(captain) == null && EndpointBlocker(captain) == null;
 
         /// <summary>Whether any mission could be admitted at all: the global limit has room and some captain does.</summary>

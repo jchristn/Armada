@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getModelProbeRun } from '@armada/client';
-import { BATTERY_RESULTS_PAGE_SIZE, pageCount } from '@armada/client/paging';
-import type { ModelProbeRunWithBattery } from '@armada/client/types/models';
+import { getModelProbeRun } from 'armada-ai-client';
+import { BATTERY_RESULTS_PAGE_SIZE, pageCount } from 'armada-ai-client/paging';
+import type { ModelProbeRunWithBattery } from 'armada-ai-client/types/models';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import PageHeader from '../components/shared/PageHeader';
 import StatusBadge from '../components/shared/StatusBadge';

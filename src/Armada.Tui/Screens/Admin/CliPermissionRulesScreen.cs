@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Admin
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -75,6 +76,7 @@ namespace Armada.Tui.Screens.Admin
         private List<CliPermissionRule> _Items = new List<CliPermissionRule>();
         private List<Vessel> _Vessels = new List<Vessel>();
         private List<Captain> _Captains = new List<Captain>();
+        private List<Employee> _Employees = new List<Employee>();
 
         #endregion
 
@@ -99,6 +101,7 @@ namespace Armada.Tui.Screens.Admin
                 new SelectOption<string>(CliPermissionRuleScopeEnum.Global.ToString(), context.Loc.T("Global")),
                 new SelectOption<string>(CliPermissionRuleScopeEnum.Vessel.ToString(), context.Loc.T("Vessel")),
                 new SelectOption<string>(CliPermissionRuleScopeEnum.Captain.ToString(), context.Loc.T("Captain")),
+                new SelectOption<string>(CliPermissionRuleScopeEnum.Employee.ToString(), context.Loc.T("Employee")),
             };
             ScopeFilter.SetValue("");
             ScopeFilter.ValueChanged += (s, e) => Load();
@@ -143,7 +146,7 @@ namespace Armada.Tui.Screens.Admin
                 _Items = r ?? new List<CliPermissionRule>();
                 Grid.EmptyText = "No rules yet.";
                 Grid.SetLocalRows(_Items);
-            }, "Failed to load CLI permission rules.", ex => Grid.SetError(Context.Loc.T("Failed to load CLI permission rules.")));
+            }, "Failed to load CLI permission rules.", ex => Grid.SetError(FailureText.Of(Context.Loc, "Failed to load CLI permission rules.", ex)));
         }
 
         /// <summary>
@@ -172,6 +175,7 @@ namespace Armada.Tui.Screens.Admin
             SelectField<string> scope = new SelectField<string>();
             SelectField<string> vessel = new SelectField<string>();
             SelectField<string> captain = new SelectField<string>();
+            SelectField<string> employee = new SelectField<string>();
             if (editing == null)
             {
                 scope = form.AddField("Scope", scope);
@@ -182,6 +186,7 @@ namespace Armada.Tui.Screens.Admin
                     new SelectOption<string>(CliPermissionRuleScopeEnum.Global.ToString(), Context.Loc.T("Global")),
                     new SelectOption<string>(CliPermissionRuleScopeEnum.Vessel.ToString(), Context.Loc.T("Vessel")),
                     new SelectOption<string>(CliPermissionRuleScopeEnum.Captain.ToString(), Context.Loc.T("Captain")),
+                    new SelectOption<string>(CliPermissionRuleScopeEnum.Employee.ToString(), Context.Loc.T("Employee")),
                 };
                 scope.SetValue(CliPermissionRuleScopeEnum.Global.ToString());
                 vessel = form.AddField("Vessel", vessel);
@@ -194,10 +199,16 @@ namespace Armada.Tui.Screens.Admin
                 captain.PickerTitle = "Captain";
                 captain.Placeholder = "Select a captain...";
                 captain.Options = _Captains.Select(c => new SelectOption<string>(c.Id, c.Name, c.Id)).ToList();
+                employee = form.AddField("Employee", employee);
+                employee.ModalHost = Context.Modals;
+                employee.PickerTitle = "Employee";
+                employee.Placeholder = "Select an employee...";
+                employee.Options = _Employees.Select(e => new SelectOption<string>(e.Id, e.Name, e.Id)).ToList();
                 Action applyScope = () =>
                 {
                     vessel.Visible = scope.Value == CliPermissionRuleScopeEnum.Vessel.ToString();
                     captain.Visible = scope.Value == CliPermissionRuleScopeEnum.Captain.ToString();
+                    employee.Visible = scope.Value == CliPermissionRuleScopeEnum.Employee.ToString();
                 };
                 scope.ValueChanged += (s, e) => applyScope();
                 applyScope();
@@ -218,7 +229,7 @@ namespace Armada.Tui.Screens.Admin
             string savedPattern = "";
             modal.SubmitAsync = async () =>
             {
-                string? error = DraftError(pattern.Value, scope.Value, vessel.Value, captain.Value, editing != null);
+                string? error = DraftError(pattern.Value, scope.Value, vessel.Value, captain.Value, employee.Value, editing != null);
                 if (error != null) return error;
                 CliPermissionRule body = new CliPermissionRule();
                 body.Pattern = pattern.Value.Trim();
@@ -235,6 +246,7 @@ namespace Armada.Tui.Screens.Admin
                 body.Scope = chosen;
                 body.VesselId = chosen == CliPermissionRuleScopeEnum.Vessel ? vessel.Value : null;
                 body.CaptainId = chosen == CliPermissionRuleScopeEnum.Captain ? captain.Value : null;
+                body.EmployeeId = chosen == CliPermissionRuleScopeEnum.Employee ? employee.Value : null;
                 await Context.Client.CliPermissions.CreateRuleAsync(body).ConfigureAwait(false);
                 return null;
             };
@@ -248,20 +260,22 @@ namespace Armada.Tui.Screens.Admin
         }
 
         /// <summary>
-        /// The dashboard's validation of a rule draft: a pattern, and the vessel or captain its scope needs.
+        /// The dashboard's validation of a rule draft: a pattern, and the vessel, captain or employee its scope needs.
         /// </summary>
         /// <param name="pattern">Pattern.</param>
-        /// <param name="scope">Scope value (Global, Vessel, Captain).</param>
+        /// <param name="scope">Scope value (Global, Vessel, Captain, Employee).</param>
         /// <param name="vesselId">Chosen vessel, or null.</param>
         /// <param name="captainId">Chosen captain, or null.</param>
+        /// <param name="employeeId">Chosen employee, or null.</param>
         /// <param name="editing">True for an existing rule (its scope is fixed).</param>
         /// <returns>English error, or null.</returns>
-        public static string? DraftError(string? pattern, string? scope, string? vesselId, string? captainId, bool editing)
+        public static string? DraftError(string? pattern, string? scope, string? vesselId, string? captainId, string? employeeId, bool editing)
         {
             if (String.IsNullOrWhiteSpace(pattern)) return "Enter a rule pattern.";
             if (editing) return null;
             if (scope == CliPermissionRuleScopeEnum.Vessel.ToString() && String.IsNullOrEmpty(vesselId)) return "Choose a vessel.";
             if (scope == CliPermissionRuleScopeEnum.Captain.ToString() && String.IsNullOrEmpty(captainId)) return "Choose a captain.";
+            if (scope == CliPermissionRuleScopeEnum.Employee.ToString() && String.IsNullOrEmpty(employeeId)) return "Choose an employee.";
             return null;
         }
 
@@ -386,19 +400,23 @@ namespace Armada.Tui.Screens.Admin
         {
             string? vessel = rule.VesselId != null ? _Vessels.FirstOrDefault(v => v.Id == rule.VesselId)?.Name : null;
             string? captain = rule.CaptainId != null ? _Captains.FirstOrDefault(c => c.Id == rule.CaptainId)?.Name : null;
-            return CliPermissionText.Target(Context.Loc, rule, vessel, captain);
+            return CliPermissionText.Target(Context.Loc, rule, vessel, captain, rule.EmployeeId != null ? _Employees.FirstOrDefault(e => e.Id == rule.EmployeeId)?.Name : null);
         }
 
         private void LoadReferences()
         {
-            ScreenOps.Quiet(Context, () => Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000)), r =>
+            ScreenOps.Quiet(Context, () => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Vessels.ListAsync), r =>
             {
                 // The Applies to column reads the names when it renders.
                 _Vessels = (r?.Objects ?? new List<Vessel>()).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToList();
             });
-            ScreenOps.Quiet(Context, () => Context.Client.Captains.ListAsync(new ArmadaPageQuery(1000)), r =>
+            ScreenOps.Quiet(Context, () => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Captains.ListAsync), r =>
             {
                 _Captains = (r?.Objects ?? new List<Captain>()).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            });
+            ScreenOps.Quiet(Context, () => Context.Client.Employees.EnumerateAsync(new EmployeeEnumerateRequest { MaxResults = 1000 }), r =>
+            {
+                _Employees = (r?.Objects ?? new List<Employee>()).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
             });
         }
 

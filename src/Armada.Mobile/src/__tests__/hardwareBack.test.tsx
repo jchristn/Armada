@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { BackHandler, Text } from 'react-native';
-import * as client from '@armada/client';
-import type { MissionSummary, Signal } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { MissionSummary, Signal } from 'armada-ai-client/types/models';
 import { useHardwareBack } from '../navigation/useHardwareBack';
 import { MissionsHubScreen } from '../screens/operations/MissionsHubScreen';
 import { SignalsList } from '../screens/operations/SignalsList';
@@ -10,7 +10,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => ({
+jest.mock('armada-ai-client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
 }));
 // Focus effects run like effects here (the screens are rendered focused, outside a navigator).

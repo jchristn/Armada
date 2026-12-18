@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { listVessels } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Vessel } from '@armada/client/types/models';
+import { listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import PageHeader from '../components/shared/PageHeader';
 import Tabs from '../components/shared/Tabs';

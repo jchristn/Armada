@@ -114,15 +114,6 @@ namespace Armada.Core.Settings
         public bool WebSocketEnabled { get; set; } = true;
 
         /// <summary>
-        /// Whether captains are launched in an isolated agent configuration so they cannot inherit the
-        /// host user's global agent settings or MCP servers. When enabled, each launch is given a scoped
-        /// configuration that contains only the Armada MCP server (built from <see cref="McpPort"/>), via
-        /// runtime-appropriate strict-config flags and/or a scoped HOME/config directory. Defaults to
-        /// false so existing deployments are unaffected until explicitly opted in.
-        /// </summary>
-        public bool IsolateCaptainLaunch { get; set; } = false;
-
-        /// <summary>
         /// Minimum available physical memory in bytes required before launching a captain. When available
         /// memory falls below this floor, dispatch defers the mission (leaves it pending for a later tick)
         /// rather than launching a captain likely to be OOM-killed mid-run. Zero (the default) disables the
@@ -1045,12 +1036,6 @@ namespace Armada.Core.Settings
         public string? MergeQueueTestCommand { get; set; } = null;
 
         /// <summary>
-        /// Optional API key for Admiral REST API authentication.
-        /// Deprecated: retained for backward compatibility, maps to synthetic admin identity.
-        /// </summary>
-        public string? ApiKey { get; set; } = null;
-
-        /// <summary>
         /// Optional global GitHub token used for Armada-managed GitHub integrations.
         /// A vessel-specific override takes precedence when present.
         /// </summary>
@@ -1074,7 +1059,7 @@ namespace Armada.Core.Settings
         /// Hosted mode (2.0.0): this Admiral is shared by unrelated tenants that sign up through Armada.Onboarding. When
         /// true, loading or saving the settings forces <see cref="UniqueEmailAcrossTenants"/>,
         /// <see cref="RequireHarborForLaunch"/> and <c>Harbor.RequireAuth</c> on, <see cref="AllowSelfRegistration"/>
-        /// off, and clears the legacy <see cref="ApiKey"/>; tenant work never runs on the Admiral host, and each
+        /// off; tenant work never runs on the Admiral host, and each
         /// tenant's REST and MCP requests are limited by <see cref="TenantRateLimit"/>. See docs/HOSTED_MODE.md.
         /// </summary>
         public bool HostedMode { get; set; } = false;
@@ -1116,14 +1101,6 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// When false (default), the Admiral refuses to start on a non-loopback REST/MCP hostname while default
-        /// credentials are in use (admin@armada with the default password, or the seeded "default" bearer token).
-        /// Change the password first (dashboard, PUT /api/v1/account/password, or ARMADA_INITIAL_ADMIN_PASSWORD on
-        /// first start). Set true only to accept that risk explicitly.
-        /// </summary>
-        public bool AllowDefaultCredentialsOnNetwork { get; set; } = false;
-
-        /// <summary>
         /// When true, a mission is only assigned when an eligible Harbor owned by the requesting user (the
         /// mission's user) is connected; the Admiral never falls back to running the captain in-process or on
         /// another user's Harbor. Missions wait (stay Pending and are retried) until that user's Harbor
@@ -1134,12 +1111,6 @@ namespace Armada.Core.Settings
         /// on another Harbor; with this off it falls back to the Admiral host when that Harbor is unavailable.
         /// </summary>
         public bool RequireHarborForLaunch { get; set; } = false;
-
-        /// <summary>
-        /// AES-256 encryption key for session tokens.
-        /// Auto-generated if not provided.
-        /// </summary>
-        public string? SessionTokenEncryptionKey { get; set; } = null;
 
         /// <summary>
         /// Default agent runtime to use when auto-creating captains.
@@ -1209,6 +1180,11 @@ namespace Armada.Core.Settings
         public RestSettings Rest { get; set; } = new RestSettings();
 
         /// <summary>
+        /// Limits on the work that employees hand to each other. Each one can be turned off.
+        /// </summary>
+        public GuardSettings Guards { get; set; } = new GuardSettings();
+
+        /// <summary>
         /// MCP server settings.
         /// </summary>
         public McpSettings Mcp
@@ -1225,6 +1201,24 @@ namespace Armada.Core.Settings
         {
             get => _LoginRateLimit;
             set => _LoginRateLimit = value ?? new LoginRateLimitSettings();
+        }
+
+        /// <summary>
+        /// How people prove who they are (2.0.0). Never null; setting null restores the defaults.
+        /// </summary>
+        public AccessSettings Access
+        {
+            get => _Access;
+            set => _Access = value ?? new AccessSettings();
+        }
+
+        /// <summary>
+        /// Where the Admiral keeps its master key (2.0.0). Never null; setting null restores the defaults.
+        /// </summary>
+        public VaultSettings Vault
+        {
+            get => _Vault;
+            set => _Vault = value ?? new VaultSettings();
         }
 
         /// <summary>
@@ -1299,17 +1293,17 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Ask Armada thread settings (history window, proposal expiry, work tracker interval, milestone narration, turn
+        /// Conversation settings (history window, proposal expiry, work tracker interval, milestone narration, turn
         /// timeout). Never null; setting null restores the defaults.
         /// </summary>
-        public AskSettings Ask
+        public ExecutiveSettings Executives
         {
-            get => _Ask;
-            set => _Ask = value ?? new AskSettings();
+            get => _Executives;
+            set => _Executives = value ?? new ExecutiveSettings();
         }
 
         /// <summary>
-        /// CLI tool permission settings (server default policies for Ask turns and missions, owner approval, prompt
+        /// CLI tool permission settings (server default policies for conversation turns and missions, owner approval, prompt
         /// timeout). Never null; setting null restores the defaults.
         /// </summary>
         public CliPermissionSettings Permissions
@@ -1390,7 +1384,7 @@ namespace Armada.Core.Settings
         private BlackBoxSettings _BlackBox = new BlackBoxSettings();
 
         /// <summary>
-        /// Retention for Ask threads, finished background jobs, and finished import batches, pruned on the
+        /// Retention for conversations, finished background jobs, and finished import batches, pruned on the
         /// health-check loop's slow cadence. Never null; setting null restores the defaults.
         /// </summary>
         public RetentionSettings Retention
@@ -1580,6 +1574,8 @@ namespace Armada.Core.Settings
         private RemoteControlSettings _RemoteControl = new RemoteControlSettings();
         private McpSettings _Mcp = new McpSettings();
         private LoginRateLimitSettings _LoginRateLimit = new LoginRateLimitSettings();
+        private AccessSettings _Access = new AccessSettings();
+        private VaultSettings _Vault = new VaultSettings();
         private string? _PortalUrl = null;
         private TenantRateLimitSettings _TenantRateLimit = new TenantRateLimitSettings();
         private RuntimeLoginSettings _RuntimeLogins = new RuntimeLoginSettings();
@@ -1591,7 +1587,7 @@ namespace Armada.Core.Settings
         private EvaluationSettings _Evaluation = new EvaluationSettings();
         private ModelAlertSettings _ModelAlerts = new ModelAlertSettings();
         private RoutingDataSettings _RoutingData = new RoutingDataSettings();
-        private AskSettings _Ask = new AskSettings();
+        private ExecutiveSettings _Executives = new ExecutiveSettings();
         private CliPermissionSettings _Permissions = new CliPermissionSettings();
         private RepositoryHealthSettings _RepositoryHealth = new RepositoryHealthSettings();
         private RetentionSettings _Retention = new RetentionSettings();
@@ -1656,7 +1652,10 @@ namespace Armada.Core.Settings
         {
             NormalizeConcurrency();
             NormalizePaths();
-            Directory.CreateDirectory(DataDirectory);
+            // A new data directory is closed to other accounts. An existing one keeps its permissions: `armada doctor` says
+            // when another account can read it.
+            if (OperatingSystem.IsWindows() || Directory.Exists(DataDirectory)) Directory.CreateDirectory(DataDirectory);
+            else Directory.CreateDirectory(DataDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             string? dbDirectory = Path.GetDirectoryName(DatabasePath);
             if (!String.IsNullOrEmpty(dbDirectory))
                 Directory.CreateDirectory(dbDirectory);
@@ -1776,7 +1775,7 @@ namespace Armada.Core.Settings
 
         /// <summary>
         /// Apply what <see cref="HostedMode"/> forces (2.0.0): unique emails across tenants, a Harbor for every launch,
-        /// authenticated Harbors, no self-registration and no legacy API key. Does nothing when hosted mode is off.
+        /// authenticated Harbors and no self-registration. Does nothing when hosted mode is off.
         /// Called when settings are loaded and before they are written.
         /// </summary>
         /// <param name="warning">Receives one line per setting that was changed; defaults to stderr.</param>
@@ -1788,7 +1787,6 @@ namespace Armada.Core.Settings
             if (!RequireHarborForLaunch) { RequireHarborForLaunch = true; warning("RequireHarborForLaunch forced on"); }
             if (AllowSelfRegistration) { AllowSelfRegistration = false; warning("AllowSelfRegistration forced off"); }
             if (_Harbor != null && !_Harbor.RequireAuth) { _Harbor.RequireAuth = true; warning("Harbor.RequireAuth forced on"); }
-            if (!String.IsNullOrEmpty(ApiKey)) { ApiKey = null; warning("the legacy ApiKey is refused and was cleared; use a sysadmin credential"); }
         }
 
         /// <summary>

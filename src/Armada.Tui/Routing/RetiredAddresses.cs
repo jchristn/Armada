@@ -15,7 +15,10 @@ namespace Armada.Tui.Routing
         public static IReadOnlyDictionary<string, string> Paths { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["/personas"] = TabLinks.EmployeesPath,
-            ["/personas/:name"] = "/employees/:name"
+            ["/personas/:name"] = "/employees/:name",
+            ["/ask"] = TabLinks.ExecutivesPath,
+            ["/ask/:conversationId"] = TabLinks.ExecutiveConversationPath + ":conversationId",
+            ["/approvals"] = TabLinks.DecisionsPath
         };
 
         /// <summary>
@@ -23,7 +26,8 @@ namespace Armada.Tui.Routing
         /// </summary>
         public static IReadOnlyDictionary<string, string> Tabs { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["/configuration?tab=personas"] = TabLinks.EmployeesPath
+            ["/configuration?tab=personas"] = TabLinks.EmployeesPath,
+            ["/server?tab=credentials"] = TabLinks.AccessPath
         };
     }
 }

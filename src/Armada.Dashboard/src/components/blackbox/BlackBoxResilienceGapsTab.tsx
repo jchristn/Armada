@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { enumerateBlackBoxResilienceGaps } from '@armada/client';
-import { servedPageSize, pageAt, pageCount } from '@armada/client/paging';
-import type { BlackBoxResilienceGap, BlackBoxResolution } from '@armada/client/types/blackbox';
-import type { Vessel } from '@armada/client/types/models';
+import { enumerateBlackBoxResilienceGaps } from 'armada-ai-client';
+import { servedPageSize, pageAt, pageCount } from 'armada-ai-client/paging';
+import type { BlackBoxResilienceGap, BlackBoxResolution } from 'armada-ai-client/types/blackbox';
+import type { Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { BLACKBOX_RESOLUTIONS } from '../../lib/blackbox';
 import { severityChipClass } from '../../lib/blackboxResilience';

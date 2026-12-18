@@ -16,7 +16,7 @@ namespace Armada.PerfSeed
     /// <summary>
     /// Seeds a throwaway Armada data directory for the performance baseline: settings.json bound to 127.0.0.1 on the
     /// given ports (no background schedulers, no data expiry), and armada.db with fleets, vessels and their health rows,
-    /// captains (optionally bound to runtime logins on a never-connected Harbor), voyages, missions, jobs, Ask threads with tracked work, captain-selection history, and a bearer credential for the default tenant's
+    /// captains (optionally bound to runtime logins on a never-connected Harbor), voyages, missions, jobs, conversations with tracked work, captain-selection history, and a bearer credential for the default tenant's
     /// admin user. Rows go through the database driver, so the schema and constraints match a real install.
     ///
     /// No mission is Pending, Assigned, or InProgress, so the Admiral started on this data never dispatches or launches
@@ -184,29 +184,29 @@ namespace Armada.PerfSeed
                 }
                 Report("jobs", options.Jobs, total);
 
-                for (int i = 0; i < options.AskThreads; i++)
+                for (int i = 0; i < options.Conversations; i++)
                 {
-                    AskThread thread = new AskThread();
+                    Conversation thread = new Conversation();
                     thread.TenantId = tenant;
                     thread.UserId = user;
                     thread.Title = "Perf conversation " + i.ToString("D3");
                     thread.LastMessageUtc = now.AddMinutes(-random.Next(1, 25 * 24 * 60));
-                    thread = await db.AskThreads.CreateAsync(thread).ConfigureAwait(false);
+                    thread = await db.Conversations.CreateAsync(thread).ConfigureAwait(false);
                     for (int w = 0; w < 3; w++)
                     {
                         Voyage voyage = voyages[random.Next(voyages.Count)];
-                        AskTrackedWork work = new AskTrackedWork();
+                        TrackedWork work = new TrackedWork();
                         work.TenantId = tenant;
                         work.UserId = user;
-                        work.ThreadId = thread.Id;
-                        work.EntityType = AskTrackedEntityTypeEnum.Voyage;
+                        work.ConversationId = thread.Id;
+                        work.EntityType = TrackedEntityTypeEnum.Voyage;
                         work.EntityId = voyage.Id;
                         work.Title = voyage.Title;
-                        work.State = w == 0 ? AskTrackedWorkStateEnum.Active : AskTrackedWorkStateEnum.Succeeded;
-                        await db.AskTrackedWork.CreateOrGetAsync(work).ConfigureAwait(false);
+                        work.State = w == 0 ? TrackedWorkStateEnum.Active : TrackedWorkStateEnum.Succeeded;
+                        await db.TrackedWork.CreateOrGetAsync(work).ConfigureAwait(false);
                     }
                 }
-                Report("ask threads (+3 tracked work each)", options.AskThreads, total);
+                Report("ask threads (+3 tracked work each)", options.Conversations, total);
 
                 PerfSeedIds? ids = null;
                 if (options.SelectionDecisions > 0 && finished.Count > 0 && captains.Count > 0)

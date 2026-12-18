@@ -1,13 +1,16 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { createEmployee, getEmployee, getPromptTemplate, listCaptains, resetPromptTemplate, updateEmployee, updatePromptTemplate } from '@armada/client';
-import type { Captain, Employee, EmployeeDefinition, PromptTemplate } from '@armada/client/types/models';
+import { createEmployee, getEmployee, getPromptTemplate, listCaptains, resetPromptTemplate, setEmployeeCliPermissionPolicy, updateEmployee, updatePromptTemplate } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, CliPermissionPolicy, Employee, EmployeeDefinition, PromptTemplate } from 'armada-ai-client/types/models';
 import { STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
 import { prioritySummary } from '@dashboard/lib/employeePriorities';
+import { EMPLOYEE_CLI_POLICY_TOOLTIP } from '@dashboard/lib/employees';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
 import { canEdit } from '@dashboard/lib/scoping';
 import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
 import { activeHubTab } from '../../components/app/HubTabs';
+import { CliPermissionPolicyField } from '../../components/cliPermissions/CliPermissionPolicyField';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { useConfirm } from '../../components/resource/ResourceRow';
@@ -23,18 +26,19 @@ import { employeePath } from '../../navigation/hubLinks';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { loadEmployees } from '../../resource/employees';
 import { param } from '../../resource/links';
-import { ALL, useReference } from '../../resource/lookups';
+import { useReference } from '../../resource/lookups';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { scopeBadge, useViewer } from '../configuration/common';
 import { employeeCopy } from './employeeForm';
+import { EmployeeAuthority } from './EmployeeAuthority';
 import { EmployeeFormSheet } from './EmployeeFormSheet';
 import { EmployeeHistory } from './EmployeeHistory';
 import { EmployeePrioritySheet } from './EmployeePrioritySheet';
 import { useRetireEmployee } from './useRetireEmployee';
 
-const TABS = ['overview', 'definition', 'history'] as const;
+const TABS = ['overview', 'definition', 'authority', 'history'] as const;
 type EmployeeTab = typeof TABS[number];
-const TAB_TEXT: Record<EmployeeTab, string> = { overview: 'Overview', definition: 'Definition', history: 'History' };
+const TAB_TEXT: Record<EmployeeTab, string> = { overview: 'Overview', definition: 'Definition', history: 'History', authority: 'Permissions' };
 
 interface EmployeeData {
   employee: Employee;
@@ -56,8 +60,8 @@ export interface EmployeeDetailViewProps {
 
 /**
  * One employee (/employees/:id): Overview says who it is, whom it reports to and who reports to it; Definition is what it
- * does (its duties, its captains and its prompt, which can be edited right here); History is every revision of that
- * definition. Edit, Duplicate and Retire follow the scope rules; built-in employees cannot be retired.
+ * does (its duties, its captains and its prompt, which can be edited right here); Permissions is what it may do without
+ * asking; History is every revision of that definition. Edit, Duplicate and Retire follow the scope rules; built-in employees cannot be retired.
  */
 export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRetired, onChanged }: EmployeeDetailViewProps) {
   const { t, formatDateTime } = useLocale();
@@ -65,7 +69,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
   const router = useRouter();
   const viewer = useViewer();
   const { confirm, dialog } = useConfirm('employee-confirm');
-  const captains = useReference<Captain>(() => listCaptains(ALL));
+  const captains = useReference<Captain>(() => listAll(listCaptains));
   const loginOptions = useRuntimeLoginOptions();
   const [tab, setTab] = useState<EmployeeTab>(() => activeHubTab(TABS, initialTab, 'overview'));
   const [list, setList] = useState<'captainPriorities' | 'ladder' | null>(null);
@@ -94,6 +98,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
   const { employee: p, employees, prompt, promptError } = current;
   const retired = p.status === 'Retired';
   const editable = canEdit(viewer, p) && !retired;
+  const canSetPolicy = !retired && (viewer.isAdmin || viewer.isTenantAdmin);
   const reports = employees.filter((e) => e.parentEmployeeId === p.id).sort((a, b) => a.name.localeCompare(b.name));
   const employeeName = (employeeId: string) => employees.find((e) => e.id === employeeId)?.name ?? employeeId;
   const openEmployee = (employeeId: string) => router.push(employeePath(employeeId) as Href);
@@ -111,6 +116,16 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
   async function saved() {
     onChanged?.();
     await reload();
+  }
+
+  async function changePolicy(policy: CliPermissionPolicy | null) {
+    try {
+      const updated = await setEmployeeCliPermissionPolicy(p.id, policy);
+      setData({ ...current, employee: updated });
+      pushToast('success', t('Employee "{{name}}" saved.', { name: updated.name }));
+    } catch (err: unknown) {
+      pushToast('error', errorText(err, t('Save failed.')));
+    }
   }
 
   async function duplicate() {
@@ -201,6 +216,15 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
               onPress={p.parentEmployeeId ? () => openEmployee(p.parentEmployeeId!) : undefined}
               testID="employee-manager"
             />
+            <CliPermissionPolicyField
+              label={t('CLI tool permissions')}
+              value={p.cliPermissionPolicy ?? null}
+              onChange={(policy) => void changePolicy(policy)}
+              allowBypass={canSetPolicy}
+              disabled={!canSetPolicy}
+              hint={t(EMPLOYEE_CLI_POLICY_TOOLTIP)}
+              testID="employee-cli-policy"
+            />
             <Field label={t('Shared')} value={p.shared ? t('Yes, every manager may give it work') : t('No')} />
             <Field label={t('Created')} value={formatDateTime(p.createdUtc)} />
             <Field label={t('Last Updated')} value={formatDateTime(p.lastUpdateUtc)} />
@@ -235,6 +259,8 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
           ) : null}
         </>
       ) : null}
+
+      {tab === 'authority' ? <EmployeeAuthority employee={p} /> : null}
 
       {tab === 'history' ? (
         <EmployeeHistory employee={p} editable={editable} employeeName={employeeName} definitionFields={(definition) => definitionRows(definition, false)} onRestored={() => void saved()} />

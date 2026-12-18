@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, listModelProfiles } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { ModelProfile } from '@armada/client/types/models';
+import { apiErrorMessage, listModelProfiles } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { ModelProfile } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import PageHeader from '../components/shared/PageHeader';

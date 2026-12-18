@@ -67,7 +67,9 @@ namespace Armada.Tui.Shell
             if (prefix != null) rightText += prefix + " ...  ";
             string refresh = _Context.Refresh.StatusText;
             if (refresh.Length > 0) rightText += T(refresh) + "  ";
-            int approvals = _Context.Approvals.Count;
+            string frozen = Services.FreezeText.Status(_Context.Loc, _Context.Status.Freezes, _Context.Status.FreezeCount);
+            if (frozen.Length > 0) rightText += frozen + "  ";
+            int approvals = _Context.Approvals.DecisionCount;
             if (approvals > 0) rightText += "[" + T("approvals") + ": " + approvals.ToString(CultureInfo.InvariantCulture) + "]";
             rightText = rightText.TrimEnd();
             int rw = TextCells.Width(rightText);

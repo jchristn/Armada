@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import BlackBoxSettings from './BlackBoxSettings';
-import { getBlackBoxStorage, getBlackBoxStorageMigration, migrateBlackBoxStorage, updateSettings } from '@armada/client';
+import { getBlackBoxStorage, getBlackBoxStorageMigration, migrateBlackBoxStorage, updateSettings } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { BlackBoxSettingsData } from '@armada/client/types/blackbox';
+import type { BlackBoxSettingsData } from 'armada-ai-client/types/blackbox';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getBlackBoxStorage: vi.fn(),
   getBlackBoxStorageMigration: vi.fn(),
   migrateBlackBoxStorage: vi.fn(),

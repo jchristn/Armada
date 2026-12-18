@@ -1,4 +1,4 @@
-import type { Duty, Employee } from '@armada/client/types/models';
+import type { Duty, Employee } from 'armada-ai-client/types/models';
 
 /**
  * The words for duties, shared by the dashboard and the mobile app. A duty is the kind of work a stage asks for; the

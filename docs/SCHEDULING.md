@@ -37,6 +37,10 @@ Zero means unlimited for every limit except captain slots, which are at least 1.
 
 **Live view.** `GET /api/v1/vessels/{id}/concurrency` (MCP `vessel_concurrency`) returns the slots in use, the holding voyages, waiting missions and slot wait over 24 hours and 7 days; `GET /api/v1/voyages/{id}/tree` (MCP `voyage_tree`) returns the voyage's logical missions. The dashboard, TUI and Mobile show both on the vessel and voyage pages.
 
+**Turns.** An Ask Armada turn is admitted by the same dispatcher as missions, before them in each pass, and oldest first. It
+takes one slot of its captain and counts in every limit above except the vessel's. A waiting turn has a reason from the same list as a
+mission (see [Why a Mission Is Waiting](#why-a-mission-is-waiting)).
+
 ## Ordered captain priorities
 
 Employees can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
@@ -107,6 +111,7 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `NoCaptains` | No captains exist. |
 | `NoIdleCaptain` | Every captain is in a state that takes no new work (planning, refining, analyzing, quarantined, stalled, or stopping). |
 | `NoEligibleCaptain` | Idle captains exist, but none may take this mission's employee or required tier. |
+| `NoCaptainInAllowedSet` | An employee asked for the mission, and none of the captains it may use can take it (2.0.0). Captains outside the set are never used. Restart the mission with a captain you choose to lift the limit. |
 | `CaptainConcurrencyLimit` | Eligible captains exist, but every one of them is running `MaxConcurrency` missions. In the captain selection comparison (1.7.0) each such captain shows `AtCapacity` with its slot counts (for example 4 of 4 in use) and an expected free slot estimated from the median duration of its recent stages. |
 | `RuntimeMissionLimit` | The runtime's `MaxConcurrent` cap is reached by running missions. |
 | `EndpointMissionLimit` | The model endpoint's `MaxConcurrentMissions` cap is reached by running missions. |

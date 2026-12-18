@@ -60,7 +60,7 @@ namespace Armada.Runtimes
 
         /// <summary>
         /// Seconds the permission prompt tool may wait for a decision, or null. When set with
-        /// <see cref="PermissionPromptTool"/>, MCP_TOOL_TIMEOUT is raised above it (plus two minutes) so Claude Code does
+        /// <see cref="PermissionPromptTool"/>, MCP_TOOL_TIMEOUT and CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT are raised above it (plus two minutes) so Claude Code does
         /// not abandon the waiting call first.
         /// </summary>
         public int? PermissionPromptTimeoutSeconds { get; set; } = null;
@@ -262,7 +262,7 @@ namespace Armada.Runtimes
                 args.Add("acceptEdits");
 
                 // Armada's own MCP tools stay usable: each call is authorized by Armada for the captain's caller (and
-                // Ask thread calls are turned into proposals), so pre-approving the armada server does not widen what
+                // conversation calls are turned into proposals), so pre-approving the armada server does not widen what
                 // the captain can do. Without this, print mode refuses every Armada tool call.
                 args.Add("--allowedTools");
                 args.Add("mcp__armada");
@@ -334,11 +334,14 @@ namespace Armada.Runtimes
             startInfo.Environment.Remove("CLAUDECODE");
             startInfo.Environment.Remove("CLAUDE_CODE_ENTRYPOINT");
 
-            // A permission prompt can wait for an approver; keep Claude Code from timing out the MCP call first.
+            // A permission prompt can wait for an approver; keep Claude Code from timing out the MCP call first. It has two
+            // limits: the length of a call, and how long a call may stay silent (300 seconds whatever the first one says),
+            // and a prompt that waits for a person is silent.
             if (!String.IsNullOrEmpty(PermissionPromptTool) && PermissionPromptTimeoutSeconds.HasValue && !(SkipPermissions && CaptainRuntimeOptions.GetAutoApprove(captain)))
             {
                 long timeoutMs = ((long)PermissionPromptTimeoutSeconds.Value + 120L) * 1000L;
                 startInfo.Environment["MCP_TOOL_TIMEOUT"] = timeoutMs.ToString(CultureInfo.InvariantCulture);
+                startInfo.Environment["CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT"] = timeoutMs.ToString(CultureInfo.InvariantCulture);
             }
 
             // Per-captain reasoning effort -> Claude Code extended-thinking budget.

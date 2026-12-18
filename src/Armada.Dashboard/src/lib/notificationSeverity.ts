@@ -6,7 +6,7 @@ import type {
   MissionStatus,
   ObjectiveStatus,
   VoyageStatus,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 /** Severity of a notification or toast. */
 export type Severity = 'info' | 'success' | 'warning' | 'error';

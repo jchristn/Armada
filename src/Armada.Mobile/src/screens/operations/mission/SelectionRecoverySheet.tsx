@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { apiErrorMessage, authorizeCaptainSelectionRecovery, getCaptainSelection, isApiStatus } from '@armada/client';
-import type { UsageSelectionRecovery } from '@armada/client/types/models';
+import { apiErrorMessage, authorizeCaptainSelectionRecovery, getCaptainSelection, isApiStatus } from 'armada-ai-client';
+import type { UsageSelectionRecovery } from 'armada-ai-client/types/models';
 import { SwitchField } from '../../../build/fields';
 import { AppText, BottomSheet, Button, TextField } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';

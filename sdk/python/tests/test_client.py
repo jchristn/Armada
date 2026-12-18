@@ -17,20 +17,25 @@ from armada_client import (
     ArmadaTimeoutError,
     AuthenticationError,
     ContractMismatchError,
+    ElevationRequiredError,
     UnexpectedAnswerError,
     iterate,
     iterate_async,
 )
+from armada_client.api.credentials import post_credentials, post_credentials_by_id_reveal, post_reveals_enumerate
 from armada_client.api.fleets import get_fleets, post_fleets
 from armada_client.api.missions import post_missions_enumerate
 from armada_client.contract import CONTRACT_HEADER, CONTRACT_VERSION, compare_contract
 from armada_client.models import (
+    Credential,
+    CredentialIssueRequest,
     EnumerationQuery,
     ErrorCode,
     Fleet,
     FleetInput,
     Mission,
     MissionStatusEnum,
+    RevealRequest,
 )
 from armada_client.wire import camel_name, query_text, utc_text
 
@@ -168,7 +173,7 @@ def test_a_refusal_of_the_admiral_is_the_same_error() -> None:
 
 def test_the_live_admiral_refuses_another_contract(admiral: Admiral, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("armada_client.client.CONTRACT_VERSION", "1.0")
-    with ArmadaClient(admiral.url, api_key=admiral.api_key, check_contract=False) as old:
+    with ArmadaClient(admiral.url, token=admiral.token, check_contract=False) as old:
         with pytest.raises(ContractMismatchError) as caught:
             get_fleets.sync(client=old)
     assert caught.value.status == 422
@@ -188,8 +193,16 @@ def test_sign_in(admiral: Admiral) -> None:
         result = client.sign_in(EMAIL, PASSWORD, admiral.tenant_id)
         assert result.expires_utc and client.session_token == result.token
         get_fleets.sync(client=client)
-        client.renew_session()
-        get_fleets.sync(client=client)
+        with pytest.raises(ElevationRequiredError) as caught:
+            post_credentials.sync(client=client, body=CredentialIssueRequest(name="sdk"))
+        assert caught.value.status == 403 and caught.value.code == ErrorCode.ELEVATION_REQUIRED
+        client.elevate(PASSWORD)
+        issued = post_credentials.sync(client=client, body=CredentialIssueRequest(name="sdk"))
+        assert isinstance(issued, Credential) and issued.bearer_token
+        revealed = post_credentials_by_id_reveal.sync(issued.id, client=client, body=RevealRequest(reason="SDK test"))
+        assert revealed.credential_id == issued.id and revealed.bearer_token == issued.bearer_token
+        record = post_reveals_enumerate.sync(client=client, body=EnumerationQuery())
+        assert any(r.id == revealed.reveal_id and r.reason == "SDK test" for r in record.objects)
         client.session_token = "over"
         with pytest.raises(AuthenticationError):
             get_fleets.sync(client=client)
@@ -201,7 +214,7 @@ def test_sign_in_async(admiral: Admiral) -> None:
     async def run() -> int:
         async with ArmadaClient(admiral.url) as client:
             await client.sign_in_async(EMAIL, PASSWORD, admiral.tenant_id)
-            await client.renew_session_async()
+            await client.elevate_async(PASSWORD)
             return (await get_fleets.asyncio(client=client)).total_records
 
     assert asyncio.run(run()) >= 1

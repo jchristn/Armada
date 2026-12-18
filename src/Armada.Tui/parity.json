@@ -47,19 +47,19 @@
     },
     {
       "kind": "route",
-      "key": "/approvals",
-      "status": "extension",
-      "tui": "ApprovalsScreen",
-      "workstream": "W3.3",
-      "notes": "TUI-only route: Approvals center (Ask proposals, reviews, deployments, landings, stalled captains)"
+      "key": "/ask",
+      "status": "implemented",
+      "tui": "Router",
+      "workstream": "W1.12",
+      "notes": "redirect to /executives"
     },
     {
       "kind": "route",
-      "key": "/ask/:threadId?",
+      "key": "/ask/:conversationId",
       "status": "implemented",
-      "tui": "AskScreen",
-      "workstream": "W2",
-      "notes": "thread list, conversation, confirm and work cards, composer with slash commands (quick actions plus /new, /clear, /help, /summarize, /rename, /archive, /captain, /thinking; shared rules mirrored in Ask/AskCommands.cs), a separate draft per conversation, dock"
+      "tui": "Router",
+      "workstream": "AG-2.38",
+      "notes": "redirect to /conversations/:conversationId (RetiredAddresses)"
     },
     {
       "kind": "route",
@@ -116,6 +116,14 @@
       "tui": "HubScreen",
       "workstream": "W6",
       "notes": "Configuration hub: ten tabs"
+    },
+    {
+      "kind": "route",
+      "key": "/conversations/:conversationId",
+      "status": "implemented",
+      "tui": "AskScreen",
+      "workstream": "AG-2.38",
+      "notes": "Conversation"
     },
     {
       "kind": "route",
@@ -191,6 +199,30 @@
     },
     {
       "kind": "route",
+      "key": "/executives",
+      "status": "implemented",
+      "tui": "AskScreen",
+      "workstream": "AG-2.38",
+      "notes": "Executives"
+    },
+    {
+      "kind": "route",
+      "key": "/executives/:executiveId",
+      "status": "implemented",
+      "tui": "AskScreen",
+      "workstream": "AG-2.38",
+      "notes": "Executive"
+    },
+    {
+      "kind": "route",
+      "key": "/executives/new",
+      "status": "implemented",
+      "tui": "ExecutiveCreateScreen",
+      "workstream": "AG-2.38",
+      "notes": "template, starting point or single permissions, places and captains, with a live preview and a confirmation"
+    },
+    {
+      "kind": "route",
       "key": "/fleet-actions",
       "status": "implemented",
       "tui": "HubScreen",
@@ -219,7 +251,7 @@
       "status": "implemented",
       "tui": "InboxScreen",
       "workstream": "W3.2",
-      "notes": "KPIs, inbox items, recent alerts with mark all read"
+      "notes": "One Needs You screen: decisions, problems and notices, with single-key decisions; /approvals opens it filtered to decisions"
     },
     {
       "kind": "route",
@@ -228,6 +260,14 @@
       "tui": "IncidentScreen",
       "workstream": "W5.4",
       "notes": "detail; /incidents/new creates"
+    },
+    {
+      "kind": "route",
+      "key": "/lineages/:id",
+      "status": "implemented",
+      "tui": "LineageScreen",
+      "workstream": "AG-2.38",
+      "notes": "Lineage page"
     },
     {
       "kind": "route",
@@ -511,6 +551,14 @@
     },
     {
       "kind": "tab",
+      "key": "Activity:agent-acts",
+      "status": "implemented",
+      "tui": "AgentActsScreen",
+      "workstream": "AG-2.38",
+      "notes": "Agent Acts"
+    },
+    {
+      "kind": "tab",
       "key": "Activity:concurrency",
       "status": "not-applicable",
       "tui": "",
@@ -532,6 +580,14 @@
       "tui": "ActivityScreen",
       "workstream": "W7.1",
       "notes": "All Activity"
+    },
+    {
+      "kind": "tab",
+      "key": "Activity:lineages",
+      "status": "implemented",
+      "tui": "LineagesScreen",
+      "workstream": "AG-2.38",
+      "notes": "Lineages"
     },
     {
       "kind": "tab",
@@ -847,6 +903,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:access",
+      "status": "implemented",
+      "tui": "AccessScreen",
+      "workstream": "AG-2.38",
+      "notes": "Access"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:cli-permissions",
       "status": "implemented",
       "tui": "CliPermissionsScreen",
@@ -855,19 +919,19 @@
     },
     {
       "kind": "tab",
-      "key": "ServerHub:credentials",
-      "status": "implemented",
-      "tui": "CredentialsScreen",
-      "workstream": "W7.9",
-      "notes": "Credentials"
-    },
-    {
-      "kind": "tab",
       "key": "ServerHub:diagnostics",
       "status": "implemented",
       "tui": "DiagnosticsScreen",
       "workstream": "W7.8",
       "notes": "Diagnostics"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:guards",
+      "status": "implemented",
+      "tui": "FreezesScreen",
+      "workstream": "AG-2.38",
+      "notes": "Freezes"
     },
     {
       "kind": "tab",
@@ -900,6 +964,14 @@
       "tui": "UsersScreen",
       "workstream": "W7.9",
       "notes": "Users"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:what-changed",
+      "status": "implemented",
+      "tui": "WhatChangedScreen",
+      "workstream": "AG-2.31",
+      "notes": "What Changed"
     },
     {
       "kind": "tab",
@@ -951,6 +1023,14 @@
     },
     {
       "kind": "api",
+      "key": "answerInboxItem",
+      "status": "implemented",
+      "tui": "ArmadaClient.Inbox.AnswerAsync",
+      "workstream": "W0.2",
+      "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
       "key": "applyBlackBoxRecommendation",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBox.ApplyRecommendationAsync",
@@ -983,14 +1063,6 @@
     },
     {
       "kind": "api",
-      "key": "approveAskProposal",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.ApproveProposalAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
       "key": "approveDeployment",
       "status": "implemented",
       "tui": "ArmadaClient.Deployments.ApproveAsync",
@@ -1004,6 +1076,14 @@
       "tui": "ArmadaClient.Missions.ApproveReviewAsync",
       "workstream": "W0.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "approveProposal",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.ApproveProposalAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -1055,14 +1135,6 @@
     },
     {
       "kind": "api",
-      "key": "cancelAskTurn",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.CancelTurnAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
       "key": "cancelBatteryRun",
       "status": "implemented",
       "tui": "ArmadaClient.Battery.CancelRunAsync",
@@ -1103,6 +1175,14 @@
     },
     {
       "kind": "api",
+      "key": "cancelTurn",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.CancelTurnAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
       "key": "cancelVoyage",
       "status": "implemented",
       "tui": "ArmadaClient.Voyages.CancelAsync",
@@ -1137,9 +1217,9 @@
       "kind": "api",
       "key": "chatWithCaptain",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.ChatWithCaptainAsync",
+      "tui": "ArmadaClient.Captains.ChatAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada"
+      "notes": "Captain chat"
     },
     {
       "kind": "api",
@@ -1167,11 +1247,11 @@
     },
     {
       "kind": "api",
-      "key": "createAskThread",
+      "key": "closeLineage",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.CreateThreadAsync",
+      "tui": "ArmadaClient.Lineages.CloseAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -1215,6 +1295,14 @@
     },
     {
       "kind": "api",
+      "key": "createConversation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
       "key": "createCredential",
       "status": "implemented",
       "tui": "ArmadaClient.Credentials.CreateAsync",
@@ -1239,11 +1327,27 @@
     },
     {
       "kind": "api",
+      "key": "createEnrollmentCode",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.CreateEnrollmentCodeAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "createEnvironment",
       "status": "implemented",
       "tui": "ArmadaClient.Environments.CreateAsync",
       "workstream": "W0.2",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "createExecutive",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -1271,11 +1375,35 @@
     },
     {
       "kind": "api",
+      "key": "createFreeze",
+      "status": "implemented",
+      "tui": "ArmadaClient.Freezes.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createHarbor",
       "status": "implemented",
       "tui": "ArmadaClient.Harbors.CreateAsync",
       "workstream": "W0.2",
       "notes": "Harbors (host runners)"
+    },
+    {
+      "kind": "api",
+      "key": "createHarborCredential",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.CreateHarborAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "createHarnessCredential",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.CreateHarnessAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
     },
     {
       "kind": "api",
@@ -1367,6 +1495,14 @@
     },
     {
       "kind": "api",
+      "key": "createProvisioningCredential",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.CreateProvisioningAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "createRelease",
       "status": "implemented",
       "tui": "ArmadaClient.Releases.CreateAsync",
@@ -1455,22 +1591,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteAskThread",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.DeleteThreadAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "deleteAskThreads",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.DeleteThreadsAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
       "key": "deleteBacklogItem",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.DeleteBacklogItemAsync",
@@ -1532,6 +1652,22 @@
       "tui": "ArmadaClient.CliPermissions.DeleteRuleAsync",
       "workstream": "W0.2",
       "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "deleteConversation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.DeleteAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteConversations",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.DeleteMultipleAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -1951,67 +2087,35 @@
     },
     {
       "kind": "api",
-      "key": "enumerateAskMessages",
+      "key": "enroll",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.EnumerateMessagesAsync",
+      "tui": "ArmadaClient.Credentials.EnrollAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Credentials (admin)"
     },
     {
       "kind": "api",
-      "key": "enumerateAskProposals",
+      "key": "enumerateAccountNotices",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.EnumerateProposalsAsync",
+      "tui": "ArmadaClient.Users.EnumerateAccountNoticesAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Account notices (2.0.0)"
     },
     {
       "kind": "api",
-      "key": "enumerateAskThreads",
+      "key": "enumerateAgentActs",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.EnumerateThreadsAsync",
+      "tui": "ArmadaClient.AgentAudit.EnumerateAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Agent audit (2.0.0)"
     },
     {
       "kind": "api",
-      "key": "enumerateAskToolCalls",
+      "key": "enumerateAuthority",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.EnumerateToolCallsAsync",
+      "tui": "ArmadaClient.Authority.EnumerateAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskTurnToolCalls",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.EnumerateTurnToolCallsAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskWork",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.EnumerateWorkAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskWorkMissions",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.EnumerateWorkMissionsAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskWorkTargets",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.EnumerateWorkTargetsAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -2079,6 +2183,30 @@
     },
     {
       "kind": "api",
+      "key": "enumerateConversationMessages",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.EnumerateMessagesAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConversationToolCalls",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.EnumerateToolCallsAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConversations",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateDeployments",
       "status": "implemented",
       "tui": "ArmadaClient.Deployments.EnumerateAsync",
@@ -2111,6 +2239,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateExecutives",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "enumerateFleetActionRunTargets",
       "status": "implemented",
       "tui": "ArmadaClient.FleetActions.EnumerateRunTargetsAsync",
@@ -2135,6 +2271,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateFreezes",
+      "status": "implemented",
+      "tui": "ArmadaClient.Freezes.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateHarbors",
       "status": "implemented",
       "tui": "ArmadaClient.Harbors.EnumerateAsync",
@@ -2156,6 +2300,14 @@
       "tui": "ArmadaClient.Incidents.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Incidents"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateLineages",
+      "status": "implemented",
+      "tui": "ArmadaClient.Lineages.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2223,6 +2375,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateOfficeMembers",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.EnumerateMembersAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateProposals",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.EnumerateProposalsAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateReleases",
       "status": "implemented",
       "tui": "ArmadaClient.Releases.EnumerateAsync",
@@ -2252,6 +2420,30 @@
       "tui": "ArmadaClient.RuntimeLogins.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTrackedWork",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.EnumerateWorkAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTrackedWorkMissions",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.EnumerateWorkMissionsAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTrackedWorkTargets",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.EnumerateWorkTargetsAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -2319,6 +2511,14 @@
     },
     {
       "kind": "api",
+      "key": "exportAgentActs",
+      "status": "implemented",
+      "tui": "ArmadaClient.AgentAudit.ExportAsync",
+      "workstream": "W0.2",
+      "notes": "Agent audit (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "exportBlackBoxFixture",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBox.ExportFixtureAsync",
@@ -2327,27 +2527,11 @@
     },
     {
       "kind": "api",
-      "key": "getAskQuickActions",
+      "key": "getAgentAct",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.GetQuickActionsAsync",
+      "tui": "ArmadaClient.AgentAudit.GetAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "getAskThread",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.GetThreadAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
-      "key": "getAskWorkSnapshot",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.GetWorkSnapshotAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Agent audit (2.0.0)"
     },
     {
       "kind": "api",
@@ -2551,6 +2735,30 @@
     },
     {
       "kind": "api",
+      "key": "getConversation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getConversationActions",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.ListActionsAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getCredentialApprovals",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.GetApprovalsAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "getDeployment",
       "status": "implemented",
       "tui": "ArmadaClient.Deployments.GetAsync",
@@ -2631,6 +2839,14 @@
     },
     {
       "kind": "api",
+      "key": "getExecutive",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getFailureCauseRule",
       "status": "implemented",
       "tui": "ArmadaClient.StageOutcomes.GetFailureCauseRuleAsync",
@@ -2687,6 +2903,14 @@
     },
     {
       "kind": "api",
+      "key": "getFreeze",
+      "status": "implemented",
+      "tui": "ArmadaClient.Freezes.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getGateReport",
       "status": "implemented",
       "tui": "ArmadaClient.Reliability.GetGateReportAsync",
@@ -2727,6 +2951,14 @@
     },
     {
       "kind": "api",
+      "key": "getInboxItem",
+      "status": "implemented",
+      "tui": "ArmadaClient.Inbox.GetItemAsync",
+      "workstream": "W0.2",
+      "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
       "key": "getIncident",
       "status": "implemented",
       "tui": "ArmadaClient.Incidents.GetAsync",
@@ -2748,6 +2980,14 @@
       "tui": "ArmadaClient.Jobs.GetAsync",
       "workstream": "W0.2",
       "notes": "Background jobs"
+    },
+    {
+      "kind": "api",
+      "key": "getLineage",
+      "status": "implemented",
+      "tui": "ArmadaClient.Lineages.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -3135,6 +3375,22 @@
     },
     {
       "kind": "api",
+      "key": "getTrackedWork",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.GetWorkSnapshotAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getUpgradeReport",
+      "status": "implemented",
+      "tui": "ArmadaClient.Status.GetUpgradeReportAsync",
+      "workstream": "W0.2",
+      "notes": "Status / Health"
+    },
+    {
+      "kind": "api",
       "key": "getUsageLatest",
       "status": "implemented",
       "tui": "UsageLimitsScreen",
@@ -3391,6 +3647,14 @@
     },
     {
       "kind": "api",
+      "key": "grantAuthority",
+      "status": "implemented",
+      "tui": "ArmadaClient.Authority.GrantAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "healthCheckModelEndpoints",
       "status": "implemented",
       "tui": "ArmadaClient.ModelEndpoints.HealthCheckAsync",
@@ -3620,6 +3884,14 @@
       "tui": "ArmadaClient.Events.ListAsync",
       "workstream": "W0.2",
       "notes": "Events | used by EventsScreen"
+    },
+    {
+      "kind": "api",
+      "key": "listExecutiveTemplates",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.GetTemplatesAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3855,6 +4127,14 @@
     },
     {
       "kind": "api",
+      "key": "listReveals",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.ListRevealsAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "listRunbookExecutions",
       "status": "implemented",
       "tui": "ArmadaClient.Runbooks.ListExecutionsAsync",
@@ -4015,19 +4295,27 @@
     },
     {
       "kind": "api",
-      "key": "markAskThreadRead",
+      "key": "markAccountNoticeSent",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.MarkThreadReadAsync",
+      "tui": "ArmadaClient.Users.MarkAccountNoticeSentAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Account notices (2.0.0)"
     },
     {
       "kind": "api",
-      "key": "markAskThreadUnread",
+      "key": "markConversationRead",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.MarkThreadUnreadAsync",
+      "tui": "ArmadaClient.Conversations.MarkReadAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "markConversationUnread",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.MarkUnreadAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -4036,6 +4324,14 @@
       "tui": "ArmadaClient.Signals.MarkReadAsync",
       "workstream": "W0.2",
       "notes": "Signals | used by SignalsScreen"
+    },
+    {
+      "kind": "api",
+      "key": "markUpgradeReportSeen",
+      "status": "implemented",
+      "tui": "ArmadaClient.Status.MarkUpgradeReportSeenAsync",
+      "workstream": "W0.2",
+      "notes": "Status / Health"
     },
     {
       "kind": "api",
@@ -4079,6 +4375,14 @@
     },
     {
       "kind": "api",
+      "key": "previewAuthority",
+      "status": "implemented",
+      "tui": "ArmadaClient.Authority.PreviewAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "previewCaptainSelection",
       "status": "implemented",
       "tui": "ArmadaClient.CaptainSelection.PreviewAsync",
@@ -4108,6 +4412,22 @@
       "tui": "ArmadaClient.ProjectProfiles.PreviewEmployeePromptAsync",
       "workstream": "W0.2",
       "notes": "Project profiles"
+    },
+    {
+      "kind": "api",
+      "key": "previewExecutive",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.PreviewAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewFreeze",
+      "status": "implemented",
+      "tui": "ArmadaClient.Freezes.PreviewAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -4247,11 +4567,27 @@
     },
     {
       "kind": "api",
-      "key": "rejectAskProposal",
+      "key": "rejectProposal",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.RejectProposalAsync",
+      "tui": "ArmadaClient.Conversations.RejectProposalAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "releaseFreeze",
+      "status": "implemented",
+      "tui": "ArmadaClient.Freezes.ReleaseAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "removeOfficeMember",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.RemoveMemberAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4359,6 +4695,14 @@
     },
     {
       "kind": "api",
+      "key": "retireExecutive",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.RetireAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "retryCheckRun",
       "status": "implemented",
       "tui": "ArmadaClient.CheckRuns.RetryAsync",
@@ -4372,6 +4716,22 @@
       "tui": "ArmadaClient.Missions.RetryLandingAsync",
       "workstream": "W0.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "revealCredential",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.RevealAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "revokeAuthority",
+      "status": "implemented",
+      "tui": "ArmadaClient.Authority.RevokeAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4399,19 +4759,27 @@
     },
     {
       "kind": "api",
+      "key": "rotateCredential",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.RotateAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "rotateCredentialsIssuedBeforeUpgrade",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.RotateIssuedBeforeUpgradeAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "runAdHocFleetAction",
       "status": "implemented",
       "tui": "ArmadaClient.FleetActions.RunAdHocAsync",
       "workstream": "W0.2",
       "notes": "Fleet Actions"
-    },
-    {
-      "kind": "api",
-      "key": "runAskQuickAction",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.RunQuickActionAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -4436,6 +4804,14 @@
       "tui": "ArmadaClient.CheckRuns.RunAsync",
       "workstream": "W0.2",
       "notes": "Check Runs"
+    },
+    {
+      "kind": "api",
+      "key": "runConversationAction",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.RunActionAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -4479,11 +4855,11 @@
     },
     {
       "kind": "api",
-      "key": "sendAskMessage",
+      "key": "sendConversationMessage",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.SendMessageAsync",
+      "tui": "ArmadaClient.Conversations.SendMessageAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -4511,19 +4887,35 @@
     },
     {
       "kind": "api",
-      "key": "setAskThreadCliPermissionPolicy",
-      "status": "implemented",
-      "tui": "ArmadaClient.CliPermissions.SetAskThreadPolicyAsync",
-      "workstream": "W0.2",
-      "notes": "CLI tool permissions"
-    },
-    {
-      "kind": "api",
       "key": "setCaptainCliPermissionPolicy",
       "status": "implemented",
       "tui": "ArmadaClient.CliPermissions.SetCaptainPolicyAsync",
       "workstream": "W0.2",
       "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "setConversationCommandPolicy",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.SetCommandPolicyAsync",
+      "workstream": "W0.2",
+      "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "setEmployeeCliPermissionPolicy",
+      "status": "implemented",
+      "tui": "ArmadaClient.CliPermissions.SetEmployeePolicyAsync",
+      "workstream": "W0.2",
+      "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "setOfficeMember",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.SetMemberAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4543,19 +4935,27 @@
     },
     {
       "kind": "api",
+      "key": "signOut",
+      "status": "implemented",
+      "tui": "ArmadaClient.Auth.SignOutAsync",
+      "workstream": "W0.2",
+      "notes": "Auth"
+    },
+    {
+      "kind": "api",
+      "key": "snoozeInboxItem",
+      "status": "implemented",
+      "tui": "ArmadaClient.Inbox.SnoozeAsync",
+      "workstream": "W0.2",
+      "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
       "key": "startRunbookExecution",
       "status": "implemented",
       "tui": "ArmadaClient.Runbooks.StartExecutionAsync",
       "workstream": "W0.2",
       "notes": "Runbooks"
-    },
-    {
-      "kind": "api",
-      "key": "stopAllCaptains",
-      "status": "implemented",
-      "tui": "ArmadaClient.Captains.StopAllAsync",
-      "workstream": "W0.2",
-      "notes": "Captains"
     },
     {
       "kind": "api",
@@ -4607,11 +5007,11 @@
     },
     {
       "kind": "api",
-      "key": "summarizeAskThread",
+      "key": "summarizeConversation",
       "status": "implemented",
-      "tui": "ArmadaClient.Ask.SummarizeThreadAsync",
+      "tui": "ArmadaClient.Conversations.SummarizeAsync",
       "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
     },
     {
       "kind": "api",
@@ -4687,14 +5087,6 @@
     },
     {
       "kind": "api",
-      "key": "updateAskThread",
-      "status": "implemented",
-      "tui": "ArmadaClient.Ask.UpdateThreadAsync",
-      "workstream": "W0.2",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
-    },
-    {
-      "kind": "api",
       "key": "updateBacklogItem",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.UpdateBacklogItemAsync",
@@ -4727,11 +5119,27 @@
     },
     {
       "kind": "api",
+      "key": "updateConversation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
       "key": "updateCredential",
       "status": "implemented",
       "tui": "ArmadaClient.Credentials.UpdateAsync",
       "workstream": "W0.2",
       "notes": "Credentials (admin) | used by CredentialsScreen"
+    },
+    {
+      "kind": "api",
+      "key": "updateCredentialApprovals",
+      "status": "implemented",
+      "tui": "ArmadaClient.Credentials.UpdateApprovalsAsync",
+      "workstream": "W0.2",
+      "notes": "Credentials (admin)"
     },
     {
       "kind": "api",
@@ -4756,6 +5164,14 @@
       "tui": "ArmadaClient.Environments.UpdateAsync",
       "workstream": "W0.2",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "updateExecutive",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -5023,70 +5439,6 @@
     },
     {
       "kind": "event",
-      "key": "ask.chunk",
-      "status": "implemented",
-      "tui": "AskController",
-      "workstream": "W2.8",
-      "notes": "Ask screen, dock, thread list badges, approvals queue"
-    },
-    {
-      "kind": "event",
-      "key": "ask.message",
-      "status": "implemented",
-      "tui": "AskController",
-      "workstream": "W2.8",
-      "notes": "Ask screen, dock, thread list badges, approvals queue"
-    },
-    {
-      "kind": "event",
-      "key": "ask.proposal",
-      "status": "implemented",
-      "tui": "AskController",
-      "workstream": "W2.8",
-      "notes": "Ask screen, dock, thread list badges, approvals queue"
-    },
-    {
-      "kind": "event",
-      "key": "ask.thinking",
-      "status": "implemented",
-      "tui": "AskController",
-      "workstream": "W2.8",
-      "notes": "Ask screen, dock, thread list badges, approvals queue"
-    },
-    {
-      "kind": "event",
-      "key": "ask.thread",
-      "status": "implemented",
-      "tui": "AskController",
-      "workstream": "W2.8",
-      "notes": "Ask screen, dock, thread list badges, approvals queue"
-    },
-    {
-      "kind": "event",
-      "key": "ask.tool",
-      "status": "implemented",
-      "tui": "AskController",
-      "workstream": "W2.8",
-      "notes": "Ask screen, dock, thread list badges, approvals queue"
-    },
-    {
-      "kind": "event",
-      "key": "ask.turn",
-      "status": "implemented",
-      "tui": "AskController",
-      "workstream": "W2.8",
-      "notes": "Ask screen, dock, thread list badges, approvals queue"
-    },
-    {
-      "kind": "event",
-      "key": "ask.work",
-      "status": "implemented",
-      "tui": "AskController",
-      "workstream": "W2.8",
-      "notes": "Ask screen, dock, thread list badges, approvals queue"
-    },
-    {
-      "kind": "event",
       "key": "captain-selection.changed",
       "status": "implemented",
       "tui": "MissionSelectionPanel",
@@ -5103,11 +5455,67 @@
     },
     {
       "kind": "event",
+      "key": "conversation.changed",
+      "status": "implemented",
+      "tui": "AskController",
+      "workstream": "W2.8",
+      "notes": "Ask screen, dock, thread list badges, approvals queue"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.chunk",
+      "status": "implemented",
+      "tui": "AskController",
+      "workstream": "W2.8",
+      "notes": "Ask screen, dock, thread list badges, approvals queue"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.message",
+      "status": "implemented",
+      "tui": "AskController",
+      "workstream": "W2.8",
+      "notes": "Ask screen, dock, thread list badges, approvals queue"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.thinking",
+      "status": "implemented",
+      "tui": "AskController",
+      "workstream": "W2.8",
+      "notes": "Ask screen, dock, thread list badges, approvals queue"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.tool",
+      "status": "implemented",
+      "tui": "AskController",
+      "workstream": "W2.8",
+      "notes": "Ask screen, dock, thread list badges, approvals queue"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.work",
+      "status": "implemented",
+      "tui": "AskController",
+      "workstream": "W2.8",
+      "notes": "Ask screen, dock, thread list badges, approvals queue"
+    },
+    {
+      "kind": "event",
       "key": "deployment.changed",
       "status": "implemented",
       "tui": "NotificationService",
       "workstream": "W1.10",
       "notes": "toast and notification history; approvals queue (reviews, landings, stalls, deployment approvals)"
+    },
+    {
+      "kind": "event",
+      "key": "employee.inbox.changed",
+      "status": "implemented",
+      "tui": "AskController",
+      "workstream": "W2.8",
+      "notes": "Ask screen, dock, thread list badges, approvals queue"
     },
     {
       "kind": "event",
@@ -5271,6 +5679,22 @@
     },
     {
       "kind": "event",
+      "key": "proposal.changed",
+      "status": "implemented",
+      "tui": "AskController",
+      "workstream": "W2.8",
+      "notes": "Ask screen, dock, thread list badges, approvals queue"
+    },
+    {
+      "kind": "event",
+      "key": "turn.changed",
+      "status": "implemented",
+      "tui": "AskController",
+      "workstream": "W2.8",
+      "notes": "Ask screen, dock, thread list badges, approvals queue"
+    },
+    {
+      "kind": "event",
       "key": "voyage.changed",
       "status": "implemented",
       "tui": "NotificationService",
@@ -5280,70 +5704,6 @@
     {
       "kind": "setting",
       "key": "settings.admiralPort",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.historyTurns",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.narrateMilestones",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.narrationTimeoutSeconds",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.proposalExpiryMinutes",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.reportResultsOnCompletion",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.trackerIntervalSeconds",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.turnTimeoutMinutes",
       "status": "implemented",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
@@ -5384,6 +5744,62 @@
     {
       "kind": "setting",
       "key": "settings.docksDirectory",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.historyTurns",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.narrateMilestones",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.narrationTimeoutSeconds",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.reportResultsOnCompletion",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.trackerIntervalSeconds",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.turnTimeoutMinutes",
       "status": "implemented",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
@@ -5527,14 +5943,6 @@
     },
     {
       "kind": "setting",
-      "key": "settings.permissions.askDefaultPolicy",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
       "key": "settings.permissions.missionDefaultPolicy",
       "status": "implemented",
       "tui": "ServerSettingsScreen",
@@ -5543,7 +5951,7 @@
     },
     {
       "kind": "setting",
-      "key": "settings.permissions.promptTimeoutSeconds",
+      "key": "settings.permissions.promptParkSeconds",
       "status": "implemented",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
@@ -5551,7 +5959,7 @@
     },
     {
       "kind": "setting",
-      "key": "settings.permissions.timeoutDecision",
+      "key": "settings.permissions.turnDefaultPolicy",
       "status": "implemented",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
@@ -5807,23 +6215,23 @@
     },
     {
       "kind": "setting",
-      "key": "settings.retention.askThreadArchiveAfterDays",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.retention.askThreadDeleteAfterDays",
-      "status": "implemented",
-      "tui": "ServerSettingsScreen",
-      "workstream": "W7.7",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
       "key": "settings.retention.cliPermissionRequestRetentionDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.conversationArchiveAfterDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.conversationDeleteAfterDays",
       "status": "implemented",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",

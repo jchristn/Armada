@@ -21,8 +21,8 @@ import {
   stopPlanningTurn,
   summarizePlanningSession,
   TimeoutError,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import type {
   Captain,
   Fleet,
@@ -35,7 +35,7 @@ import type {
   Vessel,
   VesselReadinessResult,
   WebSocketMessage,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useWebSocket } from '../context/WebSocketContext';
@@ -81,7 +81,6 @@ interface PlanningPrefillState {
   fromWorkspace?: boolean;
   fromIncident?: boolean;
   fromObjective?: boolean;
-  fromSetupWizard?: boolean;
   captainId?: string;
   objectiveId?: string;
   vesselId?: string;
@@ -375,7 +374,7 @@ export default function Planning() {
     if (planningPrefillAppliedRef.current || id || loadingCatalog) return;
 
     const prefill = location.state as PlanningPrefillState | null;
-    if (!prefill?.fromWorkspace && !prefill?.fromIncident && !prefill?.fromObjective && !prefill?.fromSetupWizard && !prefill?.captainId) return;
+    if (!prefill?.fromWorkspace && !prefill?.fromIncident && !prefill?.fromObjective && !prefill?.captainId) return;
 
     if (prefill.title) setTitle(prefill.title);
     if (prefill.captainId) setCaptainId(prefill.captainId);
@@ -848,14 +847,12 @@ export default function Planning() {
         </div>
       )}
 
-      {!id && (planningPrefill?.fromWorkspace || planningPrefill?.fromIncident || planningPrefill?.fromObjective || planningPrefill?.fromSetupWizard) && (
+      {!id && (planningPrefill?.fromWorkspace || planningPrefill?.fromIncident || planningPrefill?.fromObjective) && (
         <div className="alert" style={{ marginBottom: '1rem' }}>
           {planningPrefill?.fromObjective
             ? t('Prefilled from a backlog item. Review the vessel and prompt, then start a planning session to turn that scoped work into an execution plan.')
             : planningPrefill?.fromIncident
             ? t('Prefilled from an incident. Review the vessel and prompt, then start a planning session for the hotfix or recovery path.')
-            : planningPrefill?.fromSetupWizard
-            ? t('Prefilled from the setup wizard. Review the vessel and prompt, then start a planning session to turn onboarding follow-up into an execution plan.')
             : t('Prefilled from Workspace. Review the vessel and prompt, then start a planning session.')}
           {objectiveId && (
             <>

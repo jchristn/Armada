@@ -101,18 +101,17 @@ namespace Armada.Server
         {
             // MCP is authenticated by default (Decision D2). A presented credential must be valid; its tenant, user, and
             // role claims flow into the tool handlers through Voltaic's ambient RpcCallContext so MCP tools are scoped
-            // per caller, matching the REST API. A request with no credential is accepted only when
-            // Mcp.AllowUnauthenticatedLoopback is on, the MCP listener is bound to a loopback hostname, and the caller
-            // connects from loopback; it then runs as the default tenant's tenant admin (the local Claude Code setup).
+            // per caller, matching the REST API. A personal token, a harness token and the token of a captain's run are
+            // accepted. A person's session is not: an agent acts here, and a session would count as its person. A request
+            // with no credential is refused wherever it comes from.
             string? authHeader = request.Headers["Authorization"];
             string? tokenHeader = request.Headers["X-Token"];
-            string? apiKeyHeader = request.Headers["X-Api-Key"];
-            bool presented = !String.IsNullOrEmpty(authHeader) || !String.IsNullOrEmpty(tokenHeader) || !String.IsNullOrEmpty(apiKeyHeader);
+            bool presented = !String.IsNullOrEmpty(authHeader) || !String.IsNullOrEmpty(tokenHeader);
 
             if (presented)
             {
                 string? address = request.RemoteEndPoint?.Address?.ToString();
-                bool guessable = !String.IsNullOrEmpty(authHeader) || !String.IsNullOrEmpty(apiKeyHeader);
+                bool guessable = !String.IsNullOrEmpty(authHeader);
                 if (guessable)
                 {
                     TimeSpan? retryAfter = _Components.LoginRateLimiter?.CheckAddress(address);
@@ -133,7 +132,7 @@ namespace Armada.Server
                 AuthContext? ctx = null;
                 try
                 {
-                    ctx = await _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader, apiKeyHeader).ConfigureAwait(false);
+                    ctx = await _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
@@ -142,67 +141,45 @@ namespace Armada.Server
 
                 if (ctx == null || !ctx.IsAuthenticated || String.IsNullOrEmpty(ctx.UserId))
                 {
+                    // A run token that is over names itself, so the run learns why. It was minted here: it is no guess.
+                    if (ctx?.RefusalCode != null)
+                    {
+                        string refusal = ctx.RefusalCode + ": " + ctx.RefusalMessage;
+                        return AuthenticationResult.BearerChallenge(null, "invalid_token", refusal, refusal);
+                    }
+
                     if (guessable) _Components.LoginRateLimiter?.RecordAddressFailure(address);
                     return AuthenticationResult.BearerChallenge(null, "invalid_token", "Invalid or expired credential", "Invalid or expired credential.");
                 }
 
-                // Hosted mode (2.0.0): a user's MCP calls share the tenant's per-minute budget with its REST calls. Captain
-                // (mission-scoped) traffic is bounded by the tenant's concurrent missions instead and is not counted.
-                if (String.IsNullOrEmpty(ctx.MissionId))
+                if (!CredentialSurface.AllowsMcp(ctx))
+                    return AuthenticationResult.BearerChallenge(null, "invalid_token", "Credential not accepted here", "MCP takes a personal or a harness token (armada token create), not a " + ctx.CredentialKind + " credential.");
+
+                // Hosted mode (2.0.0): a user's MCP calls share the tenant's per-minute budget with its REST calls, and those of
+                // employees' runs have a budget of their own.
+                TimeSpan? tenantRetry = _Server.Routes.TenantRetryAfter(ctx);
+                if (tenantRetry != null)
                 {
-                    TimeSpan? tenantRetry = _Components.Settings.HostedMode && !ctx.IsAdmin && !String.IsNullOrEmpty(ctx.TenantId)
-                        ? _Components.TenantRateLimiter?.TryAcquire(ctx.TenantId!, DateTime.UtcNow)
-                        : null;
-                    if (tenantRetry != null)
+                    string seconds = LoginRateLimiter.ToRetryAfterSeconds(tenantRetry.Value);
+                    AuthenticationResult throttled = new AuthenticationResult
                     {
-                        string seconds = LoginRateLimiter.ToRetryAfterSeconds(tenantRetry.Value);
-                        AuthenticationResult throttled = new AuthenticationResult
-                        {
-                            IsAuthenticated = false,
-                            StatusCode = 429,
-                            ErrorMessage = "This account sent too many requests; try again in " + seconds + " seconds"
-                        };
-                        throttled.Headers["Retry-After"] = seconds;
-                        return throttled;
-                    }
+                        IsAuthenticated = false,
+                        StatusCode = 429,
+                        ErrorMessage = "This account sent too many requests; try again in " + seconds + " seconds"
+                    };
+                    throttled.Headers["Retry-After"] = seconds;
+                    return throttled;
                 }
 
                 AuthenticationResult result = new AuthenticationResult { IsAuthenticated = true, Principal = ctx.UserId };
-                result.Claims = new Dictionary<string, string>
-                {
-                    ["tenantId"] = ctx.TenantId ?? String.Empty,
-                    ["userId"] = ctx.UserId ?? String.Empty,
-                    ["isAdmin"] = ctx.IsAdmin ? "true" : "false",
-                    ["isTenantAdmin"] = ctx.IsTenantAdmin ? "true" : "false",
-                    ["authMethod"] = ctx.AuthMethod ?? "Mcp"
-                };
 
-                // A thread-scoped token marks every tool call of this request as an Ask Armada thread call, which
-                // the tool gate turns into a proposal unless the tool is read-only or the thread auto-approves.
-                if (!String.IsNullOrEmpty(ctx.AskThreadId)) result.Claims["askThreadId"] = ctx.AskThreadId!;
-
-                // A mission-scoped token marks the caller as that mission's captain (O-20 / O-04).
-                if (!String.IsNullOrEmpty(ctx.MissionId)) result.Claims["missionId"] = ctx.MissionId!;
+                // The claims say which run or credential is calling. A turn of a conversation also carries the conversation, which
+                // the tool gate uses to turn every change it asks for into a proposal.
+                result.Claims = McpCallerClaims.From(ctx);
                 return result;
             }
 
-            if (IsUnauthenticatedMcpAllowed(request.RemoteEndPoint?.Address))
-                return new AuthenticationResult { IsAuthenticated = true };
-
-            return AuthenticationResult.BearerChallenge(null, null, null, "Authentication required: present Authorization: Bearer <token>, X-Token, or X-Api-Key. Unauthenticated MCP is allowed only on a loopback-bound listener with Mcp.AllowUnauthenticatedLoopback enabled.");
-        }
-
-        /// <summary>
-        /// Whether an MCP request without credentials is accepted: Mcp.AllowUnauthenticatedLoopback is on, the listener
-        /// hostname is loopback, and the remote address is loopback.
-        /// </summary>
-        /// <param name="remoteAddress">Caller address.</param>
-        /// <returns>True when allowed.</returns>
-        internal bool IsUnauthenticatedMcpAllowed(System.Net.IPAddress? remoteAddress)
-        {
-            if (!_Components.Settings.Mcp.AllowUnauthenticatedLoopback) return false;
-            if (!DefaultCredentialService.IsLoopbackHostname(_Components.Settings.Rest.Hostname)) return false;
-            return remoteAddress != null && System.Net.IPAddress.IsLoopback(remoteAddress);
+            return AuthenticationResult.BearerChallenge(null, null, null, "Authentication required: present Authorization: Bearer <token> with a personal or harness token (armada token create).");
         }
 
         /// <summary>
@@ -211,11 +188,15 @@ namespace Armada.Server
         /// </summary>
         internal void RegisterAdaptedTool(string name, string description, object inputSchema, Func<System.Text.Json.JsonElement?, Task<object>> handler)
         {
-            // Every tool goes through the Ask Armada gate: calls made with a thread-scoped token become proposals unless
+            // Every tool goes through the Ask Armada gate: calls made by a conversation turn become proposals unless
             // read-only or auto-approved; all other calls run unchanged. The original handler is kept for in-process
             // execution of approved proposals and quick actions.
             handler = AuthorizeMcpTool(name, handler);
             handler = _Components.AskActions.WrapTool(name, handler);
+            handler = FollowWork(name, handler);
+            // The record is outermost, so a call that a freeze refuses is recorded as refused.
+            handler = _Components.McpRecords.Wrap(name, GateRuns(name, handler));
+            inputSchema = Records.McpCallRecords.SchemaOf(name, inputSchema);
             lock (_Components.RegisteredMcpToolsLock)
             {
                 _Components.RegisteredMcpTools.Add(name);
@@ -264,7 +245,8 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Wrap a tool handler with its declared requirement from <see cref="McpToolAuthorizationRegistry"/>, checked
+        /// Wrap a tool handler with the check of <see cref="McpAuthorityGate"/>: its declared requirement, the person-only
+        /// acts and the authority of employees, judged
         /// against the caller of each call (the MCP request's credential, the loopback default context, or the Ask
         /// Armada caller an approved proposal runs as). Undeclared tools fail closed to AdminOnly. A refused call returns
         /// <see cref="McpToolError"/> with <see cref="McpToolErrorCodeEnum.Forbidden"/>.
@@ -273,24 +255,49 @@ namespace Armada.Server
         {
             if (!McpToolAuthorizationRegistry.TryGet(name, out AuthorizationRequirement? _))
                 _Components.Logging.Warn(_Header + "MCP tool " + name + " has no declared authorization requirement; treating it as AdminOnly");
-            AuthorizationRequirement requirement = McpToolAuthorizationRegistry.GetOrDefault(name);
+            return new McpAuthorityGate(_Components.Database, _Components.Authority).Wrap(name, handler);
+        }
 
+        /// <summary>
+        /// Follow what an employee's run started outside a conversation. The tools of a conversation link their own work.
+        /// </summary>
+        private Func<System.Text.Json.JsonElement?, Task<object>> FollowWork(string name, Func<System.Text.Json.JsonElement?, Task<object>> handler)
+        {
             return async (System.Text.Json.JsonElement? args) =>
             {
+                object result = await handler(args).ConfigureAwait(false);
                 AuthContext caller = McpToolHelpers.ResolveCallerContext();
-                if (!_Components.AuthorizationService.IsAuthorized(caller, requirement)
-                    && !await McpMissionScope.AllowsAsync(_Components.Database, caller, name, args).ConfigureAwait(false))
+                if (result is McpToolError || String.IsNullOrEmpty(caller.EmployeeId) || !String.IsNullOrEmpty(caller.ConversationId)) return result;
+                try
                 {
-                    string needed = requirement.Level == PermissionLevel.AdminOnly
-                        ? "an admin credential"
-                        : requirement.Level == PermissionLevel.TenantAdmin ? "a tenant admin or admin credential" : "an authenticated caller";
-                    // A typed refusal (ErrorCode Forbidden), like every other tool error, so clients and the Ask
-                    // Armada executor branch on the code rather than the message text.
-                    return McpToolError.Forbidden("Tool " + name + " requires " + needed + ".");
+                    await _Components.AskTracker.FollowAsync(caller, name, args?.GetRawText(), result as string ?? System.Text.Json.JsonSerializer.Serialize(result)).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    // The work exists and is seen on its own page; only its notice is missing.
+                    _Components.Logging.Warn(_Header + "could not follow the work that " + name + " started: " + ex.Message);
                 }
 
-                return await handler(args).ConfigureAwait(false);
+                return result;
             };
+        }
+
+        /// <summary>
+        /// The outermost check: what the run behind a run token may call at all, and what a freeze leaves open. It comes
+        /// before the Ask Armada gate, so a held turn cannot even propose.
+        /// </summary>
+        private Func<System.Text.Json.JsonElement?, Task<object>> GateRuns(string name, Func<System.Text.Json.JsonElement?, Task<object>> handler)
+        {
+            return async (System.Text.Json.JsonElement? args) =>
+            {
+                McpToolError? refused = await McpRunScope.FindRefusalAsync(_Components.FreezeGate, McpToolHelpers.ResolveCallerContext(), name).ConfigureAwait(false);
+                return refused ?? await handler(args).ConfigureAwait(false);
+            };
+        }
+
+        private static void AddClaim(Dictionary<string, string> claims, string name, string? value)
+        {
+            if (!String.IsNullOrEmpty(value)) claims[name] = value;
         }
 
         internal void RegisterMcpTools()
@@ -329,9 +336,8 @@ namespace Armada.Server
                 _Components.FleetActionService,
                 _Components.VesselHealthService,
                 _Components.FleetCategorizationService,
-                null,
                 _Components.CliPermissions,
-                _Components.AskThreads,
+                _Components.Conversations,
                 _Components.AskTurns,
                 _Components.AskActions,
                 _Components.MissionService,
@@ -350,7 +356,11 @@ namespace Armada.Server
                 _Server.Events.EmitEventAsync,
                 _Components.WebSocketHub,
                 _Components.RuntimeLoginAccess,
-                _Components.Employees);
+                _Components.Employees,
+                _Components.Freezes,
+                _Components.Lineages,
+                _Components.AgentAudit,
+                _Components.AuthorityGrants);
         }
 
         /// <summary>

@@ -199,23 +199,16 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("mcp_descriptions_list_complete_enum_values", "MCP tool and argument descriptions that list an enum's values list all of them", TestTags.Positive, async () =>
             {
                 List<string> texts = new List<string>();
-                string dataDir = TestTemp.NewDirectory("mcp-descriptions");
-                Armada.Core.Settings.ArmadaSettings settings = new Armada.Core.Settings.ArmadaSettings();
-                settings.DataDirectory = dataDir;
-                settings.LogDirectory = Path.Combine(dataDir, "logs");
-                settings.DocksDirectory = Path.Combine(dataDir, "docks");
-                settings.ReposDirectory = Path.Combine(dataDir, "repos");
-                SyslogLogging.LoggingModule logging = new SyslogLogging.LoggingModule();
-                logging.Settings.EnableConsole = false;
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
-                using (McpStdioToolSet toolSet = new McpStdioToolSet(settings, logging, testDb.Driver))
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                using (Armada.Runtimes.Mcp.McpToolClient client = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }, null, 60))
                 {
-                    toolSet.Register((name, description, schema, handler) =>
+                    await client.InitializeAsync().ConfigureAwait(false);
+                    foreach (Armada.Runtimes.Mcp.McpRemoteTool tool in await client.ListToolsAsync().ConfigureAwait(false))
                     {
-                        texts.Add(name + ": " + description);
-                        McpSchemaNode node = JsonHelper.Deserialize<McpSchemaNode>(System.Text.Json.JsonSerializer.Serialize(schema));
-                        node.CollectDescriptions(name, texts);
-                    });
+                        texts.Add(tool.Name + ": " + tool.Description);
+                        McpSchemaNode node = JsonHelper.Deserialize<McpSchemaNode>(tool.InputSchemaJson);
+                        node.CollectDescriptions(tool.Name, texts);
+                    }
                 }
 
                 AssertTrue(texts.Count > 500, "expected tool and argument descriptions, got " + texts.Count);
@@ -322,8 +315,8 @@ namespace Test.Shared.Suites.Services
                 McpConfigHelper.McpInstallPaths paths = new McpConfigHelper.McpInstallPaths(Path.Combine(root, "home"), Path.Combine(root, "project"), Path.Combine(root, "home", ".mux"));
                 string url = "https://armada.example.com:7891/mcp";
                 string token = "secret-bearer-pi";
-                AssertFalse(McpConfigHelper.BuildRemoteTargets(url, token, paths, false, false).Exists(t => t.Kind == McpClientKindEnum.Pi), "pi is not listed unless detected");
-                McpConfigHelper.ConfigTarget target = McpConfigHelper.BuildRemoteTargets(url, token, paths, false, false, true).Single(t => t.Kind == McpClientKindEnum.Pi);
+                AssertFalse(McpConfigHelper.BuildTargets(url, "https://armada.example.com", token, paths, false, false, false, false).Exists(t => t.Kind == McpClientKindEnum.Pi), "pi is not listed unless detected");
+                McpConfigHelper.ConfigTarget target = McpConfigHelper.BuildTargets(url, "https://armada.example.com", token, paths, false, false, true, false).Single(t => t.Kind == McpClientKindEnum.Pi);
                 string expectedPath = Path.Combine(paths.HomeDirectory, ".pi", "agent", "mcp.json");
                 AssertEqual(expectedPath, target.FilePath);
                 AssertFalse(McpConfigHelper.BuildManualSnippet(target).Contains(token), "the snippet hides the token");
@@ -337,11 +330,6 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(url, written.McpServers["armada"].Url);
                 AssertEqual("Bearer " + token, written.McpServers["armada"].Headers!["Authorization"]);
                 AssertContains("autoEnableCodemode", File.ReadAllText(expectedPath), "other settings are kept");
-
-                McpConfigHelper.ConfigTarget local = McpConfigHelper.BuildTargets(7891, "localhost", true).Single(t => t.Kind == McpClientKindEnum.Pi);
-                AssertEqual("http", local.ArmadaConfig!["type"]!.GetValue<string>());
-                AssertEqual("http://localhost:7891/mcp", local.ArmadaConfig!["url"]!.GetValue<string>());
-                AssertFalse(McpConfigHelper.BuildTargets(7891, "localhost", false).Exists(t => t.Kind == McpClientKindEnum.Pi), "not listed when pi is not on PATH");
 
                 string agentDirectory = Path.Combine(root, "pi-agent");
                 Environment.SetEnvironmentVariable("PI_CODING_AGENT_DIR", agentDirectory);

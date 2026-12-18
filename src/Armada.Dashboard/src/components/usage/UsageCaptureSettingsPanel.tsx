@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiErrorMessage, getSettings, getUsageLatest, updateSettings } from '@armada/client';
+import { apiErrorMessage, getSettings, getUsageLatest, updateSettings } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
-import type { SettingsData, UsageCaptureSettings } from '@armada/client/types/models';
+import type { SettingsData, UsageCaptureSettings } from 'armada-ai-client/types/models';
 import {
   USAGE_SETTINGS_BOUNDS,
   buildUsageSettingsGroup,

@@ -1,6 +1,7 @@
 namespace Armada.Tui.Services
 {
     using System;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -21,7 +22,7 @@ namespace Armada.Tui.Services
         /// <summary>
         /// Kind.
         /// </summary>
-        public ApprovalKindEnum Kind { get; set; } = ApprovalKindEnum.AskProposal;
+        public ApprovalKindEnum Kind { get; set; } = ApprovalKindEnum.Proposal;
 
         /// <summary>
         /// Entity id (proposal, mission, deployment, captain).
@@ -54,7 +55,7 @@ namespace Armada.Tui.Services
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 
         /// <summary>
-        /// Parent id: the Ask thread of a proposal, or null.
+        /// Parent id: the conversation of a proposal, or null.
         /// </summary>
         public string? ParentId { get; set; } = null;
 
@@ -74,7 +75,7 @@ namespace Armada.Tui.Services
         public DateTime? ExpiresUtc { get; set; } = null;
 
         /// <summary>Default answer applied when a tool or review countdown expires.</summary>
-        public Armada.Core.Enums.ApprovalTimeoutDecisionEnum? TimeoutDecision { get; set; } = null;
+        public ApprovalTimeoutDecisionEnum? TimeoutDecision { get; set; } = null;
 
         /// <summary>
         /// Display name of the entity (mission title, captain name, deployment title), or null.
@@ -82,15 +83,45 @@ namespace Armada.Tui.Services
         public string? EntityName { get; set; } = null;
 
         /// <summary>
-        /// Source of the item (English): Ask Armada, Needs You, or Live.
+        /// Source of the item (English): the executive, Needs You, or Live.
         /// </summary>
         public string Source { get; set; } = "";
 
         /// <summary>
         /// The CLI permission request of a <see cref="ApprovalKindEnum.CliPermission"/> item (tool, command, captain,
-        /// vessel, mission or thread, expiry, and whether the user may decide it), or null for other kinds.
+        /// vessel, mission or conversation, expiry, and whether the user may decide it), or null for other kinds.
         /// </summary>
         public CliPermissionRequest? CliPermission { get; set; } = null;
+
+        /// <summary>
+        /// The inbox item this came from, or null for one that was built from an event.
+        /// </summary>
+        public InboxItem? Inbox { get; set; } = null;
+
+        /// <summary>
+        /// The proposal with the details only its own page carries, or null until it was read.
+        /// </summary>
+        public Proposal? Proposal { get; set; } = null;
+
+        /// <summary>
+        /// What is asked of the person: a decision, a problem to look at, or a notice.
+        /// </summary>
+        public InboxTierEnum Tier
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case ApprovalKindEnum.Proposal:
+                    case ApprovalKindEnum.MissionReview:
+                    case ApprovalKindEnum.DeploymentApproval:
+                    case ApprovalKindEnum.CliPermission: return InboxTierEnum.Decision;
+                    case ApprovalKindEnum.ModelAlert: return InboxTierEnum.Notice;
+                    case ApprovalKindEnum.Other: return Inbox != null ? Inbox.Tier : InboxTierEnum.Problem;
+                    default: return InboxTierEnum.Problem;
+                }
+            }
+        }
 
         #endregion
 

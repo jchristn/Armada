@@ -87,6 +87,14 @@ namespace Armada.Core.Enums
 
         /// <summary>Agent exited; queued or running stage verification owns the handoff.</summary>
         [EnumMember(Value = "Verifying")]
-        Verifying
+        Verifying,
+
+        /// <summary>
+        /// The run was stopped because nobody answered a command prompt within Permissions.PromptParkSeconds. Its work is
+        /// committed on the mission branch, it holds no captain, and the request stays open in Needs You. The answer returns
+        /// it to Pending.
+        /// </summary>
+        [EnumMember(Value = "WaitingForApproval")]
+        WaitingForApproval
     }
 }

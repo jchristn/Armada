@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getHarbor, getRuntimeLogin, listMuxEndpoints } from '@armada/client';
+import { getHarbor, getRuntimeLogin, listMuxEndpoints } from 'armada-ai-client';
 import { MUX_APPROVAL_ASK_WARNING, MUX_APPROVAL_POLICIES, isMuxRuntime, isUnsupportedMuxApprovalPolicy, muxFieldErrorMessage, muxMaxTokensError, muxTemperatureError, type MuxCaptainFormFields } from '../../lib/mux';
-import type { MuxEndpointInfo } from '@armada/client/types/models';
+import type { MuxEndpointInfo } from 'armada-ai-client/types/models';
 
 /** English tooltip for the Mux Endpoint field: this, not Model, is where the endpoint name goes. */
 const MUX_ENDPOINT_TOOLTIP = 'Required: name of a saved mux endpoint (as shown by mux endpoint list), passed to mux as --endpoint, for example local-ollama. Pick one from the suggestions. Model only overrides its model.';
@@ -10,7 +10,7 @@ const MUX_ADAPTER_TYPE_TOOLTIP = 'Optional mux adapter type passed as --adapter-
 const MUX_TEMPERATURE_TOOLTIP = 'Optional sampling temperature passed as --temperature, for example 0.2. Lower is more predictable, higher is more varied. Blank uses the endpoint\'s setting.';
 const MUX_MAX_TOKENS_TOOLTIP = 'Optional cap on tokens per model response, passed as --max-tokens, for example 8192. A whole number. Blank uses the endpoint\'s setting.';
 const MUX_SYSTEM_PROMPT_PATH_TOOLTIP = 'Optional path to a system prompt file on the machine that runs mux, passed as --system-prompt, for example ~/.mux/prompts/captain.md. Blank uses mux\'s default prompt.';
-const MUX_APPROVAL_POLICY_TOOLTIP = 'How mux handles tool calls that need approval. Captains run mux print, which cannot prompt, so only these work: Default, auto and autoapprove run with --yolo (no prompts), unless auto-approve is off, which makes Default deny. deny refuses them.';
+const MUX_APPROVAL_POLICY_TOOLTIP = 'How mux handles tool calls that need approval. Captains run mux print, which cannot prompt, so only these work: Default, auto and autoapprove run with --yolo (no prompts), unless the CLI tool permission policy is not Bypass, which makes Default deny. deny refuses them.';
 
 interface MuxRuntimeFieldsProps {
   runtime: string;

@@ -67,8 +67,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns the voyage's missions arranged as logical missions. Each node holds the root mission (MissionSummary), its pipeline stages in order (missions reached by DependsOnMissionId), and its child logical missions (ParentMissionId). Roots lists the top-level logical missions in creation order.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<VoyageTree>("The voyage tree"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/missions/{id}/waits", async (ApiRequest req) =>
             {
@@ -87,8 +86,7 @@ namespace Armada.Server.Routes
                 .WithPaging(100)
                 .WithParameter(OpenApiParameterMetadata.Query("order", "CreatedAscending (default) or CreatedDescending", false, OpenApiSchemaMetadata.String()))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<MissionWaitInterval>>("One page of wait intervals"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<EnumerationQuery>("/api/v1/missions/{id}/waits/enumerate", async (ApiRequest req) =>
             {
@@ -115,8 +113,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<MissionWaitInterval>>("One page of wait intervals"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/vessels/{id}/concurrency", async (ApiRequest req) =>
             {
@@ -139,8 +136,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns the vessel's voyage slots in use against MaxParallelVoyages, the voyages holding them with running and Pending counts, the Pending missions waiting on a recorded gate (longest first, at most 100; WaitingCount is the total), and slot wait over the last 24 hours and 7 days (p50, p95 and max per mission, from recorded wait intervals). Callers who are not tenant administrators see only their own voyages and missions in the lists; the counts cover the whole vessel.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<VesselConcurrency>("Vessel concurrency"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/metrics/concurrency", async (ApiRequest req) =>
             {
@@ -191,8 +187,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("captainId", "Only waits attributed to this captain (cpt_ prefix)", false, OpenApiSchemaMetadata.String()))
                 .WithResponse(200, OpenApiJson.For<ConcurrencyMetrics>("Wait aggregates"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private async Task<object> WaitPageAsync(ApiRequest req, AuthContext ctx, string id, EnumerationQuery query)

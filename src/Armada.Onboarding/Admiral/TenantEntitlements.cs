@@ -38,6 +38,16 @@ namespace Armada.Onboarding.Admiral
         public int? MaxVessels { get; set; } = null;
 
         /// <summary>
+        /// Employees besides the built-in ones, executives among them.
+        /// </summary>
+        public int? MaxEmployees { get; set; } = null;
+
+        /// <summary>
+        /// Executives besides the built-in one.
+        /// </summary>
+        public int? MaxExecutives { get; set; } = null;
+
+        /// <summary>
         /// Concurrent missions.
         /// </summary>
         public int? MaxConcurrentMissions { get; set; } = null;

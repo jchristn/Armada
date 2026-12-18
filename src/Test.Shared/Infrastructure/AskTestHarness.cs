@@ -38,7 +38,7 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// Thread service.
         /// </summary>
-        public AskThreadService Threads { get; }
+        public ConversationService Threads { get; }
 
         /// <summary>
         /// Action service (approval gate).
@@ -53,7 +53,7 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// Work tracker.
         /// </summary>
-        public AskWorkTracker Tracker { get; }
+        public LineageTracker Tracker { get; }
 
         /// <summary>
         /// Stub captain runner.
@@ -78,10 +78,10 @@ namespace Test.Shared.Infrastructure
         private AskTestHarness(TestDatabase db)
         {
             Db = db;
-            Threads = new AskThreadService(db.Driver, Settings, Logging);
+            Threads = new ConversationService(db.Driver, Settings, Logging);
             Actions = new AskActionService(db.Driver, Threads, Settings, Logging);
-            Turns = new AskTurnCoordinator(db.Driver, Threads, Runner, new Armada.Core.Services.SessionTokenService(), null, Settings, Logging);
-            Tracker = new AskWorkTracker(db.Driver, Threads, Settings, Logging);
+            Turns = new AskTurnCoordinator(db.Driver, Threads, Runner, new StubTurnDispatcher(db.Driver), new Armada.Core.Services.RunTokenService(db.Driver, Logging), null, Settings, Logging);
+            Tracker = new LineageTracker(db.Driver, Threads, Settings, Logging);
             Threads.OnUserEvent = (tenantId, userId, eventType, payload) =>
             {
                 lock (Events) Events.Add(new AskRecordedEvent { TenantId = tenantId, UserId = userId, EventType = eventType, Payload = payload });
@@ -89,10 +89,10 @@ namespace Test.Shared.Infrastructure
             Threads.ActiveTurnResolver = Turns.ActiveTurnId;
             Threads.ActiveTurnProgressResolver = Turns.ActiveTurnProgress;
             Actions.OnWorkLinked = Tracker.OnWorkLinkedAsync;
-            Actions.OnProposalApproved = Turns.StartFollowUpAsync;
+            Actions.Decisions.Wake = new ExecutiveWaker(Turns);
             Tracker.Narrate = Turns.NarrateAsync;
-            Tracker.ReportResult = request => Turns.ScheduleReportAsync(request);
-            Tracker.ExpireProposals = Actions.ExpireDueAsync;
+            Tracker.NoticeFiled = conversationId => Turns.StartNextAsync(conversationId);
+            Tracker.ExpireProposals = Actions.Decisions.LapseDueAsync;
             Turns.OnConversationText = (thread, text) => Actions.LinkMentionedBlackBoxesAsync(thread, text);
 
             RegisterStub("status", _ => new { Captains = 0, Health = "ok" });
@@ -156,14 +156,49 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Store a tenant administrator, so that what an executive holds can be traced to a person with the right.
+        /// </summary>
+        /// <param name="name">Part of the email before the domain.</param>
+        /// <returns>The person, signed in.</returns>
+        public async Task<AuthContext> CreatePersonAsync(string name)
+        {
+            UserMaster user = await Db.Driver.Users.CreateAsync(new UserMaster(Constants.DefaultTenantId, name + "@example.com", "password") { IsTenantAdmin = true }).ConfigureAwait(false);
+            return User(user.Id);
+        }
+
+        /// <summary>
+        /// Store an executive that answers to a person.
+        /// </summary>
+        /// <param name="owner">The person.</param>
+        /// <returns>The executive.</returns>
+        public Task<Employee> CreateExecutiveAsync(AuthContext owner)
+        {
+            return Db.Driver.Employees.CreateAsync(new Employee("Executive", "ask.system") { TenantId = Constants.DefaultTenantId, OwnerUserId = owner.UserId, HasOffice = true });
+        }
+
+        /// <summary>
+        /// Let an employee dispatch to every vessel without asking.
+        /// </summary>
+        /// <param name="employeeId">Employee.</param>
+        /// <param name="by">Person that grants it.</param>
+        /// <returns>The stored item.</returns>
+        public Task<AuthorityItem> GrantDispatchAsync(string employeeId, AuthContext by)
+        {
+            AuthorityItem item = new AuthorityItem { TenantId = Constants.DefaultTenantId, EmployeeId = employeeId, Kind = AuthorityKindEnum.Dispatch, GrantedByUserId = by.UserId };
+            item.Scopes.Add(new AuthorityScope(AuthorityScopeKindEnum.Vessel, "*"));
+            return Db.Driver.AuthorityItems.CreateAsync(item);
+        }
+
+        /// <summary>
         /// Call a gated tool the way the MCP server would for a request authenticated with the given claims.
         /// </summary>
         /// <param name="name">Tool name.</param>
         /// <param name="argumentsJson">Arguments JSON.</param>
         /// <param name="auth">Caller.</param>
-        /// <param name="threadId">Thread the token is bound to, or null for a normal MCP call.</param>
+        /// <param name="conversationId">Thread the token is bound to, or null for a normal MCP call.</param>
+        /// <param name="employeeId">Employee the token names, or null.</param>
         /// <returns>The handler result.</returns>
-        public async Task<object> CallAsync(string name, string argumentsJson, AuthContext auth, string? threadId)
+        public async Task<object> CallAsync(string name, string argumentsJson, AuthContext auth, string? conversationId, string? employeeId = null)
         {
             Dictionary<string, string> claims = new Dictionary<string, string>
             {
@@ -172,7 +207,8 @@ namespace Test.Shared.Infrastructure
                 ["isAdmin"] = auth.IsAdmin ? "true" : "false",
                 ["isTenantAdmin"] = auth.IsTenantAdmin ? "true" : "false"
             };
-            if (threadId != null) claims["askThreadId"] = threadId;
+            if (conversationId != null) claims["conversationId"] = conversationId;
+            if (employeeId != null) claims["employeeId"] = employeeId;
             using (JsonDocument doc = JsonDocument.Parse(argumentsJson))
             using (RpcCallContext.Push(new RpcCallContext(auth.UserId, claims)))
             {
@@ -203,19 +239,29 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Number of items that wait in a conversation's inbox.
+        /// </summary>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <returns>The count.</returns>
+        public async Task<int> PendingAsync(string conversationId)
+        {
+            return (await Db.Driver.EmployeeInbox.EnumeratePendingAsync(conversationId, 100).ConfigureAwait(false)).Count;
+        }
+
+        /// <summary>
         /// Every tool call of a message, read from the paged enumeration in the order they were made.
         /// </summary>
         /// <param name="owner">Thread owner.</param>
         /// <param name="message">Message.</param>
         /// <returns>Tool calls.</returns>
-        public async Task<List<AskMessageToolCall>> ToolCallsAsync(AuthContext owner, AskMessage message)
+        public async Task<List<ConversationToolCall>> ToolCallsAsync(AuthContext owner, ConversationMessage message)
         {
-            List<AskMessageToolCall> all = new List<AskMessageToolCall>();
+            List<ConversationToolCall> all = new List<ConversationToolCall>();
             int pageNumber = 1;
             while (true)
             {
-                EnumerationQuery query = new EnumerationQuery { Skip = (pageNumber - 1) * 1000, MaxResults = 1000, Order = EnumerationOrderEnum.CreatedAscending };
-                EnumerationResult<AskMessageToolCall>? page = await Threads.EnumerateToolCallsAsync(owner, message.ThreadId, message.Id, query).ConfigureAwait(false);
+                ConversationToolCallQuery query = new ConversationToolCallQuery { MessageId = message.Id, Skip = (pageNumber - 1) * 1000, MaxResults = 1000, Order = EnumerationOrderEnum.CreatedAscending };
+                EnumerationResult<ConversationToolCall>? page = await Threads.EnumerateToolCallsAsync(owner, message.ConversationId, query).ConfigureAwait(false);
                 if (page == null || page.Objects.Count == 0) break;
                 all.AddRange(page.Objects);
                 if (page.ContinuationToken == null) break;

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import Playbooks from './Playbooks';
 import Skills from './Skills';
@@ -17,7 +17,7 @@ import { asPage } from '../test/asPage';
 // the backlog: the column chooser is present with the identity columns locked, refresh lives in the table toolbar,
 // and values that used to stack under the name are one-line columns of their own.
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listPlaybooks: vi.fn(), createPlaybook: vi.fn(), updatePlaybook: vi.fn(), deletePlaybook: vi.fn(),
   listSkills: vi.fn(), createSkill: vi.fn(), updateSkill: vi.fn(), deleteSkill: vi.fn(),
   listRunbooks: vi.fn(), listRunbookExecutions: vi.fn(), listEnvironments: vi.fn(), createRunbook: vi.fn(), deleteRunbook: vi.fn(),

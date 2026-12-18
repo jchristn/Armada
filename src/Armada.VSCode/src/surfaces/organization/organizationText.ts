@@ -4,7 +4,7 @@
  * ORGANIZATION_KEYS lists them, so a test can check that each has a translation in every locale. Pure, for tests.
  */
 
-import type { Duty } from '@armada/client/types/models';
+import type { Duty } from 'armada-ai-client/types/models';
 import { DUTY_EXPLANATION, dutyName as translatedDutyName } from '@dashboard/lib/duties';
 import { t } from '../../i18n';
 
@@ -84,6 +84,8 @@ export const EMPLOYEE_TEXT = keys({
   reasonHint: 'Why the definition changes. Kept on the new revision.',
   inherit: 'Server default',
   stagesHint: 'JSON array of stages. Each stage names the employee that does it.',
+  cliPolicy: 'Set CLI Tool Permission Policy...',
+  cliPolicyInherit: 'Inherit (captain, then server default)',
   showDuties: 'Show Duties',
   showRevisions: 'Show Revisions',
   showRevision: 'Show a Revision...',

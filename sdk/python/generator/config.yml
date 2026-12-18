@@ -1,5 +1,5 @@
 # Configuration of openapi-python-client. generate.py reads it; run scripts/common/generate-python-sdk.sh.
-project_name_override: armada-client
+project_name_override: armada-ai-client
 package_name_override: armada_client
 content_type_overrides:
   # A body that is a file. The generator knows one media type for that.

@@ -8,8 +8,9 @@ import {
   listFleets,
   listMissionSummaries,
   listPipelines,
-} from '@armada/client';
-import type { Fleet, LandingPreviewResult, MissionSummary, Pipeline, Vessel, VesselReadinessResult } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Fleet, LandingPreviewResult, MissionSummary, Pipeline, Vessel, VesselReadinessResult } from 'armada-ai-client/types/models';
 import { ActionRow, InfoRow } from '../../build/fields';
 import { useLiveResource } from '../../build/useLiveResource';
 import { AppText, Button, ErrorState, IconButton, ListRow, LoadingState, Section, StatusBadge } from '../../components/ui';
@@ -59,8 +60,8 @@ export function VesselDetailView({ id, embedded, openEdit, onEditOpened, onDelet
   const bundle = useLiveResource<VesselBundle>(async () => {
     const [vessel, fleets, pipelines] = await Promise.all([
       getVessel(id),
-      listFleets({ maxResults: 9999 }),
-      listPipelines({ maxResults: 9999 }),
+      listAll(listFleets),
+      listAll(listPipelines),
     ]);
     return { vessel, fleets: fleets.objects, pipelines: pipelines.objects };
   }, [id]);
@@ -187,10 +188,6 @@ export function VesselDetailView({ id, embedded, openEdit, onEditOpened, onDelet
             <InfoRow label={t('Require Merge Queue For Release Branches')} value={yesNo(vessel.requireMergeQueueForReleaseBranches)} />
             <InfoRow label={t('Parallel voyages')} value={vessel.maxParallelVoyages === 0 ? t('Unlimited') : String(vessel.maxParallelVoyages ?? 1)} />
             <InfoRow label={t('Parallel missions per voyage')} value={vessel.maxParallelMissionsPerVoyage === 0 ? t('Unlimited') : String(vessel.maxParallelMissionsPerVoyage ?? 4)} />
-            <InfoRow
-              label={t('Agent Auto-Approve')}
-              value={vessel.autoApprove === true ? t('On for this vessel') : vessel.autoApprove === false ? t('Off for this vessel') : t('Use captain setting')}
-            />
             <InfoRow label={t('Auto-Land Gate')} value={vessel.autoLandEnabled ? t('Enabled') : t('Disabled')} />
             {vessel.autoLandEnabled ? (
               <>

@@ -4,7 +4,7 @@ namespace Armada.Core.Harbor
 
     /// <summary>
     /// What a launch is about, in words a person reads, so a Harbor can describe the job in its Running now list: the
-    /// mission and its vessel and voyage, the captain, the pipeline stage, the branch, or the Ask conversation and the
+    /// mission and its vessel and voyage, the captain, the pipeline stage, the branch, or the conversation and the
     /// question. Every field is optional and informational; the Harbor never acts on them.
     /// </summary>
     public class HarborLaunchDisplay
@@ -73,6 +73,12 @@ namespace Armada.Core.Harbor
         public string? Duty { get; set; } = null;
 
         /// <summary>
+        /// Name of the executive whose organization the job works for, or null when a person started it directly; filled from
+        /// <see cref="HarborLaunchRequest.ExecutiveName"/> the same way.
+        /// </summary>
+        public string? ExecutiveName { get; set; } = null;
+
+        /// <summary>
         /// The mission's branch.
         /// </summary>
         public string? BranchName { get; set; } = null;
@@ -80,7 +86,7 @@ namespace Armada.Core.Harbor
         /// <summary>
         /// The Ask Armada conversation an Ask turn belongs to.
         /// </summary>
-        public string? AskThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// The user's question of an Ask turn: its first line, at most <see cref="MaxQuestionChars"/> characters.
@@ -110,8 +116,9 @@ namespace Armada.Core.Harbor
                 Stage = Stage,
                 EmployeeName = EmployeeName,
                 Duty = Duty,
+                ExecutiveName = ExecutiveName,
                 BranchName = BranchName,
-                AskThreadId = AskThreadId,
+                ConversationId = ConversationId,
                 AskQuestion = AskQuestion
             };
         }
@@ -133,8 +140,9 @@ namespace Armada.Core.Harbor
                 && String.IsNullOrWhiteSpace(Stage)
                 && String.IsNullOrWhiteSpace(EmployeeName)
                 && String.IsNullOrWhiteSpace(Duty)
+                && String.IsNullOrWhiteSpace(ExecutiveName)
                 && String.IsNullOrWhiteSpace(BranchName)
-                && String.IsNullOrWhiteSpace(AskThreadId)
+                && String.IsNullOrWhiteSpace(ConversationId)
                 && String.IsNullOrWhiteSpace(AskQuestion);
         }
 

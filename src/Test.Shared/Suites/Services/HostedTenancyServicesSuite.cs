@@ -96,6 +96,81 @@ namespace Test.Shared.Suites.Services
                 for (int i = 0; i < 50; i++) AssertNull(limiter.TryAcquire("ten_a", start.AddSeconds(62)), "disabled");
             }));
 
+            cases.Add(Case("employees_have_their_own_rate_budget", "The calls of employees' runs and the requests of people never use up each other's budget", TestTags.Negative, () =>
+            {
+                TenantRequestRateLimiter limiter = new TenantRequestRateLimiter(new TenantRateLimitSettings { RequestsPerMinute = 10, EmployeeRequestsPerMinute = 20 });
+                DateTime now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+                AuthContext person = AuthContext.Authenticated("ten_a", "usr_a", false, true, "Session");
+                AuthContext run = AuthContext.Authenticated("ten_a", "usr_a", false, false, "Run");
+                run.RunTokenId = "rtk_a";
+                run.MissionId = "msn_a";
+                for (int i = 0; i < 20; i++) AssertNull(limiter.TryAcquire(run, now), "run call " + i);
+                AssertNotNull(limiter.TryAcquire(run, now), "the 21st run call is refused");
+                for (int i = 0; i < 10; i++) AssertNull(limiter.TryAcquire(person, now), "a person's request " + i + " while the employees are over theirs");
+                AssertNotNull(limiter.TryAcquire(person, now), "the 11th request of a person is refused");
+
+                AuthContext admin = AuthContext.Authenticated("ten_a", "usr_b", true, true, "Session");
+                for (int i = 0; i < 50; i++) AssertNull(limiter.TryAcquire(admin, now), "a global admin is not limited");
+                run.IsAdmin = true;
+                AssertNotNull(limiter.TryAcquire(run, now), "a global admin's employee is");
+                AssertThrows<ArgumentOutOfRangeException>(() => new TenantRateLimitSettings { EmployeeRequestsPerMinute = 9 }, "too low");
+            }));
+
+            cases.Add(CaseAsync("employee_limits_skip_built_in_and_retired", "MaxEmployees and MaxExecutives count neither built-in nor retired employees, and null is unlimited", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata tenant = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Staffed Co")).ConfigureAwait(false);
+                    EmployeeService employees = new EmployeeService(testDb.Driver, new OrganizationTreeService(testDb.Driver));
+                    AuthContext admin = AuthContext.Authenticated(tenant.Id, "usr_a", false, true, "Session");
+                    await employees.CreateBuiltInAsync(new Employee("Ask Armada", "employee.worker") { TenantId = tenant.Id, HasOffice = true, Shared = true }).ConfigureAwait(false);
+                    AssertEqual(EmployeeWriteStatusEnum.Ok, (await employees.CreateAsync(admin, new Employee("One", "employee.worker")).ConfigureAwait(false)).Status, "no limit stored");
+                    await testDb.Driver.Tenants.UpsertEntitlementsAsync(new TenantEntitlements { TenantId = tenant.Id, MaxEmployees = 2, MaxExecutives = 0 }).ConfigureAwait(false);
+                    TenantEntitlements stored = (await testDb.Driver.Tenants.ReadEntitlementsAsync(tenant.Id).ConfigureAwait(false))!;
+                    AssertTrue(stored.MaxEmployees == 2 && stored.MaxExecutives == 0 && stored.MaxUsers == null, "stored");
+
+                    EmployeeWriteResult two = await employees.CreateAsync(admin, new Employee("Two", "employee.worker")).ConfigureAwait(false);
+                    AssertEqual(EmployeeWriteStatusEnum.Ok, two.Status, "the built-in one does not count");
+                    await AssertThrowsAsync<TenantLimitExceededException>(() => employees.CreateAsync(admin, new Employee("Three", "employee.worker")), "over MaxEmployees").ConfigureAwait(false);
+                    two.Employee!.Status = EmployeeStatusEnum.Retired;
+                    await testDb.Driver.Employees.UpdateAsync(two.Employee).ConfigureAwait(false);
+                    AssertEqual(1L, await TenantEntitlementGuard.CountAsync(testDb.Driver, tenant.Id, TenantLimitKindEnum.Employees).ConfigureAwait(false), "a retired one frees its place");
+                    AssertThrows<TenantLimitExceededException>(() => TenantEntitlementGuard.EnsureCanCreateAsync(testDb.Driver, tenant.Id, TenantLimitKindEnum.Executives).GetAwaiter().GetResult(), "no executive besides the built-in one");
+                }
+            }));
+
+            cases.Add(CaseAsync("outside_hold_ends_and_is_undone_with_a_failed_write", "A hold ends at its time, and a change that could not be stored leaves none", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata tenant = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Held Co")).ConfigureAwait(false);
+                    ArmadaSettings settings = new ArmadaSettings { HostedMode = true };
+                    LoggingModule logging = new LoggingModule();
+                    logging.Settings.EnableConsole = false;
+                    DateTime now = DateTime.UtcNow;
+                    AccountChangeService changes = new AccountChangeService(testDb.Driver, settings, logging, () => now);
+                    AuthContext operatorCaller = AuthContext.Authenticated("default", "usr_op", true, true, "Session");
+                    UserMaster planted = new UserMaster(tenant.Id, "planted@x.test", "secret-secret") { IsTenantAdmin = true };
+                    AuthContext caller = AuthContext.Authenticated(tenant.Id, planted.Id, false, true, "Session");
+
+                    await AssertThrowsAsync<TimeoutException>(() => changes.StoreAsync(operatorCaller, null, planted, () => throw new TimeoutException("database")), "the write fails").ConfigureAwait(false);
+                    AssertNull(await changes.CheckAsync(caller).ConfigureAwait(false), "no hold without a change");
+                    await changes.StoreAsync(operatorCaller, null, planted, () => testDb.Driver.Users.CreateAsync(planted)).ConfigureAwait(false);
+                    AssertEqual(ActRefusal.AccountHeld, (await changes.CheckAsync(caller).ConfigureAwait(false))!.Code, "held");
+                    now = now.AddHours(24).AddMinutes(1);
+                    AssertNull(await changes.CheckAsync(caller).ConfigureAwait(false), "over after a day");
+
+                    EnumerationResult<AccountNotice> unsent = await testDb.Driver.AccountNotices.EnumerateAsync(tenant.Id, null, true, new EnumerationQuery()).ConfigureAwait(false);
+                    AssertEqual(1L, unsent.TotalRecords, "one notice");
+                    await testDb.Driver.AccountNotices.MarkSentAsync(unsent.Objects[0].Id, now).ConfigureAwait(false);
+                    AssertEqual(0L, (await testDb.Driver.AccountNotices.EnumerateAsync(tenant.Id, planted.Id, true, new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "sent");
+                    AssertEqual(1L, (await testDb.Driver.AccountNotices.EnumerateAsync(null, planted.Id, false, new EnumerationQuery()).ConfigureAwait(false)).TotalRecords, "kept as a record");
+                    AssertTrue(settings.Access.HoldHours(true) == 24 && settings.Access.HoldHours(false) == 0, "defaults");
+                    settings.Access.OutsideChangeHoldHours = 1000;
+                    AssertEqual(168, settings.Access.OutsideChangeHoldHours, "clamped to a week");
+                }
+            }));
+
             cases.Add(CaseAsync("sweeper_purges_due_tenants_only", "The sweeper purges a PendingDeletion tenant past its time and leaves a future one and active ones", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

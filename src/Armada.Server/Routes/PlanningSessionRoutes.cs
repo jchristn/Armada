@@ -71,8 +71,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate planning sessions")
                 .WithDescription("One page of the planning sessions visible to the caller, paged in the database: most recently updated first (CreatedDescending, the default) or least recently updated first (CreatedAscending), id as the tie-break. Filters: status, captainId, vesselId, fleetId, createdAfter, createdBefore; a global admin may narrow with tenantId and userId, a tenant admin with userId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<PlanningSession>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<PlanningSession>>("One page")));
 
             app.Post<PlanningSessionCreateRequest>("/api/v1/planning-sessions", async (ApiRequest req) =>
             {
@@ -151,8 +150,7 @@ namespace Armada.Server.Routes
                 .WithResponse(201, OpenApiJson.For<PlanningSessionDetail>("Created planning session detail (Session, MessageCount, Captain, Vessel, LinkedObjectiveCount)"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Get("/api/v1/planning-sessions/{id}", async (ApiRequest req) =>
             {
@@ -195,8 +193,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a planning session with its captain and vessel, the transcript's MessageCount, and LinkedObjectiveCount. The transcript itself is read with POST /api/v1/planning-sessions/{id}/messages/enumerate.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Planning session ID (psn_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post("/api/v1/planning-sessions/{id}/messages/enumerate", async (ApiRequest req) =>
             {
@@ -238,8 +235,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<PlanningSessionMessage>>("One page of messages"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported by the database provider (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported by the database provider (Error NotImplemented)")));
 
             app.Post<PlanningSessionMessageRequest>("/api/v1/planning-sessions/{id}/messages", async (ApiRequest req) =>
             {
@@ -293,8 +289,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<PlanningSessionMessageRequest>("Planning message request", true))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post<PlanningSessionDispatchRequest>("/api/v1/planning-sessions/{id}/dispatch", async (ApiRequest req) =>
             {
@@ -343,8 +338,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Planning session ID (psn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<PlanningSessionDispatchRequest>("Planning dispatch request", false))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post<PlanningSessionSummaryRequest>("/api/v1/planning-sessions/{id}/summarize", async (ApiRequest req) =>
             {
@@ -392,8 +386,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Planning session ID (psn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<PlanningSessionSummaryRequest>("Planning summary request", false))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post("/api/v1/planning-sessions/{id}/stop", async (ApiRequest req) =>
             {
@@ -437,8 +430,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Stops an active planning session, releases the captain, and reclaims the planning dock.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Planning session ID (psn_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Post("/api/v1/planning-sessions/{id}/stop-turn", async (ApiRequest req) =>
             {
@@ -482,8 +474,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Aborts the in-flight planning turn (cancelling the captain runtime) while keeping the session active so the user can keep chatting.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Planning session ID (psn_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
 
             app.Delete("/api/v1/planning-sessions/{id}", async (ApiRequest req) =>
             {
@@ -528,8 +519,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Planning session ID (psn_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Not supported for the captain's runtime (Error NotImplemented)")));
         }
 
         private async Task<EnumerationResult<PlanningSession>> EnumerateSessionsAsync(AuthContext ctx, EnumerationQuery query)

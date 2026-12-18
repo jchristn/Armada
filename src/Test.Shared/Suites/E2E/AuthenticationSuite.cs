@@ -189,7 +189,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient wrongKeyClient = new HttpClient();
                 wrongKeyClient.BaseAddress = new Uri(baseUrl);
-                wrongKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "wrong-key-value");
+                wrongKeyClient.DefaultRequestHeaders.Add("Authorization", "Bearer wrong-key-value");
 
                 HttpResponseMessage response = await wrongKeyClient.GetAsync("/api/v1/fleets").ConfigureAwait(false);
                 AssertNotNull(response);
@@ -204,7 +204,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient wrongKeyClient = new HttpClient();
                 wrongKeyClient.BaseAddress = new Uri(baseUrl);
-                wrongKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "definitely-not-the-right-key");
+                wrongKeyClient.DefaultRequestHeaders.Add("Authorization", "Bearer definitely-not-the-right-key");
 
                 HttpResponseMessage response = await wrongKeyClient.GetAsync("/api/v1/captains").ConfigureAwait(false);
                 AssertNotNull(response);
@@ -219,7 +219,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient wrongKeyClient = new HttpClient();
                 wrongKeyClient.BaseAddress = new Uri(baseUrl);
-                wrongKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "nope-wrong");
+                wrongKeyClient.DefaultRequestHeaders.Add("Authorization", "Bearer nope-wrong");
 
                 HttpResponseMessage response = await wrongKeyClient.GetAsync("/api/v1/missions?maxResults=1").ConfigureAwait(false);
                 AssertNotNull(response);
@@ -234,7 +234,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient wrongKeyClient = new HttpClient();
                 wrongKeyClient.BaseAddress = new Uri(baseUrl);
-                wrongKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "bad-key");
+                wrongKeyClient.DefaultRequestHeaders.Add("Authorization", "Bearer bad-key");
 
                 HttpResponseMessage response = await wrongKeyClient.GetAsync("/api/v1/status").ConfigureAwait(false);
                 AssertNotNull(response);
@@ -249,7 +249,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient wrongKeyClient = new HttpClient();
                 wrongKeyClient.BaseAddress = new Uri(baseUrl);
-                wrongKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "invalid");
+                wrongKeyClient.DefaultRequestHeaders.Add("Authorization", "Bearer invalid");
 
                 StringContent content = JsonHelper.ToJsonContent(new { Name = "WrongKeyFleet" });
                 HttpResponseMessage response = await wrongKeyClient.PostAsync("/api/v1/fleets", content).ConfigureAwait(false);
@@ -274,7 +274,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient wrongKeyClient = new HttpClient();
                 wrongKeyClient.BaseAddress = new Uri(baseUrl);
-                wrongKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "totally-invalid-key");
+                wrongKeyClient.DefaultRequestHeaders.Add("Authorization", "Bearer totally-invalid-key");
 
                 HttpResponseMessage response = await wrongKeyClient.GetAsync("/api/v1/status/health").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
@@ -297,36 +297,13 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("healthy", health.Status);
             }));
 
-            cases.Add(CaseAsync("api_key_header_is_x_api_key", "ApiKeyHeader_IsXApiKey", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("x_api_key_header_is_not_read", "XApiKeyHeader_IsNotRead", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                string baseUrl = fx.BaseUrl;
-                string apiKey = fx.ApiKey;
-
-                HttpClient client = new HttpClient();
-                client.BaseAddress = new Uri(baseUrl);
-                client.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
-
+                using HttpClient client = new HttpClient { BaseAddress = new Uri(fx.BaseUrl) };
+                client.DefaultRequestHeaders.Add("X-Api-Key", fx.AdminToken);
                 HttpResponseMessage response = await client.GetAsync("/api/v1/fleets").ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, response.StatusCode);
-
-                client.Dispose();
-            }));
-
-            cases.Add(CaseAsync("api_key_header_case_insensitive_lower_case", "ApiKeyHeader_CaseInsensitive_LowerCase", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                string baseUrl = fx.BaseUrl;
-                string apiKey = fx.ApiKey;
-
-                HttpClient client = new HttpClient();
-                client.BaseAddress = new Uri(baseUrl);
-                client.DefaultRequestHeaders.Add("x-api-key", apiKey);
-
-                HttpResponseMessage response = await client.GetAsync("/api/v1/fleets").ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, response.StatusCode);
-
-                client.Dispose();
+                AssertEqual(HttpStatusCode.Unauthorized, response.StatusCode, "also with a token that works as a bearer");
             }));
 
             cases.Add(CaseAsync("cors_headers_present_in_response", "CorsHeaders_PresentInResponse", TestTags.Positive, async () =>
@@ -391,7 +368,7 @@ namespace Test.Shared.Suites.E2E
                 Assert(hasHeaders, "Expected CORS Allow-Headers header in response");
             }));
 
-            cases.Add(CaseAsync("cors_headers_allow_headers_includes_x_api_key", "CorsHeaders_AllowHeadersIncludesXApiKey", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("cors_headers_allow_the_credential_headers", "CorsHeaders_AllowTheCredentialHeaders", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
@@ -409,9 +386,8 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 AssertNotNull(allowHeaders);
-                Assert(
-                    allowHeaders == "*" || allowHeaders!.Split(',').Select(h => h.Trim()).Contains("X-Api-Key", StringComparer.OrdinalIgnoreCase),
-                    "Expected Allow-Headers to be wildcard '*' or include 'X-Api-Key', but got: " + allowHeaders);
+                foreach (string header in new[] { "Authorization", "X-Token", "X-Armada-Elevation" })
+                    Assert(allowHeaders == "*" || allowHeaders!.Split(',').Select(h => h.Trim()).Contains(header, StringComparer.OrdinalIgnoreCase), "a browser may send " + header + ", but got: " + allowHeaders);
             }));
 
             cases.Add(CaseAsync("authenticated_client_can_perform_full_crud_cycle_fleet", "AuthenticatedClient_CanPerformFullCrudCycle_Fleet", TestTags.Positive, async () =>
@@ -489,7 +465,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient emptyKeyClient = new HttpClient();
                 emptyKeyClient.BaseAddress = new Uri(baseUrl);
-                emptyKeyClient.DefaultRequestHeaders.Add("X-Api-Key", "");
+                emptyKeyClient.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "Bearer ");
 
                 HttpResponseMessage response = await emptyKeyClient.GetAsync("/api/v1/fleets").ConfigureAwait(false);
                 AssertNotNull(response);
@@ -541,15 +517,6 @@ namespace Test.Shared.Suites.E2E
                     HttpResponseMessage response = await authClient.GetAsync(endpoint).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, response.StatusCode);
                 }
-            }));
-
-            cases.Add(CaseAsync("api_key_is_unique_per_test_instance", "ApiKey_IsUniquePerTestInstance", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                string apiKey = fx.ApiKey;
-
-                AssertStartsWith("test-key-", apiKey);
-                Assert(apiKey.Length > 20, "API key should be sufficiently long");
             }));
 
             cases.Add(CaseAsync("unauth_client_post_endpoints_return_response", "UnauthClient_PostEndpoints_ReturnResponse", TestTags.Negative, async () =>

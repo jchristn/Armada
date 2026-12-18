@@ -47,7 +47,9 @@ namespace Armada.Harbor
         private string? _FileEditorPath = null;
         private readonly List<Button> _RestartButtons = new List<Button>();
         private readonly TextBlock _PrivilegeNote = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
-        private AdminPrivilegeStatus _Privilege = new AdminPrivilegeStatus { Explanation = "Checking whether Harbor's credential is an administrator..." };
+        private AdminPrivilegeStatus _Privilege = new AdminPrivilegeStatus { Explanation = "Nobody is signed in to the Admiral from this app." };
+        private Button _SignIn = new Button();
+        private string? _ShownPerson = null;
         private bool _CheckingPrivilege = false;
 
         #endregion
@@ -84,6 +86,7 @@ namespace Armada.Harbor
             AttachedToVisualTree += (sender, args) =>
             {
                 _Session.Changed += OnSessionChanged;
+                ShowPerson();
                 RefreshFileTab();
                 if (_Loaded == null) _ = LoadLiveAsync();
                 _ = RefreshPrivilegeAsync();
@@ -97,6 +100,7 @@ namespace Armada.Harbor
 
         private void OnSessionChanged(object? sender, EventArgs e)
         {
+            ShowPerson();
             RefreshFileTab();
         }
 
@@ -122,6 +126,8 @@ namespace Armada.Harbor
             apply.Classes.Add("accent");
             // Nothing to apply until the Admiral's current values are loaded; the inputs and Apply enable together.
             _LiveInputs.Add(apply);
+            _SignIn = HarborUi.Button("Sign in", () => _ = SignInOrOutAsync());
+            buttons.Children.Add(_SignIn);
             buttons.Children.Add(apply);
             buttons.Children.Add(HarborUi.Button("Reload", () => _ = LoadLiveAsync(), "Read the values from the Admiral again"));
             buttons.Children.Add(RestartButton());
@@ -179,11 +185,17 @@ namespace Armada.Harbor
             _LiveState.Text = "Reading settings from " + (_Session.RestBaseUrl ?? "the Admiral") + "...";
             SetMessage(_LiveMessage, null, false);
 
-            using (ArmadaClient? client = _Session.CreateClient())
+            if (_Session.RestBaseUrl == null)
+            {
+                _LiveState.Text = "The Admiral address in General is not a ws:// or wss:// address; fix it there first.";
+                return;
+            }
+
+            using (ArmadaClient? client = _Session.Person.CreateClient())
             {
                 if (client == null)
                 {
-                    _LiveState.Text = "The Admiral address in General is not a ws:// or wss:// address; fix it there first.";
+                    _LiveState.Text = "Sign in to the Admiral to see and change its settings. This Harbor's own credential cannot.";
                     return;
                 }
 
@@ -254,7 +266,7 @@ namespace Armada.Harbor
                 return;
             }
 
-            using (ArmadaClient? client = _Session.CreateClient())
+            using (ArmadaClient? client = await PersonClientAsync().ConfigureAwait(true))
             {
                 if (client == null) return;
                 try
@@ -334,7 +346,7 @@ namespace Armada.Harbor
         }
 
         /// <summary>
-        /// Ask the Admiral who Harbor's credential is, and enable Restart Admiral only for a global administrator.
+        /// Ask the Admiral who is signed in here, and enable Restart Admiral only for a global administrator.
         /// </summary>
         private async Task<AdminPrivilegeStatus> RefreshPrivilegeAsync()
         {
@@ -342,11 +354,11 @@ namespace Armada.Harbor
             _CheckingPrivilege = true;
             try
             {
-                using (ArmadaClient? client = _Session.CreateClient(5000))
+                using (ArmadaClient? client = _Session.Person.CreateClient())
                 {
                     if (client == null)
                     {
-                        _Privilege = new AdminPrivilegeStatus { State = AdminPrivilegeStateEnum.Unknown, Explanation = "The Admiral address in General is not a ws:// or wss:// address." };
+                        _Privilege = new AdminPrivilegeStatus { State = AdminPrivilegeStateEnum.Unauthenticated, Explanation = "Nobody is signed in to the Admiral from this app." };
                     }
                     else
                     {
@@ -368,6 +380,29 @@ namespace Armada.Harbor
 
             ApplyPrivilege();
             return _Privilege;
+        }
+
+        private async Task<ArmadaClient?> PersonClientAsync()
+        {
+            await HarborSignInDialog.EnsureAsync(TopLevel.GetTopLevel(this) as Window, _Session.Person).ConfigureAwait(true);
+            return _Session.Person.CreateClient();
+        }
+
+        private async Task SignInOrOutAsync()
+        {
+            if (_Session.Person.IsSignedIn) await _Session.Person.SignOutAsync().ConfigureAwait(true);
+            else await HarborSignInDialog.EnsureAsync(TopLevel.GetTopLevel(this) as Window, _Session.Person).ConfigureAwait(true);
+        }
+
+        private void ShowPerson()
+        {
+            string? email = _Session.Person.Email;
+            _SignIn.Content = _Session.Person.IsSignedIn ? "Sign out" : "Sign in";
+            ToolTip.SetTip(_SignIn, _Session.Person.IsSignedIn ? "Signed in as " + email + ". Harbor forgets the session when it quits." : "Sign in to the Admiral to change its settings, restart it and manage logins");
+            if (String.Equals(_ShownPerson, email, StringComparison.Ordinal)) return;
+            _ShownPerson = email;
+            _ = LoadLiveAsync();
+            _ = RefreshPrivilegeAsync();
         }
 
         private void ApplyPrivilege()
@@ -438,7 +473,7 @@ namespace Armada.Harbor
 
         private async Task RequestRestartAsync()
         {
-            using (ArmadaClient? client = _Session.CreateClient())
+            using (ArmadaClient? client = await PersonClientAsync().ConfigureAwait(true))
             {
                 if (client == null) return;
                 try
@@ -459,9 +494,7 @@ namespace Armada.Harbor
         {
             if (ex.StatusCode == 401 || ex.StatusCode == 403)
             {
-                return _Session.IsAdmiralLocal
-                    ? "Not authorized. Harbor uses the API key from this Admiral's settings.json, or its own access key; neither was accepted. Set an admin access key in Settings > General."
-                    : "Not authorized. Set an admin access key (an Armada credential) in Settings > General.";
+                return "Not authorized. Only an administrator who is signed in and confirms the password can do this.";
             }
 
             if (ex.StatusCode == 0) return "Could not reach the Admiral at " + _Session.RestBaseUrl + ": " + HarborUi.ApiErrorDetail(ex);

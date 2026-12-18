@@ -1,7 +1,9 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using System.Text.Json.Serialization;
+    using Armada.Core.Services;
 
     /// <summary>
     /// The data object of a push message: what the app needs to open (and, for actionable kinds, act on) the item.
@@ -35,12 +37,12 @@ namespace Armada.Core.Models
         public string Category { get; set; } = String.Empty;
 
         /// <summary>
-        /// Ask thread (ath_ prefix) for Ask proposals and thread CLI permission requests, so the app can call the
-        /// thread-scoped approve and reject routes; null otherwise.
+        /// Conversation (ath_ prefix) for Ask proposals and thread CLI permission requests, so the app can call the
+        /// conversation-scoped approve and reject routes; null otherwise.
         /// </summary>
-        [JsonPropertyName("threadId")]
+        [JsonPropertyName("conversationId")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// Identifier (pdv_ prefix) of the registered device the message was built for. An app signed in to more
@@ -50,6 +52,29 @@ namespace Armada.Core.Models
         [JsonPropertyName("deviceId")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? DeviceId { get; set; } = null;
+
+        /// <summary>
+        /// Catalog key of the title, so the app can word it in its own language. The message's title and body are the
+        /// device's language when the server has the translation, and English otherwise.
+        /// </summary>
+        [JsonPropertyName("titleKey")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? TitleKey { get; set; } = null;
+
+        /// <summary>
+        /// Catalog key of the body.
+        /// </summary>
+        [JsonPropertyName("messageKey")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? MessageKey { get; set; } = null;
+
+        /// <summary>
+        /// Values of the placeholders of the two keys; null when they have none.
+        /// </summary>
+        [JsonPropertyName("messageParams")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "The values of one sentence")]
+        public Dictionary<string, string>? MessageParams { get; set; } = null;
 
         #endregion
 

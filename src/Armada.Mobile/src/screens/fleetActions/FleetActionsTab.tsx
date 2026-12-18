@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteFleetAction, enumerateFleetActions, getSettings } from '@armada/client';
-import type { FleetAction, FleetActionKind, PageParams } from '@armada/client/types/models';
+import { deleteFleetAction, enumerateFleetActions, getSettings } from 'armada-ai-client';
+import type { FleetAction, FleetActionKind, PageParams } from 'armada-ai-client/types/models';
 import { useActionRunner } from '../../build/fields';
 import { ListPane } from '../../build/ListPane';
 import { usePagedList } from '../../build/usePagedList';

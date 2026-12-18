@@ -1,4 +1,4 @@
-import type { EmployeeRevision, EmployeeRevisionOrigin } from '@armada/client/types/models';
+import type { EmployeeRevision, EmployeeRevisionOrigin } from 'armada-ai-client/types/models';
 
 /** Who or what wrote a revision (English, translate with t()). */
 export const REVISION_ORIGIN_TEXT: Record<EmployeeRevisionOrigin, string> = {

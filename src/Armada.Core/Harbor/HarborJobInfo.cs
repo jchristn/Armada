@@ -44,6 +44,16 @@ namespace Armada.Core.Harbor
         public string? RevisionId { get; set; } = null;
 
         /// <summary>
+        /// The lineage (lin_) the job belongs to, or null.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// The executive (emp_) whose organization the job works for, or null.
+        /// </summary>
+        public string? ExecutiveId { get; set; } = null;
+
+        /// <summary>
         /// Runtime name as the Admiral sent it (for example "ClaudeCode").
         /// </summary>
         public string Runtime { get; set; } = String.Empty;
@@ -114,6 +124,8 @@ namespace Armada.Core.Harbor
             info.CaptainId = String.IsNullOrWhiteSpace(request.CaptainId) ? null : request.CaptainId!.Trim();
             info.EmployeeId = String.IsNullOrWhiteSpace(request.EmployeeId) ? null : request.EmployeeId!.Trim();
             info.RevisionId = String.IsNullOrWhiteSpace(request.RevisionId) ? null : request.RevisionId!.Trim();
+            info.LineageId = String.IsNullOrWhiteSpace(request.LineageId) ? null : request.LineageId!.Trim();
+            info.ExecutiveId = String.IsNullOrWhiteSpace(request.ExecutiveId) ? null : request.ExecutiveId!.Trim();
             info.Runtime = request.Runtime ?? String.Empty;
             info.WorkingDirectory = request.WorkingDirectory;
             info.StartedUtc = startedUtc;
@@ -121,6 +133,7 @@ namespace Armada.Core.Harbor
             HarborLaunchDisplay display = request.Display != null ? request.Display.Clone() : new HarborLaunchDisplay();
             if (String.IsNullOrWhiteSpace(display.EmployeeName) && !String.IsNullOrWhiteSpace(request.EmployeeName)) display.EmployeeName = request.EmployeeName!.Trim();
             if (String.IsNullOrWhiteSpace(display.Duty) && !String.IsNullOrWhiteSpace(request.Duty)) display.Duty = request.Duty!.Trim();
+            if (String.IsNullOrWhiteSpace(display.ExecutiveName) && !String.IsNullOrWhiteSpace(request.ExecutiveName)) display.ExecutiveName = request.ExecutiveName!.Trim();
             info.Display = display.IsEmpty() ? null : display;
             if (info.Kind == HarborJobKindEnum.Unknown && info.MissionId != null) info.Kind = HarborJobKindEnum.Mission;
             return info;
@@ -221,6 +234,8 @@ namespace Armada.Core.Harbor
                 CaptainId = CaptainId,
                 EmployeeId = EmployeeId,
                 RevisionId = RevisionId,
+                LineageId = LineageId,
+                ExecutiveId = ExecutiveId,
                 Runtime = Runtime,
                 WorkingDirectory = WorkingDirectory,
                 StartedUtc = StartedUtc,

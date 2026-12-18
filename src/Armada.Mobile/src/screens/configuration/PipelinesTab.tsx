@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createPipeline, deletePipeline, listPipelines, updatePipeline } from '@armada/client';
-import type { Pipeline } from '@armada/client/types/models';
+import { createPipeline, deletePipeline, listPipelines, updatePipeline } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Pipeline } from 'armada-ai-client/types/models';
 import { buildPipelineDuplicatePayload } from '@dashboard/lib/duplicates';
 import { formatStages, splitList } from '@dashboard/lib/configuration';
 import { canEdit, resolveCreateScope } from '@dashboard/lib/scoping';
@@ -12,7 +13,6 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL } from '../../resource/lookups';
 import { useEmployees } from '../../resource/employees';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { pipelinePath, scopeBadge, scopeField, scopeValue, useViewer } from './common';
@@ -31,7 +31,7 @@ export function PipelinesTab() {
   const { confirm, dialog } = useConfirm('pipeline-confirm');
   const selection = useSelection(pipelinePath);
   const employeeNames = useEmployees().map((p) => p.name);
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listPipelines(ALL)).objects ?? [], [], { fallbackError: t('Failed to load pipelines.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listPipelines)).objects ?? [], [], { fallbackError: t('Failed to load pipelines.') });
   useReloadOnFocus(reload);
   const pipelines = useMemo(() => [...(data ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [data]);
   const [search, setSearch] = useState('');

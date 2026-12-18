@@ -49,7 +49,7 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Set for a quick action.
         /// </summary>
-        public AskQuickAction? Action { get; set; } = null;
+        public ConversationAction? Action { get; set; } = null;
 
         #endregion
     }

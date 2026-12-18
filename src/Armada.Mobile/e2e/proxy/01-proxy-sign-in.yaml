@@ -1,6 +1,6 @@
 # Fresh install: add an Armada.Proxy server, sign in to the proxy with its password, pick the Admiral the throwaway
-# Admiral tunnels in as, sign in to that Admiral through the relay (default password, "Skip for now"), and load
-# screens whose data comes over the relayed REST API (Approvals inbox) and the relayed WebSocket.
+# Admiral tunnels in as, sign in to that Admiral through the relay (the run's password), and load
+# screens whose data comes over the relayed REST API (Needs You) and the relayed WebSocket.
 appId: ${APP_ID}
 name: 01-proxy-sign-in
 ---
@@ -65,16 +65,8 @@ name: 01-proxy-sign-in
     timeout: 20000
 - tapOn:
     id: "sign-in-password"
-- inputText: "password"
+- inputText: ${ADMIN_PASSWORD}
 - pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: "password-change-skip"
-    timeout: 20000
-- tapOn:
-    id: "password-change-skip"
-- tapOn:
-    id: "password-skip-confirm-confirm"
 # A fresh iOS install has not decided on notifications, so the one-time explanation sheet appears over Ask. (Maestro
 # grants Android runtime permissions at launch, so there notifications are already allowed and no sheet appears.)
 - runFlow:
@@ -89,10 +81,10 @@ name: 01-proxy-sign-in
       - tapOn:
           id: "push-prompt-later"
 - extendedWaitUntil:
-    visible: "Ask Armada"
+    visible: "Executives"
     timeout: 20000
 - takeScreenshot: proxy-ask
-# Approvals loads the inbox from the Admiral through the relay.
+# Needs You loads the inbox from the Admiral through the relay.
 - runFlow: common/open-approvals.yaml
 # The inbox comes from the Admiral through the relay: the seeded deployment approval, or nothing left to decide
 # when an earlier flow already approved it.

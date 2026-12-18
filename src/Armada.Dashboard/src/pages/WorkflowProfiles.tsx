@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { createWorkflowProfile, deleteWorkflowProfile, listFleets, listVessels, listWorkflowProfiles, updateWorkflowProfile } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { createWorkflowProfile, deleteWorkflowProfile, listFleets, listVessels, listWorkflowProfiles, updateWorkflowProfile } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { countProfileCapabilities, splitList } from '../lib/configuration';
-import type { Fleet, Vessel, WorkflowProfile, ScopeEnum } from '@armada/client/types/models';
+import type { Fleet, Vessel, WorkflowProfile, ScopeEnum } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, resolveCreateScope, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';

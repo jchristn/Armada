@@ -1,4 +1,4 @@
-import type { VesselHealthCriterion } from '@armada/client/types/models';
+import type { VesselHealthCriterion } from 'armada-ai-client/types/models';
 import type { Translate } from '../../../lib/health/healthText';
 
 /** Hover help for one health criterion: what it measures and how it is graded (see docs/VESSEL_HEALTH.md). */

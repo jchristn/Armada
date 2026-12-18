@@ -76,7 +76,7 @@ namespace Armada.Runtimes.Interfaces
         /// <param name="finalMessageFilePath">Optional path to write the agent's final response artifact.</param>
         /// <param name="model">Optional model override.</param>
         /// <param name="captain">Optional captain metadata used by runtimes that need persisted runtime-specific options.</param>
-        /// <param name="isolateLaunch">When true, launch in a scoped agent configuration containing only the Armada MCP server.</param>
+        /// <param name="isolateLaunch">Keep the person's own Armada entry out of the process; it reaches Armada only with a run token. Default true.</param>
         /// <param name="mcpPort">The Admiral MCP port, used to build the scoped Armada MCP config when isolating.</param>
         /// <param name="showThinking">When true, ask the runtime to surface the model's reasoning for this run (e.g. Mux --show-thinking).</param>
         /// <param name="token">Cancellation token.</param>
@@ -89,7 +89,7 @@ namespace Armada.Runtimes.Interfaces
             string? finalMessageFilePath = null,
             string? model = null,
             Captain? captain = null,
-            bool isolateLaunch = false,
+            bool isolateLaunch = true,
             int mcpPort = 0,
             bool showThinking = false,
             CancellationToken token = default);

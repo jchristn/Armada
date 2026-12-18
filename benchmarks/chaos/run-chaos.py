@@ -27,6 +27,7 @@ import argparse
 import datetime
 import json
 import os
+import secrets
 import shutil
 import signal
 import socket
@@ -60,7 +61,8 @@ class Admiral:
         self.process = None
         self.incarnation = 0
         self.url = "http://127.0.0.1:%d" % PORT
-        self.headers = {"Authorization": "Bearer default", "Content-Type": "application/json"}
+        self.password = secrets.token_urlsafe(24)
+        self.headers = {"Content-Type": "application/json"}
 
     def start(self):
         self.incarnation += 1
@@ -68,6 +70,7 @@ class Admiral:
         env = dict(os.environ)
         env.update({
             "ARMADA_DATA_DIR": self.data_dir,
+            "ARMADA_INITIAL_ADMIN_PASSWORD": self.password,
             "ARMADA_CHAOS_STUB_SECONDS": str(self.stub_seconds),
             "ARMADA_CHAOS_HOLD_SECONDS": str(self.hold),
             "PATH": os.path.join(BENCH, "stub", "chaos-agent") + os.pathsep + env.get("PATH", ""),
@@ -79,13 +82,18 @@ class Admiral:
         for _ in range(240):
             try:
                 urllib.request.urlopen(self.url + "/api/v1/status/health", timeout=2).read()
-                log("Admiral up (incarnation %d, pid %d)" % (self.incarnation, self.process.pid))
-                return
+                break
             except Exception:  # noqa: BLE001 - waiting for start
                 if self.process.poll() is not None:
                     raise RuntimeError("Admiral exited at start; see server-%d.log" % self.incarnation)
                 time.sleep(0.5)
-        raise RuntimeError("Admiral not healthy after 120 s")
+        else:
+            raise RuntimeError("Admiral not healthy after 120 s")
+        log("Admiral up (incarnation %d, pid %d)" % (self.incarnation, self.process.pid))
+        if "X-Token" not in self.headers:
+            # The session is a row in the database, so it outlives a killed Admiral.
+            signed = self.call("POST", "/api/v1/authenticate", {"Email": "admin@armada", "Password": self.password, "TenantId": "default"})
+            self.headers["X-Token"] = signed["Token"]
 
     def kill(self):
         log("SIGKILL Admiral pid %d" % self.process.pid)

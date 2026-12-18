@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { Mission, MissionSummary } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Mission, MissionSummary } from 'armada-ai-client/types/models';
 import { StyleSheet } from 'react-native';
 import MissionRoute from '../app/(app)/(work)/missions/[id]';
 import { MissionDetail, missionDetailTab } from '../screens/operations/MissionDetail';
@@ -11,7 +11,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => ({
+jest.mock('armada-ai-client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
   listCheckRuns: jest.fn(async () => ({ objects: [], totalRecords: 0 })),
   listDeployments: jest.fn(async () => ({ objects: [], totalRecords: 0 })),

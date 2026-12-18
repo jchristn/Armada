@@ -129,7 +129,7 @@ ingress must pass WebSocket upgrades and must not close an idle connection after
 `harbor.advertisedMcpBaseUrl` must be the MCP URL a Harbor can reach: the Admiral sends it to every Harbor, and the
 captains there call home through it. The overlays set it through the `ARMADA_MCP_PUBLIC_URL` key of the
 `armada-public-urls` ConfigMap. A Harbor connects with `ServerLinkUrl` `wss://admiral.<domain>/v1.0/harbor/connect`
-and an `AccessKey` bearer token ([HARBOR.md](HARBOR.md), [REMOTE_SERVER.md](REMOTE_SERVER.md#harbors-on-other-machines)).
+and its own Harbor credential as the `AccessKey` ([HARBOR.md](HARBOR.md), [REMOTE_SERVER.md](REMOTE_SERVER.md#harbors-on-other-machines)).
 
 TLS: the base names an `armada-tls` Secret for all five hosts. cert-manager can fill it (annotation
 `cert-manager.io/cluster-issuer`, commented in the base; `k3s/cluster-issuer.example.yaml` is a Let's Encrypt issuer),
@@ -162,7 +162,7 @@ Credentials are Kubernetes Secrets referenced by the pods, never ConfigMaps and 
 
 | Secret | Keys | Used by |
 |---|---|---|
-| `armada-admiral-secrets` | `ARMADA_INITIAL_ADMIN_PASSWORD` | Admiral. It listens on `0.0.0.0` and refuses to start with the default admin password |
+| `armada-admiral-secrets` | `ARMADA_INITIAL_ADMIN_PASSWORD` | Admiral. The password of `admin@armada`. Without it the Admiral makes one at its first start and prints it in its log |
 | `armada-proxy-secrets` | `ARMADA_PROXY_PASSWORD` | Proxy (shared with `RemoteControl.Password` on each Armada instance) |
 | `armada-onboarding-secrets` | `ARMADA_ONBOARDING_ADMIRAL_TOKEN`, `..._SMTP_PASSWORD`, `..._PAYMENT_SECRET_KEY`, `..._PAYMENT_PUBLISHABLE_KEY`, `..._PAYMENT_WEBHOOK_SECRET`, `..._STAFF_PASSWORD` | Onboarding |
 | `armada-onboarding-db` | `POSTGRES_PASSWORD`, `ARMADA_ONBOARDING_DB_CONNECTION` | Onboarding database and onboarding (component `postgres`) |
@@ -176,7 +176,7 @@ GitOps setup use your secret manager (Sealed Secrets, External Secrets, SOPS) to
 value without `REPLACE_ME`, or if a settings file in the folders sets a password, token or key.
 
 The onboarding service's Admiral token belongs to a dedicated sysadmin user. It can only be created once the Admiral
-runs: sign in, create the user and a credential, put the token in the Secret, and restart the onboarding deployment.
+runs: sign in, create the user, run `armada token create --kind provisioning` as that user, put the token in the Secret, and restart the onboarding deployment.
 Rotate it the same way, then revoke the old credential.
 
 ## Settings

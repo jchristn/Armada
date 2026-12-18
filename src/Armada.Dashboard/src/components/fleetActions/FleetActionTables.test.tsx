@@ -3,10 +3,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FleetActionsTable from './FleetActionsTable';
 import FleetActionRunsTable from './FleetActionRunsTable';
-import { enumerateFleetActionRuns, enumerateFleetActions } from '@armada/client';
+import { enumerateFleetActionRuns, enumerateFleetActions } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   enumerateFleetActions: vi.fn(),
   enumerateFleetActionRuns: vi.fn(),
   cancelFleetActionRun: vi.fn(),

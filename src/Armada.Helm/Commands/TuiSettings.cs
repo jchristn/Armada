@@ -23,7 +23,7 @@ namespace Armada.Helm.Commands
         public string? Profile { get; set; }
 
         /// <summary>
-        /// Bearer token, session token, or API key for a scripted start (overrides ARMADA_TOKEN and the stored token).
+        /// Personal token or session for a scripted start (overrides ARMADA_TOKEN and the stored token).
         /// </summary>
         [CommandOption("--token <TOKEN>")]
         [Description("Bearer token for a scripted start (default: ARMADA_TOKEN or the token stored for the profile)")]

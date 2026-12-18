@@ -82,8 +82,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("providerName", "Optional provider-name filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("externalId", "Optional provider external ID filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("environmentName", "Optional environment-name filter", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<CheckRun>>("Paginated check runs"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<CheckRun>>("Paginated check runs")));
 
             app.Post("/api/v1/check-runs/enumerate", async (ApiRequest req) =>
             {
@@ -105,8 +104,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate check runs")
                 .WithDescription("Paginated check-run enumeration with body or query filters.")
                 .WithRequestBody(OpenApiJson.BodyFor<CheckRunQuery>("Check-run query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<CheckRun>>("Paginated check runs"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<CheckRun>>("Paginated check runs")));
 
             app.Post("/api/v1/check-runs", async (ApiRequest req) =>
             {
@@ -132,8 +130,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Run a check")
                 .WithDescription("Executes a structured build, test, deploy, or verification check and persists the result.")
                 .WithRequestBody(OpenApiJson.BodyFor<CheckRunRequest>("Check-run request", true))
-                .WithResponse(201, OpenApiJson.For<CheckRun>("Created check run"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<CheckRun>("Created check run")));
 
             app.Post("/api/v1/check-runs/import", async (ApiRequest req) =>
             {
@@ -159,8 +156,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Import an external check")
                 .WithDescription("Persists a structured check run that was executed outside Armada, such as CI or provider-hosted validation.")
                 .WithRequestBody(OpenApiJson.BodyFor<CheckRunImportRequest>("Imported check-run payload", true))
-                .WithResponse(201, OpenApiJson.For<CheckRun>("Created imported check run"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<CheckRun>("Created imported check run")));
 
             app.Post("/api/v1/check-runs/sync/github-actions", async (ApiRequest req) =>
             {
@@ -184,8 +180,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Sync GitHub Actions runs")
                 .WithDescription("Pulls one GitHub page of workflow runs (RunCount per page, 1..100; PageNumber selects the page, newest first) into Armada check history and optionally links them to a deployment. Returns counts, GitHub's total_count and page count, and the imported check-run ids; read the runs through the check-run enumeration.")
                 .WithRequestBody(OpenApiJson.BodyFor<GitHubActionsSyncRequest>("GitHub Actions sync request", true))
-                .WithResponse(200, OpenApiJson.For<GitHubActionsSyncResult>("GitHub Actions sync result"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<GitHubActionsSyncResult>("GitHub Actions sync result")));
 
             app.Get("/api/v1/check-runs/{id}", async (ApiRequest req) =>
             {
@@ -207,8 +202,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one structured check run by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Check run ID (chk_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<CheckRun>("Check run"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/check-runs/{id}/retry", async (ApiRequest req) =>
             {
@@ -232,8 +226,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Re-executes a prior check run using the same resolved command and scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Check run ID (chk_ prefix)"))
                 .WithResponse(201, OpenApiJson.For<CheckRun>("Retried check run"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/check-runs/{id}", async (ApiRequest req) =>
             {
@@ -258,8 +251,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one structured check run within the caller's scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Check run ID (chk_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static ApiErrorResponse BuildAuthError(ApiRequest req)

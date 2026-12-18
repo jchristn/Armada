@@ -43,7 +43,40 @@ namespace Test.Shared.Suites.Database
             EmployeeNamesSchema.Definition,
             EmployeeValuesSchema.Definition,
             KeysetPagingSchema.Definition,
-            EmployeeTemplatesSchema.Definition
+            EmployeeTemplatesSchema.Definition,
+            RunTokensSchema.Definition,
+            TurnsSchema.Definition,
+            CredentialHashSchema.Definition,
+            RevealsSchema.Definition,
+            OneTimeCodesSchema.Definition,
+            AuthorityItemsSchema.Definition,
+            CredentialApprovalKindsSchema.Definition,
+            LineagesSchema.Definition,
+            FreezesSchema.Definition,
+            GuardEventsSchema.Definition,
+            AgentAuditSchema.Definition,
+            AttributionSchema.Definition,
+            AttentionEventsSchema.Definition,
+            IdempotencySchema.Definition,
+            UserLocaleSchema.Definition,
+            ConversationNamesSchema.Definition,
+            OfficesSchema.Definition,
+            ConversationValuesSchema.Definition,
+            DispatchTermsSchema.Definition,
+            AllowedCaptainsSchema.Definition,
+            CommandPolicySchema.Definition,
+            AutoApproveSchema.Definition,
+            HostedLimitsSchema.Definition,
+            AccountNoticesSchema.Definition,
+            EmployeeInboxSchema.Definition,
+            ExecutiveTurnsSchema.Definition,
+            LineageTrackingSchema.Definition,
+            ProposalDecisionsSchema.Definition,
+            InboxSnoozesSchema.Definition,
+            ActInsideLimitsSchema.Definition,
+            UpgradeReportViewsSchema.Definition,
+            ProposalTakenOnSchema.Definition,
+            SystemTenantMoveSchema.Definition
         };
 
         /// <summary>
@@ -216,7 +249,8 @@ namespace Test.Shared.Suites.Database
             HashSet<string> expected = new SchemaExpectation(isolated.Type, before)
                 .Apply(_Definitions.SelectMany(d => d.Operations))
                 .Apply(SchemaRemovals.All.Select(r => r.Operation))
-                .Items;
+                .Items.Select(item => SchemaRemovals.Loosened.Any(c => item.StartsWith("column|" + c + "|", StringComparison.Ordinal)) ? item.Replace("|NOT NULL|", "|NULL|", StringComparison.Ordinal) : item)
+                .ToHashSet(StringComparer.Ordinal);
             List<string> missing = expected.Where(item => !after.Contains(item)).OrderBy(item => item, StringComparer.Ordinal).ToList();
             AssertTrue(missing.Count == 0, provider + ": schema items changed or removed by the upgrade and not in SchemaRemovals, or declared by a definition and not there: " + string.Join("; ", missing.Take(20)));
             List<string> undeclared = after.Where(item => !expected.Contains(item) && !item.StartsWith("index", StringComparison.Ordinal)).OrderBy(item => item, StringComparer.Ordinal).ToList();

@@ -68,8 +68,7 @@ namespace Armada.Server.Routes
                 .WithTag("Fleets")
                 .WithSummary("List all fleets")
                 .WithDescription("Returns all registered fleets (repository collections).")
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Fleet>>("Paginated fleet list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Fleet>>("Paginated fleet list")));
 
             app.Post<EnumerationQuery>("/api/v1/fleets/enumerate", async (ApiRequest req) =>
             {
@@ -91,8 +90,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate fleets")
                 .WithDescription("Paginated enumeration of fleets with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Fleet>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Fleet>>("One page")));
 
             app.Post<Fleet>("/api/v1/fleets", async (ApiRequest req) =>
             {
@@ -117,8 +115,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Creates a new fleet and returns it with an assigned ID.")
                 .WithRequestBody(OpenApiJson.BodyFor<Fleet>("Fleet data", true))
                 .WithResponse(201, OpenApiJson.For<Fleet>("Created fleet"))
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A fleet with that name already exists (Data: DuplicateEntityErrorDetail)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A fleet with that name already exists (Data: DuplicateEntityErrorDetail)")));
 
             app.Get("/api/v1/fleets/{id}", async (ApiRequest req) =>
             {
@@ -146,8 +143,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single fleet by ID with the number of vessels it holds in the caller's scope (VesselCount). The vessels are not embedded: page them with POST /api/v1/vessels/enumerate (or GET /api/v1/vessels) and fleetId.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Fleet ID (flt_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FleetDetailResponse>("Fleet and vessel count"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put<Fleet>("/api/v1/fleets/{id}", async (ApiRequest req) =>
             {
@@ -179,8 +175,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<Fleet>("Updated fleet data", true))
                 .WithResponse(200, OpenApiJson.For<Fleet>("Updated fleet"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A fleet with that name already exists (Data: DuplicateEntityErrorDetail)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A fleet with that name already exists (Data: DuplicateEntityErrorDetail)")));
 
             app.Delete("/api/v1/fleets/{id}", async (ApiRequest req) =>
             {
@@ -216,8 +211,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes a fleet by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Fleet ID (flt_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<DeleteMultipleRequest>("/api/v1/fleets/delete/multiple", async (ApiRequest req) =>
             {
@@ -271,8 +265,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes multiple fleets from the database by ID (at most 1000 Ids; more is 400 CollectionLimitExceeded). Returns a summary of deleted and skipped entries. This cannot be undone.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeleteMultipleRequest>("List of fleet IDs to delete"))
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
     }
 }

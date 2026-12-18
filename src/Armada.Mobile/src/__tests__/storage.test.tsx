@@ -1,10 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { StorageHostReport, StorageSnapshot } from '@armada/client/types/storage';
+import * as client from 'armada-ai-client';
+import type { StorageHostReport, StorageSnapshot } from 'armada-ai-client/types/storage';
 import { StorageTab } from '../screens/system/StorageTab';
 import { renderW4, resetW4 } from '../test/w4';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 const api = client as jest.Mocked<typeof client>;
 const snapshot: StorageSnapshot = {
   measuredUtc: '2026-10-16T12:00:00Z', collecting: false, lastError: null, intervalSeconds: 300, historyCapacity: 288,

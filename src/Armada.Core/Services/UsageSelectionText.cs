@@ -12,6 +12,9 @@ namespace Armada.Core.Services
     public static class UsageSelectionText
     {
         private static readonly IReadOnlyDictionary<string, string> _Messages = Load();
+        /// <summary>Every semantic key of the catalog.</summary>
+        public static IEnumerable<string> Keys => _Messages.Keys;
+
         /// <summary>Resolve a semantic key without exposing a missing key as a fabricated explanation.</summary>
         public static string Get(string key)
         {
@@ -70,6 +73,7 @@ namespace Armada.Core.Services
             "LoginSignedOut" => "usageSelection.reason.loginSignedOut",
             "LoginInactive" => "usageSelection.reason.loginInactive",
             "LoginConcurrencyLimit" => "usageSelection.reason.loginConcurrency",
+            "NotInAllowedSet" => "usageSelection.reason.allowedSet",
             "LoginCooldown" => "usageSelection.reason.loginCooldown",
             "ApiKeyLogin" => "usageSelection.reason.apiKeyLogin",
             "HarborLacksRuntimeLogins" => "usageSelection.reason.harborLacksLogins",

@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// Jobs a Harbor finished and failed over a metrics window. Missions are counted apart from every other launch (Ask turns and captain chat, planning, refinement, context builds, and other launches), which the series calls interactive. A job counts in the bucket in which it ended: Succeeded and Stopped count as finished, Failed and Lost as failed.
+    /// Jobs a Harbor finished and failed over a metrics window. Missions are counted apart from every other launch (conversation turns and captain chat, planning, refinement, context builds, and other launches), which the series calls interactive. A job counts in the bucket in which it ended: Succeeded and Stopped count as finished, Failed and Lost as failed.
     /// </summary>
     public class HarborJobMetrics
     {

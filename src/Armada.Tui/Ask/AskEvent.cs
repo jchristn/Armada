@@ -1,11 +1,12 @@
 namespace Armada.Tui.Ask
 {
     using System;
+    using System.Collections.Generic;
     using Armada.Client.Socket;
     using Armada.Core.Models;
 
     /// <summary>
-    /// A normalized Ask Armada socket event (the dashboard's <c>AskEvent</c>): every event carries the thread it belongs
+    /// A normalized conversation socket event (the dashboard's <c>AskEvent</c>): every event carries the thread it belongs
     /// to, so it can be routed to the open conversation or to the thread list. Only the fields of its
     /// <see cref="Type"/> are set.
     /// </summary>
@@ -14,15 +15,25 @@ namespace Armada.Tui.Ask
         #region Public-Members
 
         /// <summary>
-        /// Event type (<c>ask.chunk</c>, <c>ask.thinking</c>, <c>ask.tool</c>, <c>ask.turn</c>, <c>ask.message</c>,
-        /// <c>ask.proposal</c>, <c>ask.work</c>, <c>ask.thread</c>).
+        /// Messages that wait for the next answer, for employee.inbox.changed.
+        /// </summary>
+        public List<string> QueuedMessageIds { get; set; } = new List<string>();
+
+        /// <summary>
+        /// Why the turn cannot start yet, for employee.inbox.changed; or null.
+        /// </summary>
+        public string? WaitDetail { get; set; } = null;
+
+        /// <summary>
+        /// Event type (<c>conversation.chunk</c>, <c>conversation.thinking</c>, <c>conversation.tool</c>, <c>turn.changed</c>, <c>conversation.message</c>,
+        /// <c>proposal.changed</c>, <c>conversation.work</c>, <c>conversation.changed</c>).
         /// </summary>
         public string Type { get; set; } = "";
 
         /// <summary>
         /// Thread id.
         /// </summary>
-        public string ThreadId { get; set; } = "";
+        public string ConversationId { get; set; } = "";
 
         /// <summary>
         /// Turn id (chunk, thinking, tool, turn).
@@ -77,7 +88,7 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Turn state.
         /// </summary>
-        public AskTurnStateEnum State { get; set; } = AskTurnStateEnum.Started;
+        public TurnPhaseEnum State { get; set; } = TurnPhaseEnum.Started;
 
         /// <summary>
         /// Persisted message id of a finished turn, or null.
@@ -90,34 +101,34 @@ namespace Armada.Tui.Ask
         public string? Error { get; set; } = null;
 
         /// <summary>
-        /// Message (ask.message).
+        /// Message (conversation.message).
         /// </summary>
-        public AskMessage? Message { get; set; } = null;
+        public ConversationMessage? Message { get; set; } = null;
 
         /// <summary>
-        /// Proposal (ask.proposal).
+        /// Proposal (proposal.changed).
         /// </summary>
-        public AskActionProposal? Proposal { get; set; } = null;
+        public Proposal? Proposal { get; set; } = null;
 
         /// <summary>
-        /// Tracked work id (ask.work).
+        /// Tracked work id (conversation.work).
         /// </summary>
         public string TrackedWorkId { get; set; } = "";
 
         /// <summary>
-        /// Snapshot (ask.work), or null.
+        /// Snapshot (conversation.work), or null.
         /// </summary>
-        public AskWorkSnapshot? Snapshot { get; set; } = null;
+        public TrackedWorkSnapshot? Snapshot { get; set; } = null;
 
         /// <summary>
-        /// Tracked work row (ask.work), or null.
+        /// Tracked work row (conversation.work), or null.
         /// </summary>
-        public AskTrackedWork? TrackedWork { get; set; } = null;
+        public TrackedWork? TrackedWork { get; set; } = null;
 
         /// <summary>
-        /// Thread (ask.thread).
+        /// Thread (conversation.changed).
         /// </summary>
-        public AskThread? Thread { get; set; } = null;
+        public Conversation? Thread { get; set; } = null;
 
         #endregion
 

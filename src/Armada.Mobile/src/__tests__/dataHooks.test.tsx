@@ -9,7 +9,7 @@ import { useQuery } from '../data/useQuery';
 import { matchesLivePrefixes } from '../data/useLiveRefresh';
 import { nameFrom } from '../data/useNameLookups';
 import { statusTone } from '../lib/statusTone';
-import type { PageParams } from '@armada/client/types/models';
+import type { PageParams } from 'armada-ai-client/types/models';
 
 interface Row { id: string }
 const rows = (...ids: string[]): Row[] => ids.map((id) => ({ id }));

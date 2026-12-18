@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Kit
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client;
     using Armada.Core.Models;
     using Armada.Tui.Widgets;
 
@@ -47,7 +48,7 @@ namespace Armada.Tui.Screens.Kit
             SetValue("");
             Visible = context.Session.IsGlobalAdmin || context.Session.IsTenantAdmin;
             if (!Visible) return;
-            _ = ScreenOps.Quiet(context, () => context.Client.Users.ListAsync(), result =>
+            _ = ScreenOps.Quiet(context, () => ArmadaPaging.ReadWholeAsync(new PagedQuery(), context.Client.Users.ListAsync), result =>
             {
                 List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>("", context.Loc.T("All users")) };
                 foreach (UserMaster user in result?.Objects ?? new List<UserMaster>())

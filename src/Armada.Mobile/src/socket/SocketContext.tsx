@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
-import { ArmadaSocket, buildSocketUrlForServer, type SocketFactory } from '@armada/client/socket';
+import { ArmadaSocket, buildSocketUrlForServer, type SocketFactory } from 'armada-ai-client/socket';
 import { contractSocketFactory } from './nativeSocket';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 
 type MessageHandler = (msg: WebSocketMessage) => void;
 

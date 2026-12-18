@@ -29,9 +29,12 @@ namespace Armada.Core.Services
                     return VoyageBlockerReasonEnum.WaitingOnDependency;
                 case MissionAssignmentBlockerReasonEnum.NoCaptains:
                 case MissionAssignmentBlockerReasonEnum.NoEligibleCaptain:
+                case MissionAssignmentBlockerReasonEnum.NoCaptainInAllowedSet:
                 case MissionAssignmentBlockerReasonEnum.EndpointUnavailable:
                 case MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins:
                 case MissionAssignmentBlockerReasonEnum.LoginInactive:
+                case MissionAssignmentBlockerReasonEnum.LoginSignedOut:
+                case MissionAssignmentBlockerReasonEnum.AllowanceExhausted:
                     return VoyageBlockerReasonEnum.NoEligibleCaptain;
                 case MissionAssignmentBlockerReasonEnum.LaunchFailing:
                     return VoyageBlockerReasonEnum.BackingOff;
@@ -79,6 +82,10 @@ namespace Armada.Core.Services
                 case VoyageBlockerReasonEnum.LandingFailed:
                     actions.Add(Action(VoyageBlockerActionEnum.RetryLanding, "POST", path + "/retry-landing", "Try to land the work again"));
                     actions.Add(Action(VoyageBlockerActionEnum.RestartStage, "POST", path + "/restart", "Run the stage again"));
+                    break;
+                case VoyageBlockerReasonEnum.AwaitingLanding:
+                    if (mission.Status == MissionStatusEnum.WorkProduced && EffectiveLanding.IsHeld(mission))
+                        actions.Add(Action(VoyageBlockerActionEnum.RetryLanding, "POST", path + "/retry-landing", "Allow the landing and land the work"));
                     break;
                 case VoyageBlockerReasonEnum.HeldForReview:
                     actions.Add(Action(VoyageBlockerActionEnum.ReleaseHold, "POST", path + "/review/approve", "Approve the review and continue"));

@@ -31,6 +31,12 @@ namespace Armada.Core.Services
         public List<IsolationConfigFile> FilesToWrite { get; } = new List<IsolationConfigFile>();
 
         /// <summary>
+        /// Names of Armada entries in the host's own configuration that this CLI loads whatever it is told. A process that
+        /// loads one acts in Armada with the token of the person who installed it, so a launch with any of these is refused.
+        /// </summary>
+        public List<string> UnavoidableHostEntries { get; } = new List<string>();
+
+        /// <summary>
         /// True when this plan carries no isolation steps (nothing to apply).
         /// </summary>
         public bool IsEmpty => ExtraArguments.Count == 0 && EnvironmentOverrides.Count == 0 && FilesToWrite.Count == 0;

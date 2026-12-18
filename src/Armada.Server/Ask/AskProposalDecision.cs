@@ -14,7 +14,7 @@ namespace Armada.Server.Ask
         /// <summary>
         /// The proposal, or null when not found.
         /// </summary>
-        public AskActionProposal? Proposal { get; set; } = null;
+        public Proposal? Proposal { get; set; } = null;
 
         /// <summary>
         /// HTTP status for the route: 200 success, 400 invalid request, 404 not found, 409 not pending.
@@ -25,6 +25,11 @@ namespace Armada.Server.Ask
         /// Explanation for non-success statuses, or null.
         /// </summary>
         public string? Message { get; set; } = null;
+
+        /// <summary>
+        /// Error code of the refusal, or null when it has none of its own.
+        /// </summary>
+        public string? Code { get; set; } = null;
 
         #endregion
 
@@ -43,7 +48,7 @@ namespace Armada.Server.Ask
         /// <param name="proposal">Proposal, or null.</param>
         /// <param name="statusCode">HTTP status.</param>
         /// <param name="message">Message, or null.</param>
-        public AskProposalDecision(AskActionProposal? proposal, int statusCode, string? message)
+        public AskProposalDecision(Proposal? proposal, int statusCode, string? message)
         {
             Proposal = proposal;
             StatusCode = statusCode;

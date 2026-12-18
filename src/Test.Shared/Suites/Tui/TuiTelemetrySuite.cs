@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "approvals", "Approval decisions record kind, decision, and latency from arrival", () =>
             {
                 using (TuiMeasurementCapture capture = new TuiMeasurementCapture())
-                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/approvals"))
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/inbox?tier=decision"))
                 {
                     ApprovalItem item = new ApprovalItem();
                     item.Kind = ApprovalKindEnum.FailedLanding;
@@ -133,7 +133,7 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "ask_messages", "Ask messages are counted", () =>
+            cases.Add(TuiCase.Sync(Suite, "conversation_messages", "Ask messages are counted", () =>
             {
                 using (TuiMeasurementCapture capture = new TuiMeasurementCapture())
                 {

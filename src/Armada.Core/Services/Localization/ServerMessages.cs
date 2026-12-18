@@ -1,0 +1,440 @@
+namespace Armada.Core.Services.Localization
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Collections.ObjectModel;
+    using System.Reflection;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// Every sentence the server writes for a person on a push, an inbox item or a push test. Each template is a phrase key
+    /// of the shared catalog (<c>src/Armada.Core/Resources/i18n/armada.json</c>), translated in every locale, so a client
+    /// words the sentence in its own language. A push or an inbox item can only be built from this list. A new sentence is
+    /// a constant here plus its translations; <c>Services.ServerMessages</c> fails without them. Thread safe.
+    /// </summary>
+    public static class ServerMessages
+    {
+        #region Public-Members
+
+        /// <summary>Push title: a mission waits for review.</summary>
+        public const string ReviewNeeded = "Review needed";
+
+        /// <summary>Push body.</summary>
+        public const string ReviewNeededBody = "Mission \"{{mission}}\" is awaiting review.";
+
+        /// <summary>Push title.</summary>
+        public const string LandingFailed = "Landing failed";
+
+        /// <summary>Push body.</summary>
+        public const string LandingFailedBody = "The work of mission \"{{mission}}\" could not be landed.";
+
+        /// <summary>Push title.</summary>
+        public const string MissionFailed = "Mission failed";
+
+        /// <summary>Push body.</summary>
+        public const string MissionFailedBody = "Mission \"{{mission}}\" failed.";
+
+        /// <summary>Push title.</summary>
+        public const string TieredUp = "Mission tiered up";
+
+        /// <summary>Push body, when the new captain is not known.</summary>
+        public const string TieredUpBody = "Mission \"{{mission}}\" moved up its ladder.";
+
+        /// <summary>Push body.</summary>
+        public const string TieredUpToBody = "Mission \"{{mission}}\" moved to captain \"{{captain}}\".";
+
+        /// <summary>Push title.</summary>
+        public const string RecoveryExhausted = "Recovery exhausted";
+
+        /// <summary>Push body.</summary>
+        public const string RecoveryExhaustedBody = "Mission \"{{mission}}\" did not land after its rescue attempts ({{attempts}}) and needs a person.";
+
+        /// <summary>Push title.</summary>
+        public const string VoyageComplete = "Voyage complete";
+
+        /// <summary>Push body.</summary>
+        public const string VoyageCompleteBody = "Voyage \"{{voyage}}\" finished.";
+
+        /// <summary>Push title.</summary>
+        public const string VoyageFailed = "Voyage failed";
+
+        /// <summary>Push body.</summary>
+        public const string VoyageFailedBody = "Voyage \"{{voyage}}\" finished with failures.";
+
+        /// <summary>Push title.</summary>
+        public const string CaptainStalled = "Captain stalled";
+
+        /// <summary>Push body.</summary>
+        public const string CaptainStalledBody = "Captain \"{{captain}}\" is stalled and may need recovery.";
+
+        /// <summary>Push title.</summary>
+        public const string DeploymentApproval = "Deployment approval";
+
+        /// <summary>Push body.</summary>
+        public const string DeploymentApprovalBody = "A deployment to \"{{environment}}\" is waiting for approval.";
+
+        /// <summary>Push title.</summary>
+        public const string PermissionRequested = "Permission requested";
+
+        /// <summary>Push body.</summary>
+        public const string PermissionCaptainSummaryBody = "Captain \"{{captain}}\" wants to use {{tool}}: {{summary}}";
+
+        /// <summary>Push body.</summary>
+        public const string PermissionCaptainBody = "Captain \"{{captain}}\" wants to use {{tool}}.";
+
+        /// <summary>Push body.</summary>
+        public const string PermissionSummaryBody = "A captain wants to use {{tool}}: {{summary}}";
+
+        /// <summary>Push body.</summary>
+        public const string PermissionBody = "A captain wants to use {{tool}}.";
+
+        /// <summary>Push title.</summary>
+        public const string ModelAlert = "Model alert";
+
+        /// <summary>Push title.</summary>
+        public const string LoginExpired = "Runtime login expired";
+
+        /// <summary>Push title.</summary>
+        public const string LoginSignedOut = "Runtime login signed out";
+
+        /// <summary>Push body.</summary>
+        public const string LoginSignedOutBody = "Login \"{{login}}\" ({{runtime}}) needs a new sign-in; its idle captains are held until it verifies.";
+
+        /// <summary>Push title.</summary>
+        public const string LoginRenewalFailing = "Runtime login renewal failing";
+
+        /// <summary>Push body.</summary>
+        public const string LoginRenewalFailingBody = "Login \"{{login}}\" could not renew its sign-in. Its usage may go stale; verify it or sign in again.";
+
+        /// <summary>Push title.</summary>
+        public const string ApprovalNeeded = "Approval needed";
+
+        /// <summary>Push body.</summary>
+        public const string AskProposalBody = "Ask Armada proposes: {{summary}}";
+
+        /// <summary>Push title.</summary>
+        public const string StageOverTime = "Stage over its time";
+
+        /// <summary>Push title.</summary>
+        public const string StageFailedForTime = "Stage failed for time";
+
+        /// <summary>Push title.</summary>
+        public const string StageRerouted = "Stage rerouted";
+
+        /// <summary>Push title: nobody else can take the stage.</summary>
+        public const string StageOverBudget = "Stage over budget";
+
+        /// <summary>Push body.</summary>
+        public const string StageBudgetWarnBody = "Stage \"{{mission}}\" is over its {{budget}} min budget after {{elapsed}} min; it keeps running.";
+
+        /// <summary>Push body.</summary>
+        public const string StageBudgetFailBody = "Stage \"{{mission}}\" failed: over its {{budget}} min budget after {{elapsed}} min.";
+
+        /// <summary>Push body.</summary>
+        public const string StageBudgetRerouteBody = "Stage \"{{mission}}\" moved away from captain \"{{captain}}\": over its {{budget}} min budget after {{elapsed}} min.";
+
+        /// <summary>Push body.</summary>
+        public const string StageBudgetHoldBody = "Stage \"{{mission}}\" is over its {{budget}} min budget after {{elapsed}} min and no other captain can take it; it is waiting for you.";
+
+        /// <summary>Push body.</summary>
+        public const string StageSilentWarnBody = "Stage \"{{mission}}\" gave no first response in {{seconds}} s; it keeps running.";
+
+        /// <summary>Push body.</summary>
+        public const string StageSilentFailBody = "Stage \"{{mission}}\" failed: no first response in {{seconds}} s.";
+
+        /// <summary>Push body.</summary>
+        public const string StageSilentRerouteBody = "Stage \"{{mission}}\" moved away from captain \"{{captain}}\": no first response in {{seconds}} s.";
+
+        /// <summary>Push body.</summary>
+        public const string StageSilentHoldBody = "Stage \"{{mission}}\" gave no first response in {{seconds}} s and no other captain can take it; it is waiting for you.";
+
+        /// <summary>Push title.</summary>
+        public const string TestPush = "Armada test notification";
+
+        /// <summary>Push body.</summary>
+        public const string TestPushBody = "Push notifications from this Admiral reach {{device}}.";
+
+        /// <summary>Push body, when the device has no name.</summary>
+        public const string TestPushUnnamedBody = "Push notifications from this Admiral reach this device.";
+
+        /// <summary>Push test result.</summary>
+        public const string PushDisabled = "Push notifications are disabled in the server settings";
+
+        /// <summary>Push test result.</summary>
+        public const string PushDeviceInactive = "The device is inactive; open the app to register it again";
+
+        /// <summary>Push test result.</summary>
+        public const string PushRateLimited = "Too many pushes for this user in the last minute";
+
+        /// <summary>Push test result.</summary>
+        public const string PushAccepted = "Accepted by the Expo Push Service";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxReview = "Review: {{mission}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxReviewDetail = "Awaiting your review.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxReviewOverdueDetail = "Review is overdue and is awaiting your approval.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxLandingFailed = "Landing failed: {{mission}}";
+
+        /// <summary>Inbox detail, when no reason is stored.</summary>
+        public const string InboxLandingFailedDetail = "The work could not be landed.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxFailed = "Failed: {{mission}}";
+
+        /// <summary>Inbox detail, when no reason is stored.</summary>
+        public const string InboxFailedDetail = "The mission failed.";
+
+        /// <summary>Inbox title. The subject is a mission title or a branch.</summary>
+        public const string InboxMergeFailed = "Merge failed: {{subject}} -> {{target}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxMergeMissionDetail = "Mission \"{{mission}}\" (branch {{branch}}) could not be merged into {{target}}. It failed testing or landing and needs attention.";
+
+        /// <summary>Inbox detail with the test output.</summary>
+        public const string InboxMergeMissionOutputDetail = "Mission \"{{mission}}\" (branch {{branch}}) could not be merged into {{target}}. {{output}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxMergeBranchDetail = "Branch {{branch}} could not be merged into {{target}}. It failed testing or landing and needs attention.";
+
+        /// <summary>Inbox detail with the test output.</summary>
+        public const string InboxMergeBranchOutputDetail = "Branch {{branch}} could not be merged into {{target}}. {{output}}";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxStalledCaptain = "Stalled captain: {{captain}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxStalledCaptainDetail = "This captain is stalled and may need recovery or a dock reclaim.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxDeploymentApprovalDetail = "A deployment is waiting for your approval before it runs.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxDeploymentFailed = "Deployment failed: {{environment}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxDeploymentFailedDetail = "A deployment failed and needs attention.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxVerificationFailedDetail = "Deployment verification failed and needs attention.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxAskProposal = "Ask approval: {{summary}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxAskProposalDetail = "Armada proposed an action in an Ask conversation and is waiting for you to approve or reject it.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxPermission = "CLI permission: {{tool}} {{summary}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxPermissionMissionDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in mission \"{{mission}}\".";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxPermissionAskDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in an Ask conversation.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxPermissionDetail = "Captain {{captain}} is waiting for permission to run {{tool}}.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxPermissionMissionAdminDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in mission \"{{mission}}\". An admin must decide it.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxPermissionAskAdminDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in an Ask conversation. An admin must decide it.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxPermissionAdminDetail = "Captain {{captain}} is waiting for permission to run {{tool}}. An admin must decide it.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxJobFailed = "Background task failed: {{task}}";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxUsageCaptureFailed = "Background task failed: Captain usage capture";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxUsageCaptureRuntimeFailed = "Background task failed: Captain usage capture ({{runtime}})";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxJobFailedDetail = "The task could not finish. Open the related view to investigate and retry. A new attempt replaces this item.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxJobFailedReasonDetail = "The task could not finish. Open the related view to investigate and retry. A new attempt replaces this item. Reported reason: {{reason}}";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxSelectionBlocked = "Captain selection is waiting: {{mission}}";
+
+        /// <summary>Model alert. The subject lists the model, the employee and the vessel.</summary>
+        public const string AlertFirstPass = "First pass {{count}} of {{of}} ({{rate}}): {{subject}}";
+
+        /// <summary>Model alert detail.</summary>
+        public const string AlertFirstPassDetail = "First-pass success is below {{threshold}}. Consider moving this model down in the {{employee}} priorities, or evaluate it again.";
+
+        /// <summary>Model alert.</summary>
+        public const string AlertTierUps = "{{count}} tier-ups away in a row: {{subject}}";
+
+        /// <summary>Model alert detail.</summary>
+        public const string AlertTierUpsDetail = "The last {{count}} attempts moved to another captain. Consider moving this model down in the {{employee}} priorities.";
+
+        /// <summary>Model alert.</summary>
+        public const string AlertRepairs = "Protocol repairs in {{count}} of {{of}} attempts ({{rate}}): {{subject}}";
+
+        /// <summary>Model alert detail.</summary>
+        public const string AlertRepairsDetail = "The protocol repair rate is above {{threshold}}. The work may be fine and the report wrong: try the compact template before a different model.";
+
+        /// <summary>Model alert.</summary>
+        public const string AlertCost = "{{tokens}} tokens per accepted result: {{subject}}";
+
+        /// <summary>Model alert detail.</summary>
+        public const string AlertCostDetail = "The limit is {{threshold}} tokens per accepted result, a multiple of what the other models of the {{employee}} use.";
+
+        /// <summary>Model alert.</summary>
+        public const string AlertTier = "Outcome data suggests tier {{suggested}}: {{subject}}";
+
+        /// <summary>Model alert detail.</summary>
+        public const string AlertTierDetail = "Routing uses tier {{current}}. Nothing changes until an administrator applies the suggestion or sets the tier of the profile.";
+
+        /// <summary>What the Shared account level protects.</summary>
+        public const string ContainmentSharedProtects = "Captains run under the Admiral's own account, so nothing here stops a captain that sets out to go around Armada. Authority, guards and freezes govern and record what agents do through Armada.";
+
+        /// <summary>What the Separate account level protects.</summary>
+        public const string ContainmentSeparateProtects = "Captains cannot read the Admiral's data or people's credentials, so person-only acts, guards and freezes hold. Captains on one Harbor share an account, so one can read another run's token or key while that run lasts.";
+
+        /// <summary>What an unknown level protects.</summary>
+        public const string ContainmentUnknownProtects = "Armada cannot tell what keeps captains away from the Admiral's data. Count on nothing here to stop a captain that sets out to go around Armada.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentHarborNotRequired = "Captains may run under the Admiral's own account, because Armada does not require a Harbor for them.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentCaptainInAdmiral = "Captain \"{{captain}}\" runs inside the Admiral, under its account.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentVesselOnAdmiral = "The commands of vessel \"{{vessel}}\" run under the Admiral's own account.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentSameAccount = "Harbor \"{{harbor}}\" runs under the Admiral's own account.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentPrivilegedHarbor = "Harbor \"{{harbor}}\" runs with administrator rights on the Admiral's computer.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentDataReadable = "Other accounts on the Admiral's computer can read its data.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentNoHarbor = "No Harbor is connected, so Armada does not know where captains will run.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentHarborSilent = "Harbor \"{{harbor}}\" does not say which account it runs under. Update it.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentContainer = "The Admiral or Harbor \"{{harbor}}\" runs in a container, so Armada cannot tell whether they share files.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentDataUnchecked = "Armada cannot check on this computer who else can read the Admiral's data.";
+
+        /// <summary>Containment reason.</summary>
+        public const string ContainmentSeparate = "Every connected Harbor runs under another account than the Admiral, and none can read its data.";
+
+        /// <summary>Containment advice beside a grant.</summary>
+        public const string ContainmentRecommendation = "Run captains under a separate account before you grant this.";
+
+        /// <summary>Authority preview: what authority does not cover.</summary>
+        public const string AuthorityNotOwnTools = "What the employee's agent does on its computer with tools of its own, such as a shell command or a file write. The command rules of its captain decide that.";
+
+        /// <summary>Authority preview: what authority does not cover.</summary>
+        public const string AuthorityNotDispatchedWork = "What captains do in the work it starts. That work runs under each captain's own command rules and containment level.";
+
+        /// <summary>Authority preview: what authority does not cover.</summary>
+        public const string AuthorityNotBypass = "Captains that run every command without asking. On a shared account such a captain can run any command, a push with this computer's credentials included, and Armada cannot stop it.";
+
+        /// <summary>Authority preview: what authority does not cover.</summary>
+        public const string AuthorityNotPersonOnly = "Acts that stay with a person whatever is granted, such as approving a deployment, creating a user or lending an approval.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityAnyPlace = "In every fleet and vessel.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityPlaces = "Only in: {{names}}.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityAnyCaptain = "With any captain.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityCaptains = "Only with: {{names}}.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityModels = "Only with these models: {{names}}.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityTiers = "Only with these tiers: {{names}}.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityAnyPipeline = "With any pipeline.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityPipelines = "Only with these pipelines: {{names}}.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityAnyDuty = "For any duty.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityDuties = "Only for these duties: {{names}}.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityLandingModes = "Only with these landing modes: {{names}}.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityTeams = "Only in the teams of: {{names}}.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityOther = "Only for: {{names}}.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityParallel = "At most {{count}} running at once.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityHeadcount = "At most {{count}} employees below it.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityDepth = "At most {{count}} levels below it.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityExpires = "Until {{time}} UTC.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityDelegable = "It may pass this on to its team.";
+
+        /// <summary>
+        /// English text of every key: the key itself for the constants above, and the shared explanation for the
+        /// <c>usageSelection.reason</c> keys.
+        /// </summary>
+        public static IReadOnlyDictionary<string, string> Templates { get; } = Load();
+
+        #endregion
+
+        #region Private-Methods
+
+        private static IReadOnlyDictionary<string, string> Load()
+        {
+            Dictionary<string, string> templates = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [DeploymentApprovalLabel.EnvironmentAndTitleTemplate] = DeploymentApprovalLabel.EnvironmentAndTitleTemplate,
+                [DeploymentApprovalLabel.EnvironmentOnlyTemplate] = DeploymentApprovalLabel.EnvironmentOnlyTemplate,
+                [DeploymentApprovalLabel.TitleOnlyTemplate] = DeploymentApprovalLabel.TitleOnlyTemplate,
+                [DeploymentApprovalLabel.UnnamedText] = DeploymentApprovalLabel.UnnamedText
+            };
+            foreach (FieldInfo field in typeof(ServerMessages).GetFields(BindingFlags.Public | BindingFlags.Static))
+                if (field.IsLiteral && field.GetRawConstantValue() is string template) templates[template] = template;
+            foreach (string key in UsageSelectionText.Keys)
+                if (key.StartsWith("usageSelection.reason.", StringComparison.Ordinal)) templates[key] = UsageSelectionText.Get(key);
+            return new ReadOnlyDictionary<string, string>(templates);
+        }
+
+        #endregion
+    }
+}

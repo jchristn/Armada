@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
-import { ApiError, configureClient, setAuthToken, setOnUnauthorized, whoami } from '@armada/client';
-import type { ContractProblem } from '@armada/client/contract';
-import type { WhoAmIResult } from '@armada/client/types/models';
+import { ApiError, configureClient, setAuthToken, setOnUnauthorized, whoami } from 'armada-ai-client';
+import type { ContractProblem } from 'armada-ai-client/contract';
+import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import {
   addPasswordSkip,
   createProfile,
@@ -17,7 +17,7 @@ import {
   type ProfileState,
 } from '../profiles/profileStore';
 import type { SavedSignInInfo, ServerProfile, ServerProfileDraft, SignInMethod } from '../profiles/types';
-import { sessionFor, storedSessionFor, type ServerSession } from '../api/serverSession';
+import { sessionFor, sessionRequest, storedSessionFor, type ServerSession } from '../api/serverSession';
 import { applyContract, contractMode, readServerContract } from '../contract/serverContract';
 import {
   createProxyClient,
@@ -31,11 +31,13 @@ import {
 import { deleteProxyToken, deleteToken, readProxyToken, readToken, writeProxyToken, writeToken } from '../storage/secure';
 import { authenticateBiometric } from './biometrics';
 import {
+  deleteElevationSecret,
   deleteSavedCredential,
   deleteSavedCredentials,
   readAdmiralCredentials,
   readProxyCredentials,
   saveAdmiralCredentials,
+  saveElevationSecret,
   saveProxyCredentials,
   type SavedAdmiralCredentials,
   type SavedCredentialKind,
@@ -62,6 +64,8 @@ export interface SignInDetails {
   email?: string | null;
   tenantId?: string | null;
   tenantName?: string | null;
+  /** The secret registered with the session, kept behind biometrics; `prompt` is what Android shows while it encrypts it. */
+  elevation?: { secret: string; prompt: string } | null;
 }
 
 /**
@@ -117,10 +121,13 @@ export interface AuthState {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isTenantAdmin: boolean;
-  /** The server reports the default password and the user has not chosen to skip changing it. */
+  /**
+   * The account has no password yet (after a one-time code), and its session can do nothing else. On a 1.x Admiral: it has
+   * the default password, and the user has not chosen to keep it.
+   */
   mustChangePassword: boolean;
   passwordChangeSkipped: boolean;
-  /** Keep the default password for now (remembered per profile and user); the default credentials banner stays. */
+  /** On a 1.x Admiral: keep the default password for now (remembered per profile and user); the default credentials banner stays. */
   skipPasswordChange: () => Promise<void>;
   /**
    * Validate a token with whoami and store it for the active profile. Throws when the token is rejected. With
@@ -129,6 +136,8 @@ export interface AuthState {
   login: (token: string, details: SignInDetails, remember?: PasswordToRemember) => Promise<void>;
   /** Sign out. Passwords saved for biometric sign-in stay unless `forgetSavedPassword` is set. */
   logout: (options?: LogoutOptions) => Promise<void>;
+  /** The last sign-out could not reach the server, so the session there stays open until it expires. */
+  sessionLeftOpen: boolean;
   /** The user signed out in this app session (the sign-in screen then does not prompt for Face ID on its own). */
   signedOutByUser: boolean;
   /**
@@ -216,6 +225,26 @@ async function runHook(fn: () => Promise<void>): Promise<void> {
   }
 }
 
+/**
+ * End a session on the Admiral, so its token stops working for whoever may have copied it. Resolves false when the server
+ * could not be reached. A refusal is fine: the session had ended, or the sign-in was with a token, which stays valid.
+ */
+async function endServerSession(session: ServerSession | null): Promise<boolean> {
+  if (!session) return true;
+  try {
+    await sessionRequest(session, 'DELETE', '/api/v1/account/session', undefined, undefined, SESSION_HOOK_TIMEOUT_MS);
+    return true;
+  } catch (err) {
+    return err instanceof ApiError && err.status < 500;
+  }
+}
+
+/** Forget what a session left on this device: its token and the secret that elevates it. */
+async function forgetSession(profileId: string): Promise<void> {
+  await deleteToken(profileId);
+  await deleteElevationSecret(profileId);
+}
+
 export interface AuthProviderProps {
   children: ReactNode;
   /** Injectable clock for tests. */
@@ -239,6 +268,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
   const [proxyToken, setProxyTokenState] = useState<string | null>(null);
   const [proxyExpired, setProxyExpired] = useState(false);
   const [signedOutByUser, setSignedOutByUser] = useState(false);
+  const [sessionLeftOpen, setSessionLeftOpen] = useState(false);
   const [savePasswordOffer, setSavePasswordOffer] = useState<SavePasswordOffer | null>(null);
 
   const profileStateRef = useRef(profileState);
@@ -362,7 +392,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
       setAuthToken(null);
       if (isUnauthorized(err)) {
         await runHook(() => hooksRef.current?.onSessionEnding?.(profile, null) ?? Promise.resolve());
-        await deleteToken(profile.id);
+        await forgetSession(profile.id);
         setProxyStage(profile.kind === 'Proxy' ? 'admiral' : null);
         setStatus('signedOut');
       } else if (profile.kind === 'Proxy' && err instanceof ApiError && err.status === 409) {
@@ -480,13 +510,14 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
       const session = !serverReachable ? null
         : token ? sessionFor(profile, token, proxyTokenRef.current) : await storedSessionFor(profile);
       await runHook(() => hooksRef.current?.onSessionEnding?.(profile, session) ?? Promise.resolve());
+      setSessionLeftOpen(!await endServerSession(session));
     }
     lockSatisfiedRef.current = null;
     clearSession();
     clearOffer();
     setProxyStage(profile?.kind === 'Proxy' ? (proxyTokenRef.current ? 'admiral' : 'portal') : null);
     setStatus('signedOut');
-    if (profile) await deleteToken(profile.id);
+    if (profile) await forgetSession(profile.id);
   }, [clearOffer, clearSession]);
 
   /** Delete saved passwords of a profile and clear its flags. */
@@ -591,7 +622,12 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
       setAuthToken(null);
       throw err;
     }
+    // A session that a new sign-in replaces ends on the server too.
+    const replaced = await readToken(profile.id);
+    if (replaced && replaced !== token) void endServerSession(sessionFor(profile, replaced, proxyTokenRef.current));
+    await forgetSession(profile.id);
     await writeToken(profile.id, token);
+    if (details.elevation) await saveElevationSecret(profile.id, details.elevation.secret, details.elevation.prompt);
     // Saved passwords: only after the server accepted the password (authenticate) and the token (whoami).
     let savedSignIn: SavedSignInInfo | null = profile.savedSignIn ?? null;
     const account: SavedSignInInfo | null = details.email && details.tenantId
@@ -625,6 +661,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     setUser(me);
     setProxyStage(null);
     setSignedOutByUser(false);
+    setSessionLeftOpen(false);
     // The user just proved who they are with a password or key: no biometric prompt on top in this foreground.
     lockSatisfiedRef.current = profile.id;
     setStatus('signedIn');
@@ -727,7 +764,8 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
         // A different server: the stored tokens (and this device's push registration) belonged to the old one.
         const oldSession = await storedSessionFor(existing);
         await runHook(() => hooksRef.current?.onSessionEnding?.(existing, oldSession) ?? Promise.resolve());
-        await deleteToken(updated.id);
+        await endServerSession(oldSession);
+        await forgetSession(updated.id);
         await deleteProxyToken(updated.id);
         await deleteSavedCredentials(updated.id);
         if (pendingOfferRef.current?.profileId === updated.id) clearOffer();
@@ -749,6 +787,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     if (profile) {
       const session = await storedSessionFor(profile);
       await runHook(() => hooksRef.current?.onSessionEnding?.(profile, session) ?? Promise.resolve());
+      await endServerSession(session);
       if (profile.kind === 'Proxy') {
         const pToken = await readProxyToken(profile.id);
         if (pToken) await runHook(() => proxyFactoryRef.current(profile.url).logout(pToken));
@@ -841,7 +880,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     if (changed) {
       // A different Admiral: an Admiral token or password kept from the previous instance is not valid there.
       if (profile.proxyInstanceId) await runHook(() => hooksRef.current?.onSessionEnding?.(profile, null) ?? Promise.resolve());
-      await deleteToken(profile.id);
+      await forgetSession(profile.id);
       await deleteSavedCredential(profile.id, 'admiral');
       const state = profileStateRef.current;
       await persist({ ...state, profiles: state.profiles.map((p) => (p.id === profile.id ? updated : p)) });
@@ -860,12 +899,12 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
   const proxySignOut = useCallback(async () => {
     const profile = requireProxyProfile();
     setSignedOutByUser(true);
-    if (statusRef.current === 'signedIn') await endAdmiralSession(true);
+    if (await readToken(profile.id)) await endAdmiralSession(true);
     const pToken = proxyTokenRef.current ?? await readProxyToken(profile.id);
     if (pToken) await runHook(() => proxyFactoryRef.current(profile.url).logout(pToken));
     clearSession();
     await deleteProxyToken(profile.id);
-    await deleteToken(profile.id);
+    await forgetSession(profile.id);
     setProxyToken(null);
     setProxyExpired(false);
     setProxyStage('portal');
@@ -899,12 +938,13 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     isAuthenticated,
     isAdmin,
     isTenantAdmin,
-    mustChangePassword: isAuthenticated && !!user?.passwordChangeRequired && !passwordChangeSkipped,
+    mustChangePassword: isAuthenticated && !!user?.passwordChangeRequired && !(passwordChangeSkipped && contractMode(contract) === 'legacy'),
     passwordChangeSkipped,
     skipPasswordChange,
     login,
     logout,
     signedOutByUser,
+    sessionLeftOpen,
     readSavedPassword,
     readSavedProxyPassword,
     forgetSavedPassword,
@@ -928,7 +968,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     proxyChangeInstance,
     proxySignOut,
   }), [status, contract, profileState.profiles, activeProfile, sessionToken, user, isAuthenticated, isAdmin, isTenantAdmin,
-    passwordChangeSkipped, skipPasswordChange, login, logout, signedOutByUser, readSavedPassword, readSavedProxyPassword,
+    passwordChangeSkipped, skipPasswordChange, login, logout, signedOutByUser, sessionLeftOpen, readSavedPassword, readSavedProxyPassword,
     forgetSavedPassword, updateSavedPassword, savePasswordOffer, acceptSavePasswordOffer, declineSavePasswordOffer, refresh, unlock, retry, saveProfile, deleteProfile, selectProfile,
     proxyStage, proxyToken, proxyExpired, requestHeaders, proxySignIn, proxyListInstances, proxySelectInstance,
     proxyChangeInstance, proxySignOut]);

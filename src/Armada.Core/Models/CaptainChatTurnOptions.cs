@@ -3,8 +3,8 @@ namespace Armada.Core.Models
     using System;
 
     /// <summary>
-    /// Inputs of one headless captain turn driven by a server-side caller (Ask Armada threads, milestone narration):
-    /// the captain, the fully built prompt, the thread-scoped MCP token, and live callbacks.
+    /// Inputs of one headless captain turn driven by a server-side caller (conversations, milestone narration):
+    /// the captain, the fully built prompt, the run token, and live callbacks.
     /// </summary>
     public class CaptainChatTurnOptions
     {
@@ -44,7 +44,12 @@ namespace Armada.Core.Models
         public string? UserId { get; set; } = null;
 
         /// <summary>
-        /// Session token that scopes the captain's Armada MCP connection (for example bound to an Ask thread), or null
+        /// Executive whose turn this is (token accounting), or null for a chat with one captain.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Session token that scopes the captain's Armada MCP connection (for example bound to a conversation), or null
         /// for no Armada MCP access. ApiEndpoint captains receive it through ARMADA_MCP_URL / ARMADA_MCP_TOKEN; Claude
         /// Code receives a per-launch strict MCP config carrying it as an X-Token header.
         /// </summary>
@@ -58,7 +63,7 @@ namespace Armada.Core.Models
         public Armada.Core.Enums.CliPermissionPolicyEnum? CliPermissionPolicy { get; set; } = null;
 
         /// <summary>
-        /// Seconds a permission prompt may wait for a decision (Permissions.PromptTimeoutSeconds), or null.
+        /// Seconds a permission prompt may wait for a decision (Permissions.PromptParkSeconds), or null.
         /// </summary>
         public int? PermissionPromptTimeoutSeconds { get; set; } = null;
 
@@ -93,7 +98,7 @@ namespace Armada.Core.Models
         public Action<CaptainToolActivity>? OnTool { get; set; } = null;
 
         /// <summary>
-        /// What the turn is about (the Ask conversation and the user's question), sent to a Harbor that runs it for its
+        /// What the turn is about (the conversation and the user's question), sent to a Harbor that runs it for its
         /// Running now list; null for none.
         /// </summary>
         public Armada.Core.Harbor.HarborLaunchDisplay? Display { get; set; } = null;

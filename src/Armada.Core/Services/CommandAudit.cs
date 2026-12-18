@@ -6,6 +6,7 @@ namespace Armada.Core.Services
     using System.Threading.Tasks;
     using SyslogLogging;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -70,6 +71,7 @@ namespace Armada.Core.Services
                 string command = SecretRedactor.Redact(record.Command ?? String.Empty);
                 if (command.Length > _MaxCommandLength) command = command.Substring(0, _MaxCommandLength) + "...[truncated]";
                 record.Command = command;
+                SetActor(record);
 
                 ArmadaEvent evt = new ArmadaEvent(EventType, record.Source + " ran a command" + (String.IsNullOrEmpty(record.UserId) ? "" : " for " + record.UserId) + ": " + Truncate(command, 200));
                 evt.TenantId = record.TenantId;
@@ -77,6 +79,8 @@ namespace Armada.Core.Services
                 evt.EntityType = record.EntityType;
                 evt.EntityId = record.EntityId;
                 evt.VesselId = record.VesselId;
+                evt.EmployeeId = record.EmployeeId;
+                evt.LineageId = record.LineageId;
                 evt.Payload = JsonSerializer.Serialize(record, _JsonOptions);
                 await database.Events.CreateAsync(evt, token).ConfigureAwait(false);
                 logging?.Info("[CommandAudit] " + evt.Message);
@@ -90,6 +94,15 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private static void SetActor(CommandAuditRecord record)
+        {
+            WorkAttribution? context = WorkContext.Current;
+            record.EmployeeId ??= context?.EmployeeId;
+            record.RunTokenId ??= context?.RunTokenId;
+            record.LineageId ??= context?.LineageId;
+            record.Actor ??= !String.IsNullOrEmpty(record.EmployeeId) ? CommandActorEnum.Employee : !String.IsNullOrEmpty(record.UserId) ? CommandActorEnum.Person : CommandActorEnum.System;
+        }
 
         private static string Truncate(string value, int max)
         {

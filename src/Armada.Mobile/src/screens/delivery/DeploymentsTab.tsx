@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createDeployment, deleteDeployment, listDeployments, updateDeployment } from '@armada/client';
-import type { Deployment } from '@armada/client/types/models';
+import { createDeployment, deleteDeployment, listDeployments, updateDeployment } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Deployment } from 'armada-ai-client/types/models';
 import { DEPLOYMENT_STATUSES, VERIFICATION_STATUSES } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { FormSheet } from '../../components/resource/FormSheet';
@@ -12,7 +13,7 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL, useNameMap, useVessels, valueOptions } from '../../resource/lookups';
+import { useNameMap, useVessels, valueOptions } from '../../resource/lookups';
 import { statusBadge } from '../../resource/status';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { DeploymentDetailView } from './DeploymentDetail';
@@ -36,7 +37,7 @@ export function DeploymentsTab() {
   const { confirm, dialog } = useConfirm('deployment-confirm');
   const selection = useSelection((id) => `/deployments/${id}`);
 
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listDeployments(ALL)).objects ?? [], [], { live: ['deployment.'], fallbackError: t('Failed to load deployments.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listDeployments)).objects ?? [], [], { live: ['deployment.'], fallbackError: t('Failed to load deployments.') });
   useReloadOnFocus(reload);
   const deployments = useMemo(() => data ?? [], [data]);
 

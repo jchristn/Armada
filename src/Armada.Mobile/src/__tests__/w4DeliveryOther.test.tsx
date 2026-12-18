@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { CheckRun, Deployment, Incident, Release, Runbook, RunbookExecution } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { CheckRun, Deployment, Incident, Release, Runbook, RunbookExecution } from 'armada-ai-client/types/models';
 import WorkLayout from '../app/(app)/(work)/_layout';
 import CheckRoute from '../app/(app)/(work)/checks/[id]';
 import DeliveryRoute from '../app/(app)/(work)/delivery';
@@ -16,7 +16,7 @@ import { releaseHref } from '../screens/objectives/objectiveLinks';
 import { vesselLinks } from '../screens/vessels/vesselLinks';
 import { emit, page, renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 

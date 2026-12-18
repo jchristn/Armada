@@ -43,9 +43,9 @@ def sync(
 ) -> WhoAmIResult:
     """Change the caller's password
 
-     Changes the authenticated user's password after verifying the current one. Required before a
-    dashboard session for the seeded admin@armada account (default password) can use the rest of the
-    API. Changing the default admin's password also deactivates the seeded "default" bearer token.
+     Changes the authenticated user's password after verifying the current one, and ends the person's
+    other sessions. A session that was opened with a one-time code, because the account has no password,
+    sets the first one without CurrentPassword, and can use nothing else until it has.
 
     Args:
         body (PasswordChangeRequest):
@@ -67,9 +67,9 @@ async def asyncio(
 ) -> WhoAmIResult:
     """Change the caller's password
 
-     Changes the authenticated user's password after verifying the current one. Required before a
-    dashboard session for the seeded admin@armada account (default password) can use the rest of the
-    API. Changing the default admin's password also deactivates the seeded "default" bearer token.
+     Changes the authenticated user's password after verifying the current one, and ends the person's
+    other sessions. A session that was opened with a one-time code, because the account has no password,
+    sets the first one without CurrentPassword, and can use nothing else until it has.
 
     Args:
         body (PasswordChangeRequest):

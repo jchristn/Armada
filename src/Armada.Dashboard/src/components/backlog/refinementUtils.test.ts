@@ -6,7 +6,7 @@ import {
   upsertRefinementMessage,
   upsertRefinementSession,
 } from './refinementUtils';
-import type { Captain, ObjectiveRefinementMessage, ObjectiveRefinementSession } from '@armada/client/types/models';
+import type { Captain, ObjectiveRefinementMessage, ObjectiveRefinementSession } from 'armada-ai-client/types/models';
 
 function createSession(overrides: Partial<ObjectiveRefinementSession> = {}): ObjectiveRefinementSession {
   return {

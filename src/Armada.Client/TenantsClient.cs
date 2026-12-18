@@ -8,6 +8,7 @@ namespace Armada.Client
     using Armada.Client.Http;
     using Armada.Client.Models;
     using Armada.Core.Enums;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -42,6 +43,21 @@ namespace Armada.Client
         public Task<EnumerationResult<TenantMetadata>?> ListAsync(CancellationToken token = default)
         {
             return _Transport.GetAsync<EnumerationResult<TenantMetadata>>("/api/v1/tenants", null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/tenants: the page the query names. Walk the whole list with
+        /// <see cref="ArmadaPaging.ReadWholeAsync{T, TQuery}"/>.
+        /// </summary>
+        /// <param name="query">Position and page size.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One page.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when query is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        public Task<EnumerationResult<TenantMetadata>?> ListAsync(PagedQuery query, CancellationToken token = default)
+        {
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            return _Transport.GetAsync<EnumerationResult<TenantMetadata>>("/api/v1/tenants" + PagingArguments.Querystring(query), null, token);
         }
 
         /// <summary>
@@ -100,7 +116,8 @@ namespace Armada.Client
 
         /// <summary>
         /// POST /api/v1/tenants with an <c>Idempotency-Key</c> (2.0.0): repeating the call with the same key and body
-        /// returns the first result (including a credential created with it) instead of creating a second tenant.
+        /// returns the first result instead of creating a second tenant. When a credential was created with the tenant, a
+        /// repeat returns the tenant's id alone, because the credential is shown once.
         /// </summary>
         /// <param name="data">Tenant, owner and credential request.</param>
         /// <param name="idempotencyKey">1 to 128 characters, unique per intended tenant.</param>
@@ -113,8 +130,7 @@ namespace Armada.Client
         {
             if (data == null) throw new ArgumentNullException(nameof(data));
             if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
-            ArmadaRequestOptions options = new ArmadaRequestOptions();
-            options.Headers["Idempotency-Key"] = idempotencyKey;
+            ArmadaRequestOptions options = new ArmadaRequestOptions { IdempotencyKey = idempotencyKey };
             return _Transport.PostAsync<TenantCreateResult>("/api/v1/tenants", data, options, token);
         }
 

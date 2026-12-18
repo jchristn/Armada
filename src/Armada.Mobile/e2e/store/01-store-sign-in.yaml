@@ -1,6 +1,6 @@
 # Store screenshots (store/README.md): fresh install, add the demo Admiral (src/Armada.DemoSeed) as a server and sign
 # in as its non-admin reviewer. SERVER_URL is the Admiral as the device reaches it; REVIEWER_PASSWORD is the password
-# the demo was seeded with. Ends on Ask Armada.
+# the demo was seeded with. Ends on the executives.
 appId: ${APP_ID}
 name: 01-store-sign-in
 ---

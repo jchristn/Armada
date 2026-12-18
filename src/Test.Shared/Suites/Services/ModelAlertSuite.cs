@@ -460,13 +460,13 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("push_occurrence", "A model alert push goes to the tenant's admins with the alert title, under the ModelAlert category", () =>
             {
-                ModelAlert alert = new ModelAlert { TenantId = Tenant, Title = ModelName + " as Worker on all vessels: first pass 3 of 8" };
+                ModelAlert alert = new ModelAlert { TenantId = Tenant, Model = ModelName, EmployeeName = "Worker", Rule = ModelAlertRuleEnum.FirstPassSuccess, Count = 3, Of = 8, Value = 0.375 };
                 PushOccurrence occurrence = PushNotificationService.FromModelAlert(alert);
                 AssertEqual(PushCategoryEnum.ModelAlert, occurrence.Category, "category");
                 AssertEqual("model_alert", occurrence.Kind, "kind");
                 AssertEqual(Tenant, occurrence.TenantId, "tenant");
                 AssertNull(occurrence.OwnerUserId, "no owner, so the tenant's admins receive it");
-                AssertContains("first pass 3 of 8", occurrence.Body, "body");
+                AssertEqual("First pass 3 of 8 (38%): " + ModelName + ", Worker", occurrence.Body, "body");
                 AssertFalse(new ModelAlertSettings().PushEnabled, "off by default");
                 AssertTrue(PushSettings.AllCategories().Contains(PushCategoryEnum.ModelAlert), "a known category");
                 return Task.CompletedTask;

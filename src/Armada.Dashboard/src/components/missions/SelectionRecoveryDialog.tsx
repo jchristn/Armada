@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
-import { isApiStatus, apiErrorMessage, authorizeCaptainSelectionRecovery, getCaptainSelection } from '@armada/client';
+import { isApiStatus, apiErrorMessage, authorizeCaptainSelectionRecovery, getCaptainSelection } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
-import type { UsageSelectionRecovery } from '@armada/client/types/models';
+import type { UsageSelectionRecovery } from 'armada-ai-client/types/models';
 import DialogShell from '../shared/DialogShell';
 import RefreshButton from '../shared/RefreshButton';
 

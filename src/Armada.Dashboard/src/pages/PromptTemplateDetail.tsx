@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNotifications } from '../context/NotificationContext';
 import { useParams, useNavigate } from 'react-router-dom';
-import { createPromptTemplate, getPromptTemplate, updatePromptTemplate, resetPromptTemplate } from '@armada/client';
+import { createPromptTemplate, getPromptTemplate, updatePromptTemplate, resetPromptTemplate } from 'armada-ai-client';
 import { PROMPT_TEMPLATE_CATEGORIES, PROMPT_TEMPLATE_PARAMETER_GROUPS } from '../lib/configuration';
-import type { PromptTemplate } from '@armada/client/types/models';
+import type { PromptTemplate } from 'armada-ai-client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import PageHeader from '../components/shared/PageHeader';
 import JsonViewer from '../components/shared/JsonViewer';

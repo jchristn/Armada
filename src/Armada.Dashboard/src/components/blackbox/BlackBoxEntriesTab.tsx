@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { enumerateBlackBox, searchBlackBox } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { BlackBoxEntrySummary, BlackBoxEnumerateQuery } from '@armada/client/types/blackbox';
-import type { Vessel } from '@armada/client/types/models';
+import { enumerateBlackBox, searchBlackBox } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { BlackBoxEntrySummary, BlackBoxEnumerateQuery } from 'armada-ai-client/types/blackbox';
+import type { Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import {
   BLACKBOX_CAPTURE_MODES,

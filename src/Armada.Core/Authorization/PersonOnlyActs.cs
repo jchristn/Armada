@@ -1,0 +1,270 @@
+namespace Armada.Core.Authorization
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+
+    /// <summary>
+    /// The acts that stay with a person, with the routes, tools and commands that perform them. Both authorization
+    /// registries read it, and AuthorityService refuses these acts to every caller that is not a person's session, but for the
+    /// approvals a person lent to a harness token. A WebSocket command that maps to a route needs no row of its own, because it
+    /// runs as that route. An act of a later item is listed with the item, which adds its operations. An act that only a stored
+    /// record tells apart (the release of a freeze that a guard placed) names the service method that refuses it.
+    /// </summary>
+    public static class PersonOnlyActs
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// The rows.
+        /// </summary>
+        public static IReadOnlyList<PersonOnlyAct> Rows
+        {
+            get { return _Rows; }
+        }
+
+        #endregion
+
+        #region Private-Members
+
+        private static readonly IReadOnlyList<PersonOnlyAct> _Rows = Build();
+        private static readonly Dictionary<string, List<PersonOnlyOperation>> _ByOperation = Index();
+        private static readonly IReadOnlyList<PersonOnlyOperation> _None = Array.Empty<PersonOnlyOperation>();
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The person-only operations behind a route template.
+        /// </summary>
+        /// <param name="method">HTTP method.</param>
+        /// <param name="template">Route template.</param>
+        /// <returns>The operations, empty when the route performs none.</returns>
+        public static IReadOnlyList<PersonOnlyOperation> ForRoute(string method, string template)
+        {
+            return Find(PersonOnlySurfaceEnum.Route, (method ?? String.Empty).ToUpperInvariant() + " " + template);
+        }
+
+        /// <summary>
+        /// The person-only operations behind an MCP tool.
+        /// </summary>
+        /// <param name="toolName">Tool name.</param>
+        /// <returns>The operations, empty when the tool performs none.</returns>
+        public static IReadOnlyList<PersonOnlyOperation> ForTool(string toolName)
+        {
+            return Find(PersonOnlySurfaceEnum.Tool, toolName);
+        }
+
+        /// <summary>
+        /// The person-only operations behind a WebSocket command that has no route.
+        /// </summary>
+        /// <param name="command">Command name.</param>
+        /// <returns>The operations, empty when the command performs none.</returns>
+        public static IReadOnlyList<PersonOnlyOperation> ForCommand(string command)
+        {
+            return Find(PersonOnlySurfaceEnum.Command, command);
+        }
+
+        /// <summary>
+        /// The act that a call with these arguments performs. When it performs several, one that cannot be lent wins.
+        /// </summary>
+        /// <param name="operations">Operations of the route, tool or command.</param>
+        /// <param name="json">Body or arguments as JSON text, or null.</param>
+        /// <returns>The act, or null when anyone with the permission may make the call.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when operations is null.</exception>
+        public static PersonOnlyAct? Match(IReadOnlyList<PersonOnlyOperation> operations, string? json)
+        {
+            if (operations == null) throw new ArgumentNullException(nameof(operations));
+            if (operations.Count == 0) return null;
+            return operations.Where(o => o.AppliesTo(json)).Select(o => o.Act).OrderBy(a => a.LendableKind.HasValue).FirstOrDefault();
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static IReadOnlyList<PersonOnlyOperation> Find(PersonOnlySurfaceEnum surface, string? name)
+        {
+            return !String.IsNullOrEmpty(name) && _ByOperation.TryGetValue(surface + " " + name, out List<PersonOnlyOperation>? found) ? found : _None;
+        }
+
+        private static Dictionary<string, List<PersonOnlyOperation>> Index()
+        {
+            return _Rows.SelectMany(a => a.Operations).GroupBy(o => o.Surface + " " + o.Name, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+        }
+
+        private static PersonOnlyAct Act(PersonOnlyAreaEnum area, string name, string description, bool needsElevation = false, string? arrivesWith = null)
+        {
+            return new PersonOnlyAct(area, name, description) { NeedsElevation = needsElevation, ArrivesWith = arrivesWith };
+        }
+
+        private static PersonOnlyAct Lendable(LendableApprovalEnum kind, string name, string description)
+        {
+            return new PersonOnlyAct(PersonOnlyAreaEnum.Approvals, name, description) { LendableKind = kind };
+        }
+
+        private static Func<PersonOnlyArguments, bool> Decides(string decision)
+        {
+            return a => Same(a.Decision, decision);
+        }
+
+        private static IEnumerable<InboxOption> OptionsOf(PersonOnlyArguments a)
+        {
+            IReadOnlyList<InboxKind> kinds = String.IsNullOrEmpty(a.ItemId) ? InboxKindCatalog.All : InboxKindCatalog.ForId(a.ItemId);
+            return kinds.Select(k => k.Find(a.Option)).OfType<InboxOption>();
+        }
+
+        private static Func<PersonOnlyArguments, bool> Answers(LendableApprovalEnum kind)
+        {
+            return a => OptionsOf(a).Any(o => o.LendableKind == kind);
+        }
+
+        private static Func<PersonOnlyArguments, bool> Answers(string option)
+        {
+            return a => OptionsOf(a).Any(o => o.Name == option);
+        }
+
+        private static bool Same(string? value, string name)
+        {
+            return String.Equals(value?.Trim(), name, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // A policy that is not one of the two that ask or refuse lets commands run, and so does a number or a wrong name.
+        private static bool RunsWithoutAsking(PersonOnlyArguments a)
+        {
+            return RunsWithoutAsking(a.Policy);
+        }
+
+        private static bool RunsWithoutAsking(string? policy)
+        {
+            return !String.IsNullOrWhiteSpace(policy) && !Same(policy, nameof(CliPermissionPolicyEnum.Refuse)) && !Same(policy, nameof(CliPermissionPolicyEnum.ApproveInArmada));
+        }
+
+        private static bool OpensConversation(PersonOnlyArguments a)
+        {
+            return RunsWithoutAsking(a.CliPermissionPolicy);
+        }
+
+        private static bool AllowsCommands(PersonOnlyArguments a)
+        {
+            return !Same(a.Action, nameof(CliPermissionRuleActionEnum.Deny));
+        }
+
+        private static bool UnknownDecision(PersonOnlyArguments a)
+        {
+            return !Same(a.Decision, nameof(CliPermissionDecisionEnum.Deny)) && !Same(a.Decision, nameof(CliPermissionDecisionEnum.AllowOnce)) && !Same(a.Decision, nameof(CliPermissionDecisionEnum.AllowForConversation));
+        }
+
+        private static IReadOnlyList<PersonOnlyAct> Build()
+        {
+            const string decideRoute = "POST /api/v1/cli-permissions/requests/{id}/decide";
+            const string decideTool = "decide_cli_permission_request";
+            const string answerRoute = "POST /api/v1/inbox/{id}/answer";
+            const string answerTool = "answer_inbox_item";
+            const PersonOnlyAreaEnum approvals = PersonOnlyAreaEnum.Approvals;
+            const PersonOnlyAreaEnum versions = PersonOnlyAreaEnum.Versions;
+            const PersonOnlyAreaEnum authority = PersonOnlyAreaEnum.Authority;
+            const PersonOnlyAreaEnum identity = PersonOnlyAreaEnum.Identity;
+            const PersonOnlyAreaEnum secrets = PersonOnlyAreaEnum.Secrets;
+            const PersonOnlyAreaEnum guards = PersonOnlyAreaEnum.Guards;
+            const PersonOnlyAreaEnum outside = PersonOnlyAreaEnum.Outside;
+
+            return new List<PersonOnlyAct>
+            {
+                // Approvals
+                Lendable(LendableApprovalEnum.Proposal, "ApproveProposal", "Approve a proposal for one act.")
+                    .Route("POST /api/v1/conversations/{id}/proposals/{pid}/approve").Tool("approve_proposal")
+                    .Route(answerRoute, Answers(LendableApprovalEnum.Proposal)).Tool(answerTool, Answers(LendableApprovalEnum.Proposal)),
+                Lendable(LendableApprovalEnum.Deployment, "ApproveDeployment", "Approve a deployment.")
+                    .Route("POST /api/v1/deployments/{id}/approve").Tool("approve_deployment")
+                    .Route(answerRoute, Answers(LendableApprovalEnum.Deployment)).Tool(answerTool, Answers(LendableApprovalEnum.Deployment)),
+                Lendable(LendableApprovalEnum.MissionReview, "ApproveMissionReview", "Approve the review of a mission.")
+                    .Route("POST /api/v1/missions/{id}/review/approve").Tool("approve_mission_review")
+                    .Route(answerRoute, Answers(LendableApprovalEnum.MissionReview)).Tool(answerTool, Answers(LendableApprovalEnum.MissionReview)),
+                Lendable(LendableApprovalEnum.CommandRequest, "AllowCommandOnce", "Allow one call that a command permission request asks for.")
+                    .Route(decideRoute, Decides(nameof(CliPermissionDecisionEnum.AllowOnce))).Tool(decideTool, Decides(nameof(CliPermissionDecisionEnum.AllowOnce)))
+                    .Route(answerRoute, Answers(LendableApprovalEnum.CommandRequest)).Tool(answerTool, Answers(LendableApprovalEnum.CommandRequest)),
+                Act(approvals, "UndeclaredAnswer", "Give an inbox item an answer that its kind does not declare.")
+                    .Route(answerRoute, a => !OptionsOf(a).Any()).Tool(answerTool, a => !OptionsOf(a).Any()),
+                Act(approvals, "AllowConversation", "Let a whole conversation act or run commands without asking.")
+                    .Route(decideRoute, Decides(nameof(CliPermissionDecisionEnum.AllowForConversation))).Tool(decideTool, Decides(nameof(CliPermissionDecisionEnum.AllowForConversation)))
+                    .Route("PUT /api/v1/conversations/{id}", OpensConversation)
+                    .Tool("update_conversation", OpensConversation)
+                    .Route(answerRoute, Answers("allow_for_conversation")).Tool(answerTool, Answers("allow_for_conversation")),
+
+                // Versions and releases
+                Act(versions, "ApproveVersion", "Approve the version of a release.", true, "AG-8.11"),
+                Act(versions, "ChangeVersion", "Change a version number.").Route("PUT /api/v1/releases/{id}", a => !String.IsNullOrWhiteSpace(a.Version)),
+                Act(versions, "WithdrawRelease", "Withdraw a published release.", false, "AG-8.15"),
+
+                // Authority
+                Act(authority, "GrantAuthority", "Give an employee an authority.", true).Route("POST /api/v1/employees/{id}/authority")
+                    .Route("POST /api/v1/executives", a => a.GivesAuthority)
+                    .Route(answerRoute, Answers(InboxKindCatalog.ApproveAndAllow)).Tool(answerTool, Answers(InboxKindCatalog.ApproveAndAllow)),
+                Act(authority, "ChangeOwner", "Change the person an employee answers to.")
+                    .Route("PUT /api/v1/employees/{id}", a => a.OwnerUserId != null).Tool("update_employee", a => a.OwnerUserId != null)
+                    .Route("PUT /api/v1/executives/{id}", a => a.OwnerUserId != null || a.MovesEmployee),
+                Act(authority, "CreateExecutive", "Create an executive, or change who belongs to its office.")
+                    .Route("POST /api/v1/executives")
+                    .Route("PUT /api/v1/executives/{id}/members/{userId}").Route("DELETE /api/v1/executives/{id}/members/{userId}"),
+                Act(authority, "LockDefinition", "Lock or unlock a definition.", false, "AG-3.6"),
+                Act(authority, "RestoreEmployee", "Restore a retired employee.", false, "AG-3.3"),
+                Act(authority, "ApplyManifest", "Apply an organization manifest that widens authority.", false, "AG-3.12"),
+                Act(authority, "StandingCommandRule", "Store a standing rule that lets commands run without asking.")
+                    .Route(decideRoute, UnknownDecision).Tool(decideTool, UnknownDecision)
+                    .Route("POST /api/v1/cli-permissions/rules", AllowsCommands).Route("PUT /api/v1/cli-permissions/rules/{id}", AllowsCommands)
+                    .Tool("create_cli_permission_rule", AllowsCommands).Tool("update_cli_permission_rule", AllowsCommands)
+                    .Route("PUT /api/v1/captains/{id}/cli-permission-policy", RunsWithoutAsking).Tool("set_captain_cli_permission_policy", RunsWithoutAsking)
+                    .Route("PUT /api/v1/employees/{id}/cli-permission-policy", RunsWithoutAsking).Tool("set_employee_cli_permission_policy", RunsWithoutAsking)
+                    .Route(answerRoute, Answers("allow_and_remember")).Tool(answerTool, Answers("allow_and_remember"))
+                    .Route("PUT /api/v1/settings", a => a.Permissions != null),
+
+                // Identity
+                new PersonOnlyAct(identity, "CreateUser", "Create a user.") { NeedsElevation = true, AllowsProvisioning = true }
+                    .Route("POST /api/v1/users").Route("POST /api/v1/tenants"),
+                new PersonOnlyAct(identity, "ChangeUser", "Set the password, the email or the role of a user.") { NeedsElevation = true, AllowsProvisioning = true }
+                    .Route("PUT /api/v1/users/{id}"),
+                new PersonOnlyAct(identity, "ChangeOwnPassword", "Change one's own password, which takes the old one.") { TakesPassword = true }
+                    .Route("PUT /api/v1/account/password"),
+                new PersonOnlyAct(identity, "CreateToken", "Create a personal token.") { NeedsElevation = true, AllowsProvisioning = true }
+                    .Route("POST /api/v1/credentials"),
+                Act(identity, "CreateCredential", "Create or replace a credential or an enrollment code, or make a credential active again.", true)
+                    .Route("PUT /api/v1/credentials/{id}", a => a.Active != false)
+                    .Route("POST /api/v1/credentials/harbor").Route("POST /api/v1/credentials/harness").Route("POST /api/v1/credentials/provisioning")
+                    .Route("POST /api/v1/credentials/enrollment-codes").Route("POST /api/v1/credentials/{id}/rotate")
+                    .Route("POST /api/v1/credentials/rotate-issued-before-upgrade"),
+                Act(identity, "ChangeSignIn", "Change a sign-in setting.", true).Route("PUT /api/v1/settings", a => a.RemoteControl != null),
+                Act(identity, "RestoreBackup", "Restore a backup, or reset the server, which puts other users and credentials in place.", true)
+                    .Route("POST /api/v1/restore").Route("POST /api/v1/server/reset").Command("restore"),
+
+                // Secrets and tokens
+                Act(secrets, "WriteSecret", "Create a secret or a grant, or replace a value.", true, "AG-4.1"),
+                Act(secrets, "RevealToken", "Reveal a bearer token.", true).Route("POST /api/v1/credentials/{id}/reveal"),
+                Act(secrets, "LendApproval", "Give a token the right to approve.", true).Route("PUT /api/v1/credentials/{id}/approvals"),
+                Act(secrets, "LendReveal", "Give a token the right to reveal.", true, "AG-4.2"),
+
+                // Guards
+                // Guard settings are read from settings.json only: no route, tool or command writes them before AG-7.10, and
+                // budgets come with AG-7.16. A release with a higher limit for one lineage comes with AG-7.12.
+                Act(guards, "ChangeGuards", "Change guard or budget settings.", false, "AG-7.10"),
+                new PersonOnlyAct(guards, "ReleaseGuardFreeze", "Release the freeze of a guard.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.ReleaseAsync) },
+                Act(guards, "ExtendLineage", "Extend a lineage past a ceiling.", false, "AG-7.12"),
+
+                // Evaluation
+                Act(PersonOnlyAreaEnum.Evaluation, "ApproveEvaluationSet", "Approve the evaluation set that gates a retune.", false, "AG-3.7"),
+
+                // The outside
+                Act(outside, "RaiseExposure", "Raise the exposure of an employee.", false, "AG-4.5"),
+                Act(outside, "RegisterPeer", "Register a peer.", false, "AG-4.12"),
+                Act(outside, "AcceptAgentCard", "Accept the changed Agent Card of a remote employee.", false, "AG-4.13")
+            }.AsReadOnly();
+        }
+
+        #endregion
+    }
+}

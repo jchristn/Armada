@@ -24,10 +24,10 @@ import {
   listCaptains,
   listDeployments,
   getHarbor,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import EmployeeRef from '../components/employees/EmployeeRef';
-import type { Captain, CheckRun, Deployment, Harbor, LandingPreviewResult, Mission, Vessel } from '@armada/client/types/models';
+import type { Captain, CheckRun, Deployment, Harbor, LandingPreviewResult, Mission, Vessel } from 'armada-ai-client/types/models';
 
 import { loadPullRequestEvidence, type PullRequestEvidence } from '../lib/pullRequestEvidence';
 import ErrorModal from '../components/shared/ErrorModal';
@@ -92,7 +92,7 @@ export default function MissionDetail() {
   // Transition
   const [showTransition, setShowTransition] = useState(false);
   const [transitionStatus, setTransitionStatus] = useState('');
-  const [reviewApproval, setReviewApproval] = useState<import('@armada/client/types/models').RunApprovalOptions | null>(null);
+  const [reviewApproval, setReviewApproval] = useState<import('armada-ai-client/types/models').RunApprovalOptions | null>(null);
   useEffect(() => {
     let cancelled = false;
     setReviewApproval(null);

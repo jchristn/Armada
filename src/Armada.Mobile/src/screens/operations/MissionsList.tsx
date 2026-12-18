@@ -9,9 +9,10 @@ import {
   restartMission,
   retryMissionLanding,
   transitionMission,
-} from '@armada/client';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { MISSION_LIST_STATUSES, canRetryLanding, matchesMissionColumnFilters } from '@dashboard/lib/missionActions';
-import type { MissionSummary, UserMaster } from '@armada/client/types/models';
+import type { MissionSummary, UserMaster } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
@@ -98,7 +99,7 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
   useEffect(() => {
     if (!canScope) return undefined;
     let mounted = true;
-    listUsers().then((result) => { if (mounted) setUsers(result?.objects ?? []); }).catch(() => undefined);
+    listAll(listUsers).then((result) => { if (mounted) setUsers(result?.objects ?? []); }).catch(() => undefined);
     return () => { mounted = false; };
   }, [canScope]);
 

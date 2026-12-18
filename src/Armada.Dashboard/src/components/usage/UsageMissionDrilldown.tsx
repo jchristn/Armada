@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getUsageMissions } from '@armada/client';
-import { servedPageSize, pageAt, pageCount } from '@armada/client/paging';
+import { getUsageMissions } from 'armada-ai-client';
+import { servedPageSize, pageAt, pageCount } from 'armada-ai-client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
 import { accountAlias } from '../../lib/usage';
 import { API_EQUIVALENT_TOOLTIP, formatCost, formatUsd } from '../../lib/usageCost';
-import type { UsageMissionFilter, UsageMissionResult, UsageMissionRow } from '@armada/client/types/models';
+import type { UsageMissionFilter, UsageMissionResult, UsageMissionRow } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import UsageState from './UsageState';
 

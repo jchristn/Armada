@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import * as Clipboard from 'expo-clipboard';
 import type { ReactElement } from 'react';
 import { Text } from 'react-native';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import { useNotifications } from '../notifications/NotificationContext';
 import { BlackBoxPanel } from '../screens/blackbox/BlackBoxPanel';
 import { armadaFixPrompt, changeBrief, isArmadaDefect, rankedChanges, resilienceOf, severityTone, topChange, type Resilience } from '../screens/blackbox/resilienceModel';
@@ -11,7 +11,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => ({
+jest.mock('armada-ai-client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
 }));
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
@@ -82,10 +82,10 @@ describe('resilience section on the black box panel', () => {
     expect(json.indexOf('bbx-resilience')).toBeLessThan(json.indexOf('bbx-how'));
   });
 
-  it('Draft Armada fix mission opens Ask with the top change prefilled', async () => {
+  it('Draft Armada fix mission opens the executives with the top change prefilled', async () => {
     await renderPanel();
     await press('bbx-draft-fix');
-    expect(mockRouter.push).toHaveBeenCalledWith(`/ask?prompt=${encodeURIComponent(armadaFixPrompt(IN_SCOPE, resilienceOf(IN_SCOPE)))}`);
+    expect(mockRouter.push).toHaveBeenCalledWith(`/executives?prompt=${encodeURIComponent(armadaFixPrompt(IN_SCOPE, resilienceOf(IN_SCOPE)))}`);
   });
 
   it('copies a proposed change as a mission brief', async () => {

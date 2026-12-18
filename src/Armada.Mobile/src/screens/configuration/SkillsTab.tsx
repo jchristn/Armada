@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createSkill, deleteSkill, listSkills, updateSkill } from '@armada/client';
-import type { Skill } from '@armada/client/types/models';
+import { createSkill, deleteSkill, listSkills, updateSkill } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Skill } from 'armada-ai-client/types/models';
 import { canEdit } from '@dashboard/lib/scoping';
 import { useAuth } from '../../auth/AuthContext';
 import { FormSheet } from '../../components/resource/FormSheet';
@@ -11,7 +12,6 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL } from '../../resource/lookups';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { scopeBadge, useViewer } from './common';
 import { SkillDetailView } from './SkillDetail';
@@ -29,7 +29,7 @@ export function SkillsTab() {
   const canManage = isAdmin || isTenantAdmin;
   const { confirm, dialog } = useConfirm('skill-confirm');
   const selection = useSelection((id) => `/skills/${id}`);
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listSkills(ALL)).objects ?? [], [], { fallbackError: t('Failed to load skills.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listSkills)).objects ?? [], [], { fallbackError: t('Failed to load skills.') });
   useReloadOnFocus(reload);
   const skills = useMemo(() => data ?? [], [data]);
   const categories = useMemo(() => Array.from(new Set(skills.map((s) => s.category).filter((c): c is string => !!c))).sort(), [skills]);

@@ -16,14 +16,14 @@ import {
   deleteCaptain,
   setCaptainCliPermissionPolicy,
   enumerateModelEndpoints,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import DutyBadges from '../components/employees/DutyBadges';
 import DutyPicker from '../components/employees/DutyPicker';
-import type { CliPermissionPolicy, Duty, FirstResponseObservation, ModelEndpoint } from '@armada/client/types/models';
+import type { CliPermissionPolicy, Duty, FirstResponseObservation, ModelEndpoint } from 'armada-ai-client/types/models';
 import StageTimeFields from '../components/shared/StageTimeFields';
 import type { StageTimeForm } from '../lib/stageTime';
-import type { Captain, Mission, MissionSummary, LogResult, FormattedLogEntry, CaptainToolAccessResult } from '@armada/client/types/models';
+import type { Captain, Mission, MissionSummary, LogResult, FormattedLogEntry, CaptainToolAccessResult } from 'armada-ai-client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import MuxRuntimeFields from '../components/captains/MuxRuntimeFields';
 import CaptainToolViewer from '../components/captains/CaptainToolViewer';
@@ -41,8 +41,7 @@ import { useAuth } from '../context/AuthContext';
 import CliPermissionPolicySelect from '../components/cliPermissions/CliPermissionPolicySelect';
 import { policyLabel } from '../lib/cliPermissions';
 import { EMPTY_MUX_CAPTAIN_FORM, MUX_APPROVAL_ASK_WARNING, isMuxRuntime, isUnsupportedMuxApprovalPolicy, parseMuxCaptainOptions, type MuxCaptainFormFields } from '../lib/mux';
-import { supportsAutoApproveSwitch } from '../lib/captainApproval';
-import { CAPTAIN_AUTO_APPROVE_TOOLTIP, CAPTAIN_CLI_POLICY_TOOLTIP, CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP, CAPTAIN_NAME_TOOLTIP, CAPTAIN_REASONING_EFFORT_TOOLTIP, CAPTAIN_RUNTIME_TOOLTIP, CAPTAIN_SYSTEM_INSTRUCTIONS_TOOLTIP, CAPTAIN_TIER_TOOLTIP, buildCaptainPayload, captainDetailActions, captainFormError, captainFormErrorMessage, captainFormFromCaptain, captainModelPlaceholder, captainModelTooltip, cliPolicyChanged } from '../lib/captainForm';
+import { CAPTAIN_CLI_POLICY_TOOLTIP, CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP, CAPTAIN_NAME_TOOLTIP, CAPTAIN_REASONING_EFFORT_TOOLTIP, CAPTAIN_RUNTIME_TOOLTIP, CAPTAIN_SYSTEM_INSTRUCTIONS_TOOLTIP, CAPTAIN_TIER_TOOLTIP, buildCaptainPayload, captainDetailActions, captainFormError, captainFormErrorMessage, captainFormFromCaptain, captainModelPlaceholder, captainModelTooltip, cliPolicyChanged } from '../lib/captainForm';
 import { buildCaptainDuplicatePayload } from '../lib/duplicates';
 import ModelProbeEvaluate from '../components/ModelProbeEvaluate';
 import CaptainUsageCard from '../components/usage/CaptainUsageCard';
@@ -69,7 +68,6 @@ type CaptainDetailFormState = {
   allowedDuties: Duty[];
   active?: boolean;
   maxConcurrency?: string;
-  autoApprove: boolean;
   /** CLI tool permission policy; null inherits. Saved through its own endpoint. */
   cliPermissionPolicy: CliPermissionPolicy | null;
   /** Runtime login (1.6.0); empty is the host default login. */
@@ -101,7 +99,7 @@ export default function CaptainDetail() {
   const [inferenceEndpoints, setInferenceEndpoints] = useState<ModelEndpoint[]>([]);
   const loginOptions = useRuntimeLoginOptions(showForm);
   const [loginError, setLoginError] = useState('');
-  const [form, setForm] = useState<CaptainDetailFormState>({ name: '', runtime: 'ClaudeCode', systemInstructions: '', model: '', modelEndpointId: '', reasoningEffort: '', tier: '', allowedDuties: [], autoApprove: true, cliPermissionPolicy: null, ...EMPTY_MUX_CAPTAIN_FORM });
+  const [form, setForm] = useState<CaptainDetailFormState>({ name: '', runtime: 'ClaudeCode', systemInstructions: '', model: '', modelEndpointId: '', reasoningEffort: '', tier: '', allowedDuties: [], cliPermissionPolicy: null, ...EMPTY_MUX_CAPTAIN_FORM });
 
   // Log viewer
   const [logText, setLogText] = useState<string | null>(null);
@@ -154,7 +152,7 @@ export default function CaptainDetail() {
         setCurrentMission(null);
       }
       try {
-        const mResult = await listMissionSummaries({ maxResults: 100, filters: { captainId: routeId } });
+        const mResult = await listAll(listMissionSummaries, { filters: { captainId: routeId } });
         if (!current()) return;
         setMissions(mResult.objects || []);
       } catch {
@@ -475,12 +473,6 @@ export default function CaptainDetail() {
               <input type="checkbox" checked={form.active ?? true} onChange={e => setForm({ ...form, active: e.target.checked })} />
               <span>{t('Active')}</span>
             </label>
-            {supportsAutoApproveSwitch(form.runtime) && (
-              <label className="checkbox-row captain-auto-approve-field" title={t(CAPTAIN_AUTO_APPROVE_TOOLTIP)}>
-                <input type="checkbox" checked={form.autoApprove} onChange={e => setForm({ ...form, autoApprove: e.target.checked })} title={t(CAPTAIN_AUTO_APPROVE_TOOLTIP)} />
-                <span>{t('Auto-approve agent tool use (runs the CLI with its permission-bypass flag)')}</span>
-              </label>
-            )}
             <div className="captain-cli-policy-field">
               <label htmlFor="captain-cli-policy" title={t(CAPTAIN_CLI_POLICY_TOOLTIP)}>{t('CLI tool permissions')}</label>
               <CliPermissionPolicySelect
@@ -492,7 +484,7 @@ export default function CaptainDetail() {
                 ariaDescribedBy="captain-cli-policy-help"
               />
               <small id="captain-cli-policy-help" className="text-dim">
-                {t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit: missions follow the auto-approve option when it is set, then the server default; Ask conversations use the server default (Settings > CLI Tool Permissions). A conversation can override it.')}
+                {t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.')}
                 {!canManageCliPolicy && <> {t('Only admins can change this.')}</>}
               </small>
             </div>
@@ -540,7 +532,7 @@ export default function CaptainDetail() {
         <div className="detail-field"><span className="detail-label" title={t('The agent program this captain runs, such as Claude Code, Codex or Mux.')}>{t('Runtime')}</span><span>{captain.runtime || 'ClaudeCode'}</span></div>
         <div className="detail-field">
           <span className="detail-label" title={t(CAPTAIN_CLI_POLICY_TOOLTIP)}>{t('CLI tool permissions')}</span>
-          <span data-testid="captain-cli-policy">{captain.cliPermissionPolicy ? policyLabel(t, captain.cliPermissionPolicy) : t('Inherit (auto-approve option, then server default)')}</span>
+          <span data-testid="captain-cli-policy">{captain.cliPermissionPolicy ? policyLabel(t, captain.cliPermissionPolicy) : t('Inherit (server default)')}</span>
         </div>
       </div>
       {isMuxRuntime(captain.runtime) && (
@@ -558,7 +550,7 @@ export default function CaptainDetail() {
             <span className="mono">{muxOptions?.baseUrl || <span className="text-dim">{t('Endpoint default')}</span>}</span>
           </div>
           <div className="detail-field">
-            <span className="detail-label" title={t('How mux handles tool calls that need approval. auto and autoapprove run with --yolo (no prompts); deny refuses them. Default is auto, or deny when auto-approve is off.')}>{t('Mux Approval Policy')}</span>
+            <span className="detail-label" title={t('How mux handles tool calls that need approval. auto and autoapprove run with --yolo (no prompts); deny refuses them. Default is auto, or deny when the CLI tool permission policy is not Bypass.')}>{t('Mux Approval Policy')}</span>
             <span>
               {muxOptions?.approvalPolicy || <span className="text-dim">{t('Default (auto)')}</span>}
               {isUnsupportedMuxApprovalPolicy(muxOptions?.approvalPolicy) && (

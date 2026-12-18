@@ -451,7 +451,6 @@ namespace Armada.Tui.Screens.Operations
             {
                 case OpsHandoff.FromObjective: return Tr("Prefilled from a backlog item. Review the vessel and prompt, then start a planning session to turn that scoped work into an execution plan.");
                 case OpsHandoff.FromIncident: return Tr("Prefilled from an incident. Review the vessel and prompt, then start a planning session for the hotfix or recovery path.");
-                case OpsHandoff.FromSetupWizard: return Tr("Prefilled from the setup wizard. Review the vessel and prompt, then start a planning session to turn onboarding follow-up into an execution plan.");
                 case OpsHandoff.FromWorkspace: return Tr("Prefilled from Workspace. Review the vessel and prompt, then start a planning session.");
                 default: return null;
             }

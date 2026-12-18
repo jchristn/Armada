@@ -14,9 +14,9 @@ import {
   createMission,
   listVessels,
   listCaptains,
-} from '@armada/client';
-import { listAll, pageAt, pageCount } from '@armada/client/paging';
-import type { Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook, VoyageBlockerReport } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
+import type { Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook, VoyageBlockerReport } from 'armada-ai-client/types/models';
 import VoyageBlockerBanner from '../components/voyages/VoyageBlockerBanner';
 import VoyageBlockerChip from '../components/voyages/VoyageBlockerChip';
 import { blockersByMission } from '../lib/voyageBlockers';

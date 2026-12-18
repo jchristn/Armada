@@ -14,12 +14,12 @@ import Events from './Events';
 import {
   listCaptains, listDocks, listEvents, listFleets, listModelEndpoints, enumerateModelEndpoints, enumerateEmployees, listPipelines,
   listPromptTemplates, listSignals, listVessels, listVoyages,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { asPage } from '../test/asPage';
 
-vi.mock('@armada/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@armada/client')>();
+vi.mock('armada-ai-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('armada-ai-client')>();
   return {
     ...actual,
     listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), listDocks: vi.fn(), listCaptains: vi.fn(),

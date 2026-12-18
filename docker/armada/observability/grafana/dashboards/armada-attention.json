@@ -1,0 +1,285 @@
+{
+  "title": "Armada Attention and Escalations",
+  "uid": "armada-attention",
+  "tags": [
+    "armada",
+    "attention"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "links": [
+    {
+      "title": "Armada Guards and Freezes",
+      "type": "link",
+      "url": "/d/armada-guards"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Waiting now",
+      "description": "Items that wait for a person, by kind. The Admiral counts them once a minute.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "max by (kind) (armada_attention_open)",
+          "refId": "A",
+          "legendFormat": "{{kind}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Answers",
+      "description": "Items people answered per hour, by kind and answer. Answers that came through a harness are not counted here, because they took no attention.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,outcome) (increase(armada_attention_items_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Time to an answer",
+      "description": "Median and 95th percentile of the time an item waited for a person.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le,kind) (rate(armada_attention_wait_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "median {{kind}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,kind) (rate(armada_attention_wait_seconds_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "p95 {{kind}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Proposals",
+      "description": "Proposals that ended per hour. Stale means that nobody answered in time, or that what the proposal was about changed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_proposals_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Time to decide a proposal",
+      "description": "Median and 95th percentile of the time from a proposal to its end.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le,outcome) (rate(armada_proposals_wait_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "median {{outcome}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,outcome) (rate(armada_proposals_wait_seconds_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "p95 {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Approvals by route",
+      "description": "Approvals per hour. Session is a person in a client. Harness is a person's harness that was lent the permission to approve.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,via) (increase(armada_approvals_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} via {{via}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Authority decisions",
+      "description": "What the authority check answered, per second, by result and actor.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (result,actor) (rate(armada_authority_decisions_total[5m]))",
+          "refId": "A",
+          "legendFormat": "{{result}} {{actor}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Elevations and reveals",
+      "description": "Attempts per hour to elevate a session and to read a stored credential back. Refusals that rise deserve a look.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "sum by (client,outcome) (increase(armada_elevations_total[1h]))",
+          "refId": "A",
+          "legendFormat": "elevation {{client}} {{outcome}}"
+        },
+        {
+          "expr": "sum by (what,via,outcome) (increase(armada_reveals_total[1h]))",
+          "refId": "B",
+          "legendFormat": "reveal {{what}} via {{via}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Turns",
+      "description": "Turns that ended per hour, and how long turns waited before they started (95th percentile, right axis).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,outcome) (increase(armada_turns_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} {{outcome}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,kind) (rate(armada_turns_queue_wait_seconds_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "p95 wait {{kind}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "p95 wait.*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

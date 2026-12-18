@@ -5,11 +5,11 @@ import VerifyPoller from './VerifyPoller';
 import {
   adoptRuntimeLogin, createRuntimeLogin, discoverRuntimeLogins, getDoctor, getInstalledRuntimes, getRuntimeLoginSignIn, importRuntimeLogin, listHarbors,
   openRuntimeLoginTerminal, verifyRuntimeLogin,
-} from '@armada/client';
-import type { RuntimeLogin } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { RuntimeLogin } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   adoptRuntimeLogin: vi.fn(),
   createRuntimeLogin: vi.fn(),
   discoverRuntimeLogins: vi.fn(),
@@ -237,7 +237,7 @@ describe('Add login wizard', () => {
   });
 
   it('shows a create error at the step and keeps the form', async () => {
-    const { ApiError } = await import('@armada/client');
+    const { ApiError } = await import('armada-ai-client');
     vi.mocked(createRuntimeLogin).mockRejectedValue(new ApiError('dup', 409, { code: 'DuplicateEntity' }));
     renderWizard();
     await toHarness();
@@ -285,7 +285,7 @@ describe('VerifyPoller', () => {
   });
 
   it('stops on request and stops early when the host cannot run login operations', async () => {
-    const { ApiError } = await import('@armada/client');
+    const { ApiError } = await import('armada-ai-client');
     vi.mocked(verifyRuntimeLogin).mockRejectedValue(new ApiError('x', 503, { code: 'RuntimeLoginUnavailable' }));
     render(<VerifyPoller loginId="rlg_new" intervalMs={1000} timeoutMs={3000} />);
     expect(await screen.findByText(/cannot be reached/)).toBeInTheDocument();

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createBatteryPack, deleteBatteryPack, deleteBatteryPackFile, getBatteryPack, listBatteryPacks, readBatteryPackFile, updateBatteryPackManifest, validateBatteryPack, writeBatteryPackFile } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { BatteryPackDetail, BatteryPackInfo } from '@armada/client/types/models';
+import { createBatteryPack, deleteBatteryPack, deleteBatteryPackFile, getBatteryPack, listBatteryPacks, readBatteryPackFile, updateBatteryPackManifest, validateBatteryPack, writeBatteryPackFile } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { BatteryPackDetail, BatteryPackInfo } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import ActionMenu from '../components/shared/ActionMenu';

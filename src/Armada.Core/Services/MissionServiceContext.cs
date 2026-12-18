@@ -90,6 +90,9 @@ namespace Armada.Core.Services
         internal MissionWaitTracker WaitTracker { get; set; } = default!;
 
         /// <summary>The ArchitectFanOutService.</summary>
+        /// <summary>Opens lineages and passes them on; its gate says what a freeze holds.</summary>
+        internal LineageContext Lineages { get; set; } = default!;
+
         internal ArchitectFanOutService ArchitectFanOutService { get; set; } = null!;
 
         /// <summary>The BranchDurabilityService.</summary>
@@ -106,6 +109,9 @@ namespace Armada.Core.Services
 
         /// <summary>The MissionDispatchPass.</summary>
         internal MissionDispatchPass MissionDispatchPass { get; set; } = null!;
+
+        /// <summary>Shared TurnAdmissionPass.</summary>
+        internal TurnAdmissionPass TurnAdmissionPass { get; set; } = null!;
 
         /// <summary>The MissionTierUpService.</summary>
         internal MissionTierUpService MissionTierUpService { get; set; } = null!;

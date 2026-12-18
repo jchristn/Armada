@@ -79,6 +79,8 @@ namespace Armada.Tui.Routing
                 new HubTab("requests", "API Requests", "RequestHistoryScreen", "W7.2"),
                 new HubTab("events", "Events", "EventsScreen", "W7.3"),
                 new HubTab("signals", "Signals", "SignalsScreen", "W7.4"),
+                new HubTab("agent-acts", "Agent Acts", "AgentActsScreen", "AG-2.38"),
+                new HubTab("lineages", "Lineages", "LineagesScreen", "AG-2.38"),
                 new HubTab("usage-limits", "Account Limits", "UsageLimitsScreen", "AC6"),
                 new HubTab("tokens", "Token Usage", "TokenUsageScreen", "W7.5"),
                 new HubTab("jobs", "Jobs", "JobsScreen", "W3.11"));
@@ -112,7 +114,9 @@ namespace Armada.Tui.Routing
                 new HubTab("diagnostics", "Diagnostics", "DiagnosticsScreen", "W7.8"),
                 new HubTab("tenants", "Tenants", "TenantsScreen", "W7.9", true, false),
                 new HubTab("users", "Users", "UsersScreen", "W7.9", false, true),
-                new HubTab("credentials", "Credentials", "CredentialsScreen", "W7.9", false, true));
+                new HubTab("access", "Access", "AccessScreen", "AG-2.38"),
+                new HubTab("guards", "Freezes", "FreezesScreen", "AG-2.38"),
+                new HubTab("what-changed", "What Changed", "WhatChangedScreen", "AG-2.31") { UpgradedOnly = true });
 
             r.Add(Screen("/", "Dashboard", "HomeScreen", "W3.1"));
             r.Add(Redirect("/dashboard", "/"));
@@ -153,6 +157,8 @@ namespace Armada.Tui.Routing
             r.Add(Redirect("/history", "/activity?source=history"));
             r.Add(Screen("/signals/:id", "Signal", "SignalScreen", "W7.4"));
             r.Add(Redirect("/events", "/activity?source=events"));
+            r.Add(Redirect("/lineages", TabLinks.LineagesPath));
+            r.Add(Screen("/lineages/:id", "Lineage", "LineageScreen", "AG-2.38"));
             r.Add(Screen("/events/:id", "Event", "EventScreen", "W7.3"));
             r.Add(Redirect("/docks", "/captains?tab=docks"));
             r.Add(Screen("/docks/:id", "Dock", "DockScreen", "W4.8"));
@@ -177,7 +183,10 @@ namespace Armada.Tui.Routing
             r.Add(Screen("/project-profiles/:id", "Project Profile", "ProjectProfileScreen", "W6.2"));
             r.Add(Redirect("/skills", "/configuration?tab=skills"));
             r.Add(Screen("/skills/:id", "Skill", "SkillScreen", "W6.3"));
-            r.Add(Screen("/ask/:threadId?", "Ask Armada", "AskScreen", "W2"));
+            r.Add(Screen("/executives", "Executives", "AskScreen", "AG-2.38"));
+            r.Add(Screen("/executives/new", "New executive", "ExecutiveCreateScreen", "AG-2.38"));
+            r.Add(Screen("/executives/:executiveId", "Executive", "AskScreen", "AG-2.38"));
+            r.Add(Screen("/conversations/:conversationId", "Conversation", "AskScreen", "AG-2.38"));
             r.Add(Screen("/inbox", "Needs You", "InboxScreen", "W3.2"));
             r.Add(new RouteDefinition("/blackbox", "", "", "", TabLinks.BlackBoxPath, null, false, null,
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["tab"] = TabLinks.BlackBoxSectionParam }));
@@ -208,14 +217,13 @@ namespace Armada.Tui.Routing
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["tab"] = TabLinks.SectionParam }));
             r.Add(Redirect("/admin/tenants", "/server?tab=tenants"));
             r.Add(Redirect("/admin/users", "/server?tab=users"));
-            r.Add(Redirect("/admin/credentials", "/server?tab=credentials"));
+            r.Add(Redirect("/admin/credentials", TabLinks.AccessPath));
             r.Add(Redirect("/storage", TabLinks.StoragePath));
             r.Add(Hub("/server", "Settings", server));
             r.Add(Redirect("/doctor", "/server?tab=diagnostics"));
             r.Add(Redirect("/settings", "/server"));
 
             // TUI extensions beyond the dashboard.
-            r.Add(new RouteDefinition("/approvals", "Approvals", "ApprovalsScreen", "W3.3", null, null, true));
             r.Add(new RouteDefinition("/setup", "Setup Wizard", "SetupWizard", "W7.10", null, null, true));
             return r.AsReadOnly();
         }

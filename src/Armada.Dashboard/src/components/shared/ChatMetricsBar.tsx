@@ -1,4 +1,4 @@
-import type { CaptainChatMetrics } from '@armada/client/types/models';
+import type { CaptainChatMetrics } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { chatTurnStatistics } from '../../lib/chatMetrics';
 

@@ -6,14 +6,14 @@
 > **Scope:** the Admiral (REST, MCP, WebSocket, Harbor link, remote tunnel and dashboard relay), Armada.Proxy,
 > the Helm CLI's stdio MCP server, and every place that touches the host file system or runs a process.
 >
-> **Last updated:** 2026-10-05 (W1.9 security follow-ups; final pre-1.0 pass: F-33..F-37, O-04/O-06/O-17 closed, O-20 mostly closed, O-11 narrowed). **External review (W1.8):** not yet performed.
+> **Last updated:** 2026-12-17 (2.0.0: F-57..F-64, the employee principal, the end of acting as an administrator with no identity, acts that stay with a person; O-18 and O-20 closed). Before that 2026-10-05 (W1.9 security follow-ups; final pre-1.0 pass: F-33..F-37, O-04/O-06/O-17 closed, O-20 mostly closed, O-11 narrowed). **External review (W1.8):** not yet performed.
 
 ## How to read this document
 
 1. [Security model](#security-model) explains who can do what and how it is enforced.
 2. [Findings](#findings) lists every gap found, its severity, its status (Fixed in W1, or Open with an owner), and the
    entry points it applies to. Finding ids (F-nn fixed, O-nn open) are referenced from the inventory tables.
-3. [Running agents safely](#running-agents-safely) covers the captain auto-approve flags and the risks of CLI tool
+3. [Running agents safely](#running-agents-safely) covers the permission-bypass flags and the risks of CLI tool
    permissions ([who may decide](#cli-tool-permissions) is in the security model).
 4. The inventory: [REST](#rest-routes), [MCP tools](#mcp-tools), [WebSocket](#websocket-routes-and-commands), and
    [other entry points](#other-entry-points) (Harbor link, proxy, tunnel, stdio MCP, static files, file system and
@@ -31,13 +31,11 @@ defense in depth), **Low** (hardening).
 
 | Identity | How it authenticates | Scope |
 |----------|----------------------|-------|
-| User session | `POST /api/v1/authenticate` (email + password, or any valid credential header) returns an encrypted session token sent as `X-Token` | The user's tenant; `IsAdmin` users are global admins, `IsTenantAdmin` users administer their tenant |
-| Bearer credential | `Authorization: Bearer <token>`; tokens are server-generated, shown once at creation, redacted on every read | The owning user |
-| Local API key | `X-Api-Key: <ApiKey from settings.json>`; generated on first start, read by the Helm CLI | The synthetic global admin `system@armada` (tenant `ten_system`), which can never log in with a password |
-| Ask thread token | Session token bound to one Ask thread, minted for a captain's MCP connection | MCP only; refused on REST and WebSocket; state-changing tool calls become proposals. When present it always wins over other credentials on the request; combined with a credential for a different identity (or the API key, or an invalid bearer) the request is refused (F-31). May call `cli_permission_prompt` for its own thread; can never decide a CLI permission request, and the decide, rule, and policy tools are refused, never proposed |
-| Mission token | Session token bound to one mission and the captain launched for it, minted at every mission launch (`Mcp.MissionScopedTokens`, default on) and bound to the captain's Armada MCP connection | MCP only; refused on REST, WebSocket and the Harbor link; acts as the mission's owner, only while the mission is `Assigned` or `InProgress` on that captain; may additionally update the context of the mission's own vessel (F-36). May call `cli_permission_prompt` for its own mission; can never decide, remember, or change CLI permission rules or policies, even when the mission's owner is an admin |
-| Loopback MCP caller | No credential, MCP listener bound to loopback, caller on loopback, `Mcp.AllowUnauthenticatedLoopback` true (default) | The default tenant's tenant admin (the local Claude Code setup); since F-25 every by-id tool is confined to the default tenant, so this caller is not unscoped. Mission captains no longer use it (F-36); see O-20 for the residual |
-| Harbor | Link upgrade with `x-access-key` = an Armada credential (bearer token, session token, or API key) | The credential's tenant and user; unauthenticated links only from loopback to a loopback-bound Admiral, with no owning user (`x-user-guid` is never read), so they never satisfy `RequireHarborForLaunch` for a mission that has a user |
+| User session | `POST /api/v1/authenticate` with email and password or a one-time code; sent as `X-Token`. A row with a token hash, so signing out ends it | The user's tenant; `IsAdmin` users are global admins, `IsTenantAdmin` users administer their tenant. The only identity that can be elevated |
+| Personal or harness token | `Authorization: Bearer <token>`; server-generated, shown once, stored as a SHA-256 hash and an AES-256-GCM copy, redacted on every read. A harness token works on MCP only | The owning user, without the acts left to a present person |
+| Run token of a conversation turn | `X-Token: armada_rt_...`, random, stored by hash, minted for one turn | MCP only; refused on REST, WebSocket and the Harbor link; acts as the conversation's executive, held to what the people whose messages it answers could do; a state-changing call outside the executive's [authority](AUTHORITY.md) becomes a proposal; decides alone when other credentials are present; stops when the turn ends (F-31) |
+| Run token of a mission | The same, minted at each launch for one mission on one captain | MCP only, as above; acts as the mission's employee with no role of the person it works for; may call only the tools `McpRunScope` lists; stops when the mission leaves `Assigned` or `InProgress`, changes captain, is launched again, or its process exits (F-36). May call `cli_permission_prompt` for its own mission; can never decide, remember, or change CLI permission rules or policies |
+| Harbor | Link upgrade with `x-access-key` = a Harbor credential whose scope is that Harbor's id | The creating user's tenant and user, on the link and on that Harbor's own status reads. Without a credential only from loopback to a loopback-bound Admiral with `Harbor.RequireAuth` off, with no owning user |
 | Proxy user | Shared proxy password (challenge-response); the proxy refuses to start with a blank or default password (F-30) | Reaches only the relay; every relayed call still needs Armada credentials (no per-user identity at the proxy, see O-11) |
 
 ### Authorization
@@ -51,13 +49,16 @@ Every REST route and every MCP tool declares an explicit requirement: a resource
   and before any route handler runs. Handlers additionally check the same registry (by concrete path) and apply
   tenant and owner scoping to the data they read and write.
 - **MCP:** `McpToolAuthorizationRegistry` holds one line per tool name. Every registered tool is wrapped so the
-  requirement is checked against the caller of each call: the MCP request's credential, the loopback default
-  context, or the Ask Armada caller an approved proposal runs as.
+  requirement is checked against the caller of each call: the MCP request's credential, or the person who
+  approved the proposal that the call runs for.
 - **Fail closed:** a route or tool without a declaration is treated as `AdminOnly`, logged at startup and at use,
   and fails `E2E.AuthorizationCoverage` (which also fails on declarations the server no longer registers).
 - **WebSocket `/ws`:** the upgrade requires a credential; every command requires a global admin. Mission, voyage,
   captain, check-run, mission-activity, and approval events reach the sockets that can read that record. Other events
   reach sockets of the entity's tenant (global admins can opt in to all tenants).
+- **Employees:** a call made with a run token is the employee's, and is decided by the acts that stay with a person,
+  the employee's duty and authority, and what the person behind the request could do. See
+  [AUTHORITY.md](AUTHORITY.md#how-a-call-is-decided), F-62 and F-63.
 - **Bypass rules:** global admins pass every level; tenant admins pass `TenantAdmin` within their tenant; tenant
   admins cannot modify, delete, or mint credentials for a global admin account.
 
@@ -71,22 +72,25 @@ MCP, WebSocket, and the inbox.
 
 | Action | Who | Enforcement |
 |--------|-----|-------------|
-| Raise a request (`cli_permission_prompt`) | Only a captain's own mission- or thread-scoped session, which presented its token | The tool refuses every other caller (`Forbidden`), including the unauthenticated loopback identity and people's credentials; the request is bound to the session's mission or thread (the thread owner is checked against the token) |
+| Raise a request (`cli_permission_prompt`) | Only a captain, with its own run token | The tool refuses every other caller (`Forbidden`), including people's credentials; the request is bound to the session's mission or thread (the thread owner is checked against the token) |
 | See a request | Global admins; tenant admins of the request's tenant; the owner of the thread or mission | Other callers get `404` / `NotFound`; scoped captain sessions see nothing; WebSocket events go only to these recipients |
-| Decide (allow once, deny) | Global admins; tenant admins of the request's tenant; the owner only when `Permissions.AllowOwnerApproval` is true (default false) | `403` / `Forbidden`; decisions are a database compare-and-set, so a second decision gets `409` / `Conflict` |
+| Decide (allow once, deny) | Global admins; tenant admins of the request's tenant; the person an executive answers to, for work of its organization; otherwise the owner, only when `Permissions.AllowOwnerApproval` is true (default false) | `403` / `Forbidden`; decisions are a database compare-and-set, so a second decision gets `409` / `Conflict` |
 | Allow and remember (stores an allow rule) | Global admins; tenant admins of the request's tenant | `403`; the owner can never create a rule through a decision |
-| Decide over MCP | As above, and only with a presented credential | Captain sessions (mission or thread tokens) and the unauthenticated loopback identity are refused, so a captain cannot approve its own prompt even through the loopback port |
-| Decide, change rules, or change policies from an Ask thread | Nobody | `AskToolPolicy` refuses `decide_cli_permission_request`, the rule tools, and `set_captain_cli_permission_policy` in thread-scoped calls (never turned into proposals) |
+| Decide over MCP | As above, and only with a presented credential | Run tokens are refused, so a captain cannot approve its own prompt. A harness token decides only when its owner lent it that approval; another token is refused with `PersonOnly` |
+| Decide, change rules, or change policies from a conversation | Nobody | `AskToolPolicy` refuses `decide_cli_permission_request`, the rule tools, `set_captain_cli_permission_policy` and `set_employee_cli_permission_policy` in calls of a turn (never turned into proposals) |
 | Create, update, delete rules | Global admins (any tenant, or `TenantId` null for every tenant); tenant admins (their own tenant only) | Rules are tenant-scoped: a tenant admin's rule always gets their tenant, `Vessel` and `Captain` rules take the target's tenant, and a rule for every tenant needs a global admin to change it. Rule reads return the caller's tenant plus rules for every tenant |
 | Set a captain's policy | Global admins; tenant admins of the captain's tenant | `PUT /api/v1/captains/{id}/cli-permission-policy` and `set_captain_cli_permission_policy`; captain create (TenantAdmin) accepts it, captain update keeps it |
-| Set an Ask thread's policy | The thread owner; `Bypass` only when the owner is a global or tenant admin | `404` for other users' threads, `403` for a non-admin `Bypass` |
+| Set an employee's policy | Global admins; tenant admins of the employee's tenant; `Bypass` only a signed-in person, never a token or an employee | `PUT /api/v1/employees/{id}/cli-permission-policy` and `set_employee_cli_permission_policy`; employee create and update do not take it |
+| Set a conversation's policy | The thread owner; `Bypass` only when the owner is a global or tenant admin | `404` for other users' threads, `403` for a non-admin `Bypass` |
 | Change the server defaults (`Permissions`) | Global admins | `PUT /api/v1/settings` (AdminOnly) |
 
 Request inputs are stored redacted (`SecretRedactor` on the input JSON, the summary, and the suggested rule; input
 clipped to 16,000 characters); the original input is held only in memory by the waiting call, and an allowed tool runs
-with that original input. Pending requests expire (`Permissions.PromptTimeoutSeconds`, 10-3600, default 600) and are
+with that original input. A request nobody answers within `Permissions.PromptParkSeconds` (10-3600, default 600)
+stops its run and stays open; only the redacted input is kept, with a hash of the original, and the answer applies to a call
+of the next run with the same tool and input. An allowed call is used once. Requests are
 cancelled when their turn or mission process ends or the Admiral no longer waits for them (for example after a
-restart); expired and cancelled requests are denials.
+restart), except parked ones; cancelled requests are denials.
 
 ### Push notifications
 
@@ -96,33 +100,23 @@ by `PushNotificationService`; device access lives in `PushDeviceAccess`.
 
 | Concern | Handling |
 |---------|----------|
-| Who registers | Any signed-in user, for themselves only (`TenantId` and `UserId` come from the credential, never the body). Captain sessions (mission- or thread-scoped tokens) get `403` |
+| Who registers | Any signed-in user, for themselves only (`TenantId` and `UserId` come from the credential, never the body). Captains (run tokens) get `403` |
 | Who manages a device | The owner, tenant admins of the device's tenant, global admins; everyone else gets `404` (existence is not disclosed). Listing another user's devices needs a tenant admin of that user's tenant or a global admin (`403`) |
 | Token handling | The Expo push token is stored in plain text (it must be sent to Expo) and is masked in every API response (prefix plus the last four characters), so a token cannot be read back through the API, request history, or another user's listing. Registering a token another user or tenant holds deletes that device and creates a new one with a new id for the caller (a phone that changes accounts; F-42), so the previous owner's app never trusts pushes for the new owner; because tokens are never returned, taking over someone else's device requires already holding its token, which only the device and Expo have |
-| Recipients | The same visibility rules as the inbox and WebSocket, limited to the entity's tenant: Ask proposals to the thread owner only; CLI permission requests, mission reviews, and deployment approvals to the owner and the tenant's admins (CLI permission recipients are also checked with `CliPermissionAccess.CanView`); failures, stalled captains, and finished voyages to the owner (the tenant's admins when there is no active owner). Global admins of other tenants are not pushed (they still see the items in their inbox). Inactive users and devices are skipped |
-| Payload content | Title and body are bounded (64 and 178 characters), collapsed to one line, and pass through `SecretRedactor`; they never include diffs, failure reasons, tool input, or command text beyond a 60-character redacted summary of a CLI permission request or Ask proposal, but they do name entities and that summary is the start of a command (F-53). `data` holds only a dashboard path, the kind, the entity id, the category, and (for the owner) the Ask thread id. Payloads transit Expo, Apple, and Google, which is why they stay minimal |
-| Actions | The iOS category `armada_approve_deny` is only advertised to recipients who may decide (the thread owner for Ask proposals; `CliPermissionAccess.CanDecide` for CLI permission requests). The app performs the action through the existing authenticated REST routes, which enforce the same checks again; the server accepts no action from the push channel itself. The app acts only on a push naming a device it registered with that Admiral (F-39), and Approve opens the full request for an in-app approval instead of deciding from the truncated notification (F-40); Deny is sent directly |
+| Recipients | The same visibility rules as the inbox and WebSocket, limited to the entity's tenant: proposals to the thread owner only; CLI permission requests, mission reviews, and deployment approvals to the owner and the tenant's admins (CLI permission recipients are also checked with `CliPermissionAccess.CanView`); failures, stalled captains, and finished voyages to the owner (the tenant's admins when there is no active owner). Global admins of other tenants are not pushed (they still see the items in their inbox). Inactive users and devices are skipped |
+| Payload content | Title and body are bounded (64 and 178 characters), collapsed to one line, and pass through `SecretRedactor`; they never include diffs, failure reasons, tool input, or command text beyond a 60-character redacted summary of a CLI permission request or proposal, but they do name entities and that summary is the start of a command (F-53). `data` holds only a dashboard path, the kind, the entity id, the category, and (for the owner) the conversation id. Payloads transit Expo, Apple, and Google, which is why they stay minimal |
+| Actions | The iOS category `armada_approve_deny` is only advertised to recipients who may decide (the thread owner for proposals; `CliPermissionAccess.CanDecide` for CLI permission requests). The app performs the action through the existing authenticated REST routes, which enforce the same checks again; the server accepts no action from the push channel itself. The app acts only on a push naming a device it registered with that Admiral (F-39), and Approve opens the full request for an in-app approval instead of deciding from the truncated notification (F-40); Deny is sent directly |
 | Expo access token | `Push.ExpoAccessToken` (optional; enhanced push security) is a secret: redacted as `********` in `GET /api/v1/settings` and kept when PUT sends the redacted value back; it is only sent to Expo as a bearer token. Changing `Push` settings is AdminOnly |
 | Abuse and failure | Per-user rate limit (`Push.MaxPerUserPerMinute`) and dedupe window (`Push.DedupeWindowSeconds`) bound the volume, including test pushes. Delivery is asynchronous on a bounded queue (oldest dropped when full); a transport failure is logged and retried with backoff for transient errors, and never fails the triggering request. Devices reported `DeviceNotRegistered` are deactivated. At most `Push.MaxDevicesPerUser` (default 10) devices per user are active; registering beyond it deactivates the least recently seen (F-49). Deleting a user or tenant deletes its devices |
 | Tests | `E2E.Push`, `Services.PushNotifications`, and `Database.PushDevices` (all four providers) cover scoping (cross-tenant `404`), re-own under a new id, the device cap, masking, redaction of the access token, recipient selection, payload redaction and truncation, and failure isolation; a recording transport is used, never the real Expo service |
 
 ### Safe defaults
 
-- The Admiral refuses to listen on a non-loopback hostname while default credentials are in use
-  (`admin@armada` with the password `password`, or the seeded `default` bearer token), unless
-  `AllowDefaultCredentialsOnNetwork` is true. Headless installs set `ARMADA_INITIAL_ADMIN_PASSWORD` before the first
-  start; Docker compose requires it.
-- A session for an `admin@armada` account that still has the default password is flagged
-  (`PasswordChangeRequired` on authenticate and whoami) but not blocked; the dashboard shows a password change
-  screen that can be skipped after a risk confirmation (the default credentials banner stays), and the TUI shows a
-  header warning. (The server-side block was removed at the user's request so the TUI
-  and API work on a fresh local install.)
-- The seeded `default` bearer token stops working, and is deactivated, once its owner's default password is changed
-  (chosen over "once another credential exists" because the password change is the explicit "this install is now
-  secured" step, and it keeps the README's local `Bearer default` workflow working until then).
-- The dashboard shows a persistent warning banner to admins and tenant admins while defaults are in use.
+- No password or token is known in advance. The first administrator's password is generated and shown once, or comes from
+  `ARMADA_INITIAL_ADMIN_PASSWORD`. An upgrade disables the default password and deletes the `default` token, and prints
+  a one-time sign-in code when the administrator still had that password.
 - Self-registration (`POST /api/v1/onboarding`) is off by default.
-- MCP is authenticated by default; unauthenticated calls are accepted only on a loopback-bound listener (D2).
+- MCP needs a credential on every listener, loopback included (2.0.0; D2 had exempted loopback).
 - MCP tool calls are rate limited per client (`Mcp.ToolCallsPerSecond`, default 100, 0 disables); a call over the
   limit gets a tool result with `isError` true.
 
@@ -163,7 +157,7 @@ and the server log for them.
 | F-07 | High | Install defaults | Default credentials (`admin@armada` / `password`, `Bearer default`) worked on every binding; the Docker config bound `0.0.0.0`. | Non-loopback bind refused while defaults are in use; forced password change; seeded token retired after the change; `ARMADA_INITIAL_ADMIN_PASSWORD`; dashboard banner. |
 | F-08 | High | REST | The synthetic API-key identity `system@armada` (tenant `ten_system`, global admin) was seeded with the password `system`, and `POST /api/v1/authenticate` accepted it. | Password login is refused for the system tenant and user; the stored password is random. |
 | F-09 | High | REST | A tenant admin could take over a global admin sharing its tenant: change the global admin's password (`PUT /api/v1/users/{id}`), mint a credential for it (`POST /api/v1/credentials`), or set a chosen token on its credential (`PUT /api/v1/credentials/{id}`). | Only a global admin may modify, delete, or mint credentials for a global admin; tokens are always server-generated and never changed by update. |
-| F-10 | High | REST | Self-registration was on by default: anyone who could reach the Admiral could create a user in any tenant whose id they knew (`default` is well known), then use every `Authenticated` route, including Ask threads (O-02). | `AllowSelfRegistration` defaults to false (new installs and the Docker configs). |
+| F-10 | High | REST | Self-registration was on by default: anyone who could reach the Admiral could create a user in any tenant whose id they knew (`default` is well known), then use every `Authenticated` route, including conversations (O-02). | `AllowSelfRegistration` defaults to false (new installs and the Docker configs). |
 | F-11 | High | REST, MCP, WebSocket | Deleting a vessel recursively deleted `vessel.LocalPath` and `docks/<vessel.Name>`, both caller-controlled: a tenant admin could delete any directory the Admiral could write. Dock provisioning force-removed a non-repository `LocalPath`. | Directories are removed only when strictly inside `ReposDirectory` / `DocksDirectory` (symlinks refused); otherwise left in place with a warning. |
 | F-12 | Medium | REST | Credential list and read returned every bearer token in full (a tenant admin saw every user's token); a client could choose its own token. | Tokens shown once at creation and masked (`****abcd`) on every read; server-generated only. |
 | F-13 | Medium | REST | `GET`/`PUT /api/v1/settings` returned the remote tunnel password and enrollment token. | Returned as `********`; a masked value sent back keeps the stored secret. |
@@ -177,19 +171,19 @@ and the server log for them.
 | F-21 | Medium | Containers | Images ran as root and used floating base tags. | Non-root (`APP_UID` 1654; nginx-unprivileged UID 101 on 8080) and pinned patch tags. |
 | F-22 | Medium | Supply chain | No dependency scanning; the dashboard had a high npm advisory (undici, dev dependency). | `.github/workflows/security.yml` (NuGet vulnerable including transitive, `npm audit --audit-level=high`); lockfile updated. |
 | F-23 | High (mitigated) | Captains | CLI captains always ran with auto-approve flags (`--dangerously-skip-permissions`, `--full-auto` or the bypass flag on Windows, `--approval-mode yolo`, `--force`, `--auto`, `--yolo`). | Per-captain `autoApprove` switch honored by every CLI runtime; default unchanged (on); documented in [Running agents safely](#running-agents-safely). |
-| F-24 | Low | REST | The keyword `POST /api/v1/ask` responder shipped beside Ask threads (D3). | Removed with `AskArmadaService` and the `armada ask` CLI command. |
+| F-24 | Low | REST | The keyword `POST /api/v1/ask` responder shipped beside conversations (D3). | Removed with `AskArmadaService` and the `armada ask` CLI command. |
 | F-25 | High | MCP | O-01: 62 MCP tools read or acted on entities by id in any tenant, and create/update tools accepted other tenants' ids as references (`create_mission`, `dispatch`, `enqueue_merge`, `send_signal`, `add_vessel` fleet, memory sources, persona default captain). `stop_all` recalled every tenant's captains; `token_usage_summary`, `papercut_summary`, `list_prompt_templates`, and `health_check_model_endpoints` were server-wide. | W1.9: every by-id tool resolves the entity through `McpCallerScope` (global admin any tenant, tenant admin own tenant, user own entities: the REST rule) and answers the same not-found error as for a missing id; referenced ids are validated the same way; the server-wide tools are scoped to the caller (papercut events now carry the mission's tenant and user; `POST /api/v1/model-endpoints/health-check` too). `E2E.McpTenantIsolation` drives every advertised tool that takes an id as tenant B against seeded tenant A entities. |
 | F-26 | Medium | Authentication | O-05: passwords were unsalted SHA-256; no rate limiting on `/authenticate`, `/tenants/lookup`, `/onboarding`, or credential guessing. | Salted PBKDF2-HMAC-SHA256 (600,000 iterations) over the SHA-256 the API already accepts, so `PasswordSha256` is unchanged; legacy hashes are upgraded at startup and on login; constant-time verification (and API key comparison). `loginRateLimit` settings: per account (10 failures in 15 minutes) and per client address (50), lockout 15 minutes doubling up to 24 hours, 429 with `Retry-After` on `/authenticate`, credential-bearing REST and MCP requests, `/tenants/lookup`, `/onboarding`. |
-| F-27 | High | REST (Ask) | O-02: Ask thread turns (any authenticated user) ran CLI captains on the host with the captain's auto-approve flags. | `Ask.CaptainAutoApprove` (default false): turns and narrations launch the captain with auto-approve forced off (Claude Code: `--permission-mode acceptEdits --allowedTools mcp__armada`; shell and edits outside the temporary working directory are refused in print mode, not prompted, so a turn cannot hang). Verified with a real Claude Code captain. |
+| F-27 | High | REST (Ask) | O-02: conversation turns (any authenticated user) ran CLI captains on the host with the captain's auto-approve flags. | `Executives.CaptainAutoApprove` (default false): turns and narrations launch the captain with auto-approve forced off (Claude Code: `--permission-mode acceptEdits --allowedTools mcp__armada`; shell and edits outside the temporary working directory are refused in print mode, not prompted, so a turn cannot hang). Verified with a real Claude Code captain. |
 | F-28 | Medium | Captains | W1.5 remainder: no per-vessel auto-approve; Harbor-launched captains always ran with auto-approve on whatever the captain setting. | `Vessel.AutoApprove` (null uses the captain setting; true or false wins) on REST, MCP (`add_vessel` / `update_vessel` `autoApprove`, `clearAutoApprove`), and the dashboard vessel form; migration 76. Harbor launches carry the resolved decision. |
 | F-29 | Medium | Harbor link | O-04 (part): a credentialed Harbor could take over another Harbor's connection by reusing its id; a refused link marked the owner's Harbor disconnected. | Harbor ids are bound to the identity (tenant and user) that registered them; another identity, or an unauthenticated link, is refused before the live connection is replaced. |
 | F-30 | Medium | Proxy | O-11 (part): default proxy password `armadaadmin`; `GET /proxy-api/v1/instances` unauthenticated; no login rate limiting; `X-Forwarded-For` trusted; session cookie never `Secure`. | The proxy refuses to start with a blank or default password unless `AllowDefaultPassword` / `ARMADA_PROXY_ALLOW_DEFAULT_PASSWORD` is set (`ARMADA_PROXY_PASSWORD` sets it; the proxy compose file requires it); the Admiral warns when `remoteControl.password` is the default. The instance list needs a proxy session. Logins and tunnel handshakes are rate limited per address (429, `Retry-After`). Forwarded headers are ignored unless `TrustForwardedHeaders`; `SecureCookie` setting. |
-| F-31 | High | MCP | Reported by the usability workstream: a captain whose CLI also sent the user's own bearer credential next to the Ask thread token was authenticated by the bearer (it took precedence), bypassing the thread approval gate. | A thread token always wins; a thread token with a different identity, the API key, or an invalid bearer is refused (`Services.AskThreadTokenPrecedence`). |
+| F-31 | High | MCP | Reported by the usability workstream: a captain whose CLI also sent the user's own bearer credential next to the conversation token was authenticated by the bearer (it took precedence), bypassing the thread approval gate. | A run token always decides alone, whatever other credential is on the request, and a refused one is not rescued by a good credential (`Services.RunTokens`, `E2E.EmployeeTokens`). |
 | F-32 | Medium | REST | `POST /api/v1/merge-queue/purge` (batch) purged entries of any tenant by id. | The caller's tenant is passed to the purge (global admins unscoped). |
 | F-33 | High | MCP | Reported by the test remediation: MCP `enumerate` returned other tenants' records. The mission summary path (the default) had no tenant scope, and `model_endpoints`, `harbors`, `releases`, `check_runs`, `personas`, `prompt_templates`, `pipelines`, `playbooks`, `jobs`, `workflow_profiles`, `project_profiles` and `skills` enumerated server-wide. | Every entity type uses the same caller scope as its REST list (`E2E.McpTenantIsolation`: every entity type, summary and include paths, as tenant B). |
 | F-34 | Medium | REST, MCP (database) | The tenant- and user-scoped paginated enumerations of missions, voyages, captains, vessels, docks, signals and merge entries ignored the status / fleet / vessel / captain / voyage / mission / signal filters on some or all providers, so non-global-admin callers got the whole tenant back when filtering. | All four providers apply the same filters on every overload (`Database.ScopedEnumerationFilters`). |
 | F-35 | Low | MCP | Tool authorization refusals were untyped `isError` text. | They return `McpToolError` with `ErrorCode` `Forbidden`. |
-| F-36 | Medium | MCP | O-20 / O-04: local mission captains relied on the unauthenticated loopback identity (default tenant admin, whatever the mission's tenant), and Harbor-launched captains got no MCP credential. | Mission-scoped tokens (see Identities): minted per launch, bound per invocation (Claude Code, Codex, OpenCode, Mux), through the isolation plan with `IsolateCaptainLaunch` (all CLIs), via `ARMADA_MCP_URL` / `ARMADA_MCP_TOKEN` for API-endpoint captains, and shipped to Harbors in `HarborLaunchRequest.McpSessionToken` (the Harbor binds it against the advertised MCP URL). Tokens expire with the mission state, not only by time (`E2E.McpMissionToken`, `Services.HarborMissionToken`). |
+| F-36 | Medium | MCP | O-20 / O-04: local mission captains relied on the unauthenticated loopback identity (default tenant admin, whatever the mission's tenant), and Harbor-launched captains got no MCP credential. | Run tokens (see Identities): minted per launch, bound per invocation (Claude Code, Codex, OpenCode, Mux), through the isolation plan of every launch since 2.0.0 (all CLIs except Antigravity, which is refused while its profile holds an Armada entry), via `ARMADA_MCP_URL` / `ARMADA_MCP_TOKEN` for API-endpoint captains, and shipped to Harbors in `HarborLaunchRequest.McpSessionToken` (the Harbor binds it against the advertised MCP URL). Tokens expire with the mission state, not only by time (`E2E.EmployeeTokens`, `Services.HarborMissionToken`). |
 | F-37 | Medium | REST | O-06 / O-17: new tenants were seeded with `admin@armada` / `password`; `PUT /api/v1/users/{id}` changed the caller's own password without the current one. | The creator supplies `AdminPassword` or a random password is generated and returned once (`TenantCreateResult.AdminPassword`); a self-service password change through `PUT /api/v1/users/{id}` needs `CurrentPassword` (400 missing, 403 wrong) (`E2E.AccountSecurity`). |
 | F-38 | Low | Proxy | Native clients (W5.2, P1): the proxy session reached the Admiral. The HTTP relay copied every request header into the tunnel envelope, including `Cookie` (the proxy session cookie) and `X-Armada-Proxy-Session`; only the Admiral's relay service dropped them before its loopback request. Proxy sessions were also held under the raw token as the dictionary key. | The proxy strips `X-Armada-Proxy-Session` and `Cookie` before a request enters the tunnel, and strips `armada-proxy-session.*` subprotocol entries before a `/ws` open is relayed (the Admiral drops such entries too, defense in depth). Proxy sessions are keyed by the SHA-256 of the token. Bearer sessions for native clients are added with a strict separation: `Authorization: Bearer` is a proxy credential only on `/proxy-api/*`; on relayed `/api/v1/*` and `/ws` it (and `X-Token`, `X-Api-Key`, `armada-token.*`, `?token=`) is the Admiral's and is relayed untouched, and the proxy session travels only in `X-Armada-Proxy-Session` or an `armada-proxy-session.<base64url>` subprotocol entry. The first credential location present wins (no fallback to the cookie). The login response is `Cache-Control: no-store`. Same 24 hour expiry, logout invalidation, and per-address login lockout as the cookie. Cookie behavior for browsers is unchanged; bearer and header credentials are not sent automatically by browsers, so they add no CSRF exposure, and the cookie stays `HttpOnly; SameSite=Lax`. |
 | F-39 | Medium | Mobile push | A notification without `deviceId` was trusted, so Approve / Deny ran for forged pushes (Expo enhanced push security off by default). | Approve / Deny run only for a push whose `deviceId` names a device this app registered for exactly one profile; every other push only opens its validated link. docs/MOBILE.md recommends enhanced push security with `push.expoAccessToken`. Jest `pushContext`, `pushRegistration`. |
@@ -211,14 +205,31 @@ and the server log for them.
 | F-55 | Info | Supply chain | The mobile app was not in the CI `npm audit`; decode-uri-component (via expo-router) has a DoS advisory. | `security.yml` job `npm-mobile` runs `scripts/mobile/check-npm-audit.py` (high and critical must be in the reviewed `audit-allowlist.json`: braces and node-forge, build tooling with no fix). decode-uri-component cannot be overridden (0.3+ is ESM-only), so incoming links whose query is not valid percent-encoding, or longer than 2048 characters, are refused before expo-router parses them. |
 | F-56 | Info | Mobile | Requirements for the planned backup / restore on mobile (secrets in the zip, share sheet, file protection, typed confirmation). | W4 backup/restore screen. |
 
+### Fixed in 2.0.0
+
+Until 1.8.0 there were five ways to act as an administrator without being anyone: F-57 to F-61. 2.0.0 removes all five, so
+every act has a person, a program's token of a person, or an employee behind it. F-62 to F-64 are about what each of those
+may do.
+
+| Id | Severity | Surface | Finding | Fix |
+|----|----------|---------|---------|-----|
+| F-57 | High | MCP (loopback) | With `Mcp.AllowUnauthenticatedLoopback` on (the default), any process on the Admiral host, a captain included, could call MCP with no credential as the default tenant's tenant admin (O-20). | The setting and the exception are removed; MCP asks for a credential on every listener. `armada mcp install` gives each harness a harness token that works on MCP only. `E2E.SecurityDefaults`, `E2E.HarnessTokens` |
+| F-58 | Medium | CLI | `armada mcp stdio` opened the database itself, with no identity and no checks (O-18). | It is a bridge to the running Admiral and sends a run token or a harness token. `E2E.HarnessTokens` (`bridge_is_the_admiral`) |
+| F-59 | High | REST, CLI, Harbor | The `apiKey` in `settings.json` acted as `system@armada`, a global admin. Every process that could read the file, captains on the Admiral host included, was that administrator. | There is no API key. `X-Api-Key` is not read, the setting is ignored, and `armada doctor` names one left in the file. The CLI and the TUI use the session of `armada login`. `E2E.Authentication` (`x_api_key_header_is_not_read`) |
+| F-60 | High | Install defaults | `admin@armada` with the password `password` and the bearer token `default` were seeded on every install. F-07 only refused them on a network listener. | No password or token is known in advance. The first password is generated and shown once, or comes from `ARMADA_INITIAL_ADMIN_PASSWORD`. An upgrade disables the default password, deletes `default`, and prints a one-time sign-in code. `E2E.FirstCredential` |
+| F-61 | High | Sessions | A session token was the user and tenant encrypted with AES-CBC under `sessionTokenEncryptionKey` from `settings.json`, with no integrity check and no record on the server. Whoever read the key could make a session for any user, and signing out ended nothing. | A session is a database row stored by hash, ended by sign-out and by a new password. The setting is ignored, and old sessions end at the upgrade. `E2E.AccountSecurity` (`password_change_ends_other_sessions`), `E2E.Elevation` (`ended_by_sign_out_and_restart`) |
+| F-62 | High | MCP (runs) | The run token of a mission acted as the mission's owner with that person's role, and a conversation turn as the thread's owner. A prompt, a repository or an imported issue could steer a captain into any act its owner could do. | A run acts as its employee. A call is allowed by the employee's duty or by an [authority](AUTHORITY.md) item a person granted, and never beyond what the person behind the request could do; anything else waits for approval or is refused with `AuthorityRequired`. Every call is in the agent audit. `E2E.EmployeeTokens`, `E2E.AuthorityFuzz`, `Services.AuthorityDecisionTable` |
+| F-63 | High | REST, MCP | Any credential of a person could do every act of that person: a script or a coding agent holding a personal token could approve work, create users and tokens, store rules that run commands without asking, and grant rights. | [Acts that stay with a person](AUTHORITY.md#acts-that-stay-with-a-person) need a signed-in session, and some an elevation; from the CLI and the TUI every such act needs one. Its owner can lend a harness token four kinds of approval, never the other acts. `Services.PersonOnly`, `E2E.Elevation`, `E2E.DelegatedApproval` |
+| F-64 | Medium | Database | Token values were stored in the clear (`credentials.bearer_token`), so the database and every backup of it held working tokens. | A token is stored as a hash and an AES-256-GCM copy under a master key kept outside the database. Showing it again takes a tenant admin with an elevation and a reason, and is recorded and announced before the value leaves. The column is dropped. The pre-upgrade backup still holds the old values, and `armada token rotate --issued-before-upgrade` replaces them. `E2E.TokenReveal` |
+
 ### Open
 
 | Id | Severity | Surface | Finding | Owner |
 |----|----------|---------|---------|-------|
 | O-01 | High (multi-tenant only) | MCP | 62 non-admin MCP tools read or changed entities by id without a caller tenant check. | Closed in W1.9 (F-25). `status` is tenant-scoped like `GET /api/v1/status` (O-03, closed). |
-| O-02 | High | REST (Ask, chat, planning) | Any authenticated user could start an Ask thread turn, which ran a CLI captain on the Admiral host with that captain's auto-approve flags. | Closed in W1.9 (F-27) for Ask turns; since CLI tool permissions an Ask turn resolves its own policy (default `ApproveInArmada`) and bypasses only when an admin sets the thread to `Bypass` or `Ask.CaptainAutoApprove` is true. Direct captain chat and planning (`TenantAdmin`) still use the captain's own setting. Residual: in `acceptEdits` mode Claude Code may still edit files and run file-system commands inside the turn's temporary working directory; other runtimes keep their documented auto-approve-off behavior (Codex `--sandbox workspace-write`, Gemini `auto_edit`, Mux `deny`). Owner: W6.3. |
+| O-02 | High | REST (Ask, chat, planning) | Any authenticated user could start a conversation turn, which ran a CLI captain on the Admiral host with that captain's auto-approve flags. | Closed in W1.9 (F-27) for conversation turns; since CLI tool permissions a conversation turn resolves its own policy (default `ApproveInArmada`) and bypasses only when an admin sets the conversation or the executive to `Bypass`, or sets `Permissions.TurnDefaultPolicy` to it (2.0.0 moved `Executives.CaptainAutoApprove` there). Direct captain chat and planning (`TenantAdmin`) still use the captain's own setting. Residual: in `acceptEdits` mode Claude Code may still edit files and run file-system commands inside the turn's temporary working directory; other runtimes keep their documented auto-approve-off behavior (Codex `--sandbox workspace-write`, Gemini `auto_edit`, Mux `deny`). Owner: W6.3. |
 | O-03 | Medium | REST, WebSocket | `GET /api/v1/status` and the WebSocket `subscribe` snapshot are server-wide: captain and mission counts, active voyage titles, and the last signals of every tenant reach any authenticated user. | Closed: status is scoped to the caller's tenant on REST, the MCP `status` tool, and the WebSocket snapshot; global admins still see every tenant (`E2E.SurfaceScoping`). Server-wide `RemoteTunnel` and `MemoryPressureDeferrals` fields remain visible. |
-| O-04 | Medium | Harbor | Split-mode captains (experimental, D3) receive no MCP credential, so with authenticated MCP on a non-loopback Admiral their call-home tool calls are refused. | Closed (F-29 id takeover, F-36 credential). Decision: the token acts as the mission's owner and is visible to the Harbor host while the mission runs (a Harbor operated by another user of the tenant, or a shared Harbor, can use it over MCP until the mission leaves `InProgress`); it is never valid on REST, WebSocket or the Harbor link. Residual (post-1.0): an advertised MCP URL that is not plain `http://host:port/mcp` (https, path prefix) gets the token in the environment only, not a per-launch binding; Gemini and Cursor bind only with `IsolateCaptainLaunch`. |
+| O-04 | Medium | Harbor | Split-mode captains (experimental, D3) receive no MCP credential, so with authenticated MCP on a non-loopback Admiral their call-home tool calls are refused. | Closed (F-29 id takeover, F-36 credential). Decision: the token acts as the mission's owner and is visible to the Harbor host while the mission runs (a Harbor operated by another user of the tenant, or a shared Harbor, can use it over MCP until the mission leaves `InProgress`); it is never valid on REST, WebSocket or the Harbor link. Residual (post-1.0): an advertised MCP URL that is not plain `http://host:port/mcp` (https, path prefix) gets the token in the environment only, not a per-launch binding; Gemini and Cursor bind only with launch isolation. |
 | O-05 | Medium | Authentication | Passwords used unsalted SHA-256; no rate limiting or lockout. | Closed in W1.9 (F-26). Residual: lockouts are in memory (reset on restart); the WebSocket upgrade and Harbor link are not limited; behind a reverse proxy every client shares one address (raise `maxFailuresPerAddress`); an upgraded database cannot be used for password login by an older Admiral (UPGRADING.md). Owner: W1 follow-up. |
 | O-06 | Medium | REST | Creating a tenant seeds `admin@armada` with the default password in that tenant. It is caught by the banner and the password change prompt, but not by the startup bind guard once the server is running. | Closed (F-37). The dashboard and TUI tenant forms take an optional admin password and show a generated one once, in a copyable dialog. |
 | O-07 | Medium | REST, MCP (TenantAdmin) | Vessel `RepoUrl`, `LocalPath`, and `WorkingDirectory` are not validated: `file://` and local paths clone any repository the Admiral can read, a `RepoUrl` starting with `-` is a possible git option injection, and a prepared bare repository's hooks run during worktree operations. Vessel import browse defaults to the Admiral user's home directory and does not resolve symlinks in the requested path. | W1 follow-up (path and URL allow-lists, `--` before user arguments to git). |
@@ -232,9 +243,9 @@ and the server log for them.
 | O-15 | Medium | Docker (upgrade) | The Admiral container now runs as UID 1654: existing bind-mounted `db` and `logs` directories created by root must be made writable (`chown -R 1654:1654`). | W5 / operations (upgrade notes in DOCKER.md). |
 | O-16 | Low | Accounting | Operational events from `EmitEventAsync` carry no tenant or actor; authentication failures and authorization denials are not persisted events. | W1 follow-up (accounting). |
 | O-17 | Low | REST | Self-service password change through `PUT /api/v1/users/{id}` does not ask for the current password (`PUT /api/v1/account/password` does). | Closed (F-37). The dashboard and TUI Users pages ask for and send `CurrentPassword` when you change your own password. |
-| O-18 | Low | CLI | `armada mcp stdio` has no authentication: it opens the database directly as the OS user. | Accepted: trust boundary is the OS account that can read `~/.armada`. |
+| O-18 | Low | CLI | `armada mcp stdio` had no authentication: it opened the database directly as the OS user. | Closed in 2.0.0 (F-58): it is a bridge to the Admiral's MCP endpoint, opens no database, and sends a run token or a harness token (`E2E.HarnessTokens`). |
 | O-19 | Low | Dashboard | The new security strings (password change screen, banner, auto-approve toggle, token-shown-once dialog, vessel auto-approve field, login rate-limit message) are English in every locale. | W6.6. |
-| O-20 | Medium | MCP (loopback) | With `Mcp.AllowUnauthenticatedLoopback` on (default, D2), any process on the Admiral host can call MCP without a credential as the default tenant's tenant admin. That includes local mission captains (they get no token, so their calls act in the default tenant whatever the mission's tenant) and, in principle, an Ask turn's captain that avoids its configured token. Mitigations: since F-25 this caller is confined to the default tenant; Ask turns use a strict per-turn MCP config carrying the thread token (F-31 makes it win), and with auto-approve off (F-27) the CLI cannot run arbitrary shell commands to reach the port another way. Not changed to a least-privileged identity because the README's local Claude Code setup relies on it (D2). Operators who expose Ask to untrusted users, or run several tenants, should set `Mcp.AllowUnauthenticatedLoopback` false and give captains credentials. | Mostly closed (F-36): mission captains carry mission-scoped tokens and act as the mission's owner. Residual risk, documented: the loopback exception itself stays on by default (D2, the README's local Claude Code setup), so any other local process (including a captain that ignores its configuration, a Gemini or Cursor mission captain without `IsolateCaptainLaunch`, or a mission launched with `Mcp.MissionScopedTokens` false) can still call MCP as the default tenant's tenant admin. Multi-tenant installs should set `Mcp.AllowUnauthenticatedLoopback` false. Post-1.0 decision: default the loopback exception off once the README setup carries a token. |
+| O-20 | Medium | MCP (loopback) | With `Mcp.AllowUnauthenticatedLoopback` on (default, D2), any process on the Admiral host can call MCP without a credential as the default tenant's tenant admin. That includes local mission captains (they get no token, so their calls act in the default tenant whatever the mission's tenant) and, in principle, a conversation turn's captain that avoids its configured token. Mitigations: since F-25 this caller is confined to the default tenant; conversation turns use a strict per-turn MCP config carrying the thread token (F-31 makes it win), and with auto-approve off (F-27) the CLI cannot run arbitrary shell commands to reach the port another way. Not changed to a least-privileged identity because the README's local Claude Code setup relies on it (D2). Operators who expose Ask to untrusted users, or run several tenants, should set `Mcp.AllowUnauthenticatedLoopback` false and give captains credentials. | Closed in 2.0.0 (F-57): the setting and the exception are removed. Every MCP call needs a token, and one without a token is refused on loopback too. |
 
 ### Permission changes in W1
 
@@ -253,7 +264,6 @@ and the server log for them.
 | Tenant admin editing, deleting, or minting credentials for a global admin | Allowed | 403 |
 | Deleting `audit.*` events (REST and MCP) | Tenant admin (own tenant) | Global admin only |
 | `POST /api/v1/onboarding` | Enabled by default | Disabled by default (`AllowSelfRegistration`) |
-| Dashboard session of an `admin@armada` account with the default password | Full access | Full access, flagged; the dashboard prompts for a change (skippable after a risk confirmation) |
 | `PUT /api/v1/account/password` | (new) | Authenticated |
 | `POST /api/v1/ask` | Authenticated | Removed (D3) |
 
@@ -262,11 +272,11 @@ and the server log for them.
 Captains are AI coding agents that run as CLI processes on the Admiral host (or on a Harbor) with the operating
 system permissions of the account that runs Armada. By default each mission launches its runtime with its
 auto-approve or permission-bypass flag (the `Bypass` CLI tool permission policy, `Permissions.MissionDefaultPolicy`)
-so missions can run unattended; Ask turns default to `ApproveInArmada`. The policy is resolved per launch from the Ask
-thread, the vessel's `AutoApprove` override, the captain's `CliPermissionPolicy` (or its legacy `autoApprove` switch),
+so missions can run unattended; conversation turns default to `ApproveInArmada`. The policy is resolved per launch from the
+conversation, the employee, the captain, command rules that deny every tool,
 and the server defaults ([CAPTAINS.md](CAPTAINS.md#cli-tool-permissions)):
 
-| Runtime | `Bypass` (default for missions) | `Refuse` (`autoApprove` false) |
+| Runtime | `Bypass` (default for missions) | `Refuse` |
 |---------|--------------|--------------------------|
 | Claude Code | `--dangerously-skip-permissions` | `--permission-mode acceptEdits --allowedTools mcp__armada` (file edits allowed; Armada's MCP tools allowed because Armada authorizes each call; shell and other tools need allow rules in the project's Claude Code settings and are refused, not prompted, in print mode) |
 | Codex | `--sandbox workspace-write` (the `full-auto` approval mode; `codex exec` never prompts) or `--dangerously-bypass-approvals-and-sandbox` (on Windows, or with the `dangerous` approval mode) | `--sandbox workspace-write` (no approval bypass; writes confined to the workspace) |
@@ -290,7 +300,7 @@ A Harbor that advertises the `cli-permission-prompt` capability sets up the same
 host, against the scoped MCP server bound to the launch's token. Every other runtime (and Mux before 1.5.0), and every
 launch on a Harbor without that capability, runs `ApproveInArmada` as `Refuse`.
 
-With auto-approve on, a captain can run any command the Armada account can run: read files outside the dock,
+Under `Bypass`, a captain can run any command the Armada account can run: read files outside the dock,
 use credentials in the environment, and reach the network. Treat every mission prompt, repository, and Ask
 message as able to trigger that.
 
@@ -300,21 +310,20 @@ Recommendations:
    only the repository and cloud credentials the missions need.
 2. Use `Refuse` or `ApproveInArmada` for captains whose missions do not need unattended shell access. Set the
    captain's CLI tool permission policy on the captain page, with `PUT /api/v1/captains/{id}/cli-permission-policy`, or
-   with MCP `set_captain_cli_permission_policy`; the legacy switch still works (dashboard "Auto-approve agent tool
-   use", MCP `create_captain` / `update_captain` `autoApprove`, REST `runtimeOptionsJson` `{"autoApprove": false}`),
-   and so does the per-vessel override (Vessels, edit, "Agent Auto-Approve"; MCP `add_vessel` / `update_vessel`
-   `autoApprove`; REST `AutoApprove`), which wins over the captain for missions on that vessel. To change every mission
+   with MCP `set_captain_cli_permission_policy`, or set it on the employee, which wins over the captain. A `Deny` rule
+   for `*` on a vessel refuses commands there whatever the policy. To change every mission
    at once, set `Permissions.MissionDefaultPolicy`. Without `Bypass`, unattended missions that need shell commands
-   stall on approvals (`ApproveInArmada`, until the request expires) or fail (`Refuse`) unless a rule or the runtime's
+   stop and wait for an answer (`ApproveInArmada`) or fail (`Refuse`) unless a rule or the runtime's
    own configuration allows those commands. Harbor launches apply the same resolved setting.
-   Ask thread turns never bypass unless an admin sets the conversation to `Bypass`, or `Ask.CaptainAutoApprove` is true
-   (default false) and the captain bypasses: any authenticated user can start a turn, and Ask's proposal gate covers
-   Armada's MCP tools, not the CLI's own shell. Leave `Ask.CaptainAutoApprove` off unless every account that can use
+   Turns never bypass unless an admin sets the conversation or the executive to `Bypass`, or sets
+   `Permissions.TurnDefaultPolicy` to it: any authenticated user can start a turn, and Ask's proposal gate covers
+   Armada's MCP tools, not the CLI's own shell. Leave that default at `ApproveInArmada` unless every account that can use
    Ask is trusted with a shell on the Admiral host.
 3. Prefer Harbors on separate machines or VMs for untrusted repositories, and turn `RequireHarborForLaunch` on (default
    off) when captains must never run on the Admiral host.
-4. Keep the Admiral on localhost unless you need remote access; when you expose it, change the default password
-   first (the Admiral refuses otherwise) and put TLS in front of it.
+4. Keep the Admiral on localhost unless you need remote access; when you expose it, put TLS in front of it and give
+   each program its own token. Keep the master key apart from the database and its backups
+   ([OPERATIONS.md](OPERATIONS.md#the-master-key-and-token-reveals)).
 5. Review `audit.command` events (`enumerate` with entityType `events`, or the Events page) for commands run
    through workspace exec, fleet actions, check runs, Harbor probes, and merge queue tests. Commands a captain runs
    inside its own CLI session are visible in the mission log, not as audit events; under `ApproveInArmada` each one
@@ -324,11 +333,10 @@ Recommendations:
 
 - **`Bypass` is a shell as the Admiral's user.** A captain with its bypass flag can run any command the Armada (or
   Harbor) account can, read anything that account can read, and reach the network. It is the default for missions
-  (`Permissions.MissionDefaultPolicy` = `Bypass`) only for backward compatibility: before CLI tool permissions every
-  captain without `autoApprove: false` ran this way, and a prompting default would hold every existing fleet's missions
+  (`Permissions.MissionDefaultPolicy` = `Bypass`) because a prompting default would hold every fleet's missions
   on approvals. Installs that do not need unattended shell access should set the mission default to `Refuse` or
   `ApproveInArmada`. Only admins can choose `Bypass` for a captain or a thread.
-- **Owner approval.** With `Permissions.AllowOwnerApproval` on, the owner of a mission or Ask thread (a regular user)
+- **Owner approval.** With `Permissions.AllowOwnerApproval` on, the owner of a mission or conversation (a regular user)
   can allow the shell commands their own captain asks for, on the Admiral host (or Harbor), as the Armada account. That
   is equivalent to giving that user a shell there, scoped only by the requests their captain raises. Leave it off
   unless every user is trusted with that; admins can decide in any case.
@@ -342,7 +350,7 @@ Recommendations:
   Prefer narrow rules (`Bash(npm test:*)`), `Captain` or `Vessel` scope over `Global`, and deny rules for dangerous
   commands (deny rules win). "Allow and remember" pre-fills the request's suggested rule (the first program and
   subcommand as a prefix); review it before saving.
-- **`Ask.CaptainAutoApprove`.** When true, a captain's `Bypass` (policy or legacy `autoApprove`) applies to Ask turns,
+- **`Permissions.TurnDefaultPolicy` = `Bypass`.** A captain's `Bypass` then applies to turns,
   which any authenticated user of the tenant can start: every such user effectively gets that captain's shell.
 - **Rules are not a sandbox.** Rules and approvals apply only to tool calls the CLI asks permission for. File edits in
   the working directory are accepted without asking (`acceptEdits`), and Claude Code's own allow rules in the project's
@@ -378,23 +386,22 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | GET | `/openapi.json` | Documentation | ApiDocumentation:Read | None (public) | none | path | - |
 | GET | `/swagger` | Documentation | ApiDocumentation:Read | None (public) | none | path | - |
 | PUT | `/api/v1/account/password` | AuthRoutes | User:Update | Authenticated | caller tenant/user (handler) | typed JSON body | F-07 Fixed |
-| POST | `/api/v1/captains/{id}/chat` | AskRoutes | Captain:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | O-02 (captain setting; TenantAdmin) |
-| POST | `/api/v1/ask/threads/enumerate` | AskRoutes | AskThread:Read | Authenticated | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/ask/threads` | AskRoutes | AskThread:Create | Authenticated | caller tenant/user (handler) | no body / path | - |
-| GET | `/api/v1/ask/threads/{id}` | AskRoutes | AskThread:Read | Authenticated | caller tenant/user (handler) | path | - |
-| PUT | `/api/v1/ask/threads/{id}` | AskRoutes | AskThread:Update | Authenticated | caller tenant/user (handler) | no body / path | - |
-| DELETE | `/api/v1/ask/threads/{id}` | AskRoutes | AskThread:Delete | Authenticated | caller tenant/user (handler) | path | - |
-| POST | `/api/v1/ask/threads/{id}/messages/enumerate` | AskRoutes | AskThread:Read | Authenticated | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/ask/threads/{id}/messages` | AskRoutes | AskThread:Execute | Authenticated | caller tenant/user (handler) | no body / path | F-27 Fixed |
-| POST | `/api/v1/ask/threads/{id}/cancel` | AskRoutes | AskThread:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/ask/threads/{id}/summarize` | AskRoutes | AskThread:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/ask/threads/{id}/read` | AskRoutes | AskThread:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/ask/threads/{id}/actions` | AskRoutes | AskThread:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/ask/threads/{id}/proposals/{pid}/approve` | AskRoutes | AskThread:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/ask/threads/{id}/proposals/{pid}/reject` | AskRoutes | AskThread:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
-| GET | `/api/v1/ask/threads/{id}/work/{workId}` | AskRoutes | AskThread:Read | Authenticated | caller tenant/user (handler) | path | - |
-| GET | `/api/v1/ask/quick-actions` | AskRoutes | AskThread:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
-| PUT | `/api/v1/ask/threads/{id}/cli-permission-policy` | CliPermissionRoutes | AskThread:Update | Authenticated | thread owner only; `Bypass` needs a global or tenant admin (handler) | typed JSON body | - |
+| POST | `/api/v1/captains/{id}/chat` | ConversationRoutes | Captain:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | O-02 (captain setting; TenantAdmin) |
+| POST | `/api/v1/conversations/enumerate` | ConversationRoutes | Conversation:Read | Authenticated | caller tenant/user (handler) | no body / path | - |
+| POST | `/api/v1/conversations` | ConversationRoutes | Conversation:Create | Authenticated | caller tenant/user (handler) | no body / path | - |
+| GET | `/api/v1/conversations/{id}` | ConversationRoutes | Conversation:Read | Authenticated | caller tenant/user (handler) | path | - |
+| PUT | `/api/v1/conversations/{id}` | ConversationRoutes | Conversation:Update | Authenticated | caller tenant/user (handler) | no body / path | - |
+| DELETE | `/api/v1/conversations/{id}` | ConversationRoutes | Conversation:Delete | Authenticated | caller tenant/user (handler) | path | - |
+| POST | `/api/v1/conversations/{id}/messages/enumerate` | ConversationRoutes | Conversation:Read | Authenticated | caller tenant/user (handler) | no body / path | - |
+| POST | `/api/v1/conversations/{id}/messages` | ConversationRoutes | Conversation:Execute | Authenticated | caller tenant/user (handler) | no body / path | F-27 Fixed |
+| POST | `/api/v1/conversations/{id}/cancel` | ConversationRoutes | Conversation:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
+| POST | `/api/v1/conversations/{id}/summarize` | ConversationRoutes | Conversation:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
+| POST | `/api/v1/conversations/{id}/read` | ConversationRoutes | Conversation:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
+| POST | `/api/v1/conversations/{id}/actions` | ConversationRoutes | Conversation:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
+| POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | ConversationRoutes | Conversation:Execute | Authenticated | `ProposalRules`: the approver set, a role that covers the act, never a run (handler) | typed JSON body | - |
+| POST | `/api/v1/conversations/{id}/proposals/{pid}/reject` | ConversationRoutes | Conversation:Execute | Authenticated | `ProposalRules`: the approver set, and never a run (handler) | typed JSON body | - |
+| GET | `/api/v1/conversations/{id}/work/{workId}` | ConversationRoutes | Conversation:Read | Authenticated | caller tenant/user (handler) | path | - |
+| GET | `/api/v1/conversations/actions` | ConversationRoutes | Conversation:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | POST | `/api/v1/cli-permissions/requests/enumerate` | CliPermissionRoutes | CliPermission:Read | Authenticated | `CliPermissionAccess`: global admin all, tenant admin own tenant, user own threads and missions (handler) | typed JSON body | - |
 | GET | `/api/v1/cli-permissions/requests/{id}` | CliPermissionRoutes | CliPermission:Read | Authenticated | `CliPermissionAccess` (404 when not visible) | path | - |
 | POST | `/api/v1/cli-permissions/requests/{id}/decide` | CliPermissionRoutes | CliPermission:Execute | Authenticated | `CliPermissionAccess`: admins of the request's tenant, owner only with `Permissions.AllowOwnerApproval`; remember admins only (handler) | typed JSON body | - |
@@ -424,7 +431,6 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | PUT | `/api/v1/captains/{id}/cli-permission-policy` | CliPermissionRoutes | Captain:Update | TenantAdmin | captain's tenant (handler) | typed JSON body | - |
 | POST | `/api/v1/captains/{id}/unquarantine` | CaptainRoutes | Captain:Execute | TenantAdmin | caller tenant/user (handler) | no body / path | - |
 | POST | `/api/v1/captains/{id}/stop` | CaptainRoutes | Captain:Execute | TenantAdmin | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/captains/stop-all` | CaptainRoutes | Captain:Execute | TenantAdmin | caller tenant/user (handler) | no body / path | - |
 | GET | `/api/v1/captains/{id}/log` | CaptainRoutes | Captain:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | DELETE | `/api/v1/captains/{id}` | CaptainRoutes | Captain:Delete | TenantAdmin | caller tenant/user (handler) | path | - |
 | POST | `/api/v1/captains/delete/multiple` | CaptainRoutes | Captain:Delete | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
@@ -495,6 +501,9 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | GET | `/api/v1/history` | HistoryRoutes | History:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | POST | `/api/v1/history/enumerate` | HistoryRoutes | History:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | POST | `/api/v1/inbox/enumerate` | InboxRoutes | Inbox:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
+| GET | `/api/v1/inbox/{id}` | InboxRoutes | Inbox:Read | Authenticated | the kind's own scope; proposals by `ProposalRules` (404 when not the caller's) | path | - |
+| POST | `/api/v1/inbox/{id}/answer` | InboxRoutes | Inbox:Execute | Authenticated | `InboxAnswers`: the tool of the kind runs as the caller behind the authority gate; approvals are person-only, `approve_and_allow` needs an elevation and `Confirm`, an undeclared option is refused | typed JSON body | - |
+| POST | `/api/v1/inbox/{id}/snooze` | InboxRoutes | Inbox:Update | Authenticated | the caller's own inbox only | typed JSON body | - |
 | GET | `/api/v1/incidents` | IncidentRoutes | Incident:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | POST | `/api/v1/incidents/enumerate` | IncidentRoutes | Incident:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/incidents/{id}` | IncidentRoutes | Incident:Read | Authenticated | caller tenant/user (handler) | path | - |
@@ -573,6 +582,14 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | POST | `/api/v1/backlog` | ObjectiveRoutes | Objective:Create | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
 | PUT | `/api/v1/backlog/{id}` | ObjectiveRoutes | Objective:Update | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
 | DELETE | `/api/v1/backlog/{id}` | ObjectiveRoutes | Objective:Delete | TenantAdmin | caller tenant/user (handler) | path + query | - |
+| POST | `/api/v1/freezes` | FreezeRoutes | Freeze:Create | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
+| POST | `/api/v1/freezes/preview` | FreezeRoutes | Freeze:Read | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
+| POST | `/api/v1/freezes/enumerate` | FreezeRoutes | Freeze:Read | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
+| GET | `/api/v1/freezes/{id}` | FreezeRoutes | Freeze:Read | Authenticated | caller tenant; the service decides who (handler) | path | - |
+| POST | `/api/v1/freezes/{id}/release` | FreezeRoutes | Freeze:Update | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
+| POST | `/api/v1/lineages/enumerate` | LineageRoutes | Lineage:Read | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
+| GET | `/api/v1/lineages/{id}` | LineageRoutes | Lineage:Read | Authenticated | caller tenant; the service decides who (handler) | path | - |
+| POST | `/api/v1/lineages/{id}/close` | LineageRoutes | Lineage:Update | Authenticated | caller tenant; the service decides who (handler) | path | - |
 | POST | `/api/v1/employees` | EmployeeRoutes | Employee:Create | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | POST | `/api/v1/employees/enumerate` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/employees/by-name/{name}` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
@@ -585,6 +602,9 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | POST | `/api/v1/employees/{id}/revisions/{number}/rollback` | EmployeeRoutes | Employee:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/organization/tree` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | query | - |
 | GET | `/api/v1/organization/tree/{id}` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path + query | - |
+| POST | `/api/v1/audit/agents/enumerate` | AgentAuditRoutes | AgentAct:Read | Authenticated | tenant admin: tenant; person: acts done for them; employee: its team (service) | body + query | - |
+| GET | `/api/v1/audit/agents/{id}` | AgentAuditRoutes | AgentAct:Read | Authenticated | same (service) | path | - |
+| GET | `/api/v1/audit/agents/export` | AgentAuditRoutes | AgentAct:Read | Authenticated | same (service); at most 50,000 rows | query | - |
 | GET | `/api/v1/pipelines` | PipelineRoutes | Pipeline:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | POST | `/api/v1/pipelines/enumerate` | PipelineRoutes | Pipeline:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/pipelines/{name}` | PipelineRoutes | Pipeline:Read | Authenticated | caller tenant/user (handler) | path | - |
@@ -757,9 +777,8 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | GET | `/api/v1/workspace/vessels/{vesselId}/status` | WorkspaceRoutes | Workspace:Read | Authenticated | caller tenant/user (handler) | path | - |
 ## MCP tools
 
-Generated from `McpToolAuthorizationRegistry` (155 tools). Authentication: credential (`Authorization: Bearer`,
-`X-Token`, `X-Api-Key`) or, on a loopback-bound listener with `Mcp.AllowUnauthenticatedLoopback`, no credential
-(acts as the default tenant's tenant admin). Input: every tool deserializes its arguments into a typed `*Args` class.
+Generated from `McpToolAuthorizationRegistry` (155 tools). Authentication: a personal, harness or
+captain token. Input: every tool deserializes its arguments into a typed `*Args` class.
 "Caller scoping": every tool that takes an entity id resolves it through `McpCallerScope` (F-25, W1.9), proven for every
 advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET /api/v1/status` (O-03, closed).
 
@@ -784,6 +803,10 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `get_mission_log` | Mission:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_model_endpoint` | ModelEndpoint:Read | Authenticated | caller tenant/user | - |
 | `get_objective` | Objective:Read | Authenticated | caller tenant/user | - |
+| `freeze` | Freeze:Create | Authenticated | caller tenant; the service decides who | - |
+| `preview_freeze` | Freeze:Read | Authenticated | as `freeze` | - |
+| `unfreeze` | Freeze:Update | Authenticated | a person who is an admin of the tenant; refused in runs and conversations | - |
+| `get_lineage` | Lineage:Read | Authenticated | caller tenant; a person sees the lineages that run for them | - |
 | `get_employee` | Employee:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_organization_tree` | Employee:Read | Authenticated | caller tenant/user | - |
 | `get_pipeline` | Pipeline:Read | Authenticated | caller tenant/user | F-25 Fixed |
@@ -794,8 +817,8 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `get_runbook` | Runbook:Read | Authenticated | caller tenant/user | - |
 | `get_vessel` | Vessel:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_cli_permission_request` | CliPermission:Read | Authenticated | `CliPermissionAccess` | - |
-| `cli_permission_prompt` | CliPermission:Execute | Authenticated | handler: only a presented mission- or thread-scoped captain session; bound to its own mission or thread | - |
-| `decide_cli_permission_request` | CliPermission:Execute | Authenticated | handler: `CliPermissionAccess`; requires a presented credential; refused for captain sessions and in Ask threads | - |
+| `cli_permission_prompt` | CliPermission:Execute | Authenticated | handler: only a captain with its run token; bound to its own mission or thread | - |
+| `decide_cli_permission_request` | CliPermission:Execute | Authenticated | handler: `CliPermissionAccess`; requires a presented credential; refused for captain sessions and in conversations | - |
 | `list_backlog_refinement_sessions` | ObjectiveRefinementSession:Read | Authenticated | caller tenant/user | - |
 | `list_backlog` | Objective:Read | Authenticated | caller tenant/user | - |
 | `list_objectives` | Objective:Read | Authenticated | caller tenant/user | - |
@@ -831,14 +854,14 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `delete_fleets` | Fleet:Delete | TenantAdmin | caller tenant/user | - |
 | `create_captain` | Captain:Create | TenantAdmin | caller tenant/user | - |
 | `update_captain` | Captain:Update | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `set_captain_cli_permission_policy` | Captain:Update | TenantAdmin | captain's tenant; refused for captain sessions and in Ask threads | - |
-| `create_cli_permission_rule` | CliPermission:Create | TenantAdmin | tenant admin own tenant (vessel or captain through `McpCallerScope`); global admin any or all tenants; refused in Ask threads | - |
-| `update_cli_permission_rule` | CliPermission:Update | TenantAdmin | rule's tenant; all-tenant rules global admin only; refused in Ask threads | - |
-| `delete_cli_permission_rule` | CliPermission:Delete | TenantAdmin | rule's tenant; all-tenant rules global admin only; refused in Ask threads | - |
+| `set_captain_cli_permission_policy` | Captain:Update | TenantAdmin | captain's tenant; refused for captain sessions and in conversations | - |
+| `set_employee_cli_permission_policy` | Employee:Update | TenantAdmin | employee's tenant; refused for captain sessions; `Bypass` is for people only | - |
+| `create_cli_permission_rule` | CliPermission:Create | TenantAdmin | tenant admin own tenant (vessel or captain through `McpCallerScope`); global admin any or all tenants; refused in conversations | - |
+| `update_cli_permission_rule` | CliPermission:Update | TenantAdmin | rule's tenant; all-tenant rules global admin only; refused in conversations | - |
+| `delete_cli_permission_rule` | CliPermission:Delete | TenantAdmin | rule's tenant; all-tenant rules global admin only; refused in conversations | - |
 | `delete_captain` | Captain:Delete | TenantAdmin | caller tenant/user | F-25 Fixed |
 | `delete_captains` | Captain:Delete | TenantAdmin | caller tenant/user | F-25 Fixed |
 | `stop_captain` | Captain:Execute | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `stop_all` | Captain:Execute | TenantAdmin | caller tenant/user | F-25 Fixed |
 | `release_captain` | Captain:Execute | TenantAdmin | caller tenant/user | F-25 Fixed |
 | `dispatch` | Voyage:Execute | TenantAdmin | caller tenant/user | - |
 | `create_mission` | Mission:Create | TenantAdmin | caller tenant/user | - |
@@ -923,7 +946,7 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 
 The dashboard socket is `/ws` on the REST port. The upgrade is authenticated in PreRouting before the handshake
 (401 otherwise) with a session token as `?token=` or in `Sec-WebSocket-Protocol` (`armada-token.<base64url>`), or
-the REST credential headers; Ask thread and mission tokens are refused. Query strings are no longer written to
+the REST credential headers; conversation and mission tokens are refused. Query strings are no longer written to
 request logs (F-15).
 
 | Route / command | Requirement | Tenant scoping | Input | Findings |
@@ -931,7 +954,7 @@ request logs (F-15).
 | upgrade `/ws` | Authenticated | n/a | token in query, subprotocol, or headers | F-15 Fixed |
 | route `subscribe` (optional `allTenants`) | Authenticated; `allTenants` honored for global admins only | Record events follow the record read; other events stay in the entity's tenant; status snapshot is tenant-scoped | typed message | O-03 Closed |
 | route `command` | Global admin (every command) | None (global admin acts on any tenant by id) | typed message, `action` + `data` | - |
-| commands `status`, `stop_captain`, `stop_all`, `stop_server` | Global admin | server-wide | typed | - |
+| commands `status`, `stop_captain`, `stop_server` | Global admin | server-wide | typed | - |
 | commands `list_fleets`, `get_fleet`, `create_fleet`, `update_fleet`, `delete_fleet` | Global admin | any tenant by id | typed | - |
 | commands `list_vessels`, `get_vessel`, `create_vessel`, `update_vessel`, `update_vessel_context`, `delete_vessel` | Global admin | any tenant by id | typed | F-11 Fixed (delete), O-07 Open |
 | commands `list_voyages`, `get_voyage`, `create_voyage`, `cancel_voyage`, `purge_voyage` | Global admin | any tenant by id | typed | - |
@@ -943,7 +966,7 @@ request logs (F-15).
 | commands `backup`, `restore` | Global admin | server-wide; arbitrary host paths | typed | O-12 Accepted |
 | commands `get_employee`, `create_employee`, `update_employee`, `retire_employee`, `get_prompt_template`, `update_prompt_template`, `get_pipeline`, `create_pipeline`, `update_pipeline`, `delete_pipeline` | Global admin | any tenant by name | typed | - |
 | commands `list_cli_permission_requests` (one page, `query.maxResults`), `decide_cli_permission_request` | Global admin (decisions also go through `CliPermissionAccess` as the socket's identity) | any tenant | typed | - |
-| server broadcasts (mission, voyage, captain, check-run, approval-needed, objective, deployment, incident, runbook-execution, Ask `ask.*`) | n/a | mission, voyage, captain, check-run, mission activity, and approval follow the record read; other entity events stay in the entity's tenant; `ask.*` to the owning user only | n/a | O-13 Open (unscrubbed output) |
+| server broadcasts (mission, voyage, captain, check-run, approval-needed, objective, deployment, incident, runbook-execution, Ask `conversation.*`, `turn.*` and `proposal.*`) | n/a | mission, voyage, captain, check-run, mission activity, and approval follow the record read; other entity events stay in the entity's tenant; `conversation.*`, `turn.*` and `proposal.*` to the owning user only | n/a | O-13 Open (unscrubbed output) |
 | server broadcasts `cli_permission.requested`, `cli_permission.resolved` | n/a | the request's approvers and owner: global admins of its tenant or opted in to all tenants, its tenant admins, the owning user; `canDecide` / `canRemember` computed per socket | n/a | - |
 
 ## Other entry points
@@ -951,11 +974,11 @@ request logs (F-15).
 | Entry point | Authentication | Authorization | Tenant scoping | Input validation | Findings |
 |-------------|----------------|---------------|----------------|------------------|----------|
 | Harbor link (WebSocket at `Harbor.LinkPath`, default `/v1.0/harbor/connect`) | `x-access-key` (or `Authorization`) validated as an Armada credential; no credential only from loopback to a loopback-bound Admiral with `Harbor.RequireAuth` off | Any valid credential may register a Harbor for its own tenant and user; a global admin may name a tenant (`x-tenant-guid`) | Harbor registered under the credential's tenant and user; an id stays bound to that identity | First message must be a handshake; messages parsed by `HarborProtocol` (malformed dropped) | F-05, F-29, F-36 Fixed (O-04 closed) |
-| Server to Harbor messages (`launch`, `git`, `kill`, `stdin`, `deferredLaunch`) | Link already authenticated | Routed only to Harbors eligible for the mission's user or tenant | Harbor ownership | `git` carries an executable and arguments run on the Harbor host; `launch` carries the resolved auto-approve decision (F-28) and the mission-scoped MCP token (F-36) | F-28, F-36 Fixed |
+| Server to Harbor messages (`launch`, `git`, `kill`, `stdin`, `deferredLaunch`) | Link already authenticated | Routed only to Harbors eligible for the mission's user or tenant | Harbor ownership | `git` carries an executable and arguments run on the Harbor host; `launch` carries the resolved auto-approve decision (F-28) and the mission's run token (F-36) | F-28, F-36 Fixed |
 | Remote tunnel (Admiral dials `RemoteControl.TunnelUrl`) | Admiral proves the shared tunnel password (SHA-256 challenge with timestamp and nonce) and optional enrollment token | n/a | One instance id per Admiral | Envelope deserialization | F-30 (Admiral warns on the default password); O-11 Open (`AllowInvalidCertificates`) |
-| Dashboard relay through the tunnel (`RemoteDashboardRelayService`) | Relayed requests replay to the loopback REST port with the browser's own `Authorization`, `X-Token`, `X-Api-Key`; cookies and proxy session headers stripped | Normal REST authorization (F-01 closes the unauthenticated server-control routes the relay used to reach) | Normal REST scoping | Only `/api/v1/*` and `/ws` are relayed | F-01 Fixed |
+| Dashboard relay through the tunnel (`RemoteDashboardRelayService`) | Relayed requests replay to the loopback REST port with the browser's own `Authorization` and `X-Token`; cookies and proxy session headers stripped | Normal REST authorization (F-01 closes the unauthenticated server-control routes the relay used to reach) | Normal REST scoping | Only `/api/v1/*` and `/ws` are relayed | F-01 Fixed |
 | Armada.Proxy listener (port 7893): `/proxy-api/v1/auth/*`, `/proxy-api/v1/instances`, `/proxy-api/v1/session/*`, `/proxy-api/v1/status/health`, `/tunnel`, browser `/ws`, `/api/v1/*` relay, dashboard and portal static files | Shared proxy password (challenge-response, in-memory session: cookie for browsers, or `X-Armada-Proxy-Session` everywhere, `Authorization: Bearer` on `/proxy-api/*` only, and an `armada-proxy-session.<base64url>` subprotocol entry on `/ws` for native clients; proxy credentials are never relayed (F-38); `Secure` with `SecureCookie`); default or blank password refused at start; logins and tunnel handshakes rate limited per address; outstanding login challenges capped per address and in total (F-51); native logins set no cookie (F-43); `/tunnel` by tunnel password proof; `/instances` needs a session; health is public | Proxy route policy on the canonical path: server stop and reset, `status/shutdown`, `status/factory-reset`, and `restore` blocked; `settings`, `tenants`, `users`, and `credentials` read-only (except the login POSTs); Armada credentials still required on the Admiral | None at the proxy (no per-user identity) | `UrlPathCanonicalizer` (percent-decoded, slashes collapsed; ambiguous encodings and dot segments rejected, 400); only `/api/v1/*` relayed | F-30 Fixed; O-11 Open |
-| `armada mcp stdio` (Helm) | None (local process) | Same tool handlers; no MCP authorization wrapper | Default tenant | Typed tool args | O-18 Accepted |
+| `armada mcp stdio` (Helm) | The token it sends: run token, `--token` / `ARMADA_TOKEN`, or the stored harness token | The Admiral's MCP endpoint | The token's | Passes messages on unread | O-18 Closed |
 | Static files: `/`, `/dashboard/*`, `/assets/*`, `/img/*` | None | None (no data) | n/a | Files from the dashboard directory (`DashboardPath` or the installed dashboard), falling back to the embedded i18n catalog and logos, or to a fixed page when the dashboard is not built; `.` and `..` segments refused | - |
 | `/openapi.json`, `/swagger` | None | NoAuthRequired | n/a | n/a | O-10 Accepted |
 | MCP health (`GET /` on the MCP port) | None | n/a | n/a | n/a | - |
@@ -975,25 +998,26 @@ request logs (F-15).
 | Backup and restore (REST download and upload; MCP and WebSocket with host paths) | Credential | AdminOnly | Server-wide (backups include `settings.json` with secrets) | Restore replaces the database and settings from the zip | F-03 Fixed; O-12 Accepted |
 | Factory reset (`POST /server/reset`: deletes logs, docks, repos, and the database) | Credential | AdminOnly | Server-wide | none | - |
 | Status doctor (`GET /doctor`: `git --version`, `command -v` for fixed names) | Credential | Authenticated | Server-wide | Fixed inputs | - |
-| Captain processes (mission, chat, planning, Ask turns) | n/a (launched by the Admiral) | Launching requires the route's level (dispatch TenantAdmin; Ask Authenticated) | Captain and mission tenant | Prompt text; runtime flags per [Running agents safely](#running-agents-safely) (the resolved CLI tool permission policy: Ask thread, vessel override, captain policy or `autoApprove`, server defaults) | F-23 Mitigated; F-27, F-28, F-36 Fixed; O-20 residual (loopback exception) |
+| Captain processes (mission, chat, planning, conversation turns) | n/a (launched by the Admiral) | Launching requires the route's level (dispatch TenantAdmin; Ask Authenticated) | Captain and mission tenant | Prompt text; runtime flags per [Running agents safely](#running-agents-safely) (the resolved CLI tool permission policy: conversation, vessel override, captain policy or `autoApprove`, server defaults) | F-23 Mitigated; F-27, F-28, F-36 Fixed; O-20 residual (loopback exception) |
 
 ## Verification
 
 - `E2E.AuthorizationCoverage`: every registered route and tool is declared, nothing stale is declared, concrete paths
   resolve to their own template, undeclared paths fail closed, sensitive levels are pinned, and unauthenticated
   server control calls get 401.
-- `E2E.SecurityDefaults`: loopback MCP without credentials works; invalid credentials get 401; the loopback opt-out
-  setting; non-loopback MCP requires a credential; non-loopback start is refused with default credentials and allowed
-  with the override; the full forced password change flow including `Bearer default` retirement; system identity
-  password login refused; admin-only MCP tools refused for the loopback default caller.
+- `E2E.SecurityDefaults`: MCP asks for a credential on loopback as well as on other listeners; a presented but invalid
+  credential gets 401; system identity password login refused; admin-only MCP tools refuse a regular user.
+- 2.0.0: `E2E.FirstCredential`, `E2E.Authentication` (`x_api_key_header_is_not_read`), `E2E.HarnessTokens`,
+  `E2E.EmployeeTokens`, `E2E.Elevation`, `E2E.DelegatedApproval`, `E2E.TokenReveal`, `E2E.AuthorityFuzz`,
+  `Services.AuthorityDecisionTable` and `Services.PersonOnly` (F-57..F-64).
 - `E2E.SecretsAndAudit`: seeded secrets absent from responses, request history, and logs; workspace exec audited;
   audit events protected; tenant admin cannot take over a global admin.
 - `Services.SecurityHardening`: runtime flags with auto-approve off, managed-path guard, secret key detection,
   credential redaction, default password detection, loopback hostname detection.
 - `E2E.McpTenantIsolation` (F-25): every advertised MCP tool that takes an entity id, called by tenant B with tenant A's
   ids, answers not-found or skips the id, never echoes tenant A data, and leaves tenant A's entities unchanged; the same
-  read tools succeed for tenant A; `stop_all` is tenant scoped. A by-id tool the suite cannot map fails it.
+  read tools succeed for tenant A; a `freeze` is tenant scoped. A by-id tool the suite cannot map fails it.
 - `Services.PasswordHashing`, `Services.LoginRateLimiter`, `E2E.LoginSecurity` (F-26); `Services.ProxySecurity` (F-30);
   `Services.ProxyDashboardRelayIntegration` native bearer cases and `Services.RemoteDashboardRelayService` (F-38);
   `Services.CaptainAutoApproveOverride` (F-27, F-28); `Services.HarborLaunchSecurity` (F-28, F-29);
-  `Services.AskThreadTokenPrecedence` (F-31).
+  `Services.RunTokens` (F-31).

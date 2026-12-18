@@ -31,7 +31,7 @@ namespace Test.Shared.Suites.E2E
                     using (HttpResponseMessage response = await scoped.PostAsync("/api/v1/token-usage/synthetic", content, token).ConfigureAwait(false))
                         AssertEqual(HttpStatusCode.Forbidden, response.StatusCode, "tenant admin cannot manufacture usage");
                     using ArmadaClient client = new ArmadaClient(server.BaseUrl);
-                    client.Options.ApiKey = server.ApiKey;
+                    client.Options.BearerToken = server.AdminToken;
                     TokenUsageSyntheticResult result = (await client.TokenUsage.ImportSyntheticAsync(request, token).ConfigureAwait(false))!;
                     AssertEqual(1, result.Created, "first import creates one row"); AssertEqual(150L, result.TotalTokens);
                     AssertEqual(1, (await client.TokenUsage.ImportSyntheticAsync(request, token).ConfigureAwait(false))!.Existing, "replay recognizes existing row");

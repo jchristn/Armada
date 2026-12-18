@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AskThread } from '@armada/client/types/models';
+import type { Conversation } from 'armada-ai-client/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
@@ -7,15 +7,15 @@ import { ListRow } from '../ui/ListRow';
 import { TextField } from '../ui/TextField';
 
 export interface ThreadActions {
-  onRename: (thread: AskThread, title: string) => void;
-  onTogglePin: (thread: AskThread) => void;
-  onSummarize: (thread: AskThread) => void;
-  onToggleArchive: (thread: AskThread) => void;
-  onDelete: (thread: AskThread) => void;
+  onRename: (thread: Conversation, title: string) => void;
+  onTogglePin: (thread: Conversation) => void;
+  onSummarize: (thread: Conversation) => void;
+  onToggleArchive: (thread: Conversation) => void;
+  onDelete: (thread: Conversation) => void;
 }
 
 /** A conversation's actions as a sheet (the dashboard's row and header menus): Rename, Pin, Summarize, Archive, Delete. */
-export function ThreadActionsSheet({ thread, onClose, actions }: { thread: AskThread | null; onClose: () => void; actions: ThreadActions }) {
+export function ThreadActionsSheet({ thread, onClose, actions }: { thread: Conversation | null; onClose: () => void; actions: ThreadActions }) {
   const { t } = useLocale();
   // Renaming applies to one thread; opening the sheet for another thread starts on the action list again.
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function ThreadActionsSheet({ thread, onClose, actions }: { thread: AskTh
   };
   const name = thread?.title || t('New conversation');
 
-  const run = (fn: (target: AskThread) => void) => () => {
+  const run = (fn: (target: Conversation) => void) => () => {
     if (!thread) return;
     onClose();
     fn(thread);

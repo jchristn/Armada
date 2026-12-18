@@ -437,7 +437,7 @@ namespace Armada.Tui.Screens.Build
             Track(new OpsCallbackDisposable(StopPolling));
             Call(async (c, t) =>
             {
-                Task<EnumerationResult<Fleet>?> fleets = c.Fleets.ListAsync(new ArmadaPageQuery(1000), t);
+                Task<EnumerationResult<Fleet>?> fleets = ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), c.Fleets.ListAsync, t);
                 Task<List<Pipeline>> pipelines = ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => c.Pipelines.ListAsync(q, ct), ArmadaPaging.DefaultMaxPages, t);
                 await Task.WhenAll(fleets, pipelines).ConfigureAwait(false);
                 return new KeyValuePair<List<Fleet>, List<Pipeline>>(fleets.Result?.Objects ?? new List<Fleet>(), pipelines.Result);
@@ -1161,7 +1161,7 @@ namespace Armada.Tui.Screens.Build
             if (_CaptainsRequested) return;
             _CaptainsRequested = true;
             string? tenantId = Context.Session.Identity?.Tenant?.Id;
-            Call((c, t) => c.Captains.ListAsync(new ArmadaPageQuery(1000), t), r =>
+            Call((c, t) => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), c.Captains.ListAsync, t), r =>
             {
                 _Captains = (r?.Objects ?? new List<Captain>()).Where(c => String.IsNullOrEmpty(tenantId) || c.TenantId == null || c.TenantId == tenantId).ToList();
                 CategorizeCaptain.Options = _Captains.Select(c =>

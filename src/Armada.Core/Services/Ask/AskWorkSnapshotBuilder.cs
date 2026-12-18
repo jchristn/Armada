@@ -14,9 +14,9 @@ namespace Armada.Core.Services.Ask
     using Armada.Core.Models;
 
     /// <summary>
-    /// Builds the live data of an Ask Armada work card (<see cref="AskWorkSnapshot"/>) for a tracked voyage, mission,
+    /// Builds the live data of an Ask Armada work card (<see cref="TrackedWorkSnapshot"/>) for a tracked voyage, mission,
     /// fleet action run, job, vessel import batch, or black box entry, reading only rows of the tracked item's tenant
-    /// (a black box entry is read through <see cref="BlackBox"/> as the thread's owner). Also computes the snapshot hash
+    /// (a black box entry is read through <see cref="BlackBox"/> as the conversation's owner). Also computes the snapshot hash
     /// used to detect changes.
     /// </summary>
     public class AskWorkSnapshotBuilder
@@ -33,7 +33,7 @@ namespace Armada.Core.Services.Ask
         }
 
         /// <summary>
-        /// Black box service that BlackBox cards are read through (as the thread's owner, so the card shows only what the
+        /// Black box service that BlackBox cards are read through (as the conversation's owner, so the card shows only what the
         /// owner may see). Null when the server has no black box: such a card reads as not found.
         /// </summary>
         public IBlackBoxService? BlackBox { get; set; } = null;
@@ -72,50 +72,50 @@ namespace Armada.Core.Services.Ask
         /// <param name="token">Cancellation token.</param>
         /// <returns>The snapshot; Found is false when the entity no longer exists.</returns>
         /// <exception cref="ArgumentNullException">Thrown when work is null.</exception>
-        public async Task<AskWorkSnapshot> BuildAsync(AskTrackedWork work, CancellationToken token = default)
+        public async Task<TrackedWorkSnapshot> BuildAsync(TrackedWork work, CancellationToken token = default)
         {
             if (work == null) throw new ArgumentNullException(nameof(work));
             string tenantId = work.TenantId ?? Constants.DefaultTenantId;
 
-            AskWorkSnapshot snapshot = new AskWorkSnapshot();
+            TrackedWorkSnapshot snapshot = new TrackedWorkSnapshot();
             snapshot.TrackedWorkId = work.Id;
-            snapshot.ThreadId = work.ThreadId;
+            snapshot.ConversationId = work.ConversationId;
             snapshot.EntityType = work.EntityType;
             snapshot.EntityId = work.EntityId;
             snapshot.Title = work.Title;
 
             switch (work.EntityType)
             {
-                case AskTrackedEntityTypeEnum.Voyage:
+                case TrackedEntityTypeEnum.Voyage:
                     await BuildVoyageAsync(tenantId, snapshot, token).ConfigureAwait(false);
                     break;
-                case AskTrackedEntityTypeEnum.Mission:
+                case TrackedEntityTypeEnum.Mission:
                     await BuildMissionAsync(tenantId, snapshot, token).ConfigureAwait(false);
                     break;
-                case AskTrackedEntityTypeEnum.FleetActionRun:
+                case TrackedEntityTypeEnum.FleetActionRun:
                     await BuildFleetActionRunAsync(tenantId, snapshot, token).ConfigureAwait(false);
                     break;
-                case AskTrackedEntityTypeEnum.Job:
+                case TrackedEntityTypeEnum.Job:
                     await BuildJobAsync(tenantId, snapshot, token).ConfigureAwait(false);
                     break;
-                case AskTrackedEntityTypeEnum.VesselImportBatch:
+                case TrackedEntityTypeEnum.VesselImportBatch:
                     await BuildImportBatchAsync(tenantId, snapshot, token).ConfigureAwait(false);
                     break;
-                case AskTrackedEntityTypeEnum.BlackBox:
+                case TrackedEntityTypeEnum.BlackBox:
                     await BuildBlackBoxAsync(tenantId, work.UserId, snapshot, token).ConfigureAwait(false);
                     break;
             }
 
             if (!snapshot.Found)
             {
-                snapshot.State = AskTrackedWorkStateEnum.Cancelled;
+                snapshot.State = TrackedWorkStateEnum.Cancelled;
                 if (String.IsNullOrEmpty(snapshot.ErrorText)) snapshot.ErrorText = work.EntityType + " " + work.EntityId + " no longer exists.";
             }
 
-            snapshot.MissionCount = work.EntityType == AskTrackedEntityTypeEnum.FleetActionRun ? 0 : snapshot.Missions.Count;
+            snapshot.MissionCount = work.EntityType == TrackedEntityTypeEnum.FleetActionRun ? 0 : snapshot.Missions.Count;
             snapshot.TargetCount = snapshot.Targets.Count;
             snapshot.CapturedUtc = DateTime.UtcNow;
-            snapshot.Progress = snapshot.TotalCount > 0 ? (int)Math.Round(100.0 * (snapshot.CompletedCount + snapshot.FailedCount) / snapshot.TotalCount) : (snapshot.State == AskTrackedWorkStateEnum.Active ? 0 : 100);
+            snapshot.Progress = snapshot.TotalCount > 0 ? (int)Math.Round(100.0 * (snapshot.CompletedCount + snapshot.FailedCount) / snapshot.TotalCount) : (snapshot.State == TrackedWorkStateEnum.Active ? 0 : 100);
             return snapshot;
         }
 
@@ -126,7 +126,7 @@ namespace Armada.Core.Services.Ask
         /// <param name="snapshot">Snapshot.</param>
         /// <returns>Lowercase hex hash.</returns>
         /// <exception cref="ArgumentNullException">Thrown when snapshot is null.</exception>
-        public static string ComputeHash(AskWorkSnapshot snapshot)
+        public static string ComputeHash(TrackedWorkSnapshot snapshot)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
             DateTime? captured = snapshot.CapturedUtc;
@@ -155,35 +155,35 @@ namespace Armada.Core.Services.Ask
         /// <exception cref="ArgumentNullException">Thrown when work or query is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the tracked entity has no mission rows (fleet action runs page
         /// targets instead; jobs and import batches have neither).</exception>
-        public async Task<EnumerationResult<AskWorkMissionSnapshot>> EnumerateMissionRowsAsync(AskTrackedWork work, EnumerationQuery query, CancellationToken token = default)
+        public async Task<EnumerationResult<TrackedWorkMissionSnapshot>> EnumerateMissionRowsAsync(TrackedWork work, EnumerationQuery query, CancellationToken token = default)
         {
             if (work == null) throw new ArgumentNullException(nameof(work));
             if (query == null) throw new ArgumentNullException(nameof(query));
             string tenantId = work.TenantId ?? Constants.DefaultTenantId;
             Dictionary<string, string?> captainNames = new Dictionary<string, string?>(StringComparer.Ordinal);
 
-            if (work.EntityType == AskTrackedEntityTypeEnum.Voyage)
+            if (work.EntityType == TrackedEntityTypeEnum.Voyage)
             {
                 EnumerationQuery missionQuery = new EnumerationQuery();
                 missionQuery.CopyPagingFrom(query);
                 missionQuery.Order = query.Order;
                 missionQuery.VoyageId = work.EntityId;
                 EnumerationResult<Mission> missions = await _Database.Missions.EnumerateAsync(tenantId, missionQuery, token).ConfigureAwait(false);
-                List<AskWorkMissionSnapshot> rows = new List<AskWorkMissionSnapshot>();
+                List<TrackedWorkMissionSnapshot> rows = new List<TrackedWorkMissionSnapshot>();
                 foreach (Mission mission in missions.Objects)
                     rows.Add(await BuildMissionRowAsync(tenantId, mission, captainNames, token).ConfigureAwait(false));
-                return EnumerationResult<AskWorkMissionSnapshot>.Create(missionQuery, rows, missions.TotalRecords);
+                return EnumerationResult<TrackedWorkMissionSnapshot>.Create(missionQuery, rows, missions.TotalRecords);
             }
 
-            if (work.EntityType == AskTrackedEntityTypeEnum.Mission)
+            if (work.EntityType == TrackedEntityTypeEnum.Mission)
             {
                 Mission? mission = await _Database.Missions.ReadAsync(tenantId, work.EntityId, token).ConfigureAwait(false);
-                List<AskWorkMissionSnapshot> all = new List<AskWorkMissionSnapshot>();
+                List<TrackedWorkMissionSnapshot> all = new List<TrackedWorkMissionSnapshot>();
                 if (mission != null) all.Add(await BuildMissionRowAsync(tenantId, mission, captainNames, token).ConfigureAwait(false));
                 return CollectionLimits.Page(query, all);
             }
 
-            throw new ArgumentException(work.EntityType + " work has no mission rows" + (work.EntityType == AskTrackedEntityTypeEnum.FleetActionRun ? "; read its targets instead." : "."), nameof(work));
+            throw new ArgumentException(work.EntityType + " work has no mission rows" + (work.EntityType == TrackedEntityTypeEnum.FleetActionRun ? "; read its targets instead." : "."), nameof(work));
         }
 
         /// <summary>
@@ -196,19 +196,19 @@ namespace Armada.Core.Services.Ask
         /// <returns>One page of target rows.</returns>
         /// <exception cref="ArgumentNullException">Thrown when work or query is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the tracked entity is not a fleet action run.</exception>
-        public async Task<EnumerationResult<AskWorkTargetSnapshot>> EnumerateTargetRowsAsync(AskTrackedWork work, EnumerationQuery query, CancellationToken token = default)
+        public async Task<EnumerationResult<TrackedWorkTargetSnapshot>> EnumerateTargetRowsAsync(TrackedWork work, EnumerationQuery query, CancellationToken token = default)
         {
             if (work == null) throw new ArgumentNullException(nameof(work));
             if (query == null) throw new ArgumentNullException(nameof(query));
-            if (work.EntityType != AskTrackedEntityTypeEnum.FleetActionRun)
+            if (work.EntityType != TrackedEntityTypeEnum.FleetActionRun)
                 throw new ArgumentException(work.EntityType + " work has no target rows; only fleet action runs do.", nameof(work));
             string tenantId = work.TenantId ?? Constants.DefaultTenantId;
 
             EnumerationResult<FleetActionRunTarget> targets = await _Database.FleetActionRunTargets.EnumerateByRunAsync(tenantId, work.EntityId, null, query, token).ConfigureAwait(false);
-            List<AskWorkTargetSnapshot> rows = new List<AskWorkTargetSnapshot>();
+            List<TrackedWorkTargetSnapshot> rows = new List<TrackedWorkTargetSnapshot>();
             foreach (FleetActionRunTarget target in targets.Objects)
             {
-                AskWorkTargetSnapshot row = ToTargetRow(target);
+                TrackedWorkTargetSnapshot row = ToTargetRow(target);
                 if (!String.IsNullOrEmpty(target.VoyageId))
                 {
                     EnumerationQuery first = new EnumerationQuery();
@@ -222,7 +222,7 @@ namespace Armada.Core.Services.Ask
                 rows.Add(row);
             }
 
-            return EnumerationResult<AskWorkTargetSnapshot>.Mapped(targets, rows);
+            return EnumerationResult<TrackedWorkTargetSnapshot>.Mapped(targets, rows);
         }
 
         /// <summary>
@@ -230,14 +230,14 @@ namespace Armada.Core.Services.Ask
         /// </summary>
         /// <param name="status">Voyage status.</param>
         /// <returns>The state.</returns>
-        public static AskTrackedWorkStateEnum StateOf(VoyageStatusEnum status)
+        public static TrackedWorkStateEnum StateOf(VoyageStatusEnum status)
         {
             switch (status)
             {
-                case VoyageStatusEnum.Complete: return AskTrackedWorkStateEnum.Succeeded;
-                case VoyageStatusEnum.Failed: return AskTrackedWorkStateEnum.Failed;
-                case VoyageStatusEnum.Cancelled: return AskTrackedWorkStateEnum.Cancelled;
-                default: return AskTrackedWorkStateEnum.Active;
+                case VoyageStatusEnum.Complete: return TrackedWorkStateEnum.Succeeded;
+                case VoyageStatusEnum.Failed: return TrackedWorkStateEnum.Failed;
+                case VoyageStatusEnum.Cancelled: return TrackedWorkStateEnum.Cancelled;
+                default: return TrackedWorkStateEnum.Active;
             }
         }
 
@@ -246,15 +246,15 @@ namespace Armada.Core.Services.Ask
         /// </summary>
         /// <param name="status">Mission status.</param>
         /// <returns>The state.</returns>
-        public static AskTrackedWorkStateEnum StateOf(MissionStatusEnum status)
+        public static TrackedWorkStateEnum StateOf(MissionStatusEnum status)
         {
             switch (status)
             {
-                case MissionStatusEnum.Complete: return AskTrackedWorkStateEnum.Succeeded;
+                case MissionStatusEnum.Complete: return TrackedWorkStateEnum.Succeeded;
                 case MissionStatusEnum.Failed:
-                case MissionStatusEnum.LandingFailed: return AskTrackedWorkStateEnum.Failed;
-                case MissionStatusEnum.Cancelled: return AskTrackedWorkStateEnum.Cancelled;
-                default: return AskTrackedWorkStateEnum.Active;
+                case MissionStatusEnum.LandingFailed: return TrackedWorkStateEnum.Failed;
+                case MissionStatusEnum.Cancelled: return TrackedWorkStateEnum.Cancelled;
+                default: return TrackedWorkStateEnum.Active;
             }
         }
 
@@ -262,7 +262,7 @@ namespace Armada.Core.Services.Ask
 
         #region Private-Methods
 
-        private async Task BuildBlackBoxAsync(string tenantId, string? userId, AskWorkSnapshot snapshot, CancellationToken token)
+        private async Task BuildBlackBoxAsync(string tenantId, string? userId, TrackedWorkSnapshot snapshot, CancellationToken token)
         {
             IBlackBoxService? service = BlackBox;
             if (service == null)
@@ -297,26 +297,26 @@ namespace Armada.Core.Services.Ask
                 // The entry exists but its record cannot be read right now (store unavailable, being deleted): keep the
                 // card with what the row knows and say why.
                 snapshot.Status = "Unavailable";
-                snapshot.State = AskTrackedWorkStateEnum.Failed;
+                snapshot.State = TrackedWorkStateEnum.Failed;
                 snapshot.ErrorText = ex.Message;
                 return;
             }
 
             BlackBoxRecord? record = entry.Record;
-            AskBlackBoxCard card = new AskBlackBoxCard();
+            ConversationBlackBoxCard card = new ConversationBlackBoxCard();
             card.Digest = digest;
             card.Fingerprint = entry.Fingerprint;
             if (record?.Conflict != null)
             {
                 card.ConflictingMissions = record.Conflict.ConflictingMissions.Take(BlackBoxLimits.MaxConflictingMissions).ToList();
-                card.ConflictedFiles = record.Conflict.ConflictedFiles.Take(AskBlackBoxCard.MaxConflictedFiles).ToList();
+                card.ConflictedFiles = record.Conflict.ConflictedFiles.Take(ConversationBlackBoxCard.MaxConflictedFiles).ToList();
             }
 
             if (record?.Analysis != null)
             {
-                foreach (BlackBoxConfigRecommendation recommendation in record.Analysis.ConfigRecommendations.Take(AskBlackBoxCard.MaxRecommendations))
+                foreach (BlackBoxConfigRecommendation recommendation in record.Analysis.ConfigRecommendations.Take(ConversationBlackBoxCard.MaxRecommendations))
                 {
-                    AskBlackBoxRecommendation item = new AskBlackBoxRecommendation();
+                    ConversationBlackBoxRecommendation item = new ConversationBlackBoxRecommendation();
                     item.Id = recommendation.Id;
                     item.Setting = recommendation.Setting;
                     item.Scope = recommendation.Scope;
@@ -346,8 +346,8 @@ namespace Armada.Core.Services.Ask
             snapshot.Title = !String.IsNullOrWhiteSpace(entry.MissionTitle) ? entry.MissionTitle! : (entry.MissionId ?? entry.VoyageId ?? entry.Id);
             snapshot.Status = !String.IsNullOrWhiteSpace(entry.StatusAfter) ? entry.StatusAfter : "Failed";
             snapshot.State = entry.Resolution == BlackBoxResolutionEnum.Resolved || entry.Resolution == BlackBoxResolutionEnum.ArmadaFixed
-                ? AskTrackedWorkStateEnum.Succeeded
-                : AskTrackedWorkStateEnum.Failed;
+                ? TrackedWorkStateEnum.Succeeded
+                : TrackedWorkStateEnum.Failed;
             snapshot.StartedUtc = entry.CreatedUtc;
             snapshot.CompletedUtc = entry.ResolvedUtc ?? entry.CreatedUtc;
             snapshot.ErrorText = digest.Reason;
@@ -358,10 +358,10 @@ namespace Armada.Core.Services.Ask
             if (String.IsNullOrEmpty(userId)) return null;
             UserMaster? owner = await _Database.Users.ReadAsync(tenantId, userId, token).ConfigureAwait(false);
             if (owner == null) return null;
-            return AuthContext.Authenticated(tenantId, userId, owner.IsAdmin, owner.IsTenantAdmin, "AskThreadOwner");
+            return AuthContext.Authenticated(tenantId, userId, owner.IsAdmin, owner.IsTenantAdmin, "ConversationOwner");
         }
 
-        private async Task BuildVoyageAsync(string tenantId, AskWorkSnapshot snapshot, CancellationToken token)
+        private async Task BuildVoyageAsync(string tenantId, TrackedWorkSnapshot snapshot, CancellationToken token)
         {
             Voyage? voyage = await _Database.Voyages.ReadAsync(tenantId, snapshot.EntityId, token).ConfigureAwait(false);
             if (voyage == null)
@@ -385,21 +385,21 @@ namespace Armada.Core.Services.Ask
             ApplyMissionCounts(snapshot);
 
             // Armada can mark a voyage Complete while a mission is still landing (pull request open, merge queue). Keep
-            // following the voyage until every mission has settled, so landing outcomes still reach the thread.
-            if (snapshot.State != AskTrackedWorkStateEnum.Active
-                && snapshot.State != AskTrackedWorkStateEnum.Cancelled
-                && snapshot.Missions.Any(m => SettledState(m) == AskTrackedWorkStateEnum.Active))
+            // following the voyage until every mission has settled, so landing outcomes still reach the conversation.
+            if (snapshot.State != TrackedWorkStateEnum.Active
+                && snapshot.State != TrackedWorkStateEnum.Cancelled
+                && snapshot.Missions.Any(m => SettledState(m) == TrackedWorkStateEnum.Active))
             {
-                snapshot.State = AskTrackedWorkStateEnum.Active;
+                snapshot.State = TrackedWorkStateEnum.Active;
                 snapshot.CompletedUtc = null;
             }
 
             snapshot.StartedUtc = snapshot.Missions.Where(m => m.StartedUtc.HasValue).Select(m => m.StartedUtc).Min();
-            if (snapshot.State == AskTrackedWorkStateEnum.Failed && String.IsNullOrEmpty(snapshot.ErrorText))
+            if (snapshot.State == TrackedWorkStateEnum.Failed && String.IsNullOrEmpty(snapshot.ErrorText))
                 snapshot.ErrorText = snapshot.Missions.Select(m => m.FailureReason).FirstOrDefault(r => !String.IsNullOrEmpty(r));
         }
 
-        private async Task BuildMissionAsync(string tenantId, AskWorkSnapshot snapshot, CancellationToken token)
+        private async Task BuildMissionAsync(string tenantId, TrackedWorkSnapshot snapshot, CancellationToken token)
         {
             Mission? mission = await _Database.Missions.ReadAsync(tenantId, snapshot.EntityId, token).ConfigureAwait(false);
             if (mission == null)
@@ -408,7 +408,7 @@ namespace Armada.Core.Services.Ask
                 return;
             }
 
-            AskWorkMissionSnapshot row = await BuildMissionRowAsync(tenantId, mission, new Dictionary<string, string?>(StringComparer.Ordinal), token).ConfigureAwait(false);
+            TrackedWorkMissionSnapshot row = await BuildMissionRowAsync(tenantId, mission, new Dictionary<string, string?>(StringComparer.Ordinal), token).ConfigureAwait(false);
             snapshot.Title = mission.Title;
             snapshot.Status = mission.Status.ToString();
             snapshot.Missions.Add(row);
@@ -419,7 +419,7 @@ namespace Armada.Core.Services.Ask
             ApplyMissionCounts(snapshot);
         }
 
-        private async Task BuildFleetActionRunAsync(string tenantId, AskWorkSnapshot snapshot, CancellationToken token)
+        private async Task BuildFleetActionRunAsync(string tenantId, TrackedWorkSnapshot snapshot, CancellationToken token)
         {
             FleetActionRun? run = await _Database.FleetActionRuns.ReadAsync(tenantId, snapshot.EntityId, token).ConfigureAwait(false);
             if (run == null)
@@ -433,11 +433,11 @@ namespace Armada.Core.Services.Ask
             snapshot.CompletedUtc = run.CompletedUtc;
             switch (run.Status)
             {
-                case FleetActionRunStatusEnum.Completed: snapshot.State = AskTrackedWorkStateEnum.Succeeded; break;
+                case FleetActionRunStatusEnum.Completed: snapshot.State = TrackedWorkStateEnum.Succeeded; break;
                 case FleetActionRunStatusEnum.CompletedWithFailures:
-                case FleetActionRunStatusEnum.Failed: snapshot.State = AskTrackedWorkStateEnum.Failed; break;
-                case FleetActionRunStatusEnum.Cancelled: snapshot.State = AskTrackedWorkStateEnum.Cancelled; break;
-                default: snapshot.State = AskTrackedWorkStateEnum.Active; break;
+                case FleetActionRunStatusEnum.Failed: snapshot.State = TrackedWorkStateEnum.Failed; break;
+                case FleetActionRunStatusEnum.Cancelled: snapshot.State = TrackedWorkStateEnum.Cancelled; break;
+                default: snapshot.State = TrackedWorkStateEnum.Active; break;
             }
 
             List<FleetActionRunTarget> targets = await _Database.FleetActionRunTargets.ReadAllByRunAsync(run.Id, token).ConfigureAwait(false);
@@ -445,7 +445,7 @@ namespace Armada.Core.Services.Ask
             int linkedMissionRows = 0;
             foreach (FleetActionRunTarget target in targets.Where(t => String.Equals(t.TenantId ?? tenantId, tenantId, StringComparison.Ordinal)).OrderBy(t => t.VesselName, StringComparer.OrdinalIgnoreCase).ThenBy(t => t.Id, StringComparer.Ordinal))
             {
-                AskWorkTargetSnapshot row = ToTargetRow(target);
+                TrackedWorkTargetSnapshot row = ToTargetRow(target);
                 snapshot.Targets.Add(row);
                 Count(snapshot.Counts, row.Status);
 
@@ -480,11 +480,11 @@ namespace Armada.Core.Services.Ask
 
             snapshot.TotalCount = snapshot.Targets.Count;
             snapshot.Counts = Sorted(snapshot.Counts);
-            if (snapshot.State == AskTrackedWorkStateEnum.Failed)
+            if (snapshot.State == TrackedWorkStateEnum.Failed)
                 snapshot.ErrorText = snapshot.Targets.Select(t => t.Reason).FirstOrDefault(r => !String.IsNullOrEmpty(r));
         }
 
-        private async Task BuildJobAsync(string tenantId, AskWorkSnapshot snapshot, CancellationToken token)
+        private async Task BuildJobAsync(string tenantId, TrackedWorkSnapshot snapshot, CancellationToken token)
         {
             Job? job = await _Database.Jobs.ReadAsync(tenantId, snapshot.EntityId, token).ConfigureAwait(false);
             if (job == null)
@@ -501,17 +501,17 @@ namespace Armada.Core.Services.Ask
             snapshot.TotalCount = 1;
             switch (job.Status)
             {
-                case JobStatusEnum.Succeeded: snapshot.State = AskTrackedWorkStateEnum.Succeeded; snapshot.CompletedCount = 1; break;
-                case JobStatusEnum.Failed: snapshot.State = AskTrackedWorkStateEnum.Failed; snapshot.FailedCount = 1; break;
-                case JobStatusEnum.Cancelled: snapshot.State = AskTrackedWorkStateEnum.Cancelled; snapshot.FailedCount = 1; break;
-                default: snapshot.State = AskTrackedWorkStateEnum.Active; snapshot.ActiveCount = 1; break;
+                case JobStatusEnum.Succeeded: snapshot.State = TrackedWorkStateEnum.Succeeded; snapshot.CompletedCount = 1; break;
+                case JobStatusEnum.Failed: snapshot.State = TrackedWorkStateEnum.Failed; snapshot.FailedCount = 1; break;
+                case JobStatusEnum.Cancelled: snapshot.State = TrackedWorkStateEnum.Cancelled; snapshot.FailedCount = 1; break;
+                default: snapshot.State = TrackedWorkStateEnum.Active; snapshot.ActiveCount = 1; break;
             }
 
             snapshot.Counts[job.Status.ToString()] = 1;
             snapshot.Progress = job.Progress;
         }
 
-        private async Task BuildImportBatchAsync(string tenantId, AskWorkSnapshot snapshot, CancellationToken token)
+        private async Task BuildImportBatchAsync(string tenantId, TrackedWorkSnapshot snapshot, CancellationToken token)
         {
             VesselImportBatch? batch = await _Database.VesselImportBatches.ReadAsync(tenantId, snapshot.EntityId, token).ConfigureAwait(false);
             if (batch == null)
@@ -527,10 +527,10 @@ namespace Armada.Core.Services.Ask
             switch (batch.Status)
             {
                 case VesselImportBatchStatusEnum.Discovered:
-                case VesselImportBatchStatusEnum.Completed: snapshot.State = AskTrackedWorkStateEnum.Succeeded; break;
+                case VesselImportBatchStatusEnum.Completed: snapshot.State = TrackedWorkStateEnum.Succeeded; break;
                 case VesselImportBatchStatusEnum.CompletedWithFailures:
-                case VesselImportBatchStatusEnum.Failed: snapshot.State = AskTrackedWorkStateEnum.Failed; break;
-                default: snapshot.State = AskTrackedWorkStateEnum.Active; break;
+                case VesselImportBatchStatusEnum.Failed: snapshot.State = TrackedWorkStateEnum.Failed; break;
+                default: snapshot.State = TrackedWorkStateEnum.Active; break;
             }
 
             List<VesselImportItem> items = await _Database.VesselImportItems.EnumerateByBatchAsync(tenantId, batch.Id, token).ConfigureAwait(false);
@@ -557,9 +557,9 @@ namespace Armada.Core.Services.Ask
             snapshot.Counts = Sorted(snapshot.Counts);
         }
 
-        private static AskWorkTargetSnapshot ToTargetRow(FleetActionRunTarget target)
+        private static TrackedWorkTargetSnapshot ToTargetRow(FleetActionRunTarget target)
         {
-            AskWorkTargetSnapshot row = new AskWorkTargetSnapshot();
+            TrackedWorkTargetSnapshot row = new TrackedWorkTargetSnapshot();
             row.Id = target.Id;
             row.VesselId = target.VesselId;
             row.VesselName = target.VesselName;
@@ -570,9 +570,9 @@ namespace Armada.Core.Services.Ask
             return row;
         }
 
-        private async Task<AskWorkMissionSnapshot> BuildMissionRowAsync(string tenantId, Mission mission, Dictionary<string, string?> captainNames, CancellationToken token)
+        private async Task<TrackedWorkMissionSnapshot> BuildMissionRowAsync(string tenantId, Mission mission, Dictionary<string, string?> captainNames, CancellationToken token)
         {
-            AskWorkMissionSnapshot row = new AskWorkMissionSnapshot();
+            TrackedWorkMissionSnapshot row = new TrackedWorkMissionSnapshot();
             row.Id = mission.Id;
             row.Title = mission.Title;
             row.Status = mission.Status.ToString();
@@ -632,35 +632,35 @@ namespace Armada.Core.Services.Ask
         /// </summary>
         /// <param name="row">Mission row.</param>
         /// <returns>The settled state, or Active.</returns>
-        public static AskTrackedWorkStateEnum SettledState(AskWorkMissionSnapshot row)
+        public static TrackedWorkStateEnum SettledState(TrackedWorkMissionSnapshot row)
         {
             if (row == null) throw new ArgumentNullException(nameof(row));
             MissionStatusEnum status;
-            if (!Enum.TryParse<MissionStatusEnum>(row.Status, out status)) return AskTrackedWorkStateEnum.Active;
+            if (!Enum.TryParse<MissionStatusEnum>(row.Status, out status)) return TrackedWorkStateEnum.Active;
             if (status == MissionStatusEnum.WorkProduced)
             {
                 bool landing = row.MergeQueueStatus == MergeStatusEnum.Queued.ToString()
                     || row.MergeQueueStatus == MergeStatusEnum.Testing.ToString()
                     || row.MergeQueueStatus == MergeStatusEnum.Passed.ToString();
-                return landing ? AskTrackedWorkStateEnum.Active : AskTrackedWorkStateEnum.Succeeded;
+                return landing ? TrackedWorkStateEnum.Active : TrackedWorkStateEnum.Succeeded;
             }
 
             return StateOf(status);
         }
 
-        private static void ApplyMissionCounts(AskWorkSnapshot snapshot)
+        private static void ApplyMissionCounts(TrackedWorkSnapshot snapshot)
         {
             snapshot.TotalCount = snapshot.Missions.Count;
             snapshot.CompletedCount = 0;
             snapshot.FailedCount = 0;
             snapshot.ActiveCount = 0;
             Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (AskWorkMissionSnapshot row in snapshot.Missions)
+            foreach (TrackedWorkMissionSnapshot row in snapshot.Missions)
             {
                 Count(counts, row.Status);
-                AskTrackedWorkStateEnum state = SettledState(row);
-                if (state == AskTrackedWorkStateEnum.Succeeded) snapshot.CompletedCount++;
-                else if (state == AskTrackedWorkStateEnum.Active) snapshot.ActiveCount++;
+                TrackedWorkStateEnum state = SettledState(row);
+                if (state == TrackedWorkStateEnum.Succeeded) snapshot.CompletedCount++;
+                else if (state == TrackedWorkStateEnum.Active) snapshot.ActiveCount++;
                 else snapshot.FailedCount++;
             }
 

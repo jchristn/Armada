@@ -14,6 +14,8 @@ def _get_kwargs(
     *,
     q: str,
     max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -21,6 +23,10 @@ def _get_kwargs(
     params["q"] = q
 
     params["maxResults"] = max_results
+
+    params["skip"] = skip
+
+    params["continuationToken"] = continuation_token
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -50,6 +56,8 @@ def sync(
     client: ArmadaClient,
     q: str,
     max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
 ) -> WorkspaceSearchResult:
     """Search one workspace
 
@@ -59,6 +67,10 @@ def sync(
         vessel_id (str): Vessel ID (vsl_ prefix)
         q (str): Search text query
         max_results (int | Unset): Maximum number of matches to return
+        skip (int | Unset): Records to pass over from the start of the list (default 0). Not with
+            continuationToken
+        continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
+            after it. Keep every filter and the order the same
 
     """
 
@@ -67,6 +79,8 @@ def sync(
             vessel_id=vessel_id,
             q=q,
             max_results=max_results,
+            skip=skip,
+            continuation_token=continuation_token,
         ),
         _parse_response,
     )
@@ -78,6 +92,8 @@ async def asyncio(
     client: ArmadaClient,
     q: str,
     max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
 ) -> WorkspaceSearchResult:
     """Search one workspace
 
@@ -87,6 +103,10 @@ async def asyncio(
         vessel_id (str): Vessel ID (vsl_ prefix)
         q (str): Search text query
         max_results (int | Unset): Maximum number of matches to return
+        skip (int | Unset): Records to pass over from the start of the list (default 0). Not with
+            continuationToken
+        continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
+            after it. Keep every filter and the order the same
 
     """
 
@@ -95,6 +115,8 @@ async def asyncio(
             vessel_id=vessel_id,
             q=q,
             max_results=max_results,
+            skip=skip,
+            continuation_token=continuation_token,
         ),
         _parse_response,
     )

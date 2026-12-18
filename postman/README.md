@@ -90,7 +90,7 @@ if the Admiral has none. With no captain registered, the mission stays Pending, 
 database and let the backfill capture it:
 
 ```sh
-B=http://localhost:17890; A='Authorization: Bearer default'
+B=http://localhost:17890; A="Authorization: Bearer $ARMADA_TOKEN"
 M=$(curl -s -X POST $B/api/v1/missions -H "$A" -H 'Content-Type: application/json' \
   -d '{"Title":"Black box seed","Description":"Seed for the Postman run.","VesselId":"<vsl_ id>"}' | jq -r .Id)
 sqlite3 "$ARMADA_DATA_DIR/armada.db" "update missions set status='Failed', failure_kind='Crash', \
@@ -123,7 +123,7 @@ develop the dashboard and the VS Code extension against the black box routes:
 
 ```sh
 postman mock run postman/mocks/blackbox --port 4931 --no-history
-curl -s http://localhost:4931/api/v1/blackbox?maxResults=1 -H 'Authorization: Bearer default'
+curl -s http://localhost:4931/api/v1/blackbox?maxResults=1 -H "Authorization: Bearer $ARMADA_TOKEN"
 postman collection run Armada.postman_collection.json -i "Black Box" --env-var baseUrl=http://localhost:4931
 ```
 

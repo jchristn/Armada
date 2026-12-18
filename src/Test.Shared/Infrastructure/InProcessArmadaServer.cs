@@ -34,6 +34,19 @@ namespace Test.Shared.Infrastructure
         public HttpClient Client { get; private set; } = null!;
 
         /// <summary>
+        /// The default administrator, signed in. Every start makes a new one.
+        /// </summary>
+        public TestAdmin Admin { get; private set; } = new TestAdmin();
+
+        /// <summary>
+        /// Personal token of the default administrator.
+        /// </summary>
+        public string AdminToken
+        {
+            get { return Admin.Token; }
+        }
+
+        /// <summary>
         /// REST base URL.
         /// </summary>
         public string BaseUrl { get; private set; } = "";
@@ -97,7 +110,7 @@ namespace Test.Shared.Infrastructure
             settings.LogDirectory = Path.Combine(dataDirectory, "logs");
             settings.DocksDirectory = Path.Combine(dataDirectory, "docks");
             settings.ReposDirectory = Path.Combine(dataDirectory, "repos");
-            settings.ApiKey = "test-key-" + Guid.NewGuid().ToString("N");
+            settings.Access.ElevationMinutes = 60;
             settings.HeartbeatIntervalSeconds = 300;
             // Shared fixtures serve many suites from one loopback address, several of which test bad passwords and
             // invalid tokens on purpose: lift the login rate limits so one suite cannot lock out the next. The limiter
@@ -156,7 +169,8 @@ namespace Test.Shared.Infrastructure
             Client?.Dispose();
             Client = new HttpClient(new OpenApi.OpenApiAnswerHandler(() => _Server));
             Client.BaseAddress = new Uri(BaseUrl);
-            Client.DefaultRequestHeaders.Add("X-Api-Key", Settings.ApiKey);
+            Admin = await TestAdmin.SignInAsync(server).ConfigureAwait(false);
+            Admin.SignIn(Client);
             Client.Timeout = TimeSpan.FromSeconds(60);
 
             MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromSeconds(30));

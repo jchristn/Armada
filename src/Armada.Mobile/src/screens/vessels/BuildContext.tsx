@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { buildVesselContext, listCaptains } from '@armada/client';
-import type { Captain, Vessel } from '@armada/client/types/models';
+import { buildVesselContext, listCaptains } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, Vessel } from 'armada-ai-client/types/models';
 import { errorMessage } from '../../build/useLiveResource';
 import { AppText, Button, TextField } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
@@ -22,7 +23,7 @@ export function BuildContext({ vessel, refine, onClose, onBuilt }: { vessel: Ves
 
   useEffect(() => {
     let live = true;
-    listCaptains({ maxResults: 200 })
+    listAll(listCaptains)
       .then((result) => {
         if (!live) return;
         setCaptains(result.objects);

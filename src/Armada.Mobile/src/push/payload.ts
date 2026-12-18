@@ -1,3 +1,6 @@
+import type { Translate } from '@dashboard/lib/deploymentApprovalLabel';
+import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
+import { serverWords, type ServerWords } from '@dashboard/lib/serverWords';
 import { appPathFromLink, isRootLink } from '../navigation/deepLinks';
 import { matchRoute } from '../navigation/routeMatch';
 import { pushCategories, type PushCategory } from './types';
@@ -13,18 +16,10 @@ export const APPROVE_DENY_CATEGORY = 'armada_approve_deny';
 export const ACTION_APPROVE = 'armada.approve';
 export const ACTION_DENY = 'armada.deny';
 
-/** data.kind values the server sends (PushNotificationKinds). */
+/** data.kind values: every kind of inbox item, and what happens without waiting for the person (PushNotificationKinds). */
 export const PUSH_KINDS = [
-  'ask_proposal',
-  'cli_permission',
-  'review',
-  'deployment_approval',
-  'failed',
-  'landing_failed',
-  'stalled_captain',
+  ...Object.values(INBOX_KINDS),
   'voyage_finished',
-  // Advisory model scorecard alert: opens Needs You; never Approve / Deny (not in ACTIONABLE_KINDS).
-  'model_alert',
   // A mission moved up to the next captain on its employee's tier-up ladder, and a mission whose recovery policy ran out
   // (resumes, repairs, and tier-ups spent). Both open the mission; never Approve / Deny.
   'tiered_up',
@@ -39,22 +34,44 @@ export const PUSH_KINDS = [
 export type PushKind = (typeof PUSH_KINDS)[number];
 
 /** Kinds that carry Approve / Deny. */
-export const ACTIONABLE_KINDS: readonly PushKind[] = ['ask_proposal', 'cli_permission'];
+export const ACTIONABLE_KINDS: readonly PushKind[] = ['proposal', 'cli_permission'];
 
 /** App-only screens a link may open besides the dashboard routes (same list as app/+native-intent.tsx). */
-export const APP_ONLY_ROUTES = ['/approvals', '/notification-center', '/more', '/preferences', '/profiles'];
+export const APP_ONLY_ROUTES = ['/approvals', '/inbox', '/notification-center', '/more', '/preferences', '/profiles'];
 
 /** What an Admiral on 1.x calls a kind that 2.0 renamed. */
-const LEGACY_KINDS: Record<string, PushKind> = { escalated: 'tiered_up' };
+const LEGACY_KINDS: Record<string, PushKind> = { escalated: 'tiered_up', ask_proposal: 'proposal' };
 
 export interface PushPayload {
   kind: PushKind;
   /** Validated app path to open, or null when the link was missing or not acceptable. */
   path: string | null;
   entityId: string | null;
-  threadId: string | null;
+  conversationId: string | null;
   deviceId: string | null;
   category: PushCategory | 'Test' | null;
+  /** The notification's body as a catalog key with its values, for wording it in the app's language. */
+  words?: ServerWords;
+}
+
+/**
+ * The catalog key and values of a push, or null. Outside input like the rest of the payload: the key is only ever
+ * looked up, and the values are shown as plain text, so both are limited to short strings.
+ */
+function parseWords(key: unknown, params: unknown): ServerWords | null {
+  if (typeof key !== 'string' || !key || key.length > 400) return null;
+  const values: Record<string, string> = {};
+  if (params && typeof params === 'object' && !Array.isArray(params)) {
+    for (const [name, value] of Object.entries(params).slice(0, 16)) {
+      if (typeof value === 'string') values[name] = value.slice(0, 400);
+    }
+  }
+  return { key, params: values };
+}
+
+/** The notification's sentence in the app's language, or null for a push from an older server. */
+export function pushText(t: Translate, payload: PushPayload): string | null {
+  return payload.words?.key ? serverWords(t, payload.words, payload.words.key) : null;
 }
 
 // Prefix, underscore, then the PrettyId body, which itself may contain '_' and '-' (for example pdv_muyliuwq_Fg2p67toB2W).
@@ -90,14 +107,16 @@ export function parsePushData(data: unknown): PushPayload | null {
   const record = data as Record<string, unknown>;
   const kind = typeof record.kind === 'string' ? LEGACY_KINDS[record.kind] ?? record.kind : null;
   if (typeof kind !== 'string' || !(PUSH_KINDS as readonly string[]).includes(kind)) return null;
+  const words = parseWords(record.messageKey, record.messageParams);
   const category = record.category === 'Test' ? 'Test' : pushCategories([record.category])[0] ?? null;
   return {
     kind: kind as PushKind,
     path: appPathForPushLink(record.url),
     entityId: idOrNull(record.entityId),
-    threadId: idOrNull(record.threadId, 'ath'),
+    conversationId: idOrNull(record.conversationId ?? record.threadId, 'ath'),
     deviceId: idOrNull(record.deviceId, 'pdv'),
     category,
+    ...(words ? { words } : {}),
   };
 }
 
@@ -112,7 +131,7 @@ export function responseAction(actionIdentifier: string | null | undefined): Pus
 
 /** True when Approve / Deny can be performed for this payload (the right kind and the ids the routes need). */
 export function canAct(payload: PushPayload): boolean {
-  if (payload.kind === 'ask_proposal') return !!payload.threadId && !!payload.entityId && payload.entityId.startsWith('aap_');
+  if (payload.kind === 'proposal') return !!payload.entityId && payload.entityId.startsWith('aap_');
   if (payload.kind === 'cli_permission') return !!payload.entityId && payload.entityId.startsWith('cpr_');
   return false;
 }

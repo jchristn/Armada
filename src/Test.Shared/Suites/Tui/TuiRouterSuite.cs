@@ -47,8 +47,8 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("msn_abc", m.Param("id"), "id");
                 AssertEqual("/voyages/create", Router.Resolve("/voyages/create").Route.Pattern, "create beats :id");
                 AssertEqual("/vessels/import", Router.Resolve("/vessels/import").Route.Pattern, "import beats :id");
-                AssertEqual("/ask/:threadId?", Router.Resolve("/ask").Route.Pattern, "optional param absent");
-                AssertEqual("ath_1", Router.Resolve("/ask/ath_1").Param("threadId"), "optional param present");
+                AssertEqual("/executives", Router.Resolve("/ask").Route.Pattern, "the old address opens the executives");
+                AssertEqual("ath_1", Router.Resolve("/conversations/ath_1").Param("conversationId"), "a conversation");
                 AssertEqual("/workspace/:vesselId/:panel", Router.Resolve("/workspace/vsl_1/terminal").Route.Pattern, "two params");
             }));
 
@@ -232,14 +232,15 @@ namespace Test.Shared.Suites.Tui
             {
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/approvals"))
                 {
-                    host.Tui.Context.Navigate("/inbox");
+                    AssertEqual("/inbox?tier=decision", host.Tui.Context.Router.Current!.FullPath, "the old address opens the decisions");
+                    host.Tui.Context.Navigate("/captains");
                     host.Press("alt+left");
-                    AssertEqual("/approvals", host.Tui.Context.Router.Current!.Path, "alt+left");
+                    AssertEqual("/inbox", host.Tui.Context.Router.Current!.Path, "alt+left");
                     host.Press("alt+right");
-                    AssertEqual("/inbox", host.Tui.Context.Router.Current!.Path, "alt+right");
+                    AssertEqual("/captains", host.Tui.Context.Router.Current!.Path, "alt+right");
                     host.Press("backspace");
-                    AssertEqual("/approvals", host.Tui.Context.Router.Current!.Path, "backspace");
-                    AssertEqual("/approvals", host.Tui.Context.Prefs.Current.LastRoute, "last route persisted");
+                    AssertEqual("/inbox", host.Tui.Context.Router.Current!.Path, "backspace");
+                    AssertEqual("/inbox?tier=decision", host.Tui.Context.Prefs.Current.LastRoute, "last route persisted");
                 }
             }));
 

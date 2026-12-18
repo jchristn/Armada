@@ -3,12 +3,12 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Captains from './Captains';
-import { getUsageLatest, listCaptains } from '@armada/client';
+import { getUsageLatest, listCaptains } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Captain, UsageSnapshotView } from '@armada/client/types/models';
+import type { Captain, UsageSnapshotView } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   listCaptains: vi.fn(),
   getUsageLatest: vi.fn(),
   enumerateModelEndpoints: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, success: true, totalMs: 0 })),

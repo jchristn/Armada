@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import type { BlackBoxRecoveryPath, BlackBoxRecoveryRunResult } from '@armada/client/types/blackbox';
+import type { BlackBoxRecoveryPath, BlackBoxRecoveryRunResult } from 'armada-ai-client/types/blackbox';
 import { AppText, Banner, BottomSheet, Button, CodeBlock, StatusBadge, SwitchRow } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';

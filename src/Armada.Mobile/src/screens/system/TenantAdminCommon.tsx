@@ -54,7 +54,7 @@ export interface SecretOnceDialogProps {
 }
 
 /**
- * One-time display of a server-generated secret (a tenant admin password, a new credential's bearer token), the
+ * One-time display of a server-generated secret (a tenant admin password), the
  * mobile form of the dashboard's GeneratedPasswordDialog. The secret is selectable so it can be copied; it lives only
  * in the caller's state while the dialog is open, and the backdrop and back gesture do not close it. Built on
  * ModalOverlay, like ConfirmDialog.

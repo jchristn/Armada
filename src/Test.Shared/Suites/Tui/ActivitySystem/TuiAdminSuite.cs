@@ -226,14 +226,14 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
             cases.Add(TuiCase.Sync(Suite, "credentials_create_token", "Creating a credential shows the token once and y copies it", () =>
             {
                 StubHttpHandler stub = Stub();
-                using (TuiTestHost host = TuiCase.SignedIn(160, 40, "/server?tab=credentials", stub))
+                using (TuiTestHost host = TuiCase.SignedIn(160, 40, "/server?tab=access", stub))
                 {
                     AssertTrue(host.WaitForText("CI token"), "rows");
                     string frame = host.Screen();
                     TuiScreenDump.Write("credentials", frame);
                     TuiCase.Contains(frame, "****WXYZ", "masked token");
                     TuiCase.Contains(frame, "admin@armada", "user email");
-                    CredentialsScreen screen = Current<CredentialsScreen>(host);
+                    AccessScreen screen = Current<AccessScreen>(host);
                     FormModal? modal = screen.OpenForm(null);
                     AssertNotNull(modal, "modal");
                     host.Pump();
@@ -252,13 +252,35 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "elevation_prompt", "An act that needs fresh proof asks for the password once, keeps the form open and sends the request again", () =>
+            {
+                StubHttpHandler stub = Stub();
+                int creates = 0;
+                stub.On("POST", "/api/v1/credentials", body => ++creates == 1
+                    ? StubHttpHandler.Response(HttpStatusCode.Forbidden, "{\"Error\":\"Forbidden\",\"Message\":\"Enter your password again\",\"Data\":{\"Code\":\"ElevationRequired\"}}")
+                    : StubHttpHandler.Response(HttpStatusCode.Created, "{\"Id\":\"crd_new\",\"Name\":\"Deploy\",\"BearerToken\":\"tok_NEWTOKEN1234\",\"Active\":true}"));
+                stub.Json("POST", "/api/v1/account/elevate", "{\"Elevation\":\"elv_one\",\"Minutes\":15}");
+                using (TuiTestHost host = TuiCase.SignedIn(160, 40, "/server?tab=access", stub))
+                {
+                    AssertTrue(host.WaitForText("CI token"), "rows");
+                    Current<AccessScreen>(host).OpenForm(null)!.RunSubmit();
+                    AssertTrue(host.WaitForText("Enter your password again"), "prompt");
+                    TuiScreenDump.Write("elevation-prompt", host.Screen());
+                    host.Paste("my-password").Press("enter");
+                    AssertTrue(host.WaitForText("tok_NEWTOKEN1234"), "the same form went through");
+                    AssertEqual(2, creates, "sent again once");
+                    AssertEqual("my-password", stub.LastBody<ElevateRequest>("POST", "/api/v1/account/elevate").Password);
+                    AssertEqual("elv_one", host.Tui.Context.Client.Options.Elevation, "kept in memory for the next act");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "credentials_filter_bulk_delete", "Credential user filter narrows rows and bulk delete removes the selection", () =>
             {
                 StubHttpHandler stub = Stub();
-                using (TuiTestHost host = TuiCase.SignedIn(160, 40, "/server?tab=credentials", stub))
+                using (TuiTestHost host = TuiCase.SignedIn(160, 40, "/server?tab=access", stub))
                 {
                     AssertTrue(host.WaitForText("CI token"), "rows");
-                    CredentialsScreen screen = Current<CredentialsScreen>(host);
+                    AccessScreen screen = Current<AccessScreen>(host);
                     screen.UserFilter.Choose(screen.UserFilter.Options.First(o => o.Value == "usr_ops"));
                     AssertTrue(host.PumpUntil(() => screen.Grid.Rows.Count == 1), "filtered");
                     screen.UserFilter.Choose(screen.UserFilter.Options.First(o => o.Value == ""));

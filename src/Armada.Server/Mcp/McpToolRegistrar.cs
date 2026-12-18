@@ -11,6 +11,7 @@ namespace Armada.Server.Mcp
     using Armada.Core.Services.Health;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Armada.Server.Ask;
     using Armada.Server.Mcp.Tools;
     using Armada.Server.Routes;
     using SyslogLogging;
@@ -26,7 +27,6 @@ namespace Armada.Server.Mcp
 
     /// <summary>
     /// Registers all Armada MCP tools on any MCP server transport.
-    /// Shared between the HTTP MCP server and the stdio MCP server.
     /// </summary>
     public static class McpToolRegistrar
     {
@@ -67,11 +67,8 @@ namespace Armada.Server.Mcp
         /// <param name="fleetActionService">Optional fleet action service for fleet action tools.</param>
         /// <param name="vesselHealthService">Optional vessel health service for health inspection, evaluation, and override tools.</param>
         /// <param name="fleetCategorizationService">Optional fleet categorization service for import categorization tools.</param>
-        /// <param name="stopServerUnavailableMessage">When <paramref name="onStop"/> is null and this is set, stop_server is
-        /// still registered and answers a typed Unavailable error with this message (used by the standalone stdio server,
-        /// so its tool list matches the HTTP server's).</param>
-        /// <param name="askThreads">Optional Ask Armada conversation service; with the turn coordinator and action service it enables the Ask tools.</param>
-        /// <param name="askTurns">Optional Ask Armada turn coordinator.</param>
+        /// <param name="askThreads">Optional conversation service; with the turn coordinator and action service it enables the Ask tools.</param>
+        /// <param name="askTurns">Optional conversation turn coordinator.</param>
         /// <param name="askActions">Optional Ask Armada action service.</param>
         /// <param name="missionService">Optional mission service; with it the review gate tools (approve_mission_review, deny_mission_review) decide gates, without it they answer Unavailable.</param>
         /// <param name="harborJobs">Optional Harbor job control; without it list_harbor_jobs and stop_harbor_job answer Unavailable.</param>
@@ -97,7 +94,12 @@ namespace Armada.Server.Mcp
         /// <param name="runtimeLogins">Optional runtime login access; without it the runtime login tools answer Unavailable
         /// and enumerate entityType runtime_logins answers Unavailable.</param>
         /// <param name="employees">Optional employee service; without it the employee tools use one of their own on the
+        /// <param name="authorityGrants">Authority grants, for the authority tools. Null leaves them out.</param>
         /// same database, which tells no WebSocket client about a change.</param>
+        /// <param name="freezes">Optional freeze service; without it a freeze is placed and released, and the Admiral that
+        /// runs the work stops it.</param>
+        /// <param name="lineages">Optional lineage service; without it the lineage tool uses one of its own.</param>
+        /// <param name="agentAudit">Optional agent audit, for the enumerate type agent_audit.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -127,9 +129,8 @@ namespace Armada.Server.Mcp
             FleetActionService? fleetActionService = null,
             VesselHealthService? vesselHealthService = null,
             IFleetCategorizationService? fleetCategorizationService = null,
-            string? stopServerUnavailableMessage = null,
             CliPermissionService? cliPermissionService = null,
-            Armada.Core.Services.Ask.AskThreadService? askThreads = null,
+            Armada.Core.Services.Ask.ConversationService? askThreads = null,
             Armada.Server.Ask.AskTurnCoordinator? askTurns = null,
             Armada.Server.Ask.AskActionService? askActions = null,
             IMissionService? missionService = null,
@@ -148,14 +149,28 @@ namespace Armada.Server.Mcp
             Func<string, string, string?, string?, string?, string?, string?, string?, Task>? emitEvent = null,
             Armada.Server.WebSocket.ArmadaWebSocketHub? webSocketHub = null,
             RuntimeLoginAccessService? runtimeLogins = null,
-            EmployeeService? employees = null)
+            EmployeeService? employees = null,
+            FreezeService? freezes = null,
+            LineageService? lineages = null,
+            AgentAuditService? agentAudit = null,
+            Armada.Core.Services.Authority.AuthorityGrantService? authorityGrants = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
-            register = MapToolExceptions(MarkExperimental(register));
+            register = McpUntrustedOutput.Decorate(MapToolExceptions(MarkExperimental(register)));
             employees ??= new EmployeeService(database, new OrganizationTreeService(database));
-            McpStatusTools.Register(register, admiral, onStop, stopServerUnavailableMessage);
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees);
+            McpStatusTools.Register(register, admiral, onStop);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads);
             McpEmployeeTools.Register(register, employees);
+            if (freezes == null || lineages == null)
+            {
+                LineageContext context = (missionService as MissionService)?.Lineages ?? new LineageContext(database, settings ?? new ArmadaSettings(), logging ?? new SyslogLogging.LoggingModule());
+                freezes ??= new FreezeService(database, logging ?? new SyslogLogging.LoggingModule(), context);
+                lineages ??= new LineageService(database, context);
+            }
+            McpFreezeTools.Register(register, freezes);
+            McpLineageTools.Register(register, lineages);
+            authorityGrants ??= new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
+            McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants), askActions?.Decisions);
             McpFleetTools.Register(register, database);
             McpVesselTools.Register(register, database, dockService, vesselService, settings, admiral, blackBoxCapture, blackBoxHooks);
             if (vesselImportService != null) McpVesselImportTools.Register(register, vesselImportService, fleetCategorizationService);
@@ -189,7 +204,8 @@ namespace Armada.Server.Mcp
             McpFleetActionTools.Register(register, fleetActionService);
             if (vesselHealthService != null) McpVesselHealthTools.Register(register, vesselHealthService);
             McpCliPermissionTools.Register(register, database, cliPermissionService);
-            McpAskTools.Register(register, askThreads, askTurns, askActions);
+            McpConversationTools.Register(register, askThreads, askTurns, askActions);
+            McpInboxTools.Register(register, askActions == null ? null : new InboxAnswers(database, askActions, logging ?? new SyslogLogging.LoggingModule()), askActions?.Decisions);
             McpMissionReviewTools.Register(register, database, missionService);
             McpStageOutcomeTools.Register(register, stageOutcomes);
             McpHandoffArtifactTools.Register(register, new HandoffArtifactAccessService(database));
@@ -281,6 +297,11 @@ namespace Armada.Server.Mcp
             if (runbookService != null) RegisterCatalogGroup("Armada MCP / Runbooks", register => McpRunbookTools.Register(register, runbookService));
             if (templateService != null) RegisterCatalogGroup("Armada MCP / Prompt Templates", register => McpPromptTemplateTools.Register(register, database, templateService));
             RegisterCatalogGroup("Armada MCP / Employees", register => McpEmployeeTools.Register(register, new EmployeeService(database, new OrganizationTreeService(database))));
+            RegisterCatalogGroup("Armada MCP / Employees", register =>
+            {
+                Armada.Core.Services.Authority.AuthorityGrantService grants = new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
+                McpAuthorityTools.Register(register, grants, new ExecutiveCreationService(database, new EmployeeService(database, new OrganizationTreeService(database)), grants), null);
+            });
             RegisterCatalogGroup("Armada MCP / Pipelines", register => McpPipelineTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Workflow Profiles", register => McpWorkflowProfileTools.Register(register, null));
             if (logging != null) RegisterCatalogGroup("Armada MCP / Memory", register => McpMemoryTools.Register(register, database, logging));
@@ -290,7 +311,8 @@ namespace Armada.Server.Mcp
             RegisterCatalogGroup("Armada MCP / Fleet Actions", register => McpFleetActionTools.Register(register, fleetActionService));
             if (vesselHealthService != null) RegisterCatalogGroup("Armada MCP / Vessel Health", register => McpVesselHealthTools.Register(register, vesselHealthService));
             RegisterCatalogGroup("Armada MCP / CLI Permissions", register => McpCliPermissionTools.Register(register, database, cliPermissionService));
-            RegisterCatalogGroup("Armada MCP / Ask Armada", register => McpAskTools.Register(register, null, null, null));
+            RegisterCatalogGroup("Armada MCP / Conversations", register => McpConversationTools.Register(register, null, null, null));
+            RegisterCatalogGroup("Armada MCP / Inbox", register => McpInboxTools.Register(register, null, null));
             RegisterCatalogGroup("Armada MCP / Review Gates", register => McpMissionReviewTools.Register(register, database, null));
             RegisterCatalogGroup("Armada MCP / Stage Outcomes", register => McpStageOutcomeTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Handoff Artifacts", register => McpHandoffArtifactTools.Register(register, null));

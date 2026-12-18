@@ -73,8 +73,7 @@ namespace Armada.Server.Routes
                 .WithTag("MergeQueue")
                 .WithSummary("List merge queue entries")
                 .WithDescription("Returns all entries in the merge queue, with optional status filter via query parameter.")
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<MergeEntry>>("Paginated merge queue list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<MergeEntry>>("Paginated merge queue list")));
 
             app.Post<EnumerationQuery>("/api/v1/merge-queue/enumerate", async (ApiRequest req) =>
             {
@@ -96,8 +95,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate merge queue entries")
                 .WithDescription("Paginated enumeration of merge queue entries with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<MergeEntry>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<MergeEntry>>("One page")));
 
             app.Post<MergeEntry>("/api/v1/merge-queue", async (ApiRequest req) =>
             {
@@ -132,8 +130,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Adds a branch to the merge queue for testing and merging into the target branch.")
                 .WithRequestBody(OpenApiJson.BodyFor<MergeEntry>("Merge entry", true))
                 .WithResponse(201, OpenApiJson.For<MergeEntry>("Enqueued entry"))
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The mission already landed, or the branch is already contained in the target branch"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The mission already landed, or the branch is already contained in the target branch")));
 
             app.Get("/api/v1/merge-queue/{id}", async (ApiRequest req) =>
             {
@@ -162,8 +159,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single merge queue entry by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Merge entry ID (mrg_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<MergeEntry>("Merge entry details"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/merge-queue/{id}", async (ApiRequest req) =>
             {
@@ -200,8 +196,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes a terminal merge entry (Cancelled, Landed, Failed) or cancels an active one.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Merge entry ID (mrg_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/merge-queue/{id}/process", async (ApiRequest req) =>
             {
@@ -228,8 +223,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Processes a single merge queue entry by ID: creates integration branch, runs tests, and lands if passing.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Merge entry ID (mrg_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<MergeEntry>("Processed merge entry"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/merge-queue/process", async (ApiRequest req) =>
             {
@@ -246,8 +240,7 @@ namespace Armada.Server.Routes
                 .WithTag("MergeQueue")
                 .WithSummary("Process the merge queue")
                 .WithDescription("Triggers processing of all queued entries: creates integration branches, runs tests, and lands passing batches.")
-                .WithResponse(200, OpenApiJson.For<OperationStatus>("The queue was processed"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<OperationStatus>("The queue was processed")));
 
             app.Delete("/api/v1/merge-queue/{id}/purge", async (ApiRequest req) =>
             {
@@ -288,8 +281,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Merge entry ID (mrg_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<MergeEntryPurgeResult>("Purged merge entry"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Entry is not in a terminal state"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Entry is not in a terminal state")));
 
             app.Post<PurgeMergeEntriesRequest>("/api/v1/merge-queue/purge", async (ApiRequest req) =>
             {
@@ -316,8 +308,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes multiple terminal merge queue entries from the database by ID (at most 1000 ids; more is a 400 CollectionLimitExceeded). Returns a summary of purged and skipped entries. This cannot be undone.")
                 .WithRequestBody(OpenApiJson.BodyFor<PurgeMergeEntriesRequest>("List of merge entry IDs to purge"))
                 .WithResponse(200, OpenApiJson.For<MergeQueuePurgeResult>("Purge result summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
     }
 }

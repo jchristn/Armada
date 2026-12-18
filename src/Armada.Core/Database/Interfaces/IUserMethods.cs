@@ -48,6 +48,17 @@ namespace Armada.Core.Database.Interfaces
         Task<UserMaster> UpdateAsync(UserMaster user, CancellationToken token = default);
 
         /// <summary>
+        /// Record a person's language when they have none. Changes nothing else, so it cannot undo a change made at the same
+        /// time.
+        /// </summary>
+        /// <param name="id">User identifier.</param>
+        /// <param name="locale">A locale the catalog ships.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it was recorded; false when the user has one already or does not exist.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when id or locale is null or empty.</exception>
+        Task<bool> SetLocaleIfNoneAsync(string id, string locale, CancellationToken token = default);
+
+        /// <summary>
         /// Delete a user by tenant and identifier.
         /// </summary>
         Task DeleteAsync(string tenantId, string id, CancellationToken token = default);

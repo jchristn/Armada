@@ -53,7 +53,7 @@ namespace Armada.Server.Mcp.Tools
 
         /// <summary>
         /// Register the tools. When <paramref name="service"/> is null every tool is still registered and answers a typed
-        /// Unavailable error (the standalone stdio server), so the tool list matches the HTTP server's.
+        /// Unavailable error.
         /// </summary>
         /// <param name="register">Registration delegate.</param>
         /// <param name="service">Black box service, or null.</param>
@@ -84,15 +84,15 @@ namespace Armada.Server.Mcp.Tools
 
         /// <summary>
         /// Who a note written by the current MCP call is attributed to: AskArmada for a call from an Ask Armada
-        /// conversation (a thread-scoped token, or an approved Ask proposal or quick action), otherwise Agent.
+        /// conversation (a run token, or an approved Ask proposal or quick action), otherwise Agent.
         /// </summary>
         /// <returns>The author kind.</returns>
         public static BlackBoxNoteAuthorKindEnum CallerAuthorKind()
         {
             Voltaic.Core.RpcCallContext? context = Voltaic.Core.RpcCallContext.Current;
             if (context?.Claims == null) return BlackBoxNoteAuthorKindEnum.Agent;
-            if (context.Claims.TryGetValue("askThreadId", out string? threadId) && !String.IsNullOrEmpty(threadId)) return BlackBoxNoteAuthorKindEnum.AskArmada;
-            if (context.Claims.TryGetValue("authMethod", out string? method) && String.Equals(method, "AskThread", StringComparison.Ordinal)) return BlackBoxNoteAuthorKindEnum.AskArmada;
+            if (context.Claims.TryGetValue("conversationId", out string? conversationId) && !String.IsNullOrEmpty(conversationId)) return BlackBoxNoteAuthorKindEnum.AskArmada;
+            if (context.Claims.TryGetValue("authMethod", out string? method) && String.Equals(method, "Conversation", StringComparison.Ordinal)) return BlackBoxNoteAuthorKindEnum.AskArmada;
             return BlackBoxNoteAuthorKindEnum.Agent;
         }
 

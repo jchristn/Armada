@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getFleetActionRunTarget } from '@armada/client';
+import { getFleetActionRunTarget } from 'armada-ai-client';
 import { formatBytes } from '@dashboard/lib/format';
 import { formatDurationMs, reasonLabel } from '@dashboard/lib/fleetActionLabels';
 import { CodeBlock } from '../../components/ask/CodeBlock';

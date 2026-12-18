@@ -5,7 +5,7 @@ namespace Armada.Tui.Routing
     using System.Linq;
 
     /// <summary>
-    /// The sidebar navigation, mirroring the dashboard's <c>lib/navModel.ts</c> exactly (Dashboard, Ask Armada, then the
+    /// The sidebar navigation, mirroring the dashboard's <c>lib/navModel.ts</c> exactly (Dashboard, Executives, then the
     /// grouped sections with the same labels and matchers). Thread-safe (immutable).
     /// </summary>
     public static class NavCatalog
@@ -18,9 +18,9 @@ namespace Armada.Tui.Routing
         public static NavItem Dashboard { get; } = new NavItem("/", "Dashboard", "Overview of captains, missions, and voyages", "#", "h");
 
         /// <summary>
-        /// The Ask Armada item (top level, never nested).
+        /// The Executives item (top level, never nested).
         /// </summary>
-        public static NavItem AskArmada { get; } = new NavItem("/ask", "Ask Armada", "Ask about fleet state in plain language and drive work from the conversation", "?", "a");
+        public static NavItem Executives { get; } = new NavItem(TabLinks.ExecutivesPath, "Executives", "Ask about fleet state in plain language and drive work from the conversation", "?", "a");
 
         /// <summary>
         /// The grouped sections. Never null.
@@ -39,12 +39,12 @@ namespace Armada.Tui.Routing
         #region Public-Methods
 
         /// <summary>
-        /// Every destination in sidebar order (Dashboard, Ask Armada, then section items).
+        /// Every destination in sidebar order (Dashboard, Executives, then section items).
         /// </summary>
         /// <returns>Items.</returns>
         public static IReadOnlyList<NavItem> AllItems()
         {
-            List<NavItem> items = new List<NavItem> { Dashboard, AskArmada };
+            List<NavItem> items = new List<NavItem> { Dashboard, Executives };
             foreach (NavSection section in Sections) items.AddRange(section.Items);
             return items;
         }
@@ -59,7 +59,7 @@ namespace Armada.Tui.Routing
         {
             if (String.IsNullOrEmpty(path)) return null;
             if (path == "/") return Dashboard;
-            if (path!.StartsWith("/ask", StringComparison.OrdinalIgnoreCase)) return AskArmada;
+            if (path!.StartsWith("/executives", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/conversations", StringComparison.OrdinalIgnoreCase)) return Executives;
             foreach (NavSection section in Sections)
             {
                 NavItem? exact = section.Items.FirstOrDefault(i => path.Equals(i.To, StringComparison.OrdinalIgnoreCase) || path.StartsWith(i.To + "/", StringComparison.OrdinalIgnoreCase));
@@ -85,7 +85,7 @@ namespace Armada.Tui.Routing
             if (item.To == "/vessels") return path.StartsWith("/fleets") || path.StartsWith("/workspace");
             if (item.To == "/captains") return path.StartsWith("/docks");
             if (item.To == "/dispatch") return path.StartsWith("/backlog") || path.StartsWith("/objectives") || path.StartsWith("/planning");
-            if (item.To == "/activity") return path.StartsWith("/history") || path.StartsWith("/requests") || path.StartsWith("/events") || path.StartsWith("/signals") || path.StartsWith("/jobs");
+            if (item.To == "/activity") return path.StartsWith("/history") || path.StartsWith("/requests") || path.StartsWith("/events") || path.StartsWith("/signals") || path.StartsWith("/jobs") || path.StartsWith("/lineages");
             if (item.To == "/delivery") return path.StartsWith("/checks") || path.StartsWith("/environments") || path.StartsWith("/deployments") || path.StartsWith("/releases") || path.StartsWith("/incidents") || path.StartsWith("/runbooks");
             if (item.To == "/server") return path.StartsWith("/doctor") || path.StartsWith("/settings") || path.StartsWith("/admin") || path.StartsWith("/storage") || path.StartsWith("/cli-permissions");
             return false;
@@ -98,7 +98,7 @@ namespace Armada.Tui.Routing
                 new[]
                 {
                     "/inbox", "/dispatch", "/fleet-actions", "/planning", "/backlog", "/objectives", "/voyages", "/missions", "/merge-queue",
-                    "/activity", "/history", "/requests", "/events", "/signals", "/jobs", "/blackbox",
+                    "/activity", "/history", "/requests", "/events", "/signals", "/jobs", "/lineages", "/blackbox",
                 },
                 new[]
                 {
@@ -106,7 +106,7 @@ namespace Armada.Tui.Routing
                     new NavItem("/dispatch", "Dispatch", "Send work to vessels, plan with a captain on the Planning tab, and capture and refine backlog on the Backlog tab", ">"),
                     new NavItem("/fleet-actions", "Fleet Actions", "Run a command or mission across many vessels and watch each run", "F", "f"),
                     new NavItem("/missions", "Missions", "Work units, plus Voyages, the full Merge Queue, and the Black Box of failures as tabs", "M", "m"),
-                    new NavItem("/activity", "Activity", "One log across requests, events, signals, history, token usage and captain usage.", "~", "y"),
+                    new NavItem("/activity", "Activity", "One log across requests, events, signals, history, usage, what employees did on their own, and lineages.", "~", "y"),
                 }));
             sections.Add(new NavSection("fleet", "BUILD",
                 new[] { "/organization", "/employees", "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/incidents", "/runbooks" },
@@ -128,7 +128,7 @@ namespace Armada.Tui.Routing
                 new[]
                 {
                     new NavItem("/api-explorer", "API Explorer", "Browse the live OpenAPI document, execute requests, and inspect responses", "A", "x"),
-                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, and tenant/user/credential administration as tabs", "S", "s"),
+                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens and freezes as tabs", "S", "s"),
                 }));
             return sections.AsReadOnly();
         }

@@ -25,7 +25,7 @@ AREA_FILES = {
     "Merge Queue": "MergeQueue", "Prompt Templates": "PromptTemplates", "Playbooks": "Playbooks",
     "Workflow Profiles": "WorkflowProfiles", "Project profiles": "ProjectProfiles", "Skills directory": "Skills",
     "Harbors (host runners)": "Harbors", "Model endpoints (embedding/inference)": "ModelEndpoints",
-    "Memories": "Memories", "Ask Armada": "Ask", "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)": "Ask",
+    "Memories": "Memories", "Captain chat": "Captains", "Conversations (docs/ASK_ARMADA_HOME_BASE.md)": "Conversations", "Executives": "Executives", "Agent audit (2.0.0)": "AgentAudit", "Account notices (2.0.0)": "Users",
     "Needs-you inbox": "Inbox", "Environments": "Environments", "Deployments": "Deployments",
     "Incidents": "Incidents", "Runbooks": "Runbooks", "Releases": "Releases", "Check Runs": "CheckRuns",
     "Pipelines": "Pipelines", "Docks": "Docks", "Signals": "Signals",
@@ -126,8 +126,8 @@ def cs_path(path):
     if not path.startswith("`"):
         return None
     inner = path[1:-1]
-    inner = inner.replace("${ASK}", "/api/v1/ask")
-    inner = re.sub(r"\$\{askThreadPath\((\w+)\)\}", r"/api/v1/ask/threads/{ArmadaQueryString.Escape(\1)}", inner)
+    inner = inner.replace("${CONVERSATIONS}", "/api/v1/conversations").replace("${EXECUTIVES}", "/api/v1/executives")
+    inner = re.sub(r"\$\{(conversation|executive)Path\((\w+)\)\}", r"/api/v1/\1s/{ArmadaQueryString.Escape(\2)}", inner)
     inner = re.sub(r"\$\{encodeURIComponent\((\w+)\)\}", r"{ArmadaQueryString.Escape(\1)}", inner)
     inner = re.sub(r"\$\{buildQuery\(params\)\}", r"{ArmadaQueryString.FromPage(query)}", inner)
     inner = re.sub(r"\$\{build\w+Query\(params\)\}", r"{ArmadaQueryString.FromObject(query)}", inner)

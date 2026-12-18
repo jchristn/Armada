@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// Payload of an <c>audit.command</c> event: one shell command or process Armada ran on a user's behalf.
@@ -38,6 +39,26 @@ namespace Armada.Core.Models
         /// User who caused the command (null for scheduled or system-initiated runs).
         /// </summary>
         public string? UserId { get; set; } = null;
+
+        /// <summary>
+        /// What made the command run: a person, an employee, or the Admiral by itself.
+        /// </summary>
+        public CommandActorEnum? Actor { get; set; } = null;
+
+        /// <summary>
+        /// Employee that ran the command (emp_), or null.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Run token the employee ran it with (rtk_), or null.
+        /// </summary>
+        public string? RunTokenId { get; set; } = null;
+
+        /// <summary>
+        /// Lineage the command belongs to (lin_), or null.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
 
         /// <summary>
         /// Vessel the command ran against, when any.

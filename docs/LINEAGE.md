@@ -1,0 +1,83 @@
+# Lineage
+
+A lineage is everything that one request caused. You ask an executive to fix the flaky login test; it dispatches a voyage
+of three missions, one of them fails and is reworked, and the executive reports back. All of that carries one lineage id.
+When you want to know why something took four hours and nineteen missions, you open that one lineage.
+
+With this page you can find the lineage of a piece of work, read what it caused, freeze or close it, and understand the
+hop and depth numbers on missions. Lineages are also what the [guards](FREEZES.md#guards) count and what a lineage
+[freeze](FREEZES.md) holds.
+
+## Where a lineage starts
+
+| Start | Opens |
+|---|---|
+| A person's message to an executive | A lineage for that turn. The turns that follow it in the conversation without a new message, such as the report when work finishes, continue it while it is open |
+| A person's dispatch, outside a conversation | A lineage of its own, or the lineage of the voyage it adds missions to |
+| Work for an objective | The objective's open lineage, so all work on one objective shares it |
+
+Work that a run starts joins the run's lineage. A mission the executive dispatches, and anything Armada derives from that
+mission (a slice, the next stage, a rework round, a rescue), carry the same lineage id. Armada sets the lineage fields
+itself; a value a client sends is ignored.
+
+Every lineage records the people behind it: the person whose message or dispatch opened it, and, for an objective that an
+executive created because somebody asked, that person too. Everything done in the lineage is checked against what those
+people could do themselves ([AUTHORITY.md](AUTHORITY.md#how-a-call-is-decided)), whichever employee does it.
+
+## Hop and depth
+
+Each mission and voyage carries `LineageId`, `Hop` and `LineageDepth`.
+
+- **Hop** counts how many times agents handed the work on. A person's own dispatch is hop 0. A mission that an
+  executive's turn dispatched is hop 1, and work handed on from there is hop 2.
+- **Depth** counts how many delegations deep the work sits.
+
+A run that cannot say where it stands counts from the furthest point of its lineage, so it never starts over at 0. A run
+may add missions only to voyages of its own lineage, and it cannot move a mission to another voyage or vessel.
+
+A lineage that an agent caused, rather than a person, records the lineage that caused it (`CausedByLineageId`) and the
+root of the chain (`RootLineageId`). Guards count on the root, so a chain stays one chain however many lineages it opens.
+The root kinds `Schedule`, `Trigger` and `Peer` belong to standing orders, triggers and agent-to-agent work, which later
+parts of 2.0 add. Today every root is `Person` or `Objective`.
+
+## Reading a lineage
+
+```bash
+armada lineage list --status Open
+armada lineage show lin_abc123
+```
+
+`show` prints the lineage with the totals of its root (turns, missions, highest hop), its missions, the lineages it caused,
+the freeze that holds it and the guard events of its root. In the dashboard, lineages are under Activity
+(`/activity?source=lineages`), and each has its own page at `/lineages/{id}`.
+
+| State | Meaning |
+|---|---|
+| `Open` | Work may still come |
+| `Frozen` | A freeze holds it, so nothing in it starts |
+| `Closed` | Its work finished and nothing new came for five minutes, or a person closed it. More work opens it again |
+
+You see the lineages that run for you. A tenant admin sees every lineage of the tenant. Anyone else gets `404`.
+
+## Freezing and closing
+
+`armada freeze lineage lin_abc123 --reason "runaway"` holds everything under the same root. With `--cancel` it also stops
+what runs now. See [FREEZES.md](FREEZES.md).
+
+Closing says the work is done. `POST /api/v1/lineages/{id}/close` answers `409` while a mission or a turn in it is
+unfinished: cancel that first. Only a person closes a lineage; a run gets `PersonOnly`. To stop a lineage that a guard froze
+for good, cancel its work and close it, rather than releasing the freeze.
+
+## Following a lineage elsewhere
+
+The lineage id is on every turn and mission record, in the agent audit (`armada audit agents --lineage lin_abc123`), and in
+the structured log lines written while a turn runs or a mission starts or ends (`armada.lineage.id`). Each turn has a root
+span with the lineage id, and its captain process gets the trace context. Metrics of closed lineages (hops, work items,
+duration) are in [TELEMETRY.md](TELEMETRY.md).
+
+## For developers
+
+The routes are under [Lineages](REST_API.md#lineages) in the REST reference, `get_lineage` and `enumerate` with
+`entityType` `lineages` in the [MCP reference](MCP_API.md#freezes-and-lineages), and `lineage.changed` in the
+[WebSocket reference](WEBSOCKET_API.md#lineagechanged-and-freezechanged). `LineageContext` in `src/Armada.Core/Services`
+is the only code that opens, places and closes lineages; `Services.Lineage` tests it.

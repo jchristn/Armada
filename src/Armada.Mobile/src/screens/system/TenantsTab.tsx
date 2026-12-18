@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createTenant, deleteTenant, listTenants, updateTenant, apiErrorMessage } from '@armada/client';
-import type { TenantCreateRequest, TenantMetadata } from '@armada/client/types/models';
+import { createTenant, deleteTenant, listTenants, updateTenant, apiErrorMessage } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { TenantCreateRequest, TenantMetadata } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';
 import { FormSheet, bool, str } from '../../components/resource/FormSheet';
@@ -31,7 +32,7 @@ export function TenantsTab() {
   const ownTenant = user?.tenant ?? null;
 
   const { data, loading, refreshing, error, reload, refresh } = useLoad<TenantMetadata[]>(
-    async () => (isAdmin ? (await listTenants()).objects ?? [] : ownTenant ? [ownTenant] : []),
+    async () => (isAdmin ? (await listAll(listTenants)).objects ?? [] : ownTenant ? [ownTenant] : []),
     [isAdmin, ownTenant?.id],
     { fallbackError: t('Failed to load tenants.') },
   );

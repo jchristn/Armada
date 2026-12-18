@@ -2,12 +2,12 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import CaptainUsageCard from './CaptainUsageCard';
-import { ApiError, captureCaptainUsage, getUsageLatest, updateCaptain } from '@armada/client';
-import type { Captain, UsageSnapshotView } from '@armada/client/types/models';
+import { ApiError, captureCaptainUsage, getUsageLatest, updateCaptain } from 'armada-ai-client';
+import type { Captain, UsageSnapshotView } from 'armada-ai-client/types/models';
 import { USAGE_UNKNOWN_COOLDOWN_MS } from '../../lib/useUsage';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   getUsageLatest: vi.fn(),
   getUsageSeries: vi.fn(() => Promise.reject(new Error('no series in this test'))),
   captureCaptainUsage: vi.fn(),

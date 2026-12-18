@@ -4,7 +4,7 @@
  * browser time zone never shifts a day. Instants (commit dates, `before`) use the browser's
  * local time zone, which is also the offset the heatmap is bucketed in.
  */
-import type { VesselCommit, VesselCommitActivityDay } from '@armada/client/types/models';
+import type { VesselCommit, VesselCommitActivityDay } from 'armada-ai-client/types/models';
 
 /** Number of heatmap intensity levels (0 = no commits). */
 export const HEAT_LEVELS = 5;

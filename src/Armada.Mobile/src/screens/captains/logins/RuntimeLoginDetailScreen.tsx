@@ -4,13 +4,13 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import {
   drainRuntimeLogin, getRuntimeLogin, getRuntimeLoginSignIn, getRuntimeLoginUsage, isApiStatus, listHarbors, listRuntimeLoginCaptains,
   updateRuntimeLogin, verifyRuntimeLogin,
-} from '@armada/client';
+} from 'armada-ai-client';
 import {
   HOST_PLATFORM_LABELS, LOGIN_ATTENTION_TEXT, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, loginAttention, loginFailureText, loginHostLabel, loginIdentity, loginSecondary,
   loginUsageHeadline, runtimeLabel, runtimeLoginErrorDetail,
 } from '@dashboard/lib/runtimeLogins';
 import { accountMismatch } from '@dashboard/lib/loginsTab';
-import type { Captain, Harbor, RuntimeLogin, RuntimeLoginSignIn, RuntimeLoginUsage } from '@armada/client/types/models';
+import type { Captain, Harbor, RuntimeLogin, RuntimeLoginSignIn, RuntimeLoginUsage } from 'armada-ai-client/types/models';
 import { sessionFor } from '../../../api/serverSession';
 import { useAuth } from '../../../auth/AuthContext';
 import { statusTone } from '../../../components/ask/statusTone';

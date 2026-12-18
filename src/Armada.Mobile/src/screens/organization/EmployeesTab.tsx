@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { createEmployee } from '@armada/client';
-import type { Employee } from '@armada/client/types/models';
+import { createEmployee } from 'armada-ai-client';
+import type { Employee } from 'armada-ai-client/types/models';
 import { canEdit } from '@dashboard/lib/scoping';
 import { MasterDetail, useSelection } from '../../components/resource/Hub';
 import { ResourceList, StatRow } from '../../components/resource/ResourceList';

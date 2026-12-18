@@ -112,6 +112,11 @@ namespace Armada.Core.Services
         public string Name { get; set; } = string.Empty;
 
         /// <summary>
+        /// The computer and account the Harbor said it runs under, or null when it did not say.
+        /// </summary>
+        public Armada.Core.Models.HostIdentity? Host { get; set; } = null;
+
+        /// <summary>
         /// Number of jobs the Harbor currently reports running.
         /// </summary>
         public int InFlightJobs

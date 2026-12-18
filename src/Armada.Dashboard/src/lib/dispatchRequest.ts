@@ -11,7 +11,7 @@ import type {
   Pipeline,
   SelectedPlaybook,
   VoyageCreateRequest,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 /** A captain choice for one pipeline step. */
 export interface StepAssignment {

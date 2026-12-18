@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { TokenUsageSummaryResult, UsageCost, UsagePricingStatus } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { TokenUsageSummaryResult, UsageCost, UsagePricingStatus } from 'armada-ai-client/types/models';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ServerRoute from '../app/(app)/(more)/server';
 import WorkLayout from '../app/(app)/(work)/_layout';
@@ -9,7 +9,7 @@ import { costModelRows } from '../screens/activity/UsageCostCard';
 import { validateWeathertopDraft, weathertopDraft, weathertopPayload } from '../screens/system/WeathertopSettingsSection';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 

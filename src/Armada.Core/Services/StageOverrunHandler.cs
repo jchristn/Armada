@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -152,7 +153,7 @@ namespace Armada.Core.Services
                 if (_Warned.TryGetValue(key, out DateTime warned) && warned == segment) return false;
                 _Warned[key] = segment;
                 await EmitAsync(OverBudgetEvent, "Stage over its time (" + verdict.Reason + "); continuing (WarnOnly): " + mission.Title, captain, mission, verdict, null, now, token).ConfigureAwait(false);
-                Notify(mission, "Stage over its time", "Stage " + Quote(mission.Title) + " is " + verdict.Reason + "; it keeps running.");
+                Notify(mission, captain, verdict);
                 return false;
             }
 
@@ -164,7 +165,7 @@ namespace Armada.Core.Services
                 case WorkRecoveryActionEnum.Fail:
                     await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, mission.Id, "Stage over its time: " + verdict.Reason,
                         RuntimeFailureKindEnum.TaskFailure, token, missionFailureKind: MissionFailureKindEnum.MaxRuntimeExceeded, step: BlackBoxStepEnum.MaxRuntime).ConfigureAwait(false);
-                    Notify(mission, "Stage failed for time", "Stage " + Quote(mission.Title) + " failed: " + verdict.Reason + ".");
+                    Notify(mission, captain, verdict);
                     return true;
 
                 case WorkRecoveryActionEnum.Reroute:
@@ -248,7 +249,7 @@ namespace Armada.Core.Services
             await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
             _Logging.Warn(_Header + "mission " + mission.Id + " rerouted away from captain " + captain.Id + ": " + verdict.Reason);
             await EmitAsync(ReroutedEvent, "Rerouted from " + captain.Name + ": " + verdict.Reason + ": " + mission.Title, captain, mission, verdict, options.AlternativeCaptainName, now, token, elapsedMinutes).ConfigureAwait(false);
-            Notify(mission, "Stage rerouted", "Stage " + Quote(mission.Title) + " was rerouted from " + Quote(captain.Name) + ": " + verdict.Reason + ".");
+            Notify(mission, captain, verdict);
             _Admiral.RequestDispatch();
             return true;
         }
@@ -299,7 +300,7 @@ namespace Armada.Core.Services
                 return;
             }
             _Logging.Warn(_Header + "mission " + mission.Id + " held for a person: " + verdict.Reason);
-            Notify(mission, "Stage over budget", "Stage " + Quote(mission.Title) + " is " + verdict.Reason + " and no other captain can take it; it is waiting for you.");
+            Notify(mission, captain, verdict);
         }
 
         // The mission no longer points at the dock once requeued, so the dock is reclaimed through a copy that still does;
@@ -351,11 +352,11 @@ namespace Armada.Core.Services
                 payload: JsonSerializer.Serialize(payload, _PayloadOptions)).ConfigureAwait(false);
         }
 
-        private void Notify(Mission mission, string title, string body)
+        private void Notify(Mission mission, Captain captain, StageOverrunVerdict verdict)
         {
             try
             {
-                _Admiral.Notifications?.StageTimeOverrun(mission, title, body);
+                _Admiral.Notifications?.StageTimeOverrun(mission, StageOverrunMessages.Title(verdict.Action), StageOverrunMessages.Body(verdict, mission.Title, captain.Name));
             }
             catch (Exception ex)
             {

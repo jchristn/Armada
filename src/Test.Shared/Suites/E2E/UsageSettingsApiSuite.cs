@@ -45,8 +45,8 @@ namespace Test.Shared.Suites.E2E
                     UsageCaptureScheduler scheduler = runtime.UsageCaptureScheduler;
                     LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
                     IdleUsageProbe probe = new IdleUsageProbe();
-                    using InProcessHarbor harbor = await InProcessHarbor.ConnectAsync(manager, "hbr_idle_usage", Constants.SystemTenantId, Constants.SystemUserId, new AgentRuntimeFactory(logging), new string[] { "usage-probe", "ClaudeCode" }, logging, usageProbe: probe).ConfigureAwait(false);
-                    Captain captain = await CaptainAssignmentFixture.CreateAsync(database, new Captain("idle-usage") { TenantId = Constants.SystemTenantId, UserId = Constants.SystemUserId, UsageCaptureEnabled = true }).ConfigureAwait(false);
+                    using InProcessHarbor harbor = await InProcessHarbor.ConnectAsync(manager, "hbr_idle_usage", Constants.DefaultTenantId, Constants.SystemUserId, new AgentRuntimeFactory(logging), new string[] { "usage-probe", "ClaudeCode" }, logging, usageProbe: probe).ConfigureAwait(false);
+                    Captain captain = await CaptainAssignmentFixture.CreateAsync(database, new Captain("idle-usage") { TenantId = Constants.DefaultTenantId, UserId = Constants.SystemUserId, UsageCaptureEnabled = true }).ConfigureAwait(false);
                     string path = "/api/v1/captains/" + captain.Id;
                     using (HttpResponseMessage unresolved = await server.Client.PostAsync(path + "/usage/capture", JsonHelper.ToJsonContent(new { }), ct).ConfigureAwait(false))
                     {

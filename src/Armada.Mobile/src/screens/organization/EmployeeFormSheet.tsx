@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { createEmployee, listCaptains, listPromptTemplates, updateEmployee } from '@armada/client';
-import type { Captain, Employee } from '@armada/client/types/models';
+import { createEmployee, listCaptains, listPromptTemplates, updateEmployee } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, Employee } from 'armada-ai-client/types/models';
 import { employeeRoutingForm, type EmployeeRoutingForm } from '@dashboard/lib/employeePriorities';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useEmployees } from '../../resource/employees';
-import { ALL, useReference } from '../../resource/lookups';
+import { useReference } from '../../resource/lookups';
 import { scopeField, scopeValue, useViewer } from '../configuration/common';
 import { employeeFields, employeeFormError, employeePayload, employeeValues, managerChoices } from './employeeForm';
 import { EmployeePrioritySheet } from './EmployeePrioritySheet';
@@ -27,8 +28,8 @@ export function EmployeeFormSheet({ employee, onClose, onSaved }: EmployeeFormSh
   const { pushToast } = useNotifications();
   const viewer = useViewer();
   const employees = useEmployees();
-  const captains = useReference<Captain>(() => listCaptains(ALL));
-  const templateNames = useReference(() => listPromptTemplates(ALL)).map((x) => x.name);
+  const captains = useReference<Captain>(() => listAll(listCaptains));
+  const templateNames = useReference(() => listAll(listPromptTemplates)).map((x) => x.name);
   const [routing, setRouting] = useState<EmployeeRoutingForm>(() => employeeRoutingForm(employee ?? undefined));
   const [touched, setTouched] = useState(false);
   const [list, setList] = useState<'captainPriorities' | 'ladder' | null>(null);

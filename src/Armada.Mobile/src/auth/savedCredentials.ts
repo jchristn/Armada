@@ -10,6 +10,9 @@ import * as SecureStore from 'expo-secure-store';
  *
  * The password never goes anywhere else: not into AsyncStorage, the profile list, logs, or a plain secure-store item.
  * Profiles only remember, in non-secret form, which account is saved (ServerProfile.savedSignIn).
+ *
+ * The elevation secret of a session is kept the same way: a random value this device registered when the person signed
+ * in, which proves their presence to the Admiral in place of the password. It lives as long as the session.
  */
 
 /** The account and password saved for an Admiral sign-in. */
@@ -95,7 +98,7 @@ async function deleteItem(key: string): Promise<void> {
  * item (no prompt) instead of updating the protected one (which would prompt); Android prompts to encrypt.
  * Resolves false when the item could not be stored (no biometrics, or the Android prompt was cancelled).
  */
-async function writeItem(key: string, value: SavedAdmiralCredentials | SavedProxyCredentials, prompt?: string): Promise<boolean> {
+async function writeItem(key: string, value: SavedAdmiralCredentials | SavedProxyCredentials | { secret: string }, prompt?: string): Promise<boolean> {
   await deleteItem(key);
   try {
     await SecureStore.setItemAsync(key, JSON.stringify(value), options(prompt));
@@ -161,4 +164,34 @@ export function deleteSavedCredential(profileId: string, kind: SavedCredentialKi
 export async function deleteSavedCredentials(profileId: string): Promise<void> {
   await deleteItem(savedCredentialsKey(profileId, 'admiral'));
   await deleteItem(savedCredentialsKey(profileId, 'proxy'));
+}
+
+function elevationKey(profileId: string): string {
+  return `armada.elevation.${safeId(profileId)}`;
+}
+
+function isElevation(value: unknown): value is { secret: string } {
+  const secret = (value as { secret?: unknown } | null)?.secret;
+  return typeof secret === 'string' && secret.length >= 32;
+}
+
+/** A new elevation secret: two random UUIDs from the operating system's generator (244 random bits). Null without one. */
+export function newElevationSecret(): string | null {
+  const uuid = globalThis.expo?.uuidv4;
+  return uuid ? `${uuid()}${uuid()}` : null;
+}
+
+/** Keep the secret that was registered with the session just opened. Resolves false when it could not be stored. */
+export function saveElevationSecret(profileId: string, secret: string, prompt?: string): Promise<boolean> {
+  return writeItem(elevationKey(profileId), { secret }, prompt);
+}
+
+/** Read the elevation secret; the OS shows the biometric prompt with `prompt` when there is one. */
+export function readElevationSecret(profileId: string, prompt: string): Promise<SavedCredentialRead<{ secret: string }>> {
+  return readItem(elevationKey(profileId), prompt, isElevation);
+}
+
+/** Forget the elevation secret (no prompt). */
+export function deleteElevationSecret(profileId: string): Promise<void> {
+  return deleteItem(elevationKey(profileId));
 }

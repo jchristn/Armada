@@ -1,4 +1,4 @@
-import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTargetSource } from '@armada/client/types/models';
+import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTargetSource } from 'armada-ai-client/types/models';
 
 export const selectionStrategyKey: Record<CaptainSelectionStrategy, string> = {
   // One set of operator terms on every surface: Lowest usage and Drain one login first (the plan's ML-15.4 terms).
@@ -26,6 +26,7 @@ export const selectionReasons: Record<string, string> = {
   TargetMismatch: 'usageSelection.reason.targetMismatch',
   LoginSignedOut: 'usageSelection.reason.loginSignedOut',
   LoginInactive: 'usageSelection.reason.loginInactive',
+  NotInAllowedSet: 'usageSelection.reason.allowedSet',
   LoginConcurrencyLimit: 'usageSelection.reason.loginConcurrency',
   LoginCooldown: 'usageSelection.reason.loginCooldown',
   ApiKeyLogin: 'usageSelection.reason.apiKeyLogin',
@@ -47,6 +48,7 @@ export const targetSourceText: Record<CaptainTargetSource, string> = {
   Stage: 'from the pipeline stage',
   Employee: 'from the employee',
   Server: 'from the server setting',
+  Executive: 'from the employee that asked for the work',
 };
 
 /** Usage band names as English catalog keys. */

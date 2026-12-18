@@ -6,8 +6,10 @@ namespace Test.Shared.Infrastructure
     using System.Threading;
     using System.Threading.Tasks;
     using Microsoft.Data.Sqlite;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
+    using Armada.Core.Models;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -96,6 +98,14 @@ namespace Test.Shared.Infrastructure
             return new TestDatabase(driver, connectionString, () => TestTemp.TryDelete(tempFile));
         }
 
+        private static async Task SetAdminPasswordAsync(DatabaseDriver driver)
+        {
+            UserMaster? admin = await driver.Users.ReadByIdAsync(Constants.DefaultUserId).ConfigureAwait(false);
+            if (admin == null) return;
+            admin.PasswordSha256 = UserMaster.ComputePasswordHash(TestAdmin.Password);
+            await driver.Users.UpdateAsync(admin).ConfigureAwait(false);
+        }
+
         /// <summary>
         /// Return a clean view of the shared server database. The shared database is migrated and seeded once
         /// per run (<see cref="EnsureSharedServerDatabaseAsync"/>); each call empties every table and re-seeds
@@ -113,6 +123,7 @@ namespace Test.Shared.Infrastructure
             // default tenant/user/credential because the tables are now empty.
             await TestDatabaseProvisioner.ResetDatabaseAsync(_SharedServerConnectionString!, _SharedServerTables!).ConfigureAwait(false);
             await _SharedServerDriver!.InitializeAsync().ConfigureAwait(false);
+            await SetAdminPasswordAsync(_SharedServerDriver!).ConfigureAwait(false);
 
             return new TestDatabase(_SharedServerDriver!, _SharedServerConnectionString!, cleanup: null, ownsDriver: false);
         }
@@ -164,6 +175,7 @@ namespace Test.Shared.Infrastructure
                 using (SqliteDatabaseDriver driver = new SqliteDatabaseDriver("Data Source=" + path, logging))
                 {
                     driver.InitializeAsync().GetAwaiter().GetResult();
+                    SetAdminPasswordAsync(driver).GetAwaiter().GetResult();
                 }
 
                 // Release the pooled connection so the template file is fully closed and unlocked for copying,

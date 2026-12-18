@@ -6,7 +6,6 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.approval_timeout_decision_enum import ApprovalTimeoutDecisionEnum
 from ..models.cli_permission_policy_enum import CliPermissionPolicyEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names
@@ -14,11 +13,10 @@ from ..wire import camel_names
 T = TypeVar("T", bound="CliPermissionSettingsInput")
 
 _WIRE_NAMES = camel_names(
-    "TimeoutDecision",
-    "AskDefaultPolicy",
+    "TurnDefaultPolicy",
     "MissionDefaultPolicy",
     "AllowOwnerApproval",
-    "PromptTimeoutSeconds",
+    "PromptParkSeconds",
 )
 
 
@@ -26,28 +24,22 @@ _WIRE_NAMES = camel_names(
 class CliPermissionSettingsInput:
     """
     Attributes:
-        timeout_decision (ApprovalTimeoutDecisionEnum | Unset):
-        ask_default_policy (CliPermissionPolicyEnum | Unset):
+        turn_default_policy (CliPermissionPolicyEnum | Unset):
         mission_default_policy (CliPermissionPolicyEnum | Unset):
         allow_owner_approval (bool | Unset):
-        prompt_timeout_seconds (int | Unset):
+        prompt_park_seconds (int | Unset):
     """
 
-    timeout_decision: ApprovalTimeoutDecisionEnum | Unset = UNSET
-    ask_default_policy: CliPermissionPolicyEnum | Unset = UNSET
+    turn_default_policy: CliPermissionPolicyEnum | Unset = UNSET
     mission_default_policy: CliPermissionPolicyEnum | Unset = UNSET
     allow_owner_approval: bool | Unset = UNSET
-    prompt_timeout_seconds: int | Unset = UNSET
+    prompt_park_seconds: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        timeout_decision: str | Unset = UNSET
-        if not isinstance(self.timeout_decision, Unset):
-            timeout_decision = self.timeout_decision.value
-
-        ask_default_policy: str | Unset = UNSET
-        if not isinstance(self.ask_default_policy, Unset):
-            ask_default_policy = self.ask_default_policy.value
+        turn_default_policy: str | Unset = UNSET
+        if not isinstance(self.turn_default_policy, Unset):
+            turn_default_policy = self.turn_default_policy.value
 
         mission_default_policy: str | Unset = UNSET
         if not isinstance(self.mission_default_policy, Unset):
@@ -55,40 +47,31 @@ class CliPermissionSettingsInput:
 
         allow_owner_approval = self.allow_owner_approval
 
-        prompt_timeout_seconds = self.prompt_timeout_seconds
+        prompt_park_seconds = self.prompt_park_seconds
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if timeout_decision is not UNSET:
-            field_dict["TimeoutDecision"] = timeout_decision
-        if ask_default_policy is not UNSET:
-            field_dict["AskDefaultPolicy"] = ask_default_policy
+        if turn_default_policy is not UNSET:
+            field_dict["TurnDefaultPolicy"] = turn_default_policy
         if mission_default_policy is not UNSET:
             field_dict["MissionDefaultPolicy"] = mission_default_policy
         if allow_owner_approval is not UNSET:
             field_dict["AllowOwnerApproval"] = allow_owner_approval
-        if prompt_timeout_seconds is not UNSET:
-            field_dict["PromptTimeoutSeconds"] = prompt_timeout_seconds
+        if prompt_park_seconds is not UNSET:
+            field_dict["PromptParkSeconds"] = prompt_park_seconds
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
-        _timeout_decision = d.pop("TimeoutDecision", UNSET)
-        timeout_decision: ApprovalTimeoutDecisionEnum | Unset
-        if isinstance(_timeout_decision, Unset):
-            timeout_decision = UNSET
+        _turn_default_policy = d.pop("TurnDefaultPolicy", UNSET)
+        turn_default_policy: CliPermissionPolicyEnum | Unset
+        if isinstance(_turn_default_policy, Unset):
+            turn_default_policy = UNSET
         else:
-            timeout_decision = ApprovalTimeoutDecisionEnum(_timeout_decision)
-
-        _ask_default_policy = d.pop("AskDefaultPolicy", UNSET)
-        ask_default_policy: CliPermissionPolicyEnum | Unset
-        if isinstance(_ask_default_policy, Unset):
-            ask_default_policy = UNSET
-        else:
-            ask_default_policy = CliPermissionPolicyEnum(_ask_default_policy)
+            turn_default_policy = CliPermissionPolicyEnum(_turn_default_policy)
 
         _mission_default_policy = d.pop("MissionDefaultPolicy", UNSET)
         mission_default_policy: CliPermissionPolicyEnum | Unset
@@ -99,14 +82,13 @@ class CliPermissionSettingsInput:
 
         allow_owner_approval = d.pop("AllowOwnerApproval", UNSET)
 
-        prompt_timeout_seconds = d.pop("PromptTimeoutSeconds", UNSET)
+        prompt_park_seconds = d.pop("PromptParkSeconds", UNSET)
 
         cli_permission_settings_input = cls(
-            timeout_decision=timeout_decision,
-            ask_default_policy=ask_default_policy,
+            turn_default_policy=turn_default_policy,
             mission_default_policy=mission_default_policy,
             allow_owner_approval=allow_owner_approval,
-            prompt_timeout_seconds=prompt_timeout_seconds,
+            prompt_park_seconds=prompt_park_seconds,
         )
 
         cli_permission_settings_input.additional_properties = d

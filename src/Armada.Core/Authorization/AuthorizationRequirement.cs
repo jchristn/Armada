@@ -1,6 +1,8 @@
 namespace Armada.Core.Authorization
 {
     using System;
+    using System.Collections.Generic;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// The explicit authorization requirement declared for one REST route (method plus route template) or one MCP
@@ -25,6 +27,26 @@ namespace Armada.Core.Authorization
         /// </summary>
         public PermissionLevel Level { get; }
 
+        /// <summary>
+        /// Person-only acts that the operation performs, always or for some arguments. Read from <see cref="PersonOnlyActs"/>.
+        /// </summary>
+        public IReadOnlyList<PersonOnlyOperation> PersonOnly { get; } = Array.Empty<PersonOnlyOperation>();
+
+        /// <summary>
+        /// What calling the tool does, or null for a route or for a tool with no declaration.
+        /// </summary>
+        public ToolActionClassEnum? ActionClass { get; } = null;
+
+        /// <summary>
+        /// Which kind of caller the tool is for.
+        /// </summary>
+        public ToolAudienceEnum Audience { get; } = ToolAudienceEnum.Anyone;
+
+        /// <summary>
+        /// Authority an employee needs for the tool, or null when no kind covers it.
+        /// </summary>
+        public AuthorityKindEnum? Authority { get; } = null;
+
         #endregion
 
         #region Constructors-and-Factories
@@ -42,6 +64,21 @@ namespace Armada.Core.Authorization
             ResourceType = resourceType;
             Operation = operation;
             Level = level;
+        }
+
+        internal AuthorizationRequirement(
+            string resourceType,
+            ResourceOperationEnum operation,
+            PermissionLevel level,
+            IReadOnlyList<PersonOnlyOperation> personOnly,
+            ToolActionClassEnum? actionClass = null,
+            ToolAudienceEnum audience = ToolAudienceEnum.Anyone,
+            AuthorityKindEnum? authority = null) : this(resourceType, operation, level)
+        {
+            PersonOnly = personOnly ?? throw new ArgumentNullException(nameof(personOnly));
+            ActionClass = actionClass;
+            Audience = audience;
+            Authority = authority;
         }
 
         #endregion

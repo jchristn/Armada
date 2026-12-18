@@ -16,6 +16,7 @@ namespace Test.Shared.Suites.E2E
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using Armada.Runtimes.Mcp;
     using McpToolCallResult = Armada.Runtimes.Mcp.McpToolCallResult;
@@ -498,7 +499,7 @@ namespace Test.Shared.Suites.E2E
                     AssertTrue(chunk.Length <= 65536, "at most 64 KB per chunk: " + chunk.Length);
                     AssertEqual((long)BigObjectBytes, chunk.TotalBytes, "totalBytes");
                     AssertEqual("utf-8", chunk.Encoding, "text object");
-                    text.Append(chunk.Content);
+                    text.Append(UntrustedContent.Unwrap(chunk.Content));
                     chunks++;
                     if (!chunk.NextOffset.HasValue) break;
                     offset = chunk.NextOffset.Value;
@@ -599,7 +600,7 @@ namespace Test.Shared.Suites.E2E
                 await ErrorAsync(admin, "export_blackbox_fixture", new { entryId = _EntryId }, McpToolErrorCodeEnum.Forbidden, null).ConfigureAwait(false);
                 await RefusedAsync(user, "run_blackbox_recovery", new { entryId = _EntryId }).ConfigureAwait(false);
 
-                using McpToolClient root = new McpToolClient("http://127.0.0.1:" + _Fx!.McpPort + "/mcp", null, new Dictionary<string, string> { ["X-Api-Key"] = _Fx.ApiKey });
+                using McpToolClient root = new McpToolClient("http://127.0.0.1:" + _Fx!.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + _Fx.AdminToken });
                 await root.InitializeAsync().ConfigureAwait(false);
                 BlackBoxGcReport gc = await OkAsync<BlackBoxGcReport>(root, "run_blackbox_gc", new { dryRun = true }).ConfigureAwait(false);
                 AssertTrue(gc.DryRun, "run_blackbox_gc dry run as a global admin");

@@ -14,6 +14,9 @@ def _get_kwargs(
     body: EnumerationQuery | Unset = UNSET,
     config_directory: str | Unset = UNSET,
     harbor_id: str | Unset = UNSET,
+    max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
@@ -22,6 +25,12 @@ def _get_kwargs(
     params["configDirectory"] = config_directory
 
     params["harborId"] = harbor_id
+
+    params["maxResults"] = max_results
+
+    params["skip"] = skip
+
+    params["continuationToken"] = continuation_token
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -55,6 +64,9 @@ def sync(
     body: EnumerationQuery | Unset = UNSET,
     config_directory: str | Unset = UNSET,
     harbor_id: str | Unset = UNSET,
+    max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
 ) -> MuxEndpointPage:
     """Enumerate saved Mux endpoints (body query)
 
@@ -67,6 +79,11 @@ def sync(
             machine that runs mux)
         harbor_id (str | Unset): Optional Harbor whose mux to ask; by default the caller's own
             connected Harbor
+        max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
+        skip (int | Unset): Records to pass over from the start of the list (default 0). Not with
+            continuationToken
+        continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
+            after it. Keep every filter and the order the same
         body (EnumerationQuery | Unset):
 
     """
@@ -76,6 +93,9 @@ def sync(
             body=body,
             config_directory=config_directory,
             harbor_id=harbor_id,
+            max_results=max_results,
+            skip=skip,
+            continuation_token=continuation_token,
         ),
         _parse_response,
     )
@@ -87,6 +107,9 @@ async def asyncio(
     body: EnumerationQuery | Unset = UNSET,
     config_directory: str | Unset = UNSET,
     harbor_id: str | Unset = UNSET,
+    max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
 ) -> MuxEndpointPage:
     """Enumerate saved Mux endpoints (body query)
 
@@ -99,6 +122,11 @@ async def asyncio(
             machine that runs mux)
         harbor_id (str | Unset): Optional Harbor whose mux to ask; by default the caller's own
             connected Harbor
+        max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
+        skip (int | Unset): Records to pass over from the start of the list (default 0). Not with
+            continuationToken
+        continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
+            after it. Keep every filter and the order the same
         body (EnumerationQuery | Unset):
 
     """
@@ -108,6 +136,9 @@ async def asyncio(
             body=body,
             config_directory=config_directory,
             harbor_id=harbor_id,
+            max_results=max_results,
+            skip=skip,
+            continuation_token=continuation_token,
         ),
         _parse_response,
     )

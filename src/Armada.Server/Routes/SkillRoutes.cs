@@ -65,8 +65,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("category", "Optional category filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional name/description search", false))
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Optional active-state filter", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Skill>>("Paginated skills"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Skill>>("Paginated skills")));
 
             app.Post("/api/v1/skills/enumerate", async (ApiRequest req) =>
             {
@@ -86,8 +85,7 @@ namespace Armada.Server.Routes
                 .WithTag("Skills")
                 .WithSummary("Enumerate skills")
                 .WithRequestBody(OpenApiJson.BodyFor<SkillQuery>("Skill query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Skill>>("Paginated skills"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Skill>>("Paginated skills")));
 
             app.Post("/api/v1/skills", async (ApiRequest req) =>
             {
@@ -116,8 +114,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create a skill")
                 .WithRequestBody(OpenApiJson.BodyFor<Skill>("Skill", true))
                 .WithResponse(201, OpenApiJson.For<Skill>("Created skill"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/skills/{id}", async (ApiRequest req) =>
             {
@@ -137,8 +134,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get a skill")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Skill ID (skl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Skill>("Skill"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/skills/{id}", async (ApiRequest req) =>
             {
@@ -176,8 +172,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Skill ID (skl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Skill>("Skill", true))
                 .WithResponse(200, OpenApiJson.For<Skill>("Updated skill"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/skills/{id}", async (ApiRequest req) =>
             {
@@ -205,8 +200,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Delete a skill")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Skill ID (skl_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static ApiErrorResponse BuildAuthError(ApiRequest req)

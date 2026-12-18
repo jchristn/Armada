@@ -1,15 +1,15 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getBlackBoxTimeline, listBlackBoxNearbySuccesses } from '@armada/client';
-import type { BlackBoxNearbySuccess, BlackBoxTimelineItem } from '@armada/client/types/blackbox';
+import { getBlackBoxTimeline, listBlackBoxNearbySuccesses } from 'armada-ai-client';
+import type { BlackBoxNearbySuccess, BlackBoxTimelineItem } from 'armada-ai-client/types/blackbox';
 import { AppText, Button, ListRow, Section } from '../../components/ui';
 import { usePagedList } from '../../data/usePagedList';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
 import { formatHoursFromFailure, timelineEntityRoute, timelineItemKey } from './insightModel';
 import { spaced } from './blackBoxModel';
-import type { PageParams } from '@armada/client/types/models';
+import type { PageParams } from 'armada-ai-client/types/models';
 
 /** Rows per page for the entry screen's insight sections. */
 export const INSIGHT_PAGE_SIZE = 10;

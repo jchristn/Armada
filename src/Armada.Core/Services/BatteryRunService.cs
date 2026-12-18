@@ -297,6 +297,7 @@ namespace Armada.Core.Services
                 throw new ArgumentException("No task of the packs tests the selected employees (" + String.Join(", ", options?.Employees ?? new List<string>()) + ").", nameof(options));
 
             string runTenant = captain.TenantId ?? tenantId ?? Constants.DefaultTenantId;
+            await new FreezeGate(_Database).RequireOpenAsync(runTenant, token: token).ConfigureAwait(false);
             Dictionary<string, Vessel> vessels = new Dictionary<string, Vessel>(StringComparer.Ordinal);
             foreach (BatteryPack pack in packs)
                 vessels[pack.Id] = await _Fixtures.EnsureVesselAsync(pack, runTenant, userId, createFixtureVessels, token).ConfigureAwait(false);

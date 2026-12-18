@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import * as client from '@armada/client';
-import { CONTRACT_VERSION } from '@armada/client/contract';
+import * as client from 'armada-ai-client';
+import { CONTRACT_VERSION } from 'armada-ai-client/contract';
 import { LEGACY_HOME, LEGACY_ROUTES, legacyPathWorks, legacyRouteWorks } from '../contract/legacyRoutes';
 import { legacyRequest, modernRecord } from '../contract/legacyRecords';
 import { contractMode, contractProblemOf } from '../contract/serverContract';
@@ -17,7 +17,7 @@ import { createProxySocketFactory } from '../proxy/proxySocket';
 import { MissionsHubScreen } from '../screens/operations/MissionsHubScreen';
 import { page, renderW4, renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 const ONE = { status: 'healthy', version: '1.8.0', contractVersion: '1.0' };
@@ -63,6 +63,8 @@ describe('what a contract means for the app', () => {
     expect(modernRecord({ type: 'mission.escalated', data: { missionId: 'msn_1' } })).toEqual({ type: 'mission.tiered_up', data: { missionId: 'msn_1' } });
     expect(modernRecord({ disposition: 'Escalated', escalated: true, escalatedFromModel: 'm' })).toEqual({ disposition: 'TieredUp', tieredUp: true, tieredUpFromModel: 'm' });
     expect(modernRecord({ persona: 'old', employeeName: 'new' })).toEqual({ employeeName: 'new' });
+    expect(modernRecord({ type: 'ask.proposal', data: { threadId: 'ath_1' } })).toEqual({ type: 'proposal.changed', data: { conversationId: 'ath_1' } });
+    expect(modernRecord({ kind: 'ask_proposal', entityType: 'ask_proposal', threadId: 'ath_1' })).toEqual({ kind: 'proposal', entityType: 'proposal', conversationId: 'ath_1' });
     expect(modernRecord(null)).toBeNull();
   });
 
@@ -71,6 +73,7 @@ describe('what a contract means for the app', () => {
     expect(legacyRequest('/api/v1/missions?maxResults=50&skip=100', undefined).path).toBe('/api/v1/missions?pageNumber=3&pageSize=50');
     expect(legacyRequest('/api/v1/missions?maxResults=50&continuationToken=2', undefined).path).toBe('/api/v1/missions?pageNumber=2&pageSize=50');
     expect(legacyRequest('/api/v1/x/enumerate', { Status: 'Failed', MaxResults: 10, ContinuationToken: '4' }).body).toEqual({ Status: 'Failed', PageNumber: 4, PageSize: 10 });
+    expect(legacyRequest('/api/v1/conversations/ath_1/proposals/aap_1/approve', {}).path).toBe('/api/v1/ask/threads/ath_1/proposals/aap_1/approve');
     expect(legacyRequest('/api/v1/missions/msn_1', { title: 't' })).toEqual({ path: '/api/v1/missions/msn_1', body: { title: 't' } });
     expect(modernRecord({ objects: [], pageNumber: 1, totalPages: 3 })).toMatchObject({ continuationToken: '2' });
     expect(modernRecord({ objects: [], pageNumber: 3, totalPages: 3 })).not.toHaveProperty('continuationToken');

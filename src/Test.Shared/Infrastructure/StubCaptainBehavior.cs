@@ -6,7 +6,7 @@ namespace Test.Shared.Infrastructure
     using System.Threading.Tasks;
 
     /// <summary>
-    /// Script for <see cref="StubCaptainRuntime"/>: what the stub captain does on a thread-scoped turn (Ask Armada) and on
+    /// Script for <see cref="StubCaptainRuntime"/>: what the stub captain does on a conversation-scoped turn (Ask Armada) and on
     /// a mission (by default it writes one file in the dock and commits it, so the mission produces work and lands).
     /// Shared by every runtime instance the server creates, and records what happened for assertions.
     /// </summary>
@@ -20,13 +20,13 @@ namespace Test.Shared.Infrastructure
         public Func<StubCaptainTurn, Task<string>> OnTurn { get; set; } = turn => Task.FromResult("Done.");
 
         /// <summary>
-        /// Stdout lines a thread-scoped turn writes, given the turn and the reply <see cref="OnTurn"/> returned (for
+        /// Stdout lines a conversation-scoped turn writes, given the turn and the reply <see cref="OnTurn"/> returned (for
         /// example Claude Code stream-json events with a result usage block). Null writes the reply's own lines.
         /// </summary>
         public Func<StubCaptainTurn, string, List<string>>? TurnOutput { get; set; } = null;
 
         /// <summary>
-        /// Reply to a prompt that is neither a thread-scoped turn nor a mission (planning, refinement, vessel context,
+        /// Reply to a prompt that is neither a conversation-scoped turn nor a mission (planning, refinement, vessel context,
         /// categorization). Default replies with a short plan.
         /// </summary>
         public Func<string, string> OnPrompt { get; set; } = prompt => "Plan:\n1. Add a file written by the stub captain.";
@@ -42,7 +42,7 @@ namespace Test.Shared.Infrastructure
         public bool MissionsSucceed { get; set; } = true;
 
         /// <summary>
-        /// Prompts of every thread-scoped turn, in order.
+        /// Prompts of every conversation-scoped turn, in order.
         /// </summary>
         public ConcurrentQueue<string> TurnPrompts { get; } = new ConcurrentQueue<string>();
 

@@ -54,9 +54,38 @@ export type HostMessage =
    */
   | { type: 'automation'; action: 'scroll' | 'click' | 'select'; selector?: string; text?: string; y?: number; value?: string };
 
-/** Routes the host handles itself instead of the page (Ask Armada has its own view in VS Code). */
-export function hostHandledRoute(path: string): string | undefined {
-  if (/^\/ask(\/|\?|$)/.test(path)) return 'armada.ask.open';
+/** A command the host runs in place of showing a page. */
+export interface HostRoute {
+  command: string;
+  args: unknown[];
+}
+
+/** The command that opens the chat with an executive: args are the executive id (or null) and a prompt (or null). */
+export const OPEN_EXECUTIVE_COMMAND = 'armada.executive.open';
+
+/** The command that opens a conversation in the chat: the arg is its id. */
+export const OPEN_CONVERSATION_COMMAND = 'armada.conversations.open';
+
+/**
+ * Routes the host handles itself instead of the page: talking to an executive and its conversations have their own
+ * view in VS Code. /executives (the last executive, or ?executive=), /executives/{id} without a tab or with
+ * ?tab=conversations, /conversations/{id}, and the retired /ask and /ask/{id} (?prompt= is kept and only fills the
+ * composer). An executive's desk and members, and /executives/new, stay pages.
+ */
+export function hostHandledRoute(path: string): HostRoute | undefined {
+  const [pathname, search = ''] = path.split('?', 2);
+  const query = new URLSearchParams(search);
+  const prompt = query.get('prompt');
+  const conversation = /^\/(?:ask|conversations)\/([^/]+)\/?$/.exec(pathname);
+  if (conversation) return { command: OPEN_CONVERSATION_COMMAND, args: [decodeURIComponent(conversation[1])] };
+  if (pathname === '/ask' || pathname === '/ask/' || pathname === '/executives' || pathname === '/executives/') {
+    return { command: OPEN_EXECUTIVE_COMMAND, args: [query.get('executive'), prompt] };
+  }
+  const executive = /^\/executives\/([^/]+)\/?$/.exec(pathname);
+  if (executive && executive[1] !== 'new') {
+    const tab = query.get('tab');
+    if (!tab || tab === 'conversations') return { command: OPEN_EXECUTIVE_COMMAND, args: [decodeURIComponent(executive[1]), prompt] };
+  }
   return undefined;
 }
 

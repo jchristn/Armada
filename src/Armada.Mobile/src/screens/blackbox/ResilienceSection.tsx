@@ -1,4 +1,4 @@
-import type { BlackBoxEntry } from '@armada/client/types/blackbox';
+import type { BlackBoxEntry } from 'armada-ai-client/types/blackbox';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, KeyValueRow, Section, StatusBadge } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -9,7 +9,7 @@ import { buildLabel, rankedChanges, resilienceOf, selfHealableTone, severityTone
 export interface ResilienceSectionProps {
   entry: BlackBoxEntry;
   busy: boolean;
-  /** Open Ask Armada with the "Draft Armada fix mission" prompt. */
+  /** Open a conversation with the "Draft Armada fix mission" prompt. */
   onDraft: () => void;
   /** Copy a proposed change's mission brief. */
   onCopyBrief: (change: ResilienceChange) => void;
@@ -81,7 +81,7 @@ export function ResilienceSection({ entry, busy, onDraft, onCopyBrief }: Resilie
         <KeyValueRow label={t('Regression test')} value={`${res.regressionTest.suite}: ${res.regressionTest.description}`} testID="bbx-resilience-regression" />
       ) : null}
       <View style={styles.pad}>
-        <Button label={t('Draft Armada fix mission')} icon="construct-outline" variant="secondary" disabled={busy} accessibilityHint={t('Opens Ask Armada with the top proposed Armada change filled in; nothing is sent until you press Send')} onPress={onDraft} testID="bbx-draft-fix" />
+        <Button label={t('Draft Armada fix mission')} icon="construct-outline" variant="secondary" disabled={busy} accessibilityHint={t('Opens a conversation with the top proposed Armada change filled in; nothing is sent until you press Send')} onPress={onDraft} testID="bbx-draft-fix" />
       </View>
     </Section>
   );

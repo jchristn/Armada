@@ -1,4 +1,4 @@
-import type { Voyage } from '@armada/client/types/models';
+import type { Voyage } from 'armada-ai-client/types/models';
 
 /** Voyage statuses, in lifecycle order (the status filter's choices). */
 export const VOYAGE_STATUSES = ['Open', 'InProgress', 'Complete', 'Failed', 'Cancelled'] as const;

@@ -1,4 +1,4 @@
-import type { Captain, CaptainSelectionStrategy, ModelEndpoint, Employee, EmployeeCaptainPriority, EmployeePriorityAvailability, EmployeePriorityExhaustion } from '@armada/client/types/models';
+import type { Captain, CaptainSelectionStrategy, ModelEndpoint, Employee, EmployeeCaptainPriority, EmployeePriorityAvailability, EmployeePriorityExhaustion } from 'armada-ai-client/types/models';
 import { CAPTAIN_RUNTIMES, CAPTAIN_TIERS } from './captainForm';
 import { parseMuxCaptainOptions } from './mux';
 import { runtimeLabel } from './runtimeLogins';

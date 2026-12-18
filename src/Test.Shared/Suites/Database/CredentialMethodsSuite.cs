@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Database
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -44,7 +45,7 @@ namespace Test.Shared.Suites.Database
                     string tenantId = tenantUser.TenantId;
                     string userId = tenantUser.Id;
 
-                    Credential cred = new Credential(tenantId, userId);
+                    Credential cred = TestAdmin.NewCredential(tenantId, userId);
                     cred.Name = "Test Key";
                     Credential result = await db.Credentials.CreateAsync(cred);
 
@@ -64,13 +65,14 @@ namespace Test.Shared.Suites.Database
                     string tenantId = tenantUser.TenantId;
                     string userId = tenantUser.Id;
 
-                    Credential cred = new Credential(tenantId, userId);
+                    Credential cred = TestAdmin.NewCredential(tenantId, userId);
                     await db.Credentials.CreateAsync(cred);
 
                     Credential? result = await db.Credentials.ReadAsync(tenantId, cred.Id);
                     AssertNotNull(result);
                     AssertEqual(cred.Id, result!.Id);
-                    AssertEqual(cred.BearerToken, result.BearerToken);
+                    AssertNull(result.BearerToken, "a stored credential does not give its token back");
+                    AssertEqual(CredentialTokens.Hash(cred.BearerToken!), result.TokenHash, "only its hash is stored");
                 }
             }));
 
@@ -85,7 +87,7 @@ namespace Test.Shared.Suites.Database
                     UserMaster otherTenantUser = await CreateTestTenantAndUserAsync(db, "Other Tenant");
                     string otherTenantId = otherTenantUser.TenantId;
 
-                    Credential cred = new Credential(tenantId, userId);
+                    Credential cred = TestAdmin.NewCredential(tenantId, userId);
                     await db.Credentials.CreateAsync(cred);
 
                     Credential? result = await db.Credentials.ReadAsync(otherTenantId, cred.Id);
@@ -102,7 +104,7 @@ namespace Test.Shared.Suites.Database
                     string tenantId = tenantUser.TenantId;
                     string userId = tenantUser.Id;
 
-                    Credential cred = new Credential(tenantId, userId);
+                    Credential cred = TestAdmin.NewCredential(tenantId, userId);
                     await db.Credentials.CreateAsync(cred);
 
                     Credential? result = await db.Credentials.ReadByIdAsync(cred.Id);
@@ -120,7 +122,7 @@ namespace Test.Shared.Suites.Database
                     string tenantId = tenantUser.TenantId;
                     string userId = tenantUser.Id;
 
-                    Credential cred = new Credential(tenantId, userId);
+                    Credential cred = TestAdmin.NewCredential(tenantId, userId);
                     await db.Credentials.CreateAsync(cred);
 
                     Credential? result = await db.Credentials.ReadByBearerTokenAsync(cred.BearerToken);
@@ -149,7 +151,7 @@ namespace Test.Shared.Suites.Database
                     string tenantId = tenantUser.TenantId;
                     string userId = tenantUser.Id;
 
-                    Credential cred = new Credential(tenantId, userId);
+                    Credential cred = TestAdmin.NewCredential(tenantId, userId);
                     await db.Credentials.CreateAsync(cred);
 
                     cred.Name = "Updated Name";
@@ -171,7 +173,7 @@ namespace Test.Shared.Suites.Database
                     string tenantId = tenantUser.TenantId;
                     string userId = tenantUser.Id;
 
-                    Credential cred = new Credential(tenantId, userId);
+                    Credential cred = TestAdmin.NewCredential(tenantId, userId);
                     await db.Credentials.CreateAsync(cred);
 
                     await db.Credentials.DeleteAsync(tenantId, cred.Id);
@@ -191,9 +193,9 @@ namespace Test.Shared.Suites.Database
                     string tenant2 = tenantUser2.TenantId;
                     string user2 = tenantUser2.Id;
 
-                    await db.Credentials.CreateAsync(new Credential(tenant1, user1));
-                    await db.Credentials.CreateAsync(new Credential(tenant1, user1));
-                    await db.Credentials.CreateAsync(new Credential(tenant2, user2));
+                    await db.Credentials.CreateAsync(TestAdmin.NewCredential(tenant1, user1));
+                    await db.Credentials.CreateAsync(TestAdmin.NewCredential(tenant1, user1));
+                    await db.Credentials.CreateAsync(TestAdmin.NewCredential(tenant2, user2));
 
                     List<Credential> t1Creds = await db.Credentials.EnumerateAsync(tenant1);
                     AssertEqual(2, t1Creds.Count);
@@ -215,9 +217,9 @@ namespace Test.Shared.Suites.Database
                     UserMaster user2 = new UserMaster(tenantId, "user2@example.com", "pass");
                     await db.Users.CreateAsync(user2);
 
-                    await db.Credentials.CreateAsync(new Credential(tenantId, userId1));
-                    await db.Credentials.CreateAsync(new Credential(tenantId, userId1));
-                    await db.Credentials.CreateAsync(new Credential(tenantId, user2.Id));
+                    await db.Credentials.CreateAsync(TestAdmin.NewCredential(tenantId, userId1));
+                    await db.Credentials.CreateAsync(TestAdmin.NewCredential(tenantId, userId1));
+                    await db.Credentials.CreateAsync(TestAdmin.NewCredential(tenantId, user2.Id));
 
                     List<Credential> u1Creds = await db.Credentials.EnumerateByUserAsync(tenantId, userId1);
                     AssertEqual(2, u1Creds.Count);

@@ -5,7 +5,7 @@ namespace Test.Shared.Suites.E2E
     using Test.Shared.Suites.Services;
 
     /// <summary>
-    /// A WebSocket <c>ask.turn</c> frame as an E2E test reads it: the event type and its typed payload.
+    /// A WebSocket <c>turn.changed</c> frame as an E2E test reads it: the event type and its typed payload.
     /// </summary>
     public class AskTurnEventFrame
     {
@@ -17,7 +17,7 @@ namespace Test.Shared.Suites.E2E
         public string? Type { get; set; } = null;
 
         /// <summary>
-        /// Payload (threadId, turnId, state, messageId, error).
+        /// Payload (conversationId, turnId, state, messageId, error).
         /// </summary>
         public AskTurnEventPayload? Data { get; set; } = null;
 
@@ -26,13 +26,13 @@ namespace Test.Shared.Suites.E2E
         #region Public-Methods
 
         /// <summary>
-        /// Parse a frame when it is an <c>ask.turn</c> event, otherwise null.
+        /// Parse a frame when it is an <c>turn.changed</c> event, otherwise null.
         /// </summary>
         /// <param name="text">Raw frame text.</param>
         /// <returns>The frame, or null.</returns>
         public static AskTurnEventFrame? Parse(string? text)
         {
-            if (!E2eWebSocketFrame.IsType(text, "ask.turn")) return null;
+            if (!E2eWebSocketFrame.IsType(text, "turn.changed")) return null;
             try
             {
                 return JsonSerializer.Deserialize<AskTurnEventFrame>(text!, JsonHelper.Options);

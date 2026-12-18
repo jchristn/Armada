@@ -4,7 +4,7 @@ namespace Test.Shared.Suites.Services
     using Test.Shared.Infrastructure;
 
     /// <summary>
-    /// The ask.tool event payload fields tests check, read back from the recorded object.
+    /// The conversation.tool event payload fields tests check, read back from the recorded object.
     /// </summary>
     public class AskToolEventPayload
     {
@@ -13,7 +13,7 @@ namespace Test.Shared.Suites.Services
         /// <summary>
         /// Thread id.
         /// </summary>
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// Turn id.

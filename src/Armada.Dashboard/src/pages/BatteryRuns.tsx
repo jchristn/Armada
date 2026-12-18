@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { apiErrorMessage, cancelBatteryRun, listBatteryRuns } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { BatteryRun } from '@armada/client/types/reliability';
+import { apiErrorMessage, cancelBatteryRun, listBatteryRuns } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { BatteryRun } from 'armada-ai-client/types/reliability';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import PageHeader from '../components/shared/PageHeader';

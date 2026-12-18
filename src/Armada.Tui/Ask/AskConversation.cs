@@ -20,24 +20,24 @@ namespace Armada.Tui.Ask
 
         /// <summary>
         /// Prefix of generated optimistic message ids (for readability only; whether a message is local is
-        /// <see cref="AskMessage.IsLocal"/>, never this prefix).
+        /// <see cref="ConversationMessage.IsLocal"/>, never this prefix).
         /// </summary>
         public const string LocalPrefix = "local-";
 
         /// <summary>
         /// Open thread id, or null for a new (not yet created) conversation.
         /// </summary>
-        public string? ThreadId { get; private set; } = null;
+        public string? ConversationId { get; private set; } = null;
 
         /// <summary>
         /// Open thread, or null until loaded.
         /// </summary>
-        public AskThread? Thread { get; private set; } = null;
+        public Conversation? Thread { get; private set; } = null;
 
         /// <summary>
         /// Messages in sequence order (optimistic ones last among equal sequences). Never null.
         /// </summary>
-        public List<AskMessage> Messages { get; private set; } = new List<AskMessage>();
+        public List<ConversationMessage> Messages { get; private set; } = new List<ConversationMessage>();
 
         /// <summary>
         /// Older messages exist on the server.
@@ -47,18 +47,18 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Tracked work in the conversation. Never null.
         /// </summary>
-        public List<AskTrackedWork> TrackedWork { get; private set; } = new List<AskTrackedWork>();
+        public List<TrackedWork> TrackedWork { get; private set; } = new List<TrackedWork>();
 
         /// <summary>
         /// Latest snapshot per tracked work id. Never null.
         /// </summary>
-        public Dictionary<string, AskWorkSnapshot> Snapshots { get; } = new Dictionary<string, AskWorkSnapshot>(StringComparer.Ordinal);
+        public Dictionary<string, TrackedWorkSnapshot> Snapshots { get; } = new Dictionary<string, TrackedWorkSnapshot>(StringComparer.Ordinal);
 
         /// <summary>
         /// Tool calls by message id, read from the paged tool call enumeration for messages whose ToolCallCount is not
         /// zero (every page of each message).
         /// </summary>
-        public Dictionary<string, List<AskMessageToolCall>> ToolCalls { get; } = new Dictionary<string, List<AskMessageToolCall>>(StringComparer.Ordinal);
+        public Dictionary<string, List<ConversationToolCall>> ToolCalls { get; } = new Dictionary<string, List<ConversationToolCall>>(StringComparer.Ordinal);
 
         /// <summary>
         /// Mission or target rows by tracked work id, read from the paged row enumeration.
@@ -68,7 +68,7 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Latest known state of every proposal by id. Never null.
         /// </summary>
-        public Dictionary<string, AskActionProposal> Proposals { get; } = new Dictionary<string, AskActionProposal>(StringComparer.Ordinal);
+        public Dictionary<string, Proposal> Proposals { get; } = new Dictionary<string, Proposal>(StringComparer.Ordinal);
 
         /// <summary>
         /// Latest known copy of every CLI permission request of this conversation, by id (from cards, the thread detail,
@@ -85,6 +85,16 @@ namespace Armada.Tui.Ask
         /// A captain turn is running.
         /// </summary>
         public bool TurnActive { get; private set; } = false;
+
+        /// <summary>
+        /// Messages that wait for the next answer, oldest first.
+        /// </summary>
+        public List<string> QueuedMessageIds { get; private set; } = new List<string>();
+
+        /// <summary>
+        /// Why the turn under way cannot start yet, or null.
+        /// </summary>
+        public string? WaitDetail { get; private set; } = null;
 
         /// <summary>
         /// Last turn failure reason, shown until the next turn, or null.
@@ -119,9 +129,9 @@ namespace Armada.Tui.Ask
         private int _MaxMessages = 10000;
         private readonly HashSet<string> _ClosedTurns = new HashSet<string>(StringComparer.Ordinal);
 
-        private static readonly HashSet<AskProposalStatusEnum> _DecidedStatuses = new HashSet<AskProposalStatusEnum>
+        private static readonly HashSet<ProposalStatusEnum> _DecidedStatuses = new HashSet<ProposalStatusEnum>
         {
-            AskProposalStatusEnum.Executed, AskProposalStatusEnum.Failed, AskProposalStatusEnum.Rejected, AskProposalStatusEnum.Expired
+            ProposalStatusEnum.Executed, ProposalStatusEnum.Failed, ProposalStatusEnum.Rejected, ProposalStatusEnum.Expired
         };
 
         #endregion
@@ -131,10 +141,10 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Instantiate for a thread (or a new conversation).
         /// </summary>
-        /// <param name="threadId">Thread id, or null.</param>
-        public AskConversation(string? threadId = null)
+        /// <param name="conversationId">Thread id, or null.</param>
+        public AskConversation(string? conversationId = null)
         {
-            ThreadId = threadId;
+            ConversationId = conversationId;
         }
 
         #endregion
@@ -142,11 +152,11 @@ namespace Armada.Tui.Ask
         #region Public-Methods
 
         /// <summary>
-        /// True for an optimistic (not yet persisted) message (<see cref="AskMessage.IsLocal"/>).
+        /// True for an optimistic (not yet persisted) message (<see cref="ConversationMessage.IsLocal"/>).
         /// </summary>
         /// <param name="message">Message.</param>
         /// <returns>True when local.</returns>
-        public static bool IsLocal(AskMessage message)
+        public static bool IsLocal(ConversationMessage message)
         {
             return message != null && message.IsLocal;
         }
@@ -156,7 +166,7 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="status">Status.</param>
         /// <returns>True when decided.</returns>
-        public static bool IsDecided(AskProposalStatusEnum status)
+        public static bool IsDecided(ProposalStatusEnum status)
         {
             return _DecidedStatuses.Contains(status);
         }
@@ -167,7 +177,7 @@ namespace Armada.Tui.Ask
         /// <param name="previous">Known copy, or null.</param>
         /// <param name="next">Incoming copy.</param>
         /// <returns>The copy to keep.</returns>
-        public static AskActionProposal MergeProposal(AskActionProposal? previous, AskActionProposal next)
+        public static Proposal MergeProposal(Proposal? previous, Proposal next)
         {
             if (previous == null) return next;
             if (IsDecided(previous.Status) && !IsDecided(next.Status)) return previous;
@@ -181,29 +191,29 @@ namespace Armada.Tui.Ask
         /// <param name="existing">Known messages.</param>
         /// <param name="incoming">Incoming messages.</param>
         /// <returns>Merged list.</returns>
-        public static List<AskMessage> MergeMessages(IEnumerable<AskMessage> existing, IEnumerable<AskMessage> incoming)
+        public static List<ConversationMessage> MergeMessages(IEnumerable<ConversationMessage> existing, IEnumerable<ConversationMessage> incoming)
         {
-            Dictionary<string, AskMessage> byId = new Dictionary<string, AskMessage>(StringComparer.Ordinal);
+            Dictionary<string, ConversationMessage> byId = new Dictionary<string, ConversationMessage>(StringComparer.Ordinal);
             List<string> order = new List<string>();
-            foreach (AskMessage m in existing)
+            foreach (ConversationMessage m in existing)
             {
                 if (!byId.ContainsKey(m.Id)) order.Add(m.Id);
                 byId[m.Id] = m;
             }
 
-            List<AskMessage> incomingList = incoming.Where(m => m != null && !String.IsNullOrEmpty(m.Id)).ToList();
-            foreach (AskMessage m in incomingList)
+            List<ConversationMessage> incomingList = incoming.Where(m => m != null && !String.IsNullOrEmpty(m.Id)).ToList();
+            foreach (ConversationMessage m in incomingList)
             {
                 if (!byId.ContainsKey(m.Id)) order.Add(m.Id);
                 byId[m.Id] = m;
             }
 
-            List<AskMessage> persistedUsers = incomingList.Where(m => !IsLocal(m) && m.Role == AskMessageRoleEnum.User).ToList();
-            List<AskMessage> merged = order.Select(id => byId[id])
+            List<ConversationMessage> persistedUsers = incomingList.Where(m => !IsLocal(m) && m.Role == ConversationMessageRoleEnum.User).ToList();
+            List<ConversationMessage> merged = order.Select(id => byId[id])
                 .Where(m => !(IsLocal(m) && persistedUsers.Any(p => p.ContentText.Trim() == m.ContentText.Trim() && p.Sequence >= m.Sequence)))
                 .ToList();
             return merged
-                .Select((m, i) => new KeyValuePair<int, AskMessage>(i, m))
+                .Select((m, i) => new KeyValuePair<int, ConversationMessage>(i, m))
                 .OrderBy(p => p.Value.Sequence)
                 .ThenBy(p => IsLocal(p.Value) ? 1 : 0)
                 .ThenBy(p => p.Key)
@@ -217,10 +227,10 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="message">Message.</param>
         /// <returns>Proposal or null.</returns>
-        public AskActionProposal? ProposalFor(AskMessage message)
+        public Proposal? ProposalFor(ConversationMessage message)
         {
             string? id = message.ProposalId ?? message.Proposal?.Id;
-            if (id != null && Proposals.TryGetValue(id, out AskActionProposal? known))
+            if (id != null && Proposals.TryGetValue(id, out Proposal? known))
                 return message.Proposal != null ? MergeProposal(message.Proposal, known) : known;
             return message.Proposal;
         }
@@ -233,14 +243,14 @@ namespace Armada.Tui.Ask
         public Dictionary<string, string> WorkCardHosts()
         {
             Dictionary<string, string> hosts = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (AskMessage m in Messages)
+            foreach (ConversationMessage m in Messages)
             {
                 string? workId = m.TrackedWorkId ?? m.TrackedWork?.Id;
-                if (workId == null || hosts.ContainsKey(workId) || m.Kind == AskMessageKindEnum.WorkUpdate || m.Kind == AskMessageKindEnum.WorkReport) continue;
+                if (workId == null || hosts.ContainsKey(workId) || m.Kind == ConversationMessageKindEnum.WorkUpdate || m.Kind == ConversationMessageKindEnum.WorkReport) continue;
                 hosts[workId] = m.Id;
             }
 
-            foreach (AskMessage m in Messages)
+            foreach (ConversationMessage m in Messages)
             {
                 string? workId = m.TrackedWorkId ?? m.TrackedWork?.Id;
                 if (workId != null && !hosts.ContainsKey(workId)) hosts[workId] = m.Id;
@@ -254,7 +264,7 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="workId">Work id.</param>
         /// <returns>Row or null.</returns>
-        public AskTrackedWork? Work(string workId)
+        public TrackedWork? Work(string workId)
         {
             return TrackedWork.FirstOrDefault(w => w.Id == workId);
         }
@@ -264,9 +274,9 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="workId">Work id.</param>
         /// <returns>Snapshot or null.</returns>
-        public AskWorkSnapshot? SnapshotFor(string workId)
+        public TrackedWorkSnapshot? SnapshotFor(string workId)
         {
-            if (Snapshots.TryGetValue(workId, out AskWorkSnapshot? s)) return s;
+            if (Snapshots.TryGetValue(workId, out TrackedWorkSnapshot? s)) return s;
             return Work(workId)?.Snapshot;
         }
 
@@ -275,10 +285,10 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="message">Message.</param>
         /// <returns>Tool calls. Never null.</returns>
-        public List<AskMessageToolCall> ToolCallsFor(AskMessage? message)
+        public List<ConversationToolCall> ToolCallsFor(ConversationMessage? message)
         {
-            if (message == null || String.IsNullOrEmpty(message.Id)) return new List<AskMessageToolCall>();
-            return ToolCalls.TryGetValue(message.Id, out List<AskMessageToolCall>? calls) ? calls : new List<AskMessageToolCall>();
+            if (message == null || String.IsNullOrEmpty(message.Id)) return new List<ConversationToolCall>();
+            return ToolCalls.TryGetValue(message.Id, out List<ConversationToolCall>? calls) ? calls : new List<ConversationToolCall>();
         }
 
         /// <summary>
@@ -288,7 +298,7 @@ namespace Armada.Tui.Ask
         public List<string> MessagesNeedingToolCalls()
         {
             return Messages
-                .Where(m => !IsLocal(m) && m.ToolCallCount > 0 && (!ToolCalls.TryGetValue(m.Id, out List<AskMessageToolCall>? have) || have.Count != m.ToolCallCount))
+                .Where(m => !IsLocal(m) && m.ToolCallCount > 0 && (!ToolCalls.TryGetValue(m.Id, out List<ConversationToolCall>? have) || have.Count != m.ToolCallCount))
                 .Select(m => m.Id)
                 .ToList();
         }
@@ -296,14 +306,14 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Store the tool calls read for a message.
         /// </summary>
-        /// <param name="threadId">Thread the calls were read for.</param>
+        /// <param name="conversationId">Thread the calls were read for.</param>
         /// <param name="messageId">Message id.</param>
         /// <param name="calls">Every tool call of the message, in the order they were made.</param>
         /// <returns>False when for another thread.</returns>
-        public bool ApplyToolCalls(string threadId, string messageId, List<AskMessageToolCall> calls)
+        public bool ApplyToolCalls(string conversationId, string messageId, List<ConversationToolCall> calls)
         {
-            if (threadId != ThreadId || String.IsNullOrEmpty(messageId)) return false;
-            ToolCalls[messageId] = calls ?? new List<AskMessageToolCall>();
+            if (conversationId != ConversationId || String.IsNullOrEmpty(messageId)) return false;
+            ToolCalls[messageId] = calls ?? new List<ConversationToolCall>();
             Changed();
             return true;
         }
@@ -312,9 +322,9 @@ namespace Armada.Tui.Ask
         /// Pending proposals in the conversation, oldest first.
         /// </summary>
         /// <returns>Proposals.</returns>
-        public List<AskActionProposal> PendingProposals()
+        public List<Proposal> PendingProposals()
         {
-            return Proposals.Values.Where(p => p.Status == AskProposalStatusEnum.Pending).OrderBy(p => p.CreatedUtc).ToList();
+            return Proposals.Values.Where(p => p.Status == ProposalStatusEnum.Pending).OrderBy(p => p.CreatedUtc).ToList();
         }
 
         /// <summary>
@@ -333,9 +343,9 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="message">Card message.</param>
         /// <returns>Request, or null.</returns>
-        public CliPermissionRequest? CliPermissionFor(AskMessage message)
+        public CliPermissionRequest? CliPermissionFor(ConversationMessage message)
         {
-            if (message == null || message.Kind != AskMessageKindEnum.CliPermission) return null;
+            if (message == null || message.Kind != ConversationMessageKindEnum.CliPermission) return null;
             CliPermissionRequest? embedded = message.CliPermissionRequest;
             if (embedded != null && !String.IsNullOrEmpty(embedded.Id) && CliPermissions.TryGetValue(embedded.Id, out CliPermissionRequest? known))
                 return MergeCliPermission(embedded, known);
@@ -361,7 +371,7 @@ namespace Armada.Tui.Ask
             if (String.IsNullOrEmpty(winner.CaptainName)) winner.CaptainName = other.CaptainName;
             if (String.IsNullOrEmpty(winner.VesselName)) winner.VesselName = other.VesselName;
             if (String.IsNullOrEmpty(winner.MissionTitle)) winner.MissionTitle = other.MissionTitle;
-            if (String.IsNullOrEmpty(winner.ThreadTitle)) winner.ThreadTitle = other.ThreadTitle;
+            if (String.IsNullOrEmpty(winner.ConversationTitle)) winner.ConversationTitle = other.ConversationTitle;
             if (String.IsNullOrEmpty(winner.MessageId)) winner.MessageId = other.MessageId;
             // Message events and older payloads carry no caller flags; while both copies are still pending, the flags
             // from the copy that had them (thread detail, the request routes, or a cli_permission event) are kept.
@@ -382,7 +392,7 @@ namespace Armada.Tui.Ask
         public bool ApplyCliPermission(CliPermissionRequest request)
         {
             if (request == null || String.IsNullOrEmpty(request.Id)) return false;
-            if (ThreadId == null || !String.Equals(request.ThreadId, ThreadId, StringComparison.Ordinal)) return false;
+            if (ConversationId == null || !String.Equals(request.ConversationId, ConversationId, StringComparison.Ordinal)) return false;
             CliPermissions.TryGetValue(request.Id, out CliPermissionRequest? previous);
             CliPermissions[request.Id] = MergeCliPermission(previous, request);
             Changed();
@@ -392,19 +402,21 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Start over for another thread (or a new conversation).
         /// </summary>
-        /// <param name="threadId">Thread id, or null.</param>
-        public void Reset(string? threadId)
+        /// <param name="conversationId">Thread id, or null.</param>
+        public void Reset(string? conversationId)
         {
-            ThreadId = threadId;
+            ConversationId = conversationId;
             Thread = null;
-            Messages = new List<AskMessage>();
+            Messages = new List<ConversationMessage>();
             HasMore = false;
-            TrackedWork = new List<AskTrackedWork>();
+            TrackedWork = new List<TrackedWork>();
             Snapshots.Clear();
             Proposals.Clear();
             CliPermissions.Clear();
             Streaming = null;
             TurnActive = false;
+            QueuedMessageIds = new List<string>();
+            WaitDetail = null;
             TurnError = null;
             Metrics.Clear();
             ToolCalls.Clear();
@@ -417,31 +429,32 @@ namespace Armada.Tui.Ask
         /// Apply a full load (thread detail and the newest page). Keeps optimistic messages the server has not
         /// persisted yet. The thread's active turn is authoritative for whether a turn is running.
         /// </summary>
-        /// <param name="threadId">Thread id the load was for.</param>
+        /// <param name="conversationId">Thread id the load was for.</param>
         /// <param name="state">Detail with its paged collections.</param>
         /// <param name="messages">Newest page.</param>
         /// <param name="hasMore">Older pages exist.</param>
         /// <param name="nowUtc">Now.</param>
         /// <returns>False when the load was for another thread.</returns>
-        public bool Loaded(string threadId, AskThreadState? state, IEnumerable<AskMessage> messages, bool hasMore, DateTime nowUtc)
+        public bool Loaded(string conversationId, AskThreadState? state, IEnumerable<ConversationMessage> messages, bool hasMore, DateTime nowUtc)
         {
-            if (threadId != ThreadId) return false;
-            AskThreadDetail? detail = state?.Detail;
-            List<AskMessage> incoming = messages.ToList();
+            if (conversationId != ConversationId) return false;
+            ConversationDetail? detail = state?.Detail;
+            List<ConversationMessage> incoming = messages.ToList();
             Messages = MergeMessages(Messages.Where(IsLocal).ToList(), incoming);
-            TrackedWork = new List<AskTrackedWork>();
-            foreach (AskTrackedWork w in state?.TrackedWork ?? new List<AskTrackedWork>()) UpsertWork(w);
+            TrackedWork = new List<TrackedWork>();
+            foreach (TrackedWork w in state?.TrackedWork ?? new List<TrackedWork>()) UpsertWork(w);
             IndexWork(Messages);
-            if (detail?.Thread != null)
+            if (detail?.Conversation != null)
             {
-                Thread = detail.Thread;
+                Thread = detail.Conversation;
                 // A snapshot taken before the socket reported the turn finished must not revive it.
-                string? activeTurn = String.IsNullOrEmpty(detail.Thread.ActiveTurnId) || _ClosedTurns.Contains(detail.Thread.ActiveTurnId!) ? null : detail.Thread.ActiveTurnId;
+                string? activeTurn = String.IsNullOrEmpty(detail.Conversation.ActiveTurnId) || _ClosedTurns.Contains(detail.Conversation.ActiveTurnId!) ? null : detail.Conversation.ActiveTurnId;
                 AskStreamingTurn? streaming = Streaming != null && !Streaming.Finished ? Streaming : null;
                 TurnActive = activeTurn != null;
                 Streaming = activeTurn != null ? (streaming != null && streaming.TurnId == activeTurn ? streaming : new AskStreamingTurn(activeTurn, nowUtc)) : null;
             }
 
+            if (detail != null) SetQueue(detail);
             HasMore = hasMore;
             IndexProposals(Messages, state?.PendingProposals);
             IndexCliPermissions(Messages, state?.PendingCliPermissions);
@@ -452,14 +465,14 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Apply an older page (prepended).
         /// </summary>
-        /// <param name="threadId">Thread id.</param>
+        /// <param name="conversationId">Thread id.</param>
         /// <param name="messages">Messages.</param>
         /// <param name="hasMore">Even older pages exist.</param>
         /// <returns>False when for another thread.</returns>
-        public bool Older(string threadId, IEnumerable<AskMessage> messages, bool hasMore)
+        public bool Older(string conversationId, IEnumerable<ConversationMessage> messages, bool hasMore)
         {
-            if (threadId != ThreadId) return false;
-            List<AskMessage> incoming = messages.ToList();
+            if (conversationId != ConversationId) return false;
+            List<ConversationMessage> incoming = messages.ToList();
             Messages = MergeMessages(Messages, incoming);
             IndexWork(incoming);
             IndexProposals(incoming, null);
@@ -472,13 +485,13 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Apply a reconciliation refetch of the newest page; drops a finished stream (its message is now persisted).
         /// </summary>
-        /// <param name="threadId">Thread id.</param>
+        /// <param name="conversationId">Thread id.</param>
         /// <param name="messages">Messages.</param>
         /// <returns>False when for another thread.</returns>
-        public bool Latest(string threadId, IEnumerable<AskMessage> messages)
+        public bool Latest(string conversationId, IEnumerable<ConversationMessage> messages)
         {
-            if (threadId != ThreadId) return false;
-            List<AskMessage> incoming = messages.ToList();
+            if (conversationId != ConversationId) return false;
+            List<ConversationMessage> incoming = messages.ToList();
             Messages = MergeMessages(Messages, incoming);
             TrimOldest();
             IndexWork(incoming);
@@ -492,22 +505,23 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Apply a thread detail refetch (tracked work, snapshots, pending proposals).
         /// </summary>
-        /// <param name="threadId">Thread id.</param>
+        /// <param name="conversationId">Thread id.</param>
         /// <param name="state">Detail with its paged collections.</param>
         /// <returns>False when for another thread.</returns>
-        public bool Detail(string threadId, AskThreadState? state)
+        public bool Detail(string conversationId, AskThreadState? state)
         {
-            AskThreadDetail? detail = state?.Detail;
-            if (threadId != ThreadId || state == null || detail == null) return false;
-            foreach (AskTrackedWork w in state.TrackedWork) UpsertWork(w);
-            foreach (AskTrackedWork w in TrackedWork)
+            ConversationDetail? detail = state?.Detail;
+            if (conversationId != ConversationId || state == null || detail == null) return false;
+            foreach (TrackedWork w in state.TrackedWork) UpsertWork(w);
+            foreach (TrackedWork w in TrackedWork)
             {
                 if (w.Snapshot != null) Snapshots[w.Id] = w.Snapshot;
             }
 
-            if (detail.Thread != null) Thread = detail.Thread;
-            IndexProposals(new List<AskMessage>(), state.PendingProposals);
-            IndexCliPermissions(new List<AskMessage>(), state.PendingCliPermissions);
+            if (detail.Conversation != null) Thread = detail.Conversation;
+            SetQueue(detail);
+            IndexProposals(new List<ConversationMessage>(), state.PendingProposals);
+            IndexCliPermissions(new List<ConversationMessage>(), state.PendingCliPermissions);
             Changed();
             return true;
         }
@@ -515,10 +529,10 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Add an optimistic user message and mark a turn active.
         /// </summary>
-        /// <param name="message">Message with <see cref="AskMessage.IsLocal"/> set.</param>
-        public void OptimisticUser(AskMessage message)
+        /// <param name="message">Message with <see cref="ConversationMessage.IsLocal"/> set.</param>
+        public void OptimisticUser(ConversationMessage message)
         {
-            Messages = MergeMessages(Messages, new List<AskMessage> { message });
+            Messages = MergeMessages(Messages, new List<ConversationMessage> { message });
             TrimOldest();
             TurnActive = true;
             TurnError = null;
@@ -532,11 +546,14 @@ namespace Armada.Tui.Ask
         /// <param name="messageId">Persisted message id, or null.</param>
         /// <param name="turnId">Turn id, or null.</param>
         /// <param name="nowUtc">Now.</param>
-        public void ConfirmUser(string localId, string? messageId, string? turnId, DateTime nowUtc)
+        /// <param name="queued">True when the message waits for the turn under way.</param>
+        public void ConfirmUser(string localId, string? messageId, string? turnId, DateTime nowUtc, bool queued = false)
         {
+            // The event that empties the queue may have come before this answer.
+            if (queued && !String.IsNullOrEmpty(messageId) && Streaming != null && !QueuedMessageIds.Contains(messageId!)) QueuedMessageIds.Add(messageId!);
             if (!String.IsNullOrEmpty(messageId))
             {
-                foreach (AskMessage m in Messages)
+                foreach (ConversationMessage m in Messages)
                 {
                     if (m.Id == localId && m.IsLocal)
                     {
@@ -546,7 +563,7 @@ namespace Armada.Tui.Ask
                 }
             }
 
-            Messages = MergeMessages(new List<AskMessage>(), Messages);
+            Messages = MergeMessages(new List<ConversationMessage>(), Messages);
 
             // The socket already reported this turn finished (a reply faster than the send's round trip): keep it ended.
             if (!String.IsNullOrEmpty(turnId) && _ClosedTurns.Contains(turnId!))
@@ -580,7 +597,7 @@ namespace Armada.Tui.Ask
         public void DropOptimistic(string localId)
         {
             Messages = Messages.Where(m => m.Id != localId).ToList();
-            TurnActive = false;
+            TurnActive = Streaming != null && !Streaming.Finished;
             Changed();
         }
 
@@ -588,10 +605,10 @@ namespace Armada.Tui.Ask
         /// Record a proposal copy (from an event, a decision, or a quick action).
         /// </summary>
         /// <param name="proposal">Proposal.</param>
-        public void ApplyProposal(AskActionProposal proposal)
+        public void ApplyProposal(Proposal proposal)
         {
             if (proposal == null || String.IsNullOrEmpty(proposal.Id)) return;
-            Proposals.TryGetValue(proposal.Id, out AskActionProposal? previous);
+            Proposals.TryGetValue(proposal.Id, out Proposal? previous);
             Proposals[proposal.Id] = MergeProposal(previous, proposal);
             Changed();
         }
@@ -610,13 +627,13 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Store the rows read for a work card.
         /// </summary>
-        /// <param name="threadId">Thread the rows were read for.</param>
+        /// <param name="conversationId">Thread the rows were read for.</param>
         /// <param name="workId">Tracked work id.</param>
         /// <param name="rows">Rows.</param>
         /// <returns>False when for another thread.</returns>
-        public bool ApplyWorkRows(string threadId, string workId, AskWorkRows rows)
+        public bool ApplyWorkRows(string conversationId, string workId, AskWorkRows rows)
         {
-            if (threadId != ThreadId || String.IsNullOrEmpty(workId) || rows == null) return false;
+            if (conversationId != ConversationId || String.IsNullOrEmpty(workId) || rows == null) return false;
             WorkRows[workId] = rows;
             Changed();
             return true;
@@ -627,11 +644,11 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="workId">Tracked work id.</param>
         /// <param name="snapshot">Snapshot.</param>
-        public void ApplySnapshot(string workId, AskWorkSnapshot snapshot)
+        public void ApplySnapshot(string workId, TrackedWorkSnapshot snapshot)
         {
             if (snapshot == null) return;
             Snapshots[workId] = snapshot;
-            AskTrackedWork? w = Work(workId);
+            TrackedWork? w = Work(workId);
             if (w != null) AskWorkLogic.ApplySnapshot(w, snapshot);
             Changed();
         }
@@ -641,21 +658,22 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="thread">Thread.</param>
         /// <returns>False when for another thread.</returns>
-        public bool ApplyThread(AskThread thread)
+        public bool ApplyThread(Conversation thread)
         {
-            if (thread == null || thread.Id != ThreadId) return false;
+            if (thread == null || thread.Id != ConversationId) return false;
             Thread = thread;
             Changed();
             return true;
         }
 
         /// <summary>
-        /// Settle a turn locally (the stop grace period elapsed without an <c>ask.turn</c>).
+        /// Settle a turn locally (the stop grace period elapsed without an <c>turn.changed</c>).
         /// </summary>
         public void TurnEnded()
         {
             TurnActive = false;
             if (Streaming != null && Streaming.TextLength == 0 && Streaming.Tools.Count == 0) Streaming = null;
+            if (Streaming != null) Streaming.Finished = true;
             Changed();
         }
 
@@ -667,23 +685,28 @@ namespace Armada.Tui.Ask
         /// <returns>True when applied (false for other threads).</returns>
         public bool Apply(AskEvent e, DateTime nowUtc)
         {
-            if (e == null || ThreadId == null || e.ThreadId != ThreadId) return false;
+            if (e == null || ConversationId == null || e.ConversationId != ConversationId) return false;
             switch (e.Type)
             {
-                case "ask.chunk":
-                case "ask.thinking":
-                case "ask.tool":
+                case "conversation.chunk":
+                case "conversation.thinking":
+                case "conversation.tool":
                     return ApplyStream(e, nowUtc);
-                case "ask.turn":
+                case "turn.changed":
                     return ApplyTurn(e, nowUtc);
-                case "ask.message":
+                case "conversation.message":
                     return ApplyMessage(e);
-                case "ask.proposal":
+                case "employee.inbox.changed":
+                    QueuedMessageIds = e.QueuedMessageIds;
+                    WaitDetail = e.WaitDetail;
+                    Changed();
+                    return true;
+                case "proposal.changed":
                     if (e.Proposal != null) ApplyProposal(e.Proposal);
                     return true;
-                case "ask.work":
+                case "conversation.work":
                     return ApplyWork(e);
-                case "ask.thread":
+                case "conversation.changed":
                     if (e.Thread != null)
                     {
                         Thread = e.Thread;
@@ -703,6 +726,12 @@ namespace Armada.Tui.Ask
         private void Changed()
         {
             Version++;
+        }
+
+        private void SetQueue(ConversationDetail detail)
+        {
+            QueuedMessageIds = (detail.Queue ?? new List<QueuedMessage>()).Select(q => q.MessageId).ToList();
+            WaitDetail = detail.ActiveTurn?.WaitDetail;
         }
 
         private void TrimOldest()
@@ -728,8 +757,8 @@ namespace Armada.Tui.Ask
                 return false;
             }
 
-            if (e.Type == "ask.chunk") stream.AppendText(e.Delta, nowUtc);
-            else if (e.Type == "ask.thinking") stream.AppendThinking(e.Delta);
+            if (e.Type == "conversation.chunk") stream.AppendText(e.Delta, nowUtc);
+            else if (e.Type == "conversation.thinking") stream.AppendThinking(e.Delta);
             else ApplyTool(stream.Tools, e);
             Streaming = stream;
             TurnActive = true;
@@ -769,7 +798,7 @@ namespace Armada.Tui.Ask
 
         private bool ApplyTurn(AskEvent e, DateTime nowUtc)
         {
-            if (e.State == AskTurnStateEnum.Started)
+            if (e.State == TurnPhaseEnum.Started)
             {
                 _ClosedTurns.Remove(e.TurnId);
                 if (Streaming == null || Streaming.TurnId != e.TurnId) Streaming = new AskStreamingTurn(e.TurnId, nowUtc);
@@ -780,7 +809,7 @@ namespace Armada.Tui.Ask
             }
 
             _ClosedTurns.Add(e.TurnId);
-            bool failed = e.State == AskTurnStateEnum.Failed;
+            bool failed = e.State == TurnPhaseEnum.Failed;
             bool alreadyPersisted = e.MessageId != null && Messages.Any(m => m.Id == e.MessageId);
             AskStreamingTurn? streaming = Streaming;
             if (streaming != null && streaming.TurnId == e.TurnId)
@@ -802,7 +831,7 @@ namespace Armada.Tui.Ask
         private bool ApplyMessage(AskEvent e)
         {
             if (e.Message == null) return false;
-            List<AskMessage> one = new List<AskMessage> { e.Message };
+            List<ConversationMessage> one = new List<ConversationMessage> { e.Message };
             Messages = MergeMessages(Messages, one);
             TrimOldest();
             IndexWork(one);
@@ -813,12 +842,12 @@ namespace Armada.Tui.Ask
             return true;
         }
 
-        private bool ClosesStream(AskMessage message)
+        private bool ClosesStream(ConversationMessage message)
         {
             if (Streaming == null) return false;
             if (Streaming.FinalMessageId != null && message.Id == Streaming.FinalMessageId) return true;
-            return Streaming.Finished && message.Role == AskMessageRoleEnum.Assistant
-                && (message.Kind == AskMessageKindEnum.Text || message.Kind == AskMessageKindEnum.Error);
+            return Streaming.Finished && message.Role == ConversationMessageRoleEnum.Assistant
+                && (message.Kind == ConversationMessageKindEnum.Text || message.Kind == ConversationMessageKindEnum.Error);
         }
 
         private bool ApplyWork(AskEvent e)
@@ -828,9 +857,9 @@ namespace Armada.Tui.Ask
             {
                 if (Work(e.TrackedWorkId) == null)
                 {
-                    AskTrackedWork created = new AskTrackedWork();
+                    TrackedWork created = new TrackedWork();
                     created.Id = e.TrackedWorkId;
-                    created.ThreadId = e.ThreadId;
+                    created.ConversationId = e.ConversationId;
                     created.EntityType = e.Snapshot.EntityType;
                     created.EntityId = e.Snapshot.EntityId;
                     created.Title = e.Snapshot.Title;
@@ -847,7 +876,7 @@ namespace Armada.Tui.Ask
             return true;
         }
 
-        private void UpsertWork(AskTrackedWork work)
+        private void UpsertWork(TrackedWork work)
         {
             if (work == null) return;
             int idx = TrackedWork.FindIndex(w => w.Id == work.Id);
@@ -857,28 +886,28 @@ namespace Armada.Tui.Ask
                 return;
             }
 
-            AskTrackedWork prior = TrackedWork[idx];
+            TrackedWork prior = TrackedWork[idx];
             if (work.Snapshot == null && prior.Snapshot != null) work.Snapshot = prior.Snapshot;
             if (String.IsNullOrEmpty(work.Title)) work.Title = prior.Title;
             TrackedWork[idx] = work;
         }
 
-        private void IndexWork(IEnumerable<AskMessage> messages)
+        private void IndexWork(IEnumerable<ConversationMessage> messages)
         {
-            foreach (AskMessage m in messages)
+            foreach (ConversationMessage m in messages)
             {
                 if (m.TrackedWork != null && !String.IsNullOrEmpty(m.TrackedWork.Id) && Work(m.TrackedWork.Id) == null) UpsertWork(m.TrackedWork);
             }
 
-            foreach (AskTrackedWork w in TrackedWork)
+            foreach (TrackedWork w in TrackedWork)
             {
                 if (w.Snapshot != null && !Snapshots.ContainsKey(w.Id)) Snapshots[w.Id] = w.Snapshot;
             }
         }
 
-        private void IndexCliPermissions(IEnumerable<AskMessage> messages, IEnumerable<CliPermissionRequest>? extra)
+        private void IndexCliPermissions(IEnumerable<ConversationMessage> messages, IEnumerable<CliPermissionRequest>? extra)
         {
-            foreach (AskMessage m in messages)
+            foreach (ConversationMessage m in messages)
             {
                 CliPermissionRequest? r = m.CliPermissionRequest;
                 if (r == null || String.IsNullOrEmpty(r.Id)) continue;
@@ -894,21 +923,21 @@ namespace Armada.Tui.Ask
             }
         }
 
-        private void IndexProposals(IEnumerable<AskMessage> messages, IEnumerable<AskActionProposal>? extra)
+        private void IndexProposals(IEnumerable<ConversationMessage> messages, IEnumerable<Proposal>? extra)
         {
-            foreach (AskMessage m in messages)
+            foreach (ConversationMessage m in messages)
             {
                 if (m.Proposal != null && !String.IsNullOrEmpty(m.Proposal.Id))
                 {
-                    Proposals.TryGetValue(m.Proposal.Id, out AskActionProposal? previous);
+                    Proposals.TryGetValue(m.Proposal.Id, out Proposal? previous);
                     Proposals[m.Proposal.Id] = MergeProposal(previous, m.Proposal);
                 }
             }
 
-            foreach (AskActionProposal p in extra ?? Enumerable.Empty<AskActionProposal>())
+            foreach (Proposal p in extra ?? Enumerable.Empty<Proposal>())
             {
                 if (p == null || String.IsNullOrEmpty(p.Id)) continue;
-                Proposals.TryGetValue(p.Id, out AskActionProposal? previous);
+                Proposals.TryGetValue(p.Id, out Proposal? previous);
                 Proposals[p.Id] = MergeProposal(previous, p);
             }
         }

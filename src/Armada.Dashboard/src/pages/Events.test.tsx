@@ -3,8 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import Events from './Events';
-import { listCaptains, listEvents, listVessels } from '@armada/client';
-import type { ArmadaEvent, EnumerationResult } from '@armada/client/types/models';
+import { listCaptains, listEvents, listVessels } from 'armada-ai-client';
+import type { ArmadaEvent, EnumerationResult } from 'armada-ai-client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -16,7 +16,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listEvents: vi.fn(),
   deleteEventsBatch: vi.fn(),
   listCaptains: vi.fn(),

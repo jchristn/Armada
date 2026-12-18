@@ -55,7 +55,7 @@ namespace Armada.Onboarding.Settings
         public string? PublicUrl { get; set; } = null;
 
         /// <summary>
-        /// Bearer token of the dedicated sysadmin credential. Never logged and never written to the default settings
+        /// Provisioning credential of this Admiral (armada token create --kind provisioning). Never logged and never written to the default settings
         /// file; set it with <c>ARMADA_ONBOARDING_ADMIRAL_TOKEN</c> for the default Admiral.
         /// </summary>
         public string? SysadminToken { get; set; } = null;

@@ -5,8 +5,8 @@ import { useAuth } from '../../auth/AuthContext';
 import { openPortalPage } from '../../auth/portal';
 import { useLocale } from '../../i18n/LocaleContext';
 import {
-  APPROVALS_ITEM,
-  ASK_ITEM,
+  NEEDS_YOU_ITEM,
+  EXECUTIVES_ITEM,
   HOME_ITEM,
   NAV_SECTIONS,
   NOTIFICATIONS_ITEM,
@@ -26,7 +26,7 @@ import { useSignOut } from './useSignOut';
 import { NotEncryptedIndicator } from './NotEncryptedIndicator';
 
 /**
- * Tablet navigation: the dashboard sidebar (Ask Armada, Approvals, Notifications, Dashboard, then the grouped
+ * Tablet navigation: the dashboard sidebar (Executives, Needs You, Notifications, Dashboard, then the grouped
  * sections) plus the app's own entries. Replaces the bottom tab bar when the window is at least 600 dp wide. On
  * medium windows (iPad portrait, iPad mini, phones in landscape, foldables) it is an icon rail by default, so the
  * content keeps its width; the toggle at the top expands or collapses it (the choice is remembered).
@@ -130,8 +130,8 @@ export function Sidebar() {
       {/* Icon only in the rail (the words do not fit in its width); the spoken name stays. */}
       {collapsed ? <View style={styles.railCenter}><NotEncryptedIndicator compact /></View> : null}
       <ScrollView testID="sidebar-scroll" contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}>
-        {item(ASK_ITEM)}
-        {item(APPROVALS_ITEM, count)}
+        {item(EXECUTIVES_ITEM)}
+        {item(NEEDS_YOU_ITEM, count)}
         {item(NOTIFICATIONS_ITEM, unreadCount)}
         {item(HOME_ITEM)}
         {NAV_SECTIONS.map((section) => (

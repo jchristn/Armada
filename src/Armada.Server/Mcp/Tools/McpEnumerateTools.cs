@@ -6,10 +6,12 @@ namespace Armada.Server.Mcp.Tools
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.ApiSurface;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Ask;
     using Armada.Core.Services.Interfaces;
 
     /// <summary>
@@ -39,17 +41,21 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="selections">Shared authorized captain-selection inspection service.</param>
         /// <param name="runtimeLogins">Optional runtime login access, for entityType runtime_logins.</param>
         /// <param name="employees">Optional employee service, for entityTypes employees and employee_revisions.</param>
-        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null, EmployeeService? employees = null)
+        /// <param name="freezes">Optional freeze service, for entityType freezes.</param>
+        /// <param name="lineages">Optional lineage service, for entityType lineages.</param>
+        /// <param name="agentAudit">Optional agent audit, for entityType agent_audit.</param>
+        /// <param name="conversations">Optional conversation service, for entityTypes conversations, conversation_messages, conversation_tool_calls and proposals.</param>
+        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null, EmployeeService? employees = null, FreezeService? freezes = null, LineageService? lineages = null, AgentAuditService? agentAudit = null, ConversationService? conversations = null)
         {
             register(
                 "enumerate",
-                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, employees, employee_revisions, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, agent_audit, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId and captainId filter), cli_permission_requests (newest first; status, missionId, threadId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, signals, events, merge_queue, employees (status, duty and parentEmployeeId filter), employee_revisions (requires employeeId), prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter)" },
+                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId, captainId and employeeId filter), cli_permission_requests (newest first; status, missionId, conversationId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, signals, events, merge_queue, executives (the employees people talk to; status filter), conversations (yours, or with sharedWithMe those shared in your offices; employeeId, vesselId, objectiveId, search and includeArchived filter), conversation_messages (requires conversationId; newest page first, beforeSequence for older ones, at most 200), conversation_tool_calls (requires conversationId, and messageId or the running turnId), proposals (requires conversationId; status filter, for example Pending), employees (status, duty and parentEmployeeId filter), employee_revisions (requires employeeId), lineages (what one piece of work caused; status Open, Frozen or Closed), freezes (status Active or Released), agent_audit (what employees did, without reads; employeeId and missionId filter, status filters the result), prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter)" },
                         maxResults = McpPagingSchema.MaxResults(),
                         skip = McpPagingSchema.Skip,
                         continuationToken = McpPagingSchema.ContinuationToken,
@@ -59,19 +65,26 @@ namespace Armada.Server.Mcp.Tools
                         status = new { type = "string", description = "Filter by status (entity-specific: " + McpToolHelpers.EnumNames<MissionStatusEnum>().Replace(", ", "/") + " for missions, " + McpToolHelpers.EnumNames<VoyageStatusEnum>().Replace(", ", "/") + " for voyages, " + McpToolHelpers.EnumNames<CaptainStateEnum>().Replace(", ", "/") + " for captains, " + McpToolHelpers.EnumNames<MergeStatusEnum>().Replace(", ", "/") + " for merge queue, " + McpToolHelpers.EnumNames<VesselImportBatchStatusEnum>().Replace(", ", "/") + " for vessel_import_batch)" },
                         search = new { type = "string", description = "Optional free-text search where supported (currently releases)" },
                         fleetId = new { type = "string", description = "Filter by fleet ID (vessels)" },
-                        vesselId = new { type = "string", description = "Filter by vessel ID (missions, docks)" },
+                        vesselId = new { type = "string", description = "Filter by vessel ID (missions, docks, conversations)" },
                         captainId = new { type = "string", description = "Filter by captain ID (missions, events, signals)" },
                         voyageId = new { type = "string", description = "Filter by voyage ID (missions, events)" },
                         missionId = new { type = "string", description = "Filter by mission ID; required for captain_selection_decision" },
                         decisionId = new { type = "string", description = "Required decision ID for captain_selection_candidate" },
-                        employeeId = new { type = "string", description = "Employee whose revisions to list (employee_revisions)" },
+                        employeeId = new { type = "string", description = "Employee whose revisions (employee_revisions) or acts (agent_audit) to list, or executive whose conversations to list" },
                         parentEmployeeId = new { type = "string", description = "Return only the direct reports of this employee (employees only)" },
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Filter by duty (employees only)" },
+                        rootKind = new { type = "string", @enum = Enum.GetNames<LineageRootKindEnum>(), description = "What started the work (lineages only)" },
+                        rootEmployeeId = new { type = "string", description = "Executive the work runs under (lineages only)" },
+                        rootLineageId = new { type = "string", description = "Only the lineages under this root (lineages only)" },
+                        scope = new { type = "string", @enum = Enum.GetNames<FreezeScopeEnum>(), description = "What the freeze holds (freezes only)" },
+                        scopeId = new { type = "string", description = "Employee or lineage the freeze is on (freezes only)" },
+                        placedBy = new { type = "string", @enum = Enum.GetNames<FreezePlacerEnum>(), description = "Who placed it (freezes only)" },
                         tenantId = new { type = "string", description = "Optional tenant override for captain_selection_candidate; requires global administrator" },
                         eventType = new { type = "string", description = "Filter by event type string (events only)" },
                         signalType = new { type = "string", description = "Filter by signal type (signals only)" },
                         toCaptainId = new { type = "string", description = "Filter by recipient captain ID (signals only)" },
                         unreadOnly = new { type = "boolean", description = "Return only unread signals (signals only)" },
+                        employee = new { type = "string", description = "Employee ID or name: return the missions this employee does (missions only)" },
                         parentMissionId = new { type = "string", description = "Return the direct children of this logical mission (missions only)" },
                         maxConcurrency = new { type = "integer", description = "Return only captains with exactly this many mission slots, for example 1 for serial captains (captains only)" },
                         loginId = new { type = "string", description = "Return only captains bound to this runtime login (captains only)" },
@@ -90,7 +103,13 @@ namespace Armada.Server.Mcp.Tools
                         includePayload = new { type = "boolean", description = "Include full Payload on events (default false; returns payloadLength hint when false)" },
                         includeMessage = new { type = "boolean", description = "Include full Message on signals (default false; returns messageLength hint when false)" },
                         runId = new { type = "string", description = "Fleet action run ID (far_ prefix); required for fleet_action_run_target" },
-                        threadId = new { type = "string", description = "Filter by Ask thread ID (ath_ prefix; cli_permission_requests)" },
+                        conversationId = new { type = "string", description = "Conversation ID (ath_ prefix): required for conversation_messages, conversation_tool_calls and proposals, a filter for cli_permission_requests" },
+                        messageId = new { type = "string", description = "Message whose tool calls to return (conversation_tool_calls only)" },
+                        turnId = new { type = "string", description = "Running turn whose tool calls so far to return (conversation_tool_calls only)" },
+                        beforeSequence = new { type = "integer", description = "Return messages before this sequence number (conversation_messages only)" },
+                        objectiveId = new { type = "string", description = "Filter by objective (conversations only)" },
+                        sharedWithMe = new { type = "boolean", description = "Return the conversations other people shared in the offices you own or are a member of, instead of yours (conversations only)" },
+                        includeArchived = new { type = "boolean", description = "Include archived conversations (conversations only; default false)" },
                         includeOutput = new { type = "boolean", description = "Include RenderedText, OutputText and ErrorText on fleet_action_run_target (default false; returns outputLength, errorLength and renderedLength hints when false)" },
                         includeInactive = new { type = "boolean", description = "Include soft-deleted built-in actions for fleet_action (default false)" }
                     },
@@ -100,11 +119,15 @@ namespace Armada.Server.Mcp.Tools
                 {
                     EnumerateArgs request = JsonSerializer.Deserialize<EnumerateArgs>(args!.Value, _JsonOptions)!;
                     string entityType = (request.EntityType ?? "").ToLowerInvariant();
+                    UnknownFilterNotice? unknown = McpEnumerateFilters.Check(entityType, args);
+                    if (unknown != null) return (object)McpToolError.InvalidArgument(unknown.ToMessage(), UnknownFilterNotice.UnknownFilterCode);
                     EnumerationQuery query = request.ToEnumerationQuery();
                     // Scope owned (Category A) entities to the authenticated MCP caller. When the caller is a
                     // regular user this returns only their records; a tenant/global admin sees the tenant/system,
                     // and an unauthenticated local caller falls back to the default tenant-admin identity.
                     AuthContext callerCtx = McpToolHelpers.ResolveCallerContext();
+                    McpToolError? outOfView = await McpRunScope.ConfineEnumerationAsync(database, callerCtx, entityType, query).ConfigureAwait(false);
+                    if (outOfView != null) return (object)outOfView;
 
                     switch (entityType)
                     {
@@ -165,7 +188,8 @@ namespace Armada.Server.Mcp.Tools
                             CliPermissionRuleQuery ruleQuery = new CliPermissionRuleQuery
                             {
                                 VesselId = String.IsNullOrWhiteSpace(query.VesselId) ? null : query.VesselId,
-                                CaptainId = String.IsNullOrWhiteSpace(query.CaptainId) ? null : query.CaptainId
+                                CaptainId = String.IsNullOrWhiteSpace(query.CaptainId) ? null : query.CaptainId,
+                                EmployeeId = String.IsNullOrWhiteSpace(request.EmployeeId) ? null : request.EmployeeId
                             };
                             ruleQuery.CopyPagingFrom(query);
                             return (object)await cliPermissions.EnumerateRulesAsync(callerCtx, ruleQuery).ConfigureAwait(false);
@@ -178,7 +202,7 @@ namespace Armada.Server.Mcp.Tools
                                 MissionId = query.MissionId,
                                 CaptainId = query.CaptainId,
                                 VesselId = query.VesselId,
-                                ThreadId = request.ThreadId
+                                ConversationId = request.ConversationId
                             };
                             CliPermissionRequestQuery requestFilter;
                             try
@@ -192,6 +216,18 @@ namespace Armada.Server.Mcp.Tools
 
                             requestFilter.CopyPagingFrom(query);
                             return (object)await cliPermissions.EnumerateAsync(callerCtx, requestFilter).ConfigureAwait(false);
+                        case "conversations":
+                        case "conversation":
+                            return await McpConversationLists.EnumerateAsync(conversations, callerCtx, "conversations", request, query).ConfigureAwait(false);
+                        case "conversation_messages":
+                        case "conversation_message":
+                            return await McpConversationLists.EnumerateAsync(conversations, callerCtx, "conversation_messages", request, query).ConfigureAwait(false);
+                        case "conversation_tool_calls":
+                        case "conversation_tool_call":
+                            return await McpConversationLists.EnumerateAsync(conversations, callerCtx, "conversation_tool_calls", request, query).ConfigureAwait(false);
+                        case "proposals":
+                        case "proposal":
+                            return await McpConversationLists.EnumerateAsync(conversations, callerCtx, "proposals", request, query).ConfigureAwait(false);
                         case "harbors":
                         case "harbor":
                             return (object)await new HarborService(database, new SyslogLogging.LoggingModule()).EnumeratePageAsync(callerCtx, query).ConfigureAwait(false);
@@ -228,7 +264,7 @@ namespace Armada.Server.Mcp.Tools
                                     {
                                         v.Id, v.FleetId, v.Name, v.RepoUrl, v.LocalPath, v.WorkingDirectory,
                                         v.DefaultBranch, v.LandingMode, v.BranchCleanupPolicy,
-                                        v.MaxParallelVoyages, v.MaxParallelMissionsPerVoyage, v.AutoApprove, v.Active, v.CreatedUtc, v.LastUpdateUtc,
+                                        v.MaxParallelVoyages, v.MaxParallelMissionsPerVoyage, v.Active, v.CreatedUtc, v.LastUpdateUtc,
                                         v.HasGitHubTokenOverride,
                                         ProjectContextLength = v.ProjectContext?.Length ?? 0,
                                         StyleGuideLength = v.StyleGuide?.Length ?? 0,
@@ -526,17 +562,44 @@ namespace Armada.Server.Mcp.Tools
                                 return (object)projectedMerge;
                             }
                             return (object)mqResult;
+                        case "executives":
+                        case "executive":
                         case "employees":
                         case "employee":
                             if (employees == null) return (object)McpToolError.Unavailable("Employees are not available on this server.");
-                            EmployeeEnumerateRequest employeeQuery = new EmployeeEnumerateRequest { Status = request.Status, ParentEmployeeId = request.ParentEmployeeId, Duty = request.Duty };
+                            EmployeeEnumerateRequest employeeQuery = new EmployeeEnumerateRequest { HasOffice = entityType.StartsWith("executive", StringComparison.Ordinal) ? true : null, Status = request.Status, ParentEmployeeId = request.ParentEmployeeId, Duty = request.Duty };
                             return (object)await employees.EnumerateAsync(callerCtx, query, employeeQuery.ToCriteria()).ConfigureAwait(false);
+                        case "agent_audit":
+                            if (agentAudit == null) return (object)McpToolError.Unavailable("The agent audit is not available on this server.");
+                            AgentActResultEnum? ended = null;
+                            if (!String.IsNullOrWhiteSpace(request.Status))
+                            {
+                                if (!EnumNames.TryParse(request.Status, true, out AgentActResultEnum result)) return (object)McpToolError.InvalidArgument("status must be one of " + String.Join(", ", Enum.GetNames<AgentActResultEnum>()) + " for agent_audit.");
+                                ended = result;
+                            }
+
+                            AgentActQuery acts = new AgentActQuery
+                            {
+                                MaxResults = query.MaxResults, Skip = query.Skip, ContinuationToken = query.ContinuationToken, Order = query.Order, EmployeeId = request.EmployeeId,
+                                MissionId = request.MissionId, Result = ended, CreatedAfter = query.CreatedAfter, CreatedBefore = query.CreatedBefore
+                            };
+                            return (object)await agentAudit.EnumerateAsync(callerCtx, acts).ConfigureAwait(false);
                         case "employee_revisions":
                         case "employee_revision":
                             if (employees == null) return (object)McpToolError.Unavailable("Employees are not available on this server.");
                             if (String.IsNullOrWhiteSpace(request.EmployeeId)) return (object)McpToolError.InvalidArgument("employeeId is required");
                             EnumerationResult<EmployeeRevision>? revisions = await employees.EnumerateRevisionsAsync(callerCtx, request.EmployeeId, query).ConfigureAwait(false);
                             return revisions != null ? revisions : McpToolError.NotFound("Employee not found: " + request.EmployeeId + ". List the employees to see their names and ids.");
+                        case "lineages":
+                        case "lineage":
+                            if (lineages == null) return (object)McpToolError.Unavailable("Lineages are not available on this server.");
+                            LineageEnumerateRequest lineageQuery = new LineageEnumerateRequest { Status = request.Status, RootKind = request.RootKind, RootEmployeeId = request.RootEmployeeId, RootLineageId = request.RootLineageId };
+                            return (object)await lineages.EnumerateAsync(callerCtx, query, lineageQuery.ToCriteria()).ConfigureAwait(false);
+                        case "freezes":
+                        case "freeze":
+                            if (freezes == null) return (object)McpToolError.Unavailable("Freezes are not available on this server.");
+                            FreezeEnumerateRequest freezeQuery = new FreezeEnumerateRequest { Status = request.Status, Scope = request.Scope, ScopeId = request.ScopeId, PlacedBy = request.PlacedBy };
+                            return (object)await freezes.EnumerateAsync(callerCtx, query, freezeQuery.ToCriteria()).ConfigureAwait(false);
                         case "memories":
                         case "memory":
                             MemoryEnumerateRequest memoryQuery = MemoryEnumerateRequest.FromQuery(query);
@@ -715,8 +778,14 @@ namespace Armada.Server.Mcp.Tools
                             }
 
                             return (object)await blackBox.EnumerateAsync(callerCtx, blackBoxQuery).ConfigureAwait(false);
+                        case "reveals":
+                        case "reveal":
+                            // Who was shown which token, when and why. Never a value, and never another tenant's.
+                            return (object)await database.Reveals.EnumerateAsync(
+                                callerCtx.TenantId ?? Constants.DefaultTenantId,
+                                callerCtx.IsAdmin || callerCtx.IsTenantAdmin ? null : callerCtx.UserId, query).ConfigureAwait(false);
                         default:
-                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, employees, employee_revisions, employees, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox");
+                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, agent_audit, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox");
                     }
                 });
         }

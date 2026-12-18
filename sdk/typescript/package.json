@@ -1,5 +1,5 @@
 {
-  "name": "@armada/client",
+  "name": "armada-ai-client",
   "version": "2.0.0",
   "private": true,
   "description": "TypeScript client for an Armada Admiral: REST calls, their types, paging and the event socket.",

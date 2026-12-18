@@ -2,6 +2,8 @@ namespace Armada.Onboarding.Email
 {
     using System;
     using System.Globalization;
+    using Armada.Core.Enums;
+    using Armada.Onboarding.Admiral;
 
     /// <summary>
     /// The transactional email texts. Links point at the portal routes on the public URL (<c>/verify</c>,
@@ -76,6 +78,27 @@ namespace Armada.Onboarding.Email
         {
             return Build(to, "password-changed", "Your Armada password was changed",
                 "The password of your Armada account was changed. If this was not you, reset it at " + _PublicUrl + "/forgot and contact support.");
+        }
+
+        /// <summary>Somebody outside the tenant changed the account of one of its administrators.</summary>
+        /// <param name="to">The account's address, or another administrator's.</param>
+        /// <param name="tenantName">Tenant name.</param>
+        /// <param name="notice">What was changed.</param>
+        /// <returns>Message.</returns>
+        public EmailMessage AdministratorChanged(string to, string tenantName, AccountNotice notice)
+        {
+            string what = notice.Change switch
+            {
+                AccountChangeEnum.Created => "The account " + notice.Email + " was added to " + tenantName + " as an administrator",
+                AccountChangeEnum.Promoted => "The account " + notice.Email + " was made an administrator of " + tenantName,
+                AccountChangeEnum.PasswordReset => "The password of the administrator " + notice.Email + " of " + tenantName + " was set",
+                AccountChangeEnum.Reactivated => "The account of the administrator " + notice.Email + " of " + tenantName + " was turned on again",
+                _ => "The email address of the administrator " + notice.Email + " of " + tenantName + " was changed"
+            };
+            return Build(to, "administrator-changed", "An administrator account of " + tenantName + " was changed",
+                what + " on " + Format(notice.CreatedUtc) + (notice.BySignUpService ? ", through the account portal." : ", by the operator of this Armada service.") +
+                (notice.HeldUntilUtc.HasValue ? " Until " + Format(notice.HeldUntilUtc.Value) + " the account can neither show a stored token nor lend an approval." : "") +
+                "\n\nIf nobody in your team asked for this, deactivate the account at " + _PublicUrl + "/users and contact support.");
         }
 
         /// <summary>Email change verification link, sent to the new address.</summary>

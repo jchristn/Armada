@@ -120,8 +120,8 @@ namespace Test.Shared.Suites.Database
                 UserMaster user = await db.Users.CreateAsync(new UserMaster(Constants.DefaultTenantId, email, "password-" + s)).ConfigureAwait(false);
                 AssertEqual("User", (await ExpectDuplicateAsync(() => db.Users.CreateAsync(new UserMaster(Constants.DefaultTenantId, email, "other-" + s)), "user email").ConfigureAwait(false)).EntityType, "user");
 
-                Credential credential = await db.Credentials.CreateAsync(new Credential(Constants.DefaultTenantId, user.Id)).ConfigureAwait(false);
-                Credential sameToken = new Credential(Constants.DefaultTenantId, user.Id);
+                Credential credential = await db.Credentials.CreateAsync(TestAdmin.NewCredential(Constants.DefaultTenantId, user.Id)).ConfigureAwait(false);
+                Credential sameToken = TestAdmin.NewCredential(Constants.DefaultTenantId, user.Id);
                 sameToken.BearerToken = credential.BearerToken;
                 AssertEqual("Credential", (await ExpectDuplicateAsync(() => db.Credentials.CreateAsync(sameToken), "bearer token").ConfigureAwait(false)).EntityType, "credential");
 

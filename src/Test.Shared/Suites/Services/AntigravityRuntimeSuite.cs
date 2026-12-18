@@ -509,7 +509,7 @@ namespace Test.Shared.Suites.Services
                 string script = FakeAgy.WriteStreamScript(dir, fixture, exitCode);
                 string finalPath = Path.Combine(dir, "final.md");
 
-                AntigravityRuntime runtime = new AntigravityRuntime(CreateLogging()) { ExecutablePath = script };
+                AntigravityRuntime runtime = new AntigravityRuntime(CreateLogging()) { ExecutablePath = script, HostProfileDirectory = Path.Combine(dir, "profile") };
                 TaskCompletionSource<int?> exited = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);
                 LaunchOutcome outcome = new LaunchOutcome();
                 runtime.OnProviderError += (int pid, RuntimeProviderError error) => outcome.ProviderError = error;

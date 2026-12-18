@@ -6,7 +6,7 @@ import {
   listReleases,
   listVessels,
   listWorkflowProfiles,
-} from '@armada/client';
+} from 'armada-ai-client';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -16,7 +16,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listReleases: vi.fn(),
   listVessels: vi.fn(),
   listWorkflowProfiles: vi.fn(),

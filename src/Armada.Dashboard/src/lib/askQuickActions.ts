@@ -1,4 +1,4 @@
-import type { AskQuickAction } from '@armada/client/types/models';
+import type { ConversationAction } from 'armada-ai-client/types/models';
 
 export type QuickActionForm = 'dispatch' | 'fleet-action' | 'import' | 'blackbox' | 'none';
 
@@ -6,7 +6,7 @@ export type QuickActionForm = 'dispatch' | 'fleet-action' | 'import' | 'blackbox
  * Built-in quick actions, used when `GET /ask/quick-actions` is unavailable and to fill gaps in the server's
  * catalog. Titles and descriptions are English keys rendered through `t`.
  */
-export const DEFAULT_QUICK_ACTIONS: AskQuickAction[] = [
+export const DEFAULT_QUICK_ACTIONS: ConversationAction[] = [
   { name: 'dispatch', command: '/dispatch', toolName: 'dispatch', title: 'Dispatch', description: 'Start a voyage of one or more missions on a vessel' },
   { name: 'fleet-action', command: '/fleet-action', toolName: 'run_fleet_action', title: 'Fleet action', description: 'Run a saved fleet action across selected vessels' },
   { name: 'status', command: '/status', toolName: 'status', title: 'Status', description: 'Summarize all active work in Armada' },
@@ -14,14 +14,14 @@ export const DEFAULT_QUICK_ACTIONS: AskQuickAction[] = [
   { name: 'import', command: '/import', toolName: null, title: 'Import', description: 'Discover and import local repositories as vessels' },
 ];
 
-function commandOf(action: AskQuickAction): string {
+function commandOf(action: ConversationAction): string {
   const raw = action.command || `/${action.name}`;
   return raw.startsWith('/') ? raw : `/${raw}`;
 }
 
 /** Server catalog first (in its order) with any missing built-ins appended; every entry gets a command. */
-export function mergeQuickActions(server: AskQuickAction[] | null | undefined): AskQuickAction[] {
-  const result: AskQuickAction[] = [];
+export function mergeQuickActions(server: ConversationAction[] | null | undefined): ConversationAction[] {
+  const result: ConversationAction[] = [];
   const seen = new Set<string>();
   for (const action of server ?? []) {
     if (!action || !action.name) continue;
@@ -36,7 +36,7 @@ export function mergeQuickActions(server: AskQuickAction[] | null | undefined): 
 }
 
 /** The inline form a quick action opens. Unknown actions with a tool run with no arguments. */
-export function quickActionForm(action: AskQuickAction): QuickActionForm {
+export function quickActionForm(action: ConversationAction): QuickActionForm {
   const name = action.name.toLowerCase();
   if (name === 'dispatch') return 'dispatch';
   if (name === 'fleet-action' || name === 'fleetaction' || name === 'fleet_action') return 'fleet-action';
@@ -46,7 +46,7 @@ export function quickActionForm(action: AskQuickAction): QuickActionForm {
 }
 
 /** Actions whose command starts with what the user typed after `/` (the whole input when it is only a command). */
-export function filterQuickActions(actions: AskQuickAction[], input: string): AskQuickAction[] {
+export function filterQuickActions(actions: ConversationAction[], input: string): ConversationAction[] {
   if (!input.startsWith('/')) return [];
   const typed = input.slice(1).split(/\s/)[0].toLowerCase();
   if (input.includes(' ')) return [];

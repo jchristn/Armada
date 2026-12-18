@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import { DispatchHubScreen } from '../screens/operations/DispatchHubScreen';
 import { DispatchForm } from '../screens/operations/DispatchForm';
 import { dispatchHref, dispatchPrefillFromParams, parsePlaybooksParam } from '../screens/operations/w24/dispatchLink';
@@ -7,7 +7,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => ({
+jest.mock('armada-ai-client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
   getVesselReadiness: jest.fn(),
 }));

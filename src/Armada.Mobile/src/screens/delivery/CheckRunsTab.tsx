@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { listCheckRuns } from '@armada/client';
-import type { CheckRun, CheckRunRequest } from '@armada/client/types/models';
+import { listCheckRuns } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { CheckRun, CheckRunRequest } from 'armada-ai-client/types/models';
 import { ALL_CHECK_TYPES, summarizeRunParsing } from '@dashboard/lib/deliveryForms';
 import { buildCheckRunComparisonMap, formatCheckRunComparisonScope, formatCheckRunComparisonSummary } from '@dashboard/lib/checkRunComparison';
 import { JsonSheet } from '../../components/resource/DetailParts';
@@ -12,7 +13,7 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL, useNameMap, useVessels, valueOptions } from '../../resource/lookups';
+import { useNameMap, useVessels, valueOptions } from '../../resource/lookups';
 import { statusBadge } from '../../resource/status';
 import { useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { CheckRunDetailView } from './CheckRunDetail';
@@ -35,7 +36,7 @@ export function CheckRunsTab() {
   const profiles = useWorkflowProfiles();
   const selection = useSelection((id) => `/checks/${id}`);
 
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listCheckRuns(ALL)).objects ?? [], [], { live: ['check-run.'], fallbackError: t('Failed to load check runs.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listCheckRuns)).objects ?? [], [], { live: ['check-run.'], fallbackError: t('Failed to load check runs.') });
   useReloadOnFocus(reload);
   const runs = useMemo(() => data ?? [], [data]);
   const comparisons = useMemo(() => buildCheckRunComparisonMap(runs), [runs]);

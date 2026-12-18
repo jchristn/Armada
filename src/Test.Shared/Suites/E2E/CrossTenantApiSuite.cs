@@ -889,7 +889,7 @@ namespace Test.Shared.Suites.E2E
                 TenantId = tenant.Id,
                 UserId = user.Id,
                 CredentialId = cred.Id,
-                BearerToken = cred.BearerToken
+                BearerToken = cred.BearerToken!
             };
         }
 

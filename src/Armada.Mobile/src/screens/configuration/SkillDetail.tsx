@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { createSkill, deleteSkill, getSkill, updateSkill } from '@armada/client';
-import type { Skill } from '@armada/client/types/models';
+import { createSkill, deleteSkill, getSkill, updateSkill } from 'armada-ai-client';
+import type { Skill } from 'armada-ai-client/types/models';
 import { canEdit } from '@dashboard/lib/scoping';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet } from '../../components/resource/FormSheet';

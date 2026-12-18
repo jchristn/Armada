@@ -29,8 +29,8 @@ namespace Armada.Core.Models
         /// <summary>A deployment failed.</summary>
         public const string DeploymentFailed = "deployment_failed";
 
-        /// <summary>An Ask Armada action proposal is waiting for approval.</summary>
-        public const string AskProposal = "ask_proposal";
+        /// <summary>A proposal is waiting for approval.</summary>
+        public const string Proposal = "proposal";
 
         /// <summary>A CLI captain's permission prompt (for example a shell command) is waiting for an approver.</summary>
         public const string CliPermission = "cli_permission";

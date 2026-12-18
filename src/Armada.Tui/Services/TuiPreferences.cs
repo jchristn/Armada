@@ -62,9 +62,14 @@ namespace Armada.Tui.Services
         public string? LastRoute { get; set; } = null;
 
         /// <summary>
-        /// Last open Ask thread, or null.
+        /// Last open conversation, or null.
         /// </summary>
         public string? LastAskThreadId { get; set; } = null;
+
+        /// <summary>
+        /// Executive opened last, or null for all of them.
+        /// </summary>
+        public string? LastExecutiveId { get; set; } = null;
 
         /// <summary>
         /// Captain chosen before a thread exists (the dashboard's armada_ask_captain), or null.

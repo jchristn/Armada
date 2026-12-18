@@ -39,26 +39,11 @@ opening any inbound port.
 
 ## 2. Prepare the server
 
-### Change the default admin password first
+### Set the first admin password
 
-The Admiral refuses to listen on a non-loopback address while the seeded `admin@armada` password (`password`) or the
-seeded bearer token `default` is in use. The log line and console say:
-
-```
-Refusing to listen on non-loopback hostname '0.0.0.0' while default credentials are in use (user admin@armada in
-tenant default still uses the default password; the seeded bearer token "default" is active). Set the
-ARMADA_INITIAL_ADMIN_PASSWORD environment variable (first start), or start on localhost and change the admin password
-(dashboard or PUT /api/v1/account/password), or set AllowDefaultCredentialsOnNetwork to true to accept the risk.
-```
-
-Pick one:
-
-- First start of a new install: set `ARMADA_INITIAL_ADMIN_PASSWORD` (8 or more characters) in the server's
-  environment. Changing the default password also retires the seeded `default` bearer token.
-- Existing install: start it once on `localhost`, sign in to the dashboard as `admin@armada`, and change the password
-  (or `PUT /api/v1/account/password`), then switch the hostname.
-
-Do not set `AllowDefaultCredentialsOnNetwork` on a reachable machine.
+Set `ARMADA_INITIAL_ADMIN_PASSWORD` (8 or more characters) in the server's environment before the first start. Without it
+the Admiral generates a password, prints it once, and keeps it in `first-sign-in.txt` in the data directory (readable
+only by its owner) until the first sign-in. There is no default password or token.
 
 ### Set the hostname and ports
 
@@ -87,24 +72,18 @@ keep `localhost` and follow [section 3](#3-tls-with-a-reverse-proxy).
 
 The settings file is read at start; restart the Admiral after editing it.
 
-### Close the MCP loopback exemption when anything proxies to it
+### Require a credential from Harbors when anything proxies to the Admiral
 
-An MCP request without a credential is accepted (as the default tenant's tenant admin) when
-`mcp.allowUnauthenticatedLoopback` is true (the default), `rest.hostname` is a loopback name, and the caller connects
-from loopback. A reverse proxy on the same host connects from loopback, so every request it forwards qualifies. Tested
-through Caddy: an MCP `initialize` with no credential returned **200** until this was set, and 401 after:
+Every REST, WebSocket and MCP call needs a credential, also from loopback. One exemption is left: a Harbor on the same
+machine may connect without a credential, and then has no owner. A reverse proxy on the same host connects from
+loopback too, so close the exemption on any shared Admiral:
 
 ```json
 {
   "rest": { "hostname": "localhost" },
-  "mcp": { "allowUnauthenticatedLoopback": false },
   "harbor": { "requireAuth": true }
 }
 ```
-
-`harbor.requireAuth: true` closes the matching Harbor exemption (a credential-less Harbor connecting from loopback is
-otherwise accepted, without an owner). With `0.0.0.0` and no proxy neither exemption applies to remote callers, but
-setting both is harmless and recommended on any shared Admiral.
 
 ### Firewall
 
@@ -137,7 +116,7 @@ The health endpoint needs no credential and reports the ports (`"Ports":{"Admira
 
 The Admiral has no usable TLS of its own (see [OPERATIONS.md](OPERATIONS.md#tls)). Terminate TLS in a reverse proxy
 on the same host, keep the Admiral on `localhost`, and set the two settings from
-[section 2](#close-the-mcp-loopback-exemption-when-anything-proxies-to-it).
+[section 2](#require-a-credential-from-harbors-when-anything-proxies-to-the-admiral).
 
 Caddy (obtains a certificate for the name automatically):
 
@@ -193,16 +172,21 @@ curl -sS -X POST https://armada.example.com/api/v1/authenticate \
   -d '{"Email":"dev@example.com","TenantId":"default","Password":"..."}'
 # -> {"Success":true,"Token":"<session token>","ExpiresUtc":"...","PasswordChangeRequired":false}
 
-# 2. Create a bearer token for this laptop
+# 2. Prove that you are present: creating a token needs it
+curl -sS -X POST https://armada.example.com/api/v1/account/elevate \
+  -H 'X-Token: <session token>' -H 'Content-Type: application/json' -d '{"Password":"..."}'
+# -> {"Elevation":"<elevation>","ExpiresUtc":"...","Minutes":15}
+
+# 3. Create a token for this laptop
 curl -sS -X POST https://armada.example.com/api/v1/credentials \
-  -H 'X-Token: <session token>' -H 'Content-Type: application/json' \
+  -H 'X-Token: <session token>' -H 'X-Armada-Elevation: <elevation>' -H 'Content-Type: application/json' \
   -d '{"Name":"dev-laptop","Active":true}'
-# -> {"Id":"crd_...","UserId":"usr_...","Name":"dev-laptop","BearerToken":"<bearer token>","Active":true,...}
+# -> {"Id":"crd_...","UserId":"usr_...","Name":"dev-laptop","BearerToken":"<token>","Active":true,...}
 ```
 
-Use it as `Authorization: Bearer <bearer token>`. Deactivate or delete the credential (dashboard, or
-`PUT`/`DELETE /api/v1/credentials/{id}`) to revoke it. The Admiral's own `apiKey` from its `settings.json` is a
-system-wide admin key: do not hand it out.
+`armada token create --name dev-laptop` does the same from the CLI. Use the token as `Authorization: Bearer <token>`.
+Deactivate or delete the credential to revoke it (the dashboard, `armada token`, or `PUT` and `DELETE
+/api/v1/credentials/{id}`).
 
 ## 5. Connect each client
 
@@ -219,7 +203,7 @@ armada tui --profile prod
 ARMADA_SERVER_URL=https://armada.example.com ARMADA_TOKEN=<bearer token> armada tui
 ```
 
-`--server` saves a profile named after the host; sign in with email and password or an API key/bearer token. The TUI
+`--server` saves a profile named after the host; sign in with email and password or a personal token. The TUI
 and the CLI share profiles (`tui.json`) and stored tokens (OS keychain, or a 0600 file), so a profile added with
 `armada profile add` opens in the TUI, and a TUI sign-in is available to the CLI. See [TUI.md](TUI.md). (The TUI was
 **not run interactively here**; the shared store is covered by the automated tests.)
@@ -232,10 +216,10 @@ order:
 1. `--server <url>` or `--profile <name>` on the command line (`--profile local` means this machine's Admiral);
 2. `ARMADA_SERVER_URL` (or the TUI's `ARMADA_URL`) in the environment;
 3. the active profile, shared with the TUI (`armada profile use <name>`);
-4. this machine's Admiral at `http://127.0.0.1:<admiralPort>` with the local API key (the behavior before profiles).
+4. this machine's Admiral at `http://127.0.0.1:<admiralPort>` (the default before profiles).
 
-The credential follows the same order: `--token`, then `ARMADA_TOKEN`, then the token stored for the profile. For
-this machine's Admiral the CLI keeps sending the local API key unless you pass `--token`.
+The credential follows the same order: `--token`, then `ARMADA_TOKEN`, then what is stored for the profile: the session of
+`armada login`, or a token. This machine's Admiral needs a sign-in too.
 
 One-off commands:
 
@@ -264,7 +248,7 @@ Tested output (`profile list`, `config show` against the throwaway Admiral; tabl
 
 ```
 Admiral Profiles
-| * | local | this machine's Admiral      | local  | local API key |
+| * | local | this machine's Admiral      | local  | stored        |
 |   | lab   | http://192.168.86.151:23210 | remote | stored        |
 
 CLI Target
@@ -285,28 +269,34 @@ What the CLI does differently for a remote target:
 - It never creates data implicitly (no default fleet, no auto-created captains, no local working directory on
   vessels). `armada go` registers the current repository by its `origin` URL; add captains on the remote with
   `armada captain add`.
-- Commands that only make sense for this machine (`server start`, `reset`, `config set`, `config init`, `mcp stdio`)
+- Commands that only make sense for this machine (`server start`, `reset`, `config set`, `config init`)
   refuse a remote target instead of silently acting locally:
   `Error: 'armada server start' acts only on this machine's Admiral (...), but the target is profile 'prod' (...).
   Remove --server/--profile, unset ARMADA_SERVER_URL, pass --profile local, or run 'armada profile use local'.`
 - Targeting errors exit with code 2. The full per-command list is in [section 9](#9-cli-command-reference-for-remote-targets).
 
-### MCP clients (Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, pi)
+### MCP clients (Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, pi, Antigravity)
 
-Remote MCP needs a credential on every call. Let `armada mcp install` write the client configs:
+Let `armada mcp install` write the client configs:
 
 ```bash
-armada mcp install --server https://armada.example.com --token <bearer token>
+armada profile add prod --server https://armada.example.com --no-token
+armada login --profile prod                                               # once
+armada mcp install --profile prod                                         # asks for your password once
 armada mcp install --profile prod --mcp-url https://mcp.example.com/mcp   # MCP somewhere else
-armada mcp install --server https://armada.example.com --token <bearer token> --dry-run   # show, do not write
+armada mcp install --profile prod --dry-run                               # show, do not write
 ```
+
+The install makes a [harness token](MCP_API.md#harness-tokens) with your sign-in. On a machine where you do not sign in, make
+the token elsewhere with `armada token create --kind harness --name <machine>` and pass it with `--token`; the install refuses
+a personal token. `armada mcp remove --profile prod` takes the entries out and revokes the token.
 
 The MCP URL defaults to the target's scheme and host on the Admiral's MCP port (read from its health endpoint, else
 7891) at `/mcp`; `--mcp-url` overrides it. Printed snippets show `<token>` instead of the token. The files that hold
-the token are set to mode 0600 on macOS and Linux; keep them private, and revoke the credential if one leaks.
+the token are set to mode 0600 on macOS and Linux; keep them private, and revoke the token if one leaks.
 
-What it writes, per client (Claude Code and Codex were verified with their real CLIs against the throwaway Admiral;
-the others were verified as files only):
+What it writes, per client (the HTTP form for Claude Code was verified with the real CLI against an Admiral of 1.x; the
+others were verified as files only):
 
 Claude Code, `~/.claude.json` (verified: `claude mcp list` reported `armada: http://...:23211/mcp (HTTP) - Connected`,
 and `claude mcp get armada` showed the header):
@@ -320,19 +310,17 @@ and `claude mcp get armada` showed the header):
 
 or by hand: `claude mcp add --transport http --scope user armada https://armada.example.com:7891/mcp --header "Authorization: Bearer <token>"`.
 
-Codex reads the token from the environment, so it is not written to disk (verified: `codex mcp add` wrote the entry
-below to `config.toml`; a Codex session against it was **not run here**):
-
-```bash
-codex mcp add armada --url https://armada.example.com:7891/mcp --bearer-token-env-var ARMADA_TOKEN
-export ARMADA_TOKEN=<bearer token>   # in the environment Codex runs in
-```
+Codex starts the stdio bridge, which finds the token in this machine's credential store, so `config.toml` does not hold it (a
+Codex session against it was **not run here**):
 
 ```toml
 [mcp_servers.armada]
-url = "https://armada.example.com:7891/mcp"
-bearer_token_env_var = "ARMADA_TOKEN"
+command = "armada"
+args = ["mcp", "stdio", "--server", "https://armada.example.com", "--mcp-url", "https://armada.example.com:7891/mcp"]
 ```
+
+Codex can also connect over HTTP and read the token from the environment that it runs in:
+`codex mcp add armada --url https://armada.example.com:7891/mcp --bearer-token-env-var ARMADA_TOKEN`.
 
 Gemini CLI, `~/.gemini/settings.json` (Gemini CLI **not run here**):
 
@@ -342,12 +330,13 @@ Gemini CLI, `~/.gemini/settings.json` (Gemini CLI **not run here**):
   "headers": { "Authorization": "Bearer <token>" } } } }
 ```
 
-Cursor, `.cursor/mcp.json` in the project (Cursor **not run here**):
+Cursor, `.cursor/mcp.json` in the project, and Antigravity, `~/.gemini/config/mcp_config.json` (neither was **run here**),
+start the same bridge, so a project file holds no token:
 
 ```json
 { "mcpServers": { "armada": {
-  "url": "https://armada.example.com:7891/mcp",
-  "headers": { "Authorization": "Bearer <token>" } } } }
+  "command": "armada",
+  "args": ["mcp", "stdio", "--server", "https://armada.example.com", "--mcp-url", "https://armada.example.com:7891/mcp"] } } }
 ```
 
 Mux, `~/.mux/mcp-servers.json` (or `$MUX_CONFIG_DIR`; Mux **not run here**):
@@ -388,7 +377,7 @@ In the Harbor app's settings ([HARBOR.md](HARBOR.md#installing-and-running-the-h
 | Harbor setting | Value |
 |---|---|
 | `ServerLinkUrl` | `wss://armada.example.com/v1.0/harbor/connect` (or `ws://<host>:7890/v1.0/harbor/connect` without TLS) |
-| `AccessKey` | a bearer token of the user whose missions this Harbor should run |
+| `AccessKey` | this Harbor's own credential, created by the user whose missions it should run: **Pair This Harbor...** in Harbor's **Settings > General**, or `armada token create --kind harbor --harbor <HarborId>` |
 | `Repositories` / `RepositoryRoots` | where this machine has each vessel's checkout: named per vessel, or found under root folders by remote URL (Harbor > Settings > Repositories) |
 | `DocksDirectory` / `ReposDirectory` | where the Harbor creates mission docks and its own clones (defaults `~/.armada-harbor/docks` and `~/.armada-harbor/repos`) |
 
@@ -444,8 +433,8 @@ cookie. They hold two separate tokens and send each in its own place (full rules
 
 - the **proxy session token**, from the proxy's login, in `X-Armada-Proxy-Session` (or `Authorization: Bearer` on
   `/proxy-api/*` only, or an `armada-proxy-session.<base64url>` subprotocol entry on `/ws`);
-- the **Admiral credential** (session token, bearer credential, or API key) in `X-Token`, `Authorization: Bearer`, or
-  `X-Api-Key` on relayed `/api/v1/*`, and `?token=` or `armada-token.<base64url>` on `/ws`. The proxy relays these
+- the **Admiral credential** (session or personal token) in `X-Token` or `Authorization: Bearer`
+  on relayed `/api/v1/*`, and `?token=` or `armada-token.<base64url>` on `/ws`. The proxy relays these
   untouched and never relays its own token.
 
 Request sequence (`P` is the proxy session token, `A` the Admiral token):
@@ -516,11 +505,7 @@ the exact bound address in the client URL, or set the upstream `Host` in your pr
 REST on the same Admiral answering normally is the tell-tale sign.
 
 **MCP returns 401 with `WWW-Authenticate`.** The client sent no credential, or a bad one. Remote MCP always needs a
-credential; re-run `armada mcp install --server ... --token ...` or add the `Authorization` header by hand.
-
-**The Admiral will not start on the network.** It refuses non-loopback binding while default credentials are in use
-(the message is quoted in [section 2](#change-the-default-admin-password-first)). Set `ARMADA_INITIAL_ADMIN_PASSWORD`
-for the first start, or change the admin password while bound to `localhost`.
+credential; re-run `armada mcp install --profile ...` or add the `Authorization` header by hand.
 
 **Captains cannot call home.** A captain reaches MCP at the URL the Admiral gives it. For captains on the Admiral host
 that is the local MCP URL; for Harbor captains it is `harbor.advertisedMcpBaseUrl`, which must resolve and be
@@ -578,7 +563,8 @@ and 4 manage profiles.
 | `vessel list`, `add`, `remove` | Yes | target options | The repo URL must be clonable from the Admiral host (or Harbor). |
 | `vessel import` | Yes | target options | Paths and `--root` are directories on the Admiral host, not on this machine. |
 | `vessel history` | Yes | target options | Git runs on the Admiral host against the vessel's repository; days are grouped in this machine's time zone. `--all` follows the server's cursor. |
-| `captain list`, `add`, `update`, `stop`, `remove`, `stop-all` | Yes | target options | The runtime must be installed and signed in on the Admiral host or a Harbor. |
+| `captain list`, `add`, `update`, `stop`, `remove` | Yes | target options | The runtime must be installed and signed in on the Admiral host or a Harbor. |
+| `freeze tenant`, `server`, `employee`, `subtree`, `lineage`, `list`; `unfreeze`; `lineage list`, `show` | Yes | target options | |
 | `fleet list`, `add`, `remove` | Yes | target options | |
 | `server status` | Yes | target options | Unauthenticated health check of the target. |
 | `server stop` | Yes, through `POST /api/v1/server/stop` | target options with a global admin's token | 403 for other users. A service manager may restart it. |
@@ -587,9 +573,9 @@ and 4 manage profiles.
 | `reset` | No (local-only) | n/a | Refuses a remote target: it deletes this machine's data. |
 | `config set` | No (local-only) | n/a | Refuses a remote target: it edits this machine's `settings.json`. Change remote settings in the dashboard (Settings) or with `PUT /api/v1/settings`. |
 | `config init` | No (local-only) | n/a | Refuses a remote target. |
-| `mcp stdio` | No (local-only) | n/a | Refuses a remote target: it opens the local database. Use `mcp install --server` to point clients at the remote HTTP MCP endpoint. |
+| `mcp stdio` | Yes | target options, `--mcp-url` | A bridge from a client's standard input and output to the target's MCP endpoint, with the stored harness token, `--token`, or `ARMADA_TOKEN`. |
 | `config show` | Local file, shows target | target options | Shows this machine's settings and the resolved CLI target (never the token). |
-| `mcp install` | Writes local client configs for the target | target options, `--mcp-url` | Remote target: MCP URL plus `Authorization: Bearer` per client (Codex via `ARMADA_TOKEN`). Local target: unchanged. |
-| `mcp remove` | Local files only | n/a | Removes the `armada` entry whatever URL it points at; the target options are ignored. |
+| `mcp install` | Writes local client configs for the target | target options, `--mcp-url` | Makes a harness token, then writes the MCP URL with the token, or the stdio bridge for Codex, Cursor and Antigravity. |
+| `mcp remove` | Local files, and the harness token on the target | target options | Removes the `armada` entry whatever URL it points at, and revokes the harness token of the target. |
 | `tui` | Yes | `--server`, `--profile`, `--token`, `ARMADA_SERVER_URL`, `ARMADA_URL`, `ARMADA_TOKEN` | Same profiles and token store as the CLI. |
 | `profile list`, `add`, `use`, `remove` | n/a (manage targets) | n/a | Edit the shared profile store (`tui.json`) and token store. `local` is reserved for this machine's Admiral. |

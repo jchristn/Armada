@@ -12,14 +12,14 @@ import {
   getVessel,
   listPipelines,
   runFleetAction,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { downloadBlob } from '../lib/chartImage';
 import { translateTemplate } from '../i18n/runtime';
-import type { FleetAction, FleetActionRun, FleetActionRunStatus, FleetActionRunTargetSummary } from '@armada/client/types/models';
+import type { FleetAction, FleetActionRun, FleetActionRunStatus, FleetActionRunTargetSummary } from 'armada-ai-client/types/models';
 
 vi.mock('../lib/chartImage', async (importOriginal) => ({ ...(await importOriginal<typeof import('../lib/chartImage')>()), downloadBlob: vi.fn() }));
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   cancelFleetActionRun: vi.fn(),
   enumerateFleetActionRunTargets: vi.fn(),
   getFleetAction: vi.fn(),

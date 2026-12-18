@@ -11,31 +11,31 @@ Connect Cursor to Armada's MCP server and use natural language to orchestrate pa
 ## Setup
 
 ```bash
+armada login          # once, with the Admiral running (armada server start)
 armada mcp install
 ```
 
-This writes the MCP configuration for all supported tools. For Cursor it writes `.cursor/mcp.json` in the current directory (project-scoped, so run it from the project root you open in Cursor) and an Armada-managed block in `AGENTS.md` there. If you prefer to edit manually, use:
-
-```json
-{
-  "mcpServers": {
-    "armada": {
-      "url": "http://localhost:7891/mcp",
-      "transport": "http"
-    }
-  }
-}
-```
+This writes the MCP configuration for all supported tools. For Cursor it writes `.cursor/mcp.json` in the current directory (project-scoped, so run it from the project root you open in Cursor) with an entry that starts `armada mcp stdio`, the bridge to the running Admiral, and an Armada-managed block in `AGENTS.md` there. The entry holds no token. To write it yourself, see the appendix.
 
 The command asks before each change; pass `--yes` to accept them all, or `--dry-run` to preview without writing.
 
 ## Default Permission Mode
 
-Armada runs Cursor captains in print mode (`cursor-agent -p`) with `--force` by default, so tool calls proceed without approval prompts. To run a captain without it, untick **Auto-approve agent tool use** when editing the captain in the dashboard (or pass `autoApprove: false` to the `create_captain` / `update_captain` MCP tools); the captain then runs without `--force`.
+Armada runs Cursor captains in print mode (`cursor-agent -p`) with `--force` by default, so tool calls proceed without approval prompts. To run a captain without it, set its **CLI tool permissions** to Refuse in the dashboard (or call the MCP tool `set_captain_cli_permission_policy` with `Refuse`; `set_employee_cli_permission_policy` does the same for one employee); the captain then runs without `--force`.
 
 ## Authentication
 
-The Admiral accepts MCP calls without a credential only while it listens on a loopback hostname (`rest.hostname` is `localhost`, `::1`, or a `127.x.x.x` address), the caller connects from the same machine, and `Mcp.AllowUnauthenticatedLoopback` is true (the default). Those calls act as the default tenant's tenant admin. If the Admiral is bound to any other hostname, or the setting is false, every MCP call must carry a credential: `Authorization: Bearer <token>`, `X-Token`, or `X-Api-Key`.
+Every MCP call needs a token. `armada mcp install` makes a **harness token** for the person who is signed in, asks for the
+password once, and keeps it in the credential store that `armada login` uses, where the bridge finds it, so it is not in a project file that you could commit. The token acts with your
+permissions on the MCP endpoint and nowhere else: REST and the WebSocket refuse it. It is also refused the acts that only a
+person may do, such as approving a deployment (`PersonOnly`), unless you lend it that kind of approval with
+`PUT /api/v1/credentials/{id}/approvals`. `armada token list` shows it. `armada mcp remove` takes the entries out and revokes
+it; `armada token revoke <id>` revokes it alone. An entry that a 1.x version installed has no harness token and stops
+working with 2.0.0: run `armada mcp install` again.
+
+For an entry that you write yourself, make a token with `armada token create --kind harness --name <name>` and use it as
+`<token>` below. The stdio bridge takes it from the environment variable `ARMADA_TOKEN` when `armada mcp install` has not
+stored one.
 
 `armada mcp install` writes the MCP URL with the host the listener is bound with (for example `http://127.0.0.1:7891/mcp` when `rest.hostname` is `127.0.0.1`), because the listener answers only that host; the examples below use the default `localhost`.
 
@@ -101,20 +101,20 @@ mission does fail, call `get_mission_attempts` before redispatching to see what 
 
 If you prefer to configure MCP manually instead of using `armada mcp install`, add to `.cursor/mcp.json` (or Cursor Settings > MCP):
 
-**HTTP Transport (recommended)** - requires Admiral server running (`armada server start`):
+**HTTP Transport** - the entry holds the token, so keep the file out of git:
 
 ```json
 {
   "mcpServers": {
     "armada": {
       "url": "http://localhost:7891/mcp",
-      "transport": "http"
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
 ```
 
-**Stdio Transport** - Armada runs as a subprocess instead of over HTTP:
+**Stdio Transport** (what `armada mcp install` uses) - no token in the file:
 
 ```json
 {
@@ -127,4 +127,4 @@ If you prefer to configure MCP manually instead of using `armada mcp install`, a
 }
 ```
 
-The stdio bridge opens the local Armada database directly, so the MCP connection needs no HTTP listener and no credential. It works only on the Admiral host, missions still run only while the Admiral server is running, and it lists the same tools as the HTTP MCP server, but `stop_server` and the fleet action tools (`create_fleet_action`, `update_fleet_action`, `delete_fleet_action`, `run_fleet_action`, `fleet_action_run_status`, `cancel_fleet_action_run`) need the Admiral process and answer an `Unavailable` error over stdio; use the HTTP endpoint for them.
+The stdio bridge passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both.

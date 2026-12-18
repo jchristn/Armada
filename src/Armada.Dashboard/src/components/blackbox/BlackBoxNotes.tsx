@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { addBlackBoxNote, listBlackBoxNotes } from '@armada/client';
-import type { BlackBoxNote } from '@armada/client/types/blackbox';
+import { addBlackBoxNote, listBlackBoxNotes } from 'armada-ai-client';
+import type { BlackBoxNote } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import LoadingIndicator from '../shared/LoadingIndicator';
 

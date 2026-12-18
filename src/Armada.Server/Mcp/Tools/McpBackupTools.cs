@@ -47,32 +47,6 @@ namespace Armada.Server.Mcp.Tools
                     object result = await McpToolHelpers.PerformBackupAsync(database, settings, backupArgs.OutputPath).ConfigureAwait(false);
                     return result;
                 });
-
-            register(
-                "restore",
-                "Restore the Armada database and settings from a ZIP backup file. " +
-                "Creates a safety backup of the current state before overwriting. Server restart recommended after restore.",
-                new
-                {
-                    type = "object",
-                    properties = new
-                    {
-                        filePath = new { type = "string", description = "Path to the ZIP backup file to restore from" }
-                    },
-                    required = new[] { "filePath" }
-                },
-                async (args) =>
-                {
-                    RestoreArgs restoreArgs = args != null
-                        ? JsonSerializer.Deserialize<RestoreArgs>(args.Value, _JsonOptions) ?? new RestoreArgs()
-                        : new RestoreArgs();
-
-                    if (String.IsNullOrEmpty(restoreArgs.FilePath))
-                        throw new ArgumentException("filePath is required");
-
-                    object result = await McpToolHelpers.PerformRestoreAsync(database, settings, restoreArgs.FilePath).ConfigureAwait(false);
-                    return result;
-                });
         }
     }
 }

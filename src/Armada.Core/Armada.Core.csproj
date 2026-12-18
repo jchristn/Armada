@@ -15,6 +15,7 @@
     <EmbeddedResource Include="Prompts\employee-briefs-v5.json" />
     <EmbeddedResource Include="Prompts\employee-briefs-v6.json" />
     <EmbeddedResource Include="Prompts\employee-briefs-v7.json" />
+    <EmbeddedResource Include="Prompts\employee-briefs-v8.json" />
     <EmbeddedResource Include="Prompts\employee-defaults-v0.json" />
     <EmbeddedResource Include="Prompts\employee-variants.json" />
     <EmbeddedResource Include="Prompts\employee-variants-previous.json" />

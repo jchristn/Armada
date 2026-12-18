@@ -228,13 +228,13 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Missions")
                 .WithSummary("List all missions")
-                .WithDescription("Returns all missions, filterable by status, vesselId, captainId, or voyageId.")
+                .WithDescription("Returns all missions, filterable by status, vesselId, captainId, voyageId, or employee.")
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Filter by mission status (Pending, Assigned, InProgress, WorkProduced, Testing, Review, Complete, Failed, LandingFailed, Cancelled)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Filter by vessel ID", false))
                 .WithParameter(OpenApiParameterMetadata.Query("captainId", "Filter by captain ID", false))
                 .WithParameter(OpenApiParameterMetadata.Query("voyageId", "Filter by voyage ID", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Mission>>("Paginated mission list"))
-                .WithSecurity("ApiKey"));
+                .WithParameter(OpenApiParameterMetadata.Query("employee", "Filter by the employee that does the work, an employee ID or name", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Mission>>("Paginated mission list")));
 
             app.Post<EnumerationQuery>("/api/v1/missions/enumerate", async (ApiRequest req) =>
             {
@@ -257,8 +257,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate missions")
                 .WithDescription("Paginated enumeration of missions with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Mission>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Mission>>("One page")));
 
             app.Get("/api/v1/missions/summaries", async (ApiRequest req) =>
             {
@@ -287,8 +286,8 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Filter by vessel ID", false))
                 .WithParameter(OpenApiParameterMetadata.Query("captainId", "Filter by captain ID", false))
                 .WithParameter(OpenApiParameterMetadata.Query("voyageId", "Filter by voyage ID", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<MissionSummary>>("Paginated mission summary list"))
-                .WithSecurity("ApiKey"));
+                .WithParameter(OpenApiParameterMetadata.Query("employee", "Filter by the employee that does the work, an employee ID or name", false))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<MissionSummary>>("Paginated mission summary list")));
 
             app.Post<EnumerationQuery>("/api/v1/missions/summaries/enumerate", async (ApiRequest req) =>
             {
@@ -314,8 +313,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate lightweight mission summaries")
                 .WithDescription("Paginated enumeration of lightweight mission summaries with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<MissionSummary>>("Paginated mission summary list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<MissionSummary>>("Paginated mission summary list")));
 
             app.Get("/api/v1/missions/history", async (ApiRequest req) =>
             {
@@ -359,8 +357,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("fleetId", "Optional fleet filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
                 .WithResponse(200, OpenApiJson.For<MissionHistorySummaryResult>("Mission history summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post<Mission>("/api/v1/missions", async (ApiRequest req) =>
             {
@@ -422,7 +419,7 @@ namespace Armada.Server.Routes
                 // ML-5.2: when a target and a different RequestedCaptainId are both sent, the target wins and the response says so.
                 bool targetWins = mission.CaptainTarget != null && !String.IsNullOrEmpty(mission.RequestedCaptainId)
                     && !(mission.CaptainTarget.Kind == CaptainTargetKindEnum.Captain && String.Equals(mission.CaptainTarget.CaptainId, mission.RequestedCaptainId, StringComparison.Ordinal));
-                try { mission = await _admiral.DispatchMissionAsync(mission).ConfigureAwait(false); }
+                try { mission = await _admiral.DispatchMissionAsync(ctx, mission).ConfigureAwait(false); }
                 catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
                 req.Http.Response.StatusCode = 201;
                 if (targetWins) req.Http.Response.Headers.Add(CaptainTargetHeader, "CaptainTarget wins over RequestedCaptainId");
@@ -437,8 +434,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create a mission")
                 .WithDescription("Creates and dispatches a new mission and always returns 201 with the Mission. If a vesselId is provided, the Admiral admits it to a captain (status Assigned) and sets up the worktree and launches the agent in the background; poll for InProgress. A mission no captain can take yet stays Pending, is retried automatically and carries an X-Armada-Warning header; GET /api/v1/missions/{id}/captain-selection explains a captain-selection wait. CaptainTarget (optional) picks a captain, any captain on a runtime login, or any captain of a runtime (with optional Model, Strategy and Strict); an invalid target is 400, and when it differs from RequestedCaptainId the target wins and the X-Armada-Captain-Target header says so.")
                 .WithRequestBody(OpenApiJson.BodyFor<Mission>("Mission data", true))
-                .WithResponse(201, OpenApiJson.For<Mission>("Created mission"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<Mission>("Created mission")));
 
             app.Get("/api/v1/missions/{id}", async (ApiRequest req) =>
             {
@@ -467,8 +463,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single mission by ID. A Pending mission carries AssignmentBlocker, the server's explanation of why no captain has taken it yet. A mission whose captain is running carries Activity, the captain's latest tool call, text, or reasoning when its runtime streams structured output.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Mission>("Mission details"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/missions/{id}/github/pull-request", async (ApiRequest req) =>
             {
@@ -505,8 +500,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns normalized GitHub pull-request evidence for the mission pull request: state, review status, the first 100 requested reviewers and labels with their full counts, and ReviewCount, CommentCount, and CheckCount. The reviews, comments, and checks themselves are read one page at a time from POST /api/v1/missions/{id}/github/pull-request/reviews/enumerate, .../comments/enumerate, and .../checks/enumerate.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<GitHubPullRequestDetail>("GitHub pull-request evidence"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<EnumerationQuery>("/api/v1/missions/{id}/github/pull-request/reviews/enumerate", async (ApiRequest req) =>
             {
@@ -546,8 +540,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<GitHubPullRequestReview>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<EnumerationQuery>("/api/v1/missions/{id}/github/pull-request/comments/enumerate", async (ApiRequest req) =>
             {
@@ -587,8 +580,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<GitHubPullRequestComment>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<EnumerationQuery>("/api/v1/missions/{id}/github/pull-request/checks/enumerate", async (ApiRequest req) =>
             {
@@ -628,8 +620,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<GitHubPullRequestCheck>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/missions/{id}/landing-preview", async (ApiRequest req) =>
             {
@@ -678,8 +669,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<LandingPreviewResult>("Mission landing preview"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/missions/{id}/evaluate-autoland", async (ApiRequest req) =>
             {
@@ -718,8 +708,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<AutoLandDecision>("Auto-land decision"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put<Mission>("/api/v1/missions/{id}", async (ApiRequest req) =>
             {
@@ -767,6 +756,7 @@ namespace Armada.Server.Routes
                 {
                     try { await new StageEmployeeResolver(_database).ReassignAsync(existing, employee, incoming.Duty).ConfigureAwait(false); }
                     catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
+                    catch (InvalidOperationException ex) { return RouteErrorMapper.ToResponse(req, ex, 409); }
                 }
 
                 try { await new MissionHierarchyValidator(_database, _settings).NormalizeAsync(existing, true, previousParent).ConfigureAwait(false); }
@@ -789,14 +779,13 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Missions")
                 .WithSummary("Update a mission")
-                .WithDescription("Updates an existing mission by ID. Title, description, priority, vessel, voyage, branch, pull request URL and parent mission take the values of the body, so send the whole mission: one left out goes back to its default. EmployeeId, EmployeeName or employee (an id or a name) and Duty change who does the work; left out or null they stay, and a duty alone goes to the built-in employee for it. An employee that is unknown, retired or without the duty is 400. workerEnvelope: omitted or null keeps the stored envelope, {} clears it; a changed envelope may only tighten the vessel default (400 otherwise) and only while the mission is Pending or Assigned and not started (409 otherwise).")
+                .WithDescription("Updates an existing mission by ID. Title, description, priority, vessel, voyage, branch, pull request URL and parent mission take the values of the body, so send the whole mission: one left out goes back to its default. EmployeeId, EmployeeName or employee (an id or a name) and Duty change who does the work; left out or null they stay, and a duty alone goes to the built-in employee for it. An employee that is unknown, retired or without the duty is 400, and another employee or duty on a mission that has started is 409. workerEnvelope: omitted or null keeps the stored envelope, {} clears it; a changed envelope may only tighten the vessel default (400 otherwise) and only while the mission is Pending or Assigned and not started (409 otherwise).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Mission>("Updated mission data", true))
                 .WithResponse(200, OpenApiJson.For<Mission>("Updated mission"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("workerEnvelope changed on a mission that has started"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The employee, the duty or workerEnvelope changed on a mission that has started")));
 
             app.Put<StatusTransitionRequest>("/api/v1/missions/{id}/status", async (ApiRequest req) =>
             {
@@ -890,8 +879,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<StatusTransitionRequest>("Target status", true))
                 .WithResponse(200, OpenApiJson.For<Mission>("Updated mission"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<MissionReviewDecisionRequest>("/api/v1/missions/{id}/review/approve", async (ApiRequest req) =>
             {
@@ -935,8 +923,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<MissionReviewDecisionRequest>("Optional review comment", false))
                 .WithResponse(200, OpenApiJson.For<Mission>("Updated mission"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<MissionReviewDecisionRequest>("/api/v1/missions/{id}/review/deny", async (ApiRequest req) =>
             {
@@ -986,8 +973,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<MissionReviewDecisionRequest>("Optional review comment", false))
                 .WithResponse(200, OpenApiJson.For<Mission>("Updated mission"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/missions/{id}", async (ApiRequest req) =>
             {
@@ -1022,8 +1008,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Cancels a mission by setting its status to Cancelled. Returns the full updated mission.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Mission>("Cancelled mission"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/missions/{id}/purge", async (ApiRequest req) =>
             {
@@ -1087,8 +1072,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("cascade", "true also deletes the mission's descendants", false))
                 .WithResponse(200, OpenApiJson.For<MissionDeleteResult>("Deleted mission"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<DeleteMultipleRequest>("/api/v1/missions/delete/multiple", async (ApiRequest req) =>
             {
@@ -1144,8 +1128,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes multiple missions from the database by ID (at most 1000 ids; more is a 400 with Data.Code CollectionLimitExceeded). Returns a summary of deleted and skipped entries. This cannot be undone.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeleteMultipleRequest>("List of mission IDs to delete"))
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post<MissionRestartRequest>("/api/v1/missions/{id}/restart", async (ApiRequest req) =>
             {
@@ -1185,6 +1168,7 @@ namespace Armada.Server.Routes
 
                 try { await MissionRestartRules.ApplyAsync(_database, mission, body?.StageBudgetMinutes, body?.RequestedCaptainId).ConfigureAwait(false); }
                 catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
+                await new DispatchTermsService(_database, _settings).SettleRestartAsync(ctx, mission, body?.RequestedCaptainId).ConfigureAwait(false);
                 mission = await _missionService.RestartAsync(mission, body?.Title, body?.Description).ConfigureAwait(false);
 
                 Signal signal = new Signal(SignalTypeEnum.Progress, "Mission " + id + " restarted");
@@ -1209,8 +1193,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<MissionRestartRequest>("Optional updated instructions", false))
                 .WithResponse(200, OpenApiJson.For<Mission>("Restarted mission (Pending, Assigned, or InProgress)"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/missions/{id}/retry-landing", async (ApiRequest req) =>
             {
@@ -1234,6 +1217,8 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Only WorkProduced or LandingFailed missions can retry landing (current: " + mission.Status + ")" };
                 }
 
+                // Whoever may call this may land the work, so the call also allows a landing that is held.
+                await HeldLandings.ReleaseAsync(_database, ctx, mission).ConfigureAwait(false);
                 bool success = await _landingService.RetryLandingAsync(id, ctx.TenantId).ConfigureAwait(false);
                 mission = await _database.Missions.ReadAsync(id).ConfigureAwait(false);
                 if (!success)
@@ -1245,7 +1230,7 @@ namespace Armada.Server.Routes
                         // voyage > vessel > global default.
                         Vessel? landingVessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _database.Vessels.ReadAsync(mission.VesselId).ConfigureAwait(false);
                         Voyage? landingVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _database.Voyages.ReadAsync(mission.VoyageId).ConfigureAwait(false);
-                        LandingModeEnum effectiveMode = landingVoyage?.LandingMode ?? landingVessel?.LandingMode ?? _settings.LandingMode ?? LandingModeEnum.MergeAndPush;
+                        LandingModeEnum effectiveMode = EffectiveLanding.Configured(landingVoyage, landingVessel, _settings);
                         string branch = String.IsNullOrEmpty(mission.BranchName) ? "(unknown)" : mission.BranchName;
 
                         if (String.IsNullOrEmpty(mission.BranchName))
@@ -1283,18 +1268,17 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 409;
                     return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = reason };
                 }
-                return (object)new MissionLandingResult { Status = "landed", MissionId = id, MissionStatus = mission?.Status };
+                return (object)new MissionLandingResult { Status = mission?.Status == MissionStatusEnum.PullRequestOpen ? "pull_request_open" : mission?.Status == MissionStatusEnum.WorkProduced ? "queued" : "landed", MissionId = id, MissionStatus = mission?.Status };
             },
             api => api
                 .WithTag("Missions")
                 .WithSummary("Retry landing for a mission")
-                .WithDescription("Rebases the mission branch onto the current target and re-attempts landing. Only available for WorkProduced or LandingFailed missions.")
+                .WithDescription("Rebases the mission branch onto the current target and lands it. Only available for WorkProduced or LandingFailed missions. A landing that is held (LandingHeld) because the employee that asked for the work may not land it is allowed by this call.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<MissionLandingResult>("Landing result"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state")));
 
             app.Get("/api/v1/missions/{id}/diff", async (ApiRequest req) =>
             {
@@ -1380,8 +1364,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a saved diff or reads the mission worktree on its owning Admiral or Harbor host. An unavailable Harbor returns 503; a missing worktree without a saved diff returns 404.")
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("The owning Harbor is unavailable"))
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/missions/{id}/log", async (ApiRequest req) =>
             {
@@ -1439,8 +1422,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get log for a mission")
                 .WithDescription("Returns the session log for a mission. Supports pagination via ?lines=N (default 200) and ?offset=N query parameters.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/missions/{id}/instructions", async (ApiRequest req) =>
             {
@@ -1503,8 +1485,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get mission instructions")
                 .WithDescription("Returns the runtime-specific instruction file generated for a mission, such as CLAUDE.md, AGENTS.override.md, AGENTS.md, ARMADA.md, CURSOR.md, GEMINI.md, or MUX.md.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private async Task<MissionAssignmentBlocker?> ComputeAssignmentBlockerAsync(Mission mission, bool canConfigure)

@@ -9,8 +9,10 @@ namespace Armada.Client
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Client.Models;
     using Armada.Core.ApiSurface;
+    using Armada.Core.Models;
 
     /// <summary>
     /// HTTP, credential, JSON, error, and paging plumbing shared by every sub-client of one <see cref="ArmadaClient"/>.
@@ -42,6 +44,9 @@ namespace Armada.Client
         private readonly ArmadaClient _Owner;
         private readonly HttpClient _Http;
         private readonly ArmadaContractHandler _Contract;
+        private readonly SemaphoreSlim _Elevating = new SemaphoreSlim(1, 1);
+        private int _ElevationAnswers = 0;
+        private bool _LastElevated = false;
         private bool _Disposed = false;
         private TimeProvider _Time = TimeProvider.System;
 
@@ -159,6 +164,7 @@ namespace Armada.Client
         {
             if (_Disposed) return;
             _Http.Dispose();
+            _Elevating.Dispose();
             _Disposed = true;
         }
 
@@ -175,8 +181,95 @@ namespace Armada.Client
             CancellationToken token)
         {
             string requestId = NewRequestId();
+            string? key = options?.IdempotencyKey ?? (TakesIdempotencyKey(method, path) ? Guid.NewGuid().ToString("N") : null);
+            string? elevation = Options.Elevation;
+            try
+            {
+                return await SendJsonKeyedAsync<T>(method, path, body, sendBody, options, key, requestId, token).ConfigureAwait(false);
+            }
+            catch (ArmadaApiException refused) when (Options.AskPassword != null && String.Equals(refused.Code, ActRefusal.ElevationRequired, StringComparison.Ordinal))
+            {
+                if (!await ElevateAsync(elevation, token).ConfigureAwait(false)) throw;
+            }
+
+            return await SendJsonKeyedAsync<T>(method, path, body, sendBody, options, key, requestId, token).ConfigureAwait(false);
+        }
+
+        // Requests that are refused at the same time ask once: the later ones find an elevation newer than the one they sent,
+        // or share the answer of a person who gave up while they waited.
+        private async Task<bool> ElevateAsync(string? refused, CancellationToken token)
+        {
+            int answers = Volatile.Read(ref _ElevationAnswers);
+            await _Elevating.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                if (!String.IsNullOrEmpty(Options.Elevation) && !String.Equals(Options.Elevation, refused, StringComparison.Ordinal)) return true;
+                if (answers != _ElevationAnswers) return _LastElevated;
+                _LastElevated = false;
+                string? password = Options.AskPassword == null ? null : await Options.AskPassword(token).ConfigureAwait(false);
+                if (String.IsNullOrEmpty(password)) return false;
+                ElevationResult? elevated = await SendJsonOnceAsync<ElevationResult>(HttpMethod.Post, "/api/v1/account/elevate", new ElevateRequest { Password = password }, true, null, null, NewRequestId(), token).ConfigureAwait(false);
+                Options.Elevation = elevated?.Elevation;
+                _LastElevated = !String.IsNullOrEmpty(Options.Elevation);
+                return _LastElevated;
+            }
+            finally
+            {
+                Interlocked.Increment(ref _ElevationAnswers);
+                _Elevating.Release();
+            }
+        }
+
+        private async Task<T?> SendJsonKeyedAsync<T>(
+            HttpMethod method,
+            string path,
+            object? body,
+            bool sendBody,
+            ArmadaRequestOptions? options,
+            string? key,
+            string requestId,
+            CancellationToken token)
+        {
+            try
+            {
+                return await SendJsonOnceAsync<T>(method, path, body, sendBody, options, key, requestId, token).ConfigureAwait(false);
+            }
+            catch (ArmadaApiException lost) when (key != null && !token.IsCancellationRequested && lost.InnerException is HttpRequestException cause && MayHaveArrived(cause))
+            {
+                // The connection broke after the request was sent. With its key the second one does nothing twice.
+                return await SendJsonOnceAsync<T>(method, path, body, sendBody, options, key, requestId, token).ConfigureAwait(false);
+            }
+        }
+
+        private static bool TakesIdempotencyKey(HttpMethod method, string path)
+        {
+            if (method != HttpMethod.Post) return false;
+            int query = path.IndexOf('?', StringComparison.Ordinal);
+            return RouteAuthorizationRegistry.TryResolvePath("POST", query < 0 ? path : path.Substring(0, query), out AuthorizationRequirement? _, out string? template)
+                && template != null && IdempotencyRegistry.FindRoute("POST", template)?.TakesKey == true;
+        }
+
+        private static bool MayHaveArrived(HttpRequestException cause)
+        {
+            return cause.HttpRequestError != HttpRequestError.ConnectionError
+                && cause.HttpRequestError != HttpRequestError.NameResolutionError
+                && cause.HttpRequestError != HttpRequestError.SecureConnectionError
+                && cause.HttpRequestError != HttpRequestError.ProxyTunnelError;
+        }
+
+        private async Task<T?> SendJsonOnceAsync<T>(
+            HttpMethod method,
+            string path,
+            object? body,
+            bool sendBody,
+            ArmadaRequestOptions? options,
+            string? key,
+            string requestId,
+            CancellationToken token)
+        {
             using (HttpRequestMessage request = BuildRequest(method, path, requestId))
             {
+                if (key != null) request.Headers.TryAddWithoutValidation(Armada.Core.Constants.IdempotencyKeyHeader, key);
                 if (options != null)
                 {
                     foreach (KeyValuePair<string, string> header in options.Headers)
@@ -242,8 +335,8 @@ namespace Armada.Client
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Options.BearerToken);
             if (!String.IsNullOrEmpty(Options.Token))
                 request.Headers.TryAddWithoutValidation("X-Token", Options.Token);
-            if (!String.IsNullOrEmpty(Options.ApiKey))
-                request.Headers.TryAddWithoutValidation("X-Api-Key", Options.ApiKey);
+            if (!String.IsNullOrEmpty(Options.Elevation))
+                request.Headers.TryAddWithoutValidation("X-Armada-Elevation", Options.Elevation);
             if (!String.IsNullOrEmpty(Options.ProxySessionToken))
                 request.Headers.TryAddWithoutValidation("X-Armada-Proxy-Session", Options.ProxySessionToken);
             return request;
@@ -331,6 +424,8 @@ namespace Armada.Client
                 if (notice != null) return new ArmadaContractMismatchException(notice, serverRequestId ?? requestId, method, path);
             }
 
+            if (String.Equals(code, ActRefusal.ElevationRequired, StringComparison.Ordinal))
+                return new ArmadaElevationRequiredException(message, status, errorName, serverRequestId ?? requestId, method, path, text, data);
             return new ArmadaApiException(message, status, code, errorName, serverRequestId ?? requestId, method, path, text, data);
         }
 

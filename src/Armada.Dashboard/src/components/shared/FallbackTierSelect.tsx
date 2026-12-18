@@ -1,4 +1,4 @@
-import type { CaptainTier } from '@armada/client/types/models';
+import type { CaptainTier } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 
 const TIERS: CaptainTier[] = ['Economy', 'Standard', 'Premium'];

@@ -276,9 +276,12 @@ namespace Armada.Core.Services
             }
 
             // A Harbor id stays bound to the identity that registered it: a link authenticated as another tenant or
-            // user cannot take over the registration (and with it the jobs routed to that Harbor). O-04.
-            if (!String.Equals(existing.TenantId ?? String.Empty, tenantId ?? String.Empty, StringComparison.Ordinal)
-                || !String.Equals(existing.UserId ?? String.Empty, userId ?? String.Empty, StringComparison.Ordinal))
+            // user cannot take over the registration (and with it the jobs routed to that Harbor). O-04. The registration
+            // keeps its tenant when a 1.x Harbor without an owner links with a global administrator's credential for it.
+            bool same = String.Equals(existing.TenantId ?? String.Empty, tenantId ?? String.Empty, StringComparison.Ordinal)
+                && String.Equals(existing.UserId ?? String.Empty, userId ?? String.Empty, StringComparison.Ordinal);
+            UserMaster? linking = same || String.IsNullOrEmpty(userId) ? null : await _Database.Users.ReadByIdAsync(userId, token).ConfigureAwait(false);
+            if (!same && (linking == null || !AcceptsCredentialOf(existing, linking)))
             {
                 throw new UnauthorizedAccessException("Harbor " + harborId + " is registered to a different identity; delete the Harbor or link with its owner's credential.");
             }
@@ -315,6 +318,24 @@ namespace Armada.Core.Services
             if (seen) existing.LastSeenUtc = DateTime.UtcNow;
             existing.LastUpdateUtc = DateTime.UtcNow;
             await _Database.Harbors.UpdateAsync(existing, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Whether a user's credential may link a registered Harbor: the user who registered it, or a global administrator
+        /// when nobody in particular did. 1.x registered a Harbor without an owner when it linked without a credential, and
+        /// for the system identity when it linked with the API key, which 2.0.0 does not have.
+        /// </summary>
+        /// <param name="harbor">Registered Harbor.</param>
+        /// <param name="owner">Owner of the credential.</param>
+        /// <returns>True when it may.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static bool AcceptsCredentialOf(Harbor harbor, UserMaster owner)
+        {
+            if (harbor == null) throw new ArgumentNullException(nameof(harbor));
+            if (owner == null) throw new ArgumentNullException(nameof(owner));
+            if (String.Equals(harbor.TenantId, owner.TenantId, StringComparison.Ordinal) && String.Equals(harbor.UserId, owner.Id, StringComparison.Ordinal)) return true;
+            bool nobodys = String.IsNullOrEmpty(harbor.UserId) || String.Equals(harbor.UserId, Constants.SystemUserId, StringComparison.Ordinal);
+            return nobodys && owner.IsAdmin && owner.Active;
         }
 
         #endregion

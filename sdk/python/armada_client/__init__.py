@@ -12,6 +12,7 @@ from .exceptions import (
     ArmadaTimeoutError,
     AuthenticationError,
     ContractMismatchError,
+    ElevationRequiredError,
     UnexpectedAnswerError,
 )
 from .paging import iterate, iterate_async
@@ -27,6 +28,7 @@ __all__ = [
     "ArmadaTimeoutError",
     "AuthenticationError",
     "ContractMismatchError",
+    "ElevationRequiredError",
     "SocketEvent",
     "UnexpectedAnswerError",
     "iterate",

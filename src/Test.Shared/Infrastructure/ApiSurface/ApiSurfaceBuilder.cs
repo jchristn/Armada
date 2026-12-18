@@ -267,7 +267,8 @@ namespace Test.Shared.Infrastructure.ApiSurface
         private static void AddCliCommand(List<ApiCliCommand> result, XElement command, string prefix, List<ApiCliParameter> inherited)
         {
             string name = (string?)command.Attribute("Name") ?? "";
-            string path = prefix.Length == 0 ? name : prefix + " " + name;
+            // The default command of a branch runs as the branch itself.
+            string path = prefix.Length == 0 ? name : name == "__default_command" ? prefix : prefix + " " + name;
             bool isBranch = String.Equals((string?)command.Attribute("IsBranch"), "true", StringComparison.OrdinalIgnoreCase);
 
             List<ApiCliParameter> parameters = new List<ApiCliParameter>(inherited);

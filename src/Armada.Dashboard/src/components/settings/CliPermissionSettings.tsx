@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { updateSettings } from '@armada/client';
-import type { CliPermissionPolicy, CliPermissionSettingsData } from '@armada/client/types/models';
+import { updateSettings } from 'armada-ai-client';
+import type { CliPermissionPolicy, CliPermissionSettingsData } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import CliPermissionPolicySelect from '../cliPermissions/CliPermissionPolicySelect';
 import { PROMPT_TIMEOUT_RANGE } from '../../lib/cliPermissions';
@@ -21,28 +21,26 @@ interface CliPermissionSettingsProps {
 export { CLI_PERMISSION_DEFAULTS, validPromptTimeout } from '../../lib/settingsRanges';
 
 interface Draft {
-  askDefaultPolicy: CliPermissionPolicy;
+  turnDefaultPolicy: CliPermissionPolicy;
   missionDefaultPolicy: CliPermissionPolicy;
   allowOwnerApproval: boolean;
-  promptTimeoutSeconds: string;
-  timeoutDecision: 'Deny' | 'Approve';
+  promptParkSeconds: string;
 }
 
 function toDraft(s: CliPermissionSettingsData | null | undefined): Draft {
   const v = { ...CLI_PERMISSION_DEFAULTS, ...(s ?? {}) };
   return {
-    askDefaultPolicy: v.askDefaultPolicy,
+    turnDefaultPolicy: v.turnDefaultPolicy,
     missionDefaultPolicy: v.missionDefaultPolicy,
     allowOwnerApproval: !!v.allowOwnerApproval,
-    promptTimeoutSeconds: String(v.promptTimeoutSeconds),
-    timeoutDecision: v.timeoutDecision ?? 'Deny',
+    promptParkSeconds: String(v.promptParkSeconds),
   };
 }
 
 /**
- * Settings page section for CLI tool permissions (`Permissions`, global admin only): the default policy of Ask
- * conversations and of missions, whether conversation and mission owners may approve their own requests, and how long
- * a request waits for a decision. Choosing Bypass needs the strong warning confirmation.
+ * Settings page section for CLI tool permissions (`Permissions`, global admin only): the default policy of an
+ * executive's turns and of missions, whether conversation and mission owners may approve their own requests, and how
+ * long a run waits for an answer before it is stopped with its work kept. Choosing Bypass needs the strong warning confirmation.
  */
 export default function CliPermissionSettings({ permissions, locked, onSaved, notify }: CliPermissionSettingsProps) {
   const { t } = useLocale();
@@ -52,7 +50,7 @@ export default function CliPermissionSettings({ permissions, locked, onSaved, no
 
   useEffect(() => { if (!dirty) setDraft(toDraft(permissions)); }, [permissions, dirty]);
 
-  const timeoutValid = validPromptTimeout(draft.promptTimeoutSeconds);
+  const timeoutValid = validPromptTimeout(draft.promptParkSeconds);
 
   function set<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((d) => ({ ...d, [field]: value }));
@@ -65,11 +63,10 @@ export default function CliPermissionSettings({ permissions, locked, onSaved, no
     try {
       const updated = await updateSettings({
         permissions: {
-          askDefaultPolicy: draft.askDefaultPolicy,
+          turnDefaultPolicy: draft.turnDefaultPolicy,
           missionDefaultPolicy: draft.missionDefaultPolicy,
           allowOwnerApproval: draft.allowOwnerApproval,
-          promptTimeoutSeconds: Number(draft.promptTimeoutSeconds),
-          timeoutDecision: draft.timeoutDecision,
+          promptParkSeconds: Number(draft.promptParkSeconds),
         },
       });
       setDirty(false);
@@ -86,28 +83,28 @@ export default function CliPermissionSettings({ permissions, locked, onSaved, no
     <div className="settings-section" style={{ marginTop: '1.5rem' }}>
       <h3>{t('CLI Tool Permissions')}</h3>
       <p className="text-muted" style={{ marginBottom: '0.75rem' }}>
-        {t('How CLI captains handle shell commands, file edits, and fetches that need permission when neither the conversation nor the captain sets a policy. Refuse lets the CLI refuse them; Approve in Armada asks an approver here (Claude Code, Mux 1.5 or later, pi, and API endpoints; other runtimes fall back to Refuse); Bypass runs them without asking.')}
+        {t('How CLI captains handle shell commands, file edits, and fetches that need permission when no conversation, employee or captain sets a policy. Refuse lets the CLI refuse them; Approve in Armada asks an approver here (Claude Code, Mux 1.5 or later, pi, and API endpoints; other runtimes fall back to Refuse); Bypass runs them without asking.')}
         {' '}
         <Link to={cliPermissionsHref()} title={t('Pending CLI tool requests and the allow and deny rules live on the CLI Tool Permissions tab of Settings.')}>{t('Requests and rules')}</Link>
       </p>
       <fieldset disabled={locked} className="settings-fieldset">
         <div className="settings-grid">
           <div className="form-group">
-            <label htmlFor="cli-perm-ask-default" title={t('Policy for Ask conversation turns when neither the conversation nor its captain sets one (default Approve in Armada). Narrations and summaries refuse instead of asking.')}>{t('Ask conversation default')}</label>
+            <label htmlFor="cli-perm-turn-default" title={t('Used by the turns of an executive, such as its answers in a conversation, when nothing nearer sets a policy (default Approve in Armada). Narrations and summaries never ask; they refuse instead.')}>{t('Turn default')}</label>
             <CliPermissionPolicySelect
-              id="cli-perm-ask-default"
-              value={draft.askDefaultPolicy}
-              onChange={(v) => set('askDefaultPolicy', v ?? CLI_PERMISSION_DEFAULTS.askDefaultPolicy)}
+              id="cli-perm-turn-default"
+              value={draft.turnDefaultPolicy}
+              onChange={(v) => set('turnDefaultPolicy', v ?? CLI_PERMISSION_DEFAULTS.turnDefaultPolicy)}
               allowInherit={false}
               allowBypass
               disabled={locked}
-              ariaDescribedBy="cli-perm-ask-default-help"
-              title={t('Policy for Ask conversation turns when neither the conversation nor its captain sets one (default Approve in Armada). Narrations and summaries refuse instead of asking.')}
+              ariaDescribedBy="cli-perm-turn-default-help"
+              title={t('Used by the turns of an executive, such as its answers in a conversation, when nothing nearer sets a policy (default Approve in Armada). Narrations and summaries never ask; they refuse instead.')}
             />
-            <span id="cli-perm-ask-default-help" className="text-dim form-help">{t('Used by Ask conversation turns (default Approve in Armada). Narrations and summaries never ask; they refuse instead.')}</span>
+            <span id="cli-perm-turn-default-help" className="text-dim form-help">{t('Used by the turns of an executive, such as its answers in a conversation, when nothing nearer sets a policy (default Approve in Armada). Narrations and summaries never ask; they refuse instead.')}</span>
           </div>
           <div className="form-group">
-            <label htmlFor="cli-perm-mission-default" title={t('Policy for missions when neither the vessel auto-approve option nor the captain sets one (default Bypass, the behavior before CLI permissions).')}>{t('Mission default')}</label>
+            <label htmlFor="cli-perm-mission-default" title={t('Used by missions when neither the employee nor its captain sets a policy (default Bypass). A rule that denies every command turns Bypass into Refuse.')}>{t('Mission default')}</label>
             <CliPermissionPolicySelect
               id="cli-perm-mission-default"
               value={draft.missionDefaultPolicy}
@@ -116,35 +113,28 @@ export default function CliPermissionSettings({ permissions, locked, onSaved, no
               allowBypass
               disabled={locked}
               ariaDescribedBy="cli-perm-mission-default-help"
-              title={t('Policy for missions when neither the vessel auto-approve option nor the captain sets one (default Bypass, the behavior before CLI permissions).')}
+              title={t('Used by missions when neither the employee nor its captain sets a policy (default Bypass). A rule that denies every command turns Bypass into Refuse.')}
             />
-            <span id="cli-perm-mission-default-help" className="text-dim form-help">{t('Used by missions (default Bypass, the previous behavior). A vessel with auto-approve off caps missions at Refuse.')}</span>
+            <span id="cli-perm-mission-default-help" className="text-dim form-help">{t('Used by missions when neither the employee nor its captain sets a policy (default Bypass). A rule that denies every command turns Bypass into Refuse.')}</span>
           </div>
           <div className="form-group">
-            <label htmlFor="cli-perm-timeout" title={t('Seconds a permission request waits for a decision before its default answer is applied (10-3600, default 600). Applies to new requests.')}>{t('Prompt timeout (seconds)')}</label>
+            <label htmlFor="cli-perm-timeout" title={t('How long a run waits for an answer before it is stopped with its work kept (10-3600, default 600). The request stays open, and the answer starts the run again.')}>{t('Stop the run after (seconds)')}</label>
             <input
               id="cli-perm-timeout"
               type="number"
               min={PROMPT_TIMEOUT_RANGE.min}
               max={PROMPT_TIMEOUT_RANGE.max}
-              value={draft.promptTimeoutSeconds}
-              onChange={(e) => set('promptTimeoutSeconds', e.target.value)}
+              value={draft.promptParkSeconds}
+              onChange={(e) => set('promptParkSeconds', e.target.value)}
               aria-invalid={!timeoutValid}
               aria-describedby="cli-perm-timeout-help"
-              title={t('Seconds a permission request waits for a decision before its default answer is applied (10-3600, default 600). Applies to new requests.')}
+              title={t('How long a run waits for an answer before it is stopped with its work kept (10-3600, default 600). The request stays open, and the answer starts the run again.')}
             />
             <span id="cli-perm-timeout-help" className={timeoutValid ? 'text-dim form-help' : 'field-error'}>
               {timeoutValid
-                ? t('How long a request waits for a decision before its default answer is applied (10-3600, default 600).')
+                ? t('How long a run waits for an answer before it is stopped with its work kept (10-3600, default 600). The request stays open, and the answer starts the run again.')
                 : t('Must be a whole number from {{min}} to {{max}}.', { min: PROMPT_TIMEOUT_RANGE.min, max: PROMPT_TIMEOUT_RANGE.max.toLocaleString() })}
             </span>
-          </div>
-          <div className="form-group">
-            <label htmlFor="cli-perm-timeout-answer">{t('Default answer on timeout')}</label>
-            <select id="cli-perm-timeout-answer" value={draft.timeoutDecision} onChange={e => set('timeoutDecision', e.target.value as 'Deny' | 'Approve')}>
-              <option value="Deny">{t('Deny')}</option>
-              <option value="Approve">{t('Approve')}</option>
-            </select>
           </div>
           <div className="form-group">
             <label className="settings-checkbox" title={t('When on, the owner of a conversation or mission may allow once or deny its own requests. Admins can always decide; only admins can save rules.')}>

@@ -56,8 +56,8 @@ scripts/mobile/run-e2e.sh --platform both --no-server-build
 
 The script builds `Armada.Server`, starts a throwaway Admiral on `127.0.0.1:44010` with `ARMADA_DATA_DIR` in a
 temp directory (never `~/.armada`), builds and installs a Release build of the app, and runs the flows in
-[`e2e/`](e2e): add the server, sign in as `admin@armada` with the default password, take "Skip for now" on the
-password-change screen, land on Ask, walk the tabs and a few routes, switch the theme, and sign out. Reports and
+[`e2e/`](e2e): add the server, sign in as `admin@armada` with the password of the run,
+land on Executives, walk the tabs and a few routes, switch the theme, and sign out. Reports and
 screenshots go to the `--output` folder (printed at the end). It stops everything it started.
 
 For the tablet-specific suite, add `--flows src/Armada.Mobile/e2e/tablet` (and an iPad device or `--avd Armada_Tablet`). It retains list/detail and sheet checks and adds endpoint validation plus per-run approval controls. The default suite uses phone tab navigation.
@@ -65,10 +65,10 @@ For the tablet-specific suite, add `--flows src/Armada.Mobile/e2e/tablet` (and a
 ## How the code is shared with the dashboard
 
 ```
-sdk/typescript/src/                the API client, a dependency imported as @armada/client
+sdk/typescript/src/                the API client, a dependency imported as armada-ai-client
   api/client.ts                    the REST client; configureClient({ baseUrl, platform }) makes it host-agnostic
-  socket/armadaSocket.ts           the WebSocket connection (@armada/client/socket)
-  types/models.ts                  API models (@armada/client/types/models)
+  socket/armadaSocket.ts           the WebSocket connection (armada-ai-client/socket)
+  types/models.ts                  API models (armada-ai-client/types/models)
 src/Armada.Dashboard/src/          shared, imported as @dashboard/...
   lib/**                           pure logic (navModel, notificationEvents, inboxSummary, ...)
   i18n/catalog.ts                  catalog types, translation, locale normalization, formatting
@@ -80,7 +80,7 @@ src/Armada.Core/Resources/i18n/    armada.json, bundled at build time as @armada
 - Shared modules must not use `window`, `document`, `localStorage`, `navigator`, `import.meta`, or `react-dom`.
   `npm run lint:shared` lints the dashboard's shared folders and the client against that contract, and
   `src/__tests__/sharedModules.test.ts` imports every shared module under React Native.
-- `@armada/client` is a `file:` dependency, so `npm ci` links `node_modules/@armada/client` to `sdk/typescript`. Metro,
+- `armada-ai-client` is a `file:` dependency, so `npm ci` links `node_modules/armada-ai-client` to `sdk/typescript`. Metro,
   Jest and TypeScript ask for its `armada-source` export condition, which is its TypeScript source: the client needs no
   build or install of its own before the app is built, on this machine or on EAS.
 - Metro watches the dashboard and client folders and resolves bare imports made by shared files (`react`) from this project,
@@ -97,7 +97,7 @@ src/app/                           Expo Router routes (same paths as the dashboa
   (app)/(ask|approvals|work|more)/ one stack per tab; every dashboard route has a screen file here
 src/auth, src/profiles, src/storage  session, server profiles, secure storage (tokens), preferences
 src/i18n, src/theme                language (bundled + server catalog), themes and type scale
-src/socket, src/notifications      WebSocket lifecycle, notification center, Approvals badge
+src/socket, src/notifications      WebSocket lifecycle, notification center, Needs You badge
 src/navigation                     nav model, deep links, generated route table
 src/components/ui                  UI kit; src/components/app: app-specific pieces
 src/screens                        screens
@@ -170,7 +170,7 @@ the next sign-in to that profile before registering again. Permission is
 asked from a one-time sheet after sign-in (or from Preferences), never at launch. Preferences lists the server's
 categories as switches and can send a test push. Taps open the pushed dashboard path after validating it; Approve and
 Deny (iOS category `armada_approve_deny`, Android action buttons) require an unlocked device and, for profiles with
-biometric unlock, Face ID / Touch ID / fingerprint before the decision is sent. The app badge is the Approvals count.
+biometric unlock, Face ID / Touch ID / fingerprint before the decision is sent. The app badge is the number of requests waiting in Needs You.
 
 Real delivery needs credentials the maintainer owns: an EAS project id (`ARMADA_MOBILE_EAS_PROJECT_ID`), an APNs key
 for iOS, and an FCM (Firebase) configuration for Android, all attached through `eas credentials`. Without the project
@@ -201,7 +201,7 @@ the root once the app is ready). `useSignOut` is the sign-out entry point for ev
 The app lock ("Unlock with Face ID") guards every path that resumes a stored session: launch, return after 5 minutes
 in the background (from `signedIn` and `unreachable`), Retry on the unreachable screen (skips the prompt only when it
 was passed in the current foreground), and a proxy re-sign-in or instance pick that would reuse the stored Admiral
-token (`enterAdmiralChecked`). A password or API key sign-in counts as passing it.
+token (`enterAdmiralChecked`). A password, code or token sign-in counts as passing it.
 
 Testing: Jest covers the flows with the secure-store and local-authentication mocks in `jest.setup.js`
 (`src/__tests__/savedPassword.test.tsx`). Maestro cannot complete a biometric prompt, and the iOS Simulator reads

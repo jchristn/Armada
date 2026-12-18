@@ -1,4 +1,4 @@
-import type { HistoricalTimelineEntry } from '@armada/client/types/models';
+import type { HistoricalTimelineEntry } from 'armada-ai-client/types/models';
 
 /**
  * Timeline entries are a read-only aggregation; only request-sourced rows (SourceType "Request") map to a

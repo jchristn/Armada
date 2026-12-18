@@ -191,6 +191,39 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Captain c1  -  Judge stage", plainRow.Captain);
             }));
 
+            cases.Add(Case("launch_carries_lineage_and_executive", "A launch carries its lineage and executive to the job row, and work nobody's executive started is shown as Direct", TestTags.Positive, () =>
+            {
+                HarborLaunchRequest launch = new HarborLaunchRequest
+                {
+                    JobId = "job-l", Runtime = "ClaudeCode", JobKind = "Mission", MissionId = "msn_l", EmployeeId = "emp_jo", EmployeeName = "Jo", Duty = "Build",
+                    LineageId = "lin_1", ExecutiveId = "emp_ada", ExecutiveName = "Ada"
+                };
+                HarborLaunchRequest read = (HarborLaunchRequest)HarborProtocol.Deserialize(HarborProtocol.Serialize(launch));
+                AssertEqual("lin_1", read.LineageId);
+                AssertEqual("emp_ada", read.ExecutiveId);
+                AssertEqual("Ada", read.ExecutiveName);
+                HarborJobInfo job = HarborJobInfo.FromLaunch(read, DateTime.UtcNow).Clone();
+                AssertEqual("lin_1", job.LineageId);
+                AssertEqual("emp_ada", job.ExecutiveId);
+                HarborRunningJobView row = HarborRunningJobView.From(job, DateTime.UtcNow, null);
+                AssertEqual("Executive Ada", row.Executive);
+                AssertEqual("lin_1", row.LineageId);
+                AssertEqual("Jo  -  Build duty", row.Employee);
+
+                HarborLaunchRequest turn = new HarborLaunchRequest { JobId = "job-t", Runtime = "ClaudeCode", JobKind = "AskTurn", EmployeeId = "emp_ada", EmployeeName = "Ada", LineageId = "lin_2", ExecutiveId = "emp_ada", ExecutiveName = "Ada" };
+                row = HarborRunningJobView.From(HarborJobInfo.FromLaunch(turn, DateTime.UtcNow), DateTime.UtcNow, null);
+                AssertEqual("Executive Ada", row.Executive);
+                AssertNull(row.Employee, "an executive's own turn does not say its name twice");
+
+                HarborLaunchRequest direct = new HarborLaunchRequest { JobId = "job-d", Runtime = "ClaudeCode", JobKind = "Mission", MissionId = "msn_d", LineageId = "lin_3" };
+                AssertEqual("Direct", HarborRunningJobView.From(HarborJobInfo.FromLaunch(direct, DateTime.UtcNow), DateTime.UtcNow, null).Executive);
+
+                HarborLaunchRequest plain = new HarborLaunchRequest { JobId = "job-p", Runtime = "ClaudeCode", JobKind = "Mission", MissionId = "msn_p" };
+                string wire = HarborProtocol.Serialize(plain);
+                AssertFalse(wire.Contains("lineage", StringComparison.OrdinalIgnoreCase) || wire.Contains("executive", StringComparison.OrdinalIgnoreCase), "absent fields stay off the wire");
+                AssertNull(HarborRunningJobView.From(HarborJobInfo.FromLaunch(plain, DateTime.UtcNow), DateTime.UtcNow, null).Executive, "nothing is claimed without a lineage");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Harbor Protocol Version", cases: cases);
         }
 

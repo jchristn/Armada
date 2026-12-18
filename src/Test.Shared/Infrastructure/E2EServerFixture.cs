@@ -51,7 +51,15 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// Test API key accepted by the server.
         /// </summary>
-        public string ApiKey { get; private set; } = "";
+        public string AdminToken
+        {
+            get { return Admin.Token; }
+        }
+
+        /// <summary>
+        /// The default administrator, signed in.
+        /// </summary>
+        public TestAdmin Admin { get; private set; } = new TestAdmin();
 
         /// <summary>
         /// REST API port.
@@ -62,11 +70,6 @@ namespace Test.Shared.Infrastructure
         /// MCP port.
         /// </summary>
         public int McpPort { get; private set; }
-
-        /// <summary>
-        /// Session token encryption key the server uses (auto-generated at start), so suites can mint tokens.
-        /// </summary>
-        public string SessionTokenEncryptionKey { get; private set; } = "";
 
         /// <summary>
         /// The in-process server (for suites that inspect its registered routes and MCP tools).
@@ -108,7 +111,7 @@ namespace Test.Shared.Infrastructure
 
         #region Private-Members
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> _ApiKeysByRestPort = new System.Collections.Concurrent.ConcurrentDictionary<int, string>();
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> _AdminTokensByRestPort = new System.Collections.Concurrent.ConcurrentDictionary<int, string>();
         private static readonly SemaphoreSlim _Gate = new SemaphoreSlim(1, 1);
         private static E2EServerFixture? _Current;
         private static object? _CurrentKey;
@@ -227,21 +230,21 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         /// <param name="restPort">REST port.</param>
         /// <returns>The API key, or null when no fixture uses the port.</returns>
-        public static string? ApiKeyForRestPort(int restPort)
+        public static string? AdminTokenForRestPort(int restPort)
         {
-            return _ApiKeysByRestPort.TryGetValue(restPort, out string? key) ? key : null;
+            return _AdminTokensByRestPort.TryGetValue(restPort, out string? key) ? key : null;
         }
 
         /// <summary>
-        /// Connect an admin-authenticated (X-Api-Key) WebSocket to the fixture's /ws endpoint.
+        /// Connect an admin-authenticated (bearer token) WebSocket to the fixture's /ws endpoint.
         /// </summary>
         /// <param name="restPort">REST port.</param>
         /// <returns>The connected socket.</returns>
         public static async Task<System.Net.WebSockets.ClientWebSocket> ConnectAuthenticatedWebSocketAsync(int restPort)
         {
             System.Net.WebSockets.ClientWebSocket ws = new System.Net.WebSockets.ClientWebSocket();
-            string? apiKey = ApiKeyForRestPort(restPort);
-            if (!String.IsNullOrEmpty(apiKey)) ws.Options.SetRequestHeader("X-Api-Key", apiKey);
+            string? adminToken = AdminTokenForRestPort(restPort);
+            if (!String.IsNullOrEmpty(adminToken)) ws.Options.SetRequestHeader("Authorization", "Bearer " + adminToken);
             await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + restPort + "/ws"), CancellationToken.None).ConfigureAwait(false);
             return ws;
         }
@@ -299,8 +302,6 @@ namespace Test.Shared.Infrastructure
             int[] ports = TestPorts.Reserve(2);
             RestPort = ports[0];
             McpPort = ports[1];
-            ApiKey = "test-key-" + Guid.NewGuid().ToString("N");
-            _ApiKeysByRestPort[RestPort] = ApiKey;
 
             string logPath = Path.Combine(TempDir, "fixture-warnings.log");
             LoggingModule logging = new LoggingModule();
@@ -326,7 +327,7 @@ namespace Test.Shared.Infrastructure
             settings.ReposDirectory = Path.Combine(TempDir, "repos");
             settings.AdmiralPort = RestPort;
             settings.McpPort = McpPort;
-            settings.ApiKey = ApiKey;
+            settings.Access.ElevationMinutes = 60;
             settings.HeartbeatIntervalSeconds = 300;
             // Shared fixtures serve many suites from one loopback address, several of which test bad passwords and
             // invalid tokens on purpose: lift the login rate limits so one suite cannot lock out the next. The limiter
@@ -362,7 +363,6 @@ namespace Test.Shared.Infrastructure
 
             AuthClient = new HttpClient(new OpenApi.OpenApiAnswerHandler(() => _Server));
             AuthClient.BaseAddress = new Uri(BaseUrl);
-            AuthClient.DefaultRequestHeaders.Add("X-Api-Key", ApiKey);
             AuthClient.Timeout = clientTimeout;
 
             UnauthClient = new HttpClient(new OpenApi.OpenApiAnswerHandler(() => _Server));
@@ -385,7 +385,10 @@ namespace Test.Shared.Infrastructure
             {
                 return Describe(attempt, elapsed, "server StartAsync threw " + ex.GetType().Name + ": " + ex.Message, null, null, logPath);
             }
-            SessionTokenEncryptionKey = settings.SessionTokenEncryptionKey ?? "";
+            Admin = await TestAdmin.SignInAsync(_Server).ConfigureAwait(false);
+            _AdminTokensByRestPort[RestPort] = Admin.Token;
+            Admin.SignIn(AuthClient);
+            McpClient.DefaultRequestHeaders.Add("Authorization", "Bearer " + AdminToken);
 
             StubAgents = new StubAgentProcesses(logging);
             StubAgents.InstallOn(_Server);

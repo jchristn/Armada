@@ -2,11 +2,11 @@ import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import {
   createWorkflowProfile, deleteWorkflowProfile, getWorkflowProfile, previewWorkflowProfileForVessel, updateWorkflowProfile, validateWorkflowProfile,
-} from '@armada/client';
+} from 'armada-ai-client';
 import type {
   WorkflowEnvironmentProfile, WorkflowInputReference, WorkflowProfile, WorkflowProfileCommandPreview, WorkflowProfileResolutionPreviewResult,
   WorkflowProfileValidationResult,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { blankInputReference, blankWorkflowEnvironment, WORKFLOW_INPUT_PROVIDERS } from '@dashboard/lib/configuration';
 import { buildWorkflowProfileDuplicatePayload } from '@dashboard/lib/duplicates';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet } from '../../components/resource/DetailParts';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { createFleet, updateFleet } from '@armada/client';
-import type { Fleet, Pipeline } from '@armada/client/types/models';
+import { createFleet, updateFleet } from 'armada-ai-client';
+import type { Fleet, Pipeline } from 'armada-ai-client/types/models';
 import { AppText, BottomSheet, Button, TextField } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
 import { errorMessage } from '../../build/useLiveResource';

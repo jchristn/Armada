@@ -538,6 +538,36 @@ namespace Test.Shared.Suites.Services
                 AssertContains("trying to start process", failed.FailureReason ?? "");
             }));
 
+            cases.Add(CaseAsync("merge_queue_owns_a_conflict_found_early", "In MergeQueue mode a conflict with a target that moved meanwhile is queued with the branch untouched, and the queue hands it to rework or records LandingFailed", TestTags.Positive, async () =>
+            {
+                foreach (bool reworked in new[] { true, false })
+                {
+                    using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeQueue).ConfigureAwait(false);
+                    // Another vessel of the same clone lands the same file first.
+                    await File.WriteAllTextAsync(Path.Combine(s.Git.DockPaths[1], "vessel-0.txt"), "other\n").ConfigureAwait(false);
+                    await SharedCloneGitFixture.RunGitAsync(s.Git.DockPaths[1], default, "add", "-A").ConfigureAwait(false);
+                    await SharedCloneGitFixture.RunGitAsync(s.Git.DockPaths[1], default, "commit", "--quiet", "-m", "first").ConfigureAwait(false);
+                    await SharedCloneGitFixture.RunGitAsync(s.Git.DockPaths[1], default, "push", "--quiet", "origin", "HEAD:refs/heads/main").ConfigureAwait(false);
+                    List<string> conflicted = new List<string>();
+                    if (reworked) s.MergeQueue.OnLandingConflict = (m, conflict, ct) => { conflicted.AddRange(conflict.ConflictedFiles); return Task.FromResult(true); };
+
+                    string work = (await SharedCloneGitFixture.RunGitAsync(s.Git.DockPaths[0], default, "rev-parse", "HEAD").ConfigureAwait(false)).Trim();
+                    Mission mission = (await s.Database.Missions.ReadAsync(s.Missions[0].Id).ConfigureAwait(false))!;
+                    await s.Landing.HandleMissionCompleteAsync(mission, s.Docks[0]).ConfigureAwait(false);
+                    Mission queued = (await s.Database.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                    AssertEqual(MissionStatusEnum.WorkProduced, queued.Status, "not failed before the queue saw it: " + queued.FailureReason);
+                    AssertEqual(1, (await s.MergeQueue.ListAsync().ConfigureAwait(false)).Count, "one entry recorded");
+                    AssertEqual(work, (await SharedCloneGitFixture.RunGitAsync(s.Git.DockPaths[0], default, "rev-parse", "HEAD").ConfigureAwait(false)).Trim(), "the aborted merge left the work commit");
+                    AssertEqual("", (await SharedCloneGitFixture.RunGitAsync(s.Git.DockPaths[0], default, "status", "--porcelain").ConfigureAwait(false)).Trim(), "the dock is clean");
+
+                    await s.MergeQueue.ProcessQueueAsync().ConfigureAwait(false);
+                    Mission after = (await s.Database.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                    AssertEqual(reworked ? MissionStatusEnum.WorkProduced : MissionStatusEnum.LandingFailed, after.Status, after.FailureReason ?? "status");
+                    if (reworked) AssertEqual("vessel-0.txt", String.Join(",", conflicted), "the rework gets the conflicted file");
+                    else AssertEqual(MissionFailureKindEnum.LandingConflict, after.FailureKind, "without a rework it is a landing conflict");
+                }
+            }));
+
             cases.Add(CaseAsync("landing_real_conflict_is_landing_conflict", "A real merge conflict with the current target is recorded as LandingConflict and the dock is left clean", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();

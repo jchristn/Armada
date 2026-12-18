@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Captain } from '@armada/client/types/models';
+import type { Captain } from 'armada-ai-client/types/models';
 import {
   CAPTAIN_RUNTIMES,
   CAPTAIN_RUNTIME_TOOLTIP,
@@ -31,10 +31,10 @@ describe('captainForm', () => {
     expect(buildCaptainCreatePayload(form).active).toBe(false);
   });
   it('builds the create payload like the Captains page did', () => {
-    const form = { ...emptyCaptainForm(), name: 'Ada', runtime: 'Codex', model: '  gpt-5 ', autoApprove: false, cliPermissionPolicy: 'Refuse' as const };
+    const form = { ...emptyCaptainForm(), name: 'Ada', runtime: 'Codex', model: '  gpt-5 ', cliPermissionPolicy: 'Refuse' as const };
     expect(buildCaptainCreatePayload(form)).toEqual({
       active: true, name: 'Ada', runtime: 'Codex', model: 'gpt-5', modelEndpointId: null, reasoningEffort: null, tier: null,
-      runtimeOptionsJson: '{"autoApprove":false}', cliPermissionPolicy: 'Refuse',
+      runtimeOptionsJson: null, cliPermissionPolicy: 'Refuse',
     });
     expect(buildCaptainPayload(form)).not.toHaveProperty('cliPermissionPolicy');
   });
@@ -115,7 +115,7 @@ describe('captainForm', () => {
     expect(CAPTAIN_RUNTIMES).toContainEqual({ value: 'Pi', label: 'pi' });
     expect(CAPTAIN_RUNTIMES.findIndex(r => r.value === 'Pi')).toBe(CAPTAIN_RUNTIMES.findIndex(r => r.value === 'OpenCode') + 1);
     expect(CAPTAIN_RUNTIME_TOOLTIP).toContain('OpenCode, pi)');
-    const form = { ...emptyCaptainForm(), name: 'pi-1', runtime: 'Pi', autoApprove: false };
-    expect(buildCaptainCreatePayload(form)).toMatchObject({ name: 'pi-1', runtime: 'Pi', modelEndpointId: null, runtimeOptionsJson: '{"autoApprove":false}' });
+    const form = { ...emptyCaptainForm(), name: 'pi-1', runtime: 'Pi' };
+    expect(buildCaptainCreatePayload(form)).toMatchObject({ name: 'pi-1', runtime: 'Pi', modelEndpointId: null, runtimeOptionsJson: null });
   });
 });

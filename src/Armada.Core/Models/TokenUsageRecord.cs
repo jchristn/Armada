@@ -5,14 +5,14 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// A single persisted token-usage record: the tokens a model consumed for one unit of work
-    /// (a mission run, an Ask Armada turn, or a planning turn). Records are written at the point the
+    /// (a mission run, a conversation turn, or a planning turn). Records are written at the point the
     /// work completes and aggregated by the token-usage summary APIs and dashboard charts. Token counts
     /// are normalized across providers: <see cref="InputTokens"/> covers what some providers call prompt
     /// tokens, <see cref="OutputTokens"/> covers completion tokens, and <see cref="CachedTokens"/> covers
     /// cache-read tokens. When a runtime does not report real usage the counts are estimated and
     /// <see cref="Estimated"/> is set so the UI can flag them.
     /// </summary>
-    public class TokenUsageRecord
+    public class TokenUsageRecord : AttributedRecord
     {
         #region Public-Members
 

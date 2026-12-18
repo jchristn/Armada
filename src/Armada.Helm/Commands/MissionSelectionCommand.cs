@@ -137,6 +137,7 @@ namespace Armada.Helm.Commands
                 case CaptainTargetSourceEnum.Voyage: return "voyage assignment";
                 case CaptainTargetSourceEnum.Stage: return "pipeline stage";
                 case CaptainTargetSourceEnum.Employee: return "employee";
+                case CaptainTargetSourceEnum.Executive: return "employee that asked for the work";
                 default: return "server setting";
             }
         }

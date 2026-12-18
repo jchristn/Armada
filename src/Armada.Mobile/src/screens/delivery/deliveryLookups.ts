@@ -1,20 +1,21 @@
-import { listDeployments, listEnvironments, listReleases, listWorkflowProfiles } from '@armada/client';
-import type { Deployment, DeploymentEnvironment, Release, WorkflowProfile } from '@armada/client/types/models';
-import { ALL, useReference } from '../../resource/lookups';
+import { listDeployments, listEnvironments, listReleases, listWorkflowProfiles } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Deployment, DeploymentEnvironment, Release, WorkflowProfile } from 'armada-ai-client/types/models';
+import { useReference } from '../../resource/lookups';
 
-/** Reference lists the delivery screens use for pickers and names (the dashboard's maxResults 9999 loads). */
+/** Reference lists the delivery screens use for pickers and names, read to the end. */
 export function useWorkflowProfiles(): WorkflowProfile[] {
-  return useReference<WorkflowProfile>(() => listWorkflowProfiles(ALL));
+  return useReference<WorkflowProfile>(() => listAll(listWorkflowProfiles));
 }
 
 export function useEnvironments(): DeploymentEnvironment[] {
-  return useReference<DeploymentEnvironment>(() => listEnvironments(ALL));
+  return useReference<DeploymentEnvironment>(() => listAll(listEnvironments));
 }
 
 export function useReleases(): Release[] {
-  return useReference<Release>(() => listReleases(ALL));
+  return useReference<Release>(() => listAll(listReleases));
 }
 
 export function useDeployments(): Deployment[] {
-  return useReference<Deployment>(() => listDeployments(ALL), ['deployment.']);
+  return useReference<Deployment>(() => listAll(listDeployments), ['deployment.']);
 }

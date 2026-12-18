@@ -1,26 +1,25 @@
 /*
- * The extension host's side of the shared API client (@armada/client in sdk/typescript, the one the dashboard and the
+ * The extension host's side of the shared API client (armada-ai-client in sdk/typescript, the one the dashboard and the
  * mobile app use). This file points the shared client at one Admiral with the extension's credential and adds
  * the few things the shared client does not have (README "Shared client gaps"). Every other call is imported from
- * @armada/client directly. No `vscode` import, so it is unit tested with a stubbed global fetch.
+ * armada-ai-client directly. No `vscode` import, so it is unit tested with a stubbed global fetch.
  */
 
-import { ApiError, camelizeKeys, configureClient, getBlackBox, getHealth, getMissionAttempts as readMissionAttempts, getMissionBlackBox, getVoyageBlackBox, listVessels, setAuthToken } from '@armada/client';
-import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
-import { fetchAllPages } from '@armada/client/paging';
+import { ApiError, camelizeKeys, clearElevation, configureClient, getBlackBox, getHealth, getMissionAttempts as readMissionAttempts, getMissionBlackBox, getVoyageBlackBox, listVessels, sendElevated, setAuthToken } from 'armada-ai-client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from 'armada-ai-client/contract';
+import { fetchAllPages } from 'armada-ai-client/paging';
 import { askPrefillPath } from '@dashboard/lib/askNavigation';
-import type { BlackBoxEntry } from '@armada/client/types/blackbox';
-import type { Duty, EnumerationResult, MissionAttemptHistory, PageParams, Vessel } from '@armada/client/types/models';
+import type { BlackBoxEntry } from 'armada-ai-client/types/blackbox';
+import type { Duty, EnumerationResult, MissionAttemptHistory, PageParams, Vessel } from 'armada-ai-client/types/models';
 
 /** How a credential is presented to the Admiral. */
-export type AuthHeaderMode = 'Bearer' | 'X-Api-Key' | 'X-Token';
+export type AuthHeaderMode = 'Bearer' | 'X-Token';
 
 /** A credential the host sends with every request. */
 export interface HostCredential {
-  /** The API key or bearer token. Never logged. */
+  /** A session or a personal token. Never logged. */
   secret: string;
-  /** Header that carries it: Authorization: Bearer (credential tokens), X-Api-Key (the settings API key) or X-Token
-   * (a session token from signing in with email and password). */
+  /** Header that carries it: Authorization: Bearer (a token that was entered or found) or X-Token (a session from signing in). */
   header: AuthHeaderMode;
 }
 
@@ -36,7 +35,6 @@ export interface AdmiralHealth {
 /** The request headers for a credential. */
 export function credentialHeaders(credential: HostCredential | undefined): Record<string, string> {
   if (!credential || !credential.secret) return {};
-  if (credential.header === 'X-Api-Key') return { 'X-Api-Key': credential.secret };
   if (credential.header === 'X-Token') return { 'X-Token': credential.secret };
   return { Authorization: `Bearer ${credential.secret}` };
 }
@@ -50,6 +48,8 @@ export function useAdmiral(baseUrl: string | undefined, credential: HostCredenti
   apiHeaders = credentialHeaders(credential);
   configureClient({ baseUrl: apiBase, headers: apiHeaders });
   setAuthToken(null);
+  // The credential travels in the headers, which the shared client does not compare: whoever signs in next proves it again.
+  clearElevation();
 }
 
 /**
@@ -519,7 +519,7 @@ async function hostRequest<T>(method: string, path: string, body?: unknown): Pro
   if (!apiBase) throw new Error('No Admiral is connected.');
   const headers: Record<string, string> = { Accept: 'application/json', ...CONTRACT_HEADERS, ...apiHeaders };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const res = await fetch(`${apiBase}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(pascalizeKeys(body)) });
+  const res = await sendElevated((elevation) => fetch(`${apiBase}${path}`, { method, headers: { ...headers, ...elevation }, body: body === undefined ? undefined : JSON.stringify(pascalizeKeys(body)) }));
   const text = await res.text();
   let json: unknown = null;
   try {

@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { enumerateVesselHealth, getVesselHealthSummary, listFleets, listVessels } from '@armada/client';
-import type { Fleet, Job, VesselHealth, VesselHealthStatus, VesselHealthSummary } from '@armada/client/types/models';
+import { enumerateVesselHealth, getVesselHealthSummary, listFleets, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Fleet, Job, VesselHealth, VesselHealthStatus, VesselHealthSummary } from 'armada-ai-client/types/models';
 import { DEFAULT_HEALTH_FILTERS, buildEnumerateRequest, filtersFromQuery, hasActiveFilters, type HealthFilters } from '@dashboard/lib/health/healthFilters';
 import { formatCount, statusLabel } from '@dashboard/lib/health/healthText';
 import { describeEvaluationStart, useHealthEvaluation } from '@dashboard/lib/health/useHealthEvaluation';
@@ -75,8 +76,8 @@ export function VesselHealthTab() {
   }, [nameDraft]);
 
   useEffect(() => {
-    listFleets({ maxResults: 9999 }).then((r) => setFleets(r?.objects ?? [])).catch(() => setFleets([]));
-    listVessels({ maxResults: 9999 }).then((r) => {
+    listAll(listFleets).then((r) => setFleets(r?.objects ?? [])).catch(() => setFleets([]));
+    listAll(listVessels).then((r) => {
       const map: Record<string, string> = {};
       for (const v of r?.objects ?? []) if (v.defaultBranch) map[v.id] = v.defaultBranch;
       setDefaultBranches(map);

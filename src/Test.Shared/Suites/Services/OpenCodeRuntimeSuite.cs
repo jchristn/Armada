@@ -315,7 +315,7 @@ namespace Test.Shared.Suites.Services
                         logging.Settings.EnableConsole = false;
                         AgentRuntimeFactory factory = new AgentRuntimeFactory(logging);
                         factory.Override(AgentRuntimeEnum.OpenCode, () => new OpenCodeRuntime(logging) { ExecutablePath = shim });
-                        CaptainChatService service = new CaptainChatService(testDb.Driver, factory, null, null, null, 0, logging);
+                        CaptainChatService service = new CaptainChatService(testDb.Driver, factory, null, 0, logging);
                         CaptainChatTurnResult turn = await service.RunTurnAsync(new CaptainChatTurnOptions
                         {
                             Captain = captain,

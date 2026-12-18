@@ -1,0 +1,133 @@
+namespace Armada.Core.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Diagnostics.Metrics;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// Gauges of what is open now, on the Armada meter (AG-2.43): <c>armada.attention.open</c>,
+    /// <c>armada.guards.frozen_lineages</c>, <c>armada.freezes.active</c> and <c>armada.lineages.open</c>. The health check
+    /// refreshes them at most once per <see cref="OrganizationTelemetry.RefreshInterval"/>, and a scrape never reads the
+    /// database. Every label value is reported, zeros included, so nothing keeps an old value. Thread safe.
+    /// </summary>
+    public sealed class ControlTelemetry
+    {
+        #region Private-Members
+
+        private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
+        private static volatile ControlCensus? _Census;
+        private static readonly ObservableGauge<long> _Attention = _Meter.CreateObservableGauge<long>("armada.attention.open", ObserveAttention, null, "Items that wait for a person, by kind");
+        private static readonly ObservableGauge<long> _Frozen = _Meter.CreateObservableGauge<long>("armada.guards.frozen_lineages", ObserveFrozen, null, "Lineages a guard froze and nobody released");
+        private static readonly ObservableGauge<long> _Freezes = _Meter.CreateObservableGauge<long>("armada.freezes.active", ObserveFreezes, null, "Freezes in force, by scope and origin");
+        private static readonly ObservableGauge<long> _Lineages = _Meter.CreateObservableGauge<long>("armada.lineages.open", ObserveLineages, null, "Lineages that are not closed, by root");
+
+        private readonly DatabaseDriver _Database;
+        private readonly SemaphoreSlim _Gate = new SemaphoreSlim(1, 1);
+        private DateTime? _RefreshedUtc = null;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <exception cref="ArgumentNullException">Thrown when database is null.</exception>
+        public ControlTelemetry(DatabaseDriver database)
+        {
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Count what is open and publish it, unless the last count is younger than the interval.
+        /// </summary>
+        /// <param name="nowUtc">Current time.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the database was read.</returns>
+        public async Task<bool> RefreshAsync(DateTime nowUtc, CancellationToken token = default)
+        {
+            await _Gate.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                if (_RefreshedUtc.HasValue && nowUtc >= _RefreshedUtc.Value && nowUtc - _RefreshedUtc.Value < OrganizationTelemetry.RefreshInterval) return false;
+                _Census = await ReadAsync(nowUtc, token).ConfigureAwait(false);
+                _RefreshedUtc = nowUtc;
+                return true;
+            }
+            finally
+            {
+                _Gate.Release();
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task<ControlCensus> ReadAsync(DateTime nowUtc, CancellationToken token)
+        {
+            ControlCensus census = new ControlCensus { Freezes = await _Database.Freezes.EnumerateActiveAsync(null, token).ConfigureAwait(false) };
+            census.Waiting[AttentionItemKindEnum.Proposal] = (await _Database.Proposals.EnumeratePendingBeforeAsync(nowUtc, token).ConfigureAwait(false)).Count;
+            census.Waiting[AttentionItemKindEnum.CliPermission] = (await _Database.CliPermissionRequests.EnumeratePageAsync(new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, MaxResults = 1 }, token).ConfigureAwait(false)).TotalRecords;
+            census.Waiting[AttentionItemKindEnum.MissionReview] = (await _Database.Missions.CountByStatusAsync(token).ConfigureAwait(false)).GetValueOrDefault(MissionStatusEnum.Review);
+            census.Waiting[AttentionItemKindEnum.Deployment] = (await _Database.Deployments.EnumerateAsync(new DeploymentQuery { Status = DeploymentStatusEnum.PendingApproval, MaxResults = 1 }, token).ConfigureAwait(false)).TotalRecords;
+            census.Waiting[AttentionItemKindEnum.ModelAlert] = (await _Database.ModelAlerts.EnumerateOpenAsync(null, token).ConfigureAwait(false)).Count;
+            foreach (LineageRootKindEnum root in Enum.GetValues<LineageRootKindEnum>())
+            {
+                long open = 0;
+                foreach (LineageStateEnum state in new[] { LineageStateEnum.Open, LineageStateEnum.Frozen })
+                    open += (await _Database.Lineages.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter(), new LineageCriteria { State = state, RootKind = root }, token).ConfigureAwait(false)).TotalRecords;
+                census.Lineages[root] = open;
+            }
+
+            return census;
+        }
+
+        private static IEnumerable<Measurement<long>> ObserveAttention()
+        {
+            ControlCensus? census = _Census;
+            if (census == null) yield break;
+            foreach (KeyValuePair<AttentionItemKindEnum, long> waiting in census.Waiting)
+                yield return new Measurement<long>(waiting.Value, new KeyValuePair<string, object?>("kind", DecisionTelemetry.KindOf(waiting.Key)));
+        }
+
+        private static IEnumerable<Measurement<long>> ObserveFrozen()
+        {
+            ControlCensus? census = _Census;
+            if (census == null) yield break;
+            yield return new Measurement<long>(census.Freezes.Where(f => f.PlacedBy == FreezePlacerEnum.Guard && f.Scope == FreezeScopeEnum.Lineage).Select(f => f.ScopeId).Distinct(StringComparer.Ordinal).Count());
+        }
+
+        private static IEnumerable<Measurement<long>> ObserveFreezes()
+        {
+            ControlCensus? census = _Census;
+            if (census == null) yield break;
+            foreach (FreezeScopeEnum scope in Enum.GetValues<FreezeScopeEnum>())
+                foreach (FreezePlacerEnum origin in Enum.GetValues<FreezePlacerEnum>())
+                    yield return new Measurement<long>(census.Freezes.Count(f => f.Scope == scope && f.PlacedBy == origin),
+                        new KeyValuePair<string, object?>("scope", TelemetryLabel.Of<FreezeScopeEnum>(scope)),
+                        new KeyValuePair<string, object?>("origin", TelemetryLabel.Of<FreezePlacerEnum>(origin)));
+        }
+
+        private static IEnumerable<Measurement<long>> ObserveLineages()
+        {
+            ControlCensus? census = _Census;
+            if (census == null) yield break;
+            foreach (KeyValuePair<LineageRootKindEnum, long> lineages in census.Lineages)
+                yield return new Measurement<long>(lineages.Value, new KeyValuePair<string, object?>("root", TelemetryLabel.Of<LineageRootKindEnum>(lineages.Key)));
+        }
+
+        #endregion
+    }
+}

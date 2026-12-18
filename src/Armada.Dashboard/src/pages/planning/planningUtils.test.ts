@@ -1,5 +1,5 @@
 import { buildDispatchSeed, getLatestAssistantMessage, mergeCaptainState, removeSession, resolveDispatchSeedUpdate, upsertMessage, upsertSession } from './planningUtils';
-import type { Captain, PlanningSession, PlanningSessionMessage } from '@armada/client/types/models';
+import type { Captain, PlanningSession, PlanningSessionMessage } from 'armada-ai-client/types/models';
 
 function session(id: string, lastUpdateUtc: string): PlanningSession {
   return {

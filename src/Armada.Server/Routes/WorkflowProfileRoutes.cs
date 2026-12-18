@@ -77,8 +77,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Optional vessel filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional name/description search", false))
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Optional active-state filter", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<WorkflowProfile>>("Paginated workflow profiles"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<WorkflowProfile>>("Paginated workflow profiles")));
 
             app.Post("/api/v1/workflow-profiles/enumerate", async (ApiRequest req) =>
             {
@@ -100,8 +99,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate workflow profiles")
                 .WithDescription("Paginated workflow-profile enumeration with body or query filters.")
                 .WithRequestBody(OpenApiJson.BodyFor<WorkflowProfileQuery>("Workflow-profile query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<WorkflowProfile>>("Paginated workflow profiles"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<WorkflowProfile>>("Paginated workflow profiles")));
 
             app.Post("/api/v1/workflow-profiles/validate", async (ApiRequest req) =>
             {
@@ -118,8 +116,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Validate a workflow profile")
                 .WithDescription("Validates a workflow-profile definition and previews the resolved command set and available check types.")
                 .WithRequestBody(OpenApiJson.BodyFor<WorkflowProfile>("Workflow profile", true))
-                .WithResponse(200, OpenApiJson.For<WorkflowProfileValidationResult>("Validation result"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<WorkflowProfileValidationResult>("Validation result")));
 
             app.Get("/api/v1/workflow-profiles/preview/vessels/{vesselId}", async (ApiRequest req) =>
             {
@@ -142,8 +139,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID"))
                 .WithParameter(OpenApiParameterMetadata.Query("workflowProfileId", "Optional explicit workflow-profile override", false))
                 .WithResponse(200, OpenApiJson.For<WorkflowProfileResolutionPreviewResult>("Resolved workflow preview"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/workflow-profiles/resolve/vessels/{vesselId}", async (ApiRequest req) =>
             {
@@ -166,8 +162,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID"))
                 .WithParameter(OpenApiParameterMetadata.Query("workflowProfileId", "Optional explicit workflow-profile override", false))
                 .WithResponse(200, OpenApiJson.For<WorkflowProfile>("Resolved workflow profile"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/workflow-profiles", async (ApiRequest req) =>
             {
@@ -194,8 +189,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Creates a tenant-scoped workflow profile used to run builds, tests, release helpers, and deploy checks.")
                 .WithRequestBody(OpenApiJson.BodyFor<WorkflowProfile>("Workflow profile", true))
                 .WithResponse(201, OpenApiJson.For<WorkflowProfile>("Created workflow profile"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/workflow-profiles/{id}", async (ApiRequest req) =>
             {
@@ -217,8 +211,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single workflow profile by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Workflow profile ID (wfp_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<WorkflowProfile>("Workflow profile"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/workflow-profiles/{id}", async (ApiRequest req) =>
             {
@@ -251,8 +244,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<WorkflowProfile>("Workflow profile", true))
                 .WithResponse(200, OpenApiJson.For<WorkflowProfile>("Updated workflow profile"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Delete("/api/v1/workflow-profiles/{id}", async (ApiRequest req) =>
             {
@@ -277,8 +269,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes a workflow profile.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Workflow profile ID (wfp_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/workflow-profiles/delete/multiple", async (ApiRequest req) =>
             {
@@ -303,8 +294,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes multiple workflow profiles by ID (at most 1000 ids; more is 400 CollectionLimitExceeded). Ids that are missing, outside the caller's scope, or not editable by the caller are skipped with a reason. This cannot be undone.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeleteMultipleRequest>("List of workflow profile IDs to delete"))
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
 
         private static ApiErrorResponse BuildAuthError(ApiRequest req)

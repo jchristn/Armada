@@ -1,8 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import { ApiError } from '@armada/client';
+import * as client from 'armada-ai-client';
+import { ApiError } from 'armada-ai-client';
 import { emptyTargetDraft } from '@dashboard/lib/captainTarget';
-import type { Captain, CaptainSelectionPreview, RuntimeLogin, RuntimeLoginSignIn } from '@armada/client/types/models';
+import type { Captain, CaptainSelectionPreview, RuntimeLogin, RuntimeLoginSignIn } from 'armada-ai-client/types/models';
 import { CaptainTargetPicker, matchCountText } from '../components/app/CaptainTargetPicker';
 import { AppText } from '../components/ui';
 import { useNotifications } from '../notifications/NotificationContext';
@@ -19,7 +19,7 @@ import { page } from '../test/buildFixtures';
 import { mockRouter, setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 jest.mock('../screens/captains/logins/loginsMobile', () => {
   const actual = jest.requireActual('../screens/captains/logins/loginsMobile');

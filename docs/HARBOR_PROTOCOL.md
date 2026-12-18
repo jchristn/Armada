@@ -32,9 +32,11 @@ Every message carries an optional `correlationId` (tying a response to its reque
 The Harbor presents its credential as headers on the WebSocket upgrade, and the Admiral checks them when the first
 message arrives. That first message must be a `handshake`; anything else gets an `error` and the link closes.
 
-- A credential is either `x-access-key: <token>` or an `Authorization` header. It must be a valid Armada credential
-  (a bearer token, a session token, or the local API key), not a mission- or Ask-scoped token. The Harbor registers
-  under that credential's tenant and user; a global admin may name a tenant with `x-tenant-guid`.
+- A credential is either `x-access-key: <token>` or an `Authorization` header. It must be a
+  credential of the kind `Harbor` whose scope is the id in the handshake (`armada token create --kind harbor --harbor
+  <id>`). A person's token or session, and another Harbor's credential, are refused. The Harbor registers under that
+  credential's tenant and user. A registration that 1.x made without a user, or for the API key, accepts the credential
+  of a global administrator and keeps its tenant.
 - Without a credential the link is accepted only when `harbor.requireAuth` is false, the Admiral listens on a loopback
   hostname, and the Harbor connects from loopback. The Harbor then registers with no owning user, in the tenant named
   by `x-tenant-guid` (if any). The `x-user-guid` header is never read: a user comes only from a validated credential,
@@ -125,7 +127,7 @@ through `jobId`, not PID. Git calls are keyed by `requestId`.
 Connect and register:
 
 ```
-Harbor -> handshake { harborId, name, protocolVersion, osPlatform, architecture, capabilities, maxConcurrentJobs }
+Harbor -> handshake { harborId, name, protocolVersion, osPlatform, architecture, capabilities, maxConcurrentJobs, host }
 Admiral -> handshakeAck { accepted: true, protocolVersion, mcpBaseUrl, missingCapabilities }
 Harbor -> heartbeat { liveJobIds: [], sequence: 1, lastRoundTripMs: null, reconnectCount: 0, lastReconnectUtc: null }
 Admiral -> heartbeatAck { sequence: 1 }
@@ -181,7 +183,7 @@ reported window on the endpoint only from a Harbor that advertised the capabilit
 `contextLength`. All four fields are optional and additive; a Harbor that predates them ignores them and runs without a
 window.
 
-The `launch` fields after `mcpSessionToken` were added for interactive launches (captain chat, Ask Armada turns,
+The `launch` fields after `mcpSessionToken` were added for interactive launches (captain chat, conversation turns,
 planning, refinement). They are additive and optional: each defaults to `false`, a Harbor that predates them ignores
 them, and the Admiral never sends anything a Harbor did not ask for, so the protocol version stays `1.0`. `jobKind`,
 `missionId`, and `captainId` came later on the same terms: optional strings (absent from an older Admiral) that only
@@ -202,8 +204,11 @@ label the job on the Harbor.
 | `employeeName` | The employee's name, shown in the Running now list. |
 | `duty` | The duty the employee does in this job, as text (for example `Judge`), shown beside the name. |
 | `revisionId` | The revision of the employee the job was started with. |
+| `lineageId` | The lineage (`lin_`) the job belongs to. Informational, like the next two. Sent for missions and conversation turns; absent when the work has none. |
+| `executiveId` | The executive (`emp_`) the lineage works for. Absent for work a person started directly. |
+| `executiveName` | The executive's name, shown in the Running now list. |
 | `cliPermissionPolicy` | `Bypass`, `Refuse`, or `ApproveInArmada`, matching the Admiral's resolved policy. API Endpoint workers enforce this field for `run_process`; absent policy fails closed as Refuse. CLI workers also receive the corresponding `autoApprove` value. The Admiral selects `ApproveInArmada` only for a Harbor that advertised the `cli-permission-prompt` capability with the captain's runtime in its detail (comma-separated runtime names; the Harbor lists `ClaudeCode`, and `Mux` when its `mux` is 1.5.0 or later). The Harbor then points the CLI at Armada's `cli_permission_prompt` tool on the scoped server it binds `mcpSessionToken` to (Claude Code `--permission-prompt-tool mcp__armada__cli_permission_prompt`; Mux `--approval-policy ask --permission-prompt-tool armada.cli_permission_prompt` with the workspace-write sandbox). Without a bound token it runs the launch as `autoApprove` says (Refuse), and it writes which way it went in the job log. A Harbor that predates it ignores it and runs Refuse. |
-| `permissionPromptTimeoutSeconds` | With `cliPermissionPolicy: ApproveInArmada`: the seconds Armada waits for a decision. The Harbor sets the CLI's own wait two minutes longer, so Armada expires (and denies) a request first. Absent means 600. |
+| `permissionPromptTimeoutSeconds` | With `cliPermissionPolicy: ApproveInArmada`: the seconds Armada waits for a decision. The Harbor sets the CLI's own wait two minutes longer, so Armada answers or stops the run first. Absent means 600. |
 | `loginId` | The runtime login (`rlg_` id) the captain runs as on this Harbor (1.6.0). Absent or null runs the Harbor user's default login exactly as before. Sent only to a Harbor that advertises `runtime-logins`, and only for a login other than a host default one. See [Runtime logins](#runtime-logins). |
 | `loginMode` | The login's mode as a string: `ConfigDirectory` (a subscription sign-in in its own directory) or `ApiKey`. A value the Harbor does not know fails the launch with the `runtime-login-unavailable` error code. |
 | `loginConfigDirectory` | The login's config directory as the Harbor host wrote it (it may start with `~` or carry `%VAR%` or `$VAR`). The Harbor expands, normalizes and validates it on its own host; the Admiral never combines it with its own paths. |
@@ -219,9 +224,10 @@ label the job on the Harbor.
 | `captainName`, `captainModel` | The captain and the model it runs (when it names one). |
 | `stage` | The pipeline stage or employee the mission runs as (for example `Implement`, `Judge`). |
 | `employeeName`, `duty` | The employee and its duty. The Harbor takes them from the launch itself when they are absent here. |
+| `executiveName` | The executive the job works for. The Harbor takes it from the launch itself when it is absent here. |
 | `branchName` | The branch the mission works on. |
-| `askThreadId` | The Ask Armada conversation of an Ask turn (also set for its narration and summary turns). |
-| `askQuestion` | The user's question of an Ask turn: its first line, at most 200 characters. |
+| `conversationId` | The conversation of a conversation turn (also set for its narration and summary turns). |
+| `askQuestion` | The user's question of a conversation turn: its first line, at most 200 characters. |
 
 `activity` carries `jobId` and `activity`, a `RuntimeActivity`: `kind` (`ToolCall`, `Text`, or `Thinking`),
 `toolName`, `description` (the description a tool call gave, such as Claude Code's Bash description), `detail` (the short
@@ -234,6 +240,10 @@ streams its work reports when it started answering, not when it printed its fina
 
 A Harbor reports stdout lines on the `Stdout` stream and stderr lines on the `Stderr` stream (a Harbor that predates the
 split reports both as `Stdout`). The Admiral's mission lifecycle reads both; chat and planning read only `Stdout`.
+
+`host` (2.0.0, optional) is `{ machineId, account, privileged, inContainer }`: a hash of the computer's id, the account the
+Harbor runs under, whether it has administrator rights, and whether it runs in a container. The Admiral keeps it while the link
+is open and works out the [containment level](CONTAINMENT.md) from it. An Admiral that predates it ignores it.
 
 `capabilities` is a list of `{ name, available, detail }` objects. A `handshake.maxConcurrentJobs` that is omitted or
 not positive means the Harbor advertises no capacity: a new registration gets `harbor.defaultMaxJobsPerHarbor` and an

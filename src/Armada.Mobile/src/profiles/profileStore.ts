@@ -1,6 +1,6 @@
 import { PREF_KEYS, readPref, writePref } from '../storage/prefs';
 import { deleteProxyToken, deleteToken } from '../storage/secure';
-import { deleteSavedCredentials } from '../auth/savedCredentials';
+import { deleteElevationSecret, deleteSavedCredentials } from '../auth/savedCredentials';
 import type { ServerProfile, ServerProfileDraft } from './types';
 
 /** Profiles and which one is active, as persisted. */
@@ -77,6 +77,7 @@ export async function removeProfile(state: ProfileState, id: string): Promise<Pr
   await deleteToken(id);
   await deleteProxyToken(id);
   await deleteSavedCredentials(id);
+  await deleteElevationSecret(id);
   const profiles = state.profiles.filter((p) => p.id !== id);
   const activeId = state.activeId === id ? profiles[0]?.id ?? null : state.activeId;
   return { profiles, activeId };

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from '@armada/client';
+import { apiErrorMessage, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
 import { copyToClipboard } from '../components/shared/CopyButton';
 import { blackBoxAskHref, blackBoxAskPrompt, blackBoxAskState, blackBoxErrorStatus } from '../lib/blackbox';
-import type { InboxItem, InboxSeverity } from '@armada/client/types/models';
+import type { InboxItem, InboxSeverity } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { notificationRoute } from '../lib/routing';
@@ -14,14 +14,14 @@ import RefreshButton from '../components/shared/RefreshButton';
 import PageHeader from '../components/shared/PageHeader';
 import AutoRefreshSelect from '../components/shared/AutoRefreshSelect';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
-import { inboxItemTitle } from '../lib/deploymentApprovalLabel';
+import { inboxItemDetail, inboxItemTitle } from '../lib/deploymentApprovalLabel';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
-import { CLI_PERMISSION_EVENT_PREFIX, isPendingRequest } from '../lib/cliPermissions';
-import CliPermissionDecisionControls from '../components/cliPermissions/CliPermissionDecisionControls';
+import { CLI_PERMISSION_EVENT_PREFIX } from '../lib/cliPermissions';
+import PendingApprovals, { isCardItem } from '../components/approvals/PendingApprovals';
 import CliPermissionCountdown from '../components/cliPermissions/CliPermissionCountdown';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import ModelAlertActions from '../components/ModelAlertActions';
-import { APPROVAL_KINDS, CLI_PERMISSION_KIND, INBOX_KINDS, inboxActionLabel, inboxItemKey, splitInbox } from '../lib/inboxKinds';
+import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, inboxItemKey, splitInbox } from '../lib/inboxKinds';
 
 
 function severityColor(severity: InboxSeverity): string {
@@ -62,10 +62,11 @@ export default function Inbox() {
 
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('inbox', load);
 
-  // A CLI tool request appears or is decided elsewhere: reload so the row appears or disappears promptly.
-  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX], () => { void load(); });
+  // A request appears or is answered elsewhere: reload so its card appears or disappears promptly.
+  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.'], () => { void load(); });
 
   const { approvals, interventions } = useMemo(() => splitInbox(items), [items]);
+  const cards = useMemo(() => approvals.filter(isCardItem), [approvals]);
 
   // A failed landing (often the host blocking it: a dirty checkout, a held lock) is fixed outside Armada and then
   // retried, so the inbox offers the retry directly.
@@ -110,8 +111,6 @@ export default function Inbox() {
   }
 
   function renderItem(item: InboxItem, i: number) {
-    const cli = item.kind === CLI_PERMISSION_KIND ? item.cliPermission ?? null : null;
-    const decidable = !!cli && !!cli.canDecide && isPendingRequest(cli);
     return (
       <div
         key={inboxItemKey(item, i)}
@@ -124,11 +123,10 @@ export default function Inbox() {
           <div style={{ minWidth: 0, flex: '1 1 240px' }}>
             <strong>{inboxItemTitle(t, item)}</strong>
             {item.kind === INBOX_KINDS.landingFailed ? (
-              <pre className="text-dim inbox-failure-reason" style={{ margin: '0.2rem 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace', fontSize: '0.85em' }}>{item.detail}</pre>
+              <pre className="text-dim inbox-failure-reason" style={{ margin: '0.2rem 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace', fontSize: '0.85em' }}>{inboxItemDetail(t, item)}</pre>
             ) : (
-              <div className="text-dim" style={{ marginTop: '0.2rem' }}>{item.detail}</div>
+              <div className="text-dim" style={{ marginTop: '0.2rem' }}>{inboxItemDetail(t, item)}</div>
             )}
-            {cli && cli.summaryText && <code className="inbox-cli-command">{cli.summaryText}</code>}
             {item.kind === INBOX_KINDS.modelAlert && item.modelAlert?.employeeName && (
               <div style={{ marginTop: '0.2rem' }}>
                 <span className="text-dim">{t('Employee')}</span>{' '}
@@ -150,12 +148,7 @@ export default function Inbox() {
             >
               {t(item.severity)}
             </span>
-            {(item.kind === CLI_PERMISSION_KIND || item.timeoutDecision) && (
-              <CliPermissionCountdown expiresUtc={item.expiresUtc ?? cli?.expiresUtc} active={!cli || isPendingRequest(cli)} timeoutDecision={cli?.timeoutDecision ?? item.timeoutDecision ?? undefined} />
-            )}
-            {decidable && cli && (
-              <CliPermissionDecisionControls request={cli} onDecided={() => { void load(); }} />
-            )}
+            {item.timeoutDecision && <CliPermissionCountdown expiresUtc={item.expiresUtc} active timeoutDecision={item.timeoutDecision} />}
             {item.kind === INBOX_KINDS.landingFailed && item.entityId && (
               <button
                 type="button"
@@ -188,9 +181,9 @@ export default function Inbox() {
                   type="button"
                   className="btn btn-sm inbox-ask-armada"
                   onClick={(e) => { e.stopPropagation(); askAboutFailure(item.entityId as string); }}
-                  title={t('Open Ask Armada with a prompt about this failure; nothing is sent until you press Send.')}
+                  title={t('Open a conversation with a prompt about this failure; nothing is sent until you press Send.')}
                 >
-                  {t('Ask Armada')}
+                  {t('Ask an executive')}
                 </button>
               </>
             )}
@@ -199,7 +192,7 @@ export default function Inbox() {
                 {t('Open')}
               </button>
             )}
-            {APPROVAL_KINDS.has(item.kind) && !decidable && (
+            {APPROVAL_KINDS.has(item.kind) && (
               <button
                 type="button"
                 className="btn btn-sm"
@@ -267,7 +260,8 @@ export default function Inbox() {
             <section aria-label={t('Waiting for your approval')} style={{ marginBottom: '1rem' }}>
               <h2 style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Requests that cannot continue until you approve or deny them, such as review gates, deployments and captain tool permissions.')}>{t('Waiting for your approval')} ({approvals.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {approvals.map(renderItem)}
+                {cards.length > 0 && <PendingApprovals items={cards} onChanged={() => { void load(); }} />}
+                {approvals.filter((item) => !isCardItem(item)).map(renderItem)}
               </div>
             </section>
           )}

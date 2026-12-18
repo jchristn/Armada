@@ -144,7 +144,8 @@ namespace Armada.Tui.Screens
         /// <returns>Tabs.</returns>
         public IReadOnlyList<HubTab> VisibleTabs()
         {
-            return Hub.Tabs.Where(t => (!t.GlobalAdminOnly || Context.Session.IsGlobalAdmin) && (!t.TenantAdminOnly || Context.Session.IsTenantAdmin)).ToList();
+            return Hub.Tabs.Where(t => (!t.GlobalAdminOnly || Context.Session.IsGlobalAdmin) && (!t.TenantAdminOnly || Context.Session.IsTenantAdmin)
+                && (!t.UpgradedOnly || Context.Session.ServerUpgraded || ReferenceEquals(t, SelectedTab))).ToList();
         }
 
         /// <inheritdoc />

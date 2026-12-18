@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { getVesselBranches, mergeVesselBranch, pushVesselBranch, type BranchInfo } from '@armada/client';
+import { getVesselBranches, mergeVesselBranch, pushVesselBranch, type BranchInfo } from 'armada-ai-client';
 import { SwitchField } from '../../build/fields';
 import { errorMessage, useLiveResource } from '../../build/useLiveResource';
 import { AppText, Button, StatusBadge } from '../../components/ui';

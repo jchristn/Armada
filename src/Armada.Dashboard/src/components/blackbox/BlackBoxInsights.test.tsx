@@ -14,12 +14,12 @@ import {
   getVesselBlackBoxDoctor,
   listBlackBoxNearbySuccesses,
   listVesselReservations,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { BlackBoxAttemptDiff as Diff, BlackBoxDoctorPage, BlackBoxTimelineItem, BlackBoxTimelinePage, VesselReservationPage } from '@armada/client/types/blackbox';
+import type { BlackBoxAttemptDiff as Diff, BlackBoxDoctorPage, BlackBoxTimelineItem, BlackBoxTimelinePage, VesselReservationPage } from 'armada-ai-client/types/blackbox';
 import { blackBoxAttemptsFixture, page } from '../../test/fixtures/blackbox';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   applyBlackBoxRecommendation: vi.fn(),
   runBlackBoxRecovery: vi.fn(),
   diffBlackBoxEntries: vi.fn(),

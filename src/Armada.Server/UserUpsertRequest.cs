@@ -36,6 +36,12 @@ namespace Armada.Server
         public string? LastName { get; set; }
 
         /// <summary>
+        /// The person's language: a locale the catalog ships or one of its aliases (for example <c>es</c> or <c>ja-JP</c>).
+        /// Omit it to keep the current one; an empty string clears it.
+        /// </summary>
+        public string? Locale { get; set; }
+
+        /// <summary>
         /// Whether the user has global admin privileges.
         /// </summary>
         public bool IsAdmin { get; set; }

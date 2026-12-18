@@ -96,7 +96,7 @@ namespace Armada.Core.Database
             return value;
         }
 
-        private static DateTime? Date(DbDataReader reader, string column)
+        internal static DateTime? Date(DbDataReader reader, string column)
         {
             for (int index = 0; index < reader.FieldCount; index++)
             {

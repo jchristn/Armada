@@ -194,7 +194,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task SocketCommandsAsync(E2EServerFixture fx)
         {
-            using ArmadaSocket socket = await ConnectAsync(fx, fx.ApiKey).ConfigureAwait(false);
+            using ArmadaSocket socket = await ConnectAsync(fx, fx.AdminToken).ConfigureAwait(false);
             string name = "Socket " + Guid.NewGuid().ToString("N").Substring(0, 8);
             Employee created = (await socket.CommandAsync<Employee>("create_employee", new ArmadaSocketCommand { Data = new { Name = name } }).ConfigureAwait(false))!;
             AssertEqual(name, (await socket.CommandAsync<Employee>("get_employee", new ArmadaSocketCommand(created.Id)).ConfigureAwait(false))?.Name);

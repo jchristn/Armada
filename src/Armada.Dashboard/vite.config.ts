@@ -5,7 +5,7 @@ import pkg from './package.json' with { type: 'json' };
 export default defineConfig({
   base: '/dashboard/',
   plugins: [react()],
-  // @armada/client (sdk/typescript) is compiled from its source here, so it needs no build of its own first.
+  // armada-ai-client (sdk/typescript) is compiled from its source here, so it needs no build of its own first.
   resolve: { conditions: ['armada-source', ...defaultClientConditions] },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),

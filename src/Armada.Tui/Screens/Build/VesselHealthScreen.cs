@@ -598,7 +598,7 @@ namespace Armada.Tui.Screens.Build
 
         private void LoadDefaultBranches()
         {
-            Call((c, t) => c.Vessels.ListAsync(new ArmadaPageQuery(1000), t), result =>
+            Call((c, t) => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), c.Vessels.ListAsync, t), result =>
             {
                 Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (Vessel v in result?.Objects ?? new List<Vessel>())

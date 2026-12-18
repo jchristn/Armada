@@ -5,7 +5,7 @@ if /I "%~1"=="--help" goto :armada_usage
 if "%~1"=="/?" goto :armada_usage
 goto :armada_main
 :armada_usage
-echo(Register the Armada MCP server with Claude Code, Codex, Gemini, Cursor and (when present) Mux, OpenCode and pi.
+echo(Register the Armada MCP server with Claude Code, Codex, Gemini, Cursor and (when present) Mux, OpenCode, pi and Antigravity.
 echo(Usage: scripts\windows\install-mcp.bat [^<framework^> ^| -f ^<framework^> ^| --framework ^<framework^>] [-k^|--insecure]
 echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
 echo(  --insecure   also -k, --no-strict-ssl, --ignore-cert-errors: skip TLS certificate checks for npm/Node only

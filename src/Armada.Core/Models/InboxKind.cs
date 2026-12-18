@@ -1,0 +1,56 @@
+namespace Armada.Core.Models
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using Armada.Core.Enums;
+    using Armada.Core.Services;
+
+    /// <summary>
+    /// The declaration of one inbox kind.
+    /// </summary>
+    public sealed class InboxKind
+    {
+        /// <summary>
+        /// Kind, one of <see cref="InboxItemKinds"/>.
+        /// </summary>
+        public string Name { get; init; } = "";
+
+        /// <summary>
+        /// How it stands to the work behind it.
+        /// </summary>
+        public InboxTierEnum Tier { get; init; } = InboxTierEnum.Problem;
+
+        /// <summary>
+        /// How it reaches a person who set nothing.
+        /// </summary>
+        public InboxDeliveryEnum Delivery { get; init; } = InboxDeliveryEnum.List;
+
+        /// <summary>
+        /// Prefix of the ids of its items.
+        /// </summary>
+        public string IdPrefix { get; init; } = "";
+
+        /// <summary>
+        /// Clients in which it can be answered.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "The clients of Armada")]
+        public IReadOnlyList<AttentionClientEnum> AnsweredIn { get; init; } = Array.Empty<AttentionClientEnum>();
+
+        /// <summary>
+        /// The answers it takes. Empty for a kind that a person settles where the problem is.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "The options of one kind")]
+        public IReadOnlyList<InboxOption> Options { get; init; } = Array.Empty<InboxOption>();
+
+        /// <summary>
+        /// Find an option.
+        /// </summary>
+        /// <param name="name">Option name, ignoring case.</param>
+        /// <returns>The option, or null.</returns>
+        public InboxOption? Find(string? name)
+        {
+            return Options.FirstOrDefault(o => String.Equals(o.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+    }
+}

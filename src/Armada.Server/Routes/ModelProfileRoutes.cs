@@ -76,8 +76,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("model", "Only models whose name contains this text (case-insensitive)", false))
                 .WithPaging(100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelProfile>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/model-profiles/enumerate", async (ApiRequest req) =>
             {
@@ -99,8 +98,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of model profiles visible to the caller, newest first, without their revisions. The JSON body (ModelProfileQuery) carries TenantId (global admins only), Runtime, Provider, ModelContains, MaxResults (1-1000, default 100), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<ModelProfileQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelProfile>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/model-profiles/{id}", async (ApiRequest req) =>
             {
@@ -122,8 +120,7 @@ namespace Armada.Server.Routes
                 .WithDescription("The profile with its revisions, oldest first. A revision (runtime version, model digest, sampling, tool configuration, first seen) is immutable; CompatibleWith lists the revisions an administrator marked compatible. 404 when the profile does not exist or belongs to another tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model profile ID (mdl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<ModelProfile>("The profile"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/model-profiles/{id}/scorecard", async (ApiRequest req) =>
             {
@@ -153,8 +150,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("windowMissions", "Window length in missions (1-500, default 50)", false, OpenApiSchemaMetadata.Integer()))
                 .WithResponse(200, OpenApiJson.For<ModelScorecard>("The scorecard"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/model-profiles/{id}", async (ApiRequest req) =>
             {
@@ -179,8 +175,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<ModelProfile>("The updated profile with its revisions"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/model-profiles/{id}/revisions/{revisionId}/compatible-with", async (ApiRequest req) =>
             {
@@ -206,8 +201,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<ModelProfileRevision>("The revision with its compatibility marks"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         /// <summary>

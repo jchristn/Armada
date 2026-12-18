@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from './errors';
-import type { PageParams } from '@armada/client/types/models';
+import type { PageParams } from 'armada-ai-client/types/models';
 import { mergePage, type PageResult } from './pagedList';
 
 export interface PagedListState<T> {

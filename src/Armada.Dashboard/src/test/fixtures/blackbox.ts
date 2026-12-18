@@ -1,4 +1,4 @@
-import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxResilience } from '@armada/client/types/blackbox';
+import type { BlackBoxEntry, BlackBoxEntrySummary, BlackBoxResilience } from 'armada-ai-client/types/blackbox';
 
 /** A landing-conflict black box entry with every section filled, for the panel and page tests. */
 export function blackBoxEntryFixture(overrides: Partial<BlackBoxEntry> = {}): BlackBoxEntry {

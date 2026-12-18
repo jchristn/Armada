@@ -7,9 +7,9 @@ import {
   deleteDock,
   listCaptains,
   listVessels,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Dock, Captain, Vessel } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Dock, Captain, Vessel } from 'armada-ai-client/types/models';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import CopyButton from '../components/shared/CopyButton';

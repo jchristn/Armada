@@ -104,6 +104,28 @@ namespace Test.Shared.Suites.Onboarding
                 AssertEqual(before, h.Outbox.Sent().Count, "unknown email: no email, no error");
             }, configure: s => s.SignupMode = SignupModeEnum.Open));
 
+            cases.Add(OnboardingCases.Case(_Suite, "administrators_are_told_by_email", "An account notice of the Admiral is emailed to everybody it names, once", TestTags.Positive, async h =>
+            {
+                SessionIssue signup = await h.SignUpAsync("told@x.test", "Told Co").ConfigureAwait(false);
+                h.Admiral.UnsentNotices.Add(new Armada.Onboarding.Admiral.AccountNotice
+                {
+                    Id = "acn_1",
+                    TenantId = signup.Session.TenantId!,
+                    Email = "planted@x.test",
+                    Change = Armada.Core.Enums.AccountChangeEnum.Created,
+                    Recipients = new List<string> { "planted@x.test", "told@x.test" },
+                    HeldUntilUtc = new DateTime(2027, 1, 2, 3, 4, 0, DateTimeKind.Utc)
+                });
+                await h.Services.Jobs.RunOnceAsync().ConfigureAwait(false);
+                h.Time.Advance(TimeSpan.FromHours(1));
+                await h.Services.Jobs.RunOnceAsync().ConfigureAwait(false);
+                List<Armada.Onboarding.Email.EmailMessage> sent = h.Outbox.Sent().Where(m => m.Template == "administrator-changed").ToList();
+                AssertEqual("planted@x.test,told@x.test", String.Join(",", sent.Select(m => m.To).OrderBy(t => t, StringComparer.Ordinal)), "each of them once");
+                AssertContains("Told Co", sent[0].Body, "names the tenant");
+                AssertContains("2027-01-02 03:04 UTC", sent[0].Body, "says until when");
+                AssertEqual(0, h.Admiral.UnsentNotices.Count, "marked as sent");
+            }, configure: s => s.SignupMode = SignupModeEnum.Open));
+
             cases.Add(OnboardingCases.Case(_Suite, "email_change_needs_the_link_from_the_new_address", "An email change takes effect from the link sent to the new address", TestTags.Positive, async h =>
             {
                 SessionIssue signup = await h.SignUpAsync("old@x.test", "Mail Co").ConfigureAwait(false);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildMissionDuplicatePayload } from './duplicates';
-import type { Mission } from '@armada/client/types/models';
+import type { Mission } from 'armada-ai-client/types/models';
 
 describe('mission duplication', () => {
   it('preserves reusable instructions and review policy while clearing all execution and dependency fields', () => {

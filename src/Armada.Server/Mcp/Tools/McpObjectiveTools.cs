@@ -9,6 +9,7 @@ namespace Armada.Server.Mcp.Tools
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Untrusted;
     using Armada.Server;
 
     /// <summary>
@@ -748,7 +749,7 @@ namespace Armada.Server.Mcp.Tools
                         AuthContext auth = McpToolHelpers.ResolveCallerContext();
                         PlanningSession session = await ReadPlanningSessionForContextAsync(database, auth, request.SessionId).ConfigureAwait(false)
                             ?? throw new KeyNotFoundException("Planning session not found.");
-                        Voyage voyage = await planningSessionCoordinator.DispatchAsync(session, request.ToDispatchRequest()).ConfigureAwait(false);
+                        Voyage voyage = await planningSessionCoordinator.DispatchAsync(session, request.ToDispatchRequest(), caller: auth).ConfigureAwait(false);
                         PlanningSessionDispatchResult result = new PlanningSessionDispatchResult();
                         result.Voyage = voyage;
                         result.LinkedObjectiveCount = await PlanningDispatchLinker.LinkAsync(objectiveService, auth, session.Id, voyage.Id).ConfigureAwait(false);
@@ -1005,8 +1006,9 @@ namespace Armada.Server.Mcp.Tools
             {
                 return new ObjectiveUpsertRequest
                 {
-                    Title = Title,
-                    Description = Description,
+                    // An agent that edits an imported item sends back the marks it read.
+                    Title = UntrustedContent.Unwrap(Title),
+                    Description = UntrustedContent.Unwrap(Description),
                     Status = Status,
                     Kind = Kind,
                     Category = Category,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { deleteVesselHealthOverride, getVesselHealth, listVesselDependencies, setVesselHealthOverride } from '@armada/client';
+import { deleteVesselHealthOverride, getVesselHealth, listVesselDependencies, setVesselHealthOverride } from 'armada-ai-client';
 import { useLocale } from '../../../context/LocaleContext';
 import { useNotifications } from '../../../context/NotificationContext';
 import type {
@@ -9,7 +9,7 @@ import type {
   VesselHealthDetail,
   VesselHealthOverride,
   VesselHealthStatus,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import {
   HEALTH_CRITERIA,
   HEALTH_STATUSES,

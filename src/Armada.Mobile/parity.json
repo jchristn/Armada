@@ -57,11 +57,19 @@
     },
     {
       "kind": "route",
-      "key": "/ask/:threadId?",
+      "key": "/ask",
       "status": "implemented",
       "mobile": "src/app/(app)/(ask)/ask/index.tsx",
-      "workstream": "W1.1",
-      "notes": "two mobile routes: /ask and /ask/:threadId (AskScreen); phones open the conversation list as a sheet, tablets split list and conversation; /ask reopens the last conversation once per app session; the captain picker is an inline dropdown under the captain bar; replies show the turn duration and tool times (as AskMessageView and the tool chips do) plus an (i) Turn statistics panel with the same numbers (shared lib/chatMetrics); the composer runs slash commands on Return or Send (quick actions plus /new, /clear, /help, /summarize, /rename, /archive, /captain, /thinking from the shared lib/askCommands) and keeps a separate draft per conversation, so New always starts empty"
+      "workstream": "W0.5",
+      "notes": "redirect to /executives"
+    },
+    {
+      "kind": "route",
+      "key": "/ask/:conversationId",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(ask)/ask/[conversationId].tsx",
+      "workstream": "W0.5",
+      "notes": "redirect to /executives"
     },
     {
       "kind": "route",
@@ -125,6 +133,14 @@
       "status": "implemented",
       "mobile": "src/app/(app)/(more)/configuration.tsx",
       "workstream": "W4.2",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/conversations/:conversationId",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(ask)/conversations/[conversationId].tsx",
+      "workstream": "AG-2.40",
       "notes": ""
     },
     {
@@ -201,6 +217,30 @@
     },
     {
       "kind": "route",
+      "key": "/executives",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(ask)/executives/index.tsx",
+      "workstream": "AG-2.40",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/executives/:executiveId",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(ask)/executives/[executiveId].tsx",
+      "workstream": "AG-2.40",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/executives/new",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(ask)/executives/new.tsx",
+      "workstream": "AG-2.40",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/fleet-actions",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/fleet-actions/index.tsx",
@@ -237,6 +277,14 @@
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/incidents/[id].tsx",
       "workstream": "W4.1",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/lineages/:id",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(work)/lineages/[id].tsx",
+      "workstream": "AG-2.40",
       "notes": ""
     },
     {
@@ -569,6 +617,14 @@
     },
     {
       "kind": "tab",
+      "key": "Activity:agent-acts",
+      "status": "planned",
+      "mobile": "/activity?source=agent-acts",
+      "workstream": "W4.3",
+      "notes": "Agent Acts"
+    },
+    {
+      "kind": "tab",
       "key": "Activity:concurrency",
       "status": "implemented",
       "mobile": "src/screens/activity/ConcurrencyTab.tsx",
@@ -590,6 +646,14 @@
       "mobile": "/activity?source=history",
       "workstream": "W4.3",
       "notes": "All Activity"
+    },
+    {
+      "kind": "tab",
+      "key": "Activity:lineages",
+      "status": "planned",
+      "mobile": "/activity?source=lineages",
+      "workstream": "W4.3",
+      "notes": "Lineages"
     },
     {
       "kind": "tab",
@@ -905,6 +969,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:access",
+      "status": "planned",
+      "mobile": "/server?tab=access",
+      "workstream": "W4.4",
+      "notes": "Access"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:cli-permissions",
       "status": "implemented",
       "mobile": "src/screens/system/CliPermissionsHub.tsx",
@@ -913,19 +985,19 @@
     },
     {
       "kind": "tab",
-      "key": "ServerHub:credentials",
-      "status": "implemented",
-      "mobile": "/server?tab=credentials",
-      "workstream": "W4.4",
-      "notes": "Credentials"
-    },
-    {
-      "kind": "tab",
       "key": "ServerHub:diagnostics",
       "status": "implemented",
       "mobile": "/server?tab=diagnostics",
       "workstream": "W4.4",
       "notes": "Diagnostics"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:guards",
+      "status": "planned",
+      "mobile": "/server?tab=guards",
+      "workstream": "W4.4",
+      "notes": "Guards"
     },
     {
       "kind": "tab",
@@ -958,6 +1030,14 @@
       "mobile": "/server?tab=users",
       "workstream": "W4.4",
       "notes": "Users"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:what-changed",
+      "status": "implemented",
+      "mobile": "/server?tab=what-changed",
+      "workstream": "W4.4",
+      "notes": "What Changed"
     },
     {
       "kind": "tab",
@@ -1009,6 +1089,14 @@
     },
     {
       "kind": "api",
+      "key": "answerInboxItem",
+      "status": "implemented",
+      "mobile": "src/components/approvals/ApprovalCard.tsx",
+      "workstream": "W1.3",
+      "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
       "key": "applyBlackBoxRecommendation",
       "status": "not-applicable",
       "mobile": "",
@@ -1041,14 +1129,6 @@
     },
     {
       "kind": "api",
-      "key": "approveAskProposal",
-      "status": "implemented",
-      "mobile": "useAskConversation",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
-    },
-    {
-      "kind": "api",
       "key": "approveDeployment",
       "status": "implemented",
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
@@ -1062,6 +1142,14 @@
       "mobile": "MissionDetail",
       "workstream": "W2.2",
       "notes": "Missions; also the Approvals center (W1.3)"
+    },
+    {
+      "kind": "api",
+      "key": "approveProposal",
+      "status": "implemented",
+      "mobile": "useAskConversation",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
     },
     {
       "kind": "api",
@@ -1113,14 +1201,6 @@
     },
     {
       "kind": "api",
-      "key": "cancelAskTurn",
-      "status": "implemented",
-      "mobile": "useAskConversation",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
-    },
-    {
-      "kind": "api",
       "key": "cancelBatteryRun",
       "status": "implemented",
       "mobile": "BatteryRunsTab",
@@ -1158,6 +1238,14 @@
       "mobile": "",
       "workstream": "W4.3",
       "notes": "the mobile app has no captain or model endpoint evaluation screen: the dashboard runs and cancels Quick and Full Evaluates from the captain page and the endpoint health dialog (MODEL_HETEROGENEITY.md Phase 5 item 4); the app adds one when evaluation needs it on the go"
+    },
+    {
+      "kind": "api",
+      "key": "cancelTurn",
+      "status": "implemented",
+      "mobile": "useAskConversation",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
     },
     {
       "kind": "api",
@@ -1225,11 +1313,11 @@
     },
     {
       "kind": "api",
-      "key": "createAskThread",
+      "key": "closeLineage",
       "status": "implemented",
-      "mobile": "useAskConversation",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+      "mobile": "src/screens/operations/LineageDetail.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -1273,11 +1361,19 @@
     },
     {
       "kind": "api",
-      "key": "createCredential",
+      "key": "createConversation",
       "status": "implemented",
-      "mobile": "src/screens/system/CredentialsTab.tsx",
+      "mobile": "useAskConversation",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "createCredential",
+      "status": "not-applicable",
+      "mobile": "",
       "workstream": "W4.4",
-      "notes": "Credentials (admin)"
+      "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
     },
     {
       "kind": "api",
@@ -1297,11 +1393,27 @@
     },
     {
       "kind": "api",
+      "key": "createEnrollmentCode",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin). An enrollment code is a secret shown once to set up a Harbor; like a token, it is not revealed on a phone. Create it in the dashboard on a computer."
+    },
+    {
+      "kind": "api",
       "key": "createEnvironment",
       "status": "implemented",
       "mobile": "src/screens/delivery/EnvironmentsTab.tsx, EnvironmentDetail.tsx",
       "workstream": "W4.1",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "createExecutive",
+      "status": "implemented",
+      "mobile": "src/screens/executives/ExecutiveCreateScreen.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -1329,11 +1441,35 @@
     },
     {
       "kind": "api",
+      "key": "createFreeze",
+      "status": "implemented",
+      "mobile": "src/components/freezes/FreezeSheets.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createHarbor",
       "status": "implemented",
       "mobile": "src/screens/configuration/HarborsTab",
       "workstream": "W4.2",
       "notes": "Harbors (host runners)"
+    },
+    {
+      "kind": "api",
+      "key": "createHarborCredential",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
+    },
+    {
+      "kind": "api",
+      "key": "createHarnessCredential",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
     },
     {
       "kind": "api",
@@ -1425,6 +1561,14 @@
     },
     {
       "kind": "api",
+      "key": "createProvisioningCredential",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
+    },
+    {
+      "kind": "api",
       "key": "createRelease",
       "status": "implemented",
       "mobile": "src/screens/delivery/ReleasesTab.tsx, ReleaseDetail.tsx",
@@ -1513,22 +1657,6 @@
     },
     {
       "kind": "api",
-      "key": "deleteAskThread",
-      "status": "implemented",
-      "mobile": "AskContext",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
-    },
-    {
-      "kind": "api",
-      "key": "deleteAskThreads",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "W1.1",
-      "notes": "Mobile deletes conversations one at a time from the conversation menu; multi-select bulk delete is a dashboard list affordance"
-    },
-    {
-      "kind": "api",
       "key": "deleteBacklogItem",
       "status": "implemented",
       "mobile": "src/screens/objectives",
@@ -1590,6 +1718,22 @@
       "mobile": "src/screens/system/CliPermissionsHub.tsx",
       "workstream": "W4.4",
       "notes": "CLI Tool Permissions page (requests and rules hub); Ask and the approvals center decide requests through decideCliPermissionRequest (W1.2)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteConversation",
+      "status": "implemented",
+      "mobile": "AskContext",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteConversations",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W1.1",
+      "notes": "Mobile deletes conversations one at a time from the conversation menu; multi-select bulk delete is a dashboard list affordance"
     },
     {
       "kind": "api",
@@ -2009,67 +2153,35 @@
     },
     {
       "kind": "api",
-      "key": "enumerateAskMessages",
-      "status": "implemented",
-      "mobile": "useAskConversation",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+      "key": "enroll",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin)"
     },
     {
       "kind": "api",
-      "key": "enumerateAskProposals",
-      "status": "implemented",
-      "mobile": "src/Armada.Mobile/src/components/approvals/ApprovalCard.tsx",
-      "workstream": "W1.1",
-      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
+      "key": "enumerateAccountNotices",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Account notices (2.0.0)"
     },
     {
       "kind": "api",
-      "key": "enumerateAskThreads",
-      "status": "implemented",
-      "mobile": "AskContext",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+      "key": "enumerateAgentActs",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives. The audit of every call an employee made is a dashboard table; the phone follows the work through lineages."
     },
     {
       "kind": "api",
-      "key": "enumerateAskToolCalls",
+      "key": "enumerateAuthority",
       "status": "implemented",
-      "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
-      "workstream": "W1.1",
-      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskTurnToolCalls",
-      "status": "implemented",
-      "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
-      "workstream": "W1.1",
-      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskWork",
-      "status": "implemented",
-      "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
-      "workstream": "W1.1",
-      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskWorkMissions",
-      "status": "implemented",
-      "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
-      "workstream": "W1.1",
-      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
-    },
-    {
-      "kind": "api",
-      "key": "enumerateAskWorkTargets",
-      "status": "implemented",
-      "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
-      "workstream": "W1.1",
-      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
+      "mobile": "src/screens/organization/EmployeeAuthority.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -2137,6 +2249,30 @@
     },
     {
       "kind": "api",
+      "key": "enumerateConversationMessages",
+      "status": "implemented",
+      "mobile": "useAskConversation",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConversationToolCalls",
+      "status": "implemented",
+      "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
+      "workstream": "W1.1",
+      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConversations",
+      "status": "implemented",
+      "mobile": "AskContext",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateDeployments",
       "status": "not-applicable",
       "mobile": "",
@@ -2169,6 +2305,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateExecutives",
+      "status": "implemented",
+      "mobile": "src/components/executives/ExecutiveSheet.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "enumerateFleetActionRunTargets",
       "status": "implemented",
       "mobile": "src/screens/fleetActions",
@@ -2193,6 +2337,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateFreezes",
+      "status": "implemented",
+      "mobile": "src/screens/system/FreezesTab.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateHarbors",
       "status": "implemented",
       "mobile": "src/screens/configuration/HarborsTab.tsx",
@@ -2214,6 +2366,14 @@
       "mobile": "",
       "workstream": "W4.1",
       "notes": "no dashboard page calls it; the Incidents tab uses listIncidents"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateLineages",
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineagesList.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2281,6 +2441,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateOfficeMembers",
+      "status": "implemented",
+      "mobile": "src/screens/executives/ExecutiveDetailScreen.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateProposals",
+      "status": "implemented",
+      "mobile": "src/Armada.Mobile/src/components/approvals/ApprovalCard.tsx",
+      "workstream": "W1.1",
+      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
+    },
+    {
+      "kind": "api",
       "key": "enumerateReleases",
       "status": "not-applicable",
       "mobile": "",
@@ -2310,6 +2486,30 @@
       "mobile": "LoginsTab",
       "workstream": "ML-14",
       "notes": "Logins tab pages with IncludeUsage, so each row carries its usage summary (no request per row; UX1-M1)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTrackedWork",
+      "status": "implemented",
+      "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
+      "workstream": "W1.1",
+      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTrackedWorkMissions",
+      "status": "implemented",
+      "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
+      "workstream": "W1.1",
+      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTrackedWorkTargets",
+      "status": "implemented",
+      "mobile": "src/Armada.Dashboard/src/lib/askPaging.ts",
+      "workstream": "W1.1",
+      "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
     },
     {
       "kind": "api",
@@ -2377,6 +2577,14 @@
     },
     {
       "kind": "api",
+      "key": "exportAgentActs",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Agent audit (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "exportBlackBoxFixture",
       "status": "not-applicable",
       "mobile": "",
@@ -2385,27 +2593,11 @@
     },
     {
       "kind": "api",
-      "key": "getAskQuickActions",
-      "status": "implemented",
-      "mobile": "AskContext",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
-    },
-    {
-      "kind": "api",
-      "key": "getAskThread",
-      "status": "implemented",
-      "mobile": "useAskConversation",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
-    },
-    {
-      "kind": "api",
-      "key": "getAskWorkSnapshot",
-      "status": "implemented",
-      "mobile": "useAskConversation",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+      "key": "getAgentAct",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Agent audit (2.0.0)"
     },
     {
       "kind": "api",
@@ -2609,6 +2801,30 @@
     },
     {
       "kind": "api",
+      "key": "getConversation",
+      "status": "implemented",
+      "mobile": "useAskConversation",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "getConversationActions",
+      "status": "implemented",
+      "mobile": "AskContext",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "getCredentialApprovals",
+      "status": "implemented",
+      "mobile": "src/screens/system/LentApprovalsSheet.tsx",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
       "key": "getDeployment",
       "status": "implemented",
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
@@ -2689,6 +2905,14 @@
     },
     {
       "kind": "api",
+      "key": "getExecutive",
+      "status": "implemented",
+      "mobile": "src/ask/AskContext.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getFailureCauseRule",
       "status": "not-applicable",
       "mobile": "",
@@ -2745,6 +2969,14 @@
     },
     {
       "kind": "api",
+      "key": "getFreeze",
+      "status": "implemented",
+      "mobile": "src/screens/system/FreezesTab.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getGateReport",
       "status": "implemented",
       "mobile": "ReliabilityTab",
@@ -2785,6 +3017,14 @@
     },
     {
       "kind": "api",
+      "key": "getInboxItem",
+      "status": "implemented",
+      "mobile": "src/components/approvals/ApprovalCard.tsx",
+      "workstream": "W1.3",
+      "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
       "key": "getIncident",
       "status": "implemented",
       "mobile": "src/screens/delivery/IncidentsTab.tsx, IncidentDetail.tsx",
@@ -2806,6 +3046,14 @@
       "mobile": "src/screens/activity/JobsScreen.tsx",
       "workstream": "W4.3",
       "notes": "Background jobs"
+    },
+    {
+      "kind": "api",
+      "key": "getLineage",
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineageDetail.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2851,7 +3099,7 @@
       "kind": "api",
       "key": "getMissionBlackBoxBrief",
       "status": "implemented",
-      "mobile": "@armada/client (shared)",
+      "mobile": "armada-ai-client (shared)",
       "workstream": "W2.2",
       "notes": "black box read, brief, resolve and recovery are available to the app through the shared client (MISSION_BLACKBOX_PLAN.md 8.4); the mission screen adds a Failure panel when the dashboard does"
     },
@@ -3193,6 +3441,22 @@
     },
     {
       "kind": "api",
+      "key": "getTrackedWork",
+      "status": "implemented",
+      "mobile": "useAskConversation",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "getUpgradeReport",
+      "status": "implemented",
+      "mobile": "src/screens/system/WhatChangedTab.tsx",
+      "workstream": "W4.4",
+      "notes": "Status / Health"
+    },
+    {
+      "kind": "api",
       "key": "getUsageLatest",
       "status": "implemented",
       "mobile": "src/screens/usage/UsageView.tsx",
@@ -3363,7 +3627,7 @@
       "kind": "api",
       "key": "getVoyageBlackBoxBrief",
       "status": "implemented",
-      "mobile": "@armada/client (shared)",
+      "mobile": "armada-ai-client (shared)",
       "workstream": "W2.2",
       "notes": "black box read, brief, resolve and recovery are available to the app through the shared client (MISSION_BLACKBOX_PLAN.md 8.4); the mission screen adds a Failure panel when the dashboard does"
     },
@@ -3446,6 +3710,14 @@
       "mobile": "src/screens/workspace",
       "workstream": "W3.1",
       "notes": "Workspace"
+    },
+    {
+      "kind": "api",
+      "key": "grantAuthority",
+      "status": "implemented",
+      "mobile": "src/components/executives/GrantAuthoritySheet.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3681,6 +3953,14 @@
     },
     {
       "kind": "api",
+      "key": "listExecutiveTemplates",
+      "status": "implemented",
+      "mobile": "src/screens/executives/ExecutiveCreateScreen.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "listFailureCauseRules",
       "status": "not-applicable",
       "mobile": "",
@@ -3913,6 +4193,14 @@
     },
     {
       "kind": "api",
+      "key": "listReveals",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
+    },
+    {
+      "kind": "api",
       "key": "listRunbookExecutions",
       "status": "implemented",
       "mobile": "src/screens/delivery/RunbooksTab.tsx, RunbookDetail.tsx",
@@ -4073,7 +4361,15 @@
     },
     {
       "kind": "api",
-      "key": "markAskThreadRead",
+      "key": "markAccountNoticeSent",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Account notices (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "markConversationRead",
       "status": "implemented",
       "mobile": "AskContext",
       "workstream": "W1.1",
@@ -4081,7 +4377,7 @@
     },
     {
       "kind": "api",
-      "key": "markAskThreadUnread",
+      "key": "markConversationUnread",
       "status": "not-applicable",
       "mobile": "",
       "workstream": "W1.1",
@@ -4094,6 +4390,14 @@
       "mobile": "SignalDetail",
       "workstream": "W2.4",
       "notes": "mark read also from SignalsList"
+    },
+    {
+      "kind": "api",
+      "key": "markUpgradeReportSeen",
+      "status": "implemented",
+      "mobile": "src/screens/system/WhatChangedTab.tsx",
+      "workstream": "W4.4",
+      "notes": "Status / Health"
     },
     {
       "kind": "api",
@@ -4169,6 +4473,14 @@
     },
     {
       "kind": "api",
+      "key": "previewAuthority",
+      "status": "implemented",
+      "mobile": "src/screens/organization/EmployeeAuthority.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "previewCaptainSelection",
       "status": "implemented",
       "mobile": "src/screens/operations/mission/CaptainSelectionSection.tsx",
@@ -4198,6 +4510,22 @@
       "mobile": "src/screens/configuration/ProjectProfilesTab, ProjectProfileDetail",
       "workstream": "AG-1.30",
       "notes": "Project profiles"
+    },
+    {
+      "kind": "api",
+      "key": "previewExecutive",
+      "status": "implemented",
+      "mobile": "src/screens/executives/ExecutiveCreateScreen.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewFreeze",
+      "status": "implemented",
+      "mobile": "src/components/freezes/FreezeSheets.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -4337,11 +4665,27 @@
     },
     {
       "kind": "api",
-      "key": "rejectAskProposal",
+      "key": "rejectProposal",
       "status": "implemented",
       "mobile": "useAskConversation",
       "workstream": "W1.1",
       "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "releaseFreeze",
+      "status": "implemented",
+      "mobile": "src/components/freezes/FreezeSheets.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "removeOfficeMember",
+      "status": "implemented",
+      "mobile": "src/screens/executives/ExecutiveDetailScreen.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4449,6 +4793,14 @@
     },
     {
       "kind": "api",
+      "key": "retireExecutive",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives. An executive is an employee: its page on the phone retires it through retireEmployee."
+    },
+    {
+      "kind": "api",
       "key": "retryCheckRun",
       "status": "implemented",
       "mobile": "src/screens/delivery/CheckRunsTab.tsx, CheckRunDetail.tsx",
@@ -4462,6 +4814,22 @@
       "mobile": "MissionsList",
       "workstream": "W2.2",
       "notes": "Missions; also the Approvals center (W1.3)"
+    },
+    {
+      "kind": "api",
+      "key": "revealCredential",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
+    },
+    {
+      "kind": "api",
+      "key": "revokeAuthority",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4489,19 +4857,27 @@
     },
     {
       "kind": "api",
+      "key": "rotateCredential",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
+    },
+    {
+      "kind": "api",
+      "key": "rotateCredentialsIssuedBeforeUpgrade",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
+    },
+    {
+      "kind": "api",
       "key": "runAdHocFleetAction",
       "status": "implemented",
       "mobile": "src/screens/fleetActions",
       "workstream": "W3.2",
       "notes": "Fleet Actions"
-    },
-    {
-      "kind": "api",
-      "key": "runAskQuickAction",
-      "status": "implemented",
-      "mobile": "useAskConversation",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
     },
     {
       "kind": "api",
@@ -4526,6 +4902,14 @@
       "mobile": "src/screens/delivery/CheckRunsTab.tsx, CheckRunDetail.tsx",
       "workstream": "W4.1",
       "notes": "Check Runs"
+    },
+    {
+      "kind": "api",
+      "key": "runConversationAction",
+      "status": "implemented",
+      "mobile": "useAskConversation",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
     },
     {
       "kind": "api",
@@ -4569,7 +4953,7 @@
     },
     {
       "kind": "api",
-      "key": "sendAskMessage",
+      "key": "sendConversationMessage",
       "status": "implemented",
       "mobile": "useAskConversation",
       "workstream": "W1.1",
@@ -4601,7 +4985,15 @@
     },
     {
       "kind": "api",
-      "key": "setAskThreadCliPermissionPolicy",
+      "key": "setCaptainCliPermissionPolicy",
+      "status": "implemented",
+      "mobile": "src/screens/captains/CaptainDetailScreen.tsx",
+      "workstream": "W3.2",
+      "notes": "captain CLI permission policy on the captain pages"
+    },
+    {
+      "kind": "api",
+      "key": "setConversationCommandPolicy",
       "status": "implemented",
       "mobile": "AskContext",
       "workstream": "W1.2",
@@ -4609,11 +5001,19 @@
     },
     {
       "kind": "api",
-      "key": "setCaptainCliPermissionPolicy",
+      "key": "setEmployeeCliPermissionPolicy",
       "status": "implemented",
-      "mobile": "src/screens/captains/CaptainDetailScreen.tsx",
-      "workstream": "W3.2",
-      "notes": "captain CLI permission policy on the captain pages"
+      "mobile": "src/screens/organization/EmployeeDetail.tsx",
+      "workstream": "W1.2",
+      "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "setOfficeMember",
+      "status": "implemented",
+      "mobile": "src/screens/executives/ExecutiveDetailScreen.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -4633,19 +5033,27 @@
     },
     {
       "kind": "api",
+      "key": "signOut",
+      "status": "implemented",
+      "mobile": "src/auth/AuthContext.tsx",
+      "workstream": "W0.4",
+      "notes": "Auth. Sign-out ends the session on the Admiral (DELETE /api/v1/account/session with the profile's own session, so it also works for a profile that is not the active one)."
+    },
+    {
+      "kind": "api",
+      "key": "snoozeInboxItem",
+      "status": "implemented",
+      "mobile": "src/components/approvals/SnoozeButton.tsx",
+      "workstream": "W1.3",
+      "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
       "key": "startRunbookExecution",
       "status": "implemented",
       "mobile": "src/screens/delivery/RunbooksTab.tsx, RunbookDetail.tsx",
       "workstream": "W4.1",
       "notes": "Runbooks"
-    },
-    {
-      "kind": "api",
-      "key": "stopAllCaptains",
-      "status": "implemented",
-      "mobile": "src/screens/captains",
-      "workstream": "W3.2",
-      "notes": "Captains"
     },
     {
       "kind": "api",
@@ -4697,7 +5105,7 @@
     },
     {
       "kind": "api",
-      "key": "summarizeAskThread",
+      "key": "summarizeConversation",
       "status": "implemented",
       "mobile": "AskContext",
       "workstream": "W1.1",
@@ -4753,14 +5161,6 @@
     },
     {
       "kind": "api",
-      "key": "updateAskThread",
-      "status": "implemented",
-      "mobile": "AskContext",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
-    },
-    {
-      "kind": "api",
       "key": "updateBacklogItem",
       "status": "implemented",
       "mobile": "src/screens/objectives",
@@ -4793,9 +5193,25 @@
     },
     {
       "kind": "api",
+      "key": "updateConversation",
+      "status": "implemented",
+      "mobile": "AskContext",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
       "key": "updateCredential",
       "status": "implemented",
       "mobile": "src/screens/system/CredentialsTab.tsx",
+      "workstream": "W4.4",
+      "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "updateCredentialApprovals",
+      "status": "implemented",
+      "mobile": "src/screens/system/LentApprovalsSheet.tsx",
       "workstream": "W4.4",
       "notes": "Credentials (admin)"
     },
@@ -4822,6 +5238,14 @@
       "mobile": "src/screens/delivery/EnvironmentsTab.tsx, EnvironmentDetail.tsx",
       "workstream": "W4.1",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "updateExecutive",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives. An executive is an employee: its page on the phone changes it through updateEmployee (Organization > employee > Edit)."
     },
     {
       "kind": "api",
@@ -5089,70 +5513,6 @@
     },
     {
       "kind": "event",
-      "key": "ask.chunk",
-      "status": "implemented",
-      "mobile": "AskContext, useAskConversation",
-      "workstream": "W1.1",
-      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
-    },
-    {
-      "kind": "event",
-      "key": "ask.message",
-      "status": "implemented",
-      "mobile": "AskContext, useAskConversation",
-      "workstream": "W1.1",
-      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
-    },
-    {
-      "kind": "event",
-      "key": "ask.proposal",
-      "status": "implemented",
-      "mobile": "AskContext, useAskConversation",
-      "workstream": "W1.1",
-      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
-    },
-    {
-      "kind": "event",
-      "key": "ask.thinking",
-      "status": "implemented",
-      "mobile": "AskContext, useAskConversation",
-      "workstream": "W1.1",
-      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
-    },
-    {
-      "kind": "event",
-      "key": "ask.thread",
-      "status": "implemented",
-      "mobile": "AskContext, useAskConversation",
-      "workstream": "W1.1",
-      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
-    },
-    {
-      "kind": "event",
-      "key": "ask.tool",
-      "status": "implemented",
-      "mobile": "AskContext, useAskConversation",
-      "workstream": "W1.1",
-      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
-    },
-    {
-      "kind": "event",
-      "key": "ask.turn",
-      "status": "implemented",
-      "mobile": "AskContext, useAskConversation",
-      "workstream": "W1.1",
-      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
-    },
-    {
-      "kind": "event",
-      "key": "ask.work",
-      "status": "implemented",
-      "mobile": "AskContext, useAskConversation",
-      "workstream": "W1.1",
-      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
-    },
-    {
-      "kind": "event",
       "key": "captain-selection.changed",
       "status": "implemented",
       "mobile": "src/screens/operations/mission/CaptainSelectionSection.tsx",
@@ -5169,11 +5529,67 @@
     },
     {
       "kind": "event",
+      "key": "conversation.changed",
+      "status": "implemented",
+      "mobile": "AskContext, useAskConversation",
+      "workstream": "W1.1",
+      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.chunk",
+      "status": "implemented",
+      "mobile": "AskContext, useAskConversation",
+      "workstream": "W1.1",
+      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.message",
+      "status": "implemented",
+      "mobile": "AskContext, useAskConversation",
+      "workstream": "W1.1",
+      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.thinking",
+      "status": "implemented",
+      "mobile": "AskContext, useAskConversation",
+      "workstream": "W1.1",
+      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.tool",
+      "status": "implemented",
+      "mobile": "AskContext, useAskConversation",
+      "workstream": "W1.1",
+      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.work",
+      "status": "implemented",
+      "mobile": "AskContext, useAskConversation",
+      "workstream": "W1.1",
+      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
+    },
+    {
+      "kind": "event",
       "key": "deployment.changed",
       "status": "implemented",
       "mobile": "NotificationContext",
       "workstream": "W0.6",
       "notes": "notification center and toast (shared lib/notificationEvents)"
+    },
+    {
+      "kind": "event",
+      "key": "employee.inbox.changed",
+      "status": "implemented",
+      "mobile": "AskContext, useAskConversation",
+      "workstream": "W1.1",
+      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
     },
     {
       "kind": "event",
@@ -5337,6 +5753,22 @@
     },
     {
       "kind": "event",
+      "key": "proposal.changed",
+      "status": "implemented",
+      "mobile": "AskContext, useAskConversation",
+      "workstream": "W1.1",
+      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
+    },
+    {
+      "kind": "event",
+      "key": "turn.changed",
+      "status": "implemented",
+      "mobile": "AskContext, useAskConversation",
+      "workstream": "W1.1",
+      "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
+    },
+    {
+      "kind": "event",
       "key": "voyage.changed",
       "status": "implemented",
       "mobile": "NotificationContext",
@@ -5348,70 +5780,6 @@
       "key": "settings.admiralPort",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerSettingsTab.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.historyTurns",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.narrateMilestones",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.narrationTimeoutSeconds",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.proposalExpiryMinutes",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.reportResultsOnCompletion",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.trackerIntervalSeconds",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.ask.turnTimeoutMinutes",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerPolicySections.tsx",
       "workstream": "W4.4",
       "notes": ""
     },
@@ -5452,6 +5820,62 @@
       "key": "settings.docksDirectory",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerSettingsTab.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.historyTurns",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.narrateMilestones",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.narrationTimeoutSeconds",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.reportResultsOnCompletion",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.trackerIntervalSeconds",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.executives.turnTimeoutMinutes",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
       "workstream": "W4.4",
       "notes": ""
     },
@@ -5593,14 +6017,6 @@
     },
     {
       "kind": "setting",
-      "key": "settings.permissions.askDefaultPolicy",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerSettingsTab.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
       "key": "settings.permissions.missionDefaultPolicy",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx",
@@ -5609,19 +6025,19 @@
     },
     {
       "kind": "setting",
-      "key": "settings.permissions.promptTimeoutSeconds",
+      "key": "settings.permissions.promptParkSeconds",
       "status": "implemented",
-      "mobile": "src/screens/system/ServerSettingsTab.tsx",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
       "workstream": "W4.4",
       "notes": ""
     },
     {
       "kind": "setting",
-      "key": "settings.permissions.timeoutDecision",
+      "key": "settings.permissions.turnDefaultPolicy",
       "status": "implemented",
       "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4",
-      "notes": "CLI permission settings save Deny/Approve timeout defaults. Dispatch and fleet-action forms expose per-run overrides."
+      "workstream": "W4.4",
+      "notes": ""
     },
     {
       "kind": "setting",
@@ -5873,23 +6289,23 @@
     },
     {
       "kind": "setting",
-      "key": "settings.retention.askThreadArchiveAfterDays",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
-      "key": "settings.retention.askThreadDeleteAfterDays",
-      "status": "implemented",
-      "mobile": "src/screens/system/ServerPolicySections.tsx",
-      "workstream": "W4.4",
-      "notes": ""
-    },
-    {
-      "kind": "setting",
       "key": "settings.retention.cliPermissionRequestRetentionDays",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.conversationArchiveAfterDays",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.conversationDeleteAfterDays",
       "status": "implemented",
       "mobile": "src/screens/system/ServerPolicySections.tsx",
       "workstream": "W4.4",

@@ -24,7 +24,7 @@ namespace Test.Shared.Suites.E2E
                     using HttpResponseMessage created = await rest.PostAsync("/api/v1/vessels", JsonHelper.ToJsonContent(new { Name="contract", RepoUrl="https://example.invalid/repo", Active=false }), ct);
                     AssertStatusCode(HttpStatusCode.Created, created);
                     Vessel vessel = await JsonHelper.DeserializeAsync<Vessel>(created);
-                    using McpToolClient mcp = new(fx.McpUrl+"/mcp", null, new Dictionary<string,string> { ["X-Api-Key"]=fx.ApiKey });
+                    using McpToolClient mcp = new(fx.McpUrl+"/mcp", null, new Dictionary<string,string> { ["Authorization"] = "Bearer " + fx.AdminToken });
                     await mcp.InitializeAsync();
                     // A removed argument is refused before the handler runs, with its replacement.
                     Armada.Runtimes.Mcp.McpToolCallResult added = await mcp.CallToolResultAsync("add_vessel", JsonHelper.Serialize(new { fleetId="flt_fixture", name="old input", repoUrl="https://example.invalid/repo", allowConcurrentMissions=true }));
@@ -122,7 +122,7 @@ namespace Test.Shared.Suites.E2E
                     AssertContains("StaleConcurrencyRevision", await stale.Content.ReadAsStringAsync(ct));
                     AssertEqual(77, fx.Settings.Concurrency.StarvationWarningMinutes, "a stale update changes nothing");
 
-                    using McpToolClient mcp = new(fx.McpUrl+"/mcp", null, new Dictionary<string,string> { ["X-Api-Key"]=fx.ApiKey });
+                    using McpToolClient mcp = new(fx.McpUrl+"/mcp", null, new Dictionary<string,string> { ["Authorization"] = "Bearer " + fx.AdminToken });
                     await mcp.InitializeAsync();
                     Armada.Runtimes.Mcp.McpToolCallResult mcpTree = await mcp.CallToolResultAsync("voyage_tree", JsonHelper.Serialize(new { voyageId=voyage.Id }));
                     AssertFalse(mcpTree.IsError, mcpTree.Text);

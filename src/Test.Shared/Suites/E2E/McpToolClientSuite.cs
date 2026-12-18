@@ -60,7 +60,7 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
 
-                using (McpToolClient client = new McpToolClient(Endpoint(fx)))
+                using (McpToolClient client = new McpToolClient(Endpoint(fx), null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }))
                 {
                     await client.InitializeAsync().ConfigureAwait(false);
                     List<McpRemoteTool> tools = await client.ListToolsAsync().ConfigureAwait(false);
@@ -75,7 +75,7 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
 
-                using (McpToolClient client = new McpToolClient(Endpoint(fx)))
+                using (McpToolClient client = new McpToolClient(Endpoint(fx), null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }))
                 {
                     await client.InitializeAsync().ConfigureAwait(false);
                     List<McpRemoteTool> tools = await client.ListToolsAsync().ConfigureAwait(false);
@@ -84,7 +84,7 @@ namespace Test.Shared.Suites.E2E
                     foreach (string employee in new[] { LegacyPersonaDuties.Worker, LegacyPersonaDuties.Architect, LegacyPersonaDuties.Judge, LegacyPersonaDuties.Recorder })
                     {
                         List<string> scope = DutyToolScope.ForDuty(DutyResolver.OfName(employee));
-                        foreach (string name in scope) AssertTrue(HasTool(tools, name), employee + " scope names " + name + ", which the MCP server must advertise");
+                        foreach (string name in scope) AssertTrue(fx.Server.RegisteredMcpTools.Contains(name), employee + " scope names " + name + ", which the MCP server must have");
                         long scopedTokens = ApiContextCompactor.EstimateToolTokens(catalog.Where(t => scope.Contains(t.Name)).ToList());
                         AssertTrue(scopedTokens * 10 < catalogTokens, employee + " scope costs about " + scopedTokens + " schema tokens against " + catalogTokens + " for " + catalog.Count + " tools");
                     }
@@ -95,7 +95,7 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
 
-                using (McpToolClient client = new McpToolClient(Endpoint(fx)))
+                using (McpToolClient client = new McpToolClient(Endpoint(fx), null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }))
                 {
                     await client.InitializeAsync().ConfigureAwait(false);
 
@@ -116,7 +116,7 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
 
-                using (McpToolClient client = new McpToolClient(Endpoint(fx)))
+                using (McpToolClient client = new McpToolClient(Endpoint(fx), null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }))
                 {
                     await client.InitializeAsync().ConfigureAwait(false);
 

@@ -23,6 +23,8 @@ def _get_kwargs(
     is_success: bool | Unset = UNSET,
     from_utc: str | Unset = UNSET,
     to_utc: str | Unset = UNSET,
+    bucket_minutes: int | Unset = UNSET,
+    success_only: bool | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -52,6 +54,10 @@ def _get_kwargs(
     params["fromUtc"] = from_utc
 
     params["toUtc"] = to_utc
+
+    params["bucketMinutes"] = bucket_minutes
+
+    params["successOnly"] = success_only
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -89,6 +95,8 @@ def sync(
     is_success: bool | Unset = UNSET,
     from_utc: str | Unset = UNSET,
     to_utc: str | Unset = UNSET,
+    bucket_minutes: int | Unset = UNSET,
+    success_only: bool | Unset = UNSET,
 ) -> EnumerationResultOfRequestHistoryEntry:
     """List request-history entries
 
@@ -110,6 +118,8 @@ def sync(
         is_success (bool | Unset): Optional success-state filter
         from_utc (str | Unset): Optional lower bound UTC timestamp
         to_utc (str | Unset): Optional upper bound UTC timestamp
+        bucket_minutes (int | Unset): Filter: bucketMinutes
+        success_only (bool | Unset): Another name for isSuccess
 
     """
 
@@ -128,6 +138,8 @@ def sync(
             is_success=is_success,
             from_utc=from_utc,
             to_utc=to_utc,
+            bucket_minutes=bucket_minutes,
+            success_only=success_only,
         ),
         _parse_response,
     )
@@ -149,6 +161,8 @@ async def asyncio(
     is_success: bool | Unset = UNSET,
     from_utc: str | Unset = UNSET,
     to_utc: str | Unset = UNSET,
+    bucket_minutes: int | Unset = UNSET,
+    success_only: bool | Unset = UNSET,
 ) -> EnumerationResultOfRequestHistoryEntry:
     """List request-history entries
 
@@ -170,6 +184,8 @@ async def asyncio(
         is_success (bool | Unset): Optional success-state filter
         from_utc (str | Unset): Optional lower bound UTC timestamp
         to_utc (str | Unset): Optional upper bound UTC timestamp
+        bucket_minutes (int | Unset): Filter: bucketMinutes
+        success_only (bool | Unset): Another name for isSuccess
 
     """
 
@@ -188,6 +204,8 @@ async def asyncio(
             is_success=is_success,
             from_utc=from_utc,
             to_utc=to_utc,
+            bucket_minutes=bucket_minutes,
+            success_only=success_only,
         ),
         _parse_response,
     )

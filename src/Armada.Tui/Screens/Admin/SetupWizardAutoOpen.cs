@@ -4,13 +4,14 @@ namespace Armada.Tui.Screens.Admin
     using System.Collections.Generic;
     using System.Threading.Tasks;
     using Armada.Client.Models;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
     /// Opens the setup wizard after sign-in with the dashboard's rules: a completely empty deployment (no fleets,
     /// vessels, or captains) always opens it and clears the "setup completed" preference; otherwise it opens while
     /// a fleet, vessel, or captain is missing unless setup was completed (or skipped) before. When the check fails,
-    /// it opens.
+    /// it opens. When the wizard stays closed, the first sign-in after an upgrade opens What Changed instead.
     /// </summary>
     public static class SetupWizardAutoOpen
     {
@@ -59,8 +60,9 @@ namespace Armada.Tui.Screens.Admin
         /// the wizard when it should open.
         /// </summary>
         /// <param name="context">Context.</param>
+        /// <param name="open">False reads only what the sign-in needs to know and stays on the current page.</param>
         /// <returns>The background task.</returns>
-        public static Task CheckAsync(TuiContext context)
+        public static Task CheckAsync(TuiContext context, bool open = true)
         {
             if (context == null) throw new ArgumentNullException(nameof(context));
             return Task.Run(async () =>
@@ -82,9 +84,21 @@ namespace Armada.Tui.Screens.Admin
                     // Unknown state opens the wizard, as in the dashboard.
                 }
 
+                UpgradeReportPage? changed = null;
+                try
+                {
+                    changed = await context.Client.Status.GetUpgradeReportAsync(CredentialClientEnum.Tui).ConfigureAwait(false);
+                }
+                catch (Exception)
+                {
+                    // The page stays reachable by its address.
+                }
+
                 context.Dispatcher.Post(() =>
                 {
                     if (!context.Session.IsSignedIn) return;
+                    context.Session.ServerUpgraded = changed?.Report != null;
+                    if (!open) return;
                     SetupWizardDecision decision = Decide(hasFleet, hasVessel, hasCaptain, context.Prefs.Current.SetupCompleted);
                     if (decision.ClearCompleted && context.Prefs.Current.SetupCompleted)
                     {
@@ -93,6 +107,7 @@ namespace Armada.Tui.Screens.Admin
                     }
 
                     if (decision.Open) context.Navigate(Route);
+                    else if (changed != null && changed.Show) context.Navigate(WhatChangedScreen.Path);
                 });
             });
         }
@@ -110,13 +125,8 @@ namespace Armada.Tui.Screens.Admin
             bool skipNext = explicitStartRoute;
             context.Session.SignedIn += (s, e) =>
             {
-                if (skipNext)
-                {
-                    skipNext = false;
-                    return;
-                }
-
-                _ = CheckAsync(context);
+                _ = CheckAsync(context, !skipNext);
+                skipNext = false;
             };
         }
 

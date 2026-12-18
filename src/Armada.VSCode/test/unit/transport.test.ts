@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { describe, it } from 'node:test';
-import { enumerateBlackBox } from '@armada/client';
+import { enumerateBlackBox } from 'armada-ai-client';
 import { describeError, hasStatus, needsConnection, NotConnectedError } from '../../src/transport/errors';
 import {
   credentialHeaders,
@@ -53,15 +53,15 @@ describe('host client', () => {
     assert.deepStrictEqual(mock.requests.map((r) => r.headers['X-Armada-Contract']), ['2.0', '2.0', '2.0']);
   });
 
-  it('sends a bearer token, or the settings API key as X-Api-Key, with every shared-client request', async () => {
+  it('sends a token as a bearer, or a session as X-Token, with every shared-client request', async () => {
     const mock = new MockFetch().on('POST', '/api/v1/blackbox/enumerate', { json: page([]) });
     useMock(mock, { secret: 'tok-1', header: 'Bearer' });
     await enumerateBlackBox({});
-    useMock(mock, { secret: 'ak_local', header: 'X-Api-Key' });
+    useMock(mock, { secret: 'ses-1', header: 'X-Token' });
     await enumerateBlackBox({});
     assert.strictEqual(mock.requests[0].headers.Authorization, 'Bearer tok-1');
     assert.strictEqual(mock.requests[0].headers['X-Api-Key'], undefined);
-    assert.strictEqual(mock.requests[1].headers['X-Api-Key'], 'ak_local');
+    assert.strictEqual(mock.requests[1].headers['X-Token'], 'ses-1');
     assert.strictEqual(mock.requests[1].headers.Authorization, undefined);
     assert.ok(mock.requests[0].url.startsWith(`${BASE}/api/v1/`));
     assert.deepStrictEqual(credentialHeaders(undefined), {});
@@ -110,7 +110,7 @@ describe('host client', () => {
     assert.strictEqual(normalizeBaseUrl('https://armada.example.com/'), 'https://armada.example.com');
     assert.strictEqual(dashboardPageUrl('http://a/dashboard/', '/missions?tab=blackbox'), 'http://a/dashboard/missions?tab=blackbox');
     assert.strictEqual(dashboardPageUrl('http://a/dashboard', '/'), 'http://a/dashboard/');
-    assert.strictEqual(dashboardAskUrl('http://a/dashboard', 'why & how?'), 'http://a/dashboard/ask?prompt=why%20%26%20how%3F');
+    assert.strictEqual(dashboardAskUrl('http://a/dashboard', 'why & how?'), 'http://a/dashboard/executives?prompt=why%20%26%20how%3F');
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatWaitDuration, slotWaitSeconds, summarizeWaits, waitBreakdown, waitDetailText, waitGateLabel } from './missionWaits';
-import type { MissionWaitInterval } from '@armada/client/types/models';
+import type { MissionWaitInterval } from 'armada-ai-client/types/models';
 
 function interval(gate: MissionWaitInterval['gate'], start: string, end: string | null): MissionWaitInterval {
   return { id: 'mwi_' + start, tenantId: null, missionId: 'msn_1', vesselId: null, voyageId: null, captainId: null, gate, startedUtc: start, endedUtc: end, detail: null };

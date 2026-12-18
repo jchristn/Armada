@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getMissionHistory } from '@armada/client';
-import type { MissionHistorySummaryResult, Vessel, Fleet } from '@armada/client/types/models';
+import { getMissionHistory } from 'armada-ai-client';
+import type { MissionHistorySummaryResult, Vessel, Fleet } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import LoadingIndicator from './shared/LoadingIndicator';
 import LoadingValue from './shared/LoadingValue';

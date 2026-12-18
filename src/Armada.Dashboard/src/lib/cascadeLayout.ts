@@ -1,4 +1,4 @@
-import type { BlackBoxCascadeEdge, BlackBoxCascadeGraph, BlackBoxCascadeNode } from '@armada/client/types/blackbox';
+import type { BlackBoxCascadeEdge, BlackBoxCascadeGraph, BlackBoxCascadeNode } from 'armada-ai-client/types/blackbox';
 
 export const CASCADE_NODE_WIDTH = 210;
 export const CASCADE_NODE_HEIGHT = 58;

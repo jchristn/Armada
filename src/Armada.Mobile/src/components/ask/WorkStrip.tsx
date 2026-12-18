@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import type { AskTrackedWork } from '@armada/client/types/models';
+import type { TrackedWork } from 'armada-ai-client/types/models';
 import { entityTypeLabel, isWorkActive } from '@dashboard/lib/askWork';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -11,7 +11,7 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { statusTone } from './statusTone';
 
 /** Collapsible "Work in this conversation" strip (the dashboard's AskWorkStrip): every tracked item with a live status chip. */
-export function WorkStrip({ work, onSelect }: { work: AskTrackedWork[]; onSelect: (work: AskTrackedWork) => void }) {
+export function WorkStrip({ work, onSelect }: { work: TrackedWork[]; onSelect: (work: TrackedWork) => void }) {
   const { t } = useLocale();
   const { colors } = useTheme();
   const [open, setOpen] = useState(true);

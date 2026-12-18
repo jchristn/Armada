@@ -343,28 +343,6 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(status.TotalCaptains >= 0);
             }));
 
-            cases.Add(CaseAsync("stop_all_returns_all_stopped", "StopAll_ReturnsAllStopped", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                int restPort = fx.RestPort;
-
-                try
-                {
-                    JsonElement resp = await WsCommandAsync(restPort, "stop_all").ConfigureAwait(false);
-                    AssertEqual("command.result", resp.GetProperty("type").GetString());
-                    AssertEqual("stop_all", resp.GetProperty("action").GetString());
-                    AssertEqual("all_stopped", resp.GetProperty("data").GetProperty("status").GetString());
-                }
-                catch (TaskCanceledException)
-                {
-                    // StopAll may take longer than expected with many active captains - acceptable
-                }
-                catch (System.Net.WebSockets.WebSocketException)
-                {
-                    // StopAll may close the WebSocket connection - acceptable
-                }
-            }));
-
             // Fleet Tests
             cases.Add(CaseAsync("list_fleets_empty_returns_empty_list", "ListFleets_Empty_ReturnsEmptyList", TestTags.Positive, async () =>
             {
@@ -1200,7 +1178,7 @@ namespace Test.Shared.Suites.E2E
                     AllowedDuties = new List<DutyEnum> { DutyEnum.Build, DutyEnum.Judge },
                     ReasoningEffort = ReasoningEffortEnum.High,
                     Tier = CaptainTierEnum.Premium,
-                    RuntimeOptionsJson = "{\"autoApprove\":true}",
+                    RuntimeOptionsJson = "{\"promptVariant\":\"Lean\"}",
                     CliPermissionPolicy = CliPermissionPolicyEnum.ApproveInArmada,
                     MaxConcurrency = 2,
                     UsageCaptureEnabled = false,
@@ -1230,15 +1208,15 @@ namespace Test.Shared.Suites.E2E
                     Captain stored = DeserializeData<Captain>(readResponse);
 
                     AssertEqual(captainId, created.Id);
-                    AssertEqual(Armada.Core.Constants.SystemTenantId, stored.TenantId, "the caller owns the captain, whatever the body says");
-                    AssertEqual(Armada.Core.Constants.SystemUserId, stored.UserId);
+                    AssertEqual(Armada.Core.Constants.DefaultTenantId, stored.TenantId, "the caller owns the captain, whatever the body says");
+                    AssertEqual(Armada.Core.Constants.DefaultUserId, stored.UserId);
                     AssertEqual(captainName, stored.Name);
                     AssertEqual(AgentRuntimeEnum.ClaudeCode, stored.Runtime);
                     AssertEqual("Keep changes small.", stored.SystemInstructions);
                     AssertEqual("Build,Judge", String.Join(",", stored.AllowedDuties));
                     AssertEqual((ReasoningEffortEnum?)ReasoningEffortEnum.High, stored.ReasoningEffort);
                     AssertEqual((CaptainTierEnum?)CaptainTierEnum.Premium, stored.Tier);
-                    AssertEqual("{\"autoApprove\":true}", stored.RuntimeOptionsJson);
+                    AssertNull(stored.RuntimeOptionsJson, "only Mux captains have runtime options");
                     AssertEqual((CliPermissionPolicyEnum?)CliPermissionPolicyEnum.ApproveInArmada, stored.CliPermissionPolicy);
                     AssertEqual(2, stored.MaxConcurrency, "the requested concurrency is kept");
                     AssertEqual((bool?)false, stored.UsageCaptureEnabled, "the usage capture opt-out is kept");

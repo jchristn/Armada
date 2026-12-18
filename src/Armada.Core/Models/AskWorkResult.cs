@@ -7,7 +7,7 @@ namespace Armada.Core.Models
     /// <summary>
     /// The outcome of finished tracked work, built from typed data Armada already stores (mission status and failure
     /// reason, the captain's final message, check runs and their test results, landing outcome, diff size, and elapsed
-    /// time). Used to write the final milestone of an Ask Armada thread and the context of the captain's report.
+    /// time). Used to write the final milestone of a conversation and the context of the captain's report.
     /// </summary>
     public class AskWorkResult
     {

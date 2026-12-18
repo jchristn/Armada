@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { BlackBoxResolution, BlackBoxResolveRequest } from '@armada/client/types/blackbox';
+import type { BlackBoxResolution, BlackBoxResolveRequest } from 'armada-ai-client/types/blackbox';
 import { BottomSheet, Button, SelectField, TextField } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';

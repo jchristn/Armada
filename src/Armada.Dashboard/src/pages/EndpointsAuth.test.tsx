@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import Endpoints from './Endpoints';
 import { asPage } from '../test/asPage';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   createCaptain: vi.fn(), listModelEndpoints: vi.fn(), enumerateModelEndpoints: vi.fn(), duplicateModelEndpoint: vi.fn(), createModelEndpoint: vi.fn(), updateModelEndpoint: vi.fn(), deleteModelEndpoint: vi.fn(),
   validateModelEndpoint: vi.fn(), healthCheckModelEndpoints: vi.fn(),
 }));

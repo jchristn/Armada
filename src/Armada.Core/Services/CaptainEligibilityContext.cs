@@ -19,6 +19,11 @@ namespace Armada.Core.Services
         /// Captains this stage was rerouted away from for time, with the reason (R17-4.5).
         /// </summary>
         public Dictionary<string, string> StageExclusions { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// The only captains the mission may use, or null for no limit.
+        /// </summary>
+        public HashSet<string>? AllowedCaptainIds { get; set; } = null;
         public bool UsageFallbackAuthorized { get; set; }
         public bool UsageFallbackRequired { get; set; }
         public bool TieredUpToRequestedCaptain { get; set; } = false;

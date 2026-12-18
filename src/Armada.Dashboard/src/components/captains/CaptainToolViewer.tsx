@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLocale } from '../../context/LocaleContext';
-import { getCaptainTools } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
+import { getCaptainTools } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
 import DataTable, { type DataTableColumn, type DataTablePagination } from '../shared/DataTable';
 import LoadingIndicator from '../shared/LoadingIndicator';
-import type { CaptainToolAccessResult, CaptainToolServerSummary, CaptainToolSummary, CaptainToolsQuery, EnumerationResult } from '@armada/client/types/models';
+import type { CaptainToolAccessResult, CaptainToolServerSummary, CaptainToolSummary, CaptainToolsQuery, EnumerationResult } from 'armada-ai-client/types/models';
 
 interface CaptainToolViewerProps {
   open: boolean;

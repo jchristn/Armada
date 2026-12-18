@@ -1,9 +1,9 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, listCaptains, createCaptain, updateCaptain, deleteCaptain, stopCaptain, recallCaptain, stopAllCaptains, restartCaptain, getCaptainTools, getStageSpeed, enumerateModelEndpoints, evaluateCaptain, setCaptainCliPermissionPolicy } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { ModelEndpoint, ModelEvaluationOptions, ModelProbeDepth } from '@armada/client/types/models';
-import type { Captain, CaptainToolAccessResult } from '@armada/client/types/models';
+import { apiErrorMessage, listCaptains, createCaptain, updateCaptain, deleteCaptain, stopCaptain, recallCaptain, restartCaptain, getCaptainTools, getStageSpeed, enumerateModelEndpoints, evaluateCaptain, setCaptainCliPermissionPolicy } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { ModelEndpoint, ModelEvaluationOptions, ModelProbeDepth } from 'armada-ai-client/types/models';
+import type { Captain, CaptainToolAccessResult } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
@@ -12,8 +12,9 @@ import MuxRuntimeFields from '../components/captains/MuxRuntimeFields';
 import CaptainTierBadge from '../components/shared/CaptainTierBadge';
 import CaptainToolViewer from '../components/captains/CaptainToolViewer';
 import StageSpeedChip from '../components/captains/StageSpeedChip';
+import { activeWorkFreezes, releaseWorkFreezes, stopAllWork } from '../lib/workFreeze';
 import { slowCaptainMap } from '../lib/stageSpeed';
-import type { StageDurationObservation } from '@armada/client/types/models';
+import type { StageDurationObservation } from 'armada-ai-client/types/models';
 import ModelEvaluateDialog from '../components/ModelEvaluateDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import CopyButton from '../components/shared/CopyButton';
@@ -28,8 +29,7 @@ import { useAuth } from '../context/AuthContext';
 import CliPermissionPolicySelect from '../components/cliPermissions/CliPermissionPolicySelect';
 import { canCaptainStartPlanning } from '../lib/captains';
 import { isMuxRuntime } from '../lib/mux';
-import { supportsAutoApproveSwitch } from '../lib/captainApproval';
-import { CAPTAIN_AUTO_APPROVE_TOOLTIP, CAPTAIN_CLI_POLICY_TOOLTIP, CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP, CAPTAIN_NAME_TOOLTIP, CAPTAIN_REASONING_EFFORT_TOOLTIP, CAPTAIN_RUNTIME_TOOLTIP, CAPTAIN_SYSTEM_INSTRUCTIONS_TOOLTIP, CAPTAIN_TIER_TOOLTIP, buildCaptainCreatePayload, buildCaptainPayload, captainFormError, captainFormErrorMessage, captainFormFromCaptain, captainModelPlaceholder, captainModelTooltip, cliPolicyChanged, emptyCaptainForm, type CaptainFormState } from '../lib/captainForm';
+import { CAPTAIN_CLI_POLICY_TOOLTIP, CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP, CAPTAIN_NAME_TOOLTIP, CAPTAIN_REASONING_EFFORT_TOOLTIP, CAPTAIN_RUNTIME_TOOLTIP, CAPTAIN_SYSTEM_INSTRUCTIONS_TOOLTIP, CAPTAIN_TIER_TOOLTIP, buildCaptainCreatePayload, buildCaptainPayload, captainFormError, captainFormErrorMessage, captainFormFromCaptain, captainModelPlaceholder, captainModelTooltip, cliPolicyChanged, emptyCaptainForm, type CaptainFormState } from '../lib/captainForm';
 import { buildCaptainDuplicatePayload } from '../lib/duplicates';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { PLANNING_PATH } from '../lib/navTargets';
@@ -352,16 +352,35 @@ export default function Captains() {
     });
   }
 
-  function handleStopAll() {
+  // Stops everything with a freeze of the tenant. While one holds it, the same button releases it.
+  async function handleStopAll() {
+    let frozen: Awaited<ReturnType<typeof activeWorkFreezes>>;
+    try { frozen = await activeWorkFreezes(); } catch (e) { setError(apiErrorMessage(e, t('Stop all failed.'))); return; }
+    if (frozen.length > 0) {
+      setConfirm({
+        open: true,
+        title: t('Release Freeze'),
+        message: t('All work is frozen. Release it? Waiting missions start again.'),
+        onConfirm: async () => {
+          setConfirm(c => ({ ...c, open: false }));
+          try {
+            await releaseWorkFreezes(frozen);
+            pushToast('success', t('Freeze released.'));
+            load();
+          } catch (e) { setError(apiErrorMessage(e, t('Release failed.'))); }
+        },
+      });
+      return;
+    }
     setConfirm({
       open: true,
       title: t('Stop All Captains'),
-      message: t('Stop ALL captains? All captain processes will be terminated. This cannot be undone.'),
+      message: t('Stop ALL captains? Running missions are cancelled, with what they did kept on their branches. All other work waits until the freeze is released.'),
       onConfirm: async () => {
         setConfirm(c => ({ ...c, open: false }));
         try {
-          await stopAllCaptains();
-          pushToast('warning', t('All captains stopped.'));
+          const placed = await stopAllWork('Stop All on the Captains page');
+          pushToast('warning', placed.failures.length > 0 ? placed.failures.join(' ') : t('All captains stopped. New work waits until you release the freeze.'));
           load();
         } catch { setError(t('Stop all failed.')); }
       },
@@ -552,7 +571,7 @@ export default function Captains() {
                 {t('Delete Selected')} ({selected.length})
               </button>
             )}
-            <button className="btn btn-sm btn-danger" onClick={handleStopAll} title={t('Stop every working captain now: kill its process, mark its mission Failed and return it to Idle. You confirm first.')}>{t('Stop All')}</button>
+            <button className="btn btn-sm btn-danger" onClick={handleStopAll} title={t('Stop all running work now and hold the rest until you release the freeze. While work is frozen, this button releases it. You confirm first.')}>{t('Stop All')}</button>
             <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a captain: an AI agent worker that picks up and runs missions.')}>+ {t('Captain')}</button>
           </div>
         )}
@@ -648,12 +667,6 @@ export default function Captains() {
               <input type="checkbox" checked={form.active ?? true} onChange={e => setForm({ ...form, active: e.target.checked })} />
               <span>{t('Active')}</span>
             </label>
-            {supportsAutoApproveSwitch(form.runtime) && (
-              <label className="checkbox-row captain-auto-approve-field" title={t(CAPTAIN_AUTO_APPROVE_TOOLTIP)}>
-                <input type="checkbox" checked={form.autoApprove} onChange={e => setForm({ ...form, autoApprove: e.target.checked })} title={t(CAPTAIN_AUTO_APPROVE_TOOLTIP)} />
-                <span>{t('Auto-approve agent tool use (runs the CLI with its permission-bypass flag)')}</span>
-              </label>
-            )}
             <div className="captain-cli-policy-field">
               <label htmlFor="captain-cli-policy" title={t(CAPTAIN_CLI_POLICY_TOOLTIP)}>{t('CLI tool permissions')}</label>
               <CliPermissionPolicySelect
@@ -665,7 +678,7 @@ export default function Captains() {
                 ariaDescribedBy="captain-cli-policy-help"
               />
               <small id="captain-cli-policy-help" className="text-dim">
-                {t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit: missions follow the auto-approve option when it is set, then the server default; Ask conversations use the server default (Settings > CLI Tool Permissions). A conversation can override it.')}
+                {t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.')}
                 {!canManageCliPolicy && <> {t('Only admins can change this.')}</>}
               </small>
             </div>

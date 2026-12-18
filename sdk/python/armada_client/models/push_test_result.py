@@ -19,6 +19,7 @@ _WIRE_NAMES = camel_names(
     "TicketId",
     "Error",
     "Message",
+    "MessageKey",
 )
 
 
@@ -31,6 +32,7 @@ class PushTestResult:
         ticket_id (None | str | Unset):
         error (None | PushErrorCodeEnum | Unset):
         message (None | str | Unset):
+        message_key (None | str | Unset):
     """
 
     device_id: str
@@ -38,6 +40,7 @@ class PushTestResult:
     ticket_id: None | str | Unset = UNSET
     error: None | PushErrorCodeEnum | Unset = UNSET
     message: None | str | Unset = UNSET
+    message_key: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -65,6 +68,12 @@ class PushTestResult:
         else:
             message = self.message
 
+        message_key: None | str | Unset
+        if isinstance(self.message_key, Unset):
+            message_key = UNSET
+        else:
+            message_key = self.message_key
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -79,6 +88,8 @@ class PushTestResult:
             field_dict["Error"] = error
         if message is not UNSET:
             field_dict["Message"] = message
+        if message_key is not UNSET:
+            field_dict["MessageKey"] = message_key
 
         return field_dict
 
@@ -124,12 +135,22 @@ class PushTestResult:
 
         message = _parse_message(d.pop("Message", UNSET))
 
+        def _parse_message_key(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        message_key = _parse_message_key(d.pop("MessageKey", UNSET))
+
         push_test_result = cls(
             device_id=device_id,
             status=status,
             ticket_id=ticket_id,
             error=error,
             message=message,
+            message_key=message_key,
         )
 
         push_test_result.additional_properties = d

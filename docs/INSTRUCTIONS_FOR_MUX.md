@@ -6,7 +6,7 @@
 
 Mux talks to Armada through Armada's MCP server. The Admiral serves the modern **MCP Streamable HTTP** transport at `http://localhost:7891/mcp` (MCP port 7891; REST is on 7890). This is the recommended way to connect. If `rest.hostname` is a loopback address such as `127.0.0.1`, use that host in the URL instead of `localhost` (the listener answers only the host it is bound with).
 
-No credential is needed while the Admiral listens on a loopback hostname and `Mcp.AllowUnauthenticatedLoopback` is true (the default); such calls act as the default tenant's tenant admin. Otherwise every MCP call must carry a credential (`Authorization: Bearer`, `X-Token`, or `X-Api-Key`), which Mux can send with an `auth` block on the server entry (`"auth": { "type": "apikey", "apiKeyHeader": "X-Api-Key", "apiKeyValue": "<key>" }`).
+`armada mcp install` (after `armada login`) does all of this for you, with a harness token of its own. To write the entry yourself, make a token with `armada token create --kind harness --name mux` and send it as `Authorization: Bearer <token>`. Mux sends it with an `auth` block on the server entry (`"auth": { "type": "apikey", "apiKeyHeader": "Authorization", "apiKeyValue": "Bearer <token>" }`).
 
 ### Option A -- Interactive (`/mcp` in a Mux session)
 
@@ -29,7 +29,7 @@ mux
    - **transport**: `http`
    - **url**: `http://localhost:7891`
    - **mcp path**: `/mcp` (the default -- leave as-is)
-   - **auth**: `none`
+   - **auth**: an API key, header `Authorization`, value `Bearer <token>`
 
 Each server row shows a live connectivity glyph -- a filled circle when online (with its discovered tool count) or a hollow circle when offline. Once `armada` shows the filled circle with its tool count (146 in 1.0.0), you are connected. The server is saved to the Mux config directory's `mcp-servers.json`, so it loads automatically in future sessions.
 
@@ -40,7 +40,8 @@ Mux's headless MCP is off unless you pass `--mcp-config`. Create a Mux MCP confi
 ```json
 {
   "servers": [
-    { "name": "armada", "transport": "http", "url": "http://localhost:7891", "mcpPath": "/mcp" }
+    { "name": "armada", "transport": "http", "url": "http://localhost:7891", "mcpPath": "/mcp",
+      "auth": { "type": "apikey", "apiKeyHeader": "Authorization", "apiKeyValue": "Bearer <token>" } }
   ]
 }
 ```
@@ -54,12 +55,12 @@ mux --mcp-config ./armada.mcp.json print --yolo "what is the status of the fleet
 Or pass the config inline:
 
 ```bash
-mux print --yolo --mcp-config '{"servers":[{"name":"armada","transport":"http","url":"http://localhost:7891","mcpPath":"/mcp"}]}' "what is the status of the fleet?"
+mux print --yolo --mcp-config '{"servers":[{"name":"armada","transport":"http","url":"http://localhost:7891","mcpPath":"/mcp","auth":{"type":"apikey","apiKeyHeader":"Authorization","apiKeyValue":"Bearer <token>"}}]}' "what is the status of the fleet?"
 ```
 
 ### Option C -- stdio bridge (fallback)
 
-Armada's **stdio bridge** (`armada mcp stdio`) runs Armada's MCP tools in a subprocess that opens the local Armada database directly, so it needs no MCP port and no credential. It works only on the Admiral host, missions still run only while the Admiral server is running, and it lists the same tools as the HTTP MCP server, but `stop_server` and the fleet action tools (`create_fleet_action`, `update_fleet_action`, `delete_fleet_action`, `run_fleet_action`, `fleet_action_run_status`, `cancel_fleet_action_run`) need the Admiral process and answer an `Unavailable` error over stdio; use the HTTP endpoint for them:
+Armada's **stdio bridge** (`armada mcp stdio`) passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both. Use it like this:
 
 ```json
 {
@@ -80,6 +81,8 @@ Verify the connection with `mux probe --output-format json --require-tools` -- t
 # Armada Orchestrator Instructions
 
 You have access to the Armada multi-agent orchestration system via MCP tools. You are the **orchestrator** -- the reasoning layer that decomposes work, dispatches missions to worker agents (captains), monitors progress, and adapts when things go wrong.
+
+Your Armada entry holds a harness token of the person you work for. You have that person's permissions, except for the acts only a person may do, such as approving a deployment, deciding a review or creating a token: those answer `PersonOnly` unless the person lent your token that kind of approval. Do not retry a `PersonOnly` answer. Say what is waiting and where the person can decide it. If no Armada tool is available, or calls answer that the token is not accepted, ask the person to run `armada mcp install`.
 
 ## Concepts
 
@@ -235,6 +238,7 @@ enumerate({ entityType: "missions", voyageId: "vyg_...", maxResults: 25 })
 | `InProgress` | Captain is actively working |
 | `WorkProduced` | Captain finished and committed work; landing (merge, PR, or merge queue) not yet done |
 | `PullRequestOpen` | A pull request was opened; the mission completes once it is merged |
+| `WaitingForApproval` | Nobody answered a command prompt in time, so the run was stopped with its work kept; the answer in Needs You starts it again |
 | `Testing` | Informational in-flight phase reported by the captain |
 | `Review` | Awaiting human review (approve or reject) |
 | `Complete` | Done (work landed, or no landing needed) |
@@ -332,8 +336,8 @@ Boolean include flags (all default to `false`): `includeDescription` (missions, 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `get_vessel` | `vesselId` (required) | Get vessel details |
-| `add_vessel` | `name` (required), `repoUrl` (required), `fleetId` (required), `defaultBranch` (default: "main"), `workingDirectory`, `projectContext`, `styleGuide`, `maxParallelVoyages` (default 1), `maxParallelMissionsPerVoyage` (default 4), `autoApprove`, `enableModelContext`, `defaultPipelineId`, `gitHubTokenOverride` | Register a new git repo |
-| `update_vessel` | `vesselId` (required), plus any `add_vessel` field, `clearAutoApprove`, `modelContext`, and the auto-land (`autoLand*`) and Definition-of-Done (`definitionOfDone*`) settings | Update vessel |
+| `add_vessel` | `name` (required), `repoUrl` (required), `fleetId` (required), `defaultBranch` (default: "main"), `workingDirectory`, `projectContext`, `styleGuide`, `maxParallelVoyages` (default 1), `maxParallelMissionsPerVoyage` (default 4), `enableModelContext`, `defaultPipelineId`, `gitHubTokenOverride` | Register a new git repo |
+| `update_vessel` | `vesselId` (required), plus any `add_vessel` field, `modelContext`, and the auto-land (`autoLand*`) and Definition-of-Done (`definitionOfDone*`) settings | Update vessel |
 | `update_vessel_context` | `vesselId` (required), `projectContext`, `styleGuide`, `modelContext` | Update only the vessel's context fields |
 | `vessel_concurrency` | `vesselId` (required) | Voyage slots in use, the voyages holding them, waiting missions by gate, and slot wait p50/p95/max over 24 hours and 7 days |
 | `delete_vessel` | `vesselId` (required) | Delete vessel |
@@ -382,11 +386,14 @@ Complete, Failed, and Cancelled are terminal.
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `get_captain` | `captainId` (required) | Get captain details |
-| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Cursor/Mux/OpenCode; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedDuties`, `autoApprove` (default true), `mux*` options | Register a new captain |
+| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Cursor/Mux/OpenCode; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedDuties`, `mux*` options | Register a new captain |
 | `update_captain` | `captainId` (required), plus any `create_captain` field | Update captain |
 | `release_captain` | `captainId` (required) | Lift a captain's quarantine and return it to the Idle pool |
 | `stop_captain` | `captainId` (required) | Stop a specific captain |
-| `stop_all` | -- | Emergency stop ALL running captains |
+| `freeze` | `scope` (Employee/Subtree/Lineage/Tenant/Server, required), `scopeId`, `reason` (required), `cancel` | Hold work until a person releases it; with `cancel` running work stops too |
+| `preview_freeze` | `scope` (required), `scopeId` | What a freeze would hold and stop |
+| `unfreeze` | `freezeId` (required), `reason` | Release a freeze (a person only) |
+| `get_lineage` | `lineageId` (required) | What one piece of work caused, and the freeze that holds it |
 | `delete_captain` | `captainId` (required) | Delete captain (stops it first if working) |
 | `get_captain_log` | `captainId` (required), `lines` (default 100), `offset` (default 0) | Get paginated session log |
 
@@ -450,7 +457,7 @@ Use `enumerate` for all collection queries. Use a small `maxResults` (10-25) to 
 ## Emergency Controls
 
 - `stop_captain({ captainId })` -- stop one captain
-- `stop_all()` -- stop ALL captains immediately
+- `freeze({ scope: "Tenant", reason, cancel: true })` -- stop ALL running work and hold the rest until a person releases the freeze
 - `cancel_voyage({ voyageId })` -- cancel a voyage and all its pending missions
 - `cancel_mission({ missionId })` -- cancel a single mission
 
@@ -465,7 +472,7 @@ If you were launched by Armada as a worker agent (not the orchestrator), these r
 - Make **focused, minimal changes** -- only what the mission asks
 - **Commit your work** with clear messages -- the admiral tracks your progress via commits
 - Do NOT push, create PRs, switch branches, or modify git config -- Armada handles all of that
-- If Armada launched you with a mission-scoped MCP token (`Mcp.MissionScopedTokens`, on by default), your Armada tool calls act as the mission's owner and work only while the mission is assigned or in progress
-- You run headless via `mux print --yolo` by default -- all tool calls are auto-approved. The captain's `autoApprove` switch turns this off (`--approval-policy deny`, unless the captain sets its own approval policy). Avoid destructive operations outside your worktree.
+- Armada hands you a run token for its MCP server. Your calls act as the mission's employee: read your work, record what you learned, submit your result. Every other tool is refused, and the token stops when the mission ends
+- You run headless via `mux print --yolo` by default -- all tool calls are auto-approved. The `Refuse` CLI tool permission policy, on the captain or on your employee, turns this off (`--approval-policy deny`, unless the captain sets its own approval policy). Avoid destructive operations outside your worktree.
 - Report your result with the submit tool for your employee when Armada offers it: `armada_submit_result` (Worker, Test Engineer, Linter and the other report employees), `armada_submit_verdict` (Judge) or `armada_submit_plan` (Architect). The tool checks the submission at once and returns any errors in the same call, so fix them and submit again. The `[ARMADA:RESULT]` and verdict marker lines still work as a fallback
 - If you hit a blocking error, describe it clearly in your output and exit -- the orchestrator will see the failure and can redispatch

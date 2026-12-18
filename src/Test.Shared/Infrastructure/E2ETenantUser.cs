@@ -1,10 +1,13 @@
 namespace Test.Shared.Infrastructure
 {
     using System;
+    using System.Collections.Generic;
     using System.Net.Http;
     using System.Net.Http.Headers;
     using System.Threading.Tasks;
     using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Runtimes.Mcp;
 
     /// <summary>
     /// A tenant, a user in it, and a bearer credential for that user, provisioned through the REST API by an admin
@@ -78,7 +81,7 @@ namespace Test.Shared.Infrastructure
             E2ETenantUser result = new E2ETenantUser();
             result.TenantId = tenantId;
             result.UserId = user.Id;
-            result.BearerToken = credential.BearerToken;
+            result.BearerToken = credential.BearerToken!;
             return result;
         }
 
@@ -94,6 +97,45 @@ namespace Test.Shared.Infrastructure
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", BearerToken);
             client.Timeout = TimeSpan.FromSeconds(30);
             return client;
+        }
+
+        /// <summary>
+        /// Create a REST client that is this user signed in, for the acts only a person may do. The caller disposes it.
+        /// </summary>
+        /// <param name="fixture">Fixture that runs the server.</param>
+        /// <returns>Client with a session.</returns>
+        public HttpClient CreateSessionClient(E2EServerFixture fixture)
+        {
+            if (fixture == null) throw new ArgumentNullException(nameof(fixture));
+            HttpClient client = CreateClient(fixture.BaseUrl);
+            client.DefaultRequestHeaders.Authorization = null;
+            TestAdmin.SignInAsync(fixture.Server, TenantId, UserId).GetAwaiter().GetResult().SignIn(client);
+            return client;
+        }
+
+        /// <summary>
+        /// Give the user a harness token, which then is the token that <see cref="BearerToken"/> holds.
+        /// </summary>
+        /// <param name="fixture">Fixture.</param>
+        /// <returns>The credential id.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the fixture is null.</exception>
+        public async Task<string> UseHarnessTokenAsync(E2EServerFixture fixture)
+        {
+            if (fixture == null) throw new ArgumentNullException(nameof(fixture));
+            Credential harness = await fixture.Server.Components.Credentials.CreateAsync(TenantId, UserId, Armada.Core.Enums.CredentialKindEnum.Harness, "harness", null, null).ConfigureAwait(false);
+            BearerToken = harness.BearerToken!;
+            return harness.Id;
+        }
+
+        /// <summary>
+        /// Create an MCP client that presents this user's token. The caller disposes it.
+        /// </summary>
+        /// <param name="fixture">Fixture that runs the server.</param>
+        /// <returns>Client, not initialized.</returns>
+        public McpToolClient CreateMcpClient(E2EServerFixture fixture)
+        {
+            if (fixture == null) throw new ArgumentNullException(nameof(fixture));
+            return new McpToolClient("http://127.0.0.1:" + fixture.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + BearerToken });
         }
 
         #endregion

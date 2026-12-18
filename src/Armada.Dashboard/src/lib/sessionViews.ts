@@ -8,13 +8,13 @@ import {
   getPlanningSession,
   listObjectiveRefinementMessages,
   listPlanningSessionMessages,
-} from '@armada/client';
+} from 'armada-ai-client';
 import type {
   ObjectiveRefinementSessionDetail,
   ObjectiveRefinementSessionView,
   PlanningSessionDetail,
   PlanningSessionView,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { mergeSessionDetail } from './liveMerge';
 import { loadNewestTranscript, loadOlderTranscript, mergeTranscript } from './pagedTranscript';
 

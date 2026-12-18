@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import DockDetail from './DockDetail';
-import { getDock, listCaptains, listVessels } from '@armada/client';
+import { getDock, listCaptains, listVessels } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { Dock } from '@armada/client/types/models';
+import type { Dock } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getDock: vi.fn(),
   deleteDock: vi.fn(),
   listCaptains: vi.fn(),

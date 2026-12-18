@@ -32,7 +32,7 @@ namespace Test.Shared.Suites.E2E
         // Routes whose 200 response is a bare list, with why the list is not a stored collection.
         private static readonly Dictionary<string, string> _UnpagedListRoutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["GET /api/v1/ask/quick-actions"] = "Fixed catalog defined in code",
+            ["GET /api/v1/conversations/actions"] = "Fixed catalog defined in code",
             ["GET /api/v1/doctor"] = "One result for each check defined in code",
             ["GET /api/v1/missions/{id}/submissions"] = "One mission's newest 200 stage submissions (StageSubmissionAccessService.MaxSubmissions)",
         };
@@ -41,11 +41,13 @@ namespace Test.Shared.Suites.E2E
         // single object, a summary, or a bounded read rather than a collection of stored rows.
         private static readonly Dictionary<string, string> _SingleObjectReads = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["GET /api/v1/executives/templates"] = "Fixed catalog defined in code",
             ["GET /api/v1/battery/packs/{packId}/files"] = "One text file selected by the required path query; UTF-8 content capped at 1 MiB",
             ["GET /openapi.json"] = "API document",
             ["GET /swagger"] = "API document viewer",
-            ["GET /api/v1/ask/quick-actions"] = "Fixed catalog defined in code",
+            ["GET /api/v1/conversations/actions"] = "Fixed catalog defined in code",
             ["GET /api/v1/whoami"] = "The caller",
+            ["GET /api/v1/credentials/{id}/approvals"] = "The approvals lent to one token, replaced as a whole (at most CollectionLimits.MaxConfigItems)",
             ["GET /api/v1/tenants/{id}/entitlements"] = "One tenant's plan limits (2.0.0)",
             ["GET /api/v1/tenants/{id}/usage"] = "One tenant's usage summary (2.0.0)",
             ["GET /api/v1/tenants/{id}/exports/{exportId}/download"] = "One export archive streamed as application/zip (2.0.0)",
@@ -89,6 +91,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/status"] = "Admiral status snapshot",
             ["GET /api/v1/status/health"] = "Health probe",
             ["GET /api/v1/doctor"] = "Diagnostics report",
+            ["GET /api/v1/upgrade-report"] = "The report of the last upgrade; one for each server",
             ["GET /api/v1/server/rebuild/status"] = "One rebuild status",
             ["GET /api/v1/settings"] = "Settings object",
             ["GET /api/v1/runtimes/installed"] = "One host inventory whose Runtimes list holds one entry per AgentRuntimeEnum value (bounded by the enum)",
@@ -107,6 +110,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/vessels/{id}/history/commits"] = "Paged commit history (VesselCommitPage)",
             ["GET /api/v1/vessels/{id}/readiness"] = "One readiness report",
             ["GET /api/v1/vessels/{id}/concurrency"] = "One vessel's concurrency report: counts, the 100 busiest holding voyages and the 100 longest waits",
+            ["GET /api/v1/audit/agents/export"] = "A CSV file of at most 50,000 acts; more is refused. The page is POST /api/v1/audit/agents/enumerate",
             ["GET /api/v1/employees/{id}/duties"] = "One employee's duties (EmployeeDuties): one entry per DutyEnum value at most",
             ["GET /api/v1/voyages/{id}/tree"] = "One voyage's mission tree, at most 1000 missions with TotalMissions and Truncated; the missions page through POST /api/v1/missions/enumerate",
             ["GET /api/v1/vessels/{id}/landing-preview"] = "One preview",
@@ -121,7 +125,6 @@ namespace Test.Shared.Suites.E2E
         // MCP tools named like a list that do not take paging arguments, with why.
         private static readonly Dictionary<string, string> _UnpagedListTools = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["list_ask_quick_actions"] = "Fixed catalog defined in code",
         };
 
         #endregion
@@ -263,8 +266,14 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 using HttpClient b = tenantB.CreateClient(fx.BaseUrl);
-                EnumerationResult<UserMaster> other = await PostPageAsync<UserMaster>(b, "/api/v1/users/enumerate", new { MaxResults = 100, TenantId = tenantA.TenantId }).ConfigureAwait(false);
-                AssertTrue(other.TotalRecords >= 2 && other.TotalRecords == other.Objects.Count, "tenant B sees its own users even when the body names tenant A: " + other.TotalRecords);
+                using (HttpResponseMessage named = await b.PostAsync("/api/v1/users/enumerate", JsonHelper.ToJsonContent(new { MaxResults = 100, TenantId = tenantA.TenantId })).ConfigureAwait(false))
+                {
+                    AssertEqual(HttpStatusCode.BadRequest, named.StatusCode, "the user list takes no tenantId");
+                    AssertContains("UnknownFilter", await named.Content.ReadAsStringAsync().ConfigureAwait(false), "refused as an unknown filter");
+                }
+
+                EnumerationResult<UserMaster> other = await PostPageAsync<UserMaster>(b, "/api/v1/users/enumerate", new { MaxResults = 100 }).ConfigureAwait(false);
+                AssertTrue(other.TotalRecords >= 2 && other.TotalRecords == other.Objects.Count, "tenant B sees its own users: " + other.TotalRecords);
                 AssertTrue(other.Objects.All(u => u.TenantId == tenantB.TenantId), "no tenant A user leaks to tenant B");
                 AssertFalse(other.Objects.Any(u => seen.Contains(u.Id)), "no tenant A id on tenant B's page");
             }));
@@ -306,7 +315,7 @@ namespace Test.Shared.Suites.E2E
 
                 using HttpClient mcp = new HttpClient();
                 mcp.BaseAddress = fx.McpClient.BaseAddress;
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 List<string> restIds = new List<string>();
                 List<string> mcpIds = new List<string>();
                 for (int page = 1; page <= 2; page++)
@@ -335,7 +344,7 @@ namespace Test.Shared.Suites.E2E
 
                 using HttpClient mcp = new HttpClient();
                 mcp.BaseAddress = fx.McpClient.BaseAddress;
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 EnumerationResult<CliPermissionRequest> viaMcp = JsonHelper.Deserialize<EnumerationResult<CliPermissionRequest>>(ToolText(await McpTestCalls.CallToolAsync(mcp, "enumerate", new { entityType = "cli_permission_requests", maxResults = 3, status = "Pending" }).ConfigureAwait(false)));
                 AssertEqual(3, viaMcp.MaxResults, "MCP echoes the page size");
                 AssertEqual(rest.TotalRecords, viaMcp.TotalRecords, "MCP total matches REST");

@@ -1,4 +1,4 @@
-import { ApiError, apiErrorCode, configureClient, getBlackBoxBrief, getMissionBlackBox, getVoyageBlackBox, resolveBlackBox, runBlackBoxRecovery, setAuthToken } from '@armada/client';
+import { ApiError, apiErrorCode, configureClient, getBlackBoxBrief, getMissionBlackBox, getVoyageBlackBox, resolveBlackBox, runBlackBoxRecovery, setAuthToken } from 'armada-ai-client';
 
 // The app reads black box entries and briefs, resolves them and runs recovery through the shared client
 // (MISSION_BLACKBOX_PLAN.md 8.4, Mobile row). These checks run the real client under the app's Jest environment.

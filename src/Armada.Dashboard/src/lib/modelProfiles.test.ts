@@ -5,7 +5,7 @@ import detailSource from '../pages/ModelProfileDetail.tsx?raw';
 import judgeSource from '../components/pipelines/JudgeStrengthField.tsx?raw';
 import libSource from './modelProfiles.ts?raw';
 import type { I18nCatalog } from '../i18n/runtime';
-import type { ModelProfile } from '@armada/client/types/models';
+import type { ModelProfile } from 'armada-ai-client/types/models';
 import { capabilityLabel, formToUpdate, profileToForm, servedContextLabel, validateProfileForm } from './modelProfiles';
 
 const t = (key: string, vars?: Record<string, string | number>) => key.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(vars?.[name] ?? name));

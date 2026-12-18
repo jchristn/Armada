@@ -133,8 +133,13 @@ namespace Armada.Core.Database.Postgresql.Implementations
             if (query.Duty.HasValue) conditions.Add("duty = @duty");
             if (query.NotIgnoredAtUtc.HasValue) conditions.Add("(ignored_until_utc IS NULL OR ignored_until_utc <= @now)");
 
+            Dictionary<string, string> excluded = new Dictionary<string, string>();
+            string? exclusion = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => excluded[name] = value);
+            if (exclusion != null) conditions.Add(exclusion);
+
             Action<NpgsqlCommand> bind = cmd =>
             {
+                foreach (KeyValuePair<string, string> id in excluded) PostgresqlCommandHelper.Add(cmd, id.Key, id.Value);
                 if (query.TenantId != null) PostgresqlCommandHelper.Add(cmd, "@tenant_id", query.TenantId);
                 if (query.Status.HasValue) PostgresqlCommandHelper.Add(cmd, "@status", query.Status.Value.ToString());
                 if (query.ProfileId != null) PostgresqlCommandHelper.Add(cmd, "@profile_id", query.ProfileId);

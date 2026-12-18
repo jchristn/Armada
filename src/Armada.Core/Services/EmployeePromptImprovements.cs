@@ -29,6 +29,9 @@ namespace Armada.Core.Services
         // The briefs before RS-6.1 moved every output contract into StageOutputContract.
         internal static IReadOnlyDictionary<string, string> ContractBriefs { get; } = Load("employee-briefs-v7.json");
 
+        // The briefs before AG-2.28 said what the mark around outside text means.
+        internal static IReadOnlyDictionary<string, string> OwnershipBriefs { get; } = Load("employee-briefs-v8.json");
+
         // The original hardcoded employee defaults, kept only so an untouched install from that release is recognized.
         internal static IReadOnlyDictionary<string, string> OriginalDefaults { get; } = Load("employee-defaults-v0.json");
 

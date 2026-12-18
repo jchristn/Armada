@@ -6,7 +6,7 @@
 # Bring the Admiral up with this profile, then start the Harbor app on the host and set its link URL
 # (ServerLinkUrl) to ws://127.0.0.1:7890/v1.0/harbor/connect. The containerized Admiral listens on
 # 0.0.0.0 and sees the Harbor as a non-loopback peer, so the Harbor must also present an Armada
-# credential (AccessKey, sent as x-access-key; mint one in the dashboard or with the REST API).
+# credential (AccessKey, sent as x-access-key; armada token create --kind harbor --harbor <its id>).
 # Standalone/local mode remains the default and does not need Docker at all (see compose.yaml).
 services:
   armada-server:
@@ -90,6 +90,7 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus-rules.yml:/etc/prometheus/prometheus-rules.yml:ro
       - prometheus-data:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiErrorMessage, getGateReport, getReliabilitySummary } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
-import type { GateReport, ReliabilitySort, ReliabilitySummary, ReliabilitySummaryRow } from '@armada/client/types/reliability';
-import type { Employee } from '@armada/client/types/models';
+import { apiErrorMessage, getGateReport, getReliabilitySummary } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
+import type { GateReport, ReliabilitySort, ReliabilitySummary, ReliabilitySummaryRow } from 'armada-ai-client/types/reliability';
+import type { Employee } from 'armada-ai-client/types/models';
 import DutyBadges from '../components/employees/DutyBadges';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import { listWorkingEmployees } from '../lib/employees';

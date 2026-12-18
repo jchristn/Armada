@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 # A working name. The classifier below makes PyPI refuse an upload until a name is approved.
-name = "armada-client"
+name = "armada-ai-client"
 version = "2.0.0"
 description = "Python client for an Armada Admiral: typed REST calls, paging, errors and the event socket."
 readme = "README.md"

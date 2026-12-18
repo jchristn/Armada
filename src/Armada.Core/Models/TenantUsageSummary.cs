@@ -35,6 +35,12 @@ namespace Armada.Core.Models
         /// <summary>Fleets now.</summary>
         public long Fleets { get; set; } = 0;
 
+        /// <summary>Employees now, executives among them. Built-in and retired ones are not counted.</summary>
+        public long Employees { get; set; } = 0;
+
+        /// <summary>Executives now. Built-in and retired ones are not counted.</summary>
+        public long Executives { get; set; } = 0;
+
         /// <summary>Missions ever kept.</summary>
         public long MissionsTotal { get; set; } = 0;
 

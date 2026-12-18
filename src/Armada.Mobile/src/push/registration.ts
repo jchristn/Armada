@@ -1,4 +1,4 @@
-import { ApiError } from '@armada/client';
+import { ApiError } from 'armada-ai-client';
 import type { ServerSession } from '../api/serverSession';
 import type { PushApi } from './pushApi';
 import type { RegistrationStore, RetiredDevice } from './registrationStore';

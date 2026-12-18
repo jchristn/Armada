@@ -89,7 +89,7 @@ export const KIND_ROUTES: Record<string, string> = {
   diagnostics: '/server?tab=diagnostics',
   tenant: '/server?tab=tenants',
   user: '/server?tab=users',
-  credential: '/server?tab=credentials',
+  credential: '/server?tab=access',
 };
 
 /** Kinds the dashboard creates on a page of their own; every other kind is created from its list page. */

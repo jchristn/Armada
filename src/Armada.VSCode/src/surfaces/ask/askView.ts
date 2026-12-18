@@ -1,7 +1,8 @@
 /*
- * Ask Armada as a chat view in the Armada sidebar (modeled on Mux's ChatViewProvider): talk to the Ask captain, see
- * its reply stream in with tool calls, approve or reject the actions it proposes and the CLI tools it asks to run,
- * stop a turn, start a new conversation or reopen an earlier one. The conversation state is the dashboard's own
+ * Executives as a chat view in the Armada sidebar (modeled on Mux's ChatViewProvider): choose the executive to talk
+ * to, see its reply stream in with tool calls, answer what it asks for approval (approve, deny with a reason, approve
+ * and allow from now on, snooze) and the CLI tools it asks to run, stop a turn, start a new conversation or reopen an
+ * earlier one. A conversation someone shared with you opens read-only. The conversation state is the dashboard's own
  * (@dashboard/lib/askConversation reducer) fed by the same REST calls and live ask.* events, so the chat behaves
  * exactly like the dashboard's Ask page. The webview only renders; it has no network access.
  */
@@ -11,38 +12,42 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import {
-  approveAskProposal,
-  cancelAskTurn,
-  createAskThread,
+  cancelTurn,
+  createConversation,
   decideCliPermissionRequest,
-  deleteAskThread,
-  getAskQuickActions,
-  getAskWorkSnapshot,
+  deleteConversation,
+  enumerateExecutives,
+  getConversationActions,
+  getExecutive,
+  getTrackedWork,
   listCaptains,
   listHarbors,
-  markAskThreadUnread,
-  runAskQuickAction,
-  enumerateAskMessages,
-  enumerateAskThreads,
-  markAskThreadRead,
-  rejectAskProposal,
-  sendAskMessage,
-  setAskThreadCliPermissionPolicy,
-  summarizeAskThread,
-  updateAskThread,
-} from '@armada/client';
-import { ConversationAction, conversationReducer, ConversationState, initialConversation } from '@dashboard/lib/askConversation';
+  markConversationUnread,
+  runConversationAction,
+  enumerateConversationMessages,
+  enumerateConversations,
+  markConversationRead,
+  sendConversationMessage,
+  setConversationCommandPolicy,
+  summarizeConversation,
+  updateConversation,
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import { ConversationReducerAction, conversationReducer, ConversationState, initialConversation } from '@dashboard/lib/askConversation';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { loadAskThreadView, withToolCalls } from '@dashboard/lib/askPaging';
 import { parseCliPermissionEvent } from '@dashboard/lib/cliPermissions';
-import type { AskMessage, AskQuickAction, AskThread, Captain, CliPermissionPolicy, Harbor, WebSocketMessage } from '@armada/client/types/models';
+import type { ConversationMessage, ConversationAction, Conversation, Captain, CliPermissionPolicy, Employee, Harbor, WebSocketMessage } from 'armada-ai-client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { discoverHarbor } from '../../connection/endpoints';
 import { describeError } from '../../transport/errors';
 import { ArmadaEventBus } from '../../transport/eventBus';
+import { t, tf } from '../../i18n';
 import { formatAge } from '../../util/format';
 import { nativeCommandForRoute } from '../blackbox/entryView';
 import { buildChatView } from './askViewModel';
+import { executiveFrozen, executiveText, NEW_EXECUTIVE_PATH, pickExecutive } from './executivePicker';
+import { answerProposal, ProposalAnswer } from './proposalAnswers';
 
 /** View id (package.json contributes.views.armada, type webview). */
 export const ASK_VIEW_ID = 'armadaAsk';
@@ -50,11 +55,11 @@ export const ASK_VIEW_ID = 'armadaAsk';
 /** globalState key of the conversation the chat last showed. */
 const LAST_THREAD_KEY = 'armada.ask.lastThread';
 
+/** globalState key of the executive the chat last talked to. */
+const EXECUTIVE_KEY = 'armada.ask.executive';
+
 /** globalState key of the captain new conversations start with. */
 const CAPTAIN_KEY = 'armada.ask.captain';
-
-/** The warning shown before auto-approve is turned on (the dashboard's wording). */
-const AUTO_APPROVE_WARNING = 'Auto-approve runs state-changing actions the captain proposes immediately, without a confirm card. Only turn it on for conversations you trust; every action is still recorded here.';
 
 const MESSAGE_PAGE_SIZE = 30;
 
@@ -67,11 +72,12 @@ type ChatInbound =
   | { type: 'history' }
   | { type: 'quick' }
   | { type: 'older' }
-  | { type: 'decide'; kind: 'proposal' | 'cli'; id: string; approve: boolean }
+  | { type: 'decide'; kind: 'proposal' | 'cli'; id: string; answer: ProposalAnswer }
+  | { type: 'pickExecutive' }
+  | { type: 'openDesk' }
   | { type: 'link'; href: string }
   | { type: 'openInEditor' }
   | { type: 'setCaptain'; id: string }
-  | { type: 'setAutoApprove'; value: boolean }
   | { type: 'setCliPolicy'; value: string }
   | { type: 'setRunOn'; value: string }
   | { type: 'chooseFolder' }
@@ -85,7 +91,7 @@ export interface AskViewDeps {
   globalState: vscode.Memento;
 }
 
-/** The Ask Armada chat view. */
+/** The chat with an executive. */
 export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private readonly _Deps: AskViewDeps;
   private readonly _Subscriptions: Array<{ dispose(): void }> = [];
@@ -94,19 +100,19 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private readonly _Hosts = new Set<vscode.Webview>();
   private _Captains: Captain[] = [];
   private _DraftCaptainId: string | undefined;
-  private _DraftAutoApprove = false;
   private _DraftCliPolicy: CliPermissionPolicy | null = null;
   private _Harbors: Harbor[] = [];
   private _DraftHarborId: string | undefined;
   private _DraftFolder: string | undefined;
   private _ServerSupportsLocation = true;
-  private _ShownThreadId: string | null = null;
+  private _ShownConversationId: string | null = null;
   private readonly _OnDidChangeThread = new vscode.EventEmitter<string | null>();
   private _State: ConversationState = initialConversation();
   private _Error: string | null = null;
   private _RenderTimer: ReturnType<typeof setTimeout> | undefined;
-  private _Queued: string | undefined;
   private _Loaded = false;
+  private _Executive: Employee | null = null;
+  private _Prefill: string | undefined;
 
   /**
    * @throws Error when deps is missing.
@@ -129,7 +135,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       this._SideView = undefined;
     });
     view.onDidChangeVisibility(() => {
-      if (view.visible && this._State.threadId) void markAskThreadRead(this._State.threadId).catch(() => undefined);
+      if (view.visible && this._State.conversationId) void markConversationRead(this._State.conversationId).catch(() => undefined);
     });
   }
 
@@ -139,7 +145,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       this._Panel.reveal(undefined, false);
       return;
     }
-    const panel = vscode.window.createWebviewPanel('armada.ask', 'Ask Armada', vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true, enableFindWidget: true });
+    const panel = vscode.window.createWebviewPanel('armada.ask', t('Executives'), vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true, enableFindWidget: true });
     this._Panel = panel;
     this.attach(panel.webview, true);
     panel.onDidDispose(() => {
@@ -161,74 +167,111 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     this._Hosts.add(webview);
   }
 
-  /** Starts a new conversation with a prompt, showing the chat (Ask Armada About This Failure and similar). */
+  /**
+   * Starts a new conversation with a prompt in the composer, showing the chat (Ask an Executive About This Failure
+   * and similar). Nothing is sent until the person presses Send.
+   */
   public async ask(prompt: string): Promise<void> {
-    await this.focus();
-    this.dispatch({ type: 'reset', threadId: null });
-    if (!this._Hosts.size) {
-      this._Queued = prompt;
-      return;
-    }
-    await this.send(prompt);
+    await this.newConversation();
+    this.prefill(prompt);
   }
 
   /** Starts a new, empty conversation. */
   public async newConversation(): Promise<void> {
     await this.focus();
-    this.dispatch({ type: 'reset', threadId: null });
+    this.dispatch({ type: 'reset', conversationId: null });
     this._Error = null;
     await this._Deps.globalState.update(LAST_THREAD_KEY, undefined);
   }
 
-  /** Opens a conversation by id. */
-  public async openConversation(threadId: string): Promise<void> {
+  /** Lets the person choose the executive to talk to; another one starts a new conversation. */
+  public async chooseExecutive(): Promise<void> {
+    if (!(await this.ensureConnected())) return;
+    const picked = await pickExecutive(this._Executive?.id ?? null);
+    if (!picked) return;
+    if (picked === 'new') {
+      await vscode.commands.executeCommand('armada.page.open', NEW_EXECUTIVE_PATH);
+      return;
+    }
+    await this.useExecutive(picked);
+  }
+
+  /**
+   * Opens the chat with an executive (by id, else the one last used) and, when given, a prompt to send after
+   * reading it. Used by the addresses /executives, /executives/{id} and /ask.
+   */
+  public async openExecutive(executiveId: string | null, prompt?: string | null): Promise<void> {
     await this.focus();
-    await this.load(threadId);
+    if (executiveId && executiveId !== this._Executive?.id && (await this.ensureConnected())) {
+      try {
+        await this.useExecutive(await getExecutive(executiveId));
+      } catch (err) {
+        this._Error = describeError(err);
+        this.render();
+      }
+    }
+    if (prompt) this.prefill(prompt);
+  }
+
+  /** Puts a prompt in the composer without sending it. */
+  public prefill(text: string): void {
+    if (!this._Hosts.size) {
+      this._Prefill = text;
+      return;
+    }
+    for (const host of this._Hosts) void host.postMessage({ type: 'prefill', text });
+  }
+
+  /** Opens a conversation by id. */
+  public async openConversation(conversationId: string): Promise<void> {
+    await this.focus();
+    await this.load(conversationId);
   }
 
   /** The most recent conversation's id, if any. */
   public async latestConversationId(): Promise<string | undefined> {
-    return (await enumerateAskThreads({ maxResults: 1 })).objects?.[0]?.id;
+    return (await enumerateConversations({ maxResults: 1 })).objects?.[0]?.id;
   }
 
   /** Fires with the id of the conversation the chat shows (null for a new one) when it changes. */
   public readonly onDidChangeThread: vscode.Event<string | null> = this._OnDidChangeThread.event;
 
   /** The id of the conversation the chat shows, or null. */
-  public get threadId(): string | null {
-    return this._State.threadId;
+  public get conversationId(): string | null {
+    return this._State.conversationId;
   }
 
   /** Shows a conversation's new title, pin or archive state when it is the one open (the Conversations list). */
-  public threadUpdated(thread: AskThread): void {
-    if (thread.id === this._State.threadId) this.dispatch({ type: 'thread', thread });
+  public threadUpdated(thread: Conversation): void {
+    if (thread.id === this._State.conversationId) this.dispatch({ type: 'thread', thread });
   }
 
   /** Starts a new conversation when the open one was deleted (the Conversations list). */
   public async threadsDeleted(ids: string[]): Promise<void> {
-    if (this._State.threadId && ids.includes(this._State.threadId)) {
-      this.dispatch({ type: 'reset', threadId: null });
+    if (this._State.conversationId && ids.includes(this._State.conversationId)) {
+      this.dispatch({ type: 'reset', conversationId: null });
       await this._Deps.globalState.update(LAST_THREAD_KEY, undefined);
     }
   }
 
   /** The conversation shown and its message count (for the integration tests). */
-  public get shown(): { threadId: string | null; messages: number } {
-    return { threadId: this._State.threadId, messages: this._State.messages.length };
+  public get shown(): { conversationId: string | null; messages: number } {
+    return { conversationId: this._State.conversationId, messages: this._State.messages.length };
   }
 
   /** Picks an earlier conversation to reopen; each row has a delete button. */
   public async pickConversation(): Promise<void> {
+    // Conversations of every executive: picking one shows its executive.
     if (!(await this.ensureConnected())) return;
-    const threads = (await enumerateAskThreads({ maxResults: 100 })).objects ?? [];
+    const threads = (await enumerateConversations({ maxResults: 100 })).objects ?? [];
     if (!threads.length) {
-      void vscode.window.showInformationMessage('Armada: no earlier conversations.');
+      void vscode.window.showInformationMessage(`Armada: ${t('No earlier conversations.')}`);
       return;
     }
-    const remove: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('trash'), tooltip: 'Delete conversation' };
+    const remove: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('trash'), tooltip: t('Delete conversation') };
     const quickPick = vscode.window.createQuickPick<vscode.QuickPickItem & { id: string }>();
-    quickPick.title = 'Ask Armada: Conversations';
-    quickPick.placeholder = 'Reopen a conversation';
+    quickPick.title = t('Conversations');
+    quickPick.placeholder = t('Reopen a conversation');
     quickPick.matchOnDetail = true;
     quickPick.items = threads.map((t) => ({
       label: `${t.pinned ? '$(pinned) ' : ''}${t.title || 'Conversation'}`,
@@ -242,9 +285,9 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       quickPick.onDidHide(() => resolve(undefined));
       quickPick.onDidTriggerItemButton(async (event) => {
         if ((await vscode.window.showWarningMessage(`Delete the conversation "${event.item.label}"?`, { modal: true }, 'Delete')) !== 'Delete') return;
-        await deleteAskThread(event.item.id);
+        await deleteConversation(event.item.id);
         quickPick.items = quickPick.items.filter((i) => i.id !== event.item.id);
-        if (this._State.threadId === event.item.id) await this.newConversation();
+        if (this._State.conversationId === event.item.id) await this.newConversation();
       });
       quickPick.show();
     });
@@ -257,53 +300,53 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   /** Runs one of the Admiral's Ask quick actions (as a proposal to approve, or as a message). */
   private async quickAction(): Promise<void> {
     if (!(await this.ensureConnected())) return;
-    const actions = await getAskQuickActions();
-    const threadId = this._State.threadId;
-    const builtIn = threadId ? [
-      { label: '$(note) Summarize this conversation', description: '', detail: 'The captain writes a summary shown in the conversation list', action: { name: '__summarize' } as AskQuickAction },
-      { label: '$(mail) Mark this conversation unread', description: '', detail: 'It shows as unread in the conversation list', action: { name: '__unread' } as AskQuickAction },
-      { label: '$(edit) Rename this conversation', description: '', detail: '', action: { name: '__rename' } as AskQuickAction },
-      { label: '$(pulse) Show the work this conversation tracks', description: '', detail: 'Voyages, missions and runs Armada started for you here', action: { name: '__work' } as AskQuickAction },
+    const actions = await getConversationActions();
+    const conversationId = this._State.conversationId;
+    const builtIn = conversationId ? [
+      { label: '$(note) Summarize this conversation', description: '', detail: 'The captain writes a summary shown in the conversation list', action: { name: '__summarize' } as ConversationAction },
+      { label: '$(mail) Mark this conversation unread', description: '', detail: 'It shows as unread in the conversation list', action: { name: '__unread' } as ConversationAction },
+      { label: '$(edit) Rename this conversation', description: '', detail: '', action: { name: '__rename' } as ConversationAction },
+      { label: '$(pulse) Show the work this conversation tracks', description: '', detail: 'Voyages, missions and runs Armada started for you here', action: { name: '__work' } as ConversationAction },
     ] : [];
-    const picked = await vscode.window.showQuickPick([...builtIn, ...actions.map((a) => ({ label: a.title ?? a.name, description: a.command ?? '', detail: a.description, action: a }))], { title: 'Ask Armada: Quick Actions', matchOnDetail: true });
+    const picked = await vscode.window.showQuickPick([...builtIn, ...actions.map((a) => ({ label: a.title ?? a.name, description: a.command ?? '', detail: a.description, action: a }))], { title: t('Quick actions'), matchOnDetail: true });
     if (!picked) return;
-    if (threadId && picked.action.name === '__summarize') {
-      await summarizeAskThread(threadId);
+    if (conversationId && picked.action.name === '__summarize') {
+      await summarizeConversation(conversationId);
       void vscode.window.showInformationMessage('Armada: summarizing the conversation.');
       return;
     }
-    if (threadId && picked.action.name === '__work') {
+    if (conversationId && picked.action.name === '__work') {
       const tracked = this._State.trackedWork;
       if (!tracked.length) {
         void vscode.window.showInformationMessage('Armada: this conversation tracks no work yet.');
         return;
       }
-      const snapshots = await Promise.all(tracked.map((w) => getAskWorkSnapshot(threadId, w.id).catch(() => w)));
+      const snapshots = await Promise.all(tracked.map((w) => getTrackedWork(conversationId, w.id).catch(() => w)));
       await vscode.commands.executeCommand('armada.showResult', 'Tracked work', snapshots);
       return;
     }
-    if (threadId && picked.action.name === '__rename') {
+    if (conversationId && picked.action.name === '__rename') {
       const title = await vscode.window.showInputBox({ title: 'Rename conversation', value: this._State.thread?.title ?? '', ignoreFocusOut: true });
       if (!title?.trim()) return;
-      const thread = await updateAskThread(threadId, { title: title.trim() });
+      const thread = await updateConversation(conversationId, { title: title.trim() });
       this.dispatch({ type: 'thread', thread });
       return;
     }
-    if (threadId && picked.action.name === '__unread') {
-      await markAskThreadUnread(threadId);
+    if (conversationId && picked.action.name === '__unread') {
+      await markConversationUnread(conversationId);
       return;
     }
     if (picked.action.toolName) {
-      let threadId = this._State.threadId;
-      if (!threadId) {
-        const created = await createAskThread({});
-        threadId = created.id;
-        this.dispatch({ type: 'reset', threadId });
+      let conversationId = this._State.conversationId;
+      if (!conversationId) {
+        const created = await createConversation({});
+        conversationId = created.id;
+        this.dispatch({ type: 'reset', conversationId });
         this.dispatch({ type: 'thread', thread: created });
       }
-      const proposal = await runAskQuickAction(threadId, picked.action.toolName, {}, { propose: true });
+      const proposal = await runConversationAction(conversationId, picked.action.toolName, {}, { propose: true });
       this.dispatch({ type: 'proposal', proposal });
-      void this.refreshLatest(threadId);
+      void this.refreshLatest(conversationId);
       return;
     }
     await this.send(picked.action.command ?? picked.action.title ?? picked.action.name);
@@ -321,11 +364,12 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       switch (message.type) {
         case 'ready':
           this.render();
-          if (this._Queued) {
-            const prompt = this._Queued;
-            this._Queued = undefined;
-            await this.send(prompt);
-          } else if (!this._Loaded) {
+          if (this._Prefill) {
+            const text = this._Prefill;
+            this._Prefill = undefined;
+            this.prefill(text);
+          }
+          if (!this._Loaded) {
             await this.restore();
           }
           return;
@@ -333,7 +377,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
           if (message.text.trim()) await this.send(message.text.trim());
           return;
         case 'stop':
-          if (this._State.threadId) await cancelAskTurn(this._State.threadId);
+          if (this._State.conversationId) await cancelTurn(this._State.conversationId);
           return;
         case 'new':
           await this.newConversation();
@@ -348,7 +392,13 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
           await this.loadOlder();
           return;
         case 'decide':
-          await this.decide(message.kind, message.id, message.approve);
+          await this.decide(message.kind, message.id, message.answer);
+          return;
+        case 'pickExecutive':
+          await this.chooseExecutive();
+          return;
+        case 'openDesk':
+          if (this._Executive) await vscode.commands.executeCommand('armada.page.open', `/executives/${encodeURIComponent(this._Executive.id)}?tab=desk`);
           return;
         case 'link':
           await this.openLink(message.href);
@@ -358,9 +408,6 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
           return;
         case 'setCaptain':
           await this.setCaptain(message.id || null);
-          return;
-        case 'setAutoApprove':
-          await this.setAutoApprove(message.value === true);
           return;
         case 'setCliPolicy':
           await this.setCliPolicy(isCliPolicy(message.value) ? message.value : null);
@@ -391,33 +438,69 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     await this.loadCaptains();
     const last = this._Deps.globalState.get<string>(LAST_THREAD_KEY);
     if (last) await this.load(last).catch(() => this._Deps.globalState.update(LAST_THREAD_KEY, undefined));
+    if (!this._Executive) await this.restoreExecutive();
   }
 
-  private async load(threadId: string): Promise<void> {
+  /** The executive last talked to, else the built-in one. */
+  private async restoreExecutive(): Promise<void> {
+    const stored = this._Deps.globalState.get<string>(EXECUTIVE_KEY);
+    try {
+      this._Executive = stored
+        ? await getExecutive(stored)
+        : (await enumerateExecutives({ isBuiltIn: true, excludeRetired: true, maxResults: 1 })).objects?.[0] ?? null;
+    } catch {
+      this._Executive = null;
+      if (stored) await this._Deps.globalState.update(EXECUTIVE_KEY, undefined);
+    }
+    this.render();
+  }
+
+  /** Talks to this executive from now on, in a new conversation unless the open one is with it. */
+  private async useExecutive(executive: Employee): Promise<void> {
+    const changed = executive.id !== (this._State.thread?.employeeId ?? this._Executive?.id);
+    this._Executive = executive;
+    await this._Deps.globalState.update(EXECUTIVE_KEY, executive.id);
+    if (changed && this._State.conversationId) await this.newConversation();
+    else this.render();
+  }
+
+  /** Shows the executive of an opened conversation; a new conversation starts with it, but it is not remembered as the last one. */
+  private async showExecutive(employeeId: string | null | undefined): Promise<void> {
+    if (!employeeId || employeeId === this._Executive?.id) return;
+    try {
+      this._Executive = await getExecutive(employeeId);
+    } catch {
+      /* the chat keeps the name it has */
+    }
+    this.render();
+  }
+
+  private async load(conversationId: string): Promise<void> {
     this._Error = null;
-    this.dispatch({ type: 'reset', threadId });
+    this.dispatch({ type: 'reset', conversationId });
     const [detail, page] = await Promise.all([
-      loadAskThreadView(threadId),
-      enumerateAskMessages(threadId, { maxResults: MESSAGE_PAGE_SIZE }).then(async (p) => ({ ...p, messages: await withToolCalls(threadId, p?.messages ?? []) })),
+      loadAskThreadView(conversationId),
+      enumerateConversationMessages(conversationId, { maxResults: MESSAGE_PAGE_SIZE }).then(async (p) => ({ ...p, messages: await withToolCalls(conversationId, p?.messages ?? []) })),
     ]);
-    if (this._State.threadId !== threadId) return;
-    this.dispatch({ type: 'loaded', threadId, detail, messages: page.messages ?? [], hasMore: !!page.hasMore });
-    await this._Deps.globalState.update(LAST_THREAD_KEY, threadId);
-    void markAskThreadRead(threadId).catch(() => undefined);
+    if (this._State.conversationId !== conversationId) return;
+    this.dispatch({ type: 'loaded', conversationId, detail, messages: page.messages ?? [], hasMore: !!page.hasMore });
+    void this.showExecutive(this._State.thread?.employeeId);
+    await this._Deps.globalState.update(LAST_THREAD_KEY, conversationId);
+    void markConversationRead(conversationId).catch(() => undefined);
   }
 
   private async loadOlder(): Promise<void> {
-    const threadId = this._State.threadId;
+    const conversationId = this._State.conversationId;
     const oldest = this._State.messages.find((m) => !m.isLocal);
-    if (!threadId || !oldest) return;
-    const page = await enumerateAskMessages(threadId, { beforeSequence: oldest.sequence, maxResults: MESSAGE_PAGE_SIZE });
-    this.dispatch({ type: 'older', threadId, messages: await withToolCalls(threadId, page?.messages ?? []), hasMore: !!page?.hasMore });
+    if (!conversationId || !oldest) return;
+    const page = await enumerateConversationMessages(conversationId, { beforeSequence: oldest.sequence, maxResults: MESSAGE_PAGE_SIZE });
+    this.dispatch({ type: 'older', conversationId, messages: await withToolCalls(conversationId, page?.messages ?? []), hasMore: !!page?.hasMore });
   }
 
-  private async refreshLatest(threadId: string): Promise<void> {
+  private async refreshLatest(conversationId: string): Promise<void> {
     try {
-      const page = await enumerateAskMessages(threadId, { maxResults: MESSAGE_PAGE_SIZE });
-      this.dispatch({ type: 'latest', threadId, messages: await withToolCalls(threadId, page?.messages ?? []) });
+      const page = await enumerateConversationMessages(conversationId, { maxResults: MESSAGE_PAGE_SIZE });
+      this.dispatch({ type: 'latest', conversationId, messages: await withToolCalls(conversationId, page?.messages ?? []) });
     } catch {
       /* the socket delivers the messages; this only reconciles */
     }
@@ -426,41 +509,42 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private async send(text: string): Promise<void> {
     if (!(await this.ensureConnected())) return;
     this._Error = null;
-    let threadId = this._State.threadId;
-    if (!threadId) {
-      let created = await createAskThread({ captainId: this.draftCaptainId() ?? null, autoApprove: this._DraftAutoApprove, harborId: this.draftHarborId() || null, workingDirectory: this.draftFolder() || null });
+    let conversationId = this._State.conversationId;
+    if (!conversationId) {
+      let created = await createConversation({ employeeId: this._Executive?.id ?? null, captainId: this.draftCaptainId() ?? null, harborId: this.draftHarborId() || null, workingDirectory: this.draftFolder() || null });
       this.noteLocationSupport(created, { harborId: this.draftHarborId(), workingDirectory: this.draftFolder() });
-      if (this._DraftCliPolicy) created = await setAskThreadCliPermissionPolicy(created.id, this._DraftCliPolicy);
-      threadId = created.id;
-      this.dispatch({ type: 'reset', threadId });
+      if (this._DraftCliPolicy) created = await setConversationCommandPolicy(created.id, this._DraftCliPolicy);
+      conversationId = created.id;
+      this.dispatch({ type: 'reset', conversationId });
       this.dispatch({ type: 'thread', thread: created });
-      await this._Deps.globalState.update(LAST_THREAD_KEY, threadId);
+      await this._Deps.globalState.update(LAST_THREAD_KEY, conversationId);
     }
     const localId = `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const sequence = this._State.messages.reduce((max, m) => Math.max(max, m.sequence), 0) + 1;
-    const optimistic: AskMessage = { id: localId, threadId, sequence, role: 'User', kind: 'Text', contentText: text, createdUtc: new Date().toISOString(), isLocal: true };
+    const optimistic: ConversationMessage = { id: localId, conversationId, sequence, role: 'User', kind: 'Text', contentText: text, createdUtc: new Date().toISOString(), isLocal: true };
     this.dispatch({ type: 'optimisticUser', message: optimistic });
     try {
-      const result = await sendAskMessage(threadId, text, true);
-      this.dispatch({ type: 'confirmUser', localId, messageId: result?.messageId ?? null, turnId: result?.turnId ?? null });
+      const result = await sendConversationMessage(conversationId, text, true);
+      this.dispatch({ type: 'confirmUser', localId, messageId: result?.messageId ?? null, turnId: result?.turnId ?? null, queued: !!result?.queuePosition });
     } catch (err) {
       this.dispatch({ type: 'dropOptimistic', localId });
-      this._Error = `The message could not be sent. ${describeError(err)}`;
+      this._Error = `${t('The message could not be sent.')} ${describeError(err)}`;
       this.render();
     }
   }
 
-  private async decide(kind: 'proposal' | 'cli', id: string, approve: boolean): Promise<void> {
-    const threadId = this._State.threadId;
-    if (!threadId) return;
+  private async decide(kind: 'proposal' | 'cli', id: string, answer: ProposalAnswer): Promise<void> {
+    const conversationId = this._State.conversationId;
+    if (!conversationId) return;
     if (kind === 'proposal') {
-      const updated = approve ? await approveAskProposal(threadId, id) : await rejectAskProposal(threadId, id);
-      if (updated) this.dispatch({ type: 'proposal', proposal: updated });
+      const { proposal } = await answerProposal(id, answer);
+      if (proposal) this.dispatch({ type: 'proposal', proposal });
+      else this.render();
     } else {
-      const updated = await decideCliPermissionRequest(id, { decision: approve ? 'AllowOnce' : 'Deny' });
+      const updated = await decideCliPermissionRequest(id, { decision: answer === 'approve' ? 'AllowOnce' : 'Deny' });
       if (updated && typeof updated === 'object' && 'id' in updated) this.dispatch({ type: 'cliPermission', request: updated as never });
     }
-    void this.refreshLatest(threadId);
+    void this.refreshLatest(conversationId);
   }
 
   private async openLink(href: string): Promise<void> {
@@ -478,23 +562,23 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   }
 
   private onSocket(raw: WebSocketMessage): void {
-    const threadId = this._State.threadId;
+    const conversationId = this._State.conversationId;
     const cli = parseCliPermissionEvent(raw);
     if (cli) {
-      if (threadId && cli.request.threadId === threadId) this.dispatch({ type: 'cliPermission', request: cli.request });
+      if (conversationId && cli.request.conversationId === conversationId) this.dispatch({ type: 'cliPermission', request: cli.request });
       return;
     }
     const event = parseAskEvent(raw);
-    if (!event || event.threadId !== threadId) return;
+    if (!event || event.conversationId !== conversationId) return;
     this.dispatch({ type: 'event', event });
-    if (event.type === 'ask.turn' && event.state !== 'started') void this.refreshLatest(event.threadId);
+    if (event.type === 'turn.changed' && event.state !== 'started') void this.refreshLatest(event.conversationId);
   }
 
-  private dispatch(action: ConversationAction): void {
+  private dispatch(action: ConversationReducerAction): void {
     this._State = conversationReducer(this._State, action);
-    if (this._State.threadId !== this._ShownThreadId) {
-      this._ShownThreadId = this._State.threadId;
-      this._OnDidChangeThread.fire(this._ShownThreadId);
+    if (this._State.conversationId !== this._ShownConversationId) {
+      this._ShownConversationId = this._State.conversationId;
+      this._OnDidChangeThread.fire(this._ShownConversationId);
     }
     this.scheduleRender();
   }
@@ -513,7 +597,6 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const controls = {
       captains: this._Captains.map((c) => ({ id: c.id, label: `${c.name}${c.model || c.runtime ? ` (${c.model || c.runtime})` : ''}` })),
       captainId: thread ? thread.captainId ?? '' : this.draftCaptainId() ?? '',
-      autoApprove: thread ? thread.autoApprove === true : this._DraftAutoApprove,
       cliPolicy: (thread ? thread.cliPermissionPolicy ?? null : this._DraftCliPolicy) ?? '',
       cliEffective: thread?.cliPermission ? `${policyLabel(thread.cliPermission.effective)} (from ${humanizeSource(thread.cliPermission.source)})` : '',
       canBypass: this._Deps.connection.state.identity?.tenantAdmin === true,
@@ -523,7 +606,21 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       onThisMachine: this.runsOnThisMachine(this.currentHarborId()),
       locationSupported: this._ServerSupportsLocation,
     };
-    const message = { type: 'state', view: buildChatView(this._State, this._Deps.connection.connected, this._Error), controls };
+    const executive = this._Executive;
+    const userId = this._Deps.connection.state.identity?.userId ?? null;
+    const speaker = executive?.name ?? 'Armada';
+    const context = { speaker, userId, employeeName: (id: string | null | undefined) => (id && id === executive?.id ? executive.name : null) };
+    const readOnly = !!(thread?.userId && userId && thread.userId !== userId);
+    const chat = {
+      executive: executive ? { name: executive.name, label: tf('Executive: {{name}}. Change executive', { name: executiveText(executive) }), frozen: executiveFrozen(executive) } : null,
+      readOnly,
+      words: {
+        approve: t('Approve'), deny: t('Deny'), allow: t('Approve and allow from now on'), snooze: t('Snooze'), allowOnce: t('Allow once'),
+        frozen: t('Frozen'), desk: t('Open the desk'), readOnly: t('Somebody shared this conversation with you. You can read it, and only its owner writes in it.'),
+        placeholder: tf('Write to {{name}}', { name: speaker }), empty: t('Ask about your fleet, missions, captains and failures, or ask it to send out work. It asks you before it does what it may not do on its own.'),
+      },
+    };
+    const message = { type: 'state', view: buildChatView(this._State, this._Deps.connection.connected, this._Error, context), controls: { ...controls, ...chat } };
     for (const host of this._Hosts) void host.postMessage(message);
   }
 
@@ -536,7 +633,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
 
   private async loadCaptains(): Promise<void> {
     try {
-      this._Captains = ((await listCaptains({ maxResults: 500 })).objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
+      this._Captains = ((await listAll(listCaptains)).objects ?? []).sort((a, b) => a.name.localeCompare(b.name));
     } catch {
       this._Captains = [];
     }
@@ -580,7 +677,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private async setRunOn(harborId: string): Promise<void> {
     const thread = this._State.thread;
     if (thread) {
-      const updated = await updateAskThread(thread.id, { harborId });
+      const updated = await updateConversation(thread.id, { harborId });
       this.noteLocationSupport(updated, { harborId });
       this.dispatch({ type: 'thread', thread: updated });
     } else {
@@ -594,11 +691,11 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const harborId = this.currentHarborId();
     let folder: string | undefined;
     if (this.runsOnThisMachine(harborId)) {
-      const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, openLabel: 'Use This Folder', title: 'Ask Armada: working directory' });
+      const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, openLabel: t('Use This Folder'), title: t('Working directory') });
       folder = picked?.[0]?.fsPath;
     } else {
       const where = harborId ? `the Harbor ${this._Harbors.find((h) => h.id === harborId)?.name ?? harborId}` : 'the Armada server';
-      folder = await vscode.window.showInputBox({ title: 'Ask Armada: working directory', prompt: `A folder on ${where}'s machine (~ is that machine's home)`, value: this._State.thread?.workingDirectory ?? '', ignoreFocusOut: true });
+      folder = await vscode.window.showInputBox({ title: t('Working directory'), prompt: `A folder on ${where}'s machine (~ is that machine's home)`, value: this._State.thread?.workingDirectory ?? '', ignoreFocusOut: true });
     }
     if (folder === undefined) return;
     await this.setFolder(folder.trim());
@@ -610,7 +707,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     if (value && this.runsOnThisMachine(this.currentHarborId()) && (value === '~' || value.startsWith('~/') || value.startsWith('~\\'))) value = path.join(os.homedir(), value.slice(1));
     const thread = this._State.thread;
     if (thread) {
-      const updated = await updateAskThread(thread.id, { workingDirectory: value });
+      const updated = await updateConversation(thread.id, { workingDirectory: value });
       this.noteLocationSupport(updated, { workingDirectory: value });
       this.dispatch({ type: 'thread', thread: updated });
     } else {
@@ -623,17 +720,17 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
    * An Admiral from before conversation locations ignores them (the server omits null fields, so only a value that was
    * set and did not come back counts). Says so once instead of failing silently.
    */
-  private noteLocationSupport(thread: AskThread, requested: { harborId?: string | null; workingDirectory?: string | null }): void {
+  private noteLocationSupport(thread: Conversation, requested: { harborId?: string | null; workingDirectory?: string | null }): void {
     const missing = (requested.harborId && !thread.harborId) || (requested.workingDirectory && !thread.workingDirectory);
     if (!missing || !this._ServerSupportsLocation) return;
     this._ServerSupportsLocation = false;
-    void vscode.window.showWarningMessage(`Armada: this Admiral (Armada ${this._Deps.connection.state.serverVersion ?? 'unknown'}) cannot run Ask Armada on a Harbor or in a chosen folder yet; its turns still run on the Armada server. Update the Admiral to use this.`);
+    void vscode.window.showWarningMessage(`Armada: this Admiral (Armada ${this._Deps.connection.state.serverVersion ?? 'unknown'}) cannot run conversations on a Harbor or in a chosen folder yet; its turns still run on the Armada server. Update the Admiral to use this.`);
   }
 
   private async setCaptain(captainId: string | null): Promise<void> {
     const thread = this._State.thread;
     if (thread) {
-      this.dispatch({ type: 'thread', thread: await updateAskThread(thread.id, { captainId }) });
+      this.dispatch({ type: 'thread', thread: await updateConversation(thread.id, { captainId }) });
     } else {
       this._DraftCaptainId = captainId ?? '';
       this.render();
@@ -641,22 +738,9 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     await this._Deps.globalState.update(CAPTAIN_KEY, captainId ?? undefined);
   }
 
-  private async setAutoApprove(value: boolean): Promise<void> {
-    if (value && (await vscode.window.showWarningMessage(AUTO_APPROVE_WARNING, { modal: true }, 'Turn On Auto-approve')) !== 'Turn On Auto-approve') {
-      this.render();
-      return;
-    }
-    const thread = this._State.thread;
-    if (thread) this.dispatch({ type: 'thread', thread: await updateAskThread(thread.id, { autoApprove: value }) });
-    else {
-      this._DraftAutoApprove = value;
-      this.render();
-    }
-  }
-
   private async setCliPolicy(policy: CliPermissionPolicy | null): Promise<void> {
     const thread = this._State.thread;
-    if (thread) this.dispatch({ type: 'thread', thread: await setAskThreadCliPermissionPolicy(thread.id, policy) });
+    if (thread) this.dispatch({ type: 'thread', thread: await setConversationCommandPolicy(thread.id, policy) });
     else {
       this._DraftCliPolicy = policy;
       this.render();
@@ -688,14 +772,19 @@ function chatHtml(nonce: string, inEditor: boolean): string {
 html, body { height: 100%; margin: 0; padding: 0; }
 body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); display: flex; flex-direction: column; }
 header { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border)); }
-header .title { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--vscode-descriptionForeground); }
+.exec { font: inherit; font-weight: 600; color: var(--vscode-foreground); background: none; border: 1px solid transparent; border-radius: 4px; padding: 2px 6px; cursor: pointer; max-width: 50%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exec:hover { background: var(--vscode-toolbar-hoverBackground); }
+.badge { font-size: 0.8em; padding: 0 6px; border-radius: 8px; color: var(--vscode-statusBarItem-warningForeground, var(--vscode-foreground)); background: var(--vscode-statusBarItem-warningBackground, var(--vscode-inputValidation-warningBackground)); }
+.readonly { color: var(--vscode-descriptionForeground); font-size: 0.9em; }
+.card .asker { font-size: 0.85em; color: var(--vscode-descriptionForeground); margin-bottom: 2px; }
+.card dl { margin: 6px 0 0; font-size: 0.9em; } .card dt { color: var(--vscode-descriptionForeground); } .card dd { margin: 0 0 4px; }
 .icon { background: none; border: none; color: var(--vscode-icon-foreground); cursor: pointer; padding: 3px 6px; border-radius: 4px; font: inherit; }
 .icon:hover { background: var(--vscode-toolbar-hoverBackground); }
 .icon:focus-visible, button:focus-visible, textarea:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 8px; border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border)); font-size: 0.9em; color: var(--vscode-descriptionForeground); }
 .controls label { display: inline-flex; align-items: center; gap: 5px; }
 .controls select { max-width: 220px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); border-radius: 2px; padding: 1px 4px; font: inherit; }
-.controls .auto.on { color: var(--vscode-charts-yellow); }
 .controls .effective { font-size: 0.9em; }
 #messages { flex: 1; overflow-y: auto; padding: 8px 10px 4px; display: flex; flex-direction: column; }
 .controls.location code { font-family: var(--vscode-editor-font-family); color: var(--vscode-foreground); overflow-wrap: anywhere; }
@@ -728,7 +817,7 @@ a { color: var(--vscode-textLink-foreground); }
 .card { border: 1px solid var(--vscode-panel-border); border-radius: 6px; padding: 8px; margin-top: 6px; background: var(--vscode-editorWidget-background); }
 .card .ct { font-weight: 600; } .card pre { white-space: pre-wrap; font-size: 0.85em; max-height: 140px; overflow: auto; margin: 6px 0 0; }
 .card .st { font-size: 0.8em; color: var(--vscode-descriptionForeground); }
-.card .actions { display: flex; gap: 6px; margin-top: 8px; }
+.card .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 button.btn { font: inherit; color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; padding: 3px 10px; cursor: pointer; }
 button.btn:hover { background: var(--vscode-button-hoverBackground); }
 button.btn.secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
@@ -751,7 +840,10 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
 </head>
 <body>
 <header>
-  <span class="title" id="title">Ask Armada</span>
+  <button class="exec" id="executive" aria-haspopup="listbox">Armada</button>
+  <span class="badge" id="frozen" hidden></span>
+  <span class="title" id="title"></span>
+  <button class="icon" id="desk" title="Open the desk" aria-label="Open the desk" hidden>&#9432;</button>
   ${inEditor ? '' : '<button class="icon" id="openInEditor" title="Open in an editor tab" aria-label="Open in an editor tab">⧉</button>'}
   <button class="icon" id="quick" title="Quick actions" aria-label="Quick actions">⚡</button>
   <button class="icon" id="history" title="Earlier conversations" aria-label="Earlier conversations">⟲</button>
@@ -759,7 +851,6 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
 </header>
 <div class="controls" role="group" aria-label="Conversation settings">
   <label title="The captain (AI agent) that answers in this conversation. Changing it applies to the next message; no captain means only quick actions work.">Captain <select id="captain" aria-label="Captain"></select></label>
-  <label class="auto" title="${AUTO_APPROVE_WARNING}"><input type="checkbox" id="auto" role="switch"> Auto-approve</label>
   <label title="How the captain CLI handles shell commands, file edits, and fetches that need permission in this conversation. Inherit uses the captain policy, then the server default.">CLI tools <select id="cli" aria-label="CLI tools"><option value="">Inherit</option><option value="ApproveInArmada">Ask in Armada</option><option value="Refuse">Refuse</option><option value="Bypass">Bypass (no prompts)</option></select></label>
   <span class="effective" id="effective"></span>
 </div>
@@ -770,8 +861,9 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
 <div id="messages" role="log" aria-live="polite"></div>
 <div class="error" id="error" role="alert" hidden></div>
 <footer>
-  <div class="composer">
-    <textarea id="input" rows="1" placeholder="Ask Armada anything about your fleet, missions and failures" aria-label="Message"></textarea>
+  <div class="readonly" id="readonly" hidden></div>
+  <div class="composer" id="composer">
+    <textarea id="input" rows="1" placeholder="" aria-label="Message"></textarea>
     <div class="row"><span class="hint" id="hint">Enter to send, Shift+Enter for a new line</span><span><button class="btn secondary" id="stop" hidden>Stop</button> <button class="btn" id="send">Send</button></span></div>
   </div>
 </footer>
@@ -781,6 +873,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const SUGGESTIONS = ['What needs my attention right now?', 'Summarize what my captains worked on today', 'Why did the most recent mission fail?', 'Which vessels have the most failures this week?'];
 let view = null;
+let controls = null;
 let turnStarted = 0;
 setInterval(() => { if (view && view.turnActive) render(); }, 1000);
 let draftKept = (vscode.getState() || {}).draft || '';
@@ -790,10 +883,22 @@ function chips(tools) {
   if (!tools || !tools.length) return '';
   return '<div class="tools">' + tools.map((t) => '<span class="chip ' + t.status + '" title="' + esc(t.detail) + '">' + (t.status === 'running' ? '⟳ ' : t.status === 'failed' ? '✗ ' : '✓ ') + esc(t.name) + '</span>').join('') + '</div>';
 }
+function answerButton(c, answer, label, secondary) {
+  return '<button class="btn' + (secondary ? ' secondary' : '') + '" data-decide="' + c.kind + '" data-id="' + esc(c.id) + '" data-answer="' + answer + '">' + esc(label) + '</button>';
+}
 function card(c) {
   if (!c) return '';
-  const actions = c.pending ? '<div class="actions"><button class="btn" data-decide="' + c.kind + '" data-id="' + esc(c.id) + '" data-approve="1">' + (c.kind === 'cli' ? 'Allow once' : 'Approve') + '</button><button class="btn secondary" data-decide="' + c.kind + '" data-id="' + esc(c.id) + '" data-approve="0">' + (c.kind === 'cli' ? 'Deny' : 'Reject') + '</button></div>' : '';
-  return '<div class="card"><div class="ct">' + (c.kind === 'cli' ? 'Run a tool: ' : 'Proposed action: ') + esc(c.title) + '</div><div class="st">' + esc(c.status) + '</div>' + (c.detail ? '<pre>' + esc(c.detail) + '</pre>' : '') + actions + '</div>';
+  const w = (controls && controls.words) || {};
+  const readOnly = !!(controls && controls.readOnly);
+  let actions = '';
+  if (c.pending && !readOnly) {
+    actions = c.kind === 'cli'
+      ? answerButton(c, 'approve', w.allowOnce || 'Allow once', false) + answerButton(c, 'deny', w.deny || 'Deny', true)
+      : answerButton(c, 'approve', w.approve || 'Approve', false) + answerButton(c, 'deny', w.deny || 'Deny', true) + answerButton(c, 'allow', w.allow || 'Approve and allow from now on', true) + answerButton(c, 'snooze', w.snooze || 'Snooze', true);
+    actions = '<div class="actions">' + actions + '</div>';
+  }
+  const facts = c.facts && c.facts.length ? '<dl>' + c.facts.map((f) => '<dt>' + esc(f.label) + '</dt><dd>' + esc(f.text) + '</dd>').join('') + '</dl>' : '';
+  return '<div class="card">' + (c.asker ? '<div class="asker">' + esc(c.asker) + '</div>' : '') + '<div class="ct">' + (c.kind === 'cli' ? 'Run a tool: ' : 'Proposed action: ') + esc(c.title) + '</div><div class="st">' + esc(c.status) + '</div>' + facts + (c.detail ? '<pre>' + esc(c.detail) + '</pre>' : '') + actions + '</div>';
 }
 function render() {
   if (!view) return;
@@ -804,21 +909,21 @@ function render() {
   if (!view.connected) {
     html = '<div class="empty"><h2>Not connected</h2>Connect to an Armada Admiral to ask questions.<br><br><button class="btn" id="connect">Connect</button></div>';
   } else if (!view.messages.length && !view.streaming) {
-    html = '<div class="empty"><h2>Ask Armada</h2>Ask about your fleet, missions, captains and failures, or ask it to dispatch work. It proposes actions for you to approve.' + SUGGESTIONS.map((s) => '<button class="suggestion" data-suggest="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>';
+    html = '<div class="empty"><h2>' + esc(view.speaker) + '</h2>' + esc(((controls && controls.words) || {}).empty || '') + SUGGESTIONS.map((s) => '<button class="suggestion" data-suggest="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>';
   } else {
     if (view.hasMore) html += '<button class="btn secondary older" id="older">Load earlier messages</button>';
     for (const m of view.messages) {
-      const who = m.role === 'user' ? 'You' : m.role === 'system' ? 'Armada' : 'Armada';
-      html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + who + (m.time ? ' · ' + esc(m.time) : '') + (m.local ? ' · sending' : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
+      const who = m.role === 'user' ? 'You' : m.role === 'system' ? 'Armada' : view.speaker;
+      html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + who + (m.time ? ' · ' + esc(m.time) : '') + (m.local ? ' · sending' : m.queued ? ' · queued' : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
     }
     if (view.streaming) {
-      html += '<div class="msg assistant"><div class="meta">Armada</div>' + (view.streaming.thinking && !view.streaming.html ? '<div class="thinking">' + esc(view.streaming.thinking) + '</div>' : '') + chips(view.streaming.tools) + (view.streaming.html ? '<div class="body">' + view.streaming.html + '</div>' : '') + '</div>';
+      html += '<div class="msg assistant"><div class="meta">' + esc(view.speaker) + '</div>' + (view.streaming.thinking && !view.streaming.html ? '<div class="thinking">' + esc(view.streaming.thinking) + '</div>' : '') + chips(view.streaming.tools) + (view.streaming.html ? '<div class="body">' + view.streaming.html + '</div>' : '') + '</div>';
     }
     if (view.turnActive) {
       if (!turnStarted) turnStarted = Date.now();
       const secs = Math.round((Date.now() - turnStarted) / 1000);
       const chars = view.streaming && view.streaming.html ? view.streaming.html.replace(/<[^>]+>/g, '').length : 0;
-      html += '<div class="working">Armada is working · ' + secs + 's' + (chars ? ' · ' + chars.toLocaleString() + ' characters so far' : '') + '</div>';
+      html += '<div class="working">' + (view.waitDetail ? esc(view.waitDetail) : esc(view.speaker) + ' is working') + ' · ' + secs + 's' + (chars ? ' · ' + chars.toLocaleString() + ' characters so far' : '') + '</div>';
     } else {
       turnStarted = 0;
     }
@@ -834,7 +939,7 @@ function render() {
 }
 function send() {
   const text = $('input').value.trim();
-  if (!text || (view && view.turnActive)) return;
+  if (!text) return;
   vscode.postMessage({ type: 'send', text });
   $('input').value = '';
   vscode.setState({ draft: '' });
@@ -848,13 +953,15 @@ $('stop').addEventListener('click', () => vscode.postMessage({ type: 'stop' }));
 $('new').addEventListener('click', () => vscode.postMessage({ type: 'new' }));
 $('history').addEventListener('click', () => vscode.postMessage({ type: 'history' }));
 $('quick').addEventListener('click', () => vscode.postMessage({ type: 'quick' }));
+$('executive').addEventListener('click', () => vscode.postMessage({ type: 'pickExecutive' }));
+$('desk').addEventListener('click', () => vscode.postMessage({ type: 'openDesk' }));
 document.addEventListener('click', (e) => {
   const el = e.target instanceof Element ? e.target : null;
   if (!el) return;
   const link = el.closest('a[href]');
   if (link) { e.preventDefault(); vscode.postMessage({ type: 'link', href: link.getAttribute('href') }); return; }
   const decide = el.closest('[data-decide]');
-  if (decide) { decide.disabled = true; vscode.postMessage({ type: 'decide', kind: decide.getAttribute('data-decide'), id: decide.getAttribute('data-id'), approve: decide.getAttribute('data-approve') === '1' }); return; }
+  if (decide) { decide.disabled = true; vscode.postMessage({ type: 'decide', kind: decide.getAttribute('data-decide'), id: decide.getAttribute('data-id'), answer: decide.getAttribute('data-answer') }); return; }
   const suggest = el.closest('[data-suggest]');
   if (suggest) { $('input').value = suggest.getAttribute('data-suggest'); send(); return; }
   if (el.id === 'older') { vscode.postMessage({ type: 'older' }); return; }
@@ -863,12 +970,24 @@ document.addEventListener('click', (e) => {
 let captainOptions = '';
 function renderControls(c) {
   if (!c) return;
+  const w = c.words || {};
+  const exec = $('executive');
+  exec.textContent = c.executive ? c.executive.name + ' \u25BE' : 'Armada';
+  exec.setAttribute('aria-label', c.executive ? c.executive.label : 'Armada');
+  exec.title = c.executive ? c.executive.label : '';
+  $('frozen').hidden = !(c.executive && c.executive.frozen);
+  $('frozen').textContent = w.frozen || 'Frozen';
+  $('desk').hidden = !c.executive;
+  $('desk').title = w.desk || '';
+  $('desk').setAttribute('aria-label', w.desk || '');
+  $('readonly').hidden = !c.readOnly;
+  $('readonly').textContent = w.readOnly || '';
+  $('composer').hidden = !!c.readOnly;
+  $('input').placeholder = w.placeholder || '';
   const options = '<option value="">No captain (quick actions only)</option>' + c.captains.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>').join('');
   if (options !== captainOptions) { $('captain').innerHTML = options; captainOptions = options; }
   $('captain').value = c.captainId || '';
   $('captain').disabled = !!(view && view.turnActive);
-  $('auto').checked = !!c.autoApprove;
-  $('auto').parentElement.classList.toggle('on', !!c.autoApprove);
   const bypass = $('cli').querySelector('option[value="Bypass"]');
   bypass.disabled = !c.canBypass && c.cliPolicy !== 'Bypass';
   $('cli').value = c.cliPolicy || '';
@@ -885,11 +1004,11 @@ $('runon').addEventListener('change', () => vscode.postMessage({ type: 'setRunOn
 $('chooseFolder').addEventListener('click', () => vscode.postMessage({ type: 'chooseFolder' }));
 $('clearFolder').addEventListener('click', () => vscode.postMessage({ type: 'clearFolder' }));
 $('captain').addEventListener('change', () => vscode.postMessage({ type: 'setCaptain', id: $('captain').value }));
-$('auto').addEventListener('change', () => vscode.postMessage({ type: 'setAutoApprove', value: $('auto').checked }));
 $('cli').addEventListener('change', () => vscode.postMessage({ type: 'setCliPolicy', value: $('cli').value }));
 if ($('openInEditor')) $('openInEditor').addEventListener('click', () => vscode.postMessage({ type: 'openInEditor' }));
 window.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'state') { view = event.data.view; render(); renderControls(event.data.controls); }
+  if (event.data && event.data.type === 'state') { view = event.data.view; controls = event.data.controls; render(); renderControls(controls); }
+  if (event.data && event.data.type === 'prefill') { $('input').value = event.data.text; vscode.setState({ draft: event.data.text }); grow(); $('input').focus(); }
 });
 grow();
 vscode.postMessage({ type: 'ready' });

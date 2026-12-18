@@ -1,7 +1,7 @@
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { getBlackBox, getVesselBlackBoxDoctor, listBlackBoxNotes } from '@armada/client';
-import type { BlackBoxDoctorPage, BlackBoxEntrySummary, BlackBoxNote } from '@armada/client/types/blackbox';
+import { getBlackBox, getVesselBlackBoxDoctor, listBlackBoxNotes } from 'armada-ai-client';
+import type { BlackBoxDoctorPage, BlackBoxEntrySummary, BlackBoxNote } from 'armada-ai-client/types/blackbox';
 import { describeError } from '../../transport/errors';
 import { entryLabel } from '../../util/format';
 import { CommandConnection } from './blackBoxCommands';

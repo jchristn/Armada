@@ -2,7 +2,7 @@
  * Defaults, ranges, validation and the save payload of the Server settings Runtime logins section
  * (Armada.Core.Settings.RuntimeLoginSettings and RuntimeLoginLaunchSettings). Ranges mirror the backend clamps.
  */
-import type { RuntimeLoginIdentityDisplay, RuntimeLoginSettings } from '@armada/client/types/models';
+import type { RuntimeLoginIdentityDisplay, RuntimeLoginSettings } from 'armada-ai-client/types/models';
 
 export type RuntimeLoginNumberField =
   | 'verifyIntervalMinutes' | 'probeTimeoutSeconds' | 'expiryWarningDays' | 'renewalLeadMinutes' | 'usageRefreshMinutes'

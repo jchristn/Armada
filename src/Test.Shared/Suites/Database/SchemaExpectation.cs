@@ -86,6 +86,12 @@ namespace Test.Shared.Suites.Database
                     Replace("column|" + table + "." + operation.Name + "|", "column|" + table + "." + operation.NewName + "|", false);
                     break;
                 case SchemaOperationKindEnum.DataStep:
+                    if (operation.DataStep is NullableColumnStep loosened)
+                    {
+                        string column = "column|" + loosened.Table + "." + loosened.Column + "|";
+                        _Items = new HashSet<string>(_Items.Select(item => item.StartsWith(column, StringComparison.Ordinal) ? item.Replace("|NOT NULL|", "|NULL|", StringComparison.Ordinal) : item), StringComparer.Ordinal);
+                    }
+
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(operation), operation.Kind, "Unsupported schema operation.");
@@ -125,7 +131,10 @@ namespace Test.Shared.Suites.Database
             string type = SchemaSqlGenerator.ColumnType(_Provider, column.Type);
             if (_Provider == DatabaseTypeEnum.Postgresql) type = PostgresTypeName(type);
             bool nullable = column.Nullable && !column.PrimaryKey;
-            return "column|" + table + "." + column.Name + "|" + type.ToUpperInvariant() + "|" + (nullable ? "NULL" : "NOT NULL") + "|" + (column.DefaultSql ?? "");
+            // PostgreSQL reports the default of a text column with its cast.
+            string defaultSql = column.DefaultSql ?? "";
+            if (_Provider == DatabaseTypeEnum.Postgresql && defaultSql.StartsWith('\'')) defaultSql += "::text";
+            return "column|" + table + "." + column.Name + "|" + type.ToUpperInvariant() + "|" + (nullable ? "NULL" : "NOT NULL") + "|" + defaultSql;
         }
 
         private static string PostgresTypeName(string sqlType)

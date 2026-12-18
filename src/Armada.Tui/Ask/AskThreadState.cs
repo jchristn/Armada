@@ -25,17 +25,17 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// The thread detail (counts and running turn).
         /// </summary>
-        public AskThreadDetail? Detail { get; set; } = null;
+        public ConversationDetail? Detail { get; set; } = null;
 
         /// <summary>
         /// Every tracked work item, newest first.
         /// </summary>
-        public List<AskTrackedWork> TrackedWork { get; set; } = new List<AskTrackedWork>();
+        public List<TrackedWork> TrackedWork { get; set; } = new List<TrackedWork>();
 
         /// <summary>
         /// Every pending proposal, oldest first.
         /// </summary>
-        public List<AskActionProposal> PendingProposals { get; set; } = new List<AskActionProposal>();
+        public List<Proposal> PendingProposals { get; set; } = new List<Proposal>();
 
         /// <summary>
         /// Every pending CLI permission request of the thread, newest first.
@@ -61,32 +61,32 @@ namespace Armada.Tui.Ask
         /// Read a thread's detail and its collections.
         /// </summary>
         /// <param name="client">API client.</param>
-        /// <param name="threadId">Thread ID.</param>
+        /// <param name="conversationId">Thread ID.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The state; Detail is null when the thread was not found.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when client or threadId is null.</exception>
-        public static async Task<AskThreadState> ReadAsync(ArmadaClient client, string threadId, CancellationToken token = default)
+        /// <exception cref="ArgumentNullException">Thrown when client or conversationId is null.</exception>
+        public static async Task<AskThreadState> ReadAsync(ArmadaClient client, string conversationId, CancellationToken token = default)
         {
             if (client == null) throw new ArgumentNullException(nameof(client));
-            if (String.IsNullOrEmpty(threadId)) throw new ArgumentNullException(nameof(threadId));
+            if (String.IsNullOrEmpty(conversationId)) throw new ArgumentNullException(nameof(conversationId));
             AskThreadState state = new AskThreadState();
-            state.Detail = await client.Ask.GetThreadAsync(threadId, token).ConfigureAwait(false);
+            state.Detail = await client.Conversations.GetAsync(conversationId, token).ConfigureAwait(false);
             if (state.Detail == null) return state;
 
             if (state.Detail.TrackedWorkCount > 0)
             {
-                state.TrackedWork = await ArmadaPaging.ReadAllAsync(Query(null, EnumerationOrderEnum.CreatedDescending), (query, t) => client.Ask.EnumerateWorkAsync(threadId, query, t), token: token).ConfigureAwait(false);
+                state.TrackedWork = await ArmadaPaging.ReadAllAsync(Query(null, EnumerationOrderEnum.CreatedDescending), (query, t) => client.Conversations.EnumerateWorkAsync(conversationId, query, t), token: token).ConfigureAwait(false);
             }
 
             if (state.Detail.PendingProposalCount > 0)
             {
-                state.PendingProposals = await ArmadaPaging.ReadAllAsync(Query(AskProposalStatusEnum.Pending.ToString(), EnumerationOrderEnum.CreatedAscending), (query, t) => client.Ask.EnumerateProposalsAsync(threadId, query, t), token: token).ConfigureAwait(false);
+                state.PendingProposals = await ArmadaPaging.ReadAllAsync(Query(ProposalStatusEnum.Pending.ToString(), EnumerationOrderEnum.CreatedAscending), (query, t) => client.Conversations.EnumerateProposalsAsync(conversationId, query, t), token: token).ConfigureAwait(false);
             }
 
             if (state.Detail.PendingCliPermissionCount > 0)
             {
                 CliPermissionRequestEnumerateRequest pending = new CliPermissionRequestEnumerateRequest();
-                pending.ThreadId = threadId;
+                pending.ConversationId = conversationId;
                 pending.Status = CliPermissionRequestStatusEnum.Pending.ToString();
                 state.PendingCliPermissions = await ArmadaPaging.ReadAllAsync(pending, (query, t) => client.CliPermissions.ListRequestsAsync(query, t), token: token).ConfigureAwait(false);
             }

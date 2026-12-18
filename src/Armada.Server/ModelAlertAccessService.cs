@@ -375,7 +375,7 @@ namespace Armada.Server
 
         private static void RequireAdmin(AuthContext caller)
         {
-            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.AskThreadId))
+            if (!String.IsNullOrEmpty(caller.MissionId) || !String.IsNullOrEmpty(caller.ConversationId))
                 throw new UnauthorizedAccessException("A captain session cannot act on model alerts.");
             if (!caller.IsAdmin && !caller.IsTenantAdmin) throw new UnauthorizedAccessException("Only an admin can act on model alerts.");
         }

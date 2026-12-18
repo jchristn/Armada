@@ -1,6 +1,6 @@
 import type {
   Fleet, Pipeline, ProjectProfile, EmployeeOverride, ScopeEnum, Vessel, WorkflowEnvironmentProfile, WorkflowInputReference, WorkflowProfile,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { inputReferencePlaceholder, joinList, splitList, WORKFLOW_INPUT_PROVIDERS } from '@dashboard/lib/configuration';
 import { resolveCreateScope, type ScopeViewer } from '@dashboard/lib/scoping';
 import { bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';

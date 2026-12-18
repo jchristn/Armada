@@ -34,7 +34,7 @@ namespace Test.Shared.Suites.E2E
                     using WebSocketTestClient socket = await WebSocketTestClient.ConnectAsync(fx.RestPort, owner.BearerToken).ConfigureAwait(false);
                     using WebSocketTestClient adminSocket = await WebSocketTestClient.ConnectAsync(fx.RestPort, admin.BearerToken).ConfigureAwait(false);
                     using WebSocketTestClient otherSocket = await WebSocketTestClient.ConnectAsync(fx.RestPort, other.BearerToken).ConfigureAwait(false);
-                    using WebSocketTestClient globalSocket = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false);
+                    using WebSocketTestClient globalSocket = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false);
                     foreach (WebSocketTestClient subscriber in new[] { socket, adminSocket, otherSocket, globalSocket })
                     {
                         await subscriber.SendAsync(new { Route = "subscribe" }).ConfigureAwait(false);

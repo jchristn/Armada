@@ -72,6 +72,31 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// POST /api/v1/account/elevate: prove that the person of the session is present. Put the answer in
+        /// <see cref="ArmadaClientOptions.Elevation"/>.
+        /// </summary>
+        /// <param name="request">Password, or the elevation secret registered at sign-in.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        public Task<ElevationResult?> ElevateAsync(ElevateRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ElevationResult>("/api/v1/account/elevate", request, null, token);
+        }
+
+        /// <summary>
+        /// DELETE /api/v1/account/session: sign out. The session and its elevation end on the Admiral.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("signOut")]
+        public Task SignOutAsync(CancellationToken token = default)
+        {
+            return _Transport.SendNoResultAsync(HttpMethod.Delete, "/api/v1/account/session", null, null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>getProxySessionContext</c>: GET /proxy-api/v1/session/context. Returns null when not connected through Armada.Proxy (404) or the proxy session is not authenticated (401).
         /// </summary>
         /// <param name="token">Cancellation token.</param>

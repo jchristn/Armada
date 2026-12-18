@@ -11,8 +11,8 @@ import type {
   BriefLintFinding,
   MissionOverlapPreview,
   MissionOverlapWarning,
-} from '@armada/client/types/blackbox';
-import type { EnumerationResult } from '@armada/client/types/models';
+} from 'armada-ai-client/types/blackbox';
+import type { EnumerationResult } from 'armada-ai-client/types/models';
 import { entryLabel, formatDate } from '../../util/format';
 
 /** Escapes a value for a Markdown table cell (pipes, newlines, HTML brackets and backticks). */

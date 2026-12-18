@@ -221,24 +221,30 @@ namespace Armada.Onboarding.Admiral
             {
                 CoreModels.TenantEntitlements body = new CoreModels.TenantEntitlements
                 {
+                    PlanName = entitlements.PlanName,
                     MaxUsers = entitlements.MaxUsers,
                     MaxCaptains = entitlements.MaxCaptains,
                     MaxHarbors = entitlements.MaxHarbors,
                     MaxVessels = entitlements.MaxVessels,
-                    MaxConcurrentMissions = entitlements.MaxConcurrentMissions
+                    MaxEmployees = entitlements.MaxEmployees,
+                    MaxExecutives = entitlements.MaxExecutives,
+                    MaxConcurrentMissions = entitlements.MaxConcurrentMissions,
+                    RetentionDays = entitlements.RetentionDays
                 };
                 CoreModels.TenantEntitlements? saved = await CallAsync(() => client.Tenants.SetEntitlementsAsync(tenantId, body, token)).ConfigureAwait(false);
                 if (saved == null) throw new AdmiralGatewayException(502, "The Admiral returned no entitlements.");
                 return new TenantEntitlements
                 {
                     TenantId = tenantId,
-                    PlanName = entitlements.PlanName,
+                    PlanName = saved.PlanName,
                     MaxUsers = saved.MaxUsers,
                     MaxCaptains = saved.MaxCaptains,
                     MaxHarbors = saved.MaxHarbors,
                     MaxVessels = saved.MaxVessels,
+                    MaxEmployees = saved.MaxEmployees,
+                    MaxExecutives = saved.MaxExecutives,
                     MaxConcurrentMissions = saved.MaxConcurrentMissions,
-                    RetentionDays = entitlements.RetentionDays,
+                    RetentionDays = saved.RetentionDays,
                     LastUpdateUtc = saved.LastUpdateUtc
                 };
             }
@@ -261,6 +267,8 @@ namespace Armada.Onboarding.Admiral
                     Harbors = usage.Harbors,
                     HarborsConnected = usage.HarborsConnected,
                     Vessels = usage.Vessels,
+                    Employees = usage.Employees,
+                    Executives = usage.Executives,
                     Fleets = usage.Fleets,
                     MissionsTotal = usage.MissionsTotal,
                     MissionsInRange = usage.MissionsInRange,
@@ -318,7 +326,16 @@ namespace Armada.Onboarding.Admiral
         public async Task<AdmiralUser> UpdateUserAsync(string userId, AdmiralUserUpdate update, string? userToken, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(update);
-            using (ArmadaClient client = CreateClient(userToken, userToken == null))
+            if (userToken != null)
+            {
+                AdmiralIdentity person = await WhoAmIAsync(userToken, token).ConfigureAwait(false);
+                AdmiralUser? target = await GetUserAsync(userId, userToken, token).ConfigureAwait(false);
+                if (target == null || !String.Equals(target.TenantId, person.TenantId, StringComparison.Ordinal)) throw new AdmiralGatewayException(404, "No such user.");
+                if (!person.IsTenantAdmin && (!String.Equals(target.Id, person.UserId, StringComparison.Ordinal) || update.IsTenantAdmin != target.IsTenantAdmin || update.Active != target.Active))
+                    throw new AdmiralGatewayException(403, "Only an administrator of the tenant may change this.");
+            }
+
+            using (ArmadaClient client = CreateClient(null, true))
             {
                 CoreModels.UserMaster? user = await CallAsync(() => client.Users.UpdateAsync(userId, ToUpsert(update), token)).ConfigureAwait(false);
                 if (user == null) throw new AdmiralGatewayException(502, "The Admiral returned no user.");
@@ -339,11 +356,52 @@ namespace Armada.Onboarding.Admiral
         }
 
         /// <inheritdoc />
+        public async Task<List<AccountNotice>> ListUnsentAccountNoticesAsync(CancellationToken token = default)
+        {
+            using (ArmadaClient client = CreateClient(null, true))
+            {
+                CoreModels.EnumerationResult<CoreModels.AccountNotice>? page = await CallAsync(() => client.Users.ListAccountNoticesAsync(true, new CoreModels.PagedQuery { MaxResults = 100 }, token)).ConfigureAwait(false);
+                if (page == null) return new List<AccountNotice>();
+                return page.Objects.Select(n => new AccountNotice
+                {
+                    Id = n.Id,
+                    TenantId = n.TenantId,
+                    Email = n.Email,
+                    Change = n.Change,
+                    BySignUpService = n.BySignUpService,
+                    Recipients = n.Recipients,
+                    HeldUntilUtc = n.HeldUntilUtc,
+                    CreatedUtc = n.CreatedUtc
+                }).ToList();
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task MarkAccountNoticeSentAsync(string noticeId, CancellationToken token = default)
+        {
+            using (ArmadaClient client = CreateClient(null, true))
+            {
+                await CallAsync(() => client.Users.MarkAccountNoticeSentAsync(noticeId, token)).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
         public async Task ChangePasswordAsync(string userToken, string currentPassword, string newPassword, CancellationToken token = default)
         {
             using (ArmadaClient client = CreateClient(userToken, false))
             {
                 await CallAsync(() => client.Auth.ChangePasswordAsync(new CoreModels.PasswordChangeRequest { CurrentPassword = currentPassword, NewPassword = newPassword }, token)).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<PortalExecutives> GetExecutivesAsync(string userToken, CancellationToken token = default)
+        {
+            using (ArmadaClient client = CreateClient(userToken, false))
+            {
+                CoreModels.EnumerationResult<CoreModels.Employee>? builtIn = await CallAsync(() => client.Executives.EnumerateAsync(new CoreModels.EmployeeEnumerateRequest { IsBuiltIn = true, ExcludeRetired = true, MaxResults = 1 }, token)).ConfigureAwait(false);
+                CoreModels.EnumerationResult<CoreModels.Employee>? others = await CallAsync(() => client.Executives.EnumerateAsync(new CoreModels.EmployeeEnumerateRequest { IsBuiltIn = false, ExcludeRetired = true, MaxResults = 1 }, token)).ConfigureAwait(false);
+                return new PortalExecutives { BuiltInName = builtIn?.Objects.FirstOrDefault()?.Name, Others = others?.TotalRecords ?? 0 };
             }
         }
 
@@ -354,14 +412,23 @@ namespace Armada.Onboarding.Admiral
             {
                 CoreModels.EnumerationResult<CoreModels.Credential>? page = await CallAsync(() => client.Credentials.EnumerateAsync(new CoreModels.EnumerationQuery { MaxResults = 1000 }, token)).ConfigureAwait(false);
                 if (page == null) return new List<AdmiralCredential>();
-                return page.Objects.Select(c => ToCredential(c, false)).ToList();
+                return page.Objects.Where(c => c.Kind != Armada.Core.Enums.CredentialKindEnum.Session).Select(c => ToCredential(c, false)).ToList();
             }
         }
 
         /// <inheritdoc />
         public async Task<AdmiralCredential> CreateCredentialAsync(string userToken, string tenantId, string userId, string name, CancellationToken token = default)
         {
-            using (ArmadaClient client = CreateClient(userToken, false))
+            // The portal holds no elevation of the person's session, so its provisioning credential makes the token, for the
+            // person whose session is still good and for nobody else.
+            using (ArmadaClient person = CreateClient(userToken, false))
+            {
+                CoreModels.WhoAmIResult? identity = await CallAsync(() => person.Auth.WhoamiAsync(token)).ConfigureAwait(false);
+                if (identity?.User == null || !String.Equals(identity.User.Id, userId, StringComparison.Ordinal) || !String.Equals(identity.User.TenantId, tenantId, StringComparison.Ordinal))
+                    throw new AdmiralGatewayException(401, "The Admiral session belongs to another user.");
+            }
+
+            using (ArmadaClient client = CreateClient(null, true))
             {
                 CoreModels.Credential request = new CoreModels.Credential(tenantId, userId) { Name = name, Active = true };
                 CoreModels.Credential? created = await CallAsync(() => client.Credentials.CreateAsync(request, token)).ConfigureAwait(false);

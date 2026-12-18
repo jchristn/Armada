@@ -31,7 +31,7 @@ namespace Test.Shared.Suites.Services
                 Case("name_and_place_write_none", "A new name, title, manager or scope is not a change of definition", TestTags.Positive, NameAndPlaceWriteNoneAsync),
                 Case("rollback_writes_a_new_revision", "A rollback writes a new revision equal to the old one and leaves the name and place alone", TestTags.Positive, RollbackWritesANewRevisionAsync),
                 Case("rollback_refusals", "A rollback to the active definition, to a missing revision or onto a deleted captain is refused and writes nothing", TestTags.Negative, RollbackRefusalsAsync),
-                Case("origin_is_derived", "The server derives the origin: a person, an Ask conversation a person directs, or the upgrade", TestTags.Positive, OriginIsDerivedAsync),
+                Case("origin_is_derived", "The server derives the origin: a person, a conversation a person directs, or the upgrade", TestTags.Positive, OriginIsDerivedAsync),
                 Case("concurrent_writers_keep_every_change", "Writers that change different fields at once each get a revision, and no change is lost", TestTags.Reliability, ConcurrentWritersKeepEveryChangeAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Employee revisions (AG-1.10)", cases);
@@ -148,7 +148,7 @@ namespace Test.Shared.Suites.Services
         private static async Task OriginIsDerivedAsync(EmployeeFixture fx)
         {
             AuthContext ask = AuthContext.Authenticated(EmployeeFixture.TenantA, fx.AdminA.UserId!, false, true, "Test");
-            ask.AskThreadId = "ath_x";
+            ask.ConversationId = "ath_x";
             Employee employee = await fx.HireAsync(fx.AdminA, "Origins");
             EmployeeRevision directed = (await fx.Employees.UpdateAsync(ask, employee.Id, new EmployeeUpdateRequest { Description = "Asked for" })).Revision!;
             AssertEqual(EmployeeRevisionOriginEnum.PersonDirected, directed.Origin);

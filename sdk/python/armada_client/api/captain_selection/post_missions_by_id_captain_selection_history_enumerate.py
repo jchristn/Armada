@@ -19,10 +19,6 @@ def _get_kwargs(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
-    trigger: str | Unset = UNSET,
-    outcome: str | Unset = UNSET,
-    from_: str | Unset = UNSET,
-    to: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
@@ -33,14 +29,6 @@ def _get_kwargs(
     params["skip"] = skip
 
     params["continuationToken"] = continuation_token
-
-    params["trigger"] = trigger
-
-    params["outcome"] = outcome
-
-    params["from"] = from_
-
-    params["to"] = to
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -78,10 +66,6 @@ def sync(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
-    trigger: str | Unset = UNSET,
-    outcome: str | Unset = UNSET,
-    from_: str | Unset = UNSET,
-    to: str | Unset = UNSET,
 ) -> EnumerationResultOfCaptainSelectionDecisionView:
     """Read captain selection history
 
@@ -92,10 +76,6 @@ def sync(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
-        trigger (str | Unset): History filter; UTC range [from,to)
-        outcome (str | Unset): History filter; UTC range [from,to)
-        from_ (str | Unset): History filter; UTC range [from,to)
-        to (str | Unset): History filter; UTC range [from,to)
         body (CaptainSelectionHistoryQuery | Unset):
 
     """
@@ -107,10 +87,6 @@ def sync(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
-            trigger=trigger,
-            outcome=outcome,
-            from_=from_,
-            to=to,
         ),
         _parse_response,
     )
@@ -124,10 +100,6 @@ async def asyncio(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
-    trigger: str | Unset = UNSET,
-    outcome: str | Unset = UNSET,
-    from_: str | Unset = UNSET,
-    to: str | Unset = UNSET,
 ) -> EnumerationResultOfCaptainSelectionDecisionView:
     """Read captain selection history
 
@@ -138,10 +110,6 @@ async def asyncio(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
-        trigger (str | Unset): History filter; UTC range [from,to)
-        outcome (str | Unset): History filter; UTC range [from,to)
-        from_ (str | Unset): History filter; UTC range [from,to)
-        to (str | Unset): History filter; UTC range [from,to)
         body (CaptainSelectionHistoryQuery | Unset):
 
     """
@@ -153,10 +121,6 @@ async def asyncio(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
-            trigger=trigger,
-            outcome=outcome,
-            from_=from_,
-            to=to,
         ),
         _parse_response,
     )

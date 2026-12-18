@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remove the Armada MCP server from Claude Code, Codex, Gemini, Cursor and (when present) Mux, OpenCode and pi,
+# Remove the Armada MCP server from Claude Code, Codex, Gemini, Cursor and (when present) Mux, OpenCode, pi and Antigravity,
 # by running "armada mcp remove --yes" from this checkout (dotnet run of src/Armada.Helm).
 #
 # Usage: remove-mcp.sh [<framework> | -f <framework> | --framework <framework>] [-k|--insecure]

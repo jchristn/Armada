@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { Employee } from '@armada/client/types/models';
+import type { Employee } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { definitionFields } from '../../lib/employees';
 import type { PrioritySummaryNames } from '../../lib/employeePriorities';

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listMissionSubmissions } from '@armada/client';
-import type { StageSubmission } from '@armada/client/types/models';
+import { listMissionSubmissions } from 'armada-ai-client';
+import type { StageSubmission } from 'armada-ai-client/types/models';
 import EmployeeRef from '../employees/EmployeeRef';
 import { useLocale } from '../../context/LocaleContext';
 import { useMissionAttemptRevision } from '../../context/WebSocketContext';

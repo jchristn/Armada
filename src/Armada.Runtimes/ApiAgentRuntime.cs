@@ -258,7 +258,7 @@ namespace Armada.Runtimes
             string? finalMessageFilePath = null,
             string? model = null,
             Captain? captain = null,
-            bool isolateLaunch = false,
+            bool isolateLaunch = true,
             int mcpPort = 0,
             bool showThinking = false,
             CancellationToken token = default)

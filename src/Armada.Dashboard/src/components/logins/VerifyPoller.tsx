@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiErrorMessage, verifyRuntimeLogin } from '@armada/client';
+import { apiErrorMessage, verifyRuntimeLogin } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
-import type { RuntimeLogin } from '@armada/client/types/models';
+import type { RuntimeLogin } from 'armada-ai-client/types/models';
 import { LOGIN_STATUS_TEXT, VERIFY_POLL_INTERVAL_MS, VERIFY_POLL_TIMEOUT_MS, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../../lib/runtimeLogins';
 import { accountMismatch } from '../../lib/loginsTab';
 import LoginIdentity from './LoginIdentity';

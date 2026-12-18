@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listHarbors, listRuntimeLogins } from '@armada/client';
-import { fetchAllPages } from '@armada/client/paging';
-import type { Harbor, RuntimeLogin } from '@armada/client/types/models';
+import { listHarbors, listRuntimeLogins } from 'armada-ai-client';
+import { fetchAllPages } from 'armada-ai-client/paging';
+import type { Harbor, RuntimeLogin } from 'armada-ai-client/types/models';
 
 /** Every login and Harbor the caller can see, for pickers (Login field, employee Login matcher, Captains filter). */
 export interface RuntimeLoginOptions {

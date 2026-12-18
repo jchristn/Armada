@@ -85,10 +85,7 @@ namespace Armada.DemoSeed
 
         private static async Task<UserMaster> SeedUsersAsync(DatabaseDriver db, LoggingModule logging, DemoSeedOptions options)
         {
-            // Applying the admin password also retires the seeded "default" bearer token, so an Admiral listening on
-            // 0.0.0.0 starts.
-            DefaultCredentialService defaults = new DefaultCredentialService(db, logging);
-            await defaults.ApplyInitialAdminPasswordAsync(options.AdminPassword).ConfigureAwait(false);
+            await new FirstCredentialService(db, logging, options.DataDirectory).EnsureAsync(options.AdminPassword).ConfigureAwait(false);
 
             UserMaster reviewer = new UserMaster(Constants.DefaultTenantId, options.ReviewerEmail, options.ReviewerPassword);
             reviewer.FirstName = "App";

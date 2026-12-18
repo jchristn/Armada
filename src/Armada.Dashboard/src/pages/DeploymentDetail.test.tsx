@@ -8,12 +8,12 @@ import {
   listRunbookExecutions,
   listVessels,
   listWorkflowProfiles,
-} from '@armada/client';
-import type { Deployment } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { Deployment } from 'armada-ai-client/types/models';
 
 const page = { success: true, totalRecords: 0, totalMs: 1, objects: [] };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   approveDeployment: vi.fn(),
   createDeployment: vi.fn(),
   deleteDeployment: vi.fn(),

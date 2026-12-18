@@ -25,12 +25,12 @@ namespace Armada.Tui.Screens.Ask
         /// <summary>
         /// Message, or null.
         /// </summary>
-        public AskMessage? Message { get; set; } = null;
+        public ConversationMessage? Message { get; set; } = null;
 
         /// <summary>
         /// Proposal shown as a confirm card in this block, or null.
         /// </summary>
-        public AskActionProposal? Proposal { get; set; } = null;
+        public Proposal? Proposal { get; set; } = null;
 
         /// <summary>
         /// CLI permission request shown as a card in this block, or null.

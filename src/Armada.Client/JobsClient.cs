@@ -8,6 +8,7 @@ namespace Armada.Client
     using Armada.Client.Http;
     using Armada.Client.Models;
     using Armada.Core.Enums;
+    using Armada.Core.Client;
     using Armada.Core.Models;
 
     /// <summary>
@@ -43,6 +44,21 @@ namespace Armada.Client
         {
             // One page of 100 (the route always pages).
             return _Transport.GetAsync<EnumerationResult<Job>>("/api/v1/jobs?maxResults=100", null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/jobs: the page the query names. Walk the whole list with
+        /// <see cref="ArmadaPaging.ReadWholeAsync{T, TQuery}"/>.
+        /// </summary>
+        /// <param name="query">Position and page size.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One page.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when query is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        public Task<EnumerationResult<Job>?> ListAsync(PagedQuery query, CancellationToken token = default)
+        {
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            return _Transport.GetAsync<EnumerationResult<Job>>("/api/v1/jobs" + PagingArguments.Querystring(query), null, token);
         }
 
         /// <summary>

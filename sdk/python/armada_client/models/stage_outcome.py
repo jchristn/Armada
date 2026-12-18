@@ -17,6 +17,7 @@ from ..models.runtime_failure_kind_enum import RuntimeFailureKindEnum
 from ..models.stage_check_reason_enum import StageCheckReasonEnum
 from ..models.stage_check_status_enum import StageCheckStatusEnum
 from ..models.stage_disposition_enum import StageDispositionEnum
+from ..models.work_trigger_kind_enum import WorkTriggerKindEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
@@ -41,9 +42,6 @@ _WIRE_NAMES = camel_names(
     "CaptainId",
     "CaptainName",
     "EmployeeName",
-    "EmployeeId",
-    "Duty",
-    "RevisionId",
     "Runtime",
     "Model",
     "ModelProvider",
@@ -80,6 +78,14 @@ _WIRE_NAMES = camel_names(
     "StartedUtc",
     "DurationMs",
     "FirstResponseMs",
+    "EmployeeId",
+    "RevisionId",
+    "ExecutiveId",
+    "LineageId",
+    "ObjectiveId",
+    "Duty",
+    "TriggerKind",
+    "LoginId",
 )
 
 
@@ -105,9 +111,6 @@ class StageOutcome:
         captain_id (None | str | Unset):
         captain_name (None | str | Unset):
         employee_name (None | str | Unset):
-        employee_id (None | str | Unset):
-        duty (DutyEnum | None | Unset):
-        revision_id (None | str | Unset):
         runtime (AgentRuntimeEnum | None | Unset):
         model (None | str | Unset):
         model_provider (None | str | Unset):
@@ -144,6 +147,14 @@ class StageOutcome:
         started_utc (datetime.datetime | None | Unset):
         duration_ms (int | None | Unset):
         first_response_ms (int | None | Unset):
+        employee_id (None | str | Unset):
+        revision_id (None | str | Unset):
+        executive_id (None | str | Unset):
+        lineage_id (None | str | Unset):
+        objective_id (None | str | Unset):
+        duty (DutyEnum | None | Unset):
+        trigger_kind (None | Unset | WorkTriggerKindEnum):
+        login_id (None | str | Unset):
     """
 
     id: str
@@ -164,9 +175,6 @@ class StageOutcome:
     captain_id: None | str | Unset = UNSET
     captain_name: None | str | Unset = UNSET
     employee_name: None | str | Unset = UNSET
-    employee_id: None | str | Unset = UNSET
-    duty: DutyEnum | None | Unset = UNSET
-    revision_id: None | str | Unset = UNSET
     runtime: AgentRuntimeEnum | None | Unset = UNSET
     model: None | str | Unset = UNSET
     model_provider: None | str | Unset = UNSET
@@ -203,6 +211,14 @@ class StageOutcome:
     started_utc: datetime.datetime | None | Unset = UNSET
     duration_ms: int | None | Unset = UNSET
     first_response_ms: int | None | Unset = UNSET
+    employee_id: None | str | Unset = UNSET
+    revision_id: None | str | Unset = UNSET
+    executive_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    objective_id: None | str | Unset = UNSET
+    duty: DutyEnum | None | Unset = UNSET
+    trigger_kind: None | Unset | WorkTriggerKindEnum = UNSET
+    login_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -269,26 +285,6 @@ class StageOutcome:
             employee_name = UNSET
         else:
             employee_name = self.employee_name
-
-        employee_id: None | str | Unset
-        if isinstance(self.employee_id, Unset):
-            employee_id = UNSET
-        else:
-            employee_id = self.employee_id
-
-        duty: None | str | Unset
-        if isinstance(self.duty, Unset):
-            duty = UNSET
-        elif isinstance(self.duty, DutyEnum):
-            duty = self.duty.value
-        else:
-            duty = self.duty
-
-        revision_id: None | str | Unset
-        if isinstance(self.revision_id, Unset):
-            revision_id = UNSET
-        else:
-            revision_id = self.revision_id
 
         runtime: None | str | Unset
         if isinstance(self.runtime, Unset):
@@ -522,6 +518,58 @@ class StageOutcome:
         else:
             first_response_ms = self.first_response_ms
 
+        employee_id: None | str | Unset
+        if isinstance(self.employee_id, Unset):
+            employee_id = UNSET
+        else:
+            employee_id = self.employee_id
+
+        revision_id: None | str | Unset
+        if isinstance(self.revision_id, Unset):
+            revision_id = UNSET
+        else:
+            revision_id = self.revision_id
+
+        executive_id: None | str | Unset
+        if isinstance(self.executive_id, Unset):
+            executive_id = UNSET
+        else:
+            executive_id = self.executive_id
+
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        objective_id: None | str | Unset
+        if isinstance(self.objective_id, Unset):
+            objective_id = UNSET
+        else:
+            objective_id = self.objective_id
+
+        duty: None | str | Unset
+        if isinstance(self.duty, Unset):
+            duty = UNSET
+        elif isinstance(self.duty, DutyEnum):
+            duty = self.duty.value
+        else:
+            duty = self.duty
+
+        trigger_kind: None | str | Unset
+        if isinstance(self.trigger_kind, Unset):
+            trigger_kind = UNSET
+        elif isinstance(self.trigger_kind, WorkTriggerKindEnum):
+            trigger_kind = self.trigger_kind.value
+        else:
+            trigger_kind = self.trigger_kind
+
+        login_id: None | str | Unset
+        if isinstance(self.login_id, Unset):
+            login_id = UNSET
+        else:
+            login_id = self.login_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -553,12 +601,6 @@ class StageOutcome:
             field_dict["CaptainName"] = captain_name
         if employee_name is not UNSET:
             field_dict["EmployeeName"] = employee_name
-        if employee_id is not UNSET:
-            field_dict["EmployeeId"] = employee_id
-        if duty is not UNSET:
-            field_dict["Duty"] = duty
-        if revision_id is not UNSET:
-            field_dict["RevisionId"] = revision_id
         if runtime is not UNSET:
             field_dict["Runtime"] = runtime
         if model is not UNSET:
@@ -631,6 +673,22 @@ class StageOutcome:
             field_dict["DurationMs"] = duration_ms
         if first_response_ms is not UNSET:
             field_dict["FirstResponseMs"] = first_response_ms
+        if employee_id is not UNSET:
+            field_dict["EmployeeId"] = employee_id
+        if revision_id is not UNSET:
+            field_dict["RevisionId"] = revision_id
+        if executive_id is not UNSET:
+            field_dict["ExecutiveId"] = executive_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if objective_id is not UNSET:
+            field_dict["ObjectiveId"] = objective_id
+        if duty is not UNSET:
+            field_dict["Duty"] = duty
+        if trigger_kind is not UNSET:
+            field_dict["TriggerKind"] = trigger_kind
+        if login_id is not UNSET:
+            field_dict["LoginId"] = login_id
 
         return field_dict
 
@@ -721,41 +779,6 @@ class StageOutcome:
             return cast(None | str | Unset, data)
 
         employee_name = _parse_employee_name(d.pop("EmployeeName", UNSET))
-
-        def _parse_employee_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
-
-        def _parse_duty(data: object) -> DutyEnum | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                duty_type_0 = DutyEnum(data)
-
-                return duty_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(DutyEnum | None | Unset, data)
-
-        duty = _parse_duty(d.pop("Duty", UNSET))
-
-        def _parse_revision_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        revision_id = _parse_revision_id(d.pop("RevisionId", UNSET))
 
         def _parse_runtime(data: object) -> AgentRuntimeEnum | None | Unset:
             if data is None:
@@ -1145,6 +1168,94 @@ class StageOutcome:
 
         first_response_ms = _parse_first_response_ms(d.pop("FirstResponseMs", UNSET))
 
+        def _parse_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
+        def _parse_revision_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        revision_id = _parse_revision_id(d.pop("RevisionId", UNSET))
+
+        def _parse_executive_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        executive_id = _parse_executive_id(d.pop("ExecutiveId", UNSET))
+
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_objective_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        objective_id = _parse_objective_id(d.pop("ObjectiveId", UNSET))
+
+        def _parse_duty(data: object) -> DutyEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                duty_type_0 = DutyEnum(data)
+
+                return duty_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(DutyEnum | None | Unset, data)
+
+        duty = _parse_duty(d.pop("Duty", UNSET))
+
+        def _parse_trigger_kind(data: object) -> None | Unset | WorkTriggerKindEnum:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                trigger_kind_type_0 = WorkTriggerKindEnum(data)
+
+                return trigger_kind_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | WorkTriggerKindEnum, data)
+
+        trigger_kind = _parse_trigger_kind(d.pop("TriggerKind", UNSET))
+
+        def _parse_login_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        login_id = _parse_login_id(d.pop("LoginId", UNSET))
+
         stage_outcome = cls(
             id=id,
             mission_id=mission_id,
@@ -1164,9 +1275,6 @@ class StageOutcome:
             captain_id=captain_id,
             captain_name=captain_name,
             employee_name=employee_name,
-            employee_id=employee_id,
-            duty=duty,
-            revision_id=revision_id,
             runtime=runtime,
             model=model,
             model_provider=model_provider,
@@ -1203,6 +1311,14 @@ class StageOutcome:
             started_utc=started_utc,
             duration_ms=duration_ms,
             first_response_ms=first_response_ms,
+            employee_id=employee_id,
+            revision_id=revision_id,
+            executive_id=executive_id,
+            lineage_id=lineage_id,
+            objective_id=objective_id,
+            duty=duty,
+            trigger_kind=trigger_kind,
+            login_id=login_id,
         )
 
         stage_outcome.additional_properties = d

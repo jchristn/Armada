@@ -4,8 +4,8 @@
  * it ticks a polling timer so subscribers can reload. Subscribers never open sockets of their own. No `vscode` import.
  */
 
-import { ArmadaSocket, buildSocketUrlForServer, SocketFactory, SocketLike } from '@armada/client/socket';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import { ArmadaSocket, buildSocketUrlForServer, SocketFactory, SocketLike } from 'armada-ai-client/socket';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 
 /** First reconnect delay. */
 export const RECONNECT_INITIAL_MS = 5000;

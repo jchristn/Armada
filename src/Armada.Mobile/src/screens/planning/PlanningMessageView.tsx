@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import type { PlanningSessionMessage } from '@armada/client/types/models';
+import type { PlanningSessionMessage } from 'armada-ai-client/types/models';
 import type { ToolEvent } from '@dashboard/lib/toolEvents';
 import { chatTurnStatistics } from '@dashboard/lib/chatMetrics';
 import { Markdown } from '../../components/ask/Markdown';

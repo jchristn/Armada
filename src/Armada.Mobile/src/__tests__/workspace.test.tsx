@@ -3,15 +3,15 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
-import * as client from '@armada/client';
-import type { Vessel, WorkspaceFileResponse, WorkspaceTreeEntry } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Vessel, WorkspaceFileResponse, WorkspaceTreeEntry } from 'armada-ai-client/types/models';
 import WorkspacePanelRoute from '../app/(app)/(work)/workspace/[vesselId]/[panel]';
 import WorkspaceRoute from '../app/(app)/(work)/workspace/[vesselId]/index';
 import { WorkspaceTab } from '../screens/workspace/WorkspaceTab';
 import { RECENT_WORKSPACE_VESSELS_KEY, readRecentWorkspaceVessels } from '../screens/workspace/recentVessels';
 import { BuildProviders, page } from '../test/buildFixtures';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 

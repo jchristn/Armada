@@ -1,0 +1,29 @@
+namespace Armada.Core.Enums
+{
+    using System.Text.Json.Serialization;
+
+    /// <summary>
+    /// Where a piece of untrusted text came from (AG-2.28, docs/UNTRUSTED_CONTENT.md). The mark around the text names it.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public enum UntrustedSourceEnum
+    {
+        /// <summary>Title or body of a GitHub issue.</summary>
+        GitHubIssue,
+
+        /// <summary>Title or body of a GitHub pull request.</summary>
+        GitHubPullRequest,
+
+        /// <summary>Output of a check, test or other command that Armada ran or fetched.</summary>
+        CommandOutput,
+
+        /// <summary>A captain's log, which holds whatever its tools printed.</summary>
+        CaptainLog,
+
+        /// <summary>A file read from a repository that Armada copies into a prompt.</summary>
+        RepositoryFile,
+
+        /// <summary>Facts and evidence stored in a black box entry.</summary>
+        BlackBoxEvidence
+    }
+}

@@ -1,4 +1,4 @@
-import type { CheckRun, CheckRunRequest, CheckRunType } from '@armada/client/types/models';
+import type { CheckRun, CheckRunRequest, CheckRunType } from 'armada-ai-client/types/models';
 import { ALL_CHECK_TYPES } from '@dashboard/lib/deliveryForms';
 import { param, prefillQuery } from '../../resource/links';
 

@@ -41,8 +41,8 @@ namespace Armada.Harbor
         /// <summary>
         /// User identifier sent as x-user-guid at connect. Informational only: the Admiral ignores it and takes
         /// the Harbor's owning user from the AccessKey credential (a Harbor without one has no owner). To make
-        /// this "your" Harbor for user-scoped launch policies (requireHarborForLaunch), set AccessKey to one of
-        /// your Armada credentials.
+        /// this "your" Harbor for user-scoped launch policies (requireHarborForLaunch), set AccessKey to a
+        /// Harbor credential you own.
         /// </summary>
         public string UserId { get; set; } = string.Empty;
 

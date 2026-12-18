@@ -54,6 +54,12 @@ namespace Test.Shared.Suites.Services
                 TestTags.Positive,
                 SkipsDebugAndUnsubscribesOnDispose));
 
+            cases.Add(Case(
+                "line_names_its_lineage",
+                "A line written while a lineage's work runs carries the lineage as a field and not in its text",
+                TestTags.Positive,
+                LineNamesItsLineage));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Armada Telemetry Host",
@@ -162,6 +168,34 @@ namespace Test.Shared.Suites.Services
             AssertEqual(afterDispose, sink.Calls.Count, "Dispose removes the export handler");
         }
 
+        private static void LineNamesItsLineage()
+        {
+            LoggingModule logging = CreateLogging();
+            using (ArmadaTelemetryHost host = new ArmadaTelemetryHost(logging))
+            {
+                CaptureLogger sink = new CaptureLogger();
+                SetExportSink(host, sink);
+                Action<LogEntry> forwarder = CreateForwarder(host);
+                SetForwarder(host, forwarder);
+                logging.MessageLogged += forwarder;
+
+                // Through the logging module, as every line goes, so the lineage has to survive the way there.
+                using (Armada.Core.Services.RunLogScope.Push("lin_test"))
+                {
+                    logging.Info("inside password=" + "hunter" + "two");
+                    using (Armada.Core.Services.RunLogScope.Push(null)) logging.Info("still inside");
+                }
+
+                logging.Info("outside");
+                AssertEqual(3, sink.Calls.Count, "three lines");
+                AssertEqual("lin_test", sink.Calls[0].Field(ArmadaTelemetryHost.LineageField) as string, "inside");
+                AssertEqual("lin_test", sink.Calls[1].Field(ArmadaTelemetryHost.LineageField) as string, "work without a lineage of its own keeps it");
+                AssertNull(sink.Calls[2].Field(ArmadaTelemetryHost.LineageField), "outside");
+                AssertFalse(sink.Calls[0].Text.Contains("lin_test", StringComparison.Ordinal) || sink.Calls[0].Text.Contains("huntertwo", StringComparison.Ordinal), "the text stays the redacted message");
+                AssertEqual(sink.Calls[0].Text, sink.Calls[0].Field("ArmadaMessage") as string, "the message is a field too");
+            }
+        }
+
         private static LoggingModule CreateLogging()
         {
             LoggingModule logging = new LoggingModule();
@@ -211,10 +245,20 @@ namespace Test.Shared.Suites.Services
 
         private sealed class CapturedCall
         {
-            public CapturedCall(string text, Exception? exception)
+            public CapturedCall(string text, Exception? exception, IReadOnlyList<KeyValuePair<string, object?>>? fields)
             {
                 Text = text ?? String.Empty;
                 Exception = exception;
+                _Fields = fields ?? new List<KeyValuePair<string, object?>>();
+            }
+
+            private readonly IReadOnlyList<KeyValuePair<string, object?>> _Fields;
+
+            public object? Field(string name)
+            {
+                foreach (KeyValuePair<string, object?> field in _Fields)
+                    if (field.Key == name) return field.Value;
+                return null;
             }
 
             public string Text { get; }
@@ -253,7 +297,7 @@ namespace Test.Shared.Suites.Services
                     text = formatter(state, exception) ?? String.Empty;
                 }
 
-                _Calls.Add(new CapturedCall(text, exception));
+                _Calls.Add(new CapturedCall(text, exception, state as IReadOnlyList<KeyValuePair<string, object?>>));
             }
         }
 

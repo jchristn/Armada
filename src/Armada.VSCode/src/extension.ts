@@ -6,7 +6,8 @@ import { readSettings } from './config';
 import { loadCatalog } from './i18n';
 import { ConnectionManager } from './connection/connectionManager';
 import { harborDirectory, tuiPreferencesPath } from './connection/endpoints';
-import { discoverLocalAdmiral } from './connection/localDiscovery';
+import { armadaDataDirectory } from './connection/localDiscovery';
+import { installPasswordPrompt } from './connection/passwordPrompt';
 import { ConnectionStatusBar, CONNECTION_ACTIONS_COMMAND, showConnectionActions } from './connection/statusBar';
 import { BlackBoxCommands, CommandConnection } from './surfaces/blackbox/blackBoxCommands';
 import { BlackBoxDecorationProvider } from './surfaces/blackbox/blackBoxDecorationProvider';
@@ -30,13 +31,15 @@ import { ARMADA_DOCUMENT_SCHEME, ArmadaDocumentProvider } from './surfaces/ops/o
 import { registerOpsCommands } from './surfaces/ops/opsCommands';
 import { OpsStatusBar } from './surfaces/ops/opsStatusBar';
 import { OpsStore } from './surfaces/ops/opsStore';
-import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, MissionsTreeProvider, NeedsYouTreeProvider, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
+import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, MissionsTreeProvider, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, OPS_VIEW_IDS, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
+import { answerProposal, ProposalAnswer } from './surfaces/ask/proposalAnswers';
+import { OPEN_EXECUTIVE_COMMAND } from './surfaces/dashboard/protocol';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from './surfaces/nav/navLayout';
 import { isNavNode, NAV_REVEAL_COMMAND, NAV_VIEW_ID, navPages, NavTreeProvider } from './surfaces/nav/navTree';
 import { EMPLOYEE_EVENT, OrganizationTreeProvider, registerOrganization } from './surfaces/organization/organizationTree';
 import { registerConversations } from './surfaces/ask/conversationsTree';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { InboxItem, WebSocketMessage } from 'armada-ai-client/types/models';
 import { ArmadaEventBus, LiveMode } from './transport/eventBus';
 import { dashboardPageUrl } from './transport/hostClient';
 import { DashboardPages, OPEN_PAGE_COMMAND } from './surfaces/dashboard/dashboardPages';
@@ -71,7 +74,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(output);
 
   const connection = new ConnectionManager({ secrets: context.secrets, globalState: context.globalState, log: output });
-  context.subscriptions.push(connection);
+  context.subscriptions.push(connection, installPasswordPrompt());
   const requireConnection = (): CommandConnection => connection.requireActive();
 
   const initial = readSettings();
@@ -176,6 +179,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(tree);
   // The Manage view: the dashboard's navigation as a table of contents; every entry opens its page in a tab.
   const badgeCount = (badge: vscode.ViewBadge | undefined): number | undefined => badge?.value || undefined;
+  const needsYouView = vscode.window.createTreeView(OPS_VIEW_IDS.needsYou, { treeDataProvider: opsTrees.needsYou });
+  const missionsView = vscode.window.createTreeView(OPS_VIEW_IDS.missions, { treeDataProvider: opsTrees.missions, showCollapseAll: true });
+  context.subscriptions.push(needsYouView, missionsView, ops.onDidChange(() => {
+    needsYouView.badge = opsTrees.needsYou.badge();
+    missionsView.badge = opsTrees.missions.badge();
+  }));
+  context.subscriptions.push(vscode.commands.registerCommand(NEEDS_YOU_MORE_COMMAND, () => opsTrees.needsYou.showMore()));
+  const answerItem = async (arg: unknown, answer: ProposalAnswer): Promise<void> => {
+    const item = arg && typeof arg === 'object' && 'item' in arg ? (arg as { item: InboxItem }).item : (arg as InboxItem | undefined);
+    if (!item?.id) return;
+    const { outcome } = await answerProposal(item.id, answer);
+    if (outcome !== 'cancelled') void ops.refresh('inbox');
+  };
+  for (const answer of ['approve', 'deny', 'allow', 'snooze'] as const) {
+    context.subscriptions.push(vscode.commands.registerCommand(`armada.inbox.${answer}`, (arg: unknown) => answerItem(arg, answer)));
+  }
   const nav = new NavTreeProvider(dashboardHubs(), () => connection.connected, { counts: { needsYou: () => badgeCount(opsTrees.needsYou.badge()) } });
   const navView = vscode.window.createTreeView(NAV_VIEW_ID, { treeDataProvider: nav, showCollapseAll: true });
   let navCount = 0;
@@ -217,8 +236,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   // Conversations: Ask Armada's conversation list (the dashboard Ask page's list), under the chat.
   context.subscriptions.push(...registerConversations(askView, () => connection.connected, connection.onDidChange, (listener) => bus.subscribe((event) => {
     const parsed = parseAskEvent(event as unknown as WebSocketMessage);
-    if (parsed?.type === 'ask.thread') listener(parsed.thread, parsed.threadId);
-    else if (parsed?.type === 'ask.turn' && parsed.state !== 'started') listener(null, parsed.threadId);
+    if (parsed?.type === 'conversation.changed') listener(parsed.thread, parsed.conversationId);
+    else if (parsed?.type === 'turn.changed' && parsed.state !== 'started') listener(null, parsed.conversationId);
   })));
 
   // The black box tree, in the Armada container, and in the Explorer when armada.failures.showInExplorer is on (the
@@ -324,6 +343,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   register('armada.openDashboard', () => openDashboard(connection, '/'));
   register('armada.ask.open', () => vscode.commands.executeCommand(`${ASK_VIEW_ID}.focus`));
   register('armada.ask.openInEditor', () => askView.openInEditor());
+  register('armada.executive.pick', () => askView.chooseExecutive());
+  register(OPEN_EXECUTIVE_COMMAND, (executiveId, prompt) => askView.openExecutive(typeof executiveId === 'string' ? executiveId : null, typeof prompt === 'string' ? prompt : null));
   register('armada.tab.open', async (viewId) => {
     const route = typeof viewId === 'string' ? LEGACY_TAB_TARGETS[viewId] : undefined;
     if (viewId === ASK_VIEW_ID) askView.openInEditor();
@@ -408,18 +429,17 @@ export function deactivate(): void {
 
 /**
  * "Armada: Open Settings": the Armada settings files this machine has (~/.armada/settings.json, Harbor's
- * settings.json, the TUI's tui.json), which is where the connection comes from, plus the extension's own preferences.
+ * settings.json, the TUI's tui.json), plus the extension's own preferences.
  */
 async function openSettings(extensionId: string): Promise<void> {
-  const local = discoverLocalAdmiral();
   const files: Array<{ label: string; file: string }> = [
-    { label: 'Armada settings', file: local.settingsPath },
+    { label: 'Armada settings', file: path.join(armadaDataDirectory(), 'settings.json') },
     { label: 'Harbor settings', file: path.join(harborDirectory(), 'settings.json') },
     { label: 'TUI profiles', file: tuiPreferencesPath() },
   ].filter((f) => fs.existsSync(f.file));
   const items: Array<vscode.QuickPickItem & { file?: string }> = files.map((f) => ({ label: `$(file) ${f.label}`, description: displayHomePath(f.file), file: f.file }));
   items.push({ label: '$(settings-gear) Extension Preferences', description: 'views, live updates, decorations' });
-  const picked = items.length === 1 ? items[0] : await vscode.window.showQuickPick(items, { title: 'Armada: Open Settings', placeHolder: 'The Armada settings the extension connects with, or its own preferences' });
+  const picked = items.length === 1 ? items[0] : await vscode.window.showQuickPick(items, { title: 'Armada: Open Settings', placeHolder: 'The Armada settings on this machine, or the extension\'s own preferences' });
   if (!picked) return;
   if (picked.file) {
     await vscode.window.showTextDocument(vscode.Uri.file(picked.file));

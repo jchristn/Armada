@@ -1,9 +1,10 @@
 import { useRouter, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { getMissionWaits, listMissionSummaries } from '@armada/client';
+import { getMissionWaits, listMissionSummaries } from 'armada-ai-client';
+import { fetchAllPages } from 'armada-ai-client/paging';
 import { baseTitle, branchLabel } from '@dashboard/lib/missionTree';
 import { formatWaitDuration, slotWaitSeconds, summarizeWaits, waitBreakdown, waitDetailText, waitGateLabel } from '@dashboard/lib/missionWaits';
-import type { EnumerationResult, Mission, MissionSummary, MissionWaitInterval } from '@armada/client/types/models';
+import type { EnumerationResult, Mission, MissionSummary, MissionWaitInterval } from 'armada-ai-client/types/models';
 import { EntityStatusBadge } from '../../../components/app/EntityStatusBadge';
 import { AppText, Section } from '../../../components/ui';
 import { useQuery } from '../../../data/useQuery';
@@ -17,7 +18,7 @@ import { MIN_TOUCH, spacing } from '../../../theme/typography';
  */
 export function MissionWaitsSection({ mission }: { mission: Pick<Mission, 'id' | 'readyUtc' | 'assignedUtc' | 'lastUpdateUtc'> }) {
   const { t, formatDateTime } = useLocale();
-  const query = useQuery<EnumerationResult<MissionWaitInterval>>(() => getMissionWaits(mission.id, { maxResults: 100 }), [mission.id, mission.lastUpdateUtc], t('Failed to load waits.'));
+  const query = useQuery<EnumerationResult<MissionWaitInterval>>(() => fetchAllPages((page) => getMissionWaits(mission.id, page)), [mission.id, mission.lastUpdateUtc], t('Failed to load waits.'));
   const waits = query.data?.objects ?? [];
   if (waits.length === 0) return null;
   const summary = summarizeWaits(waits);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { listHarbors } from '@armada/client';
-import type { Harbor } from '@armada/client/types/models';
+import { listHarbors } from 'armada-ai-client';
+import type { Harbor } from 'armada-ai-client/types/models';
 import type { UsageCaptureFormState } from '@dashboard/lib/usageCaptureForm';
 import { SwitchField } from '../../build/fields';
 import { TextField } from '../../components/ui';

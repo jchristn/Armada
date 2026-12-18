@@ -190,7 +190,7 @@ namespace Test.Shared.Suites.E2E
         {
             using HttpClient mcp = new HttpClient();
             mcp.BaseAddress = fx.McpClient.BaseAddress;
-            mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+            mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
             string rpc = await McpTestCalls.CallToolAsync(mcp, tool, arguments).ConfigureAwait(false);
             E2eMcpToolEnvelope envelope = JsonHelper.Deserialize<E2eMcpToolEnvelope>(rpc);
             return envelope.Result?.Content.FirstOrDefault()?.Text ?? rpc;

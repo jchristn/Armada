@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, waitFor } from '@testing-library/react-native';
 import { AppState } from 'react-native';
-import * as client from '@armada/client';
-import type { InboxItem } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { InboxItem } from 'armada-ai-client/types/models';
+import { AuthProvider } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { ApprovalsProvider, useApprovals, type ApprovalsState } from '../notifications/ApprovalsContext';
 import { NOTIFICATION_HISTORY_PREFIX, NotificationProvider, notificationHref, useNotifications, type NotificationState } from '../notifications/NotificationContext';
@@ -10,7 +11,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { PREF_KEYS } from '../storage/prefs';
 import { socketFactory, type FakeSocket } from '../test/fakeSocket';
 
-jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 
@@ -32,13 +33,15 @@ function item(severity: InboxItem['severity']): InboxItem {
 async function mount(enabled = true): Promise<FakeSocket[]> {
   const { sockets, factory } = socketFactory();
   await render(
-    <LocaleProvider serverUrl={null} bundledCatalog={() => ({ defaultLocale: 'en', supportedLocales: [], locales: {} })}>
-      <SocketProvider serverUrl="http://h:1" token="t" factory={factory}>
-        <NotificationProvider schedule={schedule}>
-          <ApprovalsProvider enabled={enabled}><Probe /></ApprovalsProvider>
-        </NotificationProvider>
-      </SocketProvider>
-    </LocaleProvider>,
+    <AuthProvider>
+      <LocaleProvider serverUrl={null} bundledCatalog={() => ({ defaultLocale: 'en', supportedLocales: [], locales: {} })}>
+        <SocketProvider serverUrl="http://h:1" token="t" factory={factory}>
+          <NotificationProvider schedule={schedule}>
+            <ApprovalsProvider enabled={enabled}><Probe /></ApprovalsProvider>
+          </NotificationProvider>
+        </SocketProvider>
+      </LocaleProvider>
+    </AuthProvider>,
   );
   await act(async () => { sockets[0].open(); });
   return sockets;

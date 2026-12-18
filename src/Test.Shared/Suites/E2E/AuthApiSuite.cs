@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -36,22 +37,21 @@ namespace Test.Shared.Suites.E2E
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(CaseAsync("authenticate_with_bearer_default_returns_success_and_token", "Authenticate_WithBearerDefault_ReturnsSuccessAndToken", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("authenticate_with_personal_token_returns_success_and_token", "Authenticate_WithPersonalToken_ReturnsSuccessAndToken", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 string baseUrl = fx.BaseUrl;
 
                 HttpClient client = new HttpClient();
                 client.BaseAddress = new Uri(baseUrl);
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "default");
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.AdminToken);
 
                 HttpResponseMessage response = await client.PostAsync("/api/v1/authenticate", null).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
 
                 AuthenticateResult result = await JsonHelper.DeserializeAsync<AuthenticateResult>(response).ConfigureAwait(false);
                 AssertTrue(result.Success, "Expected Success to be true");
-                AssertNotNull(result.Token, "Expected Token to be non-null");
-                AssertNotNull(result.ExpiresUtc, "Expected ExpiresUtc to be non-null");
+                AssertEqual(fx.AdminToken, result.Token, "a token is confirmed, and gives no session");
 
                 client.Dispose();
             }));
@@ -65,7 +65,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     TenantId = "default",
                     Email = "admin@armada",
-                    Password = "password"
+                    Password = TestAdmin.Password
                 });
 
                 HttpResponseMessage response = await unauthClient.PostAsync("/api/v1/authenticate", content).ConfigureAwait(false);
@@ -113,7 +113,7 @@ namespace Test.Shared.Suites.E2E
                 client.Dispose();
             }));
 
-            cases.Add(CaseAsync("authenticate_with_api_key_returns_success_and_token", "Authenticate_WithApiKey_ReturnsSuccessAndToken", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("authenticate_with_session_returns_success_and_token", "Authenticate_WithSession_ReturnsSuccessAndToken", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
@@ -135,14 +135,14 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(HttpStatusCode.Unauthorized, response.StatusCode);
             }));
 
-            cases.Add(CaseAsync("whoami_with_bearer_default_returns_tenant_and_user", "WhoAmI_WithBearerDefault_ReturnsTenantAndUser", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("whoami_with_personal_token_returns_tenant_and_user", "WhoAmI_WithPersonalToken_ReturnsTenantAndUser", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 string baseUrl = fx.BaseUrl;
 
                 HttpClient client = new HttpClient();
                 client.BaseAddress = new Uri(baseUrl);
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "default");
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.AdminToken);
 
                 HttpResponseMessage response = await client.GetAsync("/api/v1/whoami").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
@@ -157,7 +157,7 @@ namespace Test.Shared.Suites.E2E
                 client.Dispose();
             }));
 
-            cases.Add(CaseAsync("whoami_with_api_key_returns_tenant_and_user", "WhoAmI_WithApiKey_ReturnsTenantAndUser", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("whoami_with_session_returns_tenant_and_user", "WhoAmI_WithSession_ReturnsTenantAndUser", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
@@ -186,7 +186,7 @@ namespace Test.Shared.Suites.E2E
 
                 HttpClient client = new HttpClient();
                 client.BaseAddress = new Uri(baseUrl);
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "default");
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.AdminToken);
 
                 HttpResponseMessage response = await client.GetAsync("/api/v1/whoami").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
@@ -372,7 +372,7 @@ namespace Test.Shared.Suites.E2E
                 await authClient.DeleteAsync("/api/v1/tenants/" + tenant.Id).ConfigureAwait(false);
             }));
 
-            cases.Add(CaseAsync("tenant_create_seeds_default_admin_user_and_credential", "Tenant_Create_SeedsDefaultAdminUserAndCredential", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("tenant_create_seeds_admin_user_without_a_credential", "Tenant_Create_SeedsAdminUserWithoutACredential", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
@@ -395,9 +395,7 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage credsResp = await authClient.GetAsync("/api/v1/credentials").ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, credsResp.StatusCode);
                 EnumerationResult<Credential> creds = await JsonHelper.DeserializeAsync<EnumerationResult<Credential>>(credsResp).ConfigureAwait(false);
-                Credential? seededCred = creds.Objects.FirstOrDefault(c => c.TenantId == tenant.Id && c.UserId == seededUser.Id);
-                AssertNotNull(seededCred, "Expected tenant creation to seed a credential for the default admin");
-                AssertTrue(!string.IsNullOrEmpty(seededCred!.BearerToken), "Expected seeded credential bearer token");
+                AssertFalse(creds.Objects.Any(c => c.TenantId == tenant.Id), "a new tenant has no token: its administrator signs in with the password shown once");
 
                 await authClient.DeleteAsync("/api/v1/tenants/" + tenant.Id).ConfigureAwait(false);
             }));
@@ -764,31 +762,12 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(HttpStatusCode.Unauthorized, response.StatusCode);
             }));
 
-            cases.Add(CaseAsync("credential_create_with_bearer_auth_sets_user_context", "Credential_Create_WithBearerAuth_SetsUserContext", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("credential_create_with_a_token_is_person_only", "Credential_Create_WithAToken_IsPersonOnly", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient authClient = fx.AuthClient;
-                string baseUrl = fx.BaseUrl;
-
-                HttpClient bearerClient = new HttpClient();
-                bearerClient.BaseAddress = new Uri(baseUrl);
-                bearerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "default");
-
-                StringContent content = JsonHelper.ToJsonContent(new
-                {
-                    Name = "bearer-cred-" + Guid.NewGuid().ToString("N").Substring(0, 8)
-                });
-
-                HttpResponseMessage response = await bearerClient.PostAsync("/api/v1/credentials", content).ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.Created, response.StatusCode);
-
-                Credential cred = await JsonHelper.DeserializeAsync<Credential>(response).ConfigureAwait(false);
-                AssertEqual("default", cred.TenantId, "Expected non-admin credential to be scoped to own tenant");
-                AssertEqual("default", cred.UserId, "Expected non-admin credential to be scoped to own user");
-
-                // Clean up
-                await authClient.DeleteAsync("/api/v1/credentials/" + cred.Id).ConfigureAwait(false);
-                bearerClient.Dispose();
+                using HttpClient client = new HttpClient { BaseAddress = new Uri(fx.BaseUrl) };
+                HttpResponseMessage response = await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/credentials", new { Name = "by-a-token" }, fx.AdminToken).ConfigureAwait(false);
+                await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, response, "a token").ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("credential_new_token_can_authenticate", "Credential_NewToken_CanAuthenticate", TestTags.Positive, async () =>
@@ -831,12 +810,11 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 string baseUrl = fx.BaseUrl;
 
-                // Get a session token via authenticate
+                // Sign in
                 HttpClient bearerClient = new HttpClient();
                 bearerClient.BaseAddress = new Uri(baseUrl);
-                bearerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "default");
 
-                HttpResponseMessage authResp = await bearerClient.PostAsync("/api/v1/authenticate", null).ConfigureAwait(false);
+                HttpResponseMessage authResp = await bearerClient.PostAsync("/api/v1/authenticate", JsonHelper.ToJsonContent(new { TenantId = "default", Email = "admin@armada", Password = TestAdmin.Password })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.OK, authResp.StatusCode);
 
                 AuthenticateResult authResult = await JsonHelper.DeserializeAsync<AuthenticateResult>(authResp).ConfigureAwait(false);

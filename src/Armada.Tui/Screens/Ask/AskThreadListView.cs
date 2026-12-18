@@ -91,7 +91,7 @@ namespace Armada.Tui.Screens.Ask
             SearchInput.Value = ask.Search;
             SearchInput.ValueChanged += (s, e) => _Ask.SetSearch(e.NewValue ?? "");
             RenameInput.MaxLength = 200;
-            _CursorThreadId = ask.Conversation.ThreadId;
+            _CursorThreadId = ask.Conversation.ConversationId;
         }
 
         #endregion
@@ -102,19 +102,19 @@ namespace Armada.Tui.Screens.Ask
         /// The thread under the cursor, or null (Load more row or empty list).
         /// </summary>
         /// <returns>Thread or null.</returns>
-        public AskThread? Current()
+        public Conversation? Current()
         {
-            List<AskThread> threads = _Ask.Threads;
+            List<Conversation> threads = _Ask.Threads;
             return Cursor >= 0 && Cursor < threads.Count ? threads[Cursor] : null;
         }
 
         /// <summary>
-        /// Start renaming the thread under the cursor.
+        /// Start renaming the conversation under the cursor.
         /// </summary>
         /// <returns>True when renaming.</returns>
         public bool BeginRename()
         {
-            AskThread? t = Current();
+            Conversation? t = Current();
             if (t == null) return false;
             RenamingId = t.Id;
             RenameInput.Value = t.Title ?? "";
@@ -125,12 +125,12 @@ namespace Armada.Tui.Screens.Ask
         }
 
         /// <summary>
-        /// Open the row menu for the thread under the cursor.
+        /// Open the row menu for the conversation under the cursor.
         /// </summary>
         /// <returns>True when shown.</returns>
         public bool ShowRowMenu()
         {
-            AskThread? t = Current();
+            Conversation? t = Current();
             if (t == null) return false;
             List<ActionMenuItem> items = new List<ActionMenuItem>
             {
@@ -158,7 +158,7 @@ namespace Armada.Tui.Screens.Ask
         {
             if (RenamingId != null) return HandleRenameKey(key);
             if (SearchFocused) return HandleSearchKey(key);
-            List<AskThread> threads = _Ask.Threads;
+            List<Conversation> threads = _Ask.Threads;
             int rows = threads.Count + (_Ask.ListHasMore ? 1 : 0);
             bool plain = (key.Modifiers & (KeyModifiers.Ctrl | KeyModifiers.Alt)) == 0;
             switch (key.Code)
@@ -194,7 +194,7 @@ namespace Armada.Tui.Screens.Ask
                     return OpenCurrent();
                 case KeyCode.Delete:
                     {
-                        AskThread? t = Current();
+                        Conversation? t = Current();
                         if (t == null) return false;
                         _Ask.Delete(t);
                         return true;
@@ -258,7 +258,7 @@ namespace Armada.Tui.Screens.Ask
             SearchInput.Render(new SurfaceView(surface, new Rect(2, 1, width - 2, 1)));
             SurfaceText.Draw(surface, 0, 2, (_Ask.IncludeArchived ? "[x] " : "[ ] ") + T("Show archived") + " (A)", Theme.Muted, width);
 
-            List<AskThread> threads = _Ask.Threads;
+            List<Conversation> threads = _Ask.Threads;
             int y = 4;
             if (_Ask.ListError != null)
             {
@@ -326,9 +326,9 @@ namespace Armada.Tui.Screens.Ask
 
         #region Private-Methods
 
-        private void RenderRow(ISurface surface, AskThread thread, bool cursor, int y, int width)
+        private void RenderRow(ISurface surface, Conversation thread, bool cursor, int y, int width)
         {
-            bool open = thread.Id == _Ask.Conversation.ThreadId;
+            bool open = thread.Id == _Ask.Conversation.ConversationId;
             int unread = open ? 0 : thread.UnreadCount;
             CellStyle row = cursor && IsFocused ? Theme.Selection : cursor ? Theme.SelectionInactive : open ? Theme.Text.WithAttribute(CellAttributes.Bold, true) : Theme.Text;
             SurfaceText.FillRow(surface, 0, y, width, row);
@@ -361,9 +361,9 @@ namespace Armada.Tui.Screens.Ask
 
         private void SyncCursor()
         {
-            List<AskThread> threads = _Ask.Threads;
+            List<Conversation> threads = _Ask.Threads;
             int rows = threads.Count + (_Ask.ListHasMore ? 1 : 0);
-            if (_CursorThreadId == null) _CursorThreadId = _Ask.Conversation.ThreadId;
+            if (_CursorThreadId == null) _CursorThreadId = _Ask.Conversation.ConversationId;
             if (_CursorThreadId != null)
             {
                 int idx = threads.FindIndex(t => t.Id == _CursorThreadId);
@@ -390,16 +390,16 @@ namespace Armada.Tui.Screens.Ask
                 return true;
             }
 
-            AskThread? t = Current();
+            Conversation? t = Current();
             if (t == null) return false;
-            _Context.Navigate("/ask/" + Uri.EscapeDataString(t.Id));
+            _Context.Navigate(Routing.TabLinks.Conversation(t.Id));
             CloseRequested?.Invoke(this, EventArgs.Empty);
             return true;
         }
 
         private bool HandleChar(char c)
         {
-            AskThread? t = Current();
+            Conversation? t = Current();
             switch (c)
             {
                 case 'n':
@@ -464,7 +464,7 @@ namespace Armada.Tui.Screens.Ask
                 string id = RenamingId!;
                 RenamingId = null;
                 RenameInput.OnFocusChanged(false);
-                AskThread? t = _Ask.Threads.FirstOrDefault(x => x.Id == id);
+                Conversation? t = _Ask.Threads.FirstOrDefault(x => x.Id == id);
                 if (t != null) _Ask.Rename(t, RenameInput.Value);
                 return true;
             }

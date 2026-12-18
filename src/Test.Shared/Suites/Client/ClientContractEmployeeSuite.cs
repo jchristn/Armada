@@ -27,7 +27,8 @@ namespace Test.Shared.Suites.Client
                 ClientContract.Case(Suite, this, "crud", "Employees: create, read by id and name, enumerate, update, clear with null, duties, retire", CrudAsync),
                 ClientContract.Case(Suite, this, "revisions", "Employee revisions: page, read, roll back", RevisionsAsync),
                 ClientContract.Case(Suite, this, "tree", "Organization: whole trees by page, a subtree, refusals with their code, a successor", TreeAsync),
-                ClientContract.Case(Suite, this, "preview", "Employee priority preview: stored list, unsaved list, unknown employee", PreviewAsync)
+                ClientContract.Case(Suite, this, "preview", "Employee priority preview: stored list, unsaved list, unknown employee", PreviewAsync),
+                ClientContract.Case(Suite, this, "authority", "Employee authority: grant, list, preview, revoke; approvals lent to a token", AuthorityAsync)
             };
             cases.Add(new TestCaseDescriptor(Suite, "event_declared", "employee.changed has a client constant", ct =>
             {
@@ -85,6 +86,24 @@ namespace Test.Shared.Suites.Client
             Employee retired = (await c.Employees.RetireAsync(created.Id))!;
             AssertEqual(EmployeeStatusEnum.Retired, retired.Status);
             AssertEqual(EmployeeStatusEnum.Retired, (await c.Employees.GetAsync(created.Id))?.Status, "the record stays");
+        }
+
+        private static async Task AuthorityAsync(ArmadaClient c, E2EServerFixture fx)
+        {
+            Employee employee = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Holder " + ClientContract.Suffix() }))!;
+            AuthorityGrantRequest request = new AuthorityGrantRequest { Kind = AuthorityKindEnum.Dispatch, Scopes = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Vessel, AuthorityScope.Any) } };
+            AuthorityItem item = (await c.Authority.GrantAsync(employee.Id, request))!;
+            AssertStartsWith("aui_", item.Id, "id prefix");
+            AssertEqual(item.Id, (await c.Authority.EnumerateAsync(employee.Id))!.Objects.Single().Id);
+            AssertEqual(AuthorityOutcomeEnum.Allowed, (await c.Authority.PreviewAsync(employee.Id, new AuthorityPreviewRequest { Tool = "dispatch" }))!.Decision!.Outcome);
+            AssertEqual(AuthorityItemStateEnum.Revoked, (await c.Authority.RevokeAsync(employee.Id, item.Id))!.State);
+            await ClientContract.ExpectErrorAsync(() => c.Authority.GrantAsync(employee.Id, new AuthorityGrantRequest()), "no kind", 400, 400);
+
+            Credential credential = (await c.Credentials.CreateHarnessAsync(new CredentialIssueRequest { Name = "lent-" + ClientContract.Suffix() }))!;
+            LentApprovals lent = new LentApprovals { Approvals = new List<LentApproval> { new LentApproval { Kind = LendableApprovalEnum.Deployment } } };
+            AssertEqual(LendableApprovalEnum.Deployment, (await c.Credentials.UpdateApprovalsAsync(credential.Id, lent))!.Approvals.Single().Kind);
+            AssertEqual(1, (await c.Credentials.GetApprovalsAsync(credential.Id))!.Approvals.Count);
+            await c.Credentials.DeleteAsync(credential.Id);
         }
 
         private static async Task RevisionsAsync(ArmadaClient c, E2EServerFixture fx)

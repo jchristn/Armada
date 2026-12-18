@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Build
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;
 
@@ -48,7 +49,7 @@ namespace Armada.Tui.Screens.Build
             }, null, ex =>
             {
                 loading = false;
-                error = screen.Tr("Failed to load captain tools.");
+                error = FailureText.Of(screen.Context.Loc, "Failed to load captain tools.", ex);
                 view.Invalidate();
             });
             return modal;

@@ -105,6 +105,15 @@ _WIRE_NAMES = camel_names(
     "Duty",
     "EmployeeId",
     "RevisionId",
+    "LineageId",
+    "Hop",
+    "LineageDepth",
+    "RequestedByEmployeeId",
+    "AllowedCaptainSetId",
+    "LandingHeld",
+    "LandingReleasedUtc",
+    "LandingReleasedBy",
+    "LandingProposedUtc",
     "DependsOnMissionId",
     "FailureReason",
     "FailureKind",
@@ -208,6 +217,15 @@ class MissionInput:
         duty (DutyEnum | None | Unset):
         employee_id (None | str | Unset):
         revision_id (None | str | Unset):
+        lineage_id (None | str | Unset):
+        hop (int | Unset):
+        lineage_depth (int | Unset):
+        requested_by_employee_id (None | str | Unset):
+        allowed_captain_set_id (None | str | Unset):
+        landing_held (bool | Unset):
+        landing_released_utc (datetime.datetime | None | Unset):
+        landing_released_by (None | str | Unset):
+        landing_proposed_utc (datetime.datetime | None | Unset):
         depends_on_mission_id (None | str | Unset):
         failure_reason (None | str | Unset):
         failure_kind (MissionFailureKindEnum | None | Unset):
@@ -306,6 +324,15 @@ class MissionInput:
     duty: DutyEnum | None | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     revision_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    hop: int | Unset = UNSET
+    lineage_depth: int | Unset = UNSET
+    requested_by_employee_id: None | str | Unset = UNSET
+    allowed_captain_set_id: None | str | Unset = UNSET
+    landing_held: bool | Unset = UNSET
+    landing_released_utc: datetime.datetime | None | Unset = UNSET
+    landing_released_by: None | str | Unset = UNSET
+    landing_proposed_utc: datetime.datetime | None | Unset = UNSET
     depends_on_mission_id: None | str | Unset = UNSET
     failure_reason: None | str | Unset = UNSET
     failure_kind: MissionFailureKindEnum | None | Unset = UNSET
@@ -701,6 +728,52 @@ class MissionInput:
         else:
             revision_id = self.revision_id
 
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        hop = self.hop
+
+        lineage_depth = self.lineage_depth
+
+        requested_by_employee_id: None | str | Unset
+        if isinstance(self.requested_by_employee_id, Unset):
+            requested_by_employee_id = UNSET
+        else:
+            requested_by_employee_id = self.requested_by_employee_id
+
+        allowed_captain_set_id: None | str | Unset
+        if isinstance(self.allowed_captain_set_id, Unset):
+            allowed_captain_set_id = UNSET
+        else:
+            allowed_captain_set_id = self.allowed_captain_set_id
+
+        landing_held = self.landing_held
+
+        landing_released_utc: None | str | Unset
+        if isinstance(self.landing_released_utc, Unset):
+            landing_released_utc = UNSET
+        elif isinstance(self.landing_released_utc, datetime.datetime):
+            landing_released_utc = utc_text(self.landing_released_utc)
+        else:
+            landing_released_utc = self.landing_released_utc
+
+        landing_released_by: None | str | Unset
+        if isinstance(self.landing_released_by, Unset):
+            landing_released_by = UNSET
+        else:
+            landing_released_by = self.landing_released_by
+
+        landing_proposed_utc: None | str | Unset
+        if isinstance(self.landing_proposed_utc, Unset):
+            landing_proposed_utc = UNSET
+        elif isinstance(self.landing_proposed_utc, datetime.datetime):
+            landing_proposed_utc = utc_text(self.landing_proposed_utc)
+        else:
+            landing_proposed_utc = self.landing_proposed_utc
+
         depends_on_mission_id: None | str | Unset
         if isinstance(self.depends_on_mission_id, Unset):
             depends_on_mission_id = UNSET
@@ -1025,6 +1098,24 @@ class MissionInput:
             field_dict["EmployeeId"] = employee_id
         if revision_id is not UNSET:
             field_dict["RevisionId"] = revision_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if hop is not UNSET:
+            field_dict["Hop"] = hop
+        if lineage_depth is not UNSET:
+            field_dict["LineageDepth"] = lineage_depth
+        if requested_by_employee_id is not UNSET:
+            field_dict["RequestedByEmployeeId"] = requested_by_employee_id
+        if allowed_captain_set_id is not UNSET:
+            field_dict["AllowedCaptainSetId"] = allowed_captain_set_id
+        if landing_held is not UNSET:
+            field_dict["LandingHeld"] = landing_held
+        if landing_released_utc is not UNSET:
+            field_dict["LandingReleasedUtc"] = landing_released_utc
+        if landing_released_by is not UNSET:
+            field_dict["LandingReleasedBy"] = landing_released_by
+        if landing_proposed_utc is not UNSET:
+            field_dict["LandingProposedUtc"] = landing_proposed_utc
         if depends_on_mission_id is not UNSET:
             field_dict["DependsOnMissionId"] = depends_on_mission_id
         if failure_reason is not UNSET:
@@ -1684,6 +1775,82 @@ class MissionInput:
 
         revision_id = _parse_revision_id(d.pop("RevisionId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        hop = d.pop("Hop", UNSET)
+
+        lineage_depth = d.pop("LineageDepth", UNSET)
+
+        def _parse_requested_by_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        requested_by_employee_id = _parse_requested_by_employee_id(d.pop("RequestedByEmployeeId", UNSET))
+
+        def _parse_allowed_captain_set_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        allowed_captain_set_id = _parse_allowed_captain_set_id(d.pop("AllowedCaptainSetId", UNSET))
+
+        landing_held = d.pop("LandingHeld", UNSET)
+
+        def _parse_landing_released_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                landing_released_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return landing_released_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        landing_released_utc = _parse_landing_released_utc(d.pop("LandingReleasedUtc", UNSET))
+
+        def _parse_landing_released_by(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        landing_released_by = _parse_landing_released_by(d.pop("LandingReleasedBy", UNSET))
+
+        def _parse_landing_proposed_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                landing_proposed_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return landing_proposed_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        landing_proposed_utc = _parse_landing_proposed_utc(d.pop("LandingProposedUtc", UNSET))
+
         def _parse_depends_on_mission_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -2084,6 +2251,15 @@ class MissionInput:
             duty=duty,
             employee_id=employee_id,
             revision_id=revision_id,
+            lineage_id=lineage_id,
+            hop=hop,
+            lineage_depth=lineage_depth,
+            requested_by_employee_id=requested_by_employee_id,
+            allowed_captain_set_id=allowed_captain_set_id,
+            landing_held=landing_held,
+            landing_released_utc=landing_released_utc,
+            landing_released_by=landing_released_by,
+            landing_proposed_utc=landing_proposed_utc,
             depends_on_mission_id=depends_on_mission_id,
             failure_reason=failure_reason,
             failure_kind=failure_kind,

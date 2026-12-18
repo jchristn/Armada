@@ -135,7 +135,7 @@ namespace Test.Shared.Suites.E2E
                     // (the same host AgentLifecycleHandler and CaptainChatService pass). Before the fix it was localhost,
                     // which this listener answers with HTTP 404.
                     string host = ArmadaMcpConfigBuilder.ClientHostFor("127.0.0.1");
-                    CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.ClaudeCode, mcpPort, tempDir, null, host);
+                    CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(new CaptainThreadMcpPlanRequest { Runtime = AgentRuntimeEnum.ClaudeCode, McpPort = mcpPort, McpHost = host, ScopedConfigDirectory = tempDir, SessionToken = "startup-token" });
                     KeyedMcpServersDocument document = JsonHelper.Deserialize<KeyedMcpServersDocument>(plan.FilesToWrite[0].Contents);
                     string url = document.McpServers!["armada"].Url!;
                     AssertEqual("http://127.0.0.1:" + mcpPort + "/mcp", url, "generated captain MCP URL");
@@ -144,6 +144,7 @@ namespace Test.Shared.Suites.E2E
                     {
                         client.Timeout = TimeSpan.FromSeconds(10);
                         HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, url);
+                        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await TestAdmin.CreateTokenAsync(settings).ConfigureAwait(false));
                         request.Content = JsonHelper.ToJsonContent(new
                         {
                             jsonrpc = "2.0",
@@ -172,25 +173,20 @@ namespace Test.Shared.Suites.E2E
 
             cases.Add(CaseAsync("session_token_survives_restart", "A session token issued before a restart is still valid after the Admiral restarts on the same data directory (F8)", TestTags.Positive, async () =>
             {
-                // No preset API key: like a real first start, the Admiral generates its local secrets and writes
-                // settings.json. Before the fix the session key was generated after that save and never persisted.
-                ArmadaSettings firstSettings = CreateSettings(out string tempDir, presetApiKey: false);
+                // A session is a row of the database, so nothing but the database has to survive the restart.
+                ArmadaSettings firstSettings = CreateSettings(out string tempDir);
                 string settingsPath = Path.Combine(tempDir, "settings.json");
                 ArmadaServer? first = null;
                 ArmadaServer? second = null;
                 try
                 {
                     first = await StartOnFreePortsAsync(firstSettings).ConfigureAwait(false);
-                    ArmadaSettings loadedFirst = await ArmadaSettings.LoadAsync(settingsPath).ConfigureAwait(false);
-                    AssertFalse(String.IsNullOrEmpty(loadedFirst.ApiKey), "the generated API key is persisted");
-                    AssertFalse(String.IsNullOrEmpty(loadedFirst.SessionTokenEncryptionKey), "the session token encryption key is persisted");
-
                     string token;
                     using (HttpClient client = new HttpClient())
                     {
                         client.Timeout = TimeSpan.FromSeconds(10);
                         HttpRequestMessage auth = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + firstSettings.AdmiralPort + "/api/v1/authenticate");
-                        auth.Headers.Add("X-Api-Key", loadedFirst.ApiKey);
+                        auth.Content = JsonHelper.ToJsonContent(new { TenantId = Armada.Core.Constants.DefaultTenantId, Email = Armada.Core.Constants.DefaultUserEmail, Password = TestAdmin.Password });
                         HttpResponseMessage authResponse = await client.SendAsync(auth).ConfigureAwait(false);
                         AssertEqual(HttpStatusCode.OK, authResponse.StatusCode, "authenticate before restart");
                         AuthenticateResult result = JsonHelper.Deserialize<AuthenticateResult>(await authResponse.Content.ReadAsStringAsync().ConfigureAwait(false));
@@ -248,7 +244,8 @@ namespace Test.Shared.Suites.E2E
                     }
 
                     first = await StartOnFreePortsAsync(settings).ConfigureAwait(false);
-                    using Armada.Runtimes.Mcp.McpToolClient mcp = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + settings.McpPort + "/mcp", null, null, quiet);
+                    using Armada.Runtimes.Mcp.McpToolClient mcp = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + settings.McpPort + "/mcp", null,
+                        new Dictionary<string, string> { ["Authorization"] = "Bearer " + await TestAdmin.CreateTokenAsync(settings).ConfigureAwait(false) }, quiet);
                     await mcp.InitializeAsync(deadline.Token).ConfigureAwait(false);
                     int originalToolCount = (await mcp.ListToolsAsync(deadline.Token).ConfigureAwait(false)).Count;
                     AssertTrue(originalToolCount > 0, "captain MCP session is live before rollout");
@@ -274,7 +271,7 @@ namespace Test.Shared.Suites.E2E
                             await Task.Delay(20, deadline.Token).ConfigureAwait(false);
                         AssertContains("original agent continued after rollout", File.ReadAllText(log), "output reaches restored lifecycle over the real WebSocket");
                         using HttpClient client = new HttpClient();
-                        client.DefaultRequestHeaders.Add("X-Api-Key", settings.ApiKey);
+                        client.DefaultRequestHeaders.Add("Authorization", "Bearer " + await TestAdmin.CreateTokenAsync(settings).ConfigureAwait(false));
                         HttpResponseMessage response = await client.GetAsync("http://127.0.0.1:" + settings.AdmiralPort + "/api/v1/missions/" + mission.Id, deadline.Token).ConfigureAwait(false);
                         AssertStatusCode(HttpStatusCode.OK, response);
                         Mission after = await JsonHelper.DeserializeAsync<Mission>(response).ConfigureAwait(false);
@@ -321,7 +318,7 @@ namespace Test.Shared.Suites.E2E
                     AssertFalse(Directory.Exists(dock.WorktreePath), "remote path deliberately does not exist on Admiral");
                     server = await StartOnFreePortsAsync(settings).ConfigureAwait(false);
                     using HttpClient client = new HttpClient();
-                    client.DefaultRequestHeaders.Add("X-Api-Key", settings.ApiKey);
+                    client.DefaultRequestHeaders.Add("Authorization", "Bearer " + await TestAdmin.CreateTokenAsync(settings).ConfigureAwait(false));
                     string url = "http://127.0.0.1:" + settings.AdmiralPort + "/api/v1/missions/" + mission.Id + "/diff";
                     using HttpResponseMessage offline = await client.GetAsync(url, deadline.Token).ConfigureAwait(false);
                     AssertStatusCode(HttpStatusCode.ServiceUnavailable, offline);
@@ -358,7 +355,7 @@ namespace Test.Shared.Suites.E2E
                         using System.Text.Json.JsonDocument diff = System.Text.Json.JsonDocument.Parse(await live.Content.ReadAsStringAsync().ConfigureAwait(false));
                         AssertEqual(expectedDiff, diff.RootElement.GetProperty("Diff").GetString());
                         AssertTrue(diffRequested, "git diff actually ran through the Harbor protocol");
-                        using Armada.Runtimes.Mcp.McpToolClient mcp = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + settings.McpPort + "/mcp", null, new Dictionary<string, string> { ["X-Api-Key"] = settings.ApiKey! }, quiet);
+                        using Armada.Runtimes.Mcp.McpToolClient mcp = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + settings.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + await TestAdmin.CreateTokenAsync(settings).ConfigureAwait(false) }, quiet);
                         await mcp.InitializeAsync(deadline.Token).ConfigureAwait(false);
                         string toolResult = await mcp.CallToolAsync("get_mission_diff", System.Text.Json.JsonSerializer.Serialize(new { missionId = mission.Id }), deadline.Token).ConfigureAwait(false);
                         AssertContains("remote change", toolResult, "MCP also delegates to the owning Harbor");
@@ -508,7 +505,7 @@ namespace Test.Shared.Suites.E2E
         private static async Task<WebSocketHarborTransport> ConnectRolloutHarborAsync(ArmadaSettings settings, string harborId, CancellationToken token)
         {
             WebSocketHarborTransport link = new WebSocketHarborTransport(new Uri("ws://127.0.0.1:" + settings.AdmiralPort + settings.Harbor.LinkPath),
-                new Dictionary<string, string> { ["X-Api-Key"] = settings.ApiKey! });
+                new Dictionary<string, string> { ["Authorization"] = "Bearer " + await TestAdmin.CreateTokenAsync(settings, harborId, token).ConfigureAwait(false) });
             try
             {
                 await link.ConnectAsync(token).ConfigureAwait(false);
@@ -517,7 +514,7 @@ namespace Test.Shared.Suites.E2E
                 Armada.Core.Harbor.HarborMessage message = Armada.Core.Harbor.HarborProtocol.Deserialize((await link.ReceiveAsync(token).ConfigureAwait(false))!);
                 AssertTrue(message is Armada.Core.Harbor.HarborHandshakeAck, "real endpoint accepts reconnect");
                 Armada.Core.Harbor.HarborHandshakeAck ack = (Armada.Core.Harbor.HarborHandshakeAck)message;
-                AssertTrue(ack.Accepted && ack.OwnedJobIds!.Contains("rollout-existing-job"), "Harbor is told to retain the same running job");
+                AssertTrue(ack.Accepted && ack.OwnedJobIds!.Contains("rollout-existing-job"), "Harbor is told to retain the same running job: accepted=" + ack.Accepted + " " + ack.Reason + " owned=" + String.Join(",", ack.OwnedJobIds ?? new List<string>()));
                 return link;
             }
             catch
@@ -596,7 +593,6 @@ namespace Test.Shared.Suites.E2E
             settings.LogDirectory = Path.Combine(tempDir, "logs");
             settings.DocksDirectory = Path.Combine(tempDir, "docks");
             settings.ReposDirectory = Path.Combine(tempDir, "repos");
-            settings.ApiKey = "test-key-" + Guid.NewGuid().ToString("N");
             settings.HeartbeatIntervalSeconds = 300;
             settings.Rest.Hostname = "127.0.0.1";
             settings.SettingsFilePath = Path.Combine(tempDir, "settings.json");
@@ -619,7 +615,7 @@ namespace Test.Shared.Suites.E2E
             return await database.CheckRuns.CreateAsync(run).ConfigureAwait(false);
         }
 
-        private static ArmadaSettings CreateSettings(out string tempDir, bool presetApiKey = true)
+        private static ArmadaSettings CreateSettings(out string tempDir)
         {
             tempDir = TestTemp.NewDirectory("startup");
             string sqlitePath = Path.Combine(tempDir, "armada.db");
@@ -636,7 +632,6 @@ namespace Test.Shared.Suites.E2E
             settings.LogDirectory = Path.Combine(tempDir, "logs");
             settings.DocksDirectory = Path.Combine(tempDir, "docks");
             settings.ReposDirectory = Path.Combine(tempDir, "repos");
-            if (presetApiKey) settings.ApiKey = "test-key-" + Guid.NewGuid().ToString("N");
             settings.HeartbeatIntervalSeconds = 300;
             settings.Rest.Hostname = "127.0.0.1";
             // Keep any settings save (generated local secrets) inside the temp directory.

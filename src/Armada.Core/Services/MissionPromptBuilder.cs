@@ -6,6 +6,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// Shared mission prompt/context builder used by both CLAUDE.md generation
@@ -396,7 +397,8 @@ namespace Armada.Core.Services
             Captain captain,
             Dock dock,
             IPromptTemplateService? promptTemplates,
-            CancellationToken token = default)
+            CancellationToken token = default,
+            IReadOnlyList<Objective>? importedObjectives = null)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
@@ -407,7 +409,7 @@ namespace Armada.Core.Services
 
             List<string> sections = new List<string>();
             sections.Add("Role: " + StageOutputContract.RoleSummary(DutyResolver.Of(mission)));
-            sections.Add("Mission: " + mission.Title);
+            sections.Add("Mission: " + ImportedObjectiveText.Guard(mission.Title, importedObjectives ?? Array.Empty<Objective>()));
             sections.Add("Branch: " + (dock.BranchName ?? mission.BranchName ?? vessel.DefaultBranch ?? "main"));
 
             if (DutyResolver.Of(mission) == DutyEnum.Plan)
@@ -425,12 +427,13 @@ namespace Armada.Core.Services
             }
 
             string prompt = String.Join(" ", sections.Select(s => s.Replace("\r", " ").Replace("\n", " ").Trim())).Trim();
+            prompt = UntrustedContent.WithGuidance(prompt);
             if (prompt.Length <= MaxLaunchPromptChars)
                 return Task.FromResult(prompt);
 
             string overflowMessage = "\n\n" + instructionsFileName + " contains the remaining context. Keep working from that file if this launch prompt was truncated.";
             int allowed = Math.Max(256, MaxLaunchPromptChars - overflowMessage.Length);
-            return Task.FromResult(prompt.Substring(0, allowed).TrimEnd() + overflowMessage);
+            return Task.FromResult(UntrustedContent.KeepBoundaries(prompt.Substring(0, allowed).TrimEnd()) + overflowMessage);
         }
 
         /// <summary>

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { AskThread, AskTrackedWork, CaptainToolAccessResult } from '@armada/client/types/models';
+import type { Conversation, TrackedWork, CaptainToolAccessResult } from 'armada-ai-client/types/models';
 import { askCaptainAccess, instructionsDocUrl } from '@dashboard/lib/askCaptain';
 import { randomGreeting } from '@dashboard/lib/askGreetings';
 import { workRoute } from '@dashboard/lib/askWork';
@@ -12,6 +12,7 @@ import { runLocalCommand, type AskCommandOutcome, type AskLocalCommand } from '@
 import { useAuth } from '../auth/AuthContext';
 import { useAsk } from '../ask/AskContext';
 import { useAskConversation } from '../ask/useAskConversation';
+import { ExecutiveSheet } from '../components/executives/ExecutiveSheet';
 import { HeaderActions } from '../components/app/HeaderActions';
 import { Composer, type ComposerHandle } from '../components/ask/Composer';
 import { CaptainMenu } from '../components/ask/CaptainMenu';
@@ -20,20 +21,19 @@ import { DeleteConversationDialog } from '../components/ask/DeleteConversationDi
 import { MessageList, type MessageListHandle } from '../components/ask/MessageList';
 import { ThreadList } from '../components/ask/ThreadList';
 import { WorkStrip } from '../components/ask/WorkStrip';
-import { AppText, Banner, BottomSheet, Button, ErrorState, Icon, IconButton, KeyboardAvoidingPane, LoadingState, SplitView, TextField } from '../components/ui';
+import { AppText, Banner, BottomSheet, Button, ErrorState, Icon, IconButton, KeyboardAvoidingPane, LoadingState, SplitView, StatusBadge, TextField } from '../components/ui';
 import { useLocale } from '../i18n/LocaleContext';
 import { useLayout } from '../navigation/useLayout';
-import { useNotifications } from '../notifications/NotificationContext';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing } from '../theme/typography';
 import { useModalBack } from '../components/ui/useModalBack';
 import { focusElement, useReducedMotion } from '../lib/accessibility';
 import { MODAL_ORIENTATIONS } from '../components/ui/modalOrientations';
 
-/** The last conversation reopens once per app session (archive/MOBILE_APP_PLAN.md design principle 1). */
+/** The last conversation reopens once per app session. */
 let restoredLastThread = false;
 
-/** True the first time it is called in an app session (the bare /ask route then reopens the last conversation). */
+/** True the first time it is called in an app session (the bare /executives route then reopens the last conversation). */
 function claimLastThreadRestore(): boolean {
   if (restoredLastThread) return false;
   restoredLastThread = true;
@@ -48,39 +48,40 @@ export function resetAskSessionForTests(): void {
 const HIGHLIGHT_MS = 2000;
 
 /**
- * Ask Armada (the dashboard's AskArmada page): the conversation list and the open conversation. Phones show the
+ * Talking to an executive (the dashboard's Executives page): the executive's conversations and the open one, with a bar
+ * that says whom the person talks to and switches to another executive. Phones show the
  * conversation with the list one tap away (a full-screen sheet); tablets show both side by side. Conversations
- * stream captain replies, show confirm cards for state-changing actions and CLI permission cards, and follow the
+ * stream captain replies, show approval cards for state-changing actions and CLI permission cards, and follow the
  * work they start with live cards and milestone messages, all from owner-scoped `ask.*` socket events.
  */
-export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: string | null; prefill?: string | null }) {
+export function AskScreen({ routeConversationId, routeExecutiveId = null, prefill = null }: { routeConversationId: string | null; routeExecutiveId?: string | null; prefill?: string | null }) {
   const { t } = useLocale();
   const { colors } = useTheme();
   // Sidebar navigation (no header bell) vs. list and conversation side by side (pane width).
   const { isTablet, split } = useLayout();
   const reduceMotion = useReducedMotion();
   const router = useRouter();
-  const { isAdmin, isTenantAdmin } = useAuth();
-  const { pushToast } = useNotifications();
+  const { isAdmin, isTenantAdmin, user } = useAuth();
   const ask = useAsk();
   const {
-    captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
+    executive, executiveLoaded, selectExecutive, showExecutive, sharedList, setSharedList, captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
     threads, listLoading, listError, search, setSearch, includeArchived, setIncludeArchived, listHasMore, loadMoreThreads,
-    reloadThreads, activity, setOpenThreadId, lastThreadId, lastThreadLoaded, updateThread, changeCliPolicy, summarize, deleteThread,
+    reloadThreads, activity, setOpenConversationId, lastConversationId, lastThreadLoaded, updateThread, changeCliPolicy, summarize, deleteThread,
   } = ask;
 
-  const [threadId, setThreadId] = useState<string | null>(routeThreadId);
+  const [conversationId, setConversationId] = useState<string | null>(routeConversationId);
   const [listOpen, setListOpen] = useState(false);
   // Android back in the list's search closes the keyboard first, then the list.
   const onListBack = useModalBack(useCallback(() => setListOpen(false), []));
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [executivesOpen, setExecutivesOpen] = useState(false);
   const [captainMenuOpen, setCaptainMenuOpen] = useState(false);
   // Where the captain bar ends: the dropdown hangs from it, over the transcript.
   const [captainBarBottom, setCaptainBarBottom] = useState(0);
   const captainBarRef = useRef<View | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
-  const [deleteTarget, setDeleteTarget] = useState<AskThread | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   const [highlightedWorkId, setHighlightedWorkId] = useState<string | null>(null);
   const [toolsFor, setToolsFor] = useState<{ captainId: string; tools: CaptainToolAccessResult | null } | null>(null);
   const [greeting] = useState(() => randomGreeting());
@@ -88,41 +89,57 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
   const composerRef = useRef<ComposerHandle>(null);
   // Each saved conversation keeps its own unsent draft; a new conversation always starts empty.
   const draftsRef = useRef<Record<string, string>>({});
-  const shownThreadRef = useRef<string | null>(threadId);
+  const shownThreadRef = useRef<string | null>(conversationId);
   const createdThreadRef = useRef<string | null>(null);
 
   // A deep link to a conversation (or a new route param) opens it.
-  const [seenRoute, setSeenRoute] = useState(routeThreadId);
-  if (routeThreadId !== seenRoute) {
-    setSeenRoute(routeThreadId);
-    if (routeThreadId) setThreadId(routeThreadId);
+  const [seenRoute, setSeenRoute] = useState(routeConversationId);
+  if (routeConversationId !== seenRoute) {
+    setSeenRoute(routeConversationId);
+    if (routeConversationId) setConversationId(routeConversationId);
   }
 
-  // A prefilled /ask (?prompt=) starts a new conversation with the text in the composer (applied below, once the
+  // /executives?executive= names whom to talk to: a new conversation with it, unless it is the one on screen already.
+  useEffect(() => { if (routeExecutiveId) showExecutive(routeExecutiveId); }, [routeExecutiveId, showExecutive]);
+  const [seenExecutive, setSeenExecutive] = useState<string | null>(null);
+  if (routeExecutiveId && routeExecutiveId !== seenExecutive) {
+    setSeenExecutive(routeExecutiveId);
+    if (conversationId !== null) setConversationId(null);
+  }
+
+  // A prefilled /executives (?prompt=) starts a new conversation with the text in the composer (applied below, once the
   // composer shows the new conversation).
   const [seenPrefill, setSeenPrefill] = useState<string | null>(null);
   const appliedPrefillRef = useRef<string | null>(null);
   if (prefill && prefill !== seenPrefill) {
     setSeenPrefill(prefill);
-    if (threadId !== null) setThreadId(null);
+    if (conversationId !== null) setConversationId(null);
   }
 
-  // The bare /ask route reopens the last conversation once per app session (not when it carries a prompt).
-  if (!routeThreadId && !prefill && lastThreadLoaded && claimLastThreadRestore() && lastThreadId && threadId === null) {
-    setThreadId(lastThreadId);
+  // The bare /executives route reopens the last conversation once per app session (not when it carries a prompt or an executive).
+  if (!routeConversationId && !routeExecutiveId && !prefill && lastThreadLoaded && claimLastThreadRestore() && lastConversationId && conversationId === null) {
+    setConversationId(lastConversationId);
   }
 
-  // The conversation on screen (unread stays zero, approval toasts skip it). Both /ask and /ask/:threadId can be in
+  // The conversation on screen (unread stays zero, approval toasts skip it). Both /executives and /conversations/:conversationId can be in
   // the stack at once, so only the focused one registers.
   useFocusEffect(useCallback(() => {
-    setOpenThreadId(threadId);
-    return () => setOpenThreadId(null);
-  }, [threadId, setOpenThreadId]));
+    setOpenConversationId(conversationId);
+    return () => setOpenConversationId(null);
+  }, [conversationId, setOpenConversationId]));
 
-  const onCreated = useCallback((id: string) => { createdThreadRef.current = id; setThreadId(id); }, []);
-  const conversation = useAskConversation({ threadId, onCreated });
+  const onCreated = useCallback((id: string) => { createdThreadRef.current = id; setConversationId(id); }, []);
+  const conversation = useAskConversation({ conversationId, onCreated });
   const { conv } = conversation;
   const thread = conv.thread;
+  // An open conversation decides whom the bar shows.
+  const threadExecutiveId = thread?.employeeId ?? null;
+  useEffect(() => { if (threadExecutiveId) showExecutive(threadExecutiveId); }, [threadExecutiveId, showExecutive]);
+  // A conversation that another person shared in this office: it can be read, and only its owner writes in it.
+  const me = user?.user?.id ?? null;
+  const readOnly = !!thread?.userId && !!me && thread.userId !== me;
+  const frozen = executive?.status === 'Frozen';
+  const executiveText = executive ? [executive.name, executive.title].filter(Boolean).join(', ') : executiveLoaded ? t('None') : t('Loading...');
   const activeCaptainId = thread ? (thread.captainId ?? '') : draftCaptainId;
   const activeCaptain = captains.find((c) => c.id === activeCaptainId) ?? null;
 
@@ -139,36 +156,36 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
   // send or quick action just created keeps the composer as it is.
   useEffect(() => {
     const previous = shownThreadRef.current;
-    if (previous === threadId) return;
-    shownThreadRef.current = threadId;
-    if (threadId && threadId === createdThreadRef.current) { createdThreadRef.current = null; return; }
+    if (previous === conversationId) return;
+    shownThreadRef.current = conversationId;
+    if (conversationId && conversationId === createdThreadRef.current) { createdThreadRef.current = null; return; }
     if (previous) draftsRef.current[previous] = composerRef.current?.getText() ?? '';
-    composerRef.current?.reset({ text: threadId ? draftsRef.current[threadId] ?? '' : '', focus: threadId === null });
-  }, [threadId]);
+    composerRef.current?.reset({ text: conversationId ? draftsRef.current[conversationId] ?? '' : '', focus: conversationId === null });
+  }, [conversationId]);
 
   // Runs after the effect above, so the prompt replaces the cleared draft of the new conversation.
   useEffect(() => {
-    if (!seenPrefill || threadId !== null || appliedPrefillRef.current === seenPrefill) return;
+    if (!seenPrefill || conversationId !== null || appliedPrefillRef.current === seenPrefill) return;
     appliedPrefillRef.current = seenPrefill;
     composerRef.current?.reset({ text: seenPrefill, focus: true });
-  }, [threadId, seenPrefill]);
+  }, [conversationId, seenPrefill]);
 
   const { mcpMissing, ungated, noCaptain } = askCaptainAccess(activeCaptainId, tools);
   // The captain cannot change mid-turn, so the dropdown closes when a turn starts.
   const captainMenuShown = captainMenuOpen && !conv.turnActive;
 
-  async function applyUpdate(target: AskThread, patch: Parameters<typeof updateThread>[1]) {
+  async function applyUpdate(target: Conversation, patch: Parameters<typeof updateThread>[1]) {
     const merged = await updateThread(target, patch);
-    if (merged && merged.id === conv.threadId) conversation.applyThread(merged);
+    if (merged && merged.id === conv.conversationId) conversation.applyThread(merged);
     return merged;
   }
 
   const threadActions = {
-    onRename: (th: AskThread, title: string) => { void applyUpdate(th, { title }); },
-    onTogglePin: (th: AskThread) => { void applyUpdate(th, { pinned: !th.pinned }); },
-    onSummarize: (th: AskThread) => { void summarize(th); },
-    onToggleArchive: (th: AskThread) => { void applyUpdate(th, { archived: !th.archived }); },
-    onDelete: (th: AskThread) => setDeleteTarget(th),
+    onRename: (th: Conversation, title: string) => { void applyUpdate(th, { title }); },
+    onTogglePin: (th: Conversation) => { void applyUpdate(th, { pinned: !th.pinned }); },
+    onSummarize: (th: Conversation) => { void summarize(th); },
+    onToggleArchive: (th: Conversation) => { void applyUpdate(th, { archived: !th.archived }); },
+    onDelete: (th: Conversation) => setDeleteTarget(th),
   };
 
   function changeCaptain(captainId: string) {
@@ -181,17 +198,24 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
     focusElement(captainBarRef);
   }, []);
 
-  function selectThread(th: AskThread) {
+  function selectThread(th: Conversation) {
     setListOpen(false);
-    setThreadId(th.id);
+    setConversationId(th.id);
+  }
+
+  /** Talk to another executive, in a new conversation. */
+  function changeExecutive(next: NonNullable<typeof executive>) {
+    if (next.id === executive?.id) return;
+    selectExecutive(next);
+    if (conversationId !== null) setConversationId(null);
   }
 
   /** Start a new conversation (New, /new, /clear): the composer is cleared and focused. */
   function newConversation(keepCaptain = false) {
     setListOpen(false);
     if (keepCaptain && thread?.captainId) setDraftCaptainId(thread.captainId);
-    if (threadId === null) composerRef.current?.reset({ focus: true });
-    else setThreadId(null);
+    if (conversationId === null) composerRef.current?.reset({ focus: true });
+    else setConversationId(null);
   }
 
   function localCommand(command: AskLocalCommand, args: string): Promise<AskCommandOutcome> {
@@ -212,8 +236,8 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
     });
   }
 
-  async function deleteConversation(target: AskThread) {
-    if (await deleteThread(target) && target.id === conv.threadId) setThreadId(null);
+  async function deleteConversation(target: Conversation) {
+    if (await deleteThread(target) && target.id === conv.conversationId) setConversationId(null);
   }
 
   function commitRename() {
@@ -222,7 +246,7 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
     if (thread && next && next !== thread.title) void applyUpdate(thread, { title: next });
   }
 
-  function selectWork(work: AskTrackedWork) {
+  function selectWork(work: TrackedWork) {
     if (messageListRef.current?.scrollToWork(work.id)) {
       setHighlightedWorkId(work.id);
       setTimeout(() => setHighlightedWorkId((current) => (current === work.id ? null : current)), HIGHLIGHT_MS);
@@ -238,7 +262,7 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
       <AppText variant="title" accessibilityRole="header" style={styles.center}>{greeting}</AppText>
       <AppText muted style={styles.center}>
         {activeCaptain
-          ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: activeCaptain.name })
+          ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: executive?.name ?? activeCaptain.name })
           : t('Choose a captain to chat, or start work with a quick action.')}
       </AppText>
       <View style={styles.quickRow}>
@@ -264,6 +288,20 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
           (about 140 dp), the captain bar and banners alone used to push the composer under the keyboard. */}
       <View style={styles.aboveComposer} testID="ask-above-composer">
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('Executive: {{name}}. Change executive', { name: executiveText })}
+        accessibilityValue={frozen ? { text: t('Frozen') } : undefined}
+        onPress={() => setExecutivesOpen(true)}
+        style={[styles.captainBar, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}
+        testID="executive-bar"
+      >
+        <Icon name="people-outline" size={18} color="textMuted" />
+        <AppText variant="caption" muted>{t('Executive')}</AppText>
+        <AppText variant="body" numberOfLines={2} style={styles.fill} testID="executive-bar-name">{executiveText}</AppText>
+        {frozen ? <StatusBadge label={t('Frozen')} tone="warning" /> : null}
+        <Icon name="chevron-down" size={16} color="textMuted" />
+      </Pressable>
+      <Pressable
         ref={captainBarRef}
         accessibilityRole="button"
         accessibilityLabel={t('Captain: {{name}}. Change captain', { name: activeCaptain ? captainLabel(activeCaptain) : t('None (quick actions only)') })}
@@ -284,16 +322,13 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
       {ungated ? (
         <Banner tone="warning" title={t('Actions from this captain run without approval cards.')} message={t('This runtime uses its own Armada connection, so anything it does through Armada tools happens immediately.')} testID="ask-ungated-note" />
       ) : null}
-      {thread?.autoApprove ? (
-        <Banner tone="warning" title={t('Auto-approve is on: actions the captain proposes run immediately. Every action is still recorded below.')} testID="ask-auto-banner" />
-      ) : null}
       {thread?.cliPermission?.fallbackReason ? (
         <Banner tone="info" title={fallbackReasonText(t, thread.cliPermission.fallbackReason) ?? ''} testID="ask-cli-fallback-note" />
       ) : null}
       {noCaptain && captainsLoaded ? (
         captains.length === 0 ? (
           <Pressable accessibilityRole="link" onPress={() => router.push('/captains' as Href)} testID="ask-no-captains">
-            <Banner tone="warning" title={t('This server has no captains, so Ask Armada cannot answer yet. Quick actions still work.')} message={t('Add a captain')} />
+            <Banner tone="warning" title={t('This server has no captains, so no executive can answer yet. Quick actions still work.')} message={t('Add a captain')} />
           </Pressable>
         ) : (
           <Pressable accessibilityRole="button" onPress={() => setCaptainMenuOpen(true)} testID="ask-choose-captain">
@@ -311,7 +346,7 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
 
       {conversation.error ? (
         <View style={styles.fill}>
-          <ErrorState title={conversation.error} retryLabel={threadId ? t('Retry') : undefined} onRetry={threadId ? conversation.reload : undefined} />
+          <ErrorState title={conversation.error} retryLabel={conversationId ? t('Retry') : undefined} onRetry={conversationId ? conversation.reload : undefined} />
           <Button label={t('Start a new conversation')} variant="ghost" onPress={() => newConversation()} />
         </View>
       ) : conversation.loading && conv.messages.length === 0 ? (
@@ -328,12 +363,12 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
           onLoadOlder={() => void conversation.loadOlder()}
           streaming={conv.streaming}
           turnActive={conv.turnActive}
+          queuedMessageIds={conv.queuedMessageIds}
+          waitDetail={conv.waitDetail}
           waitingText={conversation.waitingText}
           captainName={activeCaptain?.name ?? null}
           captainNames={captainNames}
-          busyProposalId={conversation.busyProposalId}
-          onApprove={(p) => void conversation.decide(p, true)}
-          onReject={(p) => void conversation.decide(p, false)}
+          onProposalDecided={conversation.proposalDecided}
           highlightedWorkId={highlightedWorkId}
           emptyState={emptyState}
           turnError={conv.turnError}
@@ -360,7 +395,7 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
       ) : null}
       </View>
 
-      <Composer
+      {readOnly ? <AppText muted style={[styles.readOnly, { borderTopColor: colors.border }]} testID="conversation-read-only">{t('Somebody shared this conversation with you. You can read it, and only its owner writes in it.')}</AppText> : <Composer
         ref={composerRef}
         quickActions={quickActions}
         turnActive={conv.turnActive}
@@ -378,14 +413,14 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
         noCaptain={noCaptain}
         showThinking={showThinking}
         onShowThinkingChange={setShowThinking}
-      />
+      />}
     </KeyboardAvoidingPane>
   );
 
   const threadList = (
     <ThreadList
       threads={threads}
-      selectedId={threadId}
+      selectedId={conversationId}
       activity={activity}
       loading={listLoading}
       error={listError}
@@ -393,6 +428,8 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
       onSearchChange={setSearch}
       includeArchived={includeArchived}
       onIncludeArchivedChange={setIncludeArchived}
+      sharedList={sharedList}
+      onSharedListChange={setSharedList}
       hasMore={listHasMore}
       onLoadMore={loadMoreThreads}
       onRetry={reloadThreads}
@@ -403,19 +440,20 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
     />
   );
 
-  const unreadElsewhere = threads.reduce((sum, th) => sum + (th.id === threadId ? 0 : (th.unreadCount ?? 0)), 0);
+  const unreadElsewhere = threads.reduce((sum, th) => sum + (th.id === conversationId ? 0 : (th.unreadCount ?? 0)), 0);
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]} testID="ask-screen">
       <Stack.Screen
         options={{
-          title: thread?.title || t('Ask Armada'),
+          title: thread?.title || executive?.name || t('Executives'),
           headerRight: () => (
             <View style={styles.headerRow}>
               {!split ? (
                 <IconButton icon="chatbubbles-outline" label={t('Show conversations')} badge={unreadElsewhere} onPress={() => setListOpen(true)} testID="ask-open-list" />
               ) : null}
-              <IconButton icon="options-outline" label={t('More conversation actions')} onPress={() => setOptionsOpen(true)} testID="ask-open-options" />
+              {executive ? <IconButton icon="information-circle-outline" label={t('Open the page of {{name}}', { name: executive.name })} onPress={() => router.push(`/executives/${encodeURIComponent(executive.id)}?tab=desk` as Href)} testID="executive-open" /> : null}
+              {!readOnly ? <IconButton icon="options-outline" label={t('More conversation actions')} onPress={() => setOptionsOpen(true)} testID="ask-open-options" /> : null}
               {!isTablet ? <HeaderActions /> : null}
             </View>
           ),
@@ -436,6 +474,8 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
         </GestureHandlerRootView>
       </Modal>
 
+      {executivesOpen ? <ExecutiveSheet selectedId={executive?.id ?? null} onSelect={changeExecutive} onClose={() => setExecutivesOpen(false)} /> : null}
+
       <ConversationOptionsSheet
         open={optionsOpen}
         onClose={() => setOptionsOpen(false)}
@@ -444,12 +484,6 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
         draftCaptainId={draftCaptainId}
         onDraftCaptainChange={setDraftCaptainId}
         onCaptainChange={(captainId) => changeCaptain(captainId ?? '')}
-        onAutoApproveChange={(value) => {
-          if (!thread) return;
-          void applyUpdate(thread, { autoApprove: value }).then((updated) => {
-            if (updated && value) pushToast('warning', t('Auto-approve is on. Actions the captain proposes in this conversation now run without asking.'));
-          });
-        }}
         onCliPolicyChange={(policy) => {
           if (!thread) return;
           void changeCliPolicy(thread, policy).then((merged) => { if (merged) conversation.applyThread(merged); });
@@ -457,6 +491,7 @@ export function AskScreen({ routeThreadId, prefill = null }: { routeThreadId: st
         canBypassCli={!!isAdmin || !!isTenantAdmin}
         busy={conv.turnActive}
         onStartRename={() => { setRenameValue(thread?.title ?? ''); setRenameOpen(true); }}
+        onToggleShared={(th) => { void applyUpdate(th, { shared: !th.shared }); }}
         {...threadActions}
       />
 
@@ -493,6 +528,7 @@ const styles = StyleSheet.create({
   quickButton: { marginBottom: 0 },
   headerRow: { flexDirection: 'row', alignItems: 'center' },
   captainBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 44 },
+  readOnly: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   captainDropdown: { position: 'absolute', left: 0, right: 0 },
   modalHead: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.lg, paddingRight: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth },
 });

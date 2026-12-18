@@ -2,12 +2,12 @@ import { nextToken, pageOf } from '../../test/asPage';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import BackgroundActivityIndicator, { ACTIVITY_FAST_POLL_MS, ACTIVITY_IDLE_POLL_MS, ACTIVITY_PAGE_SIZE } from './BackgroundActivityIndicator';
-import { getJob, listJobs } from '@armada/client';
+import { getJob, listJobs } from 'armada-ai-client';
 
 import { translateTemplate } from '../../i18n/runtime';
-import type { Job } from '@armada/client/types/models';
+import type { Job } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listJobs: vi.fn(),
   getJob: vi.fn(),
 }));

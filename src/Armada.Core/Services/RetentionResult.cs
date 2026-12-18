@@ -6,14 +6,14 @@ namespace Armada.Core.Services
     public class RetentionResult
     {
         /// <summary>
-        /// Ask threads archived for inactivity.
+        /// Conversations archived for inactivity.
         /// </summary>
-        public int AskThreadsArchived { get; set; } = 0;
+        public int ConversationsArchived { get; set; } = 0;
 
         /// <summary>
-        /// Ask threads deleted for inactivity (with their messages and related rows).
+        /// Conversations deleted for inactivity (with their messages and related rows).
         /// </summary>
-        public int AskThreadsDeleted { get; set; } = 0;
+        public int ConversationsDeleted { get; set; } = 0;
 
         /// <summary>
         /// Finished background jobs deleted.
@@ -40,10 +40,15 @@ namespace Armada.Core.Services
         /// </summary>
         public int UsageSnapshotsDeleted { get; set; }
 
+        /// <summary>
+        /// Rows of the agent audit deleted.
+        /// </summary>
+        public int AgentActsDeleted { get; set; } = 0;
+
         /// <summary>Total affected records.</summary>
         public int Total
         {
-            get { return AskThreadsArchived + AskThreadsDeleted + JobsDeleted + ImportBatchesDeleted + CliPermissionRequestsDeleted + HarborMetricsDeleted + UsageSnapshotsDeleted; }
+            get { return ConversationsArchived + ConversationsDeleted + JobsDeleted + ImportBatchesDeleted + CliPermissionRequestsDeleted + HarborMetricsDeleted + UsageSnapshotsDeleted + AgentActsDeleted; }
         }
     }
 }

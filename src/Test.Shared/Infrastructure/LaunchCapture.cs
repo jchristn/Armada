@@ -95,8 +95,6 @@ namespace Test.Shared.Infrastructure
                 Line(text, "structuredProgress", hosted.StructuredProgress);
                 Line(text, "mcpHost", hosted.McpHost);
                 Line(text, "mcpSessionToken", hosted.McpSessionToken);
-                Line(text, "mcpTokenWithFullIsolation", hosted.McpTokenWithFullIsolation);
-                Line(text, "mcpAllowWorkingDirectoryFiles", hosted.McpAllowWorkingDirectoryFiles);
                 Line(text, "login", hosted.Login?.Id);
             }
 
@@ -137,7 +135,7 @@ namespace Test.Shared.Infrastructure
             }
 
             public override Task<int> StartAsync(string workingDirectory, string prompt, Dictionary<string, string>? environment = null, string? logFilePath = null,
-                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = false, int mcpPort = 0,
+                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = true, int mcpPort = 0,
                 bool showThinking = false, CancellationToken token = default)
             {
                 return _Capture.RecordAsync(this, workingDirectory, prompt, environment, logFilePath, finalMessageFilePath, model, captain, isolateLaunch, mcpPort, showThinking);
@@ -154,7 +152,7 @@ namespace Test.Shared.Infrastructure
             }
 
             public override Task<int> StartAsync(string workingDirectory, string prompt, Dictionary<string, string>? environment = null, string? logFilePath = null,
-                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = false, int mcpPort = 0,
+                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = true, int mcpPort = 0,
                 bool showThinking = false, CancellationToken token = default)
             {
                 return _Capture.RecordAsync(this, workingDirectory, prompt, environment, logFilePath, finalMessageFilePath, model, captain, isolateLaunch, mcpPort, showThinking);
@@ -171,7 +169,7 @@ namespace Test.Shared.Infrastructure
             }
 
             public override Task<int> StartAsync(string workingDirectory, string prompt, Dictionary<string, string>? environment = null, string? logFilePath = null,
-                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = false, int mcpPort = 0,
+                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = true, int mcpPort = 0,
                 bool showThinking = false, CancellationToken token = default)
             {
                 return _Capture.RecordAsync(this, workingDirectory, prompt, environment, logFilePath, finalMessageFilePath, model, captain, isolateLaunch, mcpPort, showThinking);
@@ -188,7 +186,7 @@ namespace Test.Shared.Infrastructure
             }
 
             public override Task<int> StartAsync(string workingDirectory, string prompt, Dictionary<string, string>? environment = null, string? logFilePath = null,
-                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = false, int mcpPort = 0,
+                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = true, int mcpPort = 0,
                 bool showThinking = false, CancellationToken token = default)
             {
                 return _Capture.RecordAsync(this, workingDirectory, prompt, environment, logFilePath, finalMessageFilePath, model, captain, isolateLaunch, mcpPort, showThinking);
@@ -205,7 +203,7 @@ namespace Test.Shared.Infrastructure
             }
 
             public override Task<int> StartAsync(string workingDirectory, string prompt, Dictionary<string, string>? environment = null, string? logFilePath = null,
-                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = false, int mcpPort = 0,
+                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = true, int mcpPort = 0,
                 bool showThinking = false, CancellationToken token = default)
             {
                 return _Capture.RecordAsync(this, workingDirectory, prompt, environment, logFilePath, finalMessageFilePath, model, captain, isolateLaunch, mcpPort, showThinking);
@@ -222,7 +220,7 @@ namespace Test.Shared.Infrastructure
             }
 
             public override Task<int> StartAsync(string workingDirectory, string prompt, Dictionary<string, string>? environment = null, string? logFilePath = null,
-                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = false, int mcpPort = 0,
+                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = true, int mcpPort = 0,
                 bool showThinking = false, CancellationToken token = default)
             {
                 return _Capture.RecordAsync(this, workingDirectory, prompt, environment, logFilePath, finalMessageFilePath, model, captain, isolateLaunch, mcpPort, showThinking);
@@ -239,7 +237,7 @@ namespace Test.Shared.Infrastructure
             }
 
             public override Task<int> StartAsync(string workingDirectory, string prompt, Dictionary<string, string>? environment = null, string? logFilePath = null,
-                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = false, int mcpPort = 0,
+                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = true, int mcpPort = 0,
                 bool showThinking = false, CancellationToken token = default)
             {
                 return _Capture.RecordAsync(this, workingDirectory, prompt, environment, logFilePath, finalMessageFilePath, model, captain, isolateLaunch, mcpPort, showThinking);
@@ -256,7 +254,7 @@ namespace Test.Shared.Infrastructure
             }
 
             public override Task<int> StartAsync(string workingDirectory, string prompt, Dictionary<string, string>? environment = null, string? logFilePath = null,
-                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = false, int mcpPort = 0,
+                string? finalMessageFilePath = null, string? model = null, Captain? captain = null, bool isolateLaunch = true, int mcpPort = 0,
                 bool showThinking = false, CancellationToken token = default)
             {
                 return _Capture.RecordAsync(this, workingDirectory, prompt, environment, logFilePath, finalMessageFilePath, model, captain, isolateLaunch, mcpPort, showThinking);

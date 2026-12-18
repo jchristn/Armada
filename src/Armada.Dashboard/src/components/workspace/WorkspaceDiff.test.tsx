@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import WorkspaceDiff from './WorkspaceDiff';
-import { getWorkspaceDiff } from '@armada/client';
+import { getWorkspaceDiff } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
 
-vi.mock('@armada/client', () => ({ getWorkspaceDiff: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getWorkspaceDiff: vi.fn() }));
 vi.mock('../../context/LocaleContext', () => {
   const locale = { t: (text: string, params?: Record<string, string | number>) => translateTemplate('en', text, null, params) };
   return { useLocale: () => locale };

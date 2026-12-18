@@ -23,11 +23,11 @@ namespace Armada.Tui.Ask
         /// <param name="message">Message.</param>
         /// <param name="calls">The message's tool calls (read from their paged enumeration), or null when none are loaded.</param>
         /// <returns>Rows, in display order.</returns>
-        public static List<AskTurnStatistic> Rows(AskMessage message, IReadOnlyList<AskMessageToolCall>? calls = null)
+        public static List<AskTurnStatistic> Rows(ConversationMessage message, IReadOnlyList<ConversationToolCall>? calls = null)
         {
             List<AskTurnStatistic> rows = new List<AskTurnStatistic>();
             if (message == null) return rows;
-            List<AskMessageToolCall> completed = (calls ?? new List<AskMessageToolCall>()).Where(IsCompleted).ToList();
+            List<ConversationToolCall> completed = (calls ?? new List<ConversationToolCall>()).Where(IsCompleted).ToList();
 
             CaptainChatMetrics? m = message.Metrics;
             if (m == null)
@@ -92,7 +92,7 @@ namespace Armada.Tui.Ask
             rows.Add(new AskTurnStatistic("toolTime", "tool time", FormatMs(ms)));
         }
 
-        private static bool IsCompleted(AskMessageToolCall call)
+        private static bool IsCompleted(ConversationToolCall call)
         {
             // As the dashboard's tool chips: a call is running until it has an outcome or a result.
             return call != null && (call.PermissionDenied == true || call.Ok != null || !String.IsNullOrEmpty(call.ResultText));

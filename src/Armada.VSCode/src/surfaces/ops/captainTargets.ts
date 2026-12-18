@@ -43,6 +43,7 @@ export const TARGET_SOURCE_TEXT: Record<string, string> = {
   Stage: 'from the pipeline stage',
   Employee: 'from the employee',
   Server: 'from the server setting',
+  Executive: 'from the employee that asked for the work',
 };
 
 /**

@@ -2,7 +2,7 @@ import { expectAnnouncement, announcementMock } from '../test/announcements';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Text } from 'react-native';
-import type { AskMessage } from '@armada/client/types/models';
+import type { ConversationMessage } from 'armada-ai-client/types/models';
 import { MessageList, type MessageListHandle } from '../components/ask/MessageList';
 import { classifyMessagesChange, STICK_THRESHOLD, TranscriptFollow } from '../components/ask/transcriptFollow';
 import { LocaleProvider } from '../i18n/LocaleContext';
@@ -12,8 +12,8 @@ const info = AccessibilityInfo as jest.Mocked<typeof AccessibilityInfo>;
 const { FlatList } = jest.requireActual<typeof import('react-native')>('react-native');
 const NOW = '2026-10-07T12:00:00Z';
 
-function message(id: string, over: Partial<AskMessage> = {}): AskMessage {
-  return { id, threadId: 'thr_1', sequence: 1, role: 'Assistant', kind: 'Text', contentText: `Text of ${id}`, createdUtc: NOW, ...over };
+function message(id: string, over: Partial<ConversationMessage> = {}): ConversationMessage {
+  return { id, conversationId: 'thr_1', sequence: 1, role: 'Assistant', kind: 'Text', contentText: `Text of ${id}`, createdUtc: NOW, ...over };
 }
 
 function Providers({ children }: { children: ReactNode }) {
@@ -24,7 +24,7 @@ function Providers({ children }: { children: ReactNode }) {
   );
 }
 
-function List({ messages, listRef }: { messages: AskMessage[]; listRef?: React.Ref<MessageListHandle> }) {
+function List({ messages, listRef }: { messages: ConversationMessage[]; listRef?: React.Ref<MessageListHandle> }) {
   return (
     <Providers>
       <MessageList
@@ -41,9 +41,7 @@ function List({ messages, listRef }: { messages: AskMessage[]; listRef?: React.R
         waitingText=""
         captainName="Captain"
         captainNames={{}}
-        busyProposalId={null}
-        onApprove={() => undefined}
-        onReject={() => undefined}
+        onProposalDecided={() => undefined}
         highlightedWorkId={null}
         emptyState={<Text>Empty</Text>}
         turnError={null}

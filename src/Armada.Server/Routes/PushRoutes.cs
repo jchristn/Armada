@@ -79,8 +79,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<PushDevice>("The refreshed device"))
                 .WithResponse(201, OpenApiJson.For<PushDevice>("The registered device"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Captain sessions cannot register devices"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Captain sessions cannot register devices")));
 
             app.Post("/api/v1/push/devices/enumerate", async (ApiRequest req) =>
             {
@@ -103,8 +102,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of the caller's devices (oldest first). A tenant admin may filter by userId within their tenant; a global admin may filter by userId and tenantId. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed to list another user's devices"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<PushDevice>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<PushDevice>>("One page")));
 
             app.Put("/api/v1/push/devices/{id}", async (ApiRequest req) =>
             {
@@ -129,8 +127,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<PushDeviceUpdateRequest>("Update", true))
                 .WithResponse(200, OpenApiJson.For<PushDevice>("The updated device"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/push/devices/{id}", async (ApiRequest req) =>
             {
@@ -154,8 +151,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Removes the device (the app calls this on sign-out). Allowed for the owner, tenant admins of the device's tenant, and global admins; 404 otherwise.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Device ID (pdv_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.Create("Deleted"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/push/devices/{id}/test", async (ApiRequest req) =>
             {
@@ -178,8 +174,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Sends a test notification to the device now and returns the outcome: Sent (accepted by the Expo Push Service, with its ticket id), Disabled (Push.Enabled is false), DeviceInactive, DeviceNotRegistered (the device was deactivated), RateLimited, or Failed. Ignores categories and deduplication; counts toward the per-user rate limit. Allowed for the owner, tenant admins of the device's tenant, and global admins; 404 otherwise.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Device ID (pdv_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<PushTestResult>("Outcome"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

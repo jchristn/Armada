@@ -8,14 +8,13 @@ namespace Armada.Core.Services.Interfaces
     public interface IAuthenticationService
     {
         /// <summary>
-        /// Authenticate a request from headers (Bearer token, session token, or API key).
+        /// Authenticate a request from headers (a credential in Authorization or X-Token).
         /// </summary>
         /// <param name="authorizationHeader">Authorization header value (e.g. "Bearer xxx").</param>
         /// <param name="sessionTokenHeader">X-Token header value.</param>
-        /// <param name="apiKeyHeader">X-Api-Key header value.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>AuthContext (may be unauthenticated if no valid credentials found).</returns>
-        Task<AuthContext> AuthenticateAsync(string? authorizationHeader, string? sessionTokenHeader, string? apiKeyHeader, CancellationToken token = default);
+        Task<AuthContext> AuthenticateAsync(string? authorizationHeader, string? sessionTokenHeader, CancellationToken token = default);
 
         /// <summary>
         /// Authenticate with email and password credentials.

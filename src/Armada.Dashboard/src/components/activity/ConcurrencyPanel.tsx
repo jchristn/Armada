@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getConcurrencyMetrics, listVessels } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { ConcurrencyMetrics, Vessel } from '@armada/client/types/models';
+import { getConcurrencyMetrics, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { ConcurrencyMetrics, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import LoadingIndicator from '../shared/LoadingIndicator';
 import RefreshButton from '../shared/RefreshButton';

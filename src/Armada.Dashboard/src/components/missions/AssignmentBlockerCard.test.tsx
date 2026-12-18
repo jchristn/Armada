@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AssignmentBlockerCard from './AssignmentBlockerCard';
-import type { MissionAssignmentBlocker } from '@armada/client/types/models';
+import type { MissionAssignmentBlocker } from 'armada-ai-client/types/models';
 
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => ({ t: (s: string) => s, formatDateTime: (s: string) => s }) }));
 const base: MissionAssignmentBlocker = { reason: 'VoyageMissionLimit', summary: 'Two running, limit two.', untilUtc: null, dependsOnMissionId: null, blockingMissionIds: [], captains: [], computedUtc: '' };

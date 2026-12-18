@@ -6,11 +6,11 @@
 
 OpenCode talks to Armada through Armada's MCP server. The Admiral serves the modern **MCP Streamable HTTP** transport at `http://localhost:7891/mcp` (MCP port 7891; REST is on 7890). This is the recommended way to connect. If `rest.hostname` is a loopback address such as `127.0.0.1`, use that host in the URL instead of `localhost` (the listener answers only the host it is bound with). OpenCode keeps its MCP servers in a config file (`opencode.json` / `opencode.jsonc`) under an `mcp` block, and the `opencode mcp` command group manages them.
 
-No credential is needed while the Admiral listens on a loopback hostname and `Mcp.AllowUnauthenticatedLoopback` is true (the default); such calls act as the default tenant's tenant admin. Otherwise every MCP call must carry a credential (`Authorization: Bearer`, `X-Token`, or `X-Api-Key`); add it to the remote entry's `headers` object.
+`armada mcp install` (after `armada login`) does all of this for you, with a harness token of its own. To write the entry yourself, make a token with `armada token create --kind harness --name opencode` and send it as `Authorization: Bearer <token>`. Add it to the entry's `headers` object (`"headers": { "Authorization": "Bearer <token>" }`).
 
-### Option A -- `armada mcp install` or `opencode mcp add`
+### Option A -- `armada mcp install`
 
-When OpenCode is installed (`~/.config/opencode` exists or `opencode` is on PATH), `armada mcp install` writes the remote entry shown in Option B into `~/.config/opencode/opencode.jsonc` if that file exists, otherwise `~/.config/opencode/opencode.json`. To add it yourself, run `opencode mcp add` and register a remote server named `armada` with URL `http://localhost:7891/mcp`. List the configured servers and their live status:
+When OpenCode is installed (`~/.config/opencode` exists or `opencode` is on PATH), `armada mcp install` writes the remote entry shown in Option B into `~/.config/opencode/opencode.jsonc` if that file exists, otherwise `~/.config/opencode/opencode.json`. List the configured servers and their live status:
 
 ```bash
 opencode mcp list
@@ -29,6 +29,7 @@ You can edit the OpenCode config directly instead of using the CLI. Add an `mcp`
     "armada": {
       "type": "remote",
       "url": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" },
       "enabled": true
     }
   }
@@ -43,7 +44,7 @@ opencode run --format json --auto "what is the status of the fleet?"
 
 ### Option C -- stdio bridge (fallback)
 
-Armada's **stdio bridge** (`armada mcp stdio`) runs Armada's MCP tools in a subprocess that opens the local Armada database directly, so it needs no MCP port and no credential. It works only on the Admiral host, missions still run only while the Admiral server is running, and it lists the same tools as the HTTP MCP server, but `stop_server` and the fleet action tools (`create_fleet_action`, `update_fleet_action`, `delete_fleet_action`, `run_fleet_action`, `fleet_action_run_status`, `cancel_fleet_action_run`) need the Admiral process and answer an `Unavailable` error over stdio; use the HTTP endpoint for them. Configure it as a local server so OpenCode launches Armada as a subprocess:
+Armada's **stdio bridge** (`armada mcp stdio`) passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both. Configure it as a local server so OpenCode launches Armada as a subprocess:
 
 ```json
 {
@@ -69,7 +70,7 @@ The `--model` value is an OpenCode `provider/model` identifier (for example `ope
 
 ### Notes
 
-`armada mcp install` configures Claude Code, Codex, Gemini CLI, and Cursor, plus OpenCode when it is detected (see Option A). You can also wire OpenCode up yourself with `opencode mcp add` or by editing the config as shown above -- both write to the same `mcp` block.
+`armada mcp install` configures Claude Code, Codex, Gemini CLI, and Cursor, plus OpenCode when it is detected (see Option A). You can also edit the config as shown above.
 
 Verify the connection with `opencode mcp list` -- the `armada` server should appear online with a non-zero tool count. Once connected, the Ask Armada page stops showing the "not connected to Armada over MCP" banner for this captain.
 
@@ -78,6 +79,8 @@ Verify the connection with `opencode mcp list` -- the `armada` server should app
 # Armada Orchestrator Instructions
 
 You have access to the Armada multi-agent orchestration system via MCP tools. You are the **orchestrator** -- the reasoning layer that decomposes work, dispatches missions to worker agents (captains), monitors progress, and adapts when things go wrong.
+
+Your Armada entry holds a harness token of the person you work for. You have that person's permissions, except for the acts only a person may do, such as approving a deployment, deciding a review or creating a token: those answer `PersonOnly` unless the person lent your token that kind of approval. Do not retry a `PersonOnly` answer. Say what is waiting and where the person can decide it. If no Armada tool is available, or calls answer that the token is not accepted, ask the person to run `armada mcp install`.
 
 ## Concepts
 
@@ -233,6 +236,7 @@ enumerate({ entityType: "missions", voyageId: "vyg_...", maxResults: 25 })
 | `InProgress` | Captain is actively working |
 | `WorkProduced` | Captain finished and committed work; landing (merge, PR, or merge queue) not yet done |
 | `PullRequestOpen` | A pull request was opened; the mission completes once it is merged |
+| `WaitingForApproval` | Nobody answered a command prompt in time, so the run was stopped with its work kept; the answer in Needs You starts it again |
 | `Testing` | Informational in-flight phase reported by the captain |
 | `Review` | Awaiting human review (approve or reject) |
 | `Complete` | Done (work landed, or no landing needed) |
@@ -330,8 +334,8 @@ Boolean include flags (all default to `false`): `includeDescription` (missions, 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `get_vessel` | `vesselId` (required) | Get vessel details |
-| `add_vessel` | `name` (required), `repoUrl` (required), `fleetId` (required), `defaultBranch` (default: "main"), `workingDirectory`, `projectContext`, `styleGuide`, `maxParallelVoyages` (default 1), `maxParallelMissionsPerVoyage` (default 4), `autoApprove`, `enableModelContext`, `defaultPipelineId`, `gitHubTokenOverride` | Register a new git repo |
-| `update_vessel` | `vesselId` (required), plus any `add_vessel` field, `clearAutoApprove`, `modelContext`, and the auto-land (`autoLand*`) and Definition-of-Done (`definitionOfDone*`) settings | Update vessel |
+| `add_vessel` | `name` (required), `repoUrl` (required), `fleetId` (required), `defaultBranch` (default: "main"), `workingDirectory`, `projectContext`, `styleGuide`, `maxParallelVoyages` (default 1), `maxParallelMissionsPerVoyage` (default 4), `enableModelContext`, `defaultPipelineId`, `gitHubTokenOverride` | Register a new git repo |
+| `update_vessel` | `vesselId` (required), plus any `add_vessel` field, `modelContext`, and the auto-land (`autoLand*`) and Definition-of-Done (`definitionOfDone*`) settings | Update vessel |
 | `update_vessel_context` | `vesselId` (required), `projectContext`, `styleGuide`, `modelContext` | Update only the vessel's context fields |
 | `vessel_concurrency` | `vesselId` (required) | Voyage slots in use, the voyages holding them, waiting missions by gate, and slot wait p50/p95/max over 24 hours and 7 days |
 | `delete_vessel` | `vesselId` (required) | Delete vessel |
@@ -380,11 +384,14 @@ Complete, Failed, and Cancelled are terminal.
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `get_captain` | `captainId` (required) | Get captain details |
-| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Cursor/Mux/OpenCode; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedDuties`, `autoApprove` (default true), `mux*` options | Register a new captain |
+| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Cursor/Mux/OpenCode; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedDuties`, `mux*` options | Register a new captain |
 | `update_captain` | `captainId` (required), plus any `create_captain` field | Update captain |
 | `release_captain` | `captainId` (required) | Lift a captain's quarantine and return it to the Idle pool |
 | `stop_captain` | `captainId` (required) | Stop a specific captain |
-| `stop_all` | -- | Emergency stop ALL running captains |
+| `freeze` | `scope` (Employee/Subtree/Lineage/Tenant/Server, required), `scopeId`, `reason` (required), `cancel` | Hold work until a person releases it; with `cancel` running work stops too |
+| `preview_freeze` | `scope` (required), `scopeId` | What a freeze would hold and stop |
+| `unfreeze` | `freezeId` (required), `reason` | Release a freeze (a person only) |
+| `get_lineage` | `lineageId` (required) | What one piece of work caused, and the freeze that holds it |
 | `delete_captain` | `captainId` (required) | Delete captain (stops it first if working) |
 | `get_captain_log` | `captainId` (required), `lines` (default 100), `offset` (default 0) | Get paginated session log |
 
@@ -448,7 +455,7 @@ Use `enumerate` for all collection queries. Use a small `maxResults` (10-25) to 
 ## Emergency Controls
 
 - `stop_captain({ captainId })` -- stop one captain
-- `stop_all()` -- stop ALL captains immediately
+- `freeze({ scope: "Tenant", reason, cancel: true })` -- stop ALL running work and hold the rest until a person releases the freeze
 - `cancel_voyage({ voyageId })` -- cancel a voyage and all its pending missions
 - `cancel_mission({ missionId })` -- cancel a single mission
 
@@ -463,7 +470,7 @@ If you were launched by Armada as a worker agent (not the orchestrator), these r
 - Make **focused, minimal changes** -- only what the mission asks
 - **Commit your work** with clear messages -- the admiral tracks your progress via commits
 - Do NOT push, create PRs, switch branches, or modify git config -- Armada handles all of that
-- If Armada launched you with a mission-scoped MCP token (`Mcp.MissionScopedTokens`, on by default), your Armada tool calls act as the mission's owner and work only while the mission is assigned or in progress
-- You run headless via `opencode run --auto` by default -- all permissions that are not explicitly denied are auto-approved. The captain's `autoApprove` switch drops `--auto`. Avoid destructive operations outside your worktree.
+- Armada hands you a run token for its MCP server. Your calls act as the mission's employee: read your work, record what you learned, submit your result. Every other tool is refused, and the token stops when the mission ends
+- You run headless via `opencode run --auto` by default -- all permissions that are not explicitly denied are auto-approved. The `Refuse` CLI tool permission policy drops `--auto`. Avoid destructive operations outside your worktree.
 - Report your result with the submit tool for your employee when Armada offers it: `armada_submit_result` (Worker, Test Engineer, Linter and the other report employees), `armada_submit_verdict` (Judge) or `armada_submit_plan` (Architect). The tool checks the submission at once and returns any errors in the same call, so fix them and submit again. The `[ARMADA:RESULT]` and verdict marker lines still work as a fallback
 - If you hit a blocking error, describe it clearly in your output and exit -- the orchestrator will see the failure and can redispatch

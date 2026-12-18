@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { enumerateFleetActions, listVessels } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { FleetAction, Vessel } from '@armada/client/types/models';
+import { enumerateFleetActions, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { FleetAction, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import LoadingIndicator from '../shared/LoadingIndicator';
 import { buildFleetActionArguments, validateFleetAction, type FleetActionDraft } from '../../lib/askQuickActions';

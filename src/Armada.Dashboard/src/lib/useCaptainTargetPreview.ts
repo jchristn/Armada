@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { isApiStatus, previewCaptainTargetSelection, RequestCancelledError } from '@armada/client';
-import type { CaptainSelectionPreview } from '@armada/client/types/models';
+import { isApiStatus, previewCaptainTargetSelection, RequestCancelledError } from 'armada-ai-client';
+import type { CaptainSelectionPreview } from 'armada-ai-client/types/models';
 import type { CaptainTargetDraft } from './captainTarget';
 import { buildTargetPreviewRequest, PREVIEW_DEBOUNCE_MS } from './captainTargetPreview';
 

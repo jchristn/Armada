@@ -33,6 +33,9 @@ namespace Test.Shared.Suites.Services
         private static readonly string[][] _Blocked = new string[][]
         {
             new string[] { "POST", "/api/v1/server/stop" },
+            new string[] { "POST", "/api/v1/server/restart" },
+            new string[] { "POST", "/api/v1/server/rebuild" },
+            new string[] { "POST", "/api/v1/server/rollback" },
             new string[] { "POST", "/api/v1/server/reset" },
             new string[] { "POST", "/api/v1/status/shutdown" },
             new string[] { "POST", "/api/v1/status/factory-reset" },
@@ -40,12 +43,19 @@ namespace Test.Shared.Suites.Services
             new string[] { "PUT", "/api/v1/settings" },
             new string[] { "POST", "/api/v1/tenants" },
             new string[] { "PUT", "/api/v1/users/usr_1" },
-            new string[] { "DELETE", "/api/v1/credentials/crd_1" }
+            new string[] { "DELETE", "/api/v1/credentials/crd_1" },
+            new string[] { "POST", "/api/v1/credentials/crd_1/reveal" },
+            new string[] { "PUT", "/api/v1/credentials/crd_1/approvals" },
+            new string[] { "POST", "/api/v1/credentials" },
+            new string[] { "POST", "/api/v1/credentials/harbor" },
+            new string[] { "POST", "/api/v1/users" },
+            new string[] { "PUT", "/api/v1/account/password" }
         };
 
         private static readonly string[][] _Allowed = new string[][]
         {
             new string[] { "GET", "/api/v1/settings" },
+            new string[] { "GET", "/api/v1/server/rebuild/status" },
             new string[] { "GET", "/api/v1/users" },
             new string[] { "POST", "/api/v1/authenticate" },
             new string[] { "POST", "/api/v1/tenants/lookup" },
@@ -59,7 +69,16 @@ namespace Test.Shared.Suites.Services
             new string[] { "POST", "/api/v1/employees/emp_abc/revisions/rev_1/rollback" },
             new string[] { "PUT", "/api/v1/employees/emp_abc/duties" },
             new string[] { "GET", "/api/v1/organization/tree" },
-            new string[] { "GET", "/api/v1/organization/tree/emp_abc" }
+            new string[] { "GET", "/api/v1/organization/tree/emp_abc" },
+            new string[] { "POST", "/api/v1/users/enumerate" },
+            new string[] { "POST", "/api/v1/credentials/enumerate" },
+            new string[] { "POST", "/api/v1/account/elevate" },
+            new string[] { "POST", "/api/v1/executives" },
+            new string[] { "POST", "/api/v1/executives/enumerate" },
+            new string[] { "POST", "/api/v1/conversations" },
+            new string[] { "POST", "/api/v1/conversations/cnv_1/messages" },
+            new string[] { "POST", "/api/v1/freezes" },
+            new string[] { "GET", "/api/v1/lineages/lin_1" }
         };
 
         /// <inheritdoc />
@@ -76,8 +95,8 @@ namespace Test.Shared.Suites.Services
                     RemoteTunnelHttpRelayRequest request = new RemoteTunnelHttpRelayRequest { Method = route[0], Path = route[1] };
                     AssertFalse(proxy.TryAuthorize(request, out int status, out string? _), String.Join(" ", route));
                     AssertEqual(403, status, String.Join(" ", route));
-                    AssertNotNull(admiral.RefuseRoute(route[0], route[1]), String.Join(" ", route));
-                    AssertNotNull(admiral.RefuseRoute(route[0], route[1].Replace("/v1/", "//%761/")), "another spelling of " + String.Join(" ", route));
+                    AssertNotNull(RelayedTrafficGuard.RefuseRoute(route[0], route[1]), String.Join(" ", route));
+                    AssertNotNull(RelayedTrafficGuard.RefuseRoute(route[0], route[1].Replace("/v1/", "//%761/")), "another spelling of " + String.Join(" ", route));
                 }
 
                 foreach (string[] route in _Allowed)
@@ -85,13 +104,14 @@ namespace Test.Shared.Suites.Services
                     RemoteTunnelHttpRelayRequest request = new RemoteTunnelHttpRelayRequest { Method = route[0], Path = route[1] };
                     AssertTrue(proxy.TryAuthorize(request, out int _, out string? why), String.Join(" ", route) + " " + why);
                     AssertEqual(route[1], request.Path, "relayed unchanged");
-                    AssertNull(admiral.RefuseRoute(route[0], route[1]), String.Join(" ", route));
+                    AssertNull(RelayedTrafficGuard.RefuseRoute(route[0], route[1]), String.Join(" ", route));
                 }
 
-                AssertNotNull(admiral.RefuseCommand("stop_server"));
-                AssertNotNull(admiral.RefuseCommand("restore"));
-                AssertNull(admiral.RefuseCommand("list_fleets"));
-                AssertNull(admiral.RefuseCommand(null));
+                // Only the commands the socket carries out itself; the others go to their marked route (next case).
+                AssertNotNull(RelayedTrafficGuard.RefuseCommand("stop_server"));
+                AssertNotNull(RelayedTrafficGuard.RefuseCommand("restore"));
+                AssertNull(RelayedTrafficGuard.RefuseCommand("list_fleets"));
+                AssertNull(RelayedTrafficGuard.RefuseCommand(null));
                 return Task.CompletedTask;
             }));
 
@@ -124,18 +144,18 @@ namespace Test.Shared.Suites.Services
                 using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dir,
                     new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dir, "armada.db") }, settings => settings.RequestHistoryEnabled = true).ConfigureAwait(false);
                 RemoteDashboardRelayService relay = server.Server!.RemoteDashboardRelay;
-                string apiKey = server.Settings.ApiKey!;
+                string adminToken = server.AdminToken;
 
                 // Relayed requests: blocked acts are refused whatever the caller may do; the rest is served.
                 foreach (string[] route in _Blocked)
                 {
-                    RemoteTunnelHttpRelayResponse refused = await RelayAsync(relay, route[0], route[1], apiKey).ConfigureAwait(false);
+                    RemoteTunnelHttpRelayResponse refused = await RelayAsync(relay, route[0], route[1], adminToken).ConfigureAwait(false);
                     AssertEqual(403, refused.StatusCode, String.Join(" ", route));
                     AssertContains("blocked by proxy policy", Text(refused));
                 }
 
-                AssertEqual(200, (await RelayAsync(relay, "GET", "/api/v1/fleets", apiKey).ConfigureAwait(false)).StatusCode, "a relayed read");
-                AssertEqual(200, (await RelayAsync(relay, "GET", "/api/v1/settings", apiKey).ConfigureAwait(false)).StatusCode, "a relayed read of settings");
+                AssertEqual(200, (await RelayAsync(relay, "GET", "/api/v1/fleets", adminToken).ConfigureAwait(false)).StatusCode, "a relayed read");
+                AssertEqual(200, (await RelayAsync(relay, "GET", "/api/v1/settings", adminToken).ConfigureAwait(false)).StatusCode, "a relayed read of settings");
 
                 // The same caller directly, with a forged mark: not treated as relayed.
                 using (HttpRequestMessage direct = new HttpRequestMessage(HttpMethod.Post, "/api/v1/restore") { Content = new StringContent("{}", Encoding.UTF8, "application/json") })
@@ -154,12 +174,25 @@ namespace Test.Shared.Suites.Services
                 string relayedStop = await RelayCommandAsync(server, "stop_server").ConfigureAwait(false);
                 AssertContains("Forbidden", relayedStop);
                 AssertContains("blocked by proxy policy", relayedStop);
-                AssertContains("blocked by proxy policy", await RelayCommandAsync(server, "restore").ConfigureAwait(false));
+                foreach (string command in new string[] { "restart_server", "rebuild_server", "rollback_server", "restore", "reveal_credential" })
+                    AssertContains("blocked by proxy policy", await RelayCommandAsync(server, command).ConfigureAwait(false), command);
                 AssertContains("command.result", await RelayCommandAsync(server, "list_fleets").ConfigureAwait(false));
                 string directRestore = await DirectCommandAsync(server, "restore").ConfigureAwait(false);
                 AssertContains("command.error", directRestore, "a restore that names no file fails");
                 AssertFalse(directRestore.Contains("blocked by proxy policy", StringComparison.Ordinal), "and not for being relayed");
-                AssertEqual(200, (await RelayAsync(relay, "GET", "/api/v1/fleets", apiKey).ConfigureAwait(false)).StatusCode, "the server still runs");
+
+                // The same acts as a quick action, and as the approval of a proposal, are refused and change nothing.
+                Conversation thread = JsonHelper.Deserialize<Conversation>(Text(await RelayAsync(relay, "POST", "/api/v1/conversations", adminToken).ConfigureAwait(false)));
+                string actions = "/api/v1/conversations/" + thread.Id + "/actions";
+                foreach (string tool in new string[] { "stop_server" })
+                {
+                    RemoteTunnelHttpRelayResponse quick = await RelayAsync(relay, "POST", actions, adminToken, "{\"ToolName\":\"" + tool + "\"}").ConfigureAwait(false);
+                    AssertEqual(403, quick.StatusCode, "quick action " + tool + ": " + Text(quick));
+                    Proposal proposed = JsonHelper.Deserialize<Proposal>(Text(await RelayAsync(relay, "POST", actions, adminToken, "{\"ToolName\":\"" + tool + "\",\"Propose\":true}").ConfigureAwait(false)));
+                    string approve = "/api/v1/conversations/" + thread.Id + "/proposals/" + proposed.Id + "/approve";
+                    AssertEqual(403, (await RelayAsync(relay, "POST", approve, adminToken).ConfigureAwait(false)).StatusCode, "approving " + tool);
+                }
+                AssertEqual(200, (await RelayAsync(relay, "GET", "/api/v1/fleets", adminToken).ConfigureAwait(false)).StatusCode, "the server still runs");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Relayed Traffic", cases: cases);
@@ -173,16 +206,16 @@ namespace Test.Shared.Suites.Services
             return headers;
         }
 
-        private static async Task<RemoteTunnelHttpRelayResponse> RelayAsync(RemoteDashboardRelayService relay, string method, string path, string apiKey)
+        private static async Task<RemoteTunnelHttpRelayResponse> RelayAsync(RemoteDashboardRelayService relay, string method, string path, string adminToken, string body = "{}")
         {
             RemoteTunnelRequestResult result = await relay.HandleAsync(RemoteTunnelProtocol.CreateRequest("armada.http.request", new RemoteTunnelHttpRelayRequest
             {
                 Method = method,
                 Path = path,
                 ContentType = "application/json",
-                BodyBase64 = method == "GET" ? null : Convert.ToBase64String(Encoding.UTF8.GetBytes("{}")),
+                BodyBase64 = method == "GET" ? null : Convert.ToBase64String(Encoding.UTF8.GetBytes(body)),
                 // A browser behind the Proxy cannot talk the relay out of its mark.
-                Headers = new Dictionary<string, string> { { "X-Api-Key", apiKey }, { RelayedTrafficGuard.HeaderName, "forged" } }
+                Headers = new Dictionary<string, string> { { "Authorization", "Bearer " + adminToken }, { RelayedTrafficGuard.HeaderName, "forged" } }
             }), CancellationToken.None).ConfigureAwait(false);
             return (RemoteTunnelHttpRelayResponse)result.Payload!;
         }
@@ -228,7 +261,7 @@ namespace Test.Shared.Suites.Services
             {
                 ProxySocketId = "sock",
                 Path = "/ws",
-                QueryString = "token=" + server.Settings.ApiKey
+                QueryString = "token=" + Uri.EscapeDataString(server.AdminToken)
             }), CancellationToken.None).ConfigureAwait(false);
             AssertEqual(200, opened.StatusCode, "relayed socket opens");
             await relay.HandleAsync(RemoteTunnelProtocol.CreateRequest("armada.ws.message", new RemoteTunnelWebSocketMessage { ProxySocketId = "sock", Data = Command(action) }), CancellationToken.None).ConfigureAwait(false);
@@ -239,7 +272,7 @@ namespace Test.Shared.Suites.Services
         {
             using CancellationTokenSource timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             using ClientWebSocket socket = new ClientWebSocket();
-            socket.Options.SetRequestHeader("X-Api-Key", server.Settings.ApiKey);
+            socket.Options.SetRequestHeader("Authorization", "Bearer " + server.AdminToken);
             socket.Options.SetRequestHeader(RelayedTrafficGuard.HeaderName, "forged");
             await socket.ConnectAsync(new Uri("ws://127.0.0.1:" + server.Settings.AdmiralPort + "/ws"), timeout.Token).ConfigureAwait(false);
             await socket.SendAsync(Encoding.UTF8.GetBytes(Command(action)), WebSocketMessageType.Text, true, timeout.Token).ConfigureAwait(false);
@@ -261,7 +294,7 @@ namespace Test.Shared.Suites.Services
 
         private static string Command(string action)
         {
-            return JsonSerializer.Serialize(new { Route = "command", action = action });
+            return JsonSerializer.Serialize(new { Route = "command", action = action, id = "none" });
         }
 
         private static TestCaseDescriptor CaseAsync(string caseId, string displayName, string tag, Func<Task> body)

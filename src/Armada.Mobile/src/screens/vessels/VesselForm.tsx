@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { createVessel, updateVessel, apiErrorMessage } from '@armada/client';
-import type { Fleet, Pipeline, Vessel } from '@armada/client/types/models';
+import { createVessel, updateVessel, apiErrorMessage } from 'armada-ai-client';
+import type { Fleet, Pipeline, Vessel } from 'armada-ai-client/types/models';
 import {
   buildVesselPayload,
   emptyVesselForm,
@@ -78,11 +78,6 @@ export const VesselForm = forwardRef<VesselFormHandle, VesselFormProps>(function
     { value: 'LocalAndRemote', label: t('Local and Remote') },
     { value: 'None', label: t('None') },
   ];
-  const autoApproveOptions: SelectOption<string>[] = [
-    { value: 'inherit', label: t('Use captain setting') },
-    { value: 'off', label: t('Off for this vessel') },
-    { value: 'on', label: t('On for this vessel') },
-  ];
   const pipelineOptions: SelectOption<string>[] = [
     { value: '', label: t('None (WorkerOnly)') },
     ...pipelines.map((p) => ({ value: p.id, label: `${p.name} (${(p.stages || []).map((s) => s.employeeName).join(' -> ')})` })),
@@ -133,7 +128,6 @@ export const VesselForm = forwardRef<VesselFormHandle, VesselFormProps>(function
         hint={findLandingMode(landingModes, form.landingMode).description}
       />
       <SelectField testID="vessel-form-branch-cleanup" label={t('Branch Cleanup')} value={form.branchCleanupPolicy} options={cleanupOptions} onChange={(v) => set('branchCleanupPolicy', v)} closeLabel={t('Close')} hint={t('When and how mission branches are deleted after successful landing.')} />
-      <SelectField testID="vessel-form-auto-approve" label={t('Agent Auto-Approve')} value={form.autoApproveMode} options={autoApproveOptions} onChange={(v) => set('autoApproveMode', v)} closeLabel={t('Close')} hint={t('Whether CLI captains run missions on this vessel with their auto-approve (permission bypass) flags. Overrides the captain setting when set.')} />
       <SelectField testID="vessel-form-pipeline" label={t('Default Pipeline')} value={form.defaultPipelineId} options={pipelineOptions} onChange={(v) => set('defaultPipelineId', v)} closeLabel={t('Close')} />
       <TextField testID="vessel-form-parallel-voyages" label={t('Parallel voyages')} value={form.maxParallelVoyages} onChangeText={v => set('maxParallelVoyages', v)} keyboardType="number-pad" hint={t('Admitted voyages through review and landing. Each standalone mission counts as a voyage. 0 means unlimited.')} />
       <TextField testID="vessel-form-parallel-missions" label={t('Parallel missions per voyage')} value={form.maxParallelMissionsPerVoyage} onChangeText={v => set('maxParallelMissionsPerVoyage', v)} keyboardType="number-pad" hint={t('Maximum running agents per voyage. 0 means unlimited.')} />

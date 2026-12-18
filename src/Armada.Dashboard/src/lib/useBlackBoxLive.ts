@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useWebSocket } from '../context/WebSocketContext';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { BLACKBOX_EVENT_PREFIX, blackBoxEventMatches } from './blackbox';
 
 /** Delay that coalesces a burst of black box events (captured, then analyzed) into one reload. */

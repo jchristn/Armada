@@ -59,12 +59,23 @@ namespace Armada.Core.Harbor
         public string? Employee { get; set; } = null;
 
         /// <summary>
+        /// The executive whose organization the job works for ("Executive Ada"), "Direct" for work a person started without
+        /// one, or null when the Admiral named no lineage.
+        /// </summary>
+        public string? Executive { get; set; } = null;
+
+        /// <summary>
+        /// The lineage the job belongs to, shown copyable, or null.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
         /// Label shown before <see cref="ConversationId"/> on an Ask turn's captain line ("conversation").
         /// </summary>
         public string? ConversationLabel { get; set; } = null;
 
         /// <summary>
-        /// The Ask conversation an Ask turn belongs to (shown copyable), or null.
+        /// The conversation an Ask turn belongs to (shown copyable), or null.
         /// </summary>
         public string? ConversationId { get; set; } = null;
 
@@ -94,7 +105,7 @@ namespace Armada.Core.Harbor
         public List<string> RecentLines { get; set; } = new List<string>();
 
         /// <summary>
-        /// The dashboard page of the mission or the Ask conversation, or null when there is none or the dashboard address
+        /// The dashboard page of the mission or the conversation, or null when there is none or the dashboard address
         /// is not an http(s) URL.
         /// </summary>
         public string? DashboardLink { get; set; } = null;
@@ -142,12 +153,14 @@ namespace Armada.Core.Harbor
 
             view.Title = TitleOf(job, display);
             view.Context = ContextOf(display);
-            view.Employee = EmployeeOf(display);
+            view.Employee = EmployeeOf(job, display);
+            view.Executive = ExecutiveOf(job, display);
+            view.LineageId = job.LineageId;
             view.Captain = CaptainOf(display, job.Model, job.Kind);
-            if (job.Kind == HarborJobKindEnum.AskTurn && !String.IsNullOrWhiteSpace(display.AskThreadId))
+            if (job.Kind == HarborJobKindEnum.AskTurn && !String.IsNullOrWhiteSpace(display.ConversationId))
             {
                 view.ConversationLabel = "conversation";
-                view.ConversationId = display.AskThreadId!.Trim();
+                view.ConversationId = display.ConversationId!.Trim();
             }
 
             view.DashboardLink = DashboardLinkOf(dashboardUrl, job, display);
@@ -196,12 +209,21 @@ namespace Armada.Core.Harbor
             return parts.Count == 0 ? null : String.Join("  >  ", parts);
         }
 
-        private static string? EmployeeOf(HarborLaunchDisplay display)
+        private static string? EmployeeOf(HarborJobInfo job, HarborLaunchDisplay display)
         {
             string? name = Blank(display.EmployeeName);
             string? duty = Blank(display.Duty);
+            // A turn runs as the executive itself, which its own text names.
+            if (duty == null && job.ExecutiveId != null && job.ExecutiveId == job.EmployeeId && Blank(display.ExecutiveName) != null) return null;
             if (duty == null) return name;
             return name == null ? duty + " duty" : name + _Separator + duty + " duty";
+        }
+
+        private static string? ExecutiveOf(HarborJobInfo job, HarborLaunchDisplay display)
+        {
+            string? name = Blank(display.ExecutiveName);
+            if (name != null) return "Executive " + name;
+            return job.LineageId != null && job.ExecutiveId == null ? "Direct" : null;
         }
 
         private static string? CaptainOf(HarborLaunchDisplay display, string? launchModel, HarborJobKindEnum kind)
@@ -218,7 +240,7 @@ namespace Armada.Core.Harbor
         private static string? DashboardLinkOf(string? dashboardUrl, HarborJobInfo job, HarborLaunchDisplay display)
         {
             if (!String.IsNullOrWhiteSpace(job.MissionId)) return DashboardPage(dashboardUrl, "/missions/" + Uri.EscapeDataString(job.MissionId!.Trim()));
-            if (!String.IsNullOrWhiteSpace(display.AskThreadId)) return DashboardPage(dashboardUrl, "/ask/" + Uri.EscapeDataString(display.AskThreadId!.Trim()));
+            if (!String.IsNullOrWhiteSpace(display.ConversationId)) return DashboardPage(dashboardUrl, "/ask/" + Uri.EscapeDataString(display.ConversationId!.Trim()));
             return null;
         }
 

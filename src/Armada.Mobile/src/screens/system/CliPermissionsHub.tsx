@@ -6,12 +6,14 @@ import {
   deleteCliPermissionRule,
   getCliPermissionRequest,
   getCliPermissionRule,
+  enumerateEmployees,
   listCaptains,
   listCliPermissionRequests,
   enumerateCliPermissionRules,
   updateCliPermissionRule,
-} from '@armada/client';
-import type { Captain, CliPermissionRequest, CliPermissionRequestStatus, CliPermissionRule, CliPermissionRuleAction, CliPermissionRuleScope } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, CliPermissionRequest, CliPermissionRequestStatus, CliPermissionRule, CliPermissionRuleAction, CliPermissionRuleScope, Employee } from 'armada-ai-client/types/models';
 import { CLI_PERMISSION_EVENT_PREFIX, mergeCliRequest, requestStatusLabel } from '@dashboard/lib/cliPermissions';
 import { useAuth } from '../../auth/AuthContext';
 import { HubTabBar, useHubTab } from '../../components/app/HubTabs';
@@ -100,10 +102,11 @@ function RequestsPanel() {
   );
 }
 
-/** Rule target text: the vessel or captain by name, or Global. */
-export function ruleTarget(t: Translate, rule: CliPermissionRule, vesselNames: Map<string, string>, captainNames: Map<string, string>): string {
+/** Rule target text: the vessel captain or employee by name, or Global. */
+export function ruleTarget(t: Translate, rule: CliPermissionRule, vesselNames: Map<string, string>, captainNames: Map<string, string>, employeeNames: Map<string, string>): string {
   if (rule.scope === 'Vessel') return t('Vessel {{name}}', { name: (rule.vesselId && vesselNames.get(rule.vesselId)) || rule.vesselId || '-' });
   if (rule.scope === 'Captain') return t('Captain {{name}}', { name: (rule.captainId && captainNames.get(rule.captainId)) || rule.captainId || '-' });
+  if (rule.scope === 'Employee') return t('Employee {{name}}', { name: (rule.employeeId && employeeNames.get(rule.employeeId)) || rule.employeeId || '-' });
   return t('Global');
 }
 
@@ -112,10 +115,11 @@ export function ruleDraftError(t: Translate, v: FormValues): string | null {
   if (!str(v, 'pattern').trim()) return t('Enter a rule pattern.');
   if (str(v, 'scope') === 'Vessel' && !str(v, 'vesselId')) return t('Choose a vessel.');
   if (str(v, 'scope') === 'Captain' && !str(v, 'captainId')) return t('Choose a captain.');
+  if (str(v, 'scope') === 'Employee' && !str(v, 'employeeId')) return t('Choose an employee.');
   return null;
 }
 
-const EMPTY_RULE: FormValues = { pattern: '', action: 'Allow', scope: 'Global', vesselId: '', captainId: '', description: '' };
+const EMPTY_RULE: FormValues = { pattern: '', action: 'Allow', scope: 'Global', vesselId: '', captainId: '', employeeId: '', description: '' };
 
 /** Rules tab: list (filter by scope), create, open a rule to edit its pattern, action, and description, delete. */
 function RulesPanel() {
@@ -129,9 +133,11 @@ function RulesPanel() {
   const [openRule, setOpenRule] = useState<CliPermissionRule | null>(null);
   const [editingRule, setEditingRule] = useState<CliPermissionRule | null>(null);
   const vessels = useVessels();
-  const captains = useReference<Captain>(() => listCaptains({ maxResults: 1000 }));
+  const captains = useReference<Captain>(() => listAll(listCaptains));
+  const employees = useReference<Employee>(() => listAll(enumerateEmployees, { excludeRetired: true }));
   const vesselNames = useMemo(() => new Map(vessels.map((v) => [v.id, v.name])), [vessels]);
   const captainNames = useMemo(() => new Map(captains.map((c) => [c.id, c.name])), [captains]);
+  const employeeNames = useMemo(() => new Map(employees.map((e) => [e.id, e.name])), [employees]);
 
   // One bounded page of the largest size; the note in the header says when more rules exist.
   const [ruleTotal, setRuleTotal] = useState(0);
@@ -180,9 +186,10 @@ function RulesPanel() {
     return [
       { kind: 'text', key: 'pattern', label: t('Pattern'), placeholder: 'Bash(git status:*)' },
       { kind: 'select', key: 'action', label: t('Action'), options: [{ value: 'Allow', label: t('Allow') }, { value: 'Deny', label: t('Deny') }] },
-      { kind: 'select', key: 'scope', label: t('Scope'), options: [{ value: 'Global', label: t('Global') }, { value: 'Vessel', label: t('Vessel') }, { value: 'Captain', label: t('Captain') }] },
+      { kind: 'select', key: 'scope', label: t('Scope'), options: [{ value: 'Global', label: t('Global') }, { value: 'Vessel', label: t('Vessel') }, { value: 'Captain', label: t('Captain') }, { value: 'Employee', label: t('Employee') }] },
       ...(str(v, 'scope') === 'Vessel' ? [{ kind: 'select' as const, key: 'vesselId', label: t('Vessel'), placeholder: t('Select a vessel...'), options: [{ value: '', label: t('Select a vessel...') }, ...vessels.map((x) => ({ value: x.id, label: x.name }))] }] : []),
       ...(str(v, 'scope') === 'Captain' ? [{ kind: 'select' as const, key: 'captainId', label: t('Captain'), placeholder: t('Select a captain...'), options: [{ value: '', label: t('Select a captain...') }, ...captains.map((x) => ({ value: x.id, label: x.name }))] }] : []),
+      ...(str(v, 'scope') === 'Employee' ? [{ kind: 'select' as const, key: 'employeeId', label: t('Employee'), placeholder: t('Select an employee...'), options: [{ value: '', label: t('Select an employee...') }, ...employees.map((x) => ({ value: x.id, label: x.name }))] }] : []),
       { kind: 'text', key: 'description', label: t('Description'), placeholder: t('Optional') },
     ];
   }
@@ -201,7 +208,7 @@ function RulesPanel() {
         filters={[{
           key: 'scope', label: t('Scope'), value: scopeFilter || 'all',
           onChange: (v) => setScopeFilter(v === 'all' ? '' : (v as CliPermissionRuleScope)),
-          options: [{ value: 'all', label: t('All') }, { value: 'Global', label: t('Global') }, { value: 'Vessel', label: t('Vessel') }, { value: 'Captain', label: t('Captain') }],
+          options: [{ value: 'all', label: t('All') }, { value: 'Global', label: t('Global') }, { value: 'Vessel', label: t('Vessel') }, { value: 'Captain', label: t('Captain') }, { value: 'Employee', label: t('Employee') }],
         }]}
         header={(
           <>
@@ -217,7 +224,7 @@ function RulesPanel() {
           <ResourceRow
             testID={`cli-rule-row-${rule.id}`}
             title={rule.pattern}
-            subtitle={`${ruleTarget(t, rule, vesselNames, captainNames)}${!rule.tenantId ? ` ${t('(all tenants)')}` : ''}${rule.description ? ` \u2022 ${rule.description}` : ''}`}
+            subtitle={`${ruleTarget(t, rule, vesselNames, captainNames, employeeNames)}${!rule.tenantId ? ` ${t('(all tenants)')}` : ''}${rule.description ? ` \u2022 ${rule.description}` : ''}`}
             badge={{ label: rule.action === 'Deny' ? t('Deny') : t('Allow'), tone: rule.action === 'Deny' ? 'failed' : 'success' }}
             meta={rule.createdUtc ? formatRelativeTime(rule.createdUtc) : null}
             onPress={() => void openDetail(rule)}
@@ -234,7 +241,7 @@ function RulesPanel() {
             <FieldCard>
               <Field label={t('Pattern')} value={openRule.pattern} mono />
               <Field label={t('Action')} value={openRule.action === 'Deny' ? t('Deny') : t('Allow')} />
-              <Field label={t('Applies to')} value={`${ruleTarget(t, openRule, vesselNames, captainNames)}${!openRule.tenantId ? ` ${t('(all tenants)')}` : ''}`} />
+              <Field label={t('Applies to')} value={`${ruleTarget(t, openRule, vesselNames, captainNames, employeeNames)}${!openRule.tenantId ? ` ${t('(all tenants)')}` : ''}`} />
               <Field label={t('Description')} value={openRule.description} />
               <Field label={t('Created')} value={openRule.createdUtc ? `${formatRelativeTime(openRule.createdUtc)} (${formatDateTime(openRule.createdUtc)})` : null} />
               <Field label={t('ID')} value={openRule.id} mono />
@@ -266,6 +273,7 @@ function RulesPanel() {
               scope,
               vesselId: scope === 'Vessel' ? str(v, 'vesselId') : null,
               captainId: scope === 'Captain' ? str(v, 'captainId') : null,
+              employeeId: scope === 'Employee' ? str(v, 'employeeId') : null,
               description: str(v, 'description').trim() || null,
             });
           } catch (err: unknown) {

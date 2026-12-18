@@ -4,6 +4,7 @@ namespace Armada.Server.Routes
     using System.IO;
     using System.Runtime.InteropServices;
     using System.Text.Json;
+    using System.Text.Json.Nodes;
     using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -11,6 +12,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Armada.Runtimes;
     using Armada.Server;
     using Armada.Server.Responses;
     using ArmadaConstants = Armada.Core.Constants;
@@ -48,6 +50,11 @@ namespace Armada.Server.Routes
         /// The black box runtime (the doctor's storage check and black box settings changes), or null.
         /// </summary>
         public Armada.Core.BlackBox.BlackBoxRuntime? BlackBox { get; set; } = null;
+
+        /// <summary>
+        /// Works out the containment level for the doctor, or null to leave those checks out.
+        /// </summary>
+        public Armada.Core.Services.Containment.ContainmentService? Containment { get; set; } = null;
 
         /// <summary>
         /// Called after a settings update replaced <c>RuntimeLogins</c>, so the host can rebuild its login planner and
@@ -143,8 +150,7 @@ namespace Armada.Server.Routes
                 .WithTag("Status")
                 .WithSummary("Get Armada status")
                 .WithDescription("Returns aggregate status including captain counts, mission breakdown, active voyages, and recent signals. A global administrator sees every tenant; any other caller sees only its own tenant.")
-                .WithResponse(200, OpenApiJson.For<ArmadaStatus>("Armada status dashboard"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<ArmadaStatus>("Armada status dashboard")));
 
             app.Get("/api/v1/status/health", async (ApiRequest req) =>
             {
@@ -400,14 +406,47 @@ namespace Armada.Server.Routes
                 else
                     results.Add(new DoctorCheckResult { Name = MigrationLedgerReport.CheckName, Status = ledger.DoctorStatus, Message = ledger.Message });
 
+                // 14. Containment: what keeps a captain away from the Admiral's data, and authority that should wait for more.
+                if (Containment != null)
+                {
+                    try
+                    {
+                        foreach (Armada.Core.Services.Containment.ContainmentFinding finding in await Containment.InspectAsync(ctx.IsAdmin ? null : ctx.TenantId, req.Http.Token).ConfigureAwait(false))
+                            results.Add(new DoctorCheckResult { Name = finding.Name, Status = finding.Status, Message = finding.Message });
+                    }
+                    catch (Exception ex) when (!(ex is OperationCanceledException))
+                    {
+                        results.Add(new DoctorCheckResult { Name = Armada.Core.Services.Containment.ContainmentFinding.LevelCheck, Status = DoctorCheckStatusEnum.Fail, Message = "Error checking containment: " + ex.Message });
+                    }
+                }
+
+                // 15. Harness entries: an Armada entry in the profile of a runtime that cannot be isolated.
+                try
+                {
+                    results.Add(await new HarnessEntryCheck(_database, _settings).InspectAsync(ctx.IsAdmin ? null : ctx.TenantId, req.Http.Token).ConfigureAwait(false));
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    results.Add(new DoctorCheckResult { Name = AntigravityProfileEntries.CheckName, Status = DoctorCheckStatusEnum.Fail, Message = "Error checking harness entries: " + ex.Message });
+                }
+
+                // 16. Who can approve with a token, who can read the master key, and executives no captain can run.
+                try
+                {
+                    results.AddRange(await new AccessChecks(_database, _settings, Containment).InspectAsync(ctx, req.Http.Token).ConfigureAwait(false));
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    results.Add(new DoctorCheckResult { Name = DoctorCheckNames.ApprovalTokens, Status = DoctorCheckStatusEnum.Fail, Message = "Error checking who can approve: " + ex.Message });
+                }
+
                 return results;
             },
             api => api
                 .WithTag("Status")
                 .WithSummary("Run system health diagnostics")
-                .WithDescription("Runs 16 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage and the migration ledger) and returns results as a JSON array.")
-                .WithResponse(200, OpenApiJson.For<List<DoctorCheckResult>>("The checks"))
-                .WithSecurity("ApiKey"));
+                .WithDescription("Runs up to 24 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage, the migration ledger, the containment level harness entries in the profile of a captain that cannot be kept away from them, the tokens that may approve for their owner, and for admins the readers of the master key and the executives no captain can run) and returns results as a JSON array. Containment adds a line for authority that should wait for a separate account and one for wide authority on a shared Harbor, when it finds any.")
+                .WithResponse(200, OpenApiJson.For<List<DoctorCheckResult>>("The checks")));
 
             app.Post("/api/v1/server/stop", async (ApiRequest req) =>
             {
@@ -432,8 +471,7 @@ namespace Armada.Server.Routes
                 .WithTag("Status")
                 .WithSummary("Stop the Admiral server")
                 .WithDescription("Initiates a graceful shutdown of the Admiral server.")
-                .WithResponse(200, OpenApiJson.For<OperationStatus>("The server is stopping"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<OperationStatus>("The server is stopping")));
 
             app.Post("/api/v1/server/restart", async (ApiRequest req) =>
             {
@@ -464,8 +502,7 @@ namespace Armada.Server.Routes
                 .WithTag("Status")
                 .WithSummary("Restart the Admiral server")
                 .WithDescription("Launches a replacement Admiral process that waits for this instance to exit, then gracefully stops this instance so the replacement can bind the listening port.")
-                .WithResponse(200, OpenApiJson.For<OperationStatus>("The server is restarting"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<OperationStatus>("The server is restarting")));
 
             app.Post<ServerRebuildRequest>("/api/v1/server/rebuild", async (ApiRequest req) =>
             {
@@ -503,8 +540,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Rebuild the Admiral server")
                 .WithDescription("Publishes the Armada source into a new slot from a detached worktree at the chosen ref, backs up the database, flips the slot pointer, and cuts over to the new build. Returns the initial rebuild status; poll GET /api/v1/server/rebuild/status for progress.")
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state"))
-                .WithRequestBody(OpenApiJson.BodyFor<ServerRebuildRequest>("What to build", false))
-                .WithSecurity("ApiKey"));
+                .WithRequestBody(OpenApiJson.BodyFor<ServerRebuildRequest>("What to build", false)));
 
             app.Get("/api/v1/server/rebuild/status", async (ApiRequest req) =>
             {
@@ -524,8 +560,7 @@ namespace Armada.Server.Routes
                 .WithTag("Status")
                 .WithSummary("Get the latest rebuild status")
                 .WithDescription("Returns the most recent Admiral rebuild status and its accumulated build log, or {\"Status\":null} when no rebuild has run (earlier servers returned the string \"none\").")
-                .WithResponse(200, OpenApiJson.ForEither<ServerRebuildStatus, ServerRebuildNone>("The latest rebuild, or a null Status when none has run"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.ForEither<ServerRebuildStatus, ServerRebuildNone>("The latest rebuild, or a null Status when none has run")));
 
             app.Post("/api/v1/server/rollback", async (ApiRequest req) =>
             {
@@ -556,8 +591,7 @@ namespace Armada.Server.Routes
                 .WithTag("Status")
                 .WithSummary("Roll back the last rebuild")
                 .WithDescription("Reverts to the previous slot after a successful rebuild. When the rebuild migrated the database schema, the pre-rebuild backup is restored first (discarding data written since cutover); otherwise the previous slot is relaunched with no restore. Then this instance stops so the previous slot binds.")
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             // Settings
             app.Get("/api/v1/settings", async (ApiRequest req) =>
@@ -574,8 +608,7 @@ namespace Armada.Server.Routes
                 .WithTag("Settings")
                 .WithSummary("Get server settings")
                 .WithDescription("Returns current server settings including ports, agent configuration, and system paths.")
-                .WithResponse(200, OpenApiJson.For<ServerSettings>("Server settings"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<ServerSettings>("Server settings")));
 
             app.Put<SettingsUpdateRequest>("/api/v1/settings", async (ApiRequest req) =>
             {
@@ -585,6 +618,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
+                RemovedRequestNames.EnsureNoPermissionSettings(req.Http.Request.DataAsString);
                 using SettingsUpdateLease? settingsLease = UsageSelectionConfiguration == null ? null
                     : await UsageSelectionConfiguration.AcquireUpdateAsync(req.CancellationToken).ConfigureAwait(false);
                 SettingsUpdateRequest body;
@@ -736,7 +770,7 @@ namespace Armada.Server.Routes
                 {
                     // Storage secrets come back from GET masked; a masked value keeps the stored secret. The target's settings
                     // are validated before anything is applied (missing bucket, bad endpoint, unknown target).
-                    Armada.Core.BlackBox.BlackBoxSettingsSecrets.KeepMasked(body.BlackBox, _settings.BlackBox, _RedactedSecret);
+                    Armada.Core.BlackBox.BlackBoxSettingsSecrets.KeepMasked(body.BlackBox, _settings.BlackBox, RedactedSecret);
                     List<string> storageErrors = Armada.Core.BlackBox.Storage.BlackBoxStorageSettingsValidator.Validate(body.BlackBox.Storage);
                     if (storageErrors.Count > 0)
                     {
@@ -847,11 +881,16 @@ namespace Armada.Server.Routes
                     _settings.BlackBox.CopyFrom(body.BlackBox);
                 }
                 if (body.Retention != null)
+                {
+                    // A client that does not know this field must not shorten the audit by saving the others.
+                    JsonNode? sent = JsonNode.Parse(req.Http.Request.DataAsString, new JsonNodeOptions { PropertyNameCaseInsensitive = true })?[nameof(body.Retention)];
+                    if (sent?[nameof(RetentionSettings.AgentAuditRetentionDays)] == null) body.Retention.AgentAuditRetentionDays = _settings.Retention.AgentAuditRetentionDays;
                     _settings.Retention = body.Retention;
+                }
                 if (body.Permissions != null)
                     _settings.Permissions = body.Permissions;
-                if (body.Ask != null)
-                    _settings.Ask = body.Ask;
+                if (body.Executives != null)
+                    _settings.Executives = body.Executives;
                 if (body.UsageCapture != null)
                 {
                     // UsageAccessService and passive header handlers retain this object. Apply in place,
@@ -878,7 +917,7 @@ namespace Armada.Server.Routes
                 {
                     // The access token comes back from GET redacted; a redacted value keeps the stored token.
                     PushSettings incomingPush = body.Push;
-                    if (incomingPush.ExpoAccessToken == _RedactedSecret)
+                    if (incomingPush.ExpoAccessToken == RedactedSecret)
                         incomingPush.ExpoAccessToken = _settings.Push.ExpoAccessToken;
                     else if (String.IsNullOrWhiteSpace(incomingPush.ExpoAccessToken))
                         incomingPush.ExpoAccessToken = null;
@@ -890,9 +929,9 @@ namespace Armada.Server.Routes
                 {
                     // Secrets come back from GET redacted; a redacted (or omitted) value keeps the stored secret.
                     RemoteControlSettings incoming = body.RemoteControl!;
-                    if (incoming.EnrollmentToken == _RedactedSecret)
+                    if (incoming.EnrollmentToken == RedactedSecret)
                         incoming.EnrollmentToken = _settings.RemoteControl.EnrollmentToken;
-                    if (incoming.Password == _RedactedSecret)
+                    if (incoming.Password == RedactedSecret)
                         incoming.Password = _settings.RemoteControl.Password;
                     _settings.RemoteControl = incoming;
                 }
@@ -934,8 +973,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<ServerSettings>("Server settings including effective usage-selection policy, revision and capabilities"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Usage selection revision/source/capability conflict"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Usage selection persistence unavailable"))
-                .WithDescription("Accepts partial update of editable settings. Validates values and persists to settings file. UsageSelection changes only the members sent (omitted members keep their current values), defaults to Observe/FirstAvailable, supports FirstAvailable/MostRemainingAllowance/MostUsedAllowance, applies live, and optionally checks ExpectedUsageSelectionRevision (409 on stale revision). Concurrency likewise changes only the members sent, clamps each value to its bounds (the captain defaults to MaxCaptainConcurrency), applies live, bumps ConcurrencyRevision when an effective value changes, and optionally checks ExpectedConcurrencyRevision (409 with Data.Code StaleConcurrencyRevision). Environment overrides are read-only; Enforce is refused until capability metadata reports availability. Numeric bounds clamp; invalid enum/non-finite values and cross-field bounds return 400 before mutation. UsageCapture omission/null preserves the group; a supplied object replaces it using defaults for omitted members. Invalid field types return 400 before mutation. UsageCapture numeric bounds clamp: MinimumIntervalSeconds 60..86400, ProbeTimeoutSeconds 1..300, MaximumConcurrentProbes/MaximumConcurrentProbesPerHost 1..64, MaximumBackoffSeconds 60..86400, MaximumExcerptBytes 256..65536, RawSnapshotRetentionDays 1..365, RollupRetentionDays 7..1825. Lists are bounded: Import.AllowedRoots, Import.ExcludedDirectoryNames and FleetActions.OfflineHarborIds hold at most 256 entries each (400 with Data.Code CollectionLimitExceeded otherwise); RepositoryHealth.ScoredCriteria and Push.Categories keep one entry per defined value. Weathertop (Enabled, BaseUrl, RefreshIntervalMinutes, RequestTimeoutSeconds) replaces the group when supplied and applies live: enabling starts fetching rate cards, disabling stops and clears them, and a BaseUrl change refetches; BaseUrl must be an absolute http or https URL (400 whose message names Weathertop BaseUrl), RefreshIntervalMinutes clamps to 5..10080 and RequestTimeoutSeconds to 1..120.")
-                .WithSecurity("ApiKey"));
+                .WithDescription("Accepts partial update of editable settings. Validates values and persists to settings file. UsageSelection changes only the members sent (omitted members keep their current values), defaults to Observe/FirstAvailable, supports FirstAvailable/MostRemainingAllowance/MostUsedAllowance, applies live, and optionally checks ExpectedUsageSelectionRevision (409 on stale revision). Concurrency likewise changes only the members sent, clamps each value to its bounds (the captain defaults to MaxCaptainConcurrency), applies live, bumps ConcurrencyRevision when an effective value changes, and optionally checks ExpectedConcurrencyRevision (409 with Data.Code StaleConcurrencyRevision). Environment overrides are read-only; Enforce is refused until capability metadata reports availability. Numeric bounds clamp; invalid enum/non-finite values and cross-field bounds return 400 before mutation. UsageCapture omission/null preserves the group; a supplied object replaces it using defaults for omitted members. Invalid field types return 400 before mutation. UsageCapture numeric bounds clamp: MinimumIntervalSeconds 60..86400, ProbeTimeoutSeconds 1..300, MaximumConcurrentProbes/MaximumConcurrentProbesPerHost 1..64, MaximumBackoffSeconds 60..86400, MaximumExcerptBytes 256..65536, RawSnapshotRetentionDays 1..365, RollupRetentionDays 7..1825. Lists are bounded: Import.AllowedRoots, Import.ExcludedDirectoryNames and FleetActions.OfflineHarborIds hold at most 256 entries each (400 with Data.Code CollectionLimitExceeded otherwise); RepositoryHealth.ScoredCriteria and Push.Categories keep one entry per defined value. Weathertop (Enabled, BaseUrl, RefreshIntervalMinutes, RequestTimeoutSeconds) replaces the group when supplied and applies live: enabling starts fetching rate cards, disabling stops and clears them, and a BaseUrl change refetches; BaseUrl must be an absolute http or https URL (400 whose message names Weathertop BaseUrl), RefreshIntervalMinutes clamps to 5..10080 and RequestTimeoutSeconds to 1..120."));
 
             app.Post("/api/v1/server/reset", async (ApiRequest req) =>
             {
@@ -986,8 +1024,7 @@ namespace Armada.Server.Routes
                 .WithTag("Settings")
                 .WithSummary("Factory reset")
                 .WithDescription("Deletes database, logs, docks, and repos directories. Preserves settings file.")
-                .WithResponse(200, OpenApiJson.For<ServerResetResult>("What was deleted"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<ServerResetResult>("What was deleted")));
         }
 
         /// <summary>
@@ -1038,13 +1075,13 @@ namespace Armada.Server.Routes
             return command;
         }
 
-        private const string _RedactedSecret = "********";
+        internal const string RedactedSecret = "********";
 
         private static RemoteControlSettings RedactRemoteControl(RemoteControlSettings source)
         {
             RemoteControlSettings copy = JsonSerializer.Deserialize<RemoteControlSettings>(JsonSerializer.Serialize(source)) ?? new RemoteControlSettings();
-            copy.Password = _RedactedSecret;
-            if (!String.IsNullOrEmpty(source.EnrollmentToken)) copy.EnrollmentToken = _RedactedSecret;
+            copy.Password = RedactedSecret;
+            if (!String.IsNullOrEmpty(source.EnrollmentToken)) copy.EnrollmentToken = RedactedSecret;
             return copy;
         }
 
@@ -1056,7 +1093,7 @@ namespace Armada.Server.Routes
             copy.MaxPerUserPerMinute = source.MaxPerUserPerMinute;
             copy.DedupeWindowSeconds = source.DedupeWindowSeconds;
             copy.MaxDevicesPerUser = source.MaxDevicesPerUser;
-            copy.ExpoAccessToken = String.IsNullOrEmpty(source.ExpoAccessToken) ? null : _RedactedSecret;
+            copy.ExpoAccessToken = String.IsNullOrEmpty(source.ExpoAccessToken) ? null : RedactedSecret;
             return copy;
         }
 
@@ -1130,9 +1167,9 @@ namespace Armada.Server.Routes
                 RepositoryHealth = _settings.RepositoryHealth,
                 Retention = _settings.Retention,
                 Storage = _settings.Storage,
-                BlackBox = Armada.Core.BlackBox.BlackBoxSettingsSecrets.Mask(_settings.BlackBox, _RedactedSecret),
+                BlackBox = Armada.Core.BlackBox.BlackBoxSettingsSecrets.Mask(_settings.BlackBox, RedactedSecret),
                 Permissions = _settings.Permissions,
-                Ask = _settings.Ask,
+                Executives = _settings.Executives,
                 Push = RedactPush(_settings.Push),
                 Weathertop = _settings.Weathertop
             };

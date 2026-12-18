@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { getVoyageTree } from '@armada/client';
+import { getVoyageTree } from 'armada-ai-client';
 import { baseTitle, branchLabel, countRunning, hasPipeline, stageLabel, treeIsInformative, treeRows } from '@dashboard/lib/missionTree';
-import type { VoyageTree } from '@armada/client/types/models';
+import type { VoyageTree } from 'armada-ai-client/types/models';
 import { EntityStatusBadge } from '../../../components/app/EntityStatusBadge';
 import { AppText, Section } from '../../../components/ui';
 import { useLiveRefresh } from '../../../data/useLiveRefresh';

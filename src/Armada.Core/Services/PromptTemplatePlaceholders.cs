@@ -68,7 +68,7 @@ namespace Armada.Core.Services
         private static HashSet<string> FilledIn(string templateName)
         {
             if (String.Equals(templateName, "landing.pr_body", StringComparison.Ordinal)) return _PullRequest;
-            foreach (string prefix in new[] { "ask.", "commit.", "import." })
+            foreach (string prefix in new[] { "executive.", "commit.", "import." })
                 if (templateName.StartsWith(prefix, StringComparison.Ordinal)) return _None;
             return _Mission;
         }

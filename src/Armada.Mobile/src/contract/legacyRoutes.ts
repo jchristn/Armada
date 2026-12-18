@@ -17,7 +17,7 @@ export const LEGACY_ROUTES: readonly string[] = [
 export const LEGACY_MISSION_TABS: readonly string[] = ['missions', 'voyages'];
 
 /** Where the app opens, and where a link to a screen that needs 2.0 ends up. */
-export const LEGACY_HOME = '/approvals';
+export const LEGACY_HOME = '/inbox';
 
 /** Pure: whether a route of the tab stacks works against a 1.x Admiral. */
 export function legacyRouteWorks(routeName: string): boolean {

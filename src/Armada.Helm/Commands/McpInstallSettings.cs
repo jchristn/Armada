@@ -4,7 +4,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
 
     /// <summary>
-     /// Settings for MCP install command.
+    /// Settings for MCP install command.
     /// </summary>
     public class McpInstallSettings : BaseSettings
     {

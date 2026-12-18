@@ -7,8 +7,8 @@ import type {
   BlackBoxStorageTarget,
   BlackBoxSubjectType,
   BlackBoxTriage,
-} from '@armada/client/types/blackbox';
-import type { AskNavigationState } from './askNavigation';
+} from 'armada-ai-client/types/blackbox';
+import { askPrefillPath, type AskNavigationState } from './askNavigation';
 
 // Shared helpers of the dashboard's black box surfaces (components/blackbox, pages/BlackBox*.tsx, Inbox).
 
@@ -61,12 +61,12 @@ export function blackBoxEntryAskPrompt(subject: { id: string; missionId?: string
   return blackBoxAskPrompt(subject.voyageId || subject.id, 'voyage');
 }
 
-/** Ask Armada URL with the prompt prefilled (the Ask page reads ?prompt=; router state carries it too). */
+/** Executives URL with the prompt prefilled (the page reads ?prompt=; router state carries it too). */
 export function blackBoxAskHref(prompt: string): string {
-  return `/ask?prompt=${encodeURIComponent(prompt)}`;
+  return askPrefillPath(prompt);
 }
 
-/** Router state that opens Ask Armada on a new conversation with the prompt in the message box. */
+/** Router state that opens an executive on a new conversation with the prompt in the message box. */
 export function blackBoxAskState(prompt: string): AskNavigationState & { prompt: string } {
   return { draft: prompt, prompt };
 }

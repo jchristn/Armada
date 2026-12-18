@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>Typed relational captain_selection_decisions record; managed fields are never stored as a JSON document.</summary>
-    public sealed class CaptainSelectionDecision : CaptainSelectionRecord
+    public sealed class CaptainSelectionDecision : CaptainSelectionRecord, IAttributedRecord
     {
         /// <summary>MissionId captured as mission_id in the selection ledger.</summary>
         public string MissionId { get; set; } = String.Empty;
@@ -14,6 +14,22 @@ namespace Armada.Core.Models
         public string ExecutionAttemptId { get; set; } = String.Empty;
         /// <summary>Trigger captured as trigger_kind in the selection ledger.</summary>
         public string Trigger { get; set; } = String.Empty;
+        /// <summary>Employee of the mission (emp_), or null.</summary>
+        public string? EmployeeId { get; set; }
+        /// <summary>Revision of that employee (erv_), or null.</summary>
+        public string? RevisionId { get; set; }
+        /// <summary>Root of the employee's tree at the time (emp_), or null.</summary>
+        public string? ExecutiveId { get; set; }
+        /// <summary>Lineage of the mission (lin_), or null.</summary>
+        public string? LineageId { get; set; }
+        /// <summary>Objective of the mission (obj_), or null.</summary>
+        public string? ObjectiveId { get; set; }
+        /// <summary>Duty of the mission, or null.</summary>
+        public DutyEnum? Duty { get; set; }
+        /// <summary>What started the mission, captured as work_trigger_kind. Trigger says why a captain was chosen.</summary>
+        public WorkTriggerKindEnum? TriggerKind { get; set; }
+        /// <summary>Runtime login of the chosen captain (rlg_), or null.</summary>
+        public string? LoginId { get; set; }
         /// <summary>Mode captured as mode in the selection ledger.</summary>
         public UsageSelectionModeEnum Mode { get; set; }
         /// <summary>Outcome captured as outcome in the selection ledger.</summary>

@@ -1,4 +1,4 @@
-import type { AskBlackBoxCard, AskBlackBoxDigest, AskBlackBoxFollowUp } from '@armada/client/types/models';
+import type { ConversationBlackBoxCard, ConversationBlackBoxDigest, ConversationBlackBoxFollowUp } from 'armada-ai-client/types/models';
 
 /**
  * Ask Armada black box helpers (MISSION_BLACKBOX_PLAN.md 10.3), shared by the dashboard and the mobile app: the
@@ -28,7 +28,7 @@ function present(value: string | null | undefined): value is string {
 }
 
 /** The card's status chips, in display order: triage (with confidence), kind, step, capture mode, resolution. */
-export function blackBoxChips(digest: AskBlackBoxDigest | null | undefined): BlackBoxChip[] {
+export function blackBoxChips(digest: ConversationBlackBoxDigest | null | undefined): BlackBoxChip[] {
   if (!digest) return [];
   const chips: BlackBoxChip[] = [];
   if (present(digest.triage)) {
@@ -48,7 +48,7 @@ export function blackBoxChips(digest: AskBlackBoxDigest | null | undefined): Bla
 }
 
 /** A follow-up's tool arguments; an empty object when the text is missing or not a JSON object. */
-export function followUpArguments(followUp: AskBlackBoxFollowUp): Record<string, unknown> {
+export function followUpArguments(followUp: ConversationBlackBoxFollowUp): Record<string, unknown> {
   if (!followUp.argumentsText) return {};
   try {
     const parsed: unknown = JSON.parse(followUp.argumentsText);
@@ -59,7 +59,7 @@ export function followUpArguments(followUp: AskBlackBoxFollowUp): Record<string,
 }
 
 /** The follow-ups in the card's order, tools (proposals) first as the server sends them. */
-export function cardFollowUps(card: AskBlackBoxCard | null | undefined): AskBlackBoxFollowUp[] {
+export function cardFollowUps(card: ConversationBlackBoxCard | null | undefined): ConversationBlackBoxFollowUp[] {
   return (card?.followUps ?? []).filter((f) => !!f && !!f.name && (!!f.toolName || !!f.prompt));
 }
 

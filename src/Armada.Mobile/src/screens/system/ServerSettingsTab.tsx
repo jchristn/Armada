@@ -2,14 +2,15 @@ import { UsageSelectionSettings } from '../usage/UsageSelectionSettings';
 import { UsageSettings } from '../usage/UsageSettings';
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { getHealth, getSettings, isApiStatus, listCaptains, listFleets, listVessels } from '@armada/client';
+import { getHealth, getSettings, isApiStatus, listCaptains, listFleets, listVessels } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { mergeServerSettings, type HealthInfo, type ServerSettings } from '@dashboard/lib/serverSettings';
 import { useAuth } from '../../auth/AuthContext';
 import { DetailBody, DetailPending } from '../../components/resource/DetailParts';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
-import { ALL, useVessels } from '../../resource/lookups';
+import { useVessels } from '../../resource/lookups';
 import { useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { useSocket } from '../../socket/SocketContext';
 import { resourceStyles } from '../../components/resource/styles';
@@ -31,7 +32,7 @@ interface ServerData {
 /** True when the deployment is missing a fleet, a vessel, or a captain (the dashboard then offers the setup wizard). */
 async function setupIncomplete(): Promise<boolean> {
   try {
-    const [f, v, c] = await Promise.all([listFleets(ALL), listVessels(ALL), listCaptains(ALL)]);
+    const [f, v, c] = await Promise.all([listAll(listFleets), listAll(listVessels), listAll(listCaptains)]);
     return (f.objects ?? []).length === 0 || (v.objects ?? []).length === 0 || (c.objects ?? []).length === 0;
   } catch {
     return false;

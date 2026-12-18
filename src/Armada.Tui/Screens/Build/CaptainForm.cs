@@ -19,7 +19,7 @@ namespace Armada.Tui.Screens.Build
 
     /// <summary>
     /// The dashboard's Create Captain / Edit Captain dialog: name, runtime, model, inference endpoint (API Endpoint
-    /// captains), reasoning effort, capability tier, the auto-approve switch (CLI runtimes), the CLI tool permission policy
+    /// captains), reasoning effort, capability tier, the CLI tool permission policy
     /// (Inherit, Refuse, Approve in Armada, Bypass; admins only, Bypass after the strong warning, saved through its own
     /// endpoint on edit), the Mux fields (config
     /// directory, endpoint with discovery and refresh, base URL, adapter type, temperature, max tokens, system prompt
@@ -52,29 +52,6 @@ namespace Armada.Tui.Screens.Build
         #region Public-Methods
 
         /// <summary>
-        /// True for runtimes launched as a CLI with an auto-approve flag (<c>supportsAutoApproveSwitch</c>).
-        /// </summary>
-        /// <param name="runtime">Runtime, or null.</param>
-        /// <returns>True when supported.</returns>
-        public static bool SupportsAutoApprove(AgentRuntimeEnum? runtime)
-        {
-            switch (runtime)
-            {
-                case AgentRuntimeEnum.ClaudeCode:
-                case AgentRuntimeEnum.Codex:
-                case AgentRuntimeEnum.Gemini:
-                case AgentRuntimeEnum.Cursor:
-                case AgentRuntimeEnum.Mux:
-                case AgentRuntimeEnum.OpenCode:
-                case AgentRuntimeEnum.Pi:
-                case AgentRuntimeEnum.Antigravity:
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
-        /// <summary>
         /// The dashboard's runtime option label.
         /// </summary>
         /// <param name="runtime">Runtime.</param>
@@ -88,18 +65,14 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <summary>
-        /// Build runtime options JSON from the Mux fields and the auto-approve switch (<c>buildMuxRuntimeOptionsJson</c>
-        /// then <c>applyAutoApprove</c>).
+        /// Build runtime options JSON from the Mux fields (<c>buildMuxRuntimeOptionsJson</c>).
         /// </summary>
         /// <param name="runtime">Runtime, or null.</param>
         /// <param name="mux">Mux options (used only for the Mux runtime).</param>
-        /// <param name="autoApprove">Auto-approve switch.</param>
         /// <returns>JSON or null.</returns>
-        public static string? RuntimeOptionsJson(AgentRuntimeEnum? runtime, MuxCaptainOptions mux, bool autoApprove)
+        public static string? RuntimeOptionsJson(AgentRuntimeEnum? runtime, MuxCaptainOptions mux)
         {
-            string? json = runtime == AgentRuntimeEnum.Mux ? CaptainRuntimeOptions.Serialize(mux) : null;
-            bool effective = autoApprove || !SupportsAutoApprove(runtime);
-            return CaptainRuntimeOptions.WithAutoApprove(json, effective ? (bool?)null : false);
+            return runtime == AgentRuntimeEnum.Mux ? CaptainRuntimeOptions.Serialize(mux) : null;
         }
 
         /// <summary>
@@ -207,7 +180,6 @@ namespace Armada.Tui.Screens.Build
             concurrency.Validator = value => String.IsNullOrWhiteSpace(value) || (Int32.TryParse(value, out int n) && n >= 1 && n <= 256) ? null : "Enter 1 to 256, or leave blank for the default.";
             StageTimeInputs stageTime = new StageTimeInputs(screen.Context, editing?.FirstResponseTimeoutMs, editing?.StageBudgetMinutes, editing?.OverrunAction);
             OpsCheckField active = new OpsCheckField("Active", editing?.Active ?? true);
-            OpsCheckField autoApprove = new OpsCheckField("Auto-approve agent tool use (runs the CLI with its permission-bypass flag)", editing == null || CaptainRuntimeOptions.GetAutoApprove(editing));
 
             MuxCaptainOptions mux = (editing != null && editing.Runtime == AgentRuntimeEnum.Mux ? SafeMux(editing) : null) ?? new MuxCaptainOptions();
             InputField muxEndpoint = new InputField();
@@ -268,8 +240,7 @@ namespace Armada.Tui.Screens.Build
             dialog.AddField(StageTimeInputs.BudgetLabel, stageTime.Budget, StageTimeInputs.BudgetHint);
             dialog.AddField(StageTimeInputs.ActionLabel, stageTime.Action, StageTimeInputs.ActionHint);
             dialog.AddField("Active", active);
-            dialog.AddField("Auto-approve", autoApprove);
-            dialog.AddField("CLI tool permissions", cliPolicy, "How this captain handles shell commands, file edits, and fetches that need permission. Inherit: missions follow the auto-approve option when it is set, then the server default; Ask conversations use the server default (Settings > CLI Tool Permissions). A conversation can override it." + (canManagePolicy ? "" : " Only admins can change this."));
+            dialog.AddField("CLI tool permissions", cliPolicy, "How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation." + (canManagePolicy ? "" : " Only admins can change this."));
             dialog.AddField("Capture account usage", usageEnabled);
             dialog.AddField("Capture mode", usageMode);
             dialog.AddField("Requested interval", usageInterval);
@@ -335,7 +306,6 @@ namespace Armada.Tui.Screens.Build
                 muxEndpointRow.Hint = isMux ? "Name of a saved mux endpoint (as listed by mux endpoint list), passed to mux as --endpoint. The endpoint name goes here, not in Model; Model only overrides the model this endpoint serves." : null;
                 endpoint.Visible = isApi;
                 endpointRow.Hint = isApi && inference.Count == 0 ? "No inference endpoints configured. Add one under Configuration > Endpoints first." : null;
-                autoApprove.Visible = SupportsAutoApprove(r);
                 muxEndpoint.Visible = isMux;
                 muxPick.Visible = isMux && discovered.Count > 0;
                 muxRefresh.Visible = isMux;
@@ -429,7 +399,7 @@ namespace Armada.Tui.Screens.Build
                 usageHarbor.SetValue(selected);
             }, null, ex =>
             {
-                dialog.Form.Rows.First(row => ReferenceEquals(row.Field, usageHarbor)).Hint = loc.T("Credential Harbors could not be loaded.");
+                dialog.Form.Rows.First(row => ReferenceEquals(row.Field, usageHarbor)).Hint = FailureText.Of(loc, "Credential Harbors could not be loaded.", ex);
             });
 
             screen.Call((c, t) => c.ModelEndpoints.ListAsync(t), list =>
@@ -445,7 +415,7 @@ namespace Armada.Tui.Screens.Build
                 applyRuntime();
             });
 
-            screen.Call((c, t) => c.RuntimeLogins.ListAsync(new RuntimeLoginQuery { MaxResults = 1000 }, t), result =>
+            screen.Call((c, t) => ArmadaPaging.ReadWholeAsync(new RuntimeLoginQuery { MaxResults = 1000 }, c.RuntimeLogins.ListAsync, t), result =>
             {
                 logins.Clear();
                 logins.AddRange(result?.Objects ?? new List<RuntimeLogin>());
@@ -456,7 +426,7 @@ namespace Armada.Tui.Screens.Build
             {
                 loginsLoaded = true;
                 applyLogins();
-                loginRow.Hint = loc.T("Runtime logins could not be loaded; the captain keeps its current login.");
+                loginRow.Hint = FailureText.Of(loc, "Runtime logins could not be loaded; the captain keeps its current login.", ex);
             });
 
             applyRuntime();
@@ -512,7 +482,7 @@ namespace Armada.Tui.Screens.Build
                 options.SystemPromptPath = muxPrompt.Value;
                 options.ApprovalPolicy = muxPolicy.Value;
                 body.Active = active.Checked;
-                body.RuntimeOptionsJson = RuntimeOptionsJson(r, options, autoApprove.Checked);
+                body.RuntimeOptionsJson = RuntimeOptionsJson(r, options);
                 CliPermissionPolicyEnum? chosenPolicy = Armada.Tui.Approvals.CliPermissionPolicyChoice.Parse(cliPolicy.Value);
                 string label = body.Name;
                 if (editing != null)

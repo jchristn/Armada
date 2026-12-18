@@ -320,7 +320,7 @@ namespace Armada.Harbor
             if (!String.IsNullOrWhiteSpace(_Settings.AccessKey)) headers["x-access-key"] = _Settings.AccessKey;
             if (!String.IsNullOrWhiteSpace(_Settings.Secret)) headers["x-secret-key"] = _Settings.Secret;
             // Informational only: the Admiral takes the owning user from the AccessKey credential and ignores
-            // x-user-guid; x-tenant-guid applies to a credential-less loopback link or a global-admin credential.
+            // x-user-guid; x-tenant-guid applies to a credential-less loopback link only.
             if (!String.IsNullOrWhiteSpace(_Settings.UserId)) headers["x-user-guid"] = _Settings.UserId;
             if (!String.IsNullOrWhiteSpace(_Settings.TenantId)) headers["x-tenant-guid"] = _Settings.TenantId;
             return headers.Count > 0 ? headers : null;

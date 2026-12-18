@@ -23,13 +23,13 @@ namespace Armada.Server.Routes
         public void Register(Webserver app, Func<HttpContextBase, Task<AuthContext>> authenticate, IAuthorizationService authz)
         {
             app.Get("/api/v1/usage/snapshots", req => Read(req, authenticate, authz, "snapshots"),
-                api => ReadMetadata(api, "snapshots").WithTag("Usage").WithSummary("Read sanitized usage snapshots").WithResponse(200, OpenApiJson.For<EnumerationResult<UsageSnapshotView>>("Snapshots")).WithSecurity("ApiKey"));
+                api => ReadMetadata(api, "snapshots").WithTag("Usage").WithSummary("Read sanitized usage snapshots").WithResponse(200, OpenApiJson.For<EnumerationResult<UsageSnapshotView>>("Snapshots")));
             app.Get("/api/v1/usage/latest", req => Read(req, authenticate, authz, "latest"),
-                api => ReadMetadata(api, "latest").WithTag("Usage").WithSummary("Read latest account usage").WithResponse(200, OpenApiJson.For<EnumerationResult<UsageSnapshotView>>("Latest")).WithSecurity("ApiKey"));
+                api => ReadMetadata(api, "latest").WithTag("Usage").WithSummary("Read latest account usage").WithResponse(200, OpenApiJson.For<EnumerationResult<UsageSnapshotView>>("Latest")));
             app.Get("/api/v1/usage/series", req => Read(req, authenticate, authz, "series"),
-                api => ReadMetadata(api, "series").WithTag("Usage").WithSummary("Read bounded usage series").WithResponse(200, OpenApiJson.For<UsageSeriesResult>("Series")).WithSecurity("ApiKey"));
+                api => ReadMetadata(api, "series").WithTag("Usage").WithSummary("Read bounded usage series").WithResponse(200, OpenApiJson.For<UsageSeriesResult>("Series")));
             app.Get("/api/v1/usage/missions", req => Read(req, authenticate, authz, "missions"),
-                api => ReadMetadata(api, "missions").WithTag("Usage").WithSummary("Read usage attributed to completed missions").WithResponse(200, OpenApiJson.For<UsageMissionResult>("Missions")).WithSecurity("ApiKey"));
+                api => ReadMetadata(api, "missions").WithTag("Usage").WithSummary("Read usage attributed to completed missions").WithResponse(200, OpenApiJson.For<UsageMissionResult>("Missions")));
             app.Get("/api/v1/usage/pricing", async (ApiRequest req) =>
             {
                 AuthContext? caller = await Authorize(req, authenticate, authz).ConfigureAwait(false);
@@ -39,8 +39,7 @@ namespace Armada.Server.Routes
             }, api => api.WithTag("Usage").WithSummary("Read Weathertop pricing status")
                 .WithDescription("Status of the optional Weathertop rate catalog (ArmadaSettings.Weathertop): Enabled, BaseUrl, State (Disabled, Pending, Ready, Stale, Error), LastAttemptUtc, LastSuccessUtc, LastError, AsOf, ProviderCount, ModelCount, HistoryModelCount. While enabled the series, missions and token-usage summary reads carry API-equivalent cost computed locally from these rates; usage is never sent to Weathertop.")
                 .WithResponse(200, OpenApiJson.For<UsagePricingStatus>("Pricing status"))
-                .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required")));
             app.Post("/api/v1/usage/pricing/refresh", async (ApiRequest req) =>
             {
                 AuthContext? caller = await Authorize(req, authenticate, authz).ConfigureAwait(false);
@@ -51,15 +50,14 @@ namespace Armada.Server.Routes
                 .WithDescription("Administrators only. When Weathertop pricing is enabled, fetches the rate cards now (GET requests only) and returns the pricing status; a failure is reported in LastError and State, and the last good rates are kept. When disabled, makes no request and returns the Disabled status.")
                 .WithResponse(200, OpenApiJson.For<UsagePricingStatus>("Pricing status after the attempt"))
                 .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required"))
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Administrators only"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Administrators only")));
             foreach (string resource in new[] { "snapshots", "latest", "missions" })
             {
                 string kind = resource;
                 app.Post("/api/v1/usage/" + kind + "/enumerate", req => Read(req, authenticate, authz, kind, true),
                     api => ErrorMetadata(api).WithTag("Usage").WithSummary("Enumerate usage " + kind)
                         .WithRequestBody(OpenApiJson.BodyFor<UsageQuery>("Usage filters and pagination", false))
-                        .WithResponse(200, kind == "missions" ? OpenApiJson.For<UsageMissionResult>("Missions") : OpenApiJson.For<EnumerationResult<UsageSnapshotView>>("Usage page")).WithSecurity("ApiKey"));
+                        .WithResponse(200, kind == "missions" ? OpenApiJson.For<UsageMissionResult>("Missions") : OpenApiJson.For<EnumerationResult<UsageSnapshotView>>("Usage page")));
             }
             app.Post("/api/v1/captains/{id}/usage/capture", async (ApiRequest req) =>
             {
@@ -81,7 +79,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Captain identifier"))
                 .WithRequestBody(OpenApiJson.BodyFor<UsageCaptureArgs>("Optional HarborId selects and saves the credential Harbor for idle and scheduled capture", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<UsageSnapshotView>>("Original passive observation"))
-                .WithResponse(202, OpenApiJson.For<UsageCaptureReceipt>("Capture receipt")).WithSecurity("ApiKey"));
+                .WithResponse(202, OpenApiJson.For<UsageCaptureReceipt>("Capture receipt")));
         }
 
         private static OpenApiRouteMetadata ErrorMetadata(OpenApiRouteMetadata api)

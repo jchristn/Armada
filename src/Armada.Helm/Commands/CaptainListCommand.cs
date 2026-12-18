@@ -51,12 +51,16 @@ namespace Armada.Helm.Commands
 
             // Fetch missions to look up titles for the Mission column
             Dictionary<string, Mission> missionLookup = new Dictionary<string, Mission>();
-            EnumerationResult<Mission>? missionResult = await GetAsync<EnumerationResult<Mission>>("/api/v1/missions").ConfigureAwait(false);
-            if (missionResult?.Objects != null)
+            foreach (string missionId in result.Objects.SelectMany(c => c.ActiveMissionIds).Distinct(StringComparer.Ordinal))
             {
-                foreach (Mission m in missionResult.Objects)
+                try
                 {
-                    missionLookup[m.Id] = m;
+                    Mission? mission = await GetAsync<Mission>("/api/v1/missions/" + missionId).ConfigureAwait(false);
+                    if (mission != null) missionLookup[mission.Id] = mission;
+                }
+                catch (System.Net.Http.HttpRequestException)
+                {
+                    // A mission that is gone meanwhile shows by its ID.
                 }
             }
 

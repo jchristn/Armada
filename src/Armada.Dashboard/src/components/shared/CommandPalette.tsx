@@ -13,8 +13,8 @@ const DESTINATION_TOOLTIPS: Record<string, string> = Object.fromEntries(
 
 /**
  * Cmd-K / Ctrl-K launcher. An accelerator, not a replacement for the sidebar:
- * it jumps to any nav destination and gives Ask Armada a fast entry point.
- * Ask Armada keeps its permanent standalone nav slot regardless.
+ * it jumps to any nav destination and gives Executives a fast entry point.
+ * Executives keeps its permanent standalone nav slot regardless.
  */
 export default function CommandPalette() {
   const navigate = useNavigate();
@@ -106,7 +106,7 @@ export default function CommandPalette() {
           ref={inputRef}
           type="text"
           className="command-palette-input"
-          placeholder={t('Jump to a page or ask Armada...')}
+          placeholder={t('Jump to a page...')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           aria-label={t('Search destinations')}

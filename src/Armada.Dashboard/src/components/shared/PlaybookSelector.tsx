@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listPlaybooks } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Playbook, PlaybookDeliveryMode, SelectedPlaybook } from '@armada/client/types/models';
+import { listPlaybooks } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Playbook, PlaybookDeliveryMode, SelectedPlaybook } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { activePlaybooksOf, availablePlaybooks, DEFAULT_PLAYBOOK_DELIVERY_MODE, PLAYBOOK_DELIVERY_MODES as DELIVERY_MODE_COPY, playbookOptionsForRow } from '../../lib/playbookSelection';
 

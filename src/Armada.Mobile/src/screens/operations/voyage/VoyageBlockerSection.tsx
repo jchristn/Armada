@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { approveMissionReview, restartMission, retryMissionLanding, transitionMission } from '@armada/client';
+import { approveMissionReview, restartMission, retryMissionLanding, transitionMission } from 'armada-ai-client';
 import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerTagClass, parseBudgetMinutes } from '@dashboard/lib/voyageBlockers';
-import type { Captain, VoyageBlocker, VoyageBlockerAction, VoyageBlockerReport } from '@armada/client/types/models';
+import type { Captain, VoyageBlocker, VoyageBlockerAction, VoyageBlockerReport } from 'armada-ai-client/types/models';
 import { AppText, Banner, Button, Section, SelectField, StatusBadge, TextField } from '../../../components/ui';
 import type { StatusTone } from '../../../components/ui/StatusBadge';
 import { useLocale } from '../../../i18n/LocaleContext';

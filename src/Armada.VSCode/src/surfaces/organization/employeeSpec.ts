@@ -5,11 +5,12 @@
  */
 
 import * as vscode from 'vscode';
-import * as api from '@armada/client';
-import { fetchAllPages } from '@armada/client/paging';
-import type { Duty, Employee, EmployeeRevision, EmployeeUpdateRequest, OrganizationTreeNode } from '@armada/client/types/models';
+import * as api from 'armada-ai-client';
+import { fetchAllPages, listAll } from 'armada-ai-client/paging';
+import type { Duty, Employee, EmployeeRevision, EmployeeUpdateRequest, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { STRATEGY_TEXT } from '../ops/captainTargets';
+import { pickCliPolicy } from '../resources/cliPolicyPicker';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from '../resources/resourceSpec';
 import { DUTY_TEXT, dutyLine, dutyName, EMPLOYEE_TEXT, TREE_TEXT } from './organizationText';
 
@@ -74,7 +75,7 @@ function managerOptions(employees: Employee[], except?: string): Array<{ value: 
 }
 
 async function pickRevision(record: ResourceRecord, earlierOnly: boolean): Promise<EmployeeRevision | undefined> {
-  const page = await api.enumerateEmployeeRevisions(id(record), { maxResults: 200 });
+  const page = await fetchAllPages((paging) => api.enumerateEmployeeRevisions(id(record), paging));
   const revisions = (page.objects ?? []).filter((r) => !earlierOnly || r.id !== record.currentRevisionId);
   if (!revisions.length) {
     void vscode.window.showInformationMessage(tf(EMPLOYEE_TEXT.noRevisions, { name: text(record, 'name') }));
@@ -121,7 +122,7 @@ async function retire(record: ResourceRecord): Promise<unknown> {
 }
 
 async function previewPrompt(record: ResourceRecord): Promise<unknown> {
-  const profiles = rowsOf(await api.listProjectProfiles({ maxResults: 200 }));
+  const profiles = rowsOf(await listAll(api.listProjectProfiles));
   const picked = await vscode.window.showQuickPick(profiles.map((p) => ({ label: text(p, 'name'), description: text(p, 'scope'), id: id(p) })), { title: t(EMPLOYEE_TEXT.projectProfile) });
   return picked ? api.previewEmployeePrompt(picked.id, id(record)) : undefined;
 }
@@ -176,6 +177,13 @@ export function employeeSpec(): ResourceSpec {
         },
       },
       { label: EMPLOYEE_TEXT.rollBack, when: active, run: rollBack },
+      {
+        label: EMPLOYEE_TEXT.cliPolicy, when: active,
+        run: async (r) => {
+          const policy = await pickCliPolicy(text(r, 'name'), t(EMPLOYEE_TEXT.cliPolicyInherit));
+          return policy ? api.setEmployeeCliPermissionPolicy(id(r), policy.value) : undefined;
+        },
+      },
       { label: EMPLOYEE_TEXT.showBelow, showResult: 'Organization', run: async (r) => ({ outline: outline(await api.getOrganizationSubtree(id(r))) }) },
       { label: EMPLOYEE_TEXT.previewPriorities, when: active, showResult: EMPLOYEE_TEXT.captainPriorities, run: (r) => api.previewEmployeePriorities({ employee: id(r) }) },
       { label: EMPLOYEE_TEXT.previewPrompt, showResult: EMPLOYEE_TEXT.prompt, run: previewPrompt },

@@ -162,7 +162,8 @@ namespace Armada.Server
         private ArmadaSettings _Settings;
         private AgentRuntimeFactory _RuntimeFactory;
         private IHostProcessExecutor _HostProcessExecutor;
-        private ISessionTokenService? _SessionTokens = null;
+        private RunTokenService? _RunTokens = null;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> _ProcessRunTokens = new System.Collections.Concurrent.ConcurrentDictionary<int, string>();
         private CliPermissionService? _CliPermissions = null;
         private HarborConnectionManager? _HarborConnections;
         private Func<string, ModelEndpoint?>? _EndpointResolver;
@@ -319,13 +320,13 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Provide the session token service used to mint mission-scoped MCP tokens for captain launches
-        /// (<c>Mcp.MissionScopedTokens</c>). When null, captains launch without a token, as before.
+        /// Provide the run token service, which mints the token a captain process uses on Armada's MCP endpoint. When null,
+        /// captains launch without Armada tools.
         /// </summary>
-        /// <param name="tokens">Session token service, or null.</param>
-        public void SetSessionTokenService(ISessionTokenService? tokens)
+        /// <param name="tokens">Run token service, or null.</param>
+        public void SetRunTokenService(RunTokenService? tokens)
         {
-            _SessionTokens = tokens;
+            _RunTokens = tokens;
         }
 
         /// <summary>
@@ -339,23 +340,23 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Mint a mission-scoped MCP session token for a captain launch, or null when tokens are disabled, no token
-        /// service is configured, or the mission has no owner. The token lives at most as long as a mission may run
-        /// (plus slack) and stops working as soon as the mission leaves Assigned / InProgress or changes captain.
+        /// Mint the run token of a captain launch, or null when no token service is configured or the mission has no owner.
+        /// The token lives at most as long as a mission may run (plus slack) and stops working as soon as its process exits
+        /// or the mission leaves Assigned / InProgress or changes captain.
         /// </summary>
         /// <param name="captain">Captain being launched.</param>
         /// <param name="mission">Mission the captain runs.</param>
+        /// <param name="token">Cancellation token.</param>
         /// <returns>Token, or null.</returns>
-        public string? MintMissionToken(Captain captain, Mission mission)
+        /// <exception cref="ArgumentNullException">Thrown when captain or mission is null.</exception>
+        public async Task<MintedRunToken?> MintRunTokenAsync(Captain captain, Mission mission, CancellationToken token = default)
         {
             if (captain == null) throw new ArgumentNullException(nameof(captain));
             if (mission == null) throw new ArgumentNullException(nameof(mission));
-            if (_SessionTokens == null || !_Settings.Mcp.MissionScopedTokens) return null;
-            if (String.IsNullOrEmpty(mission.TenantId) || String.IsNullOrEmpty(mission.UserId)) return null;
+            if (_RunTokens == null) return null;
             // A model profile can raise the runtime ceiling up to TimeoutPolicyResolver.MaxScale times the global (RS-8.8).
-            int runtimeMinutes = _Settings.MaxMissionRuntimeMinutes > 0 ? (int)Math.Ceiling(_Settings.MaxMissionRuntimeMinutes * TimeoutPolicyResolver.MaxScale) : 24 * 60;
-            TimeSpan lifetime = TimeSpan.FromMinutes(runtimeMinutes + 30);
-            return _SessionTokens.CreateMissionScopedToken(mission.TenantId!, mission.UserId!, mission.Id, captain.Id, lifetime).Token;
+            int runtimeMinutes = _Settings.MaxMissionRuntimeMinutes > 0 ? (int)Math.Ceiling(_Settings.MaxMissionRuntimeMinutes * TimeoutPolicyResolver.MaxScale) : 7 * 24 * 60;
+            return await _RunTokens.MintForMissionAsync(mission, captain, TimeSpan.FromMinutes(runtimeMinutes + 30), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -632,6 +633,7 @@ namespace Armada.Server
         /// </summary>
         public async Task<int> HandleLaunchAgentAsync(Captain captain, Mission mission, Dock dock)
         {
+            using IDisposable logScope = RunLogScope.Push(mission.LineageId);
             Captain currentEligibility = await _Database.Captains.ReadAsync(captain.Id).ConfigureAwait(false) ?? captain;
             CaptainEligibility.RequireActive(currentEligibility);
             _Logging.Info(_Header + "launching " + captain.Runtime + " agent for captain " + captain.Id);
@@ -679,6 +681,7 @@ namespace Armada.Server
 
             int processId;
             RuntimeLogin? launchLogin = null;
+            string? runTokenId = null;
             try
             {
                 AgentLaunchPlan plan = await LaunchPlanner.PlanAsync(new AgentLaunchContext
@@ -693,6 +696,7 @@ namespace Armada.Server
                     FinalMessageFilePath = finalMessageFilePath
                 }).ConfigureAwait(false);
                 launchLogin = plan.Login;
+                runTokenId = plan.Mcp.RunTokenId;
                 processId = await AgentLaunchPlanStarter.StartAsync(runtime, plan).ConfigureAwait(false);
             }
             catch (Exception ex)
@@ -729,6 +733,7 @@ namespace Armada.Server
             {
                 _ProcessToCaptain[processId] = captain.Id;
                 _ProcessToMission[processId] = mission.Id;
+                if (runTokenId != null) _ProcessRunTokens[processId] = runTokenId;
             }
             _PendingLaunches.TryRemove(launchKey, out _);
 
@@ -1088,6 +1093,7 @@ namespace Armada.Server
         /// </summary>
         public async Task HandleAgentProcessExitedAsync(int processId, int? exitCode, string captainId, string missionId)
         {
+            await RevokeRunTokenAsync(processId, "the process exited").ConfigureAwait(false);
             _ProcessProviderErrors.TryRemove(processId, out RuntimeProviderError? providerError);
             RuntimeExitInfo exitInfo = RuntimeFailureClassifier.Decide(exitCode, providerError);
 
@@ -1114,6 +1120,7 @@ namespace Armada.Server
             _Logging.Info(_Header + "stopping agent process " + captain.ProcessId.Value + " for captain " + captain.Id);
             int processId = captain.ProcessId.Value;
             _StoppingProcesses[processId] = 0;
+            await RevokeRunTokenAsync(processId, "the process was stopped").ConfigureAwait(false);
             try
             {
                 if (captain.Assignment?.Id != null && _RemoteMissionRuntimes.TryGetValue(captain.Assignment!.Id!, out RemoteAgentRuntime? remote))
@@ -1167,6 +1174,21 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        // Only the token of this process: the mission may already run again under a new one.
+        private async Task RevokeRunTokenAsync(int processId, string reason)
+        {
+            if (!_ProcessRunTokens.TryRemove(processId, out string? runTokenId)) return;
+            try
+            {
+                await _Database.RunTokens.RevokeAsync(runTokenId, reason).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                // The token also ends with the mission's status, so the exit is still handled.
+                _Logging.Warn(_Header + "could not revoke run token " + runTokenId + ": " + ex.Message);
+            }
+        }
 
         /// <summary>
         /// How the captain.launched message names the login: its name with the id in parentheses, or the id alone.

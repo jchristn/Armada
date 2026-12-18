@@ -275,7 +275,6 @@ namespace Test.Shared.Suites.Client
                 Captain replacement = (await c.Captains.RestartAsync(captain.Id))!;
                 AssertEqual(captain.Name, replacement.Name, "restart recreates the captain");
                 AssertNotEqual(captain.Id, replacement.Id, "with a new id");
-                await c.Captains.StopAllAsync();
                 await c.Captains.DeleteAsync(replacement.Id);
             }));
 

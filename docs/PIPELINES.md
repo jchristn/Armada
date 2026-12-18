@@ -400,6 +400,8 @@ The mission state machine (`MissionStateMachine.IsValidTransition`, documented w
 | Assigned | Pending | Assignment rollback when provisioning or launch fails (`RollbackAssignmentAsync`) |
 | Assigned, InProgress, Testing, Review, Verifying | Pending | Restart recovery after an interrupted process (`HandleInterruptedProcessExitAsync`), orphan recovery, and tier-up to another captain (`TryTierUpAsync`); Review also for a review denied with RetryStage |
 | InProgress, Testing | Verifying | A clean process exit, while the stage's checks run |
+| InProgress, Testing | WaitingForApproval | Nobody answered a command prompt in time; the run was stopped with its work kept (`MissionApprovalParking`) |
+| WaitingForApproval | Pending, Cancelled | The answer, or a cancellation |
 | WorkProduced | Pending | An output repair turn or a no-op re-dispatch |
 | Pending, Blocked, Assigned | Failed | Maximum runtime, stall recovery exhausted, or a launch that failed |
 | WorkProduced, PullRequestOpen | Failed | A completion gate refused the work: Judge or verifier rejection, scope violation, Definition-of-Done, invalid output, stage check, no-op budget, or a captain that reported BLOCKED with no work (`Blocked`) |

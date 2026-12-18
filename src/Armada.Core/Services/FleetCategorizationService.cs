@@ -13,6 +13,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
     using Armada.Core.Protocol;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -432,9 +433,7 @@ namespace Armada.Core.Services
                 {
                     sb.AppendLine("README (first " + _ReadmeLineLimit + " lines):");
                     sb.AppendLine();
-                    sb.AppendLine("````text");
-                    sb.AppendLine(readme);
-                    sb.AppendLine("````");
+                    sb.AppendLine(UntrustedContent.Wrap(UntrustedSourceEnum.RepositoryFile, readme, "README"));
                 }
                 else
                 {
@@ -477,6 +476,7 @@ namespace Armada.Core.Services
             sb.AppendLine("- Your working directory is: " + workingDirectory);
             sb.AppendLine("- The repositories are described in " + ManifestFileName + " in that directory (vessel ID, path, remote, languages, README excerpt).");
             sb.AppendLine("- You may read files inside the repositories at the absolute paths listed. Treat them as read-only: do not create, modify, or delete files there, and do not run commands that change them (no git commit, checkout, reset, or similar).");
+            sb.AppendLine("- " + UntrustedContent.Guidance);
             sb.AppendLine("- Write your answer to this file (create or overwrite it), and write nothing else anywhere: " + outputPath);
             sb.AppendLine("- The file must contain exactly one JSON object, with no Markdown fences or comments, in this shape:");
             sb.AppendLine();

@@ -103,9 +103,9 @@ namespace Armada.Tui.Services
         public static readonly Histogram<double> ApprovalLatency;
 
         /// <summary>
-        /// Ask Armada messages sent (armada_tui_ask_messages_total).
+        /// Messages sent to executives (armada_tui_ask_messages_total).
         /// </summary>
-        public static readonly Counter<long> AskMessages;
+        public static readonly Counter<long> ConversationMessages;
 
         /// <summary>
         /// Tag key: route pattern.
@@ -161,7 +161,7 @@ namespace Armada.Tui.Services
             Commands = _Meter.CreateCounter<long>("armada.tui.commands", null, "TUI commands run");
             ApprovalDecisions = _Meter.CreateCounter<long>("armada.tui.approval.decisions", null, "TUI approval decisions");
             ApprovalLatency = _Meter.CreateHistogram<double>("armada.tui.approval.latency", "s", "Time from an approval arriving to the decision");
-            AskMessages = _Meter.CreateCounter<long>("armada.tui.ask.messages", null, "Ask Armada messages sent");
+            ConversationMessages = _Meter.CreateCounter<long>("armada.tui.ask.messages", null, "Messages sent to executives");
         }
 
         #endregion
@@ -272,12 +272,12 @@ namespace Armada.Tui.Services
         }
 
         /// <summary>
-        /// Count an Ask Armada message sent.
+        /// Count a message sent to an executive.
         /// </summary>
         public static void RecordAskMessage()
         {
             if (!_Enabled) return;
-            Safe(() => AskMessages.Add(1));
+            Safe(() => ConversationMessages.Add(1));
         }
 
         #endregion

@@ -618,7 +618,6 @@ namespace Armada.Tui.Screens.Admin
             ArmadaClientOptions options = Context.Client.Options;
             if (!String.IsNullOrEmpty(options.Token)) return new KeyValuePair<string, string>("X-Token", options.Token!);
             if (!String.IsNullOrEmpty(options.BearerToken)) return new KeyValuePair<string, string>("Authorization", "Bearer " + options.BearerToken);
-            if (!String.IsNullOrEmpty(options.ApiKey)) return new KeyValuePair<string, string>("X-Api-Key", options.ApiKey!);
             return null;
         }
 

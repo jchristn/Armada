@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { FlatList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import type { AskActionProposal, AskMessage, AskTrackedWork, AskWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from '@armada/client/types/models';
+import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from 'armada-ai-client/types/models';
 import { cliRequestForMessage, proposalForMessage, workCardHosts, type StreamingTurn } from '@dashboard/lib/askConversation';
 import { permissionDeniedExplanation } from '@dashboard/lib/cliPermissions';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -22,21 +22,23 @@ export interface MessageListHandle {
 }
 
 interface MessageListProps {
-  messages: AskMessage[];
-  proposals: Record<string, AskActionProposal>;
-  trackedWork: AskTrackedWork[];
-  snapshots: Record<string, AskWorkSnapshot>;
+  messages: ConversationMessage[];
+  proposals: Record<string, Proposal>;
+  trackedWork: TrackedWork[];
+  snapshots: Record<string, TrackedWorkSnapshot>;
   hasMore: boolean;
   loadingOlder: boolean;
   onLoadOlder: () => void;
   streaming: StreamingTurn | null;
   turnActive: boolean;
+  /** Messages that wait for the next answer. */
+  queuedMessageIds?: string[];
+  /** Why the turn cannot start yet, or null. */
+  waitDetail?: string | null;
   waitingText: string;
   captainName: string | null;
   captainNames: Record<string, string>;
-  busyProposalId: string | null;
-  onApprove: (proposal: AskActionProposal) => void;
-  onReject: (proposal: AskActionProposal) => void;
+  onProposalDecided: (proposal: Proposal) => void;
   highlightedWorkId: string | null;
   emptyState: ReactElement;
   turnError: string | null;
@@ -64,12 +66,12 @@ function metricsOf(event: NativeSyntheticEvent<NativeScrollEvent>): ScrollMetric
 export const MessageList = forwardRef<MessageListHandle, MessageListProps>(function MessageList(props, ref) {
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
-    captainName, captainNames, busyProposalId, onApprove, onReject, highlightedWorkId, emptyState, turnError,
-    cliPermissions, onCliDecided, cliResolution,
+    captainName, captainNames, onProposalDecided, highlightedWorkId, emptyState, turnError,
+    cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail,
   } = props;
   const { t } = useLocale();
   const { colors } = useTheme();
-  const listRef = useRef<FlatList<AskMessage>>(null);
+  const listRef = useRef<FlatList<ConversationMessage>>(null);
   // Jumps (to a work card, to the newest message) scroll without animation under Reduce Motion.
   const reduceMotion = useReducedMotion();
   const animated = !reduceMotion;
@@ -173,7 +175,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
   const showWaiting = turnActive && (!streaming || (!streaming.text && streaming.tools.length === 0));
   const cliState = { cliPermissions };
 
-  const renderItem = ({ item: message }: { item: AskMessage }) => {
+  const renderItem = ({ item: message }: { item: ConversationMessage }) => {
     const workId = message.trackedWorkId ?? message.trackedWork?.id ?? null;
     const hosted = !!workId && hosts[workId] === message.id;
     const work = workId ? workById.get(workId) ?? message.trackedWork ?? null : null;
@@ -185,11 +187,10 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
     return (
       <MessageView
         message={message}
+        queued={!!queuedMessageIds?.includes(message.id)}
         proposal={proposal}
         captainName={(message.captainId && captainNames[message.captainId]) || captainName}
-        proposalBusy={!!proposal && busyProposalId === proposal.id}
-        onApprove={onApprove}
-        onReject={onReject}
+        onProposalDecided={onProposalDecided}
         workCard={card}
         cliRequest={message.kind === 'CliPermission' ? cliRequestForMessage(cliState, message) : null}
         onCliDecided={onCliDecided}
@@ -224,7 +225,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
         </View>
       ) : null}
       {/* The visible line rotates; the spoken label stays put so TalkBack says it once, not on every rotation. */}
-      {showWaiting ? <AppText muted style={styles.waiting} testID="ask-waiting" accessibilityLabel={t('Thinking...')} accessibilityLiveRegion="polite">{waitingText || t('Thinking...')}</AppText> : null}
+      {showWaiting ? <AppText muted style={styles.waiting} testID="ask-waiting" accessibilityLabel={t('Thinking...')} accessibilityLiveRegion="polite">{waitDetail || waitingText || t('Thinking...')}</AppText> : null}
       {turnError && !turnActive ? (
         <View style={[styles.error, { borderColor: colors.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="ask-turn-error">
           <AppText color="danger">{t('The captain turn failed: {{reason}}', { reason: turnError })}</AppText>

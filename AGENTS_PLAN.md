@@ -1083,7 +1083,7 @@ Ask Armada is, outside every section.
 
 | Place | Address | From |
 |---|---|---|
-| Executives | `/executives` opens the person's last one. `/executives/{id}` with `?tab=conversations`, `desk`, `orders`, `reports`, `members`. A conversation is `/conversations/{id}` | AG-2.39. Orders and Reports from AG-5.24 |
+| Executives | `/executives` opens the person's last one. `/executives/new` creates one. `/executives/{id}` with `?tab=conversations`, `desk`, `orders`, `reports`, `members`. A conversation is `/conversations/{id}` | AG-2.39. Orders and Reports from AG-5.24 |
 | Organization | `/organization` with `?tab=chart`, `employees`, `directory`, `peers`, `templates`, `orders` | AG-1.29 for the first two, then AG-3.24, AG-4.28 and AG-5.24 |
 | An employee | `/employees/{id}` with `?tab=overview`, `definition`, `authority`, `activity`, `history`, `agent-card` | AG-1.29. Authority and Activity from AG-2.39, Agent Card from AG-3.24 |
 | A standing order, a trigger, a wake | `/standing-orders/{id}`, `/triggers/{id}`, `/wakes/{id}` | AG-5.24 |
@@ -1132,10 +1132,12 @@ concept, the reason is nearly always that the act is a person's and MCP carries 
 | Conversation and turn | `/conversations` | `create_conversation`, `send_conversation_message`, `cancel_turn`; `conversations` | `armada executive say`, `armada employee say` | `ConversationsClient` | `conversation.*`, `turn.changed` | `ath_` (kept), `trn_` |
 | Needs You and proposals | `/inbox`, `/inbox/{id}/answer` | `answer_inbox_item`, `snooze_inbox_item`; `proposals` | `armada inbox` | `InboxClient` | `proposal.*` | `aap_` (kept) |
 | Authority | `/employees/{id}/authority` | `grant_authority`, `revoke_authority`, `preview_authority`, `request_authority`, `act_for_team` | `armada authority` | `AuthorityClient` | | `aui_` |
+| Command policy of an employee | `/employees/{id}/cli-permission-policy` | `set_employee_cli_permission_policy` | | `CliPermissionsClient` | | |
 | Sessions, personal tokens, harness tokens and Harbor credentials | `/credentials`, `/credentials/{id}/reveal` | none. Creating a credential, revealing one and lending it a permission are a person's acts | `armada login`, `armada token` | `CredentialsClient` | `credential.revealed` | `crd_` (kept) |
 | Reveal record | `/reveals` | `reveals` | `armada token reveals`, `armada secret reveals` | `CredentialsClient`, `SecretsClient` | `credential.revealed`, `secret.revealed` | `rvl_` |
 | Elevation | `/account/elevate` | none | A prompt before the act | `AuthClient` | | none |
 | Run token | none. The Admiral mints one at each launch | none | none | none | | `rtk_` |
+| Account notice | `/account-notices` | none | | `UsersClient` | `account.changed_from_outside` | `acn_` |
 | Upgrade report | `/upgrade/report` | none | `armada doctor --upgrade-check` | `ServerClient` | | `upr_` |
 | Lineage | `/lineages` | `get_lineage`; `lineages` | `armada lineage` | `LineagesClient` | `lineage.changed` | `lin_` |
 | Freeze | `/freezes` | `freeze`, `preview_freeze`, `unfreeze`; `freezes` | `armada freeze`, `armada unfreeze` | `FreezesClient` | `freeze.changed` | `frz_` |
@@ -2325,22 +2327,22 @@ on 2026-12-16 (D9 to D19), so no later work waits on one.
   behind the gate imitates a model and this imitates a captain. `E2E.ScriptedCaptain` (5 of 5): ten captains run one
   mission each with a real dock, commit, submission and landing in 15 to 21 seconds, and ten hold three turns each
   in 1.5 seconds. The suites that share the stub pass.
-- [!] **AG-0.19** Baselines on `main` at `325f9caaf`, the commit 2.0.0 branched from. Every row of the readiness
-  report that says baseline means these. Human attention per shipped change on the maintainer's Admiral over the
-  last 30 days, by the definition in [Measures](#measures), from the terms 1.x stores (inbox items resolved,
-  approvals, retries, cancellations, and Ask messages and manual dispatches after the first, per landed mission),
-  with a note of each term 1.x cannot supply, plus a one-week diary of the acts Armada cannot see, such as
-  publishing by hand. The reliability gate result. Dispatch latency and queries per pass. The tokens `tools/list`
-  costs each kind of caller. Counts of routes, tools, WebSocket commands, CLI commands and parity entries. Recorded
-  in the Validation log. Evidence: 2026-12-16, what could be measured without Joel. Counts from the 1.0 surface
-  file: 582 REST routes, 300 MCP tools, 68 WebSocket commands, 89 events, 131 CLI commands, 415 settings, and 761
-  TUI and 813 VS Code parity entries. `tools/list`: 89,600 tokens for every caller but an ApiEndpoint mission
-  (AG-0.28). Benchmarks of `325f9caaf` are in `benchmarks/baselines/1.8.0`, taken while other work ran: one mission
-  is admitted in 7 ms at the median with ten free captains, 475 database queries a minute with 50 missions waiting
-  (472 in 1.5.0), 9.3 to 9.5 missions a second with 100 captains and 1.1 to 1.3 with ten. Left with Joel, and
-  nothing waits for it: where his working Admiral keeps its data, from which human attention is computed
-  (`~/.armada/armada.db` has no mission from the last 30 days), his one-week diary, and a gate run on 1.8.0. The
-  last gate report is for 1.7.0, 48 of 48.
+- [x] **AG-0.19** Baselines on `main` at `325f9caaf`, the commit 2.0.0 branched from. Every row of the readiness
+  report that says baseline means these. Human attention per shipped change on the maintainer's Admiral over the last
+  30 days, by the definition in [Measures](#measures), from the terms 1.x stores (inbox items resolved, approvals,
+  retries, cancellations, and Ask messages and manual dispatches after the first, per landed mission), with a note of
+  each term 1.x cannot supply, plus a one-week diary of the acts Armada cannot see, such as publishing by hand. The
+  reliability gate result. Dispatch latency and queries per pass. The tokens `tools/list` costs each kind of caller.
+  Counts of routes, tools, WebSocket commands, CLI commands and parity entries. Recorded in the Validation log.
+  Evidence: 2026-12-16, what could be measured without Joel. Counts from the 1.0 surface file: 582 REST routes, 300
+  MCP tools, 68 WebSocket commands, 89 events, 131 CLI commands, 415 settings, and 761 TUI and 813 VS Code parity
+  entries. `tools/list`: 89,600 tokens for every caller but an ApiEndpoint mission (AG-0.28). Benchmarks of
+  `325f9caaf` are in `benchmarks/baselines/1.8.0`, taken while other work ran: one mission is admitted in 7 ms at the
+  median with ten free captains, 475 database queries a minute with 50 missions waiting (472 in 1.5.0), 9.3 to 9.5
+  missions a second with 100 captains and 1.1 to 1.3 with ten. Closed 2026-12-18 without the three parts that needed
+  Joel, who asked that nothing wait on them: `~/.armada/armada.db` holds no mission from the last 30 days, so human
+  attention per shipped change has no 1.x baseline and the readiness report shows 2.0.0 measures without one; no
+  diary; the reliability baseline is the 1.7.0 gate report, 48 of 48. Not committed.
 - [x] **AG-0.20** Hosted mode status. `SAAS_PLATFORM_PLAN.md` has no completion marks, the changelog lists its
   features as added, and `docs/SECURITY_REVIEW.md` does not mention hosted mode. Establish what is built and tested,
   and mark each hosted-mode item in this plan (AG-2.23, AG-3.16, AG-4.20, AG-5.16, AG-6.17, AG-7.17, AG-8.22,
@@ -3001,7 +3003,7 @@ an admin with no identity, person-only acts, stored turns and the first guards. 
 plan and is built in two groups: the access group (AG-2.1 to AG-2.11) lands and passes its suites before the
 executive group starts.
 
-- [ ] **AG-2.1** Employees as principals. A run token (`run_tokens`: tenant, employee, the turn or mission it
+- [x] **AG-2.1** Employees as principals. A run token (`run_tokens`: tenant, employee, the turn or mission it
   belongs to, lineage, scope, expiry) is a random value stored by its hash. It replaces `CreateThreadScopedToken`
   and `CreateMissionScopedToken`, whose tokens are encrypted blobs that nothing can look up or revoke. On every call
   the Admiral finds the row and checks that its run is still going, so a token stops working when its run ends. When
@@ -3015,8 +3017,10 @@ executive group starts.
   when the owner has them, is deleted, and `mcp.missionScopedTokens` is removed, because every employee run has a
   token. A runtime that cannot be handed one (AG-0.17 lists them, and Antigravity is one today) runs with no Armada
   tools and reports through its output, as it does now. `docs/CAPTAINS.md` says which duties such a captain can
-  serve. Evidence:
-- [ ] **AG-2.2** Authority. `employee_authority_items`: kind, scope rows (fleets, vessels, workspace kinds, landing
+  serve. Evidence: `Services.RunTokens`, `E2E.EmployeeTokens`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test
+  fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture;
+  16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.2** Authority. `employee_authority_items`: kind, scope rows (fleets, vessels, workspace kinds, landing
   modes, pipelines, captains, logins, runtimes, tiers, registries, channels, accounts, tool servers, retune classes,
   subtrees), `Delegable`, the granting person, an optional expiry. `AuthorityService.Evaluate(actor, act)` is the
   single owner and returns Allowed with the item that allows it, NeedsApproval with the approver chain, or Refused
@@ -3024,7 +3028,10 @@ executive group starts.
   own rights: when the granting person loses a permission or leaves the tenant, the items they granted stop applying
   and the executive's owner is told. The kinds are the sixteen of [Authority and autonomy](#authority-and-autonomy),
   and a kind whose subject arrives in a later iteration is declared here and first granted there. Evidence:
-- [ ] **AG-2.3** Tool action classes. Every MCP tool declares, in `McpToolAuthorizationRegistry`, an action class
+  `Services.AuthorityDecisionTable`, `Database.Authority`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test
+  fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture;
+  16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.3** Tool action classes. Every MCP tool declares, in `McpToolAuthorizationRegistry`, an action class
   (Read, Act, Approve, Administer) and the authority kind it needs. A tool with no declaration is refused for
   employees, and `E2E.AuthorizationCoverage` fails on one. The three hand-kept lists in `AskToolPolicy` (gate
   exempt, thread forbidden, read only) are replaced by the declarations. Mission runs go through the same
@@ -3032,8 +3039,10 @@ executive group starts.
   with a command override pass on the registry tier alone. The duty's tool classes are checked on the same path for
   every call, which turns the tool scope from a hint in the instruction file into a rule the Admiral applies.
   `tools/list` applies the same declarations, so a caller is shown only what it may call ([Tool list
-  budgets](#tool-list-budgets)). Evidence:
-- [ ] **AG-2.4** Person-only acts, and the approvals a person can lend. One table in code, `PersonOnlyActs`, lists
+  budgets](#tool-list-budgets)). Evidence: `E2E.AuthorityFuzz`, `E2E.AuthorizationCoverage`; run of 2026-12-17:
+  4,016 of 4,027 on SQLite (3 test fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on
+  PostgreSQL (1 failed, the same fixture; 16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.4** Person-only acts, and the approvals a person can lend. One table in code, `PersonOnlyActs`, lists
   every act in the table of [Authority and autonomy](#authority-and-autonomy) with the routes, tools and commands
   that perform it, and both authorization registries read it. `AuthorityService` refuses those acts to a run token,
   a peer, a harness token, a personal token, a Harbor credential and any other caller that is not a person's
@@ -3059,7 +3068,10 @@ executive group starts.
   session, a password or a credential, and fails when one is missing from the table.
   `DeploymentService.ApproveAsync` already writes `ApprovedByUserId`, and the check makes that id a person's in
   every case. The deny tools stay, and `deny_deployment`, which does not exist today, is added. Evidence:
-- [ ] **AG-2.5** Local access, as Joel answered AG-0.13. `armada login` signs a person in and stores a credential
+  `Services.PersonOnly`, `E2E.DelegatedApproval`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures
+  failed, fixed and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture; 16
+  skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.5** Local access, as Joel answered AG-0.13. `armada login` signs a person in and stores a credential
   that belongs to them in the CLI's existing profile store (`armada profile`), in the OS keychain where there is one
   and otherwise in a file only they can read. `--token` and `ARMADA_TOKEN` keep working, with a personal token
   (AG-2.6). The CLI, the TUI, `server stop` and `server restart` use the profile. A Harbor on the same machine pairs
@@ -3069,8 +3081,11 @@ executive group starts.
   `settings.json`. On a shared OS account a captain can still read its person's stored credential. That is the
   Shared account level of [Containment](#containment), and `armada login` says so when it finds captains on the same
   account. A stored session answers ordinary calls and nothing a person alone may do until its person proves they
-  are present (AG-2.7), so the copy a captain can read approves nothing. Evidence:
-- [ ] **AG-2.6** The first credential, and installations nobody signs in to by hand. A new installation seeds no
+  are present (AG-2.7), so the copy a captain can read approves nothing. Evidence: `Services.HelmRemoteTarget`,
+  `E2E.AuthApi`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures failed, fixed and rerun 101 of 101; 8
+  skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture; 16 skipped), upgrade from 1.7.0 9 of 9 on
+  both. Not committed.
+- [x] **AG-2.6** The first credential, and installations nobody signs in to by hand. A new installation seeds no
   known password and no token: the first administrator's password is generated and shown once at first start, or
   taken from `ARMADA_INITIAL_ADMIN_PASSWORD`, which captain launches already strip from their environment. An
   upgraded installation that still has `admin@armada` with the default password, or the bearer token `default`,
@@ -3094,15 +3109,17 @@ executive group starts.
   store or in a file only the Admiral's account can read, and the secret store of AG-4.1 uses the same key. The
   upgrade hashes the tokens of a 1.x installation and encrypts their copies in one step, and it rebuilds
   `credentials` without `bearer_token`, a `TEXT NOT NULL UNIQUE` column that SQLite cannot drop in place. The
-  pre-upgrade backup still holds those tokens in the clear and they still work, so
-  `armada token rotate --issued-before-upgrade` replaces every one of them in a single step, and each owner reads
-  the new value through reveal (AG-2.8). A session and a run token keep no copy. A container or a Kubernetes pod
-  gets its first one from a one-time enrollment code: a person creates one with `armada token enroll` from an
-  elevated session, or a deployment sets `ARMADA_ENROLLMENT_CODE` on the Admiral and on the pod, and the Admiral
-  accepts it once. The item includes a table of everything that sent `X-Api-Key` in 1.8.0 (the CLI, the TUI, Harbor
-  discovery, the test fixtures, `scripts/common/e2e-split-mode.sh`, the install-verify smoke test, the harness
-  guides) and what each one uses now. `E2E.FirstCredential` holds the rules. Evidence:
-- [ ] **AG-2.7** Elevation. A stored session shows that its person signed in once, and a session the CLI or the TUI
+  pre-upgrade backup still holds those tokens in the clear and they still work, so `armada token rotate
+  --issued-before-upgrade` replaces every one of them in a single step, and each owner reads the new value through
+  reveal (AG-2.8). A session and a run token keep no copy. A container or a Kubernetes pod gets its first one from a
+  one-time enrollment code: a person creates one with `armada token enroll` from an elevated session, or a
+  deployment sets `ARMADA_ENROLLMENT_CODE` on the Admiral and on the pod, and the Admiral accepts it once. The item
+  includes a table of everything that sent `X-Api-Key` in 1.8.0 (the CLI, the TUI, Harbor discovery, the test
+  fixtures, `scripts/common/e2e-split-mode.sh`, the install-verify smoke test, the harness guides) and what each one
+  uses now. `E2E.FirstCredential` holds the rules. Evidence: `E2E.FirstCredential`, `Database.CredentialUpgrade`;
+  run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055
+  of 1,072 on PostgreSQL (1 failed, the same fixture; 16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [-] **AG-2.7** Elevation. A stored session shows that its person signed in once, and a session the CLI or the TUI
   keeps on disk can be read by any process on that account, the person's own coding agent among them.
   `POST /api/v1/account/elevate` issues proof that the person is present. It takes the session with the person's
   password, or with a secret the client registered at sign-in and keeps where the device releases it only to its
@@ -3119,7 +3136,7 @@ executive group starts.
   in a dialog, and the phone uses its biometric check. Failed attempts are counted and slowed for each account.
   `E2E.Elevation` holds the rules: refused without one, accepted with one, ended by time, by sign-out and by a
   restart, bound to its session, and absent from disk after a CLI run. Evidence:
-- [ ] **AG-2.8** Reveal a token (D9). `POST /api/v1/credentials/{id}/reveal` returns the value of a personal token,
+- [x] **AG-2.8** Reveal a token (D9). `POST /api/v1/credentials/{id}/reveal` returns the value of a personal token,
   a harness token or a Harbor credential, and from Phase 4 of a peer's credential. It takes the elevated session of
   a tenant admin (AG-2.7), with a reason. An admin never reveals a credential whose owner outranks them: a tenant
   admin is refused a global admin's token, whichever tenant it sits in. A global admin can reveal another tenant's
@@ -3134,23 +3151,27 @@ executive group starts.
   route and its command on anything that arrived through the relay (AG-1.32), so a token never crosses it. The
   record is read through `GET /api/v1/reveals` and the `enumerate` type `reveals`, by a tenant's admins for their
   tenant and by an owner for their own tokens. The docs say what the copy costs: whoever holds both the database and
-  the master key holds every stored token. Evidence:
-- [ ] **AG-2.9** Harness entries and the stdio bridge. `armada mcp install` writes an Armada entry into a harness's
-  own configuration, and with `isolateCaptainLaunch` off, which is the default, a captain launched on that host
-  loads the same entry. In 2.0.0 the entry holds a harness token minted for the person who ran the install: it acts
-  with that person's permissions, is refused every person-only act except a kind of approval its owner lent it
-  (AG-2.4), is accepted on the MCP endpoint and nowhere else, and can be listed and revoked. `armada mcp stdio`
-  stops opening the database and becomes a bridge to the running Admiral. When its environment holds a run token,
-  the bridge uses that and ignores the entry's own credential. An employee's run always launches isolated, whatever
-  the setting says, so its configuration holds its run token and nothing else. For a runtime that cannot keep the
+  the master key holds every stored token. Evidence: `E2E.TokenReveal`; run of 2026-12-17: 4,016 of 4,027 on SQLite
+  (3 test fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same
+  fixture; 16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.9** Harness entries and the stdio bridge. `armada mcp install` writes an Armada entry into a harness's
+  own configuration, and in 1.x a captain launched on that host loaded the same entry unless `isolateCaptainLaunch`
+  was on. That setting is removed: every captain launches isolated. In 2.0.0 the entry holds a harness token minted
+  for the person who ran the install: it acts with that person's permissions, is refused every person-only act except
+  a kind of approval its owner lent it (AG-2.4), is accepted on the MCP endpoint and nowhere else, and can be listed
+  and revoked. `armada mcp stdio` stops opening the database and becomes a bridge to the running Admiral. When its
+  environment holds a run token, the bridge uses that and ignores the entry's own credential. An employee's run always
+  launches isolated, so its configuration holds its run token and nothing else. For a runtime that cannot keep the
   host's entry out of a launch (Antigravity reads MCP servers only from its profile), the launch refuses to start an
   employee's run while the profile holds an Armada entry, and `armada doctor` reports the entry. The sixteen harness
-  guides, the README section on setup, `FAST_TRACK_SETUP.md` and `SECURITY.md` are rewritten in the same commit, so
-  no documented setup stops working without a line that says why. Captain chat, which tests a seat and is nobody's
+  guides, the README section on setup, `FAST_TRACK_SETUP.md` and `SECURITY.md` are rewritten in the same commit, so no
+  documented setup stops working without a line that says why. Captain chat, which tests a seat and is nobody's
   employee, launches isolated too and is handed no Armada token. An ApiEndpoint chat loses the session token it is
   minted in 1.8.0 and a CLI chat no longer sees the host's entry, so neither can call an Armada tool (AG-0.23).
-  `E2E.HarnessTokens` holds the rules. Evidence:
-- [ ] **AG-2.10** Containment levels, the first two. Armada works out the level of each captain's host from facts it
+  `E2E.HarnessTokens` holds the rules. Evidence: `E2E.HarnessTokens`; merged run of 2026-12-17: 4,980 of 5,000 on
+  SQLite (14 skipped; 6 failed, fixed and their suites rerun green), 1,081 of 1,097 on PostgreSQL (16 skipped),
+  upgrade from 1.7.0 9 of 9 on both. No real harness was run yet; AG-2.47 uses one. Not committed.
+- [-] **AG-2.10** Containment levels, the first two. Armada works out the level of each captain's host from facts it
   can check: whether the captain runs on the Admiral's host and OS account, whether the Admiral's data directory and
   credential store are readable by any other account, and whether the host is a Harbor of its own. `armada doctor`
   reports the level, names an employee that holds `Land`, `Hire` or a wider item and shares a Harbor with other
@@ -3161,7 +3182,7 @@ executive group starts.
   under a second OS account on the Admiral's machine without a display, fix what prevents it, and write the recipe
   into `docs/CONTAINMENT.md`, with the routing that gives an executive a Harbor its contributors do not share.
   AG-8.8 adds the third level. Evidence:
-- [ ] **AG-2.11** Stored turns. 1.8.0 keeps a running turn in memory (`AskTurnCoordinator._Running`), beside the
+- [x] **AG-2.11** Stored turns. 1.8.0 keeps a running turn in memory (`AskTurnCoordinator._Running`), beside the
   message rows. `turns` (`trn_`) stores it: the employee and revision, the conversation or inbox item it answers,
   the lineage with hop and depth, the run token, the captain, and a state with checked transitions (Queued, Running,
   Finished, Failed, Cancelled, Interrupted). A `TurnRecoveryTable`, beside the mission one, decides what happens to
@@ -3169,8 +3190,10 @@ executive group starts.
   employee is told which acts the interrupted one had already made, from the audit rows. Turns are admitted by the
   dispatcher that admits missions, under the same limits per captain, login and host, and a turn that cannot start
   waits with a typed reason. `Services.TurnRecovery` stops the Admiral at every transition and checks what it finds.
-  Evidence:
-- [ ] **AG-2.12** Offices. A thread becomes a conversation: the five `ask_*` tables are renamed (`conversations`,
+  Evidence: `Services.TurnRecovery`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures failed, fixed and
+  rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture; 16 skipped), upgrade from
+  1.7.0 9 of 9 on both. Not committed.
+- [-] **AG-2.12** Offices. A thread becomes a conversation: the five `ask_*` tables are renamed (`conversations`,
   `conversation_messages`, `conversation_tool_calls`, `proposals`, `tracked_work`), existing rows keep their ids,
   and each conversation gains `employee_id`, backfilled to the built-in executive. `office_members` lists who may
   talk to an executive and who may approve for it. A conversation is visible to the person who started it and to the
@@ -3183,7 +3206,7 @@ executive group starts.
   a notice that would go to an owner goes to the tenant's admins. Until then each person approves what is proposed
   in their own conversations with it, as in 1.8.0, and every migrated conversation stays private to the person who
   held it. An executive a person creates has one owner, who names its members and which of them approve. Evidence:
-- [ ] **AG-2.13** Executive turns. The prompt assembly in `AskTurnCoordinator` and `CaptainChatService` becomes
+- [x] **AG-2.13** Executive turns. The prompt assembly in `AskTurnCoordinator` and `CaptainChatService` becomes
   `ExecutiveTurnBuilder`: the `executive.system` template (the successor to `ask.system`), the executive's
   instructions from its active revision, a generated organization section (its team with duty and status, objectives
   it owns, open proposals, anything frozen), the conversation focus, the summary and the history. The captain comes
@@ -3191,44 +3214,58 @@ executive group starts.
   runtimes where `CaptainThreadMcpPlanner.SupportsApprovalGating` holds. The captain's own tools stay gated as F-27
   left them. Turn timeout, history depth and the other four turn settings move from `ask.*` to `executives.*` with
   their values, and an executive can carry its own. Each turn is a stored row (AG-2.11). Evidence:
-- [ ] **AG-2.14** Act inside limits. The wrapper that turns Ask tool calls into proposals (`AskActionService`)
+  `Services.ExecutiveTurns`, `Services.TurnRecovery`, `Database.ExecutiveTurnsMigration`; merged run of 2026-12-17:
+  5,543 of 5,564 on SQLite (15 skipped; 6 failed, fixed and their suites rerun green), 1,280 of 1,299 on PostgreSQL
+  (17 skipped; 2 failed, the same two), upgrade from 1.7.0 9 of 9 on both; dashboard 2,295, mobile 1,646, VS Code 253,
+  TypeScript 162, Python 205. Not committed.
+- [x] **AG-2.14** Act inside limits. The wrapper that turns Ask tool calls into proposals (`AskActionService`)
   evaluates each call instead: an allowed call runs as the executive and is recorded with the authority item that
   allowed it, and anything else becomes a proposal sent to the approver chain. When a person's message started the
   turn, the act must also be one that person could take themselves, and a turn that answers several people's queued
   messages is held to what all of them could do. The rule follows the request down the tree and through time. A
-  lineage records the people whose messages opened it, and `AuthorityService` checks every act in that lineage
-  against them, whichever employee performs it, so an assignment to a direct report carries the limit with it. An
-  objective the executive creates because a member asked stores that member, and the lineages it opens are checked
-  against the same person. Standing orders record the same when Phase 5 creates them (AG-5.5). A standing order the
-  executive made for itself acts for its owner, and a trigger's runs use only the part of the executive's authority
-  that a person chose for it (AG-5.7). `E2E.ActingFor` holds the rule. Thread-level auto-approve is removed, because
-  it is a second, coarser way to say what authority says exactly. The upgrade does not convert it. It lists the
-  conversations that had it on in a notice and offers their owner a grant with the same reach. When the speaker
-  lacks the permission, the act is not dropped: it becomes a proposal in the typed state `WaitingForApprover`, and
-  the conversation says who can approve it. A person whose request is one they could carry out themselves may
-  approve the proposal for it, whether or not the office names them as an approver. Evidence:
-- [ ] **AG-2.15** The office queue. A message that arrives while a turn is running is stored and answered by the
-  next turn, with messages that arrived together read together. The send returns `202` and its place in the queue
-  where 1.8.0 returned `409`. The in-memory report queue (`ScheduleReportAsync`) becomes stored inbox items in
+  lineage records the people whose messages opened it, and `AuthorityService` checks every act in that lineage against
+  them, whichever employee performs it, so an assignment to a direct report carries the limit with it. An objective
+  the executive creates because a member asked stores that member, and the lineages it opens are checked against the
+  same person. Standing orders record the same when Phase 5 creates them (AG-5.5). A standing order the executive made
+  for itself acts for its owner, and a trigger's runs use only the part of the executive's authority that a person
+  chose for it (AG-5.7). `E2E.ActingFor` holds the rule. Thread-level auto-approve is removed, because it is a second,
+  coarser way to say what authority says exactly. The upgrade does not convert it. It lists the conversations that had
+  it on in a notice and offers their owner a grant with the same reach. When the speaker lacks the permission, the act
+  is not dropped: it becomes a proposal in the typed state `WaitingForApprover`, and the conversation says who can
+  approve it. A person whose request is one they could carry out themselves may approve the proposal for it, whether
+  or not the office names them as an approver. Evidence: `E2E.ActingFor`, `E2E.AuthorityFuzz`, `Services.PersonOnly`;
+  merged run of 2026-12-17: 5,543 of 5,564 on SQLite (15 skipped; 6 failed, fixed and their suites rerun green), 1,280
+  of 1,299 on PostgreSQL (17 skipped; 2 failed, the same two), upgrade from 1.7.0 9 of 9 on both; dashboard 2,295,
+  mobile 1,646, VS Code 253, TypeScript 162, Python 205. The notice for a removed auto-approve names the matching
+  grant; the one-step form is in the TUI, the other clients follow in AG-2.39 and AG-2.40. Not committed.
+- [x] **AG-2.15** The office queue. A message that arrives while a turn is running is stored and answered by the next
+  turn, with messages that arrived together read together. The send returns `202` and its place in the queue where
+  1.8.0 returned `409`. The in-memory report queue (`ScheduleReportAsync`) becomes stored inbox items in
   `employee_inbox_items`, with the Pending, Delivered and Done states of [Persistence](#persistence) from the start.
   Phase 5 extends the table to every employee. A turn that reads messages from more than one person records each of
   them as a speaker. Cancelling a turn keeps the queue. A turn that cannot start says why, in the typed wait reasons
-  missions already use (no seat free, the login signed out, the allowance window exhausted, the scope frozen), and
-  the conversation shows the reason beside the queued message. Evidence:
-- [ ] **AG-2.16** Creating an executive. From a template or blank: a name and title, an owner, the captains it may
-  use, the fleets, vessels and workspace kinds it may touch, and an authority checklist. Nothing on the checklist is
-  ticked beforehand, and the form has no budget fields: a budget is set on the Guards page by someone who wants one.
-  Sixteen empty boxes are a poor place to start, so the form offers named starting points that the person picks on
-  purpose, each with its preview: Ask First (no authority), Dispatch (start work and choose pipelines and captains
-  on the fleets named), Run A Team (adds Hire, Retune and Retire inside a headcount) and Ship (adds Land or
-  OpenPullRequest on the vessels named). `preview_authority` answers in plain words what the executive could do
-  without asking and what it would ask for, before and after creation. It also says what Armada's authority does not
-  cover: work the executive dispatches runs under the command policy and containment level of its captains, and
-  under `Bypass` on a shared account a captain can run any command, a push with the host's credentials included. The
-  preview never says "would ask" about something a captain can do on its own host. When no captain supports approval
-  gating, the form says so and names the runtimes that do. Templates here: VP of Product and blank. The rest arrive
-  in Phase 10. Evidence:
-- [ ] **AG-2.17** Dispatch by an executive. `dispatch` and `create_mission` called by an employee are evaluated
+  missions already use (no seat free, the login signed out, the allowance window exhausted, the scope frozen), and the
+  conversation shows the reason beside the queued message. Evidence: `Services.OfficeQueue`, `E2E.OfficeQueue`; merged
+  run of 2026-12-17: 5,543 of 5,564 on SQLite (15 skipped; 6 failed, fixed and their suites rerun green), 1,280 of
+  1,299 on PostgreSQL (17 skipped; 2 failed, the same two), upgrade from 1.7.0 9 of 9 on both; dashboard 2,295, mobile
+  1,646, VS Code 253, TypeScript 162, Python 205. At most 50 messages wait in a conversation, then `409`; a note is
+  delivered at most three times. Not committed.
+- [x] **AG-2.16** Creating an executive. From a template or blank: a name and title, an owner, the captains it may
+  use, the fleets and vessels it may touch (workspace kinds join the form with AG-6.7, which gives missions one), and
+  an authority checklist. Nothing on the checklist is ticked beforehand, and the form has no budget fields: a budget
+  is set on the Guards page by someone who wants one. Sixteen empty boxes are a poor place to start, so the form
+  offers named starting points that the person picks on purpose, each with its preview: Ask First (no authority),
+  Dispatch (start work and choose pipelines and captains on the fleets named), Run A Team (adds Hire, Retune and
+  Retire inside a headcount) and Ship (adds Land or OpenPullRequest on the vessels named). `preview_authority` answers
+  in plain words what the executive could do without asking and what it would ask for, before and after creation. It
+  also says what Armada's authority does not cover: work the executive dispatches runs under the command policy and
+  containment level of its captains, and under `Bypass` on a shared account a captain can run any command, a push with
+  the host's credentials included. The preview never says "would ask" about something a captain can do on its own
+  host. When no captain supports approval gating, the form says so and names the runtimes that do. Templates here: VP
+  of Product and blank. The rest arrive in Phase 10. Evidence: `Services.ExecutiveCreation`, `E2E.ExecutiveCreation`,
+  `ExecutiveCreate.test.tsx`; main tree, 2026-12-17: 1,044 of 1,045 on SQLite, the failure fixed and rerun green;
+  worktree: 110 of 110 on PostgreSQL. Not committed.
+- [x] **AG-2.17** Dispatch by an executive. `dispatch` and `create_mission` called by an employee are evaluated
   against `Dispatch` (scope and parallel limit), `ChoosePipeline` and `ChooseCaptain`: every `captainTarget` and
   `requestedCaptainId` must resolve inside the allowed set, with `Strict` meaning what it means today. The allowed
   set is written on the voyage and on each of its missions when they are created, and on a mission dispatched
@@ -3238,15 +3275,21 @@ executive group starts.
   `NoCaptainInAllowedSet`. An employee adds a mission only to a voyage of its own lineage, and its `update_mission`
   cannot move a mission to another voyage. Landing is settled at the same moment (AG-2.18). Voyages and missions
   record `RequestedByEmployeeId`, and selection decisions record the new source `Executive`. Evidence:
-- [ ] **AG-2.18** Landing under authority. A voyage lands by its landing mode, which falls back from the voyage to
-  the vessel to the settings and ends at `MergeAndPush` (`MissionHierarchyService`), so an executive with `Dispatch`
-  alone could otherwise merge and push. An employee's dispatch needs `Land` for the mode in effect on the vessel, or
+  `Services.DispatchTerms`, `Database.DispatchTerms`; merged run: 628 of 629 on SQLite (1 skipped), 239 of 244 on
+  PostgreSQL (5 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.18** Landing under authority. A voyage lands by its landing mode, which falls back from the voyage to the
+  vessel to the settings and ends at `MergeAndPush` (`MissionHierarchyService`), so an executive with `Dispatch` alone
+  could otherwise merge and push. An employee's dispatch needs `Land` for the mode in effect on the vessel, or
   `OpenPullRequest` when the mode opens a pull request. Without it the voyage and each of its missions are created
-  with landing held, and so is a mission dispatched outside a voyage, which would otherwise land by the vessel's
-  mode. Held missions stop at finished work, as they do under the mode `None`, and a proposal to land goes to the
-  approvers with the diff. A vessel's protected-branch settings are enforced in every landing path (local merge,
-  merge and push, pull request, merge queue) for people and employees alike. Evidence:
-- [ ] **AG-2.19** Lineage. `lineages` (`lin_`): root kind (Person, Objective, Schedule, Trigger, Peer), root
+  with landing held, and so is a mission dispatched outside a voyage, which would otherwise land by the vessel's mode.
+  Held missions stop at finished work, as they do under the mode `None`, and a proposal to land goes to the approvers
+  with the diff. A vessel's protected-branch settings are enforced in every landing path (local merge, merge and push,
+  pull request, merge queue) for people and employees alike. Evidence: `Services.LandingEnforcement`,
+  `Services.LandingProposals`, `E2E.LandingAuthority`; merged run of 2026-12-17: 5,543 of 5,564 on SQLite (15 skipped;
+  6 failed, fixed and their suites rerun green), 1,280 of 1,299 on PostgreSQL (17 skipped; 2 failed, the same two),
+  upgrade from 1.7.0 9 of 9 on both; dashboard 2,295, mobile 1,646, VS Code 253, TypeScript 162, Python 205. A moved
+  branch makes the proposal stale and asks again. Not committed.
+- [x] **AG-2.19** Lineage. `lineages` (`lin_`): root kind (Person, Objective, Schedule, Trigger, Peer), root
   reference, root executive, the people it runs for (AG-2.14), the lineage that caused it and the root of that chain
   (both set by the server from the acting run and never taken from a caller), running counters (turns, missions,
   highest hop, greatest depth), state (Open, Frozen, Closed). `LineageContext` is the one place that decides how
@@ -3258,7 +3301,10 @@ executive group starts.
   here as the single owner of every guard, with its decision table, its suite, the `guard_events` table (`gev_`)
   that every trip writes to, and its first rows: the lineage work ceiling, lineage age, roots opened and runs per
   day. Each later iteration adds the rows for what it introduces, and AG-7.10 completes the table. Evidence:
-- [ ] **AG-2.20** Freezes. `freezes` (`frz_`): scope (Employee, Subtree, Lineage, Tenant, and Server for a global
+  `Services.LoopGuard`, `Services.Lineage`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures failed,
+  fixed and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture; 16 skipped),
+  upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.20** Freezes. `freezes` (`frz_`): scope (Employee, Subtree, Lineage, Tenant, and Server for a global
   admin), reason, who placed it (person, manager, guard), whether running work is cancelled, state.
   `MissionAdmissionPipeline` returns the typed blocker `Frozen`, turns are refused with the same code, tokens for
   cancelled work are revoked, a run left to finish keeps only its finishing calls (AG-2.1) and its landing waits for
@@ -3270,48 +3316,58 @@ executive group starts.
   of the frozen scope's approver set (AG-2.21), a tenant admin for the tenant and a global admin for the server, and
   a guard's freeze is released only by a person. A preview lists the work a freeze would hold and, with cancel, the
   runs it would stop. Every freeze and release records who, when, from which client and why, and a Freezes list
-  shows them with the work each one holds. Evidence:
-- [ ] **AG-2.21** Approvals. The approver set is the executive's owner, the approvers named on its office and tenant
+  shows them with the work each one holds. Evidence: `Services.Freezes`, `E2E.Freezes`; run of 2026-12-17: 4,016 of
+  4,027 on SQLite (3 test fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1
+  failed, the same fixture; 16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.21** Approvals. The approver set is the executive's owner, the approvers named on its office and tenant
   admins, replacing "only the thread owner". For one proposal it also includes the person whose request raised it,
   when the act is one that person could take themselves (AG-2.14). A proposal carries the actor, the act, the
   authority that is missing, the executive's reason and what its answer would be based on (a branch head, a plan
   revision, a change set). Nothing addressed to a person expires on its own: the 60 minute default of
-  `ask.proposalExpiryMinutes` goes, an executive may still put a deadline on an offer that is only useful for a
-  time, and a lapsed offer is shown as lapsed and never as a denial. While a proposal waits, the work that needs it
-  is parked with the wait reason `WaitingForApproval` and holds no seat, and the answer wakes the executive. An
-  approval whose basis has moved is not applied: the card is marked stale and asked again. "Approve and allow from
-  now on" is never one tap. It needs an elevation (AG-2.7) and opens a confirmation that states the authority item
-  it would create, scoped as narrowly as the act (this vessel, this pipeline), offers an expiry, says where to
-  revoke it, and shows how often this ask has been approved and denied. Only a person can do it. A denial carries a
-  reason back to the executive. Every item records who answered it and from which client, and which token when a
-  harness answered for its person (AG-2.4). Every kind is answered through one route,
-  `POST /api/v1/inbox/{id}/answer`, with the options its kind declares, and `POST /api/v1/inbox/{id}/snooze` puts
-  one off, so a client can answer a kind it has never seen. The routes a kind already has for its decision (a
-  command request, a deployment, a mission review) stay and call the same service. Kinds are declared in
-  `InboxKindCatalog` (tier, default delivery, where it can be answered, and for each option whether it is a person's
-  alone and which lendable kind covers it), which starts here with the 1.8.0 kinds and `proposal`. An option with no
-  declaration is a person's alone. Of the `proposal` kind only the approval of one act is lendable. The standing
-  allow is not, nor is any answer to a hire, authority or retune request, nor one that lets work past a guard. Each
-  later iteration adds its kinds, and a kind with no row fails a suite (AG-7.9). Inbox kind `ask_proposal` becomes
-  `proposal`. Evidence:
-- [ ] **AG-2.22** Follow-through per lineage. `AskWorkTracker`, `AskMilestoneDetector` and `ask_tracked_work` become
+  `ask.proposalExpiryMinutes` goes, an executive may still put a deadline on an offer that is only useful for a time,
+  and a lapsed offer is shown as lapsed and never as a denial. While a proposal waits, the work that needs it is
+  parked with the wait reason `WaitingForApproval` and holds no seat, and the answer wakes the executive. An approval
+  whose basis has moved is not applied: the card is marked stale and asked again. "Approve and allow from now on" is
+  never one tap. It needs an elevation (AG-2.7) and opens a confirmation that states the authority item it would
+  create, scoped as narrowly as the act (this vessel, this pipeline), offers an expiry, says where to revoke it, and
+  shows how often this ask has been approved and denied. Only a person can do it. A denial carries a reason back to
+  the executive. Every item records who answered it and from which client, and which token when a harness answered for
+  its person (AG-2.4). Every kind is answered through one route, `POST /api/v1/inbox/{id}/answer`, with the options
+  its kind declares, and `POST /api/v1/inbox/{id}/snooze` puts one off, so a client can answer a kind it has never
+  seen. The routes a kind already has for its decision (a command request, a deployment, a mission review) stay and
+  call the same service. Kinds are declared in `InboxKindCatalog` (tier, default delivery, where it can be answered,
+  and for each option whether it is a person's alone and which lendable kind covers it), which starts here with the
+  1.8.0 kinds and `proposal`. An option with no declaration is a person's alone. Of the `proposal` kind only the
+  approval of one act is lendable. The standing allow is not, nor is any answer to a hire, authority or retune
+  request, nor one that lets work past a guard. Each later iteration adds its kinds, and a kind with no row fails a
+  suite (AG-7.9). Inbox kind `ask_proposal` becomes `proposal`. Evidence: `Services.ProposalDecisions`,
+  `Services.InboxAnswers`, `E2E.Inbox`; merged run of 2026-12-17: 5,543 of 5,564 on SQLite (15 skipped; 6 failed,
+  fixed and their suites rerun green), 1,280 of 1,299 on PostgreSQL (17 skipped; 2 failed, the same two), upgrade from
+  1.7.0 9 of 9 on both; dashboard 2,295, mobile 1,646, VS Code 253, TypeScript 162, Python 205. An approver's own role
+  must also cover the act, so approving a `dispatch` needs a tenant admin. Not committed.
+- [x] **AG-2.22** Follow-through per lineage. `AskWorkTracker`, `AskMilestoneDetector` and `ask_tracked_work` become
   `LineageTracker`: any work an employee started (voyage, mission, fleet action run, job, import batch, black box
   capture) is followed, milestones are narrated into the conversation as now, and a completion notice is filed when
-  the work ends. State is stored, and a restart resumes every tracked item. Evidence:
-- [ ] **AG-2.23** Hosted mode and entitlements. `TenantEntitlements` gains `MaxEmployees` and `MaxExecutives`, null
+  the work ends. State is stored, and a restart resumes every tracked item. Evidence: `Services.AskWorkTracker`,
+  `Services.Lineage`; merged run of 2026-12-17: 5,543 of 5,564 on SQLite (15 skipped; 6 failed, fixed and their suites
+  rerun green), 1,280 of 1,299 on PostgreSQL (17 skipped; 2 failed, the same two), upgrade from 1.7.0 9 of 9 on both;
+  dashboard 2,295, mobile 1,646, VS Code 253, TypeScript 162, Python 205. A notice for work without a conversation is
+  stored; Phase 5 delivers it. Not committed.
+- [x] **AG-2.23** Hosted mode and entitlements. `TenantEntitlements` gains `MaxEmployees` and `MaxExecutives`, null
   meaning unlimited. Executive turns run only on a tenant's Harbor, by the existing rule. Calls made with employee
   tokens are counted in their own rate bucket (the tenant limit of 600 a minute does not count mission-scoped MCP
   calls at all today), so agents can neither starve people nor hide behind them. Reveal is closed to the operator's
   global admin for another tenant's credentials (AG-2.8). The onboarding service holds a global admin's bearer
-  credential today (`ARMADA_ONBOARDING_ADMIRAL_TOKEN`), and whoever holds that can create or reset a tenant admin
-  and sign in as one. It gets a credential of kind provisioning in its place. The item starts by listing the Admiral
-  calls the portal makes (tenants with their state, entitlements, usage and exports, the first admin, sign-in, the
-  password check and the reset by email) and allows that credential those calls and nothing else. An admin account
-  that someone outside its tenant created, reset or promoted, in a tenant that already had an admin, cannot reveal
-  or lend for `access.outsideChangeHoldHours`, and the tenant's other admins and the account's own address are told
-  at once. `E2E.TokenReveal` covers the hosted cases, the planted account among them. Buildable now (AG-0.20).
-  Evidence:
-- [ ] **AG-2.24** Command policy per employee. An employee carries a `CliPermissionPolicyEnum` value. Executives
+  credential today (`ARMADA_ONBOARDING_ADMIRAL_TOKEN`), and whoever holds that can create or reset a tenant admin and
+  sign in as one. It gets a credential of kind provisioning in its place. The item starts by listing the Admiral calls
+  the portal makes (tenants with their state, entitlements, usage and exports, the first admin, sign-in, the password
+  check and the reset by email) and allows that credential those calls and nothing else. An admin account that someone
+  outside its tenant created, reset or promoted, in a tenant that already had an admin, cannot reveal or lend for
+  `access.outsideChangeHoldHours`, and the tenant's other admins and the account's own address are told at once.
+  `E2E.TokenReveal` covers the hosted cases, the planted account among them. Buildable now (AG-0.20). Evidence:
+  `E2E.TokenReveal`; merged run of 2026-12-17: 4,980 of 5,000 on SQLite (14 skipped; 6 failed, fixed and their suites
+  rerun green), 1,081 of 1,097 on PostgreSQL (16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.24** Command policy per employee. An employee carries a `CliPermissionPolicyEnum` value. Executives
   default to `ApproveInArmada`, and employees that run missions default to `Permissions.MissionDefaultPolicy`. The
   default also depends on duty: Triage and Research, which read outside text first, default to `Refuse` when Phase 6
   adds them (AG-6.13). `CliPermissionRuleScopeEnum` gains `Employee`. The policy sources become run approval,
@@ -3319,17 +3375,23 @@ executive group starts.
   `Vessel.AutoApprove` are removed, and the upgrade turns each one that was set into the matching policy or rule and
   lists it. `permissions.askDefaultPolicy` becomes `permissions.turnDefaultPolicy`, and
   `permissions.allowOwnerApproval` stays. A command prompt that nobody answers no longer becomes a denial after
-  `permissions.promptTimeoutSeconds`. `permissions.timeoutDecision`, which chose that answer, is removed. The
-  timeout setting becomes `permissions.promptParkSeconds`, the time a process waits before it is parked: the run
-  stops with its work kept, the request stays in Needs You, and the answer starts the next turn with the request and
-  its decision, or relaunches the mission with the decision applied. Prompts raised inside an executive's
-  organization go to its approver set, and `permissions.allowOwnerApproval` keeps deciding for work a person
-  dispatched directly. A mission parked this way has a waiting status of its own, with checked transitions and rows
-  in the recovery table. It is the first of the waiting states that AG-7.8 completes. Evidence:
-- [ ] **AG-2.25** Audit. `agent_audit` holds one row per act by an employee or a peer: actor, tool, decision and
+  `permissions.promptTimeoutSeconds`. `permissions.timeoutDecision`, which chose that answer, is removed. The timeout
+  setting becomes `permissions.promptParkSeconds`, the time a process waits before it is parked: the run stops with
+  its work kept, the request stays in Needs You, and the answer starts the next turn with the request and its
+  decision, or relaunches the mission with the decision applied. Prompts raised inside an executive's organization go
+  to its approver set, and `permissions.allowOwnerApproval` keeps deciding for work a person dispatched directly. A
+  mission parked this way has a waiting status of its own, with checked transitions and rows in the recovery table. It
+  is the first of the waiting states that AG-7.8 completes. Evidence: `Services.CliPermission`, `Services.OfficeQueue`
+  (a parked turn wakes its executive); merged run of 2026-12-17: 5,543 of 5,564 on SQLite (15 skipped; 6 failed, fixed
+  and their suites rerun green), 1,280 of 1,299 on PostgreSQL (17 skipped; 2 failed, the same two), upgrade from 1.7.0
+  9 of 9 on both; dashboard 2,295, mobile 1,646, VS Code 253, TypeScript 162, Python 205. Not committed.
+- [x] **AG-2.25** Audit. `agent_audit` holds one row per act by an employee or a peer: actor, tool, decision and
   authority item, lineage, the person acted for, result. `audit.command` events gain the actor. The rows are
   readable through the API with the caller's scope, exportable, and kept by a retention setting. Evidence:
-- [ ] **AG-2.26** Attribution and the attention ledger. Every measure in [Telemetry and
+  `Services.AgentAudit`, `E2E.Records`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures failed, fixed
+  and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture; 16 skipped), upgrade
+  from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.26** Attribution and the attention ledger. Every measure in [Telemetry and
   analytics](#telemetry-and-analytics) depends on columns that do not exist, and R11 needs them from the first day
   of the reference run, so they arrive here and not with the Insights views. The columns of
   [Attribution](#attribution) (`employee_id`, `revision_id`, `executive_id`, `lineage_id`, `objective_id`, `duty`,
@@ -3340,8 +3402,10 @@ executive group starts.
   a link from the card before answering, and from which client. Each later iteration writes both for the rows it
   introduces, and its telemetry item says so. An approval that a harness token gave for its person is written with
   the token as its route and is not counted as that person's attention, and Insights shows how many approvals took
-  that route. Evidence:
-- [ ] **AG-2.27** Idempotency. `Idempotency-Key` exists on one route today, tenant creation. An agent that retries
+  that route. Evidence: `Services.Attribution`, `E2E.Records`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test
+  fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture;
+  16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.27** Idempotency. `Idempotency-Key` exists on one route today, tenant creation. An agent that retries
   after a timeout must not hire twice, dispatch twice or grant twice. One service stores keys (`idempotency_keys`:
   the caller, the key, a hash of the request, the stored answer, an expiry) and serves every creating route and
   tool: REST reads the `Idempotency-Key` header, MCP an `idempotencyKey` argument, and the SDKs and the CLI set one
@@ -3349,15 +3413,19 @@ executive group starts.
   replay, and the same key with a different request is refused. The contract test fails when a creating route or
   tool does not declare whether it takes a key. A route whose answer carries a credential or a secret's value stores
   no answer. A repeat of such a call returns the id of what the first call made and says the value was shown once,
-  so the table never holds a token, and AG-11.4 searches it. Evidence:
-- [ ] **AG-2.28** Untrusted content. An executive reads issue text and tool output from its first day, so the
+  so the table never holds a token, and AG-11.4 searches it. Evidence: `Services.Idempotency`, `E2E.Records`; run of
+  2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055 of
+  1,072 on PostgreSQL (1 failed, the same fixture; 16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.28** Untrusted content. An executive reads issue text and tool output from its first day, so the
   wrapper cannot wait for Phase 6. `UntrustedContent` wraps and labels anything that arrives from outside (issue and
   pull request text, web pages, webhook payloads, tool server output, files a person did not write, anything from a
   peer or a remote employee) before it reaches a prompt, and the `executive.system` and `employee.*` templates say
   what the label means. Later iterations add their own sources to it: A2A in Phase 4, triggers in Phase 5, tool
   servers in Phase 6. `Services.UntrustedContent` checks that every entry point on the list wraps what it passes on.
-  Evidence:
-- [ ] **AG-2.29** Words the server writes, applied. Under the rule of AG-0.26, `users` gains a `locale`, set from
+  Evidence: `Services.UntrustedContent`; run of 2026-12-17: 4,016 of 4,027 on SQLite (3 test fixtures failed, fixed
+  and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1 failed, the same fixture; 16 skipped), upgrade
+  from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.29** Words the server writes, applied. Under the rule of AG-0.26, `users` gains a `locale`, set from
   the first client a person signs in with and changed in Settings. The English sentences the server composes today
   for pushes and inbox items (`PushNotificationService` and the inbox builders) become catalog keys with parameters
   (`MessageKey` and `MessageParams` beside the English text, `docs/LOCALIZATION.md`), and a push carries a payload
@@ -3365,56 +3433,71 @@ executive group starts.
   the exposure warning, guard and freeze messages, wait reasons) is a key from its first commit. Text an employee
   writes for a person (a proposal's reason, a brief, an escalation's question and options) is written in that
   person's language, which the prompt names. A suite fails on a server-composed sentence that reaches a client
-  outside the catalog. Evidence:
-- [ ] **AG-2.30** First run. The setup wizard on the dashboard, the TUI's first run and the mobile app's setup teach
+  outside the catalog. Evidence: `Services.ServerMessages`, `Services.PersonLocale`; run of 2026-12-17: 4,016 of
+  4,027 on SQLite (3 test fixtures failed, fixed and rerun 101 of 101; 8 skipped), 1,055 of 1,072 on PostgreSQL (1
+  failed, the same fixture; 16 skipped), upgrade from 1.7.0 9 of 9 on both. Not committed.
+- [x] **AG-2.30** First run. The setup wizard on the dashboard, the TUI's first run and the mobile app's setup teach
   fleet, vessel, captain and a first mission today and never mention an executive. Each ends instead at the built-in
-  executive's first answer about the vessel just added, which is the journey R16 times. A captain that cannot host
-  an executive is explained at the step that picks it. Evidence:
-- [ ] **AG-2.31** The upgrade as a person meets it. The first sign-in after an upgrade opens a What Changed page,
+  executive's first answer about the vessel just added, which is the journey R16 times. A captain that cannot host an
+  executive is explained at the step that picks it. Evidence: `SetupWizard.test.tsx`, `Tui.Setup`, mobile
+  `setup.test.tsx`; merged run of 2026-12-17: 5,543 of 5,564 on SQLite (15 skipped; 6 failed, fixed and their suites
+  rerun green), 1,280 of 1,299 on PostgreSQL (17 skipped; 2 failed, the same two), upgrade from 1.7.0 9 of 9 on both;
+  dashboard 2,295, mobile 1,646, VS Code 253, TypeScript 162, Python 205. The wizard no longer dispatches a mission.
+  If a turn cannot start, the wizard says why. Not committed.
+- [-] **AG-2.31** The upgrade as a person meets it. The first sign-in after an upgrade opens a What Changed page,
   once per person on each client, which stays reachable from Settings. It holds what moved and where (Ask Armada,
   personas, planning), the grants offered in place of auto-approve (AG-2.14), sign-in for the CLI and the TUI
   (AG-2.5), Harbors that need updating, and the stored upgrade report of AG-1.7 (names it could not resolve,
   settings it moved, what it dropped). Evidence:
-- [ ] **AG-2.32** Removals in this iteration, each with its line in the removal table. The 24 routes under
+- [x] **AG-2.32** Removals in this iteration, each with its line in the removal table. The 24 routes under
   `/api/v1/ask`, the 21 `ask` tools, the eight `ask.*` events, `AskClient` and the `ask.*` settings go, replaced by
   the executive and conversation surface below, and the five `ask_*` tables are renamed with it. Captain chat stays
   and streams on three of the `ask.*` events, so it moves to `conversation.chunk`, `conversation.thinking` and
   `conversation.tool`, which carry its turn id, and `AskClient.ChatWithCaptainAsync` becomes
   `CaptainsClient.ChatAsync`. The auto-approve switches go (AG-2.14, AG-2.24). `stop_all` goes from the API, the CLI
   and four clients, replaced by the freeze (AG-2.20). The mission-owner token rule and `mcp.missionScopedTokens` go
-  (AG-2.1). The five ways of acting as an admin with no identity go: unauthenticated loopback, the in-process
-  `armada mcp stdio`, the API key, the seeded password and token, and encrypted session tokens (AG-2.5, AG-2.6,
-  AG-2.9). The `restore` tool goes from MCP, because a restore replaces every user and credential and is a person's
-  act (AG-2.4). What these removals drop from the database joins the removal list of the upgrade (AG-1.6). Evidence:
+  (AG-2.1). The five ways of acting as an admin with no identity go: unauthenticated loopback, the in-process `armada
+  mcp stdio`, the API key, the seeded password and token, and encrypted session tokens (AG-2.5, AG-2.6, AG-2.9). The
+  `restore` tool goes from MCP, because a restore replaces every user and credential and is a person's act (AG-2.4).
+  What these removals drop from the database joins the removal list of the upgrade (AG-1.6). Evidence:
+  `Services.RetiredSurface`, `Services.SourceGuards`; main tree after the merge, 2026-12-17: 2,651 of 2,660 on SQLite
+  in the affected suites (8 skipped; 1 failed, fixed and rerun 174 of 174), 905 of 921 on PostgreSQL (16 skipped),
+  upgrade from 1.7.0 9 of 9 on both; TypeScript 172, dashboard 2,295, mobile 1,646, Python 206.
+  `WithSecurity("ApiKey")` and its extension are gone. Not committed.
 
 ### Iteration 2 surfaces
 
-- [ ] **AG-2.33** REST and WebSocket. `/api/v1/executives` (list, create, read, update, retire) and
+- [x] **AG-2.33** REST and WebSocket. `/api/v1/executives` (list, create, read, update, retire) and
   `/api/v1/executives/{id}/members`. `/api/v1/conversations` at the top level, because Phase 3 opens conversations
   with any employee and on a vessel: create and enumerate take `employeeId`, `vesselId` and `objectiveId`, and under
-  one conversation sit messages, cancel, summarize, mark read and unread, delete several, proposals, tool calls
-  (those of a running turn among them), tracked work and actions (a person's own tool run recorded in the
-  conversation, as quick actions are today). `/api/v1/employees/{id}/authority` (list for the employee's chain;
-  grant and revoke for people) with `/preview`, and `/api/v1/executives/preview` for an executive that does not
-  exist yet. `/api/v1/inbox/{id}/answer` and `/snooze` (AG-2.21). `/api/v1/credentials` gains the name, kind, scope
-  and expiry of AG-2.6 and the approval kinds an owner can lend a harness token, with
-  `/api/v1/credentials/{id}/reveal` beside it (AG-2.8), `/api/v1/reveals` for the record, and
-  `/api/v1/account/elevate` (AG-2.7). `/api/v1/lineages`, `/api/v1/freezes` with `/preview`, `/api/v1/audit/agents`,
-  and `/api/v1/upgrade/report`. WebSocket events `conversation.*`, `proposal.*`, `turn.changed`, `lineage.changed`
-  and `freeze.changed`, delivered to a conversation's participants and approvers, and `credential.revealed`,
-  delivered to the tenant's admins and the token's owner (AG-2.8). Every list uses `EnumerationQuery`, and every
-  creating route declares its idempotency key (AG-2.27). Evidence:
-- [ ] **AG-2.34** WebSocket commands. A command for every route of AG-2.33, by the rule of AG-1.21: the executive
-  and member commands, the conversation commands (`create_conversation`, `send_conversation_message`, `cancel_turn`
-  and the others), `answer_inbox_item` and `snooze_inbox_item`, the authority commands, `freeze`, `preview_freeze`
-  and `unfreeze`, the lineage and audit reads, the credential commands with `reveal_credential`, and the `enumerate`
-  types of AG-2.35. A socket can carry a session, so the person-only acts of this iteration are commands too
-  (creating an executive, granting authority, approving a proposal, lending a token a permission), and each refuses
-  a personal token with `PersonOnly`. A command whose act needs an elevation carries the one its client got over
-  HTTPS (AG-2.7), since sign-in and elevation are on the exceptions list. `stop_all` leaves with its notice
-  (AG-2.32). `E2E.WebSocketParity` covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the
-  events of AG-2.33. Evidence:
-- [ ] **AG-2.35** MCP. For a person's harness, which holds a harness token and can do what its person can except the
+  one conversation sit messages, cancel, summarize, mark read and unread, delete several, proposals, tool calls (those
+  of a running turn among them), tracked work and actions (a person's own tool run recorded in the conversation, as
+  quick actions are today). `/api/v1/employees/{id}/authority` (list for the employee's chain; grant and revoke for
+  people) with `/preview`, and `/api/v1/executives/preview` for an executive that does not exist yet.
+  `/api/v1/inbox/{id}/answer` and `/snooze` (AG-2.21). `/api/v1/credentials` gains the name, kind, scope and expiry of
+  AG-2.6 and the approval kinds an owner can lend a harness token, with `/api/v1/credentials/{id}/reveal` beside it
+  (AG-2.8), `/api/v1/reveals` for the record, and `/api/v1/account/elevate` (AG-2.7). `/api/v1/lineages`,
+  `/api/v1/freezes` with `/preview`, `/api/v1/audit/agents`, and `/api/v1/upgrade/report`. WebSocket events
+  `conversation.*`, `proposal.*`, `turn.changed`, `lineage.changed` and `freeze.changed`, delivered to a
+  conversation's participants and approvers, and `credential.revealed`, delivered to the tenant's admins and the
+  token's owner (AG-2.8). Every list uses `EnumerationQuery`, and every creating route declares its idempotency key
+  (AG-2.27). Evidence: `E2E.ListFilters`, `E2E.ListPaging`, `E2E.CollectionSurface`, `E2E.OpenApi`,
+  `E2E.WebSocketParity`; main tree, 2026-12-17: 2,542 of 2,546 in `E2E.`, `Client.`, `Tui.`, `Docs.` (3 skipped; 1
+  failed, a doctor count, fixed and rerun). 189 list routes declare their filters, and an unknown filter is refused
+  with `UnknownFilter` on REST, WebSocket and MCP. Not committed.
+- [x] **AG-2.34** WebSocket commands. A command for every route of AG-2.33, by the rule of AG-1.21: the executive and
+  member commands, the conversation commands (`create_conversation`, `send_conversation_message`, `cancel_turn` and
+  the others), `answer_inbox_item` and `snooze_inbox_item`, the authority commands, `freeze`, `preview_freeze` and
+  `unfreeze`, the lineage and audit reads, the credential commands with `reveal_credential`, and the `enumerate` types
+  of AG-2.35. A socket can carry a session, so the person-only acts of this iteration are commands too (creating an
+  executive, granting authority, approving a proposal, lending a token a permission), and each refuses a personal
+  token with `PersonOnly`. A command whose act needs an elevation carries the one its client got over HTTPS (AG-2.7),
+  since sign-in and elevation are on the exceptions list. `stop_all` leaves with its notice (AG-2.32).
+  `E2E.WebSocketParity` covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of
+  AG-2.33. Evidence: `E2E.WebSocketParity`; main tree after the merge, 2026-12-17: 2,651 of 2,660 on SQLite in the
+  affected suites (8 skipped; 1 failed, fixed and rerun 174 of 174), 905 of 921 on PostgreSQL (16 skipped), upgrade
+  from 1.7.0 9 of 9 on both; TypeScript 172, dashboard 2,295, mobile 1,646, Python 206. Not committed.
+- [x] **AG-2.35** MCP. For a person's harness, which holds a harness token and can do what its person can except the
   person-only acts: `create_conversation`, `get_conversation`, `update_conversation`, `delete_conversation`,
   `send_conversation_message`, `cancel_turn`, `summarize_conversation`, `mark_conversation_read` and
   `run_conversation_action`; `answer_inbox_item`, which takes any answer that is not a person-only act (a denial, an
@@ -3423,93 +3506,124 @@ executive group starts.
   `decide_cli_permission_request` with `AllowOnce`), which now answer only such a token, and the deny tools,
   `deny_deployment` among them, which answer any harness token; `revoke_authority`, `preview_authority`, `freeze`,
   `preview_freeze`, `unfreeze` and `get_lineage`; and the `enumerate` types `executives`, `conversations`,
-  `conversation_messages`, `conversation_tool_calls`, `proposals`, `lineages`, `freezes`, `agent_audit` and
-  `reveals`, in place of a `list_*` tool for each (AG-0.28). For executives: `whoami` (its own definition, authority
-  and limits), `dispatch` and the status tools under authority, the same `freeze` within its own subtree,
-  `grant_authority` to pass a delegable item down inside its subtree, `act_for_team` (take on a request from an
-  employee below it, under `ActForTeam`) and `request_authority`, which files a request in Needs You and grants
-  nothing. Each description names the authority the tool needs. Evidence:
-- [ ] **AG-2.36** SDKs, Postman, surface file. `ExecutivesClient`, `ConversationsClient`, `AuthorityClient`,
+  `conversation_messages`, `conversation_tool_calls`, `proposals`, `lineages`, `freezes`, `agent_audit` and `reveals`,
+  in place of a `list_*` tool for each (AG-0.28). For executives: `whoami` (its own definition, authority and limits),
+  `dispatch` and the status tools under authority, the same `freeze` within its own subtree, `grant_authority` to pass
+  a delegable item down inside its subtree, `act_for_team` (take on a request from an employee below it, under
+  `ActForTeam`) and `request_authority`, which files a request in Needs You and grants nothing. Each description names
+  the authority the tool needs. Evidence: `E2E.Executives`, `E2E.TeamAuthority`, `E2E.Mcp`; main tree after the merge,
+  2026-12-17: 2,651 of 2,660 on SQLite in the affected suites (8 skipped; 1 failed, fixed and rerun 174 of 174), 905
+  of 921 on PostgreSQL (16 skipped), upgrade from 1.7.0 9 of 9 on both; TypeScript 172, dashboard 2,295, mobile 1,646,
+  Python 206. An executive may freeze employees below it (`FreezeBelow`). Not committed.
+- [x] **AG-2.36** SDKs, Postman, surface file. `ExecutivesClient`, `ConversationsClient`, `AuthorityClient`,
   `LineagesClient`, `FreezesClient` and `AgentAuditClient` with contract suites; `CredentialsClient`, which exists,
   gains the new token fields, the lent approval kinds, `RevealAsync` and the reveal record; `AuthClient` gains
   `ElevateAsync`, and `ServerClient` the upgrade report; every client raises `ElevationRequired` as a typed error;
-  `InboxClient`, which exists, gains `AnswerAsync` and `SnoozeAsync`; `AskClient` removed.
-  `docs/SDK_MIGRATION_2.0.md` gains the Ask section. The same in the TypeScript client. Postman folders Executives,
-  Conversations, Authority, Lineages and Freezes with descriptions; the Ask folder removed. Surface file
-  regenerated. The Python package is regenerated, and its tests cover the new clients, the reveal call among them.
-  Evidence:
-- [ ] **AG-2.37** CLI. `armada login`, `armada logout`, `armada whoami` and
-  `armada token create|list|revoke|rotate|reveal|reveals`. `armada token create --approve <kinds>` lends approvals
-  to a harness token, `armada token rotate --issued-before-upgrade` replaces the tokens a 1.x backup still holds
-  (AG-2.6), `armada token reveal <id> --reason <text>` prints the value and nothing else, and `armada token reveals`
-  lists the record. Each command that performs a person-only act asks for the elevation of AG-2.7 on the terminal
-  and is refused where it cannot ask. `armada executive list|show|create|retire|conversations` and
-  `armada executive members list|add|remove`, and
-  `armada executive say <executive> "<message>" [--conversation <id>] [--follow]`, which uses the conversation API
-  and brings back none of what F-24 removed. `armada authority show|grant|revoke`, with `--dry-run` on `grant` and
-  on `executive create`. `armada freeze <scope> [--cancel] [--dry-run]`, `armada unfreeze` and `armada freeze list`.
-  `armada lineage list|show` and `armada audit agents`. `armada inbox` shows each proposal's missing authority, and
-  `armada inbox answer <id> <option>` and `armada inbox snooze <id>` answer any kind. `armada doctor` reports a
-  leftover `apiKey` or loopback setting, the containment level, every token that can approve or reveal with its last
-  use, who can read the master key, the files that still hold clear 1.x values (AG-1.6), and whether every executive
-  has a captain that supports approval gating. Every command takes `--json`. Evidence:
-- [ ] **AG-2.38** TUI. `Ask/*`, `Screens/Ask/*` and `Shell/AskDockView.cs` become the executive dock with a
-  switcher; an Authority screen; a freeze key with a confirmation; a lineage list; a status line that shows anything
-  frozen; an Agent Acts list and a Freezes list. The Approvals center and the Needs You screen become one Needs You
-  screen: `/approvals` redirects to it filtered to the items that need a decision, Ctrl+A keeps opening that view,
-  and the single-key decisions move with it. `/ask` redirects to the executive dock, and a remembered last route
-  that no longer exists opens Home instead of Not Found. Parity manifest updated. An Access screen lists tokens with
-  the permissions each was lent, and reveals one after a reason. The TUI asks for the password before the first
-  person-only act and keeps the elevation in memory while it runs (AG-2.7). Evidence:
-- [ ] **AG-2.39** Dashboard. Ask Armada in the navigation becomes Executives: a switcher, the conversation list, the
+  `InboxClient`, which exists, gains `AnswerAsync` and `SnoozeAsync`; `AskClient` removed. `docs/SDK_MIGRATION_2.0.md`
+  gains the Ask section. The same in the TypeScript client. Postman folders Executives, Conversations, Authority,
+  Lineages and Freezes with descriptions; the Ask folder removed. Surface file regenerated. The Python package is
+  regenerated, and its tests cover the new clients, the reveal call among them. Evidence: `Client.` contract suites,
+  TypeScript 172, Python 206 with the reveal call; main tree after the merge, 2026-12-17: 2,651 of 2,660 on SQLite in
+  the affected suites (8 skipped; 1 failed, fixed and rerun 174 of 174), 905 of 921 on PostgreSQL (16 skipped),
+  upgrade from 1.7.0 9 of 9 on both; TypeScript 172, dashboard 2,295, mobile 1,646, Python 206. `ElevationRequired` is
+  a typed error in all three clients. The upgrade report is `GET /api/v1/upgrade-report` on `StatusClient`. Not
+  committed.
+- [x] **AG-2.37** CLI. `armada login`, `armada logout`, `armada whoami` and `armada token
+  create|list|revoke|rotate|reveal|reveals`. `armada token create --approve <kinds>` lends approvals to a harness
+  token, `armada token rotate --issued-before-upgrade` replaces the tokens a 1.x backup still holds (AG-2.6), `armada
+  token reveal <id> --reason <text>` prints the value and nothing else, and `armada token reveals` lists the record.
+  Each command that performs a person-only act asks for the elevation of AG-2.7 on the terminal and is refused where
+  it cannot ask. `armada executive list|show|create|retire|conversations` and `armada executive members
+  list|add|remove`, and `armada executive say <executive> "<message>" [--conversation <id>] [--follow]`, which uses
+  the conversation API and brings back none of what F-24 removed. `armada authority show|grant|revoke`, with
+  `--dry-run` on `grant` and on `executive create`. `armada freeze <scope> [--cancel] [--dry-run]`, `armada unfreeze`
+  and `armada freeze list`. `armada lineage list|show` and `armada audit agents`. `armada inbox` shows each proposal's
+  missing authority, and `armada inbox answer <id> <option>` and `armada inbox snooze <id>` answer any kind. `armada
+  doctor` reports a leftover `apiKey` or loopback setting, the containment level, every token that can approve or
+  reveal with its last use, who can read the master key, the files that still hold clear 1.x values (AG-1.6), and
+  whether every executive has a captain that supports approval gating. Every command takes `--json`. Evidence:
+  `Services.Helm`, `E2E.Executives`, `Services.Doctor`; main tree after the merge, 2026-12-17: 2,651 of 2,660 on
+  SQLite in the affected suites (8 skipped; 1 failed, fixed and rerun 174 of 174), 905 of 921 on PostgreSQL (16
+  skipped), upgrade from 1.7.0 9 of 9 on both; TypeScript 172, dashboard 2,295, mobile 1,646, Python 206. Older
+  commands that AG-2.37 does not name still ignore `--json`. Not committed.
+- [x] **AG-2.38** TUI. `Ask/*`, `Screens/Ask/*` and `Shell/AskDockView.cs` become the executive dock with a switcher;
+  an Authority screen; a freeze key with a confirmation; a lineage list; a status line that shows anything frozen; an
+  Agent Acts list and a Freezes list. The Approvals center and the Needs You screen become one Needs You screen:
+  `/approvals` redirects to it filtered to the items that need a decision, Ctrl+A keeps opening that view, and the
+  single-key decisions move with it. `/ask` redirects to the executive dock, and a remembered last route that no
+  longer exists opens Home instead of Not Found. Parity manifest updated. An Access screen lists tokens with the
+  permissions each was lent, and reveals one after a reason. The TUI asks for the password before the first
+  person-only act and keeps the elevation in memory while it runs (AG-2.7). Evidence: `Tui.Executives` (80x24 and no
+  color), `Tui.Parity`; main tree 879 of 879 in `Tui.`, `Client.`, `Docs.`; merged run of 2026-12-17: 5,543 of 5,564
+  on SQLite (15 skipped; 6 failed, fixed and their suites rerun green), 1,280 of 1,299 on PostgreSQL (17 skipped; 2
+  failed, the same two), upgrade from 1.7.0 9 of 9 on both; dashboard 2,295, mobile 1,646, VS Code 253, TypeScript
+  162, Python 205. The executive's recommendation is the proposal's own reason text; Members and Desk stay in the
+  dashboard. Not committed.
+- [x] **AG-2.39** Dashboard. Ask Armada in the navigation becomes Executives: a switcher, the conversation list, the
   chat, and a desk panel (objectives, team, open proposals, frozen state). `/ask` and `/ask/<threadId>` redirect to
-  Ask Armada's office and to the conversation the thread became. A creation flow with the authority checklist and
-  the plain-words preview beside it. Settings gains an Access tab (sign-in, personal tokens, harness tokens). Each
-  token shows the permissions it was lent, when it was last used and who revealed it last. Lending a permission
-  opens a confirmation that names what it covers and what the containment level in use leaves unprotected. Reveal
-  asks for a reason, shows the value for thirty seconds and offers a copy. Reveal, lending, a change to a user or a
-  credential, a version approval and a standing allow open the elevation dialog first when the session holds none
-  (AG-2.7). An Authority tab on the employee page. Proposal cards that say why the person is being asked. A banner
-  on every page while anything is frozen, with the release action. A first Lineage page (a list and a simple
-  timeline, which Phase 9 completes). `components/settings/AskSettings.tsx` becomes executive defaults. Localized in
-  every shipped locale. Proposals and command prompts use one card, which names the rule behind the ask: the
-  authority item that is missing or the command policy that applies. Activity gains Agent Acts, every act an
-  employee took without asking, with the authority item that allowed it, its lineage and a link to revoke that item.
-  The banner opens the Freezes list (scope, who, when, why, the work held, who released it). Evidence:
-- [ ] **AG-2.40** Mobile. The Ask tab becomes Executives with a switcher. The approval sheet shows who is asking,
-  what authority is missing and what the executive recommends, with approve, deny, and approve-and-allow behind
-  biometrics, where the biometric check releases the device's elevation secret (AG-2.7). An executive's page has a
-  freeze action. Push kinds follow the inbox kinds. Every decision shows whether it was sent, is pending or failed,
-  so a weak connection never leaves a person guessing, and an item answered elsewhere shows who answered it. The
-  Approvals center takes the name Needs You. A Freezes list, with the release action for those allowed. Locales and
-  parity updated. A token's permissions are shown, and no token is revealed on a phone. Evidence:
-- [ ] **AG-2.41** VS Code. `src/surfaces/ask/` becomes the executive picker and chat. The status bar shows pending
-  approvals and a frozen state. Parity is regenerated. Evidence:
-- [ ] **AG-2.42** Harbor, Proxy, Onboarding. Launch requests carry the employee token and the lineage id, and job
-  rows show the executive and the lineage. A freeze with cancel stops that scope's jobs on the Harbor. The new
-  fields travel under the 2.0 protocol version that AG-1.32 set. The Proxy passes the new routes, and the Admiral
-  refuses the credential reveal, lending and writes to users and credentials on relayed traffic (AG-1.32, AG-2.8).
-  The onboarding portal's first run names the tenant's built-in executive and offers to create a first one. The
-  Harbor app signs in or pairs where it used the API key and stores the Harbor credential of AG-2.6. What a person
-  does in its window, entering a secret for example, uses that person's own session. The Harbor app asks for an
-  elevation where the dashboard does (AG-2.7). Evidence:
-- [ ] **AG-2.43** Telemetry. `armada.turns.*`, `armada.authority.decisions.total`, `armada.proposals.*`,
+  Ask Armada's office and to the conversation the thread became. A creation flow with the authority checklist and the
+  plain-words preview beside it. Settings gains an Access tab (sign-in, personal tokens, harness tokens). Each token
+  shows the permissions it was lent, when it was last used and who revealed it last. Lending a permission opens a
+  confirmation that names what it covers and what the containment level in use leaves unprotected. Reveal asks for a
+  reason, shows the value for thirty seconds and offers a copy. Reveal, lending, a change to a user or a credential, a
+  version approval and a standing allow open the elevation dialog first when the session holds none (AG-2.7). An
+  Authority tab on the employee page. Proposal cards that say why the person is being asked. A banner on every page
+  while anything is frozen, with the release action. A first Lineage page (a list and a simple timeline, which Phase 9
+  completes). `components/settings/AskSettings.tsx` becomes executive defaults. Localized in every shipped locale.
+  Proposals and command prompts use one card, which names the rule behind the ask: the authority item that is missing
+  or the command policy that applies. Activity gains Agent Acts, every act an employee took without asking, with the
+  authority item that allowed it, its lineage and a link to revoke that item. The banner opens the Freezes list
+  (scope, who, when, why, the work held, who released it). Evidence: Dashboard component tests for the Executives
+  area, request card, freeze banner and dialogs, Lineages, Agent Acts and Access; main tree, 2026-12-18: dashboard
+  2,326, mobile 1,669, VS Code 309 (stale compiled tests included), TypeScript 173, Python 206; `Tui.` and
+  `Services.Localization` 733 of 733. Orders and Reports tabs come with AG-5.24. Not committed.
+- [x] **AG-2.40** Mobile. The Ask tab becomes Executives with a switcher. The approval sheet shows who is asking, what
+  authority is missing and what the executive recommends, with approve, deny, and approve-and-allow behind biometrics,
+  where the biometric check releases the device's elevation secret (AG-2.7). An executive's page has a freeze action.
+  Push kinds follow the inbox kinds. Every decision shows whether it was sent, is pending or failed, so a weak
+  connection never leaves a person guessing, and an item answered elsewhere shows who answered it. The Approvals
+  center takes the name Needs You. A Freezes list, with the release action for those allowed. Locales and parity
+  updated. A token's permissions are shown, and no token is revealed on a phone. Evidence: Mobile jest suites for
+  Executives, Needs You answers and Access; main tree, 2026-12-18: dashboard 2,326, mobile 1,669, VS Code 309 (stale
+  compiled tests included), TypeScript 173, Python 206; `Tui.` and `Services.Localization` 733 of 733. Not committed.
+- [x] **AG-2.41** VS Code. `src/surfaces/ask/` becomes the executive picker and chat. The status bar shows pending
+  approvals and a frozen state. Parity is regenerated. Evidence: VS Code unit tests for Needs You, the executive
+  picker, the request card and the status bar; main tree, 2026-12-18: dashboard 2,326, mobile 1,669, VS Code 309
+  (stale compiled tests included), TypeScript 173, Python 206; `Tui.` and `Services.Localization` 733 of 733. Not
+  committed.
+- [x] **AG-2.42** Harbor, Proxy, Onboarding. Launch requests carry the employee token and the lineage id, and job rows
+  show the executive and the lineage. A freeze with cancel stops that scope's jobs on the Harbor. The new fields
+  travel under the 2.0 protocol version that AG-1.32 set. The Proxy passes the new routes, and the Admiral refuses the
+  credential reveal, lending and writes to users and credentials on relayed traffic (AG-1.32, AG-2.8). The onboarding
+  portal's first run names the tenant's built-in executive and offers to create a first one. The Harbor app signs in
+  or pairs where it used the API key and stores the Harbor credential of AG-2.6. What a person does in its window,
+  entering a secret for example, uses that person's own session. The Harbor app asks for an elevation where the
+  dashboard does (AG-2.7). Evidence: `Services.HarborInteractiveLaunch`, `Services.RelayedTraffic`, `E2E.Freezes`,
+  onboarding portal 46 of 46; merged run of 2026-12-17: 5,543 of 5,564 on SQLite (15 skipped; 6 failed, fixed and
+  their suites rerun green), 1,280 of 1,299 on PostgreSQL (17 skipped; 2 failed, the same two), upgrade from 1.7.0 9
+  of 9 on both; dashboard 2,295, mobile 1,646, VS Code 253, TypeScript 162, Python 205. Pairing lives in the Harbor
+  app. A password, the first one included, cannot be set through the Proxy. Planning, refinement, context-build and
+  probe jobs carry no lineage yet (AG-2.37 wave). Not committed.
+- [-] **AG-2.43** Telemetry. `armada.turns.*`, `armada.authority.decisions.total`, `armada.proposals.*`,
   `armada.approvals.total` with the route each approval came by, `armada.reveals.total`, `armada.elevations.total`
   by outcome, `armada.attention.*` for the kinds that exist so far, `armada.freezes.*`, `armada.lineages.*` and
   `armada.guards.trips.total` for the first guards. A root span per turn, with `TRACEPARENT` set for the captain
   process, and the lineage id in structured log lines. The Prometheus rules file ships in the compose stack for the
   first time, with a rule for a lineage frozen for more than an hour. First versions of the Attention and
   escalations and the Guards and freezes Grafana dashboards. Evidence:
-- [ ] **AG-2.44** Docs. `docs/EXECUTIVES.md` replaces `docs/ASK_ARMADA_HOME_BASE.md`. New
-  `docs/UNTRUSTED_CONTENT.md` and `docs/AUTHORITY.md` (kinds, scopes, the person-only list, elevation, the approvals
-  a person can lend a harness token, how a decision is explained), `docs/FREEZES.md` and `docs/LINEAGE.md`.
-  `docs/SECURITY_REVIEW.md` records the employee principal, the end of the five ways to act as an admin with no
-  identity (F-07 among them), and the person-only rule as findings with their fixes. A new `docs/CONTAINMENT.md`
-  holds the three levels and the recipe for the second. REST, MCP and WebSocket references. `docs/OPERATIONS.md` for
-  the settings, the master key, who can reveal a token, what each reveal records, and what someone who holds the
-  database and the master key can read. Changelog under Added, Changed, Removed and Security; `docs/UPGRADING.md`
-  for auto-approve, `202`, `armada login`, personal tokens, the first administrator, the API key, the acts that now
-  need a signed-in person or an elevation, and the MCP approval tools, which need a lent permission. Evidence:
+- [x] **AG-2.44** Docs. `docs/EXECUTIVES.md` replaces `docs/ASK_ARMADA_HOME_BASE.md`. New `docs/UNTRUSTED_CONTENT.md`
+  and `docs/AUTHORITY.md` (kinds, scopes, the person-only list, elevation, the approvals a person can lend a harness
+  token, how a decision is explained), `docs/FREEZES.md` and `docs/LINEAGE.md`. `docs/SECURITY_REVIEW.md` records the
+  employee principal, the end of the five ways to act as an admin with no identity (F-07 among them), and the
+  person-only rule as findings with their fixes. A new `docs/CONTAINMENT.md` holds the three levels and the recipe for
+  the second. REST, MCP and WebSocket references. `docs/OPERATIONS.md` for the settings, the master key, who can
+  reveal a token, what each reveal records, and what someone who holds the database and the master key can read.
+  Changelog under Added, Changed, Removed and Security; `docs/UPGRADING.md` for auto-approve, `202`, `armada login`,
+  personal tokens, the first administrator, the API key, the acts that now need a signed-in person or an elevation,
+  and the MCP approval tools, which need a lent permission. Evidence: `Docs.` 4 of 4,
+  `scripts/common/release-inventory.py --check`, 0 broken links or anchors over docs, README, SECURITY.md and
+  GETTING_STARTED.md; main tree 2026-12-17. `docs/ASK_ARMADA_HOME_BASE.md` stays as a pointer page until the comments
+  that name it change. Not committed.
 - [ ] **AG-2.45** Tests. `Services.AuthorityDecisionTable`; `Services.PersonOnly` (the table, and the walk over
   everything that can produce a session, a password or a credential); `E2E.Elevation`; `E2E.AuthorityFuzz` (every
   tool, a generated range of authority shapes, every kind of principal: the basis of R6); `E2E.EmployeeTokens`
@@ -5753,3 +5867,39 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-16 | AG-1.15, AG-1.19, AG-1.35 | Full check with Voltaic 2.7.0 and page numbers gone: SQLite 3,793 of 3,805, 11 skipped, 1 failed (the known merge queue defect); PostgreSQL 901 of 917, 16 skipped; upgrade from v1.7.0 9 of 9 on each; TypeScript 151, dashboard 2,256, mobile 1,622, VS Code 299, Python 193 | Only the defect 1.8.0 has too fails |
 | 2026-12-16 | AG-1.37, AG-1.38 | After the DX and exit patches: SQLite 856 of 859 of the affected suites, 3 skipped; PostgreSQL 132 of 132; TypeScript 152, dashboard 2,257, mobile 1,622, VS Code 299, Python 193 | None failed. Phase 1 is complete; work stops here for Joel |
 | 2026-12-16 | AG-1.35 | Person-only commands do not exist before AG-2.4 | The personal-token case moves to `Services.PersonOnly` (AG-2.4) |
+| 2026-12-16 | AG-1.38 | Joel on the Phase 1 report, 2026-12-17 | Commit `ce500f25f`. Work goes from phase to phase without a stop. Defects found are fixed without asking: the merge queue conflict, and the Proxy refuses restart, rebuild and rollback. The 1.x clients stay as they are, and the 2.x clients are checked for the same four faults |
+| 2026-12-16 | AG-1.20 | Package names on PyPI and npm | Joel owns none and asked for `armada-ai`, which others hold on both. Both packages are now named `armada-ai-client`, free on both that day. The Python import stays `armada_client`. Nothing is published |
+| 2026-12-16 | AG-1.32 | A relayed Ask quick action, or the approval of a proposal, could run `stop_server` or `restore`. 1.8.0 has the same hole | Closed where the action runs (`AuthContext.IsRelayed`, `AskActionService`), with a case in `Services.RelayedTraffic` |
+| 2026-12-16 | AG-2.1, AG-2.11 | Run tokens and stored turns merged: 36 new cases, 1,307 affected on SQLite, 162 on PostgreSQL | Under a freeze a run keeps its submit tools, `cli_permission_prompt` and reads, and may not write a memory. A turn found Queued did nothing, so the next turn is not told of it. Left: the artifact routes (AG-6.9), Antigravity (AG-2.9), the reader of `agent_audit` |
+| 2026-12-16 | AG-2.18 | Protected branches hold in every landing path (`ProtectedBranchPolicy`, `Services.LandingEnforcement`) | Left of the item: `Land` and `OpenPullRequest` checked at dispatch, and held landing |
+| 2026-12-16 | AG-1.21 | An unknown filter on a list route is still ignored | 34 lists read filters they do not declare. They are declared first, in AG-2.33, and then an unknown one is refused |
+| 2026-12-16 | AG-2.19, AG-2.20 | Lineages, loop guards and freezes merged and joined to stored turns | A person's own dispatch trips no guard. Releasing a guard's freeze grants one more allowance. Summaries and narrations join a lineage and are not counted as work. `Frozen` is a refusal and a wait reason. Not yet: the owner's notice on a trip (AG-7.9) and metrics (AG-2.43) |
+| 2026-12-16 | AG-2.2 to 2.4 | Authority, action classes and person-only acts merged | The enum is `LendableApprovalEnum`. A stopped item works again if its grantor regains the right. An Ask turn still sees what its person may do, because its calls become proposals, until AG-2.14. The landing check at dispatch stays with AG-2.17 |
+| 2026-12-16 | AG-2.25 to 2.27 | Audit, attribution, attention ledger and idempotency merged | `events.lineage_id` came from two migrations. The one of AG-2.26 stays and migration 183 is dropped. `captain_selection_decisions` uses `work_trigger_kind`, because `trigger_kind` was taken |
+| 2026-12-16 | AG-2.28, AG-2.29 | Untrusted content and server words merged | The server words a push in the language of the device, then of the person, then English, with the keys beside it. 92 new phrases need a native check. Stored failure reasons, API errors and the CLI stay English |
+| 2026-12-17 | AG-2.5 to AG-2.8 | Merged: sign-in, tokens by kind, elevation, reveal. The clients besides the CLI and the TUI still need their sign-in work | Found while merging: changing your own password asked for an elevation it could never get after a one-time code; a settings save that sends every group back counted as a change of sign-in and permissions. Both fixed with tests |
+| 2026-12-17 | AG-2.2 | A lineage now names the people behind it to the authority rules (`RecordedLineagePeople`), and the MCP gate writes its decision to the audit row | Server builds, 0 warnings |
+| 2026-12-17 | AG-2.10 | Merged. Levels come from checked facts; the level is one per installation, the weakest fact decides, and a container counts as Unknown outside hosted mode | Open: a person has to try the recipe of `docs/CONTAINMENT.md` under a real second OS account |
+| 2026-12-17 | AG-2.7 | Merged in the dashboard, VS Code, the Harbor app and the mobile app | Open: the mobile app asks for the password; the biometric check with a registered secret is still to build |
+| 2026-12-17 | AG-2.17 | Merged. The captain set is fixed at dispatch, so a captain added later is outside it. An employee without `ChooseCaptain` gets no set and normal routing. A person who restarts the work on a named captain lifts the set. Acts in a conversation count as the person's | Agent run: PostgreSQL 236 of 236, upgrade 9 of 9 on both; merged run follows |
+| 2026-12-17 | AG-2.18 | Merged except the card: held work is proposed once per run through `ILandingProposals`, which the conversations work plugs in. A pull request that merges itself needs `Land` too | Same runs |
+| 2026-12-17 | AG-2.2 | `RecordedAuthorityUsage` is set, so a parallel limit counts real work. Blocked work and work waiting to land do not count | Same runs |
+| 2026-12-17 | AG-2.24 | Merged except in conversation files. A vessel switch became a vessel rule for `*`. A Deny rule for `*` turns `Bypass` into `Refuse`, except under Approve all. `ask.captainAutoApprove: true` becomes `permissions.turnDefaultPolicy: Bypass` with a warning in the upgrade report. Without an owner on the executive, `allowOwnerApproval` decides | Agent run: SQLite 1,814 of 1,815 and the one rerun green, PostgreSQL 1,064 passed, upgrade 9 of 9 |
+| 2026-12-17 | AG-2.9 | Merged. The setting `isolateCaptainLaunch` is gone, because every launch is isolated. An Antigravity captain has no Armada tools and reports through its output. No real harness was run: entry formats were checked with stubs and files | SQLite on the merged tree: 4,980 of 5,000 (14 skipped); the 6 failures fixed and their suites rerun green |
+| 2026-12-17 | AG-2.12 | Merged with the conversation parts of AG-2.32 to AG-2.35. The merge would have dropped `ask.captainAutoApprove` on upgrade, because one step renamed the group before the other looked for it; fixed with a test | SQLite on the merged tree: 4,980 of 5,000 (14 skipped); the 6 failures fixed and their suites rerun green |
+| 2026-12-17 | AG-2.23 | Merged. Password resets, administrator invitations and promotions made through the portal count as outside changes. An address change tells the old address and does not hold the account. The Free plan has no employee limits yet, which is a product decision | SQLite on the merged tree: 4,980 of 5,000 (14 skipped); the 6 failures fixed and their suites rerun green |
+| 2026-12-17 | AG-2.28 | A text read in parts through MCP lost a space or line break where two parts meet; fixed (`UntrustedContent.WrapPart`) | SQLite on the merged tree: 4,980 of 5,000 (14 skipped); the 6 failures fixed and their suites rerun green |
+| 2026-12-17 | AG-2.9 | The wave 2 merge, checked on every client | PostgreSQL 1,081 of 1,097 (16 skipped); upgrade 9 of 9 on both; TypeScript 162; dashboard 2,270 after one merge leftover was fixed; mobile 1,635 (one file failed in the full run and passed alone); VS Code 300; Python 203 |
+| 2026-12-17 | AG-2.16 | Merged. Workspace kinds leave the form until AG-6.7, because no mission has one yet and a grant limited to one would cover nothing. The employee page has a Permissions tab (`?tab=authority`). No create tool exists, since creating is a person's act | SQLite 597 of 598 in the worktree, the failure fixed and rerun; PostgreSQL 110 of 110; not tried in a real browser |
+| 2026-12-17 | AG-2.16 | Tested on the main tree. Two faults fixed: the template list was a bare array, and `/executives/new` had no breadcrumb | SQLite 1,044 of 1,045, the failure fixed and rerun green; TypeScript 162; dashboard 2,283; mobile 1,639; VS Code 300 |
+| 2026-12-17 | AG-2.13 | Merged turns, acting, edge and welcome with creating. `ask.system` and `executive.system` were both read at the start of a VP of Product turn; the template now holds the role only. Project-profile overrides naming `ask.system` were left behind by the upgrade; fixed with a test | merged run of 2026-12-17: 5,543 of 5,564 on SQLite (15 skipped; 6 failed, fixed and their suites rerun green), 1,280 of 1,299 on PostgreSQL (17 skipped; 2 failed, the same two), upgrade from 1.7.0 9 of 9 on both; dashboard 2,295, mobile 1,646, VS Code 253, TypeScript 162, Python 205. |
+| 2026-12-17 | AG-2.14 | A conversation's turn now acts as its executive, so its dispatch gets the executive's terms; the AG-2.17 test that expected none was changed. A mission of an employee that directs others may propose; `E2E.EmployeeTokens` now checks refusal with one that directs nobody | 58 of 58 in the six suites after the fixes |
+| 2026-12-17 | AG-2.31 | Dashboard and mobile What Changed are in; the grant offered in place of auto-approve is a one-step form in the TUI and a link in the other clients until AG-2.39 and AG-2.40 | see AG-2.13 |
+| 2026-12-17 | AG-0.19 | VS Code test counts of 300 in earlier rows included 47 stale compiled tests of deleted files in `out/`; the true count was 253 | `npm test` in a clean worktree |
+| 2026-12-17 | AG-2.44 | `docs2` merged: EXECUTIVES, AUTHORITY, FREEZES and LINEAGE pages, SECURITY_REVIEW F-57 to F-64. It found the code narrower than AG-2.20 on who may freeze and release, and the guard acts of the person-only table still marked "not yet"; agent `rules` brings the code to the plan. `LendReveal` (AG-4.2) and the authority kinds that cannot be granted yet arrive with their own items | Docs. 4 of 4; release inventory check passes; 0 broken links |
+| 2026-12-17 | AG-2.43 | `TraceParent` on Harbor messages is never set; tracing across the Harbor link arrives with AG-9 | see AG-2.37 |
+| 2026-12-17 | AG-2.20 | Freezing and releasing brought to the plan: office members freeze an executive and anything under it; releasing takes the frozen scope's approver set, a tenant admin for the tenant and a global admin for the server. A person also freezes and releases the lineage of their own direct dispatch. Releasing a guard's freeze is a checked person-only act; guard settings and extending a lineage do not exist yet (AG-7.10, AG-7.12, AG-7.16). `PUT /api/v1/settings` ignores an unknown field such as `guards`: decide at AG-7.10 | Services.Freezes 19/19, Services.PersonOnly 11/11, E2E.AuthorityFuzz 3/3, E2E.Freezes 7/7; PostgreSQL 47/47 |
+| 2026-12-17 | AG-1.21 | An unknown filter is refused (`UnknownFilter`) on REST, WebSocket and MCP. 189 list routes are declared, more than the 34 counted, because every route that answers a page is now in the catalog | see AG-2.33 |
+| 2026-12-17 | AG-0.19 | Joel, 2026-12-18: the item's human parts are not blockers. Closed with what was measured; R1 compares with the 1.7.0 gate report and R11 reports human attention without a 1.x baseline | none needed |
+| 2026-12-17 | AG-2.39 | Merging dash4 and mob4 left the TypeScript client with four functions declared twice and the TUI and VS Code navigation behind the dashboard (Agent Acts, Lineages, Access, Guards); fixed in main. TUI parity marks the executive and conversation routes and the new tabs implemented | client tests as in AG-2.39 |
+| 2026-12-17 | AG-2.12 | Joel, 2026-12-18: the upgrade moves 1.x `ten_system` records to `default` (migration 210, `SystemTenantMoveStep`); collisions are renamed and listed on What Changed. Refusing unknown settings fields is not done: VS Code sends back nine read-only fields and the .NET client always sends `UsageSelectionRevision` | Database.SystemTenantMove; upgrade test 10 of 10 on both |

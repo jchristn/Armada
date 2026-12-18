@@ -11,13 +11,14 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Ask;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
 
     /// <summary>
     /// CLI tool permissions: answers the permission prompts CLI captains raise for their own tools (through the
-    /// <c>cli_permission_prompt</c> MCP tool), applies remembered rules, holds a prompt until an approver decides or it
-    /// expires, and manages rules and the captain and Ask thread policy overrides. Errors are typed:
+    /// <c>cli_permission_prompt</c> MCP tool), applies remembered rules, holds a prompt until an approver decides, parks it
+    /// when nobody does, and manages rules and the policies of captains, employees and conversations. Errors are typed:
     /// <see cref="KeyNotFoundException"/> for a missing or invisible entity, <see cref="UnauthorizedAccessException"/>
     /// for a caller who may not act, <see cref="ArgumentException"/> for bad input, and
     /// <see cref="InvalidOperationException"/> for a request that is no longer pending.
@@ -29,7 +30,7 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// Event type announced when a request starts waiting for an approver.
+        /// Event type announced when a request starts waiting for an approver, and again when it is parked (ParkedUtc is set).
         /// </summary>
         public const string RequestedEvent = "cli_permission.requested";
 
@@ -37,6 +38,17 @@ namespace Armada.Core.Services
         /// Event type announced when a waiting request is decided, expires, or is cancelled.
         /// </summary>
         public const string ResolvedEvent = "cli_permission.resolved";
+
+        /// <summary>
+        /// Parks and resumes missions, or null: their prompts are then parked without stopping the run.
+        /// </summary>
+        public ICliPermissionParking? Missions { get; set; } = null;
+
+        /// <summary>
+        /// Parks and resumes the turns of a conversation, or null: the CLI is then told that nobody has answered yet, and the
+        /// decision applies when the conversation asks for the same call again.
+        /// </summary>
+        public ICliPermissionParking? Turns { get; set; } = null;
 
         /// <summary>
         /// Called with an event type (<see cref="RequestedEvent"/> or <see cref="ResolvedEvent"/>) and the request; the
@@ -47,20 +59,20 @@ namespace Armada.Core.Services
         /// <summary>
         /// Thread service used to post the permission card into an Ask thread, or null.
         /// </summary>
-        public AskThreadService? AskThreads { get; set; } = null;
+        public ConversationService? Conversations { get; set; } = null;
 
         /// <summary>
-        /// How long a prompt waits for a decision instead of Permissions.PromptTimeoutSeconds, or null (the setting).
+        /// How long a prompt waits for a decision instead of Permissions.PromptParkSeconds, or null (the setting).
         /// Lets hosts and tests use a shorter wait than the setting's 10-second minimum.
         /// </summary>
         public TimeSpan? PromptTimeoutOverride { get; set; } = null;
 
         /// <summary>
         /// Posts the CliPermission card of a thread-scoped request into its Ask thread, or null to use
-        /// <see cref="AskThreads"/> (<see cref="AskThreadService.AppendCliPermissionCardAsync"/>). The poster sets the
+        /// <see cref="Conversations"/> (<see cref="ConversationService.AppendCliPermissionCardAsync"/>). The poster sets the
         /// request's MessageId once the card is linked; a poster that throws before that leaves the card unposted.
         /// </summary>
-        public Func<AskThread, AskMessage, CliPermissionRequest, CancellationToken, Task<AskMessage>>? CardPoster { get; set; } = null;
+        public Func<Conversation, ConversationMessage, CliPermissionRequest, CancellationToken, Task<ConversationMessage>>? CardPoster { get; set; } = null;
 
         /// <summary>
         /// Waits out the backoff before the one retry of a transient store or card failure (default
@@ -127,13 +139,15 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Answer one permission prompt: a matching deny rule denies and a matching allow rule allows immediately;
-        /// otherwise a pending request is stored, announced, and held until an approver decides, the prompt times out
-        /// (Permissions.PromptTimeoutSeconds), or <paramref name="token"/> is cancelled. When the request cannot be shown
+        /// a decision given on a parked request of the same mission or conversation for the same call applies next; otherwise
+        /// a pending request is stored, announced, and held until an approver decides or <paramref name="token"/> is
+        /// cancelled. After Permissions.PromptParkSeconds it is parked: the run is stopped, the request stays open, and the
+        /// answer resumes the work. Only a run dispatched with Approve as its timeout decision is answered by the clock. When the request cannot be shown
         /// to anyone who could decide it (storing it or posting its Ask card fails, after one retry of a transient
         /// failure), it is denied at once with <see cref="CliPermissionDecisionSourceEnum.DeliveryFailed"/> and the
         /// reason. Every prompt is recorded.
         /// </summary>
-        /// <param name="context">The captain session (resolved from its scoped token).</param>
+        /// <param name="context">The captain session (resolved from its run token).</param>
         /// <param name="toolName">Tool name as the CLI reported it.</param>
         /// <param name="inputJson">Tool input JSON object text (never persisted unredacted).</param>
         /// <param name="token">Cancellation token (the MCP call).</param>
@@ -154,7 +168,7 @@ namespace Armada.Core.Services
             request.MissionId = context.MissionId;
             request.VoyageId = context.VoyageId;
             request.VesselId = context.VesselId;
-            request.ThreadId = context.ThreadId;
+            request.ConversationId = context.ConversationId;
             request.Runtime = context.Runtime;
             request.ToolName = trimmedTool;
             request.InputText = Clip(SecretRedactor.Redact(input), 16000);
@@ -163,14 +177,17 @@ namespace Armada.Core.Services
             request.CreatedUtc = DateTime.UtcNow;
             Voyage? approvalVoyage = String.IsNullOrEmpty(context.VoyageId) ? null : await _Database.Voyages.ReadAsync(context.VoyageId, token).ConfigureAwait(false);
             RunApprovalOptions? approvalOptions = approvalVoyage?.ApprovalOptions;
-            request.TimeoutDecision = approvalOptions?.TimeoutDecision ?? _Settings.Permissions.TimeoutDecision;
-            TimeSpan timeout = PromptTimeoutOverride ?? TimeSpan.FromSeconds(approvalOptions?.TimeoutSeconds ?? _Settings.Permissions.PromptTimeoutSeconds);
+            request.TimeoutDecision = approvalOptions?.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve ? ApprovalTimeoutDecisionEnum.Approve : null;
+            request.EmployeeId = context.EmployeeId;
+            request.ExecutiveId = context.ExecutiveId;
+            request.InputKey = CliPermissionInputKey.Of(trimmedTool, input);
+            TimeSpan timeout = PromptTimeoutOverride ?? TimeSpan.FromSeconds(approvalOptions?.TimeoutSeconds ?? _Settings.Permissions.PromptParkSeconds);
             request.ExpiresUtc = request.CreatedUtc.Add(timeout);
 
             CliPermissionPromptProgress progress = new CliPermissionPromptProgress
             {
                 RequestId = request.Id,
-                ThreadId = request.ThreadId,
+                ConversationId = request.ConversationId,
                 MissionId = request.MissionId,
                 ToolName = trimmedTool,
                 StartedUtc = request.CreatedUtc,
@@ -181,7 +198,7 @@ namespace Armada.Core.Services
             List<string> timings = new List<string>();
             try
             {
-                List<CliPermissionRule> rules = await _Database.CliPermissionRules.EnumerateApplicableAsync(context.TenantId, context.CaptainId, context.VesselId, token).ConfigureAwait(false);
+                List<CliPermissionRule> rules = await _Database.CliPermissionRules.EnumerateApplicableAsync(context.TenantId, context.CaptainId, context.VesselId, context.EmployeeId, token).ConfigureAwait(false);
                 CliPermissionMatchContext matchContext = new CliPermissionMatchContext
                 {
                     WorkingDirectory = context.WorkingDirectory,
@@ -203,15 +220,18 @@ namespace Armada.Core.Services
 
                 // A turn launched before its thread was set to Bypass (Allow for this conversation) still asks: allow
                 // the rest of its calls without asking, as the next turn's Bypass launch would.
-                if (await IsThreadBypassedAsync(context.ThreadId, token).ConfigureAwait(false))
+                if (await IsConversationBypassedAsync(context.ConversationId, token).ConfigureAwait(false))
                 {
                     request.Status = CliPermissionRequestStatusEnum.Allowed;
                     request.DecisionSource = CliPermissionDecisionSourceEnum.ConversationBypass;
                     request.DecidedUtc = request.CreatedUtc;
                     request = await _Database.CliPermissionRequests.CreateAsync(request, token).ConfigureAwait(false);
-                    _Logging.Info(_Header + request.ToolName + " for captain " + request.CaptainId + " allowed by thread " + request.ThreadId + " Bypass");
+                    _Logging.Info(_Header + request.ToolName + " for captain " + request.CaptainId + " allowed by thread " + request.ConversationId + " Bypass");
                     return new CliPermissionPromptOutcome { Allowed = true, Message = String.Empty, Request = request };
                 }
+
+                CliPermissionPromptOutcome? answered = await AnswerFromParkedAsync(request, token).ConfigureAwait(false);
+                if (answered != null) return answered;
 
                 TaskCompletionSource<bool> waiter = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 _Waiters[request.Id] = waiter;
@@ -260,7 +280,8 @@ namespace Armada.Core.Services
                                 await _Database.CliPermissionRequests.TryDecideAsync(request.Id, CliPermissionRequestStatusEnum.Cancelled,
                                     CliPermissionDecisionSourceEnum.Cancelled, null, null, "The permission request was cancelled before an approver decided.", CancellationToken.None).ConfigureAwait(false);
                             }
-                            else await ApplyTimeoutAsync(request, CancellationToken.None).ConfigureAwait(false);
+                            else if (request.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve) await ApplyTimeoutAsync(request, CancellationToken.None).ConfigureAwait(false);
+                            else await ParkAsync(request, token).ConfigureAwait(false);
                         }
                     }
                 }
@@ -277,6 +298,8 @@ namespace Armada.Core.Services
                     Announce(ResolvedEvent, final);
                     await RefreshCardAsync(final).ConfigureAwait(false);
                 }
+
+                if (final.Status == CliPermissionRequestStatusEnum.Pending) return new CliPermissionPromptOutcome { Allowed = false, Message = ParkedMessage(final), Request = final };
 
                 bool allowed = final.Status == CliPermissionRequestStatusEnum.Allowed;
                 string answer = allowed ? String.Empty : DenialMessage(final);
@@ -330,19 +353,19 @@ namespace Armada.Core.Services
             if (request.Status != CliPermissionRequestStatusEnum.Pending)
                 throw new InvalidOperationException("The CLI permission request " + request.Id + " is no longer pending (" + request.Status + ").");
 
-            if (request.ExpiresUtc <= DateTime.UtcNow)
+            if (request.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve && request.ExpiresUtc <= DateTime.UtcNow)
             {
                 await ApplyTimeoutAsync(request, token).ConfigureAwait(false);
                 if (_Waiters.TryGetValue(request.Id, out TaskCompletionSource<bool>? expiredWaiter)) expiredWaiter.TrySetResult(false);
-                throw new InvalidOperationException("The approval timer has expired; its configured default answer applies.");
+                throw new InvalidOperationException("The approval timer has expired; the answer chosen for the run applies.");
             }
 
-            AskThread? bypassThread = null;
+            Conversation? bypassThread = null;
             if (decision.Decision == CliPermissionDecisionEnum.AllowForConversation)
             {
                 if (!CliPermissionAccess.CanAllowForConversation(caller, request))
                     throw new UnauthorizedAccessException("Only the conversation's owner, when an admin, can allow every CLI tool call in the conversation.");
-                bypassThread = await _Database.AskThreads.ReadByIdAsync(request.ThreadId!, token).ConfigureAwait(false);
+                bypassThread = await _Database.Conversations.ReadByIdAsync(request.ConversationId!, token).ConfigureAwait(false);
                 if (bypassThread == null) throw new KeyNotFoundException("Thread not found.");
             }
 
@@ -358,6 +381,7 @@ namespace Armada.Core.Services
                 rule.TenantId = request.TenantId;
                 rule.VesselId = decision.RuleScope == CliPermissionRuleScopeEnum.Vessel ? request.VesselId : null;
                 rule.CaptainId = decision.RuleScope == CliPermissionRuleScopeEnum.Captain ? request.CaptainId : null;
+                rule.EmployeeId = decision.RuleScope == CliPermissionRuleScopeEnum.Employee ? request.EmployeeId : null;
                 rule.Description = "Remembered from " + request.Id;
                 rule = await CreateRuleAsync(caller, rule, token).ConfigureAwait(false);
                 ruleId = rule.Id;
@@ -387,10 +411,11 @@ namespace Armada.Core.Services
             await RefreshCardAsync(updated).ConfigureAwait(false);
             if (bypassThread != null)
             {
-                await ApplyThreadPolicyAsync(caller, bypassThread, CliPermissionPolicyEnum.Bypass, token).ConfigureAwait(false);
-                await AllowPendingForThreadAsync(bypassThread.Id, caller.UserId).ConfigureAwait(false);
+                await ApplyConversationPolicyAsync(caller, bypassThread, CliPermissionPolicyEnum.Bypass, token).ConfigureAwait(false);
+                await AllowPendingForConversationAsync(bypassThread.Id, caller.UserId).ConfigureAwait(false);
             }
 
+            await ResumeAsync(updated).ConfigureAwait(false);
             await DecorateAsync(caller, updated, token).ConfigureAwait(false);
             return updated;
         }
@@ -479,8 +504,8 @@ namespace Armada.Core.Services
                     request.VesselName = (await _Database.Vessels.ReadAsync(request.VesselId!, token).ConfigureAwait(false))?.Name;
                 if (!String.IsNullOrEmpty(request.MissionId))
                     request.MissionTitle = (await _Database.Missions.ReadAsync(request.MissionId!, token).ConfigureAwait(false))?.Title;
-                if (!String.IsNullOrEmpty(request.ThreadId) && caller != null && String.Equals(caller.UserId, request.UserId, StringComparison.Ordinal))
-                    request.ThreadTitle = (await _Database.AskThreads.ReadByIdAsync(request.ThreadId!, token).ConfigureAwait(false))?.Title;
+                if (!String.IsNullOrEmpty(request.ConversationId) && caller != null && String.Equals(caller.UserId, request.UserId, StringComparison.Ordinal))
+                    request.ConversationTitle = (await _Database.Conversations.ReadByIdAsync(request.ConversationId!, token).ConfigureAwait(false))?.Title;
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
@@ -493,20 +518,22 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Cancel the pending requests of an Ask thread or a mission (the turn or mission ended).
+        /// Cancel the pending requests of an Ask thread or a mission (the turn or mission ended). Parked requests stay open.
         /// </summary>
-        /// <param name="threadId">Thread, or null.</param>
+        /// <param name="conversationId">Thread, or null.</param>
         /// <param name="missionId">Mission, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Number of requests cancelled.</returns>
-        public async Task<int> CancelPendingAsync(string? threadId, string? missionId, CancellationToken token = default)
+        public async Task<int> CancelPendingAsync(string? conversationId, string? missionId, CancellationToken token = default)
         {
-            if (String.IsNullOrEmpty(threadId) && String.IsNullOrEmpty(missionId)) return 0;
-            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ThreadId = threadId, MissionId = missionId, MaxResults = 1000 };
+            if (String.IsNullOrEmpty(conversationId) && String.IsNullOrEmpty(missionId)) return 0;
+            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ConversationId = conversationId, MissionId = missionId, MaxResults = 1000 };
             List<CliPermissionRequest> pending = await _Database.CliPermissionRequests.EnumerateAsync(query, token).ConfigureAwait(false);
             int cancelled = 0;
             foreach (CliPermissionRequest request in pending)
             {
+                // The run of a parked request ended because it was parked.
+                if (request.ParkedUtc.HasValue) continue;
                 if (await CancelOneAsync(request, "The session ended before an approver decided.").ConfigureAwait(false)) cancelled++;
             }
 
@@ -515,7 +542,8 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Resolve pending requests that no call in this process is waiting for (for example after a restart) or whose
-        /// expiry has passed. Run at startup and periodically.
+        /// expiry has passed. A parked request stays open until it is answered or its mission or conversation is over, and work
+        /// that waits for no open request any more is resumed. Run at startup and periodically.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Number of requests resolved.</returns>
@@ -530,7 +558,7 @@ namespace Armada.Core.Services
                 if (_Waiters.ContainsKey(request.Id))
                 {
                     // The waiting call resolves its own expiry; only signal a waiter that outlived its expiry.
-                    if (request.ExpiresUtc.AddSeconds(30) < now && _Waiters.TryGetValue(request.Id, out TaskCompletionSource<bool>? stuck))
+                    if (request.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve && request.ExpiresUtc.AddSeconds(30) < now && _Waiters.TryGetValue(request.Id, out TaskCompletionSource<bool>? stuck))
                     {
                         if (await ApplyTimeoutAsync(request, token).ConfigureAwait(false))
                         {
@@ -544,9 +572,17 @@ namespace Armada.Core.Services
                     continue;
                 }
 
+                if (request.ParkedUtc.HasValue)
+                {
+                    if (await IsOverAsync(request, token).ConfigureAwait(false) && await CancelOneAsync(request, "The work this request belonged to is over.").ConfigureAwait(false)) resolved++;
+                    continue;
+                }
+
                 if (await CancelOneAsync(request, "The Admiral is no longer waiting for this request (it restarted or the session ended).").ConfigureAwait(false)) resolved++;
             }
 
+            if (Missions != null) resolved += await Missions.ReconcileAsync(token).ConfigureAwait(false);
+            if (Turns != null) resolved += await Turns.ReconcileAsync(token).ConfigureAwait(false);
             return resolved;
         }
 
@@ -593,12 +629,12 @@ namespace Armada.Core.Services
         /// admins create rules for their own tenant.
         /// </summary>
         /// <param name="caller">Caller.</param>
-        /// <param name="rule">Rule (pattern, action, scope, vessel or captain, description, optional tenant).</param>
+        /// <param name="rule">Rule (pattern, action, scope, vessel, captain or employee, description, optional tenant).</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The created rule.</returns>
         /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not an admin.</exception>
         /// <exception cref="ArgumentException">Thrown for an invalid pattern or a missing scope target id.</exception>
-        /// <exception cref="KeyNotFoundException">Thrown when the vessel or captain is not visible to the caller.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the vessel, captain or employee is not visible to the caller.</exception>
         public async Task<CliPermissionRule> CreateRuleAsync(AuthContext caller, CliPermissionRule rule, CancellationToken token = default)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
@@ -631,6 +667,13 @@ namespace Armada.Core.Services
                     throw new KeyNotFoundException("Captain " + rule.CaptainId + " was not found.");
                 created.CaptainId = captain.Id;
                 created.TenantId = captain.TenantId;
+            }
+            else if (created.Scope == CliPermissionRuleScopeEnum.Employee)
+            {
+                if (String.IsNullOrWhiteSpace(rule.EmployeeId)) throw new ArgumentException("An Employee rule requires employeeId.", nameof(rule));
+                Employee employee = await ReadEmployeeAsync(caller, rule.EmployeeId, token).ConfigureAwait(false);
+                created.EmployeeId = employee.Id;
+                created.TenantId = employee.TenantId;
             }
 
             created = await _Database.CliPermissionRules.CreateAsync(created, token).ConfigureAwait(false);
@@ -698,68 +741,177 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Set or clear an Ask thread's policy override. Only the thread owner may change it, and Bypass requires the
-        /// owner to be a global admin or a tenant admin.
+        /// Set or clear an employee's policy. Requires a global admin or a tenant admin of the employee's tenant.
         /// </summary>
-        /// <param name="caller">Caller (the thread owner).</param>
-        /// <param name="threadId">Thread identifier.</param>
+        /// <param name="caller">Caller.</param>
+        /// <param name="employeeId">Employee identifier.</param>
         /// <param name="policy">Policy, or null to inherit.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The thread as stored.</returns>
-        /// <exception cref="KeyNotFoundException">Thrown when the thread is missing or not owned.</exception>
-        /// <exception cref="UnauthorizedAccessException">Thrown when a non-admin sets Bypass.</exception>
-        public async Task<AskThread> SetThreadPolicyAsync(AuthContext caller, string threadId, CliPermissionPolicyEnum? policy, CancellationToken token = default)
+        /// <returns>The employee as stored.</returns>
+        /// <exception cref="KeyNotFoundException">Thrown when the employee is missing or not visible.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not an admin of the employee's tenant.</exception>
+        public async Task<Employee> SetEmployeePolicyAsync(AuthContext caller, string employeeId, CliPermissionPolicyEnum? policy, CancellationToken token = default)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
-            if (CliPermissionAccess.IsCaptainSession(caller) || String.IsNullOrEmpty(caller.TenantId) || String.IsNullOrEmpty(caller.UserId) || String.IsNullOrWhiteSpace(threadId))
-                throw new KeyNotFoundException("Thread not found.");
-            AskThread? thread = await _Database.AskThreads.ReadAsync(caller.TenantId!, caller.UserId!, threadId, token).ConfigureAwait(false);
-            if (thread == null) throw new KeyNotFoundException("Thread not found.");
-            if (policy == CliPermissionPolicyEnum.Bypass && !CliPermissionAccess.IsAdminFor(caller, thread.TenantId))
-                throw new UnauthorizedAccessException("Only an admin can set Bypass for CLI tools.");
-            return await ApplyThreadPolicyAsync(caller, thread, policy, token).ConfigureAwait(false);
+            Employee employee = await ReadEmployeeAsync(caller, employeeId, token).ConfigureAwait(false);
+            if (CliPermissionAccess.IsCaptainSession(caller) || !CliPermissionAccess.IsAdminFor(caller, employee.TenantId))
+                throw new UnauthorizedAccessException("Only an admin can change an employee's CLI tool permission policy.");
+            await _Database.Employees.UpdateCliPermissionPolicyAsync(employee.TenantId!, employee.Id, policy, token).ConfigureAwait(false);
+            _Logging.Info(_Header + "employee " + employee.Id + " CLI permission policy set to " + (policy?.ToString() ?? "inherit") + " by " + caller.UserId);
+            return await _Database.Employees.ReadAsync(employee.Id, token).ConfigureAwait(false) ?? employee;
         }
 
         #endregion
 
         #region Private-Methods
 
-        private async Task<AskThread> ApplyThreadPolicyAsync(AuthContext caller, AskThread thread, CliPermissionPolicyEnum? policy, CancellationToken token)
+        private async Task<Conversation> ApplyConversationPolicyAsync(AuthContext caller, Conversation thread, CliPermissionPolicyEnum? policy, CancellationToken token)
         {
-            await _Database.AskThreads.UpdateCliPermissionPolicyAsync(thread.TenantId!, thread.Id, policy, token).ConfigureAwait(false);
+            await _Database.Conversations.UpdateCliPermissionPolicyAsync(thread.TenantId!, thread.Id, policy, token).ConfigureAwait(false);
             _Logging.Info(_Header + "thread " + thread.Id + " CLI permission policy set to " + (policy?.ToString() ?? "inherit") + " by " + caller.UserId);
-            if (AskThreads != null)
+            if (Conversations != null)
             {
-                AskThread? decorated = await AskThreads.GetThreadAsync(caller, thread.Id, token).ConfigureAwait(false);
+                Conversation? decorated = await Conversations.GetConversationAsync(caller, thread.Id, token).ConfigureAwait(false);
                 if (decorated != null)
                 {
-                    AskThreads.Emit(decorated, "ask.thread", new { threadId = decorated.Id, thread = decorated });
+                    Conversations.Emit(decorated, "conversation.changed", new { conversationId = decorated.Id, conversation = decorated });
                     return decorated;
                 }
             }
 
-            return await _Database.AskThreads.ReadByIdAsync(thread.Id, token).ConfigureAwait(false) ?? thread;
+            return await _Database.Conversations.ReadByIdAsync(thread.Id, token).ConfigureAwait(false) ?? thread;
+        }
+
+        private async Task<Employee> ReadEmployeeAsync(AuthContext caller, string? employeeId, CancellationToken token)
+        {
+            Employee? employee = String.IsNullOrWhiteSpace(employeeId) ? null : await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+            if (employee == null || (!caller.IsAdmin && !String.Equals(employee.TenantId, caller.TenantId, StringComparison.Ordinal)))
+                throw new KeyNotFoundException("Employee " + employeeId + " was not found.");
+            return employee;
+        }
+
+        private ICliPermissionParking? ParkingOf(CliPermissionRequest request)
+        {
+            return String.IsNullOrEmpty(request.MissionId) ? Turns : Missions;
+        }
+
+        // The stop runs beside this call: it ends the process that made it, which may be this very call (an API captain runs
+        // in the Admiral), so waiting for it here without a way out would wait for itself.
+        private async Task ParkAsync(CliPermissionRequest request, CancellationToken token)
+        {
+            if (!await _Database.CliPermissionRequests.TryParkAsync(request.Id, CancellationToken.None).ConfigureAwait(false)) return;
+            CliPermissionRequest parked = await _Database.CliPermissionRequests.ReadAsync(request.Id, CancellationToken.None).ConfigureAwait(false) ?? request;
+            _Logging.Info(_Header + request.Id + " (" + request.ToolName + ") was not answered in time and stays open");
+            if (parked.Status == CliPermissionRequestStatusEnum.Pending)
+            {
+                Announce(RequestedEvent, parked);
+                await RefreshCardAsync(parked).ConfigureAwait(false);
+            }
+
+            Task stopping = Task.Run(() => StopRunAsync(parked), CancellationToken.None);
+            await Task.WhenAny(stopping, Task.Delay(Timeout.Infinite, token)).ConfigureAwait(false);
+        }
+
+        private async Task StopRunAsync(CliPermissionRequest request)
+        {
+            ICliPermissionParking? parking = ParkingOf(request);
+            if (parking == null) return;
+            try
+            {
+                await parking.ParkAsync(request, CancellationToken.None).ConfigureAwait(false);
+
+                // Answered while the run was stopping: that answer found nothing to resume.
+                CliPermissionRequest? now = await _Database.CliPermissionRequests.ReadAsync(request.Id, CancellationToken.None).ConfigureAwait(false);
+                if (now != null && now.Status != CliPermissionRequestStatusEnum.Pending) await ResumeAsync(now).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "could not stop the run that waits for " + request.Id + ": " + ex.Message);
+            }
+        }
+
+        private async Task ResumeAsync(CliPermissionRequest request)
+        {
+            ICliPermissionParking? parking = ParkingOf(request);
+            if (parking == null || !request.ParkedUtc.HasValue) return;
+            try
+            {
+                await parking.ResumeAsync(request, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                // The decision is stored; the next sweep resumes the work.
+                _Logging.Warn(_Header + "could not resume the work that waited for " + request.Id + ": " + ex.Message);
+            }
+        }
+
+        // The decision a person gave on the same call while nothing ran. One approval allows one call; a denial keeps holding.
+        private async Task<CliPermissionPromptOutcome?> AnswerFromParkedAsync(CliPermissionRequest request, CancellationToken token)
+        {
+            CliPermissionRequest? decision = await _Database.CliPermissionRequests.ReadParkedDecisionAsync(request.MissionId, request.ConversationId, request.InputKey!, token).ConfigureAwait(false);
+            if (decision == null)
+            {
+                await SupersedeAsync(request, token).ConfigureAwait(false);
+                return null;
+            }
+
+            bool allow = decision.Status == CliPermissionRequestStatusEnum.Allowed;
+            if (!await _Database.CliPermissionRequests.TryApplyAsync(decision.Id, token).ConfigureAwait(false) && allow) return null;
+            request.Status = decision.Status;
+            request.DecisionSource = CliPermissionDecisionSourceEnum.Approver;
+            request.DecidedByUserId = decision.DecidedByUserId;
+            request.DecisionMessage = decision.DecisionMessage;
+            request.DecidedUtc = request.CreatedUtc;
+            request = await _Database.CliPermissionRequests.CreateAsync(request, token).ConfigureAwait(false);
+            _Logging.Info(_Header + request.ToolName + " for captain " + request.CaptainId + " " + request.Status + " by the decision on " + decision.Id);
+            return new CliPermissionPromptOutcome { Allowed = allow, Message = allow ? String.Empty : DenialMessage(request), Request = request };
+        }
+
+        // A run that was relaunched for another reason asks for the same call again: one open request for it is enough.
+        private async Task SupersedeAsync(CliPermissionRequest request, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(request.MissionId) && String.IsNullOrEmpty(request.ConversationId)) return;
+            CliPermissionRequestQuery query = new CliPermissionRequestQuery
+            {
+                Status = CliPermissionRequestStatusEnum.Pending,
+                MissionId = String.IsNullOrEmpty(request.MissionId) ? null : request.MissionId,
+                ConversationId = String.IsNullOrEmpty(request.MissionId) ? request.ConversationId : null,
+                MaxResults = 1000
+            };
+            foreach (CliPermissionRequest open in await _Database.CliPermissionRequests.EnumerateAsync(query, token).ConfigureAwait(false))
+            {
+                if (open.ParkedUtc.HasValue && !_Waiters.ContainsKey(open.Id) && String.Equals(open.InputKey, request.InputKey, StringComparison.Ordinal))
+                    await CancelOneAsync(open, "The run asked for the same call again.").ConfigureAwait(false);
+            }
+        }
+
+        private async Task<bool> IsOverAsync(CliPermissionRequest request, CancellationToken token)
+        {
+            if (!String.IsNullOrEmpty(request.MissionId))
+            {
+                Mission? mission = await _Database.Missions.ReadAsync(request.MissionId, token).ConfigureAwait(false);
+                return mission == null || MissionStateMachine.IsTerminalOrPostWork(mission.Status);
+            }
+
+            return String.IsNullOrEmpty(request.ConversationId) || await _Database.Conversations.ReadByIdAsync(request.ConversationId, token).ConfigureAwait(false) == null;
         }
 
         private Task<bool> ApplyTimeoutAsync(CliPermissionRequest request, CancellationToken token)
         {
-            bool allow = request.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve;
-            return _Database.CliPermissionRequests.TryDecideAsync(request.Id,
-                allow ? CliPermissionRequestStatusEnum.Allowed : CliPermissionRequestStatusEnum.Expired,
-                CliPermissionDecisionSourceEnum.Timeout, null, null,
-                "Approval timer expired; Armada applied the configured default: " + (allow ? "Approve (approved)." : "Deny (denied)."), token);
+            return _Database.CliPermissionRequests.TryDecideAsync(request.Id, CliPermissionRequestStatusEnum.Allowed, CliPermissionDecisionSourceEnum.Timeout, null, null,
+                "Nobody answered in time; the run was dispatched with Approve for that case.", token);
         }
 
-        private async Task<bool> IsThreadBypassedAsync(string? threadId, CancellationToken token)
+        private async Task<bool> IsConversationBypassedAsync(string? conversationId, CancellationToken token)
         {
-            if (String.IsNullOrEmpty(threadId)) return false;
-            AskThread? thread = await _Database.AskThreads.ReadByIdAsync(threadId, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(conversationId)) return false;
+            Conversation? thread = await _Database.Conversations.ReadByIdAsync(conversationId, token).ConfigureAwait(false);
             return thread != null && thread.CliPermissionPolicy == CliPermissionPolicyEnum.Bypass;
         }
 
-        private async Task AllowPendingForThreadAsync(string threadId, string? userId)
+        private async Task AllowPendingForConversationAsync(string conversationId, string? userId)
         {
-            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ThreadId = threadId, MaxResults = 1000 };
+            CliPermissionRequestQuery query = new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ConversationId = conversationId, MaxResults = 1000 };
             List<CliPermissionRequest> pending = await _Database.CliPermissionRequests.EnumerateAsync(query, CancellationToken.None).ConfigureAwait(false);
             foreach (CliPermissionRequest request in pending)
             {
@@ -768,6 +920,7 @@ namespace Armada.Core.Services
                     null, userId, null, CancellationToken.None).ConfigureAwait(false);
                 if (!done) continue;
                 if (_Waiters.TryGetValue(request.Id, out TaskCompletionSource<bool>? waiter)) waiter.TrySetResult(true);
+                await ResumeAsync(request).ConfigureAwait(false);
                 CliPermissionRequest updated = await _Database.CliPermissionRequests.ReadAsync(request.Id, CancellationToken.None).ConfigureAwait(false) ?? request;
                 Announce(ResolvedEvent, updated);
                 await RefreshCardAsync(updated).ConfigureAwait(false);
@@ -793,13 +946,7 @@ namespace Armada.Core.Services
 
         private async Task<bool> CancelOneAsync(CliPermissionRequest request, string message)
         {
-            return await CancelOneAsync(request, message, CliPermissionRequestStatusEnum.Cancelled).ConfigureAwait(false);
-        }
-
-        private async Task<bool> CancelOneAsync(CliPermissionRequest request, string message, CliPermissionRequestStatusEnum status)
-        {
-            CliPermissionDecisionSourceEnum source = status == CliPermissionRequestStatusEnum.Expired ? CliPermissionDecisionSourceEnum.Timeout : CliPermissionDecisionSourceEnum.Cancelled;
-            bool done = await _Database.CliPermissionRequests.TryDecideAsync(request.Id, status, source, null, null, message, CancellationToken.None).ConfigureAwait(false);
+            bool done = await _Database.CliPermissionRequests.TryDecideAsync(request.Id, CliPermissionRequestStatusEnum.Cancelled, CliPermissionDecisionSourceEnum.Cancelled, null, null, message, CancellationToken.None).ConfigureAwait(false);
             if (!done) return false;
             if (_Waiters.TryGetValue(request.Id, out TaskCompletionSource<bool>? waiter)) waiter.TrySetResult(false);
             CliPermissionRequest updated = await _Database.CliPermissionRequests.ReadAsync(request.Id, CancellationToken.None).ConfigureAwait(false) ?? request;
@@ -810,27 +957,27 @@ namespace Armada.Core.Services
 
         private async Task<Exception?> PostCardAsync(CliPermissionRequest request, CliPermissionPromptProgress progress, Stopwatch clock, TimeSpan timeout, CancellationToken token)
         {
-            if (String.IsNullOrEmpty(request.ThreadId)) return null;
-            Func<AskThread, AskMessage, CliPermissionRequest, CancellationToken, Task<AskMessage>>? poster = CardPoster;
-            if (poster == null && AskThreads != null) poster = AskThreads.AppendCliPermissionCardAsync;
+            if (String.IsNullOrEmpty(request.ConversationId)) return null;
+            Func<Conversation, ConversationMessage, CliPermissionRequest, CancellationToken, Task<ConversationMessage>>? poster = CardPoster;
+            if (poster == null && Conversations != null) poster = Conversations.AppendCliPermissionCardAsync;
             if (poster == null) return null;
 
             // One card instance across attempts: a retry after the card message was stored but not yet linked reuses
             // it (AppendCliPermissionCardAsync skips storing a message that already exists) instead of adding a second.
-            AskMessage card = new AskMessage();
-            card.Role = AskMessageRoleEnum.System;
-            card.Kind = AskMessageKindEnum.CliPermission;
+            ConversationMessage card = new ConversationMessage();
+            card.Role = ConversationMessageRoleEnum.System;
+            card.Kind = ConversationMessageKindEnum.CliPermission;
             card.CaptainId = request.CaptainId;
             card.ContentText = request.ToolName + ": " + request.SummaryText;
 
             Exception? error = await RunWithRetryAsync(request, "post the permission card", async () =>
             {
-                AskThread? thread = await _Database.AskThreads.ReadByIdAsync(request.ThreadId!, CancellationToken.None).ConfigureAwait(false);
-                if (thread == null) throw new KeyNotFoundException("thread " + request.ThreadId + " was not found");
+                Conversation? thread = await _Database.Conversations.ReadByIdAsync(request.ConversationId!, CancellationToken.None).ConfigureAwait(false);
+                if (thread == null) throw new KeyNotFoundException("thread " + request.ConversationId + " was not found");
                 try
                 {
                     // The card links to the request through the request's message id; set before the message is announced.
-                    AskMessage posted = await poster(thread, card, request, CancellationToken.None).ConfigureAwait(false);
+                    ConversationMessage posted = await poster(thread, card, request, CancellationToken.None).ConfigureAwait(false);
                     request.MessageId = posted.Id;
                 }
                 catch (Exception ex) when (!String.IsNullOrEmpty(request.MessageId))
@@ -885,7 +1032,7 @@ namespace Armada.Core.Services
         private async Task<CliPermissionPromptOutcome> DenyUndeliveredAsync(CliPermissionRequest request, bool stored, Exception error)
         {
             string reason = Clip(String.IsNullOrWhiteSpace(error.Message) ? error.GetType().Name : error.Message.Trim(), 500);
-            string message = String.IsNullOrEmpty(request.ThreadId)
+            string message = String.IsNullOrEmpty(request.ConversationId)
                 ? "Armada could not show this permission request to its approvers (" + reason + "); denied."
                 : "Armada could not show this permission request in the conversation (" + reason + "); denied.";
             _Logging.Warn(_Header + "denying " + request.Id + " (" + request.ToolName + ") for captain " + request.CaptainId + " without waiting: " + message);
@@ -960,10 +1107,10 @@ namespace Armada.Core.Services
 
         private async Task RefreshCardAsync(CliPermissionRequest request)
         {
-            if (AskThreads == null || String.IsNullOrEmpty(request.ThreadId) || String.IsNullOrEmpty(request.MessageId)) return;
+            if (Conversations == null || String.IsNullOrEmpty(request.ConversationId) || String.IsNullOrEmpty(request.MessageId)) return;
             try
             {
-                await AskThreads.RefreshMessageAsync(request.ThreadId!, request.MessageId!).ConfigureAwait(false);
+                await Conversations.RefreshMessageAsync(request.ConversationId!, request.MessageId!).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -975,6 +1122,12 @@ namespace Armada.Core.Services
         {
             try { OnRequestEvent?.Invoke(eventType, request); }
             catch (Exception ex) { _Logging.Warn(_Header + "error announcing " + eventType + " for " + request.Id + ": " + ex.Message); }
+        }
+
+        private static string ParkedMessage(CliPermissionRequest request)
+        {
+            return "Nobody has answered this " + request.ToolName + " call yet (" + request.Id + "). It was not denied: the request stays open in Armada, and the answer applies when you make the same call again. "
+                + "Do not retry it now. Finish what does not need it, say that you are waiting for an answer, and stop.";
         }
 
         private static string DenialMessage(CliPermissionRequest request)

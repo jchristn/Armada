@@ -3,8 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import PlanningDispatchCard from './PlanningDispatchCard';
 import { emptyTargetDraft, type CaptainTargetDraft } from '../../lib/captainTarget';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   listCaptains: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
   listRuntimeLogins: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
   listHarbors: vi.fn(async () => []),

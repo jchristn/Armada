@@ -1,15 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CaptainLoginSection from './CaptainLoginSection';
-import { ApiError, getRuntimeLoginUsage, updateCaptain } from '@armada/client';
-import type { Captain } from '@armada/client/types/models';
+import { ApiError, getRuntimeLoginUsage, updateCaptain } from 'armada-ai-client';
+import type { Captain } from 'armada-ai-client/types/models';
 
 function page<T>(objects: T[]) {
   return { success: true, totalRecords: objects.length, totalMs: 0, objects };
 }
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   getRuntimeLoginUsage: vi.fn(),
   updateCaptain: vi.fn(),
   listRuntimeLogins: vi.fn(async () => page([

@@ -27,7 +27,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
              runtime_failure_kind, stage_check_status, stage_check_reason, disposition, failure_kind, failure_reason, judge_verdict,
              reviewed_mission_id, next_captain_id, commit_hash, finished_by_outcome_id, finished_by_captain_id, prior_work_kept, first_response_ms, contract_repair_kind,
              suspected_cause, cause_source, cause_rule_id, cause_note, classified_by_user_id,
-             classified_utc, is_evaluation, started_utc, ended_utc, duration_ms, created_utc, last_update_utc)
+             classified_utc, is_evaluation, started_utc, ended_utc, duration_ms, created_utc, last_update_utc" + AttributionColumns.Names(AttributionColumns.AddedToStageOutcomes) + @")
             VALUES
             (@id, @tenant_id, @user_id, @mission_id, @voyage_id, @vessel_id, @captain_id, @captain_name, @employee_name, @employee_id, @duty, @revision_id, @attempt, @rework_round,
              @runtime, @model, @model_provider, @model_endpoint_id, @harbor_id, @context_tokens, @temperature, @top_p, @tools_enabled,
@@ -35,7 +35,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
              @runtime_failure_kind, @stage_check_status, @stage_check_reason, @disposition, @failure_kind, @failure_reason, @judge_verdict,
              @reviewed_mission_id, @next_captain_id, @commit_hash, @finished_by_outcome_id, @finished_by_captain_id, @prior_work_kept, @first_response_ms, @contract_repair_kind,
              @suspected_cause, @cause_source, @cause_rule_id, @cause_note, @classified_by_user_id,
-             @classified_utc, @is_evaluation, @started_utc, @ended_utc, @duration_ms, @created_utc, @last_update_utc);";
+             @classified_utc, @is_evaluation, @started_utc, @ended_utc, @duration_ms, @created_utc, @last_update_utc" + AttributionColumns.Values(AttributionColumns.AddedToStageOutcomes) + ");";
 
         private static readonly string _Update = @"UPDATE stage_outcomes SET
             user_id = @user_id, mission_id = @mission_id, voyage_id = @voyage_id, vessel_id = @vessel_id, captain_id = @captain_id,
@@ -88,7 +88,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             outcome.LastUpdateUtc = DateTime.UtcNow;
             await SqliteCommandHelper.WriteAsync(_ConnectionString, _WriteGate, async (SqliteConnection conn, SqliteTransaction tx) =>
             {
-                await SqliteCommandHelper.ExecuteAsync(conn, tx, _Insert, cmd => Bind(cmd, outcome, true), token).ConfigureAwait(false);
+                await SqliteCommandHelper.ExecuteAsync(conn, tx, _Insert, cmd => { Bind(cmd, outcome, true); AttributionColumns.Bind(cmd, AttributionColumns.AddedToStageOutcomes, outcome, outcome.MissionId, outcome.CaptainId); }, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return outcome;
         }
@@ -314,6 +314,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             outcome.EmployeeId = EmployeeColumns.ReadId(reader);
             outcome.Duty = EmployeeColumns.ReadDuty(reader);
             outcome.RevisionId = reader["revision_id"] as string;
+            AttributionColumns.Read(reader, AttributionColumns.AddedToStageOutcomes, outcome);
             outcome.Attempt = SqliteCommandHelper.ReadInt(reader["attempt"], 1);
             outcome.ReworkRound = SqliteCommandHelper.ReadInt(reader["rework_round"], 0);
             outcome.Runtime = ReadNullableEnum<AgentRuntimeEnum>(reader["runtime"]);

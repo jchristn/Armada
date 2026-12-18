@@ -7,12 +7,12 @@ import settingsSource from '../settings/WeathertopSettings.tsx?raw';
 import drilldownSource from './UsageMissionDrilldown.tsx?raw';
 import UsageCostPanel from './UsageCostPanel';
 import UsageMissionDrilldown from './UsageMissionDrilldown';
-import { getUsageMissions } from '@armada/client';
+import { getUsageMissions } from 'armada-ai-client';
 import { API_EQUIVALENT_LABEL, API_EQUIVALENT_TOOLTIP, formatUsd, isValidWeathertopUrl } from '../../lib/usageCost';
 import type { I18nCatalog } from '../../i18n/runtime';
-import type { TokenUsageSummaryResult, UsageCost, UsageMissionResult, UsageMissionRow } from '@armada/client/types/models';
+import type { TokenUsageSummaryResult, UsageCost, UsageMissionResult, UsageMissionRow } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({ getUsageMissions: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getUsageMissions: vi.fn() }));
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');
   const value = {

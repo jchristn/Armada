@@ -111,11 +111,11 @@ export default function EmbeddedShell() {
     else if (message.type === 'automation') automate(message);
   }), [navigate]);
 
-  // Ask Armada has its own view in VS Code; a link to it opens that view and the page stays where it was.
+  // Talking to an executive has its own view in VS Code; a link to it opens that view and the page stays where it was.
   useEffect(() => {
-    const command = hostHandledRoute(path);
-    if (!command) return;
-    post({ type: 'command', command });
+    const route = hostHandledRoute(path);
+    if (!route) return;
+    post({ type: 'command', command: route.command, args: route.args });
     if (window.history.length > 1) navigate(-1);
     else navigate('/', { replace: true });
   }, [path, navigate]);

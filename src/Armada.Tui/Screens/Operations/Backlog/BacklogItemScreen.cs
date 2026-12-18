@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Socket;
+    using Armada.Client;
     using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -892,7 +893,7 @@ namespace Armada.Tui.Screens.Operations
         {
             ObjectiveQuery q = new ObjectiveQuery();
             q.MaxResults = 1000;
-            Call((c, t) => c.Objectives.ListBacklogAsync(q, t), result =>
+            Call((c, t) => ArmadaPaging.ReadWholeAsync(q, c.Objectives.ListBacklogAsync, t), result =>
             {
                 bool dirty = Form.IsDirty;
                 _Available = result?.Objects ?? new List<Objective>();

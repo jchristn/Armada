@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, listDocks, deleteDock, listCaptains, listVessels } from '@armada/client';
-import { listAll, pageAt, pageCount } from '@armada/client/paging';
-import type { Dock, Captain, Vessel } from '@armada/client/types/models';
+import { apiErrorMessage, listDocks, deleteDock, listCaptains, listVessels } from 'armada-ai-client';
+import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
+import type { Dock, Captain, Vessel } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import ActionMenu from '../components/shared/ActionMenu';

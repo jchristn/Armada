@@ -1,8 +1,9 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { cancelFleetActionRun, enumerateFleetActionRunTargets, getFleetAction, getFleetActionRun } from '@armada/client';
-import type { FleetActionRunTargetSummary, FleetActionTargetStatus, FleetActionUpsertRequest, PageParams } from '@armada/client/types/models';
+import { cancelFleetActionRun, enumerateFleetActionRunTargets, getFleetAction, getFleetActionRun } from 'armada-ai-client';
+import { fetchAllPages } from 'armada-ai-client/paging';
+import type { FleetActionRunTargetSummary, FleetActionTargetStatus, FleetActionUpsertRequest, PageParams } from 'armada-ai-client/types/models';
 import {
   KIND_LABELS,
   TARGET_STATUSES,
@@ -88,8 +89,8 @@ export function FleetActionRunDetailView({ id, embedded, onChanged }: FleetActio
     if (!run) return;
     const next = await runAction('rerun', async (): Promise<Rerun | null> => {
       const [failed, timedOut] = await Promise.all([
-        enumerateFleetActionRunTargets(run.id, { maxResults: 500, status: 'Failed' }),
-        enumerateFleetActionRunTargets(run.id, { maxResults: 500, status: 'TimedOut' }),
+        fetchAllPages((page) => enumerateFleetActionRunTargets(run.id, { ...page, status: 'Failed' })),
+        fetchAllPages((page) => enumerateFleetActionRunTargets(run.id, { ...page, status: 'TimedOut' })),
       ]);
       const vesselIds = Array.from(new Set([...(failed?.objects ?? []), ...(timedOut?.objects ?? [])].map((x) => x.vesselId)));
       if (vesselIds.length === 0) return null;

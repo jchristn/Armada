@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { createPlaybook, deletePlaybook, listPlaybooks, updatePlaybook } from '@armada/client';
-import type { Playbook } from '@armada/client/types/models';
+import { createPlaybook, deletePlaybook, listPlaybooks, updatePlaybook } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Playbook } from 'armada-ai-client/types/models';
 import { buildPlaybookDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit } from '@dashboard/lib/scoping';
 import { useAuth } from '../../auth/AuthContext';
@@ -12,7 +13,6 @@ import { resourceStyles } from '../../components/resource/styles';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { ALL } from '../../resource/lookups';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { scopeBadge, useViewer } from './common';
 import { PlaybookDetailView } from './PlaybookDetail';
@@ -30,7 +30,7 @@ export function PlaybooksTab() {
   const canManage = isAdmin || isTenantAdmin;
   const { confirm, dialog } = useConfirm('playbook-confirm');
   const selection = useSelection((id) => `/playbooks/${id}`);
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listPlaybooks(ALL)).objects ?? [], [], { fallbackError: t('Failed to load playbooks.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(async () => (await listAll(listPlaybooks)).objects ?? [], [], { fallbackError: t('Failed to load playbooks.') });
   useReloadOnFocus(reload);
   const playbooks = useMemo(() => data ?? [], [data]);
   const [search, setSearch] = useState('');

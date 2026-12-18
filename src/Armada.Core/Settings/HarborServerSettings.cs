@@ -24,8 +24,8 @@ namespace Armada.Core.Settings
 
         /// <summary>
         /// Whether every Harbor link must present a credential on the upgrade. A presented credential
-        /// (x-access-key, or an Authorization header) is always validated as an Armada credential (bearer token,
-        /// session token, or the local API key) and decides the Harbor's tenant and user, whatever this setting.
+        /// (x-access-key, or an Authorization header) is always validated as an Armada credential (a token or a
+        /// session) and decides the Harbor's tenant and user, whatever this setting.
         /// When false (the default), a Harbor without a credential is still accepted, with no owning user, but only
         /// when the Admiral listens on a loopback hostname and the Harbor connects from loopback; a Harbor connecting
         /// from another host is always refused without a credential. When true, a Harbor without a credential is

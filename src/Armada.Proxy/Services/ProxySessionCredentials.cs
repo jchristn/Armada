@@ -64,7 +64,7 @@ namespace Armada.Proxy.Services
         /// <summary>
         /// Remove proxy credentials (<c>X-Armada-Proxy-Session</c> and the <c>Cookie</c> header, which on the proxy
         /// origin carries the proxy session cookie) from headers about to be relayed to the Admiral. Admiral
-        /// credentials (<c>Authorization</c>, <c>X-Token</c>, <c>X-Api-Key</c>) are kept.
+        /// credentials (<c>Authorization</c>, <c>X-Token</c>, <c>X-Armada-Elevation</c>) are kept.
         /// </summary>
         /// <param name="headers">Headers to relay; modified in place.</param>
         public static void StripFromRelayHeaders(Dictionary<string, string>? headers)

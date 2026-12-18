@@ -21,6 +21,8 @@ _WIRE_NAMES = camel_names(
     "HarborsConnected",
     "Vessels",
     "Fleets",
+    "Employees",
+    "Executives",
     "MissionsTotal",
     "MissionsInRange",
     "VoyagesTotal",
@@ -43,6 +45,8 @@ class TenantUsageSummary:
         harbors_connected (int):
         vessels (int):
         fleets (int):
+        employees (int):
+        executives (int):
         missions_total (int):
         missions_in_range (int):
         voyages_total (int):
@@ -60,6 +64,8 @@ class TenantUsageSummary:
     harbors_connected: int
     vessels: int
     fleets: int
+    employees: int
+    executives: int
     missions_total: int
     missions_in_range: int
     voyages_total: int
@@ -87,6 +93,10 @@ class TenantUsageSummary:
 
         fleets = self.fleets
 
+        employees = self.employees
+
+        executives = self.executives
+
         missions_total = self.missions_total
 
         missions_in_range = self.missions_in_range
@@ -112,6 +122,8 @@ class TenantUsageSummary:
                 "HarborsConnected": harbors_connected,
                 "Vessels": vessels,
                 "Fleets": fleets,
+                "Employees": employees,
+                "Executives": executives,
                 "MissionsTotal": missions_total,
                 "MissionsInRange": missions_in_range,
                 "VoyagesTotal": voyages_total,
@@ -144,6 +156,10 @@ class TenantUsageSummary:
 
         fleets = d.pop("Fleets")
 
+        employees = d.pop("Employees")
+
+        executives = d.pop("Executives")
+
         missions_total = d.pop("MissionsTotal")
 
         missions_in_range = d.pop("MissionsInRange")
@@ -166,6 +182,8 @@ class TenantUsageSummary:
             harbors_connected=harbors_connected,
             vessels=vessels,
             fleets=fleets,
+            employees=employees,
+            executives=executives,
             missions_total=missions_total,
             missions_in_range=missions_in_range,
             voyages_total=voyages_total,

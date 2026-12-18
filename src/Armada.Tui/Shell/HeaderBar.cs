@@ -24,7 +24,7 @@ namespace Armada.Tui.Shell
         /// </summary>
         public int Rows
         {
-            get { return 1 + (_Context.Session.Proxy != null ? 1 : 0) + (_Context.Session.DefaultCredentialsInUse ? 1 : 0); }
+            get { return 1 + (_Context.Session.Proxy != null ? 1 : 0); }
         }
 
         #endregion
@@ -66,7 +66,7 @@ namespace Armada.Tui.Shell
             right.Add(Pair(live ? "* " + T("Live") : "o " + T("Offline"), live ? Theme.Success : Theme.Muted));
             int jobs = _Context.Status.ActiveJobs.Count;
             if (jobs > 0) right.Add(Pair("(" + _Context.Loc.T("{count, plural, one {# running} other {# running}}", Services.LocalizationArgs.Of("count", jobs)) + ")", Theme.Info));
-            int approvals = _Context.Approvals.Count;
+            int approvals = _Context.Approvals.DecisionCount;
             if (approvals > 0) right.Add(Pair("[!" + approvals.ToString(CultureInfo.InvariantCulture) + " " + T("approvals") + "]", Theme.Warning));
             int unread = _Context.Notifications.UnreadCount;
             right.Add(Pair("[" + T("bell") + " " + unread.ToString(CultureInfo.InvariantCulture) + "]", unread > 0 ? Theme.Warning : Theme.Muted));
@@ -101,15 +101,6 @@ namespace Armada.Tui.Shell
             }
 
             int row = 1;
-            if (_Context.Session.DefaultCredentialsInUse && surface.Size.Height > row)
-            {
-                CellStyle warn = Theme.Warning.WithAttribute(CellAttributes.Reverse, true);
-                SurfaceText.FillRow(surface, 0, row, width, warn);
-                string text = " ! " + T("Default credentials are in use.") + " " + T("An admin@armada account still has the default password, or the default bearer token is active. Change the password (each tenant's admin@armada signs in and is prompted) before exposing this server beyond localhost.");
-                SurfaceText.Draw(surface, 0, row, text, warn, width);
-                row++;
-            }
-
             if (_Context.Session.Proxy != null && surface.Size.Height > row)
             {
                 Armada.Client.Models.ProxySessionContext proxy = _Context.Session.Proxy;

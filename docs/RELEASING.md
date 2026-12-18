@@ -226,7 +226,7 @@ Once per release candidate, time the first-run path as a new user would, on a ma
 `ARMADA_DATA_DIR` pointed at an empty directory) and a working Claude Code login:
 
 1. Start a timer. Install: `dotnet tool install -g Armada.Helm` (or the platform package).
-2. `armada server start`; open `http://localhost:7890/dashboard` and sign in as `admin@armada` / `password`; change the
+2. `armada server start`; open `http://localhost:7890/dashboard` and sign in as `admin@armada` with the password it printed; change the
    password when asked.
 3. Create a fleet, then a vessel from a local checkout (repository URL and working directory both set to the
    checkout, landing mode LocalMerge).

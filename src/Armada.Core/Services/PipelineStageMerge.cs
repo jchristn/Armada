@@ -11,7 +11,8 @@ namespace Armada.Core.Services
     /// settings or optional flag. Each incoming stage is matched to a stored stage by id (when sent and found), else by
     /// order (when sent), else by position; a match by order or position counts only when the employee is the same, so a
     /// different stage never inherits another stage's settings. For every member the caller omitted, the matched stored
-    /// value is copied. A sent member, including an explicit null CaptainTarget, always wins. Pure and thread safe.
+    /// value is copied. A sent member, including an explicit null CaptainTarget, always wins.
+    /// The duty and the employee id are kept only while the employee is the same. Pure and thread safe.
     /// </summary>
     public static class PipelineStageMerge
     {
@@ -36,6 +37,12 @@ namespace Armada.Core.Services
                 PipelineStage? match = Match(ordered, incoming[i], sent, i);
                 if (match == null) continue;
                 PipelineStage target = incoming[i];
+                if (String.Equals(match.EmployeeName, target.EmployeeName, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Both belong to the employee: a stage given to another one must not keep them.
+                    if (!sent.EmployeeIdSent) target.EmployeeId = match.EmployeeId;
+                    if (!sent.DutySent) target.Duty = match.Duty;
+                }
                 if (!sent.DescriptionSent) target.Description = match.Description;
                 if (!sent.CaptainTargetSent) target.CaptainTarget = match.CaptainTarget;
                 if (!sent.IsOptionalSent) target.IsOptional = match.IsOptional;

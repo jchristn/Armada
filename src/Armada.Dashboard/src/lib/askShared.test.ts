@@ -3,7 +3,7 @@ import { formatToolMs, formatTurnDuration, prettyJson, toolCallsToEvents, toolRe
 import { askCaptainAccess, instructionsDocUrl } from './askCaptain';
 import { entityTypeLabel } from './askWork';
 import { inboxActionLabel, isApprovalKind, splitInbox } from './inboxKinds';
-import type { CaptainToolAccessResult, InboxItem } from '@armada/client/types/models';
+import type { CaptainToolAccessResult, InboxItem } from 'armada-ai-client/types/models';
 
 const t = (text: string, params?: Record<string, string | number | null | undefined>) =>
   text.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(params?.[k] ?? ''));
@@ -72,15 +72,15 @@ describe('inboxKinds', () => {
   const item = (kind: string): InboxItem => ({ kind, severity: 'Info', title: kind, detail: '', entityType: null, entityId: kind, href: '/' });
 
   it('splits decisions from interventions in server order', () => {
-    const items = [item('failed'), item('review'), item('stalled_captain'), item('cli_permission'), item('ask_proposal'), item('deployment_approval')];
+    const items = [item('failed'), item('review'), item('stalled_captain'), item('cli_permission'), item('proposal'), item('deployment_approval')];
     const { approvals, interventions } = splitInbox(items);
-    expect(approvals.map((i) => i.kind)).toEqual(['review', 'cli_permission', 'ask_proposal', 'deployment_approval']);
+    expect(approvals.map((i) => i.kind)).toEqual(['review', 'cli_permission', 'proposal', 'deployment_approval']);
     expect(interventions.map((i) => i.kind)).toEqual(['failed', 'stalled_captain']);
     expect(isApprovalKind('merge_failed')).toBe(false);
   });
 
   it('labels the open action per kind', () => {
-    expect(inboxActionLabel(t, { kind: 'ask_proposal' })).toBe('Open conversation');
+    expect(inboxActionLabel(t, { kind: 'proposal' })).toBe('Open conversation');
     expect(inboxActionLabel(t, { kind: 'failed' })).toBe('Open');
   });
 });

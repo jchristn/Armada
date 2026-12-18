@@ -6,16 +6,16 @@ namespace Armada.Core.Models
     /// <summary>
     /// Enumeration query for CLI permission requests (POST /api/v1/cli-permissions/requests/enumerate, MCP enumerate
     /// with entityType cli_permission_requests): paging plus Status (Pending, Allowed, Denied, Expired, or Cancelled),
-    /// MissionId, CaptainId, VesselId, and ThreadId.
+    /// MissionId, CaptainId, VesselId, and ConversationId.
     /// </summary>
     public class CliPermissionRequestEnumerateRequest : EnumerationQuery
     {
         #region Public-Members
 
         /// <summary>
-        /// Ask thread filter (ath_ prefix).
+        /// Conversation filter (ath_ prefix).
         /// </summary>
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         #endregion
 
@@ -44,7 +44,7 @@ namespace Armada.Core.Models
                 MissionId = Blank(MissionId),
                 CaptainId = Blank(CaptainId),
                 VesselId = Blank(VesselId),
-                ThreadId = Blank(ThreadId)
+                ConversationId = Blank(ConversationId)
             };
 
             filter.CopyPagingFrom(this);

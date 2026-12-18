@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { createPlaybook, deletePlaybook, getPlaybook, updatePlaybook } from '@armada/client';
-import type { Playbook } from '@armada/client/types/models';
+import { createPlaybook, deletePlaybook, getPlaybook, updatePlaybook } from 'armada-ai-client';
+import type { Playbook } from 'armada-ai-client/types/models';
 import { buildPlaybookDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit } from '@dashboard/lib/scoping';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';

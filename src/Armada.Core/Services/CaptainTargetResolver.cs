@@ -149,6 +149,10 @@ namespace Armada.Core.Services
                     resolution.Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Captain, CaptainId = employee.DefaultCaptainId };
             }
 
+            // What an employee chose when it dispatched the work is told apart from what a person chose.
+            if (mission.RequestedByEmployeeId != null && mission.TierUpCount == 0 && (resolution.TargetSource == CaptainTargetSourceEnum.Mission || resolution.TargetSource == CaptainTargetSourceEnum.Voyage))
+                resolution.TargetSource = CaptainTargetSourceEnum.Executive;
+
             // The strategy comes from the first layer that sets one, in the same precedence order.
             if (missionTarget?.Strategy != null) SetStrategy(resolution, missionTarget.Strategy.Value, CaptainTargetSourceEnum.Mission);
             else if (assignment?.Strategy != null) SetStrategy(resolution, assignment.Strategy.Value, CaptainTargetSourceEnum.Voyage);

@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import UsageCaptureSettingsPanel from './UsageCaptureSettingsPanel';
-import { ApiError, getHealth, getSettings, getUsageLatest, updateSettings } from '@armada/client';
+import { ApiError, getHealth, getSettings, getUsageLatest, updateSettings } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
 import { onlyCallArgs } from '../../test/mockCalls';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getHealth: vi.fn(),
   getSettings: vi.fn(),
   updateSettings: vi.fn(),

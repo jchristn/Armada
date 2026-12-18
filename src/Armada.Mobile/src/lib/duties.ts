@@ -1,4 +1,4 @@
-import type { EmployeeStatus } from '@armada/client/types/models';
+import type { EmployeeStatus } from 'armada-ai-client/types/models';
 import { DUTIES, DUTY_DESCRIPTIONS, DUTY_EXPLANATION, dutyName } from '@dashboard/lib/duties';
 import type { StatusTone } from '../components/ui/StatusBadge';
 

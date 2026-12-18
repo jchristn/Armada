@@ -4,11 +4,11 @@ import { MemoryRouter } from 'react-router-dom';
 import ImportHistory from './ImportHistory';
 import ImportResultsStep from './ImportResultsStep';
 import ImportReviewStep from './ImportReviewStep';
-import { enumerateVesselImportBatches } from '@armada/client';
+import { enumerateVesselImportBatches } from 'armada-ai-client';
 import { translateTemplate } from '../../../i18n/runtime';
-import type { VesselImportBatch, VesselImportItem } from '@armada/client/types/models';
+import type { VesselImportBatch, VesselImportItem } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({ enumerateVesselImportBatches: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ enumerateVesselImportBatches: vi.fn() }));
 // Stable across renders (components keep `t` in effect dependencies).
 const localeValue = {
   t: (text: string, params?: Record<string, string | number>) => translateTemplate('en', text, null, params),

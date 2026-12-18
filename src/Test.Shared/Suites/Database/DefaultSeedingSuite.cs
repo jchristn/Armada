@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Database
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Models;
+    using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -66,46 +67,21 @@ namespace Test.Shared.Suites.Database
                 }
             }));
 
-            cases.Add(CaseAsync("default_user_has_correct_password_hash", "Default user has correct password hash", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("new_database_has_no_known_credential", "A new database has no password and no token anybody could know", TestTags.Negative, async () =>
             {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                using (IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("seeding").ConfigureAwait(false))
                 {
-                    DatabaseDriver db = testDb.Driver;
-                    UserMaster? user = await db.Users.ReadAsync(Constants.DefaultTenantId, Constants.DefaultUserId);
-                    AssertNotNull(user);
-
-                    // Seeded salted and stretched (PBKDF2), never as the unsalted SHA-256 of the default password.
-                    AssertTrue(Armada.Core.Services.PasswordHasher.IsAdaptiveHash(user!.PasswordSha256), "seeded hash is PBKDF2");
-                    AssertFalse(user.PasswordSha256.Contains(UserMaster.ComputePasswordHash(Constants.DefaultUserPassword)), "no unsalted digest");
-                    AssertTrue(user.VerifyPassword(Constants.DefaultUserPassword));
-                    AssertTrue(user.UsesDefaultPassword());
-                }
-            }));
-
-            cases.Add(CaseAsync("initialize_seeds_default_credential", "InitializeAsync seeds default credential", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    Credential? cred = await db.Credentials.ReadAsync(Constants.DefaultTenantId, Constants.DefaultCredentialId);
-                    AssertNotNull(cred);
-                    AssertEqual(Constants.DefaultCredentialId, cred!.Id);
-                    AssertEqual(Constants.DefaultTenantId, cred.TenantId);
-                    AssertEqual(Constants.DefaultUserId, cred.UserId);
-                    AssertEqual(Constants.DefaultBearerToken, cred.BearerToken);
-                    AssertEqual(Constants.DefaultCredentialName, cred.Name);
-                    AssertTrue(cred.Active);
-                }
-            }));
-
-            cases.Add(CaseAsync("default_credential_retrievable_by_bearer_token", "Default credential is retrievable by bearer token", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    Credential? cred = await db.Credentials.ReadByBearerTokenAsync(Constants.DefaultBearerToken);
-                    AssertNotNull(cred);
-                    AssertEqual(Constants.DefaultCredentialId, cred!.Id);
+                    LoggingModule logging = new LoggingModule();
+                    logging.Settings.EnableConsole = false;
+                    using (DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging))
+                    {
+                        await db.InitializeAsync().ConfigureAwait(false);
+                        UserMaster user = (await db.Users.ReadByIdAsync(Constants.DefaultUserId).ConfigureAwait(false))!;
+                        AssertFalse(user.HasPassword(), "no password");
+                        AssertFalse(user.VerifyPassword(Constants.DefaultUserPassword), "not the former default password");
+                        AssertNull(await db.Credentials.ReadByBearerTokenAsync(Constants.DefaultBearerToken).ConfigureAwait(false), "not the former default token");
+                        AssertEqual(0L, await isolated.CountAsync("credentials").ConfigureAwait(false), "no token at all");
+                    }
                 }
             }));
 

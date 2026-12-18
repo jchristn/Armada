@@ -27,7 +27,7 @@ namespace Armada.Tui.Screens.Admin
 
     /// <summary>
     /// Settings, Server tab (dashboard <c>Server.tsx</c> with <c>RepositoryHealthSettingsSection</c>,
-    /// <c>ImportFleetActionSettings</c>, <c>CliPermissionSettings</c>, <c>RetentionSettings</c>, <c>AskSettings</c>, and
+    /// <c>ImportFleetActionSettings</c>, <c>CliPermissionSettings</c>, <c>RetentionSettings</c>, <c>ExecutiveSettings</c>, and
     /// <c>WeathertopSettings</c>):
     /// health, uptime,
     /// connection, and tunnel
@@ -196,10 +196,10 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>Fleet actions run retention.</summary>
         public InputField FleetRetention { get; } = new InputField();
 
-        /// <summary>Retention: archive Ask threads after.</summary>
+        /// <summary>Retention: archive conversations after.</summary>
         public InputField RetentionAskArchive { get; } = new InputField();
 
-        /// <summary>Retention: delete Ask threads after.</summary>
+        /// <summary>Retention: delete conversations after.</summary>
         public InputField RetentionAskDelete { get; } = new InputField();
 
         /// <summary>Retention: jobs.</summary>
@@ -235,25 +235,22 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>Black box retention: delete a vessel's entries when it is deleted.</summary>
         public ToggleField BlackBoxDeleteWithVessel { get; } = new ToggleField();
 
-        /// <summary>Ask Armada: the captain reports the outcome of finished work.</summary>
+        /// <summary>Executives: the captain reports the outcome of finished work.</summary>
         public ToggleField AskReportResults { get; } = new ToggleField();
 
-        /// <summary>Ask Armada: the captain narrates milestones when idle.</summary>
+        /// <summary>Executives: the captain narrates milestones when idle.</summary>
         public ToggleField AskNarrateMilestones { get; } = new ToggleField();
 
-        /// <summary>Ask Armada: messages replayed to the captain each turn.</summary>
+        /// <summary>Executives: messages replayed to the captain each turn.</summary>
         public InputField AskHistoryTurns { get; } = new InputField();
 
-        /// <summary>Ask Armada: proposal expiry in minutes.</summary>
-        public InputField AskProposalExpiry { get; } = new InputField();
-
-        /// <summary>Ask Armada: work tracker interval in seconds.</summary>
+        /// <summary>Executives: work tracker interval in seconds.</summary>
         public InputField AskTrackerInterval { get; } = new InputField();
 
-        /// <summary>Ask Armada: narration timeout in seconds.</summary>
+        /// <summary>Executives: narration timeout in seconds.</summary>
         public InputField AskNarrationTimeout { get; } = new InputField();
 
-        /// <summary>Ask Armada: turn timeout in minutes.</summary>
+        /// <summary>Executives: turn timeout in minutes.</summary>
         public InputField AskTurnTimeout { get; } = new InputField();
 
         /// <summary>Usage cost: show the API-equivalent cost priced from Weathertop rate cards.</summary>
@@ -274,8 +271,8 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>Last Weathertop pricing status, or null before it loads (or when the server predates it).</summary>
         public UsagePricingStatus? WeathertopStatus { get; private set; } = null;
 
-        /// <summary>CLI tool permissions: Ask conversation default policy.</summary>
-        public SelectField<string> PermissionsAskDefault { get; } = new SelectField<string>();
+        /// <summary>CLI tool permissions: default policy of turns.</summary>
+        public SelectField<string> PermissionsTurnDefault { get; } = new SelectField<string>();
 
         /// <summary>CLI tool permissions: mission default policy.</summary>
         public SelectField<string> PermissionsMissionDefault { get; } = new SelectField<string>();
@@ -283,11 +280,8 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>CLI tool permissions: owners may approve their own requests.</summary>
         public ToggleField PermissionsOwnerApproval { get; } = new ToggleField();
 
-        /// <summary>CLI tool permissions: prompt timeout in seconds.</summary>
-        public InputField PermissionsTimeout { get; } = new InputField();
-
-        /// <summary>CLI tool permissions: the answer applied when a request times out (Deny or Approve).</summary>
-        public SelectField<string> PermissionsTimeoutDecision { get; } = new SelectField<string>();
+        /// <summary>CLI tool permissions: how long a run waits for an answer before it is stopped, in seconds.</summary>
+        public InputField PermissionsParkSeconds { get; } = new InputField();
 
         /// <summary>Remote tunnel enabled.</summary>
         public ToggleField RemoteEnabled { get; } = new ToggleField();
@@ -410,7 +404,6 @@ namespace Armada.Tui.Screens.Admin
         private Button? _ResetButton = null;
         private bool _BackupLoading = false;
         private bool _SuppressRemoteConfirm = false;
-        private bool _AskCaptainAutoApprove = false;
         private bool _WeathertopTesting = false;
         private readonly TextBlock _WeathertopStatusText = new TextBlock("", t => t.Muted);
         private string? _BranchesFor = null;
@@ -536,8 +529,10 @@ namespace Armada.Tui.Screens.Admin
                 HealthResult? health = null;
                 SettingsData? settings = null;
                 ProxySessionContext? proxy = null;
-                try { health = await Context.Client.Status.GetHealthAsync().ConfigureAwait(false); } catch (Exception) { }
-                try { settings = await Context.Client.Server.GetSettingsAsync().ConfigureAwait(false); } catch (Exception) { }
+                Exception? healthFailure = null;
+                Exception? settingsFailure = null;
+                try { health = await Context.Client.Status.GetHealthAsync().ConfigureAwait(false); } catch (Exception ex) { healthFailure = ex; }
+                try { settings = await Context.Client.Server.GetSettingsAsync().ConfigureAwait(false); } catch (Exception ex) { settingsFailure = ex; }
                 try { proxy = await Context.Client.Auth.GetProxySessionContextAsync().ConfigureAwait(false); } catch (Exception) { }
                 Context.Dispatcher.Post(() =>
                 {
@@ -549,8 +544,8 @@ namespace Armada.Tui.Screens.Admin
                         ApplySettings(settings, null);
                     }
 
-                    if (health == null && settings == null) Banner = Context.Loc.T("Failed to load server data.");
-                    else if (settings == null) Banner = Context.Loc.T("Failed to load server settings. Health data is available, but configuration and backup sections could not be loaded.");
+                    if (health == null && settings == null) Banner = FailureText.Of(Context.Loc, "Failed to load server data.", settingsFailure ?? healthFailure);
+                    else if (settings == null) Banner = FailureText.Of(Context.Loc, "Failed to load server settings. Health data is available, but configuration and backup sections could not be loaded.", settingsFailure);
                     else Banner = "";
                     _Loaded = true;
                     ApplyLocks();
@@ -560,7 +555,7 @@ namespace Armada.Tui.Screens.Admin
                 });
             });
             LoadWeathertopStatus();
-            ScreenOps.Quiet(Context, () => Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000)), r =>
+            ScreenOps.Quiet(Context, () => ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Vessels.ListAsync), r =>
             {
                 string current = SelfVessel.Value ?? "";
                 List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>("", Context.Loc.T("-- none --")) };
@@ -840,11 +835,11 @@ namespace Armada.Tui.Screens.Admin
         private void BuildCliPermissions()
         {
             Form.AddSection("CLI Tool Permissions");
-            AddNote("How CLI captains handle shell commands, file edits, and fetches that need permission when neither the conversation nor the captain sets a policy. Refuse lets the CLI refuse them; Approve in Armada asks an approver here (Claude Code, Mux 1.5 or later, pi, and API endpoints; other runtimes fall back to Refuse); Bypass runs them without asking.");
+            AddNote("How CLI captains handle shell commands, file edits, and fetches that need permission when no conversation, employee or captain sets a policy. Refuse lets the CLI refuse them; Approve in Armada asks an approver here (Claude Code, Mux 1.5 or later, pi, and API endpoints; other runtimes fall back to Refuse); Bypass runs them without asking.");
             if (!IsAdmin) AddNote("Only administrators can change these settings.");
             ServerSettingsGroup g = Group("permissions", "Save CLI Tool Permissions", SavePermissions, () => DiscardGroup("permissions"));
             g.RequireDirty = true;
-            foreach (SelectField<string> field in new[] { PermissionsAskDefault, PermissionsMissionDefault })
+            foreach (SelectField<string> field in new[] { PermissionsTurnDefault, PermissionsMissionDefault })
             {
                 field.ModalHost = Context.Modals;
                 // Bypass is always listed so a stored Bypass shows; only admins may choose it.
@@ -852,25 +847,16 @@ namespace Armada.Tui.Screens.Admin
                 CliPermissionPolicyChoice.GuardBypass(Context, field, () => IsAdmin);
             }
 
-            PermissionsAskDefault.PickerTitle = "Ask conversation default";
+            PermissionsTurnDefault.PickerTitle = "Turn default";
             PermissionsMissionDefault.PickerTitle = "Mission default";
-            PermissionsAskDefault.SetValue(CliPermissionPolicyChoice.ValueOf(new CliPermissionSettings().AskDefaultPolicy));
+            PermissionsTurnDefault.SetValue(CliPermissionPolicyChoice.ValueOf(new CliPermissionSettings().TurnDefaultPolicy));
             PermissionsMissionDefault.SetValue(CliPermissionPolicyChoice.ValueOf(new CliPermissionSettings().MissionDefaultPolicy));
-            AddTracked(g, "Ask conversation default", PermissionsAskDefault, "Used by Ask conversation turns (default Approve in Armada). Narrations and summaries never ask; they refuse instead.");
-            AddTracked(g, "Mission default", PermissionsMissionDefault, "Used by missions (default Bypass, the previous behavior). A vessel with auto-approve off caps missions at Refuse.");
-            AddNumber(g, "Prompt timeout (seconds)", PermissionsTimeout, "How long a request waits for a decision before its default answer is applied (10-3600, default 600).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 10, 3600));
-            PermissionsTimeoutDecision.ModalHost = Context.Modals;
-            PermissionsTimeoutDecision.PickerTitle = "Default answer on timeout";
-            PermissionsTimeoutDecision.Options = new List<SelectOption<string>>
-            {
-                new SelectOption<string>(nameof(ApprovalTimeoutDecisionEnum.Deny), Context.Loc.T("Deny")),
-                new SelectOption<string>(nameof(ApprovalTimeoutDecisionEnum.Approve), Context.Loc.T("Approve"))
-            };
-            PermissionsTimeoutDecision.SetValue(new CliPermissionSettings().TimeoutDecision.ToString());
-            AddTracked(g, "Default answer on timeout", PermissionsTimeoutDecision, "Applied when a request expires without a decision (default Deny). Each request keeps the answer in force when it was made.");
+            AddTracked(g, "Turn default", PermissionsTurnDefault, "Used by the turns of an executive, such as a conversation in Ask Armada, when nothing nearer sets a policy (default Approve in Armada). Narrations and summaries never ask; they refuse instead.");
+            AddTracked(g, "Mission default", PermissionsMissionDefault, "Used by missions when neither the employee nor its captain sets a policy (default Bypass). A rule that denies every command turns Bypass into Refuse.");
+            AddNumber(g, "Stop the run after (seconds)", PermissionsParkSeconds, "How long a run waits for an answer before it is stopped with its work kept (10-3600, default 600). The request stays open, and the answer starts the run again.", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 10, 3600));
             PermissionsOwnerApproval.Caption = "Let owners approve their own requests";
             AddTracked(g, "Owner approval", PermissionsOwnerApproval, "When on, the owner of a conversation or mission may allow or deny its requests. Admins and tenant admins can always decide; only they can create rules.");
-            foreach (IWidget w in new IWidget[] { PermissionsAskDefault, PermissionsMissionDefault, PermissionsTimeout, PermissionsTimeoutDecision, PermissionsOwnerApproval }) _AdminOnlyEditable.Add(w);
+            foreach (IWidget w in new IWidget[] { PermissionsTurnDefault, PermissionsMissionDefault, PermissionsParkSeconds, PermissionsOwnerApproval }) _AdminOnlyEditable.Add(w);
             AddButtons(g);
         }
 
@@ -1256,12 +1242,12 @@ namespace Armada.Tui.Screens.Admin
         private void BuildRetention()
         {
             Form.AddSection("Data Retention");
-            AddNote("How long Armada keeps Ask threads, finished background jobs, and import history. 0 means never. Changes apply immediately; pruning runs in the background about once an hour.");
+            AddNote("How long Armada keeps conversations, finished background jobs, and import history. 0 means never. Changes apply immediately; pruning runs in the background about once an hour.");
             ServerSettingsGroup g = Group("retention", "Save Retention Settings", SaveRetention, () => DiscardGroup("retention"));
             g.RequireDirty = true;
             Func<string, string?> range = v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 0, 3650);
-            AddNumber(g, "Archive Ask threads after (days)", RetentionAskArchive, "Threads with no activity for this long are archived; pinned threads never are (0-3650, default 90).", range);
-            AddNumber(g, "Delete Ask threads after (days)", RetentionAskDelete, "Threads with no activity for this long are deleted with their messages; pinned threads never are (0-3650, default 0).", range);
+            AddNumber(g, "Archive conversations after (days)", RetentionAskArchive, "Threads with no activity for this long are archived; pinned threads never are (0-3650, default 90).", range);
+            AddNumber(g, "Delete conversations after (days)", RetentionAskDelete, "Threads with no activity for this long are deleted with their messages; pinned threads never are (0-3650, default 0).", range);
             AddNumber(g, "Job retention (days)", RetentionJobs, "Finished background jobs older than this are deleted; the latest of each kind is kept (0-3650, default 30).", range);
             AddNumber(g, "Import history retention (days)", RetentionImports, "Finished vessel import batches older than this are deleted; imported vessels are not affected (0-3650, default 90).", range);
             AddNumber(g, "CLI permission request retention (days)", RetentionCliPermissions, "Decided, expired, and cancelled CLI tool permission requests older than this are deleted; pending ones are kept (0-3650, default 90).", range);
@@ -1290,19 +1276,18 @@ namespace Armada.Tui.Screens.Admin
 
         private void BuildAsk()
         {
-            Form.AddSection("Ask Armada");
-            AddNote("How Ask Armada conversations follow and report on the work they start. Changes apply immediately.");
-            ServerSettingsGroup g = Group("ask", "Save Ask Armada Settings", SaveAsk, () => DiscardGroup("ask"));
+            Form.AddSection("Executives");
+            AddNote("How conversations with your executives follow and report on the work they start. Changes apply immediately.");
+            ServerSettingsGroup g = Group("ask", "Save Executive Settings", SaveAsk, () => DiscardGroup("ask"));
             g.RequireDirty = true;
-            AskSettings defaults = new AskSettings();
+            ExecutiveSettings defaults = new ExecutiveSettings();
             AskReportResults.Caption = "Report results when work finishes";
             AskReportResults.SetValue(defaults.ReportResultsOnCompletion, false);
             AddTracked(g, "Report results when work finishes", AskReportResults, "When work started from a conversation finishes, its captain posts a short report of the outcome. The final progress update always includes the outcome.");
             AskNarrateMilestones.Caption = "Narrate milestones";
             AskNarrateMilestones.SetValue(defaults.NarrateMilestones, false);
             AddTracked(g, "Narrate milestones", AskNarrateMilestones, "The captain writes progress updates in its own words when it is idle; otherwise a plain sentence is posted.");
-            AddNumber(g, "Conversation history (messages)", AskHistoryTurns, "Recent messages replayed to the captain each turn; older history is represented by the thread summary (2-200, default 20).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 2, 200));
-            AddNumber(g, "Proposal expiry (minutes)", AskProposalExpiry, "How long a pending action proposal waits for a decision before it expires (1-1440, default 60).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 1, 1440));
+            AddNumber(g, "Conversation history (messages)", AskHistoryTurns, "Recent messages replayed to the captain each turn; older history is represented by the conversation summary (2-200, default 20).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 2, 200));
             AddNumber(g, "Work tracking interval (seconds)", AskTrackerInterval, "Seconds between checks of tracked work; changes are also picked up immediately (2-300, default 5).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 2, 300));
             AddNumber(g, "Narration timeout (seconds)", AskNarrationTimeout, "Longest a milestone narration may take before the plain sentence is used instead (10-600, default 60).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 10, 600));
             AddNumber(g, "Turn timeout (minutes)", AskTurnTimeout, "Longest a captain turn may run before it is stopped and marked failed (1-120, default 15).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 1, 120));
@@ -1694,8 +1679,8 @@ namespace Armada.Tui.Screens.Admin
             Apply("retention", force, () =>
             {
                 RetentionSettings r = s.Retention ?? new RetentionSettings();
-                RetentionAskArchive.Value = Num(r.AskThreadArchiveAfterDays);
-                RetentionAskDelete.Value = Num(r.AskThreadDeleteAfterDays);
+                RetentionAskArchive.Value = Num(r.ConversationArchiveAfterDays);
+                RetentionAskDelete.Value = Num(r.ConversationDeleteAfterDays);
                 RetentionJobs.Value = Num(r.JobRetentionDays);
                 RetentionImports.Value = Num(r.ImportBatchRetentionDays);
                 RetentionCliPermissions.Value = Num(r.CliPermissionRequestRetentionDays);
@@ -1712,15 +1697,12 @@ namespace Armada.Tui.Screens.Admin
                 BlackBoxDeleteWithMission.SetValue(r.DeleteWithMission, false);
                 BlackBoxDeleteWithVessel.SetValue(r.DeleteWithVessel, false);
             });
-            // The ask group is saved whole; keep the stored captain auto-approve (not edited here) so a save never changes it.
-            _AskCaptainAutoApprove = s.Ask?.CaptainAutoApprove ?? false;
             Apply("ask", force, () =>
             {
-                AskSettings a = s.Ask ?? new AskSettings();
+                ExecutiveSettings a = s.Executives ?? new ExecutiveSettings();
                 AskReportResults.SetValue(a.ReportResultsOnCompletion, false);
                 AskNarrateMilestones.SetValue(a.NarrateMilestones, false);
                 AskHistoryTurns.Value = Num(a.HistoryTurns);
-                AskProposalExpiry.Value = Num(a.ProposalExpiryMinutes);
                 AskTrackerInterval.Value = Num(a.TrackerIntervalSeconds);
                 AskNarrationTimeout.Value = Num(a.NarrationTimeoutSeconds);
                 AskTurnTimeout.Value = Num(a.TurnTimeoutMinutes);
@@ -1736,10 +1718,9 @@ namespace Armada.Tui.Screens.Admin
             Apply("permissions", force, () =>
             {
                 CliPermissionSettings p = s.Permissions ?? new CliPermissionSettings();
-                PermissionsAskDefault.SetValue(CliPermissionPolicyChoice.ValueOf(p.AskDefaultPolicy));
+                PermissionsTurnDefault.SetValue(CliPermissionPolicyChoice.ValueOf(p.TurnDefaultPolicy));
                 PermissionsMissionDefault.SetValue(CliPermissionPolicyChoice.ValueOf(p.MissionDefaultPolicy));
-                PermissionsTimeout.Value = Num(p.PromptTimeoutSeconds);
-                PermissionsTimeoutDecision.SetValue(p.TimeoutDecision.ToString());
+                PermissionsParkSeconds.Value = Num(p.PromptParkSeconds);
                 PermissionsOwnerApproval.SetValue(p.AllowOwnerApproval, false);
             });
             Apply("remoteControl", force, () =>
@@ -2075,11 +2056,12 @@ namespace Armada.Tui.Screens.Admin
             SaveWith(_Groups["retention"], () =>
             {
                 RetentionSettings r = new RetentionSettings();
-                r.AskThreadArchiveAfterDays = IntOf(RetentionAskArchive);
-                r.AskThreadDeleteAfterDays = IntOf(RetentionAskDelete);
+                r.ConversationArchiveAfterDays = IntOf(RetentionAskArchive);
+                r.ConversationDeleteAfterDays = IntOf(RetentionAskDelete);
                 r.JobRetentionDays = IntOf(RetentionJobs);
                 r.ImportBatchRetentionDays = IntOf(RetentionImports);
                 r.CliPermissionRequestRetentionDays = IntOf(RetentionCliPermissions);
+                r.AgentAuditRetentionDays = Settings?.Retention?.AgentAuditRetentionDays ?? r.AgentAuditRetentionDays;
                 SettingsData d = new SettingsData();
                 d.Retention = r;
                 return d;
@@ -2116,19 +2098,17 @@ namespace Armada.Tui.Screens.Admin
         {
             SaveWith(_Groups["ask"], () =>
             {
-                AskSettings a = new AskSettings();
+                ExecutiveSettings a = new ExecutiveSettings();
                 a.ReportResultsOnCompletion = AskReportResults.Value;
                 a.NarrateMilestones = AskNarrateMilestones.Value;
                 a.HistoryTurns = IntOf(AskHistoryTurns);
-                a.ProposalExpiryMinutes = IntOf(AskProposalExpiry);
                 a.TrackerIntervalSeconds = IntOf(AskTrackerInterval);
                 a.NarrationTimeoutSeconds = IntOf(AskNarrationTimeout);
                 a.TurnTimeoutMinutes = IntOf(AskTurnTimeout);
-                a.CaptainAutoApprove = _AskCaptainAutoApprove;
                 SettingsData d = new SettingsData();
-                d.Ask = a;
+                d.Executives = a;
                 return d;
-            }, "Ask Armada settings saved and applied.");
+            }, "Executive settings saved and applied.");
         }
 
         private void SaveWeathertop()
@@ -2151,11 +2131,10 @@ namespace Armada.Tui.Screens.Admin
             SaveWith(_Groups["permissions"], () =>
             {
                 CliPermissionSettings p = new CliPermissionSettings();
-                p.AskDefaultPolicy = CliPermissionPolicyChoice.Parse(PermissionsAskDefault.Value) ?? p.AskDefaultPolicy;
+                p.TurnDefaultPolicy = CliPermissionPolicyChoice.Parse(PermissionsTurnDefault.Value) ?? p.TurnDefaultPolicy;
                 p.MissionDefaultPolicy = CliPermissionPolicyChoice.Parse(PermissionsMissionDefault.Value) ?? p.MissionDefaultPolicy;
                 p.AllowOwnerApproval = PermissionsOwnerApproval.Value;
-                p.PromptTimeoutSeconds = IntOf(PermissionsTimeout);
-                if (Enum.TryParse(PermissionsTimeoutDecision.Value, out ApprovalTimeoutDecisionEnum decision)) p.TimeoutDecision = decision;
+                p.PromptParkSeconds = IntOf(PermissionsParkSeconds);
                 SettingsData d = new SettingsData();
                 d.Permissions = p;
                 return d;

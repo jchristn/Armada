@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import EventDetail from './EventDetail';
-import { getEvent, listCaptains, listVessels } from '@armada/client';
+import { getEvent, listCaptains, listVessels } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { ArmadaEvent } from '@armada/client/types/models';
+import type { ArmadaEvent } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getEvent: vi.fn(),
   deleteEventsBatch: vi.fn(),
   listCaptains: vi.fn(),

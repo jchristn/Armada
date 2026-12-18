@@ -3,7 +3,7 @@
 // (src/Armada.VSCode/eslint.dashboard-shared.config.mjs, `npm run lint:shared` there).
 //
 // Shared: every non-test module under the dashboard's lib/ folder, plus i18n/catalog.ts, and the whole TypeScript client
-// (sdk/typescript), which is a dependency (@armada/client) whose source the apps compile themselves. Shared modules must be host-agnostic: no window, document, localStorage, navigator, import.meta, or react-dom.
+// (sdk/typescript), which is a dependency (armada-ai-client) whose source the apps compile themselves. Shared modules must be host-agnostic: no window, document, localStorage, navigator, import.meta, or react-dom.
 // Dashboard-only: lib modules that are browser hooks or DOM helpers by nature; the mobile app has its own
 // equivalents. Adding a module here needs a reason in the comment next to it.
 const path = require('path');

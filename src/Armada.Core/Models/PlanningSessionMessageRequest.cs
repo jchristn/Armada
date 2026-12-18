@@ -11,7 +11,7 @@ namespace Armada.Core.Models
         public string Content { get; set; } = String.Empty;
 
         /// <summary>
-        /// Whether to surface the model's reasoning ("thinking") for this turn, mirroring Ask Armada.
+        /// Whether to surface the model's reasoning ("thinking") for this turn, as in a conversation.
         /// </summary>
         public bool ShowThinking { get; set; } = false;
 

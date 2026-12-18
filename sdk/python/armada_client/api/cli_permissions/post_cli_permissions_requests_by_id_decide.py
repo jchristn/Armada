@@ -7,14 +7,19 @@ from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
 from ...models.cli_permission_decision_request import CliPermissionDecisionRequest
 from ...models.cli_permission_request import CliPermissionRequest
+from ...models.idempotent_replay_notice import IdempotentReplayNotice
+from ...types import UNSET, Unset
 
 
 def _get_kwargs(
     id: str,
     *,
     body: CliPermissionDecisionRequest,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -31,11 +36,16 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(response: httpx2.Response) -> CliPermissionRequest:
+def _parse_response(response: httpx2.Response) -> CliPermissionRequest | IdempotentReplayNotice:
     if response.status_code == 200:
         response_200 = CliPermissionRequest.from_dict(response.json())
 
         return response_200
+
+    if response.status_code == 208:
+        response_208 = IdempotentReplayNotice.from_dict(response.json())
+
+        return response_208
 
     raise UnexpectedAnswerError(response.status_code, response.content)
 
@@ -45,7 +55,8 @@ def sync(
     *,
     client: ArmadaClient,
     body: CliPermissionDecisionRequest,
-) -> CliPermissionRequest:
+    idempotency_key: str | Unset = UNSET,
+) -> CliPermissionRequest | IdempotentReplayNotice:
     """Decide a CLI permission request
 
      Allow once, allow and remember (also stores an allow rule; admins only), or deny a pending request;
@@ -55,6 +66,9 @@ def sync(
 
     Args:
         id (str): Request ID (cpr_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (CliPermissionDecisionRequest):
 
     """
@@ -63,6 +77,7 @@ def sync(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )
@@ -73,7 +88,8 @@ async def asyncio(
     *,
     client: ArmadaClient,
     body: CliPermissionDecisionRequest,
-) -> CliPermissionRequest:
+    idempotency_key: str | Unset = UNSET,
+) -> CliPermissionRequest | IdempotentReplayNotice:
     """Decide a CLI permission request
 
      Allow once, allow and remember (also stores an allow rule; admins only), or deny a pending request;
@@ -83,6 +99,9 @@ async def asyncio(
 
     Args:
         id (str): Request ID (cpr_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (CliPermissionDecisionRequest):
 
     """
@@ -91,6 +110,7 @@ async def asyncio(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )

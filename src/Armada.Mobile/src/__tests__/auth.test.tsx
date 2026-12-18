@@ -4,13 +4,13 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
-import * as client from '@armada/client';
-import type { WhoAmIResult } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { AuthProvider, LOCK_AFTER_BACKGROUND_MS, useAuth } from '../auth/AuthContext';
 import { PREF_KEYS } from '../storage/prefs';
 import { tokenKey } from '../storage/secure';
 
-jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
 
 const api = client as jest.Mocked<typeof client> & { __fireUnauthorized: () => void };
 const secureStore = (SecureStore as unknown as { __store: Map<string, string> }).__store;
@@ -245,7 +245,10 @@ describe('biometric unlock', () => {
   });
 });
 
-describe('default password skip', () => {
+describe('default password skip on a 1.x Admiral', () => {
+  beforeEach(() => { api.getHealth.mockResolvedValue({ status: 'healthy', version: '1.8.0' } as never); });
+  afterEach(() => { api.getHealth.mockReset(); });
+
   it('skipping is remembered per profile and user, and forgotten once the password changes', async () => {
     api.whoami.mockResolvedValue({ ...ME, passwordChangeRequired: true });
     const first = await mount();
@@ -265,5 +268,50 @@ describe('default password skip', () => {
     await act(async () => { await second.result.current.refresh(); });
     expect(second.result.current.passwordChangeSkipped).toBe(false);
     expect(JSON.parse((await AsyncStorage.getItem(PREF_KEYS.passwordChangeSkipped)) ?? '[]')).toEqual([]);
+  });
+});
+
+describe('ending the session on the server', () => {
+  const fetchMock = jest.fn();
+  const realFetch = globalThis.fetch;
+  beforeEach(() => { fetchMock.mockReset(); globalThis.fetch = fetchMock as unknown as typeof fetch; });
+  afterEach(() => { globalThis.fetch = realFetch; });
+  const ended = () => fetchMock.mock.calls.map(([url, init]) => [init.method, url, init.headers['X-Token']]);
+  const SECRET = 's'.repeat(40);
+
+  async function signedIn() {
+    const hook = await mount();
+    await act(async () => { await hook.result.current.saveProfile(DRAFT); });
+    await act(async () => { await hook.result.current.login('tok_1', { method: 'password', elevation: { secret: SECRET, prompt: 'Confirm' } }); });
+    return hook;
+  }
+
+  it('ends it at sign-out and forgets the token and the elevation secret', async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 204, text: async () => '' });
+    const { result } = await signedIn();
+    const key = `armada.elevation.${result.current.activeProfile!.id}`;
+    expect(JSON.parse(secureStore.get(key)!)).toEqual({ secret: SECRET });
+    await act(async () => { await result.current.logout(); });
+    expect(ended()).toEqual([['DELETE', 'http://10.0.2.2:44010/api/v1/account/session', 'tok_1']]);
+    expect(result.current.sessionLeftOpen).toBe(false);
+    expect(secureStore.size).toBe(0);
+  });
+
+  it('signs out without a connection too, and says the session there stays open', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Network request failed'));
+    const { result } = await signedIn();
+    await act(async () => { await result.current.logout(); });
+    expect(result.current.status).toBe('signedOut');
+    expect(result.current.sessionLeftOpen).toBe(true);
+    await act(async () => { await result.current.login('tok_2', { method: 'password' }); });
+    expect(result.current.sessionLeftOpen).toBe(false);
+  });
+
+  it('ends it when the server profile is deleted or replaced by a new sign-in', async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 204, text: async () => '' });
+    const { result } = await signedIn();
+    await act(async () => { await result.current.login('tok_2', { method: 'password' }); });
+    await act(async () => { await result.current.deleteProfile(result.current.activeProfile!.id); });
+    expect(ended().map(([, , token]) => token)).toEqual(['tok_1', 'tok_2']);
   });
 });

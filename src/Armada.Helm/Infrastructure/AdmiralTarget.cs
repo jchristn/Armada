@@ -3,10 +3,11 @@ namespace Armada.Helm.Infrastructure
     using System;
     using System.Net;
     using System.Net.Http.Headers;
+    using Armada.Core.Services;
 
     /// <summary>
-    /// The Admiral a CLI command talks to, and the credential it sends. Never print <see cref="Token"/> or
-    /// <see cref="ApiKey"/>; use <see cref="Describe"/> for messages.
+    /// The Admiral a CLI command talks to, and the credential it sends. Never print <see cref="Token"/>;
+    /// use <see cref="Describe"/> for messages.
     /// </summary>
     public class AdmiralTarget
     {
@@ -44,9 +45,10 @@ namespace Armada.Helm.Infrastructure
         public string? Token { get; }
 
         /// <summary>
-        /// The local Admiral API key to send (local targets without a token only), or null.
+        /// Where in the credential store the session or token of this target is kept, or null when the target has no
+        /// profile (a bare <c>--server</c> URL).
         /// </summary>
-        public string? ApiKey { get; }
+        public string? CredentialKey { get; }
 
         /// <summary>
         /// Where the credential came from.
@@ -58,7 +60,7 @@ namespace Armada.Helm.Infrastructure
         /// </summary>
         public bool HasCredential
         {
-            get { return !String.IsNullOrEmpty(Token) || !String.IsNullOrEmpty(ApiKey); }
+            get { return !String.IsNullOrEmpty(Token); }
         }
 
         /// <summary>
@@ -86,9 +88,9 @@ namespace Armada.Helm.Infrastructure
         /// <param name="profileName">Profile name, or null.</param>
         /// <param name="isLocal">True for this machine's Admiral.</param>
         /// <param name="token">Token, or null.</param>
-        /// <param name="apiKey">Local API key, or null.</param>
+        /// <param name="credentialKey">Key in the credential store, or null.</param>
         /// <param name="credentialSource">Credential source.</param>
-        public AdmiralTarget(string baseUrl, AdmiralTargetSourceEnum source, string? profileName, bool isLocal, string? token, string? apiKey, AdmiralCredentialSourceEnum credentialSource)
+        public AdmiralTarget(string baseUrl, AdmiralTargetSourceEnum source, string? profileName, bool isLocal, string? token, string? credentialKey, AdmiralCredentialSourceEnum credentialSource)
         {
             if (String.IsNullOrWhiteSpace(baseUrl)) throw new ArgumentNullException(nameof(baseUrl));
             BaseUrl = baseUrl.Trim().TrimEnd('/');
@@ -96,7 +98,7 @@ namespace Armada.Helm.Infrastructure
             ProfileName = String.IsNullOrWhiteSpace(profileName) ? null : profileName;
             IsLocal = isLocal;
             Token = String.IsNullOrWhiteSpace(token) ? null : token.Trim();
-            ApiKey = String.IsNullOrWhiteSpace(apiKey) ? null : apiKey;
+            CredentialKey = String.IsNullOrWhiteSpace(credentialKey) ? null : credentialKey;
             CredentialSource = credentialSource;
         }
 
@@ -134,37 +136,27 @@ namespace Armada.Helm.Infrastructure
         {
             switch (CredentialSource)
             {
-                case AdmiralCredentialSourceEnum.LocalApiKey: return "local API key from settings.json";
                 case AdmiralCredentialSourceEnum.Flag: return "token from --token";
                 case AdmiralCredentialSourceEnum.Environment: return "token from " + AdmiralTargetResolver.TokenEnvironmentVariable;
-                case AdmiralCredentialSourceEnum.ProfileStore: return "token stored for profile '" + ProfileName + "'";
+                case AdmiralCredentialSourceEnum.ProfileStore: return ProfileName == null ? "the session of this machine's Admiral" : "credential stored for profile '" + ProfileName + "'";
                 default: return "none";
             }
         }
 
         /// <summary>
-        /// Add the credential headers to a request header collection. A token is sent as <c>Authorization: Bearer</c>,
-        /// <c>X-Token</c>, and <c>X-Api-Key</c> so a bearer token, a dashboard or TUI session token, or an Admiral API
-        /// key all authenticate (the Admiral accepts the first that validates). The local API key alone goes as
-        /// <c>X-Api-Key</c>.
+        /// Add the credential to a request header collection: a session as <c>X-Token</c>, which a lockout of the address
+        /// does not stop, and any other token as <c>Authorization: Bearer</c>.
         /// </summary>
         /// <param name="headers">Headers.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="headers"/> is null.</exception>
         public void ApplyCredentials(HttpRequestHeaders headers)
         {
             if (headers == null) throw new ArgumentNullException(nameof(headers));
             headers.Remove("Authorization");
             headers.Remove("X-Token");
-            headers.Remove("X-Api-Key");
-            if (!String.IsNullOrEmpty(Token))
-            {
-                headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
-                headers.TryAddWithoutValidation("X-Token", Token);
-                headers.TryAddWithoutValidation("X-Api-Key", Token);
-            }
-            else if (!String.IsNullOrEmpty(ApiKey))
-            {
-                headers.TryAddWithoutValidation("X-Api-Key", ApiKey);
-            }
+            if (String.IsNullOrEmpty(Token)) return;
+            if (CredentialTokens.IsSession(Token)) headers.TryAddWithoutValidation("X-Token", Token);
+            else headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
         }
 
         /// <summary>

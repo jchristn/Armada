@@ -320,7 +320,7 @@ namespace Test.Shared.Suites.E2E
         {
             HttpClient mcp = new HttpClient();
             mcp.BaseAddress = fx.McpClient.BaseAddress;
-            mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+            mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
             return mcp;
         }
 

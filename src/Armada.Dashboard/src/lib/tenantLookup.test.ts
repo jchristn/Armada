@@ -1,6 +1,6 @@
 import { pageOf } from '../test/asPage';
 import { lookupAllTenants, TENANT_LOOKUP_PAGE_SIZE } from './tenantLookup';
-import type { PageParams, TenantLookupResult } from '@armada/client/types/models';
+import type { PageParams, TenantLookupResult } from 'armada-ai-client/types/models';
 
 describe('lookupAllTenants', () => {
   it('reads every page until no token is left instead of trusting the first page', async () => {

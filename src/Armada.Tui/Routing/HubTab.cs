@@ -39,6 +39,11 @@ namespace Armada.Tui.Routing
         /// </summary>
         public bool TenantAdminOnly { get; }
 
+        /// <summary>
+        /// Visible only when the server was upgraded from an older version.
+        /// </summary>
+        public bool UpgradedOnly { get; init; } = false;
+
         #endregion
 
         #region Constructors-and-Factories

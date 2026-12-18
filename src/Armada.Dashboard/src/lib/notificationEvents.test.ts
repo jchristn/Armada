@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { NotificationProvider, useNotifications, type Notification as StoredNotification } from '../context/NotificationContext';
 import {
   MAX_NOTIFICATIONS,
@@ -48,7 +48,7 @@ describe('notificationEvents', () => {
 
   it('ignores events without a status and other event types', () => {
     expect(entityChangeFromMessage(msg('mission.changed', { id: 'msn_1' }), t)).toBeNull();
-    expect(entityChangeFromMessage(msg('ask.message', { status: 'x' }), t)).toBeNull();
+    expect(entityChangeFromMessage(msg('conversation.message', { status: 'x' }), t)).toBeNull();
     expect(entityChangeFromMessage(msg('mission.changed', 'not-an-object'), t)).toBeNull();
   });
 

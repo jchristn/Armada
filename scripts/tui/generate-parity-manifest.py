@@ -91,7 +91,7 @@ def main():
     for ev in events():
         if ev in entity:
             add("event", ev, "implemented", "NotificationService", "W1.10", "toast and notification history")
-        elif ev.startswith("ask."):
+        elif ev.startswith(("conversation.", "turn.", "proposal.")):
             add("event", ev, "planned", "AskScreen", "W2.8", "")
         elif ev.startswith("planning-session"):
             add("event", ev, "planned", "PlanningScreen", "W3.4", "")
@@ -99,7 +99,7 @@ def main():
             add("event", ev, "planned", "BacklogItemScreen", "W3.6", "")
     for field in settings_fields():
         add("setting", field, "planned", "ServerSettingsScreen", "W7.7", "")
-    for route in ["/approvals", "/setup"]:
+    for route in ["/setup"]:
         add("route", route, "extension", "", "", "TUI-only route")
     for name in ["Support.GetI18nCatalogAsync", "Support.GetOpenApiDocumentAsync", "SendRawAsync"]:
         add("api", "tui:" + name.split(".")[-1], "extension", "ArmadaClient." + name, "W0.2", "TUI-only client call")

@@ -52,9 +52,10 @@ def sync(
     request URL and parent mission take the values of the body, so send the whole mission: one left out
     goes back to its default. EmployeeId, EmployeeName or employee (an id or a name) and Duty change who
     does the work; left out or null they stay, and a duty alone goes to the built-in employee for it. An
-    employee that is unknown, retired or without the duty is 400. workerEnvelope: omitted or null keeps
-    the stored envelope, {} clears it; a changed envelope may only tighten the vessel default (400
-    otherwise) and only while the mission is Pending or Assigned and not started (409 otherwise).
+    employee that is unknown, retired or without the duty is 400, and another employee or duty on a
+    mission that has started is 409. workerEnvelope: omitted or null keeps the stored envelope, {}
+    clears it; a changed envelope may only tighten the vessel default (400 otherwise) and only while the
+    mission is Pending or Assigned and not started (409 otherwise).
 
     Args:
         id (str): Mission ID (msn_ prefix)
@@ -83,9 +84,10 @@ async def asyncio(
     request URL and parent mission take the values of the body, so send the whole mission: one left out
     goes back to its default. EmployeeId, EmployeeName or employee (an id or a name) and Duty change who
     does the work; left out or null they stay, and a duty alone goes to the built-in employee for it. An
-    employee that is unknown, retired or without the duty is 400. workerEnvelope: omitted or null keeps
-    the stored envelope, {} clears it; a changed envelope may only tighten the vessel default (400
-    otherwise) and only while the mission is Pending or Assigned and not started (409 otherwise).
+    employee that is unknown, retired or without the duty is 400, and another employee or duty on a
+    mission that has started is 409. workerEnvelope: omitted or null keeps the stored envelope, {}
+    clears it; a changed envelope may only tighten the vessel default (400 otherwise) and only while the
+    mission is Pending or Assigned and not started (409 otherwise).
 
     Args:
         id (str): Mission ID (msn_ prefix)

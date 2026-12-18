@@ -3,8 +3,8 @@ import { ActivityIndicator } from 'react-native';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import {
   createCaptain, createModelEndpoint, duplicateModelEndpoint, deleteModelEndpoint, getModelEndpoint, healthCheckModelEndpoints, enumerateModelEndpoints, updateModelEndpoint, validateModelEndpoint,
-} from '@armada/client';
-import type { ModelEndpoint, ModelEndpointProbeResult } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { ModelEndpoint, ModelEndpointProbeResult } from 'armada-ai-client/types/models';
 import { formatHealthSpan, MODEL_ENDPOINT_KINDS } from '@dashboard/lib/configuration';
 import { canEdit } from '@dashboard/lib/scoping';
 import { useAuth } from '../../auth/AuthContext';
@@ -307,7 +307,7 @@ export function EndpointsTab() {
             if (created.kind === 'Inference') {
               confirm({
                 title: t('Create a captain for this endpoint'),
-                message: t('Create an API Endpoint captain when saving, ready to select in Ask Armada and employee priorities.'),
+                message: t('Create an API Endpoint captain when saving, ready to select in conversations and employee priorities.'),
                 confirmLabel: t('Create Captain'),
                 onConfirm: async () => {
                   try {

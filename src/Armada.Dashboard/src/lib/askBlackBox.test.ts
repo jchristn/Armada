@@ -49,8 +49,8 @@ describe('Ask prefill query parameter', () => {
   it('is named prompt and round-trips encoded text', () => {
     expect(ASK_PREFILL_QUERY_PARAM).toBe('prompt');
     const path = askPrefillPath('Why did msn_1 fail? & how');
-    expect(path).toBe('/ask?prompt=Why%20did%20msn_1%20fail%3F%20%26%20how');
-    expect(readAskPrefill(path.slice('/ask'.length))).toEqual({ text: 'Why did msn_1 fail? & how', rest: '' });
+    expect(path).toBe('/executives?prompt=Why%20did%20msn_1%20fail%3F%20%26%20how');
+    expect(readAskPrefill(path.slice('/executives'.length))).toEqual({ text: 'Why did msn_1 fail? & how', rest: '' });
   });
 
   it('keeps other parameters and ignores a blank prompt', () => {

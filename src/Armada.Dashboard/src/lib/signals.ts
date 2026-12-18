@@ -1,5 +1,5 @@
 /** Pure logic of the Signals pages, shared by the dashboard and the mobile app. */
-import type { SendSignalRequest } from '@armada/client/types/models';
+import type { SendSignalRequest } from 'armada-ai-client/types/models';
 
 /** Signal types offered by the filters and the Send Signal form, in display order. */
 export const SIGNAL_TYPES = ['Nudge', 'Mail', 'Assignment', 'Progress', 'Completion', 'Error'] as const;

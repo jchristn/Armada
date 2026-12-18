@@ -9,7 +9,7 @@ namespace Armada.Core.Services.Ask
     /// <summary>
     /// The Ask Armada black box guidance (MISSION_BLACKBOX_PLAN.md section 10.2): the "Black box" section of the Ask system
     /// prompt, the canonical question the entry points pre-fill, and the answer headings a grounded answer uses. The
-    /// section is part of the built-in <c>ask.system</c> template; a customized template that lacks it gets it appended
+    /// section is part of the built-in <c>executive.system</c> template; a customized template that lacks it gets it appended
     /// to the turn prompt, so operators who edited the template still get grounded black box answers.
     /// </summary>
     public static class AskBlackBoxGuidance
@@ -48,7 +48,7 @@ namespace Armada.Core.Services.Ask
             "- Follow-ups: \"Fix it\" means call run_blackbox_recovery once with the entry and the top-ranked pathId and leave dryRun unset: it becomes a proposal, and approving it runs the dry run and then confirms it. Ask before setting acknowledgeDataLoss on a path marked dataLossRisk. \"Apply the configuration change\" means apply_blackbox_recommendation with the recommendationId, the same way. \"Draft an Armada fix mission\" means propose create_mission on the vessel that holds Armada's own source with the top proposed Armada change from the Resilience section (its MissionBrief: title, change, acceptance test, code pointers at the Armada build commit) and the regression test; without such a vessel, give the user the brief. \"Compare with similar failures\" means read the entry's fingerprint trend (get_blackbox_fingerprint_trend) and similar entries (search_blackbox, list_blackbox_entries, list_blackbox_fingerprints, list_blackbox_resilience_gaps), then compare them with this one.\n";
 
         /// <summary>
-        /// The "Black box" section as it shipped before the resilience bias (kept so an untouched built-in ask.system
+        /// The "Black box" section as it shipped before the resilience bias (kept so an untouched built-in executive.system
         /// template is upgraded in place).
         /// </summary>
         public const string PreviousSection =
@@ -92,10 +92,10 @@ namespace Armada.Core.Services.Ask
         /// <param name="card">Card with its digest and recommendations.</param>
         /// <returns>Follow-ups.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="card"/> is null.</exception>
-        public static List<AskBlackBoxFollowUp> FollowUps(AskBlackBoxCard card)
+        public static List<ConversationBlackBoxFollowUp> FollowUps(ConversationBlackBoxCard card)
         {
             if (card == null) throw new ArgumentNullException(nameof(card));
-            List<AskBlackBoxFollowUp> followUps = new List<AskBlackBoxFollowUp>();
+            List<ConversationBlackBoxFollowUp> followUps = new List<ConversationBlackBoxFollowUp>();
             BlackBoxDigest digest = card.Digest;
             string entryId = digest.EntryId;
             string subject = !String.IsNullOrEmpty(digest.MissionId) ? "mission " + digest.MissionId : (!String.IsNullOrEmpty(digest.VoyageId) ? "voyage " + digest.VoyageId : "entry " + entryId);
@@ -103,7 +103,7 @@ namespace Armada.Core.Services.Ask
             BlackBoxRecoveryPath? path = digest.RecoveryPaths.OrderBy(p => p.Rank).FirstOrDefault();
             if (path != null && !String.IsNullOrEmpty(path.Id))
             {
-                AskBlackBoxFollowUp fix = new AskBlackBoxFollowUp();
+                ConversationBlackBoxFollowUp fix = new ConversationBlackBoxFollowUp();
                 fix.Name = "fix";
                 fix.Label = "Fix it";
                 fix.Description = "Propose recovery path \"" + path.Title + "\" (" + path.Id + "). Approving it runs a dry run, then confirms it" + (path.DataLossRisk ? "; this path risks data loss and needs your acknowledgement." : ".");
@@ -114,10 +114,10 @@ namespace Armada.Core.Services.Ask
                 followUps.Add(fix);
             }
 
-            AskBlackBoxRecommendation? recommendation = card.Recommendations.FirstOrDefault(r => r.CanApply && !String.IsNullOrEmpty(r.Id));
+            ConversationBlackBoxRecommendation? recommendation = card.Recommendations.FirstOrDefault(r => r.CanApply && !String.IsNullOrEmpty(r.Id));
             if (recommendation != null)
             {
-                AskBlackBoxFollowUp apply = new AskBlackBoxFollowUp();
+                ConversationBlackBoxFollowUp apply = new ConversationBlackBoxFollowUp();
                 apply.Name = "apply";
                 apply.Label = "Apply the configuration change";
                 apply.Description = "Propose setting " + recommendation.Setting + (recommendation.SuggestedValue != null ? " to " + recommendation.SuggestedValue : String.Empty) + " (" + recommendation.Id + "). Approving it runs a dry run, then applies it.";
@@ -126,7 +126,7 @@ namespace Armada.Core.Services.Ask
                 followUps.Add(apply);
             }
 
-            AskBlackBoxFollowUp armada = new AskBlackBoxFollowUp();
+            ConversationBlackBoxFollowUp armada = new ConversationBlackBoxFollowUp();
             armada.Name = "armada-fix";
             armada.Label = "Draft an Armada fix mission";
             BlackBoxProposedChange? top = digest.TopProposedChange;
@@ -138,7 +138,7 @@ namespace Armada.Core.Services.Ask
                 + ", with its acceptance test, regression test and code pointers at the Armada build commit, and propose it on the Armada vessel for my approval.";
             followUps.Add(armada);
 
-            AskBlackBoxFollowUp compare = new AskBlackBoxFollowUp();
+            ConversationBlackBoxFollowUp compare = new ConversationBlackBoxFollowUp();
             compare.Name = "compare";
             compare.Label = "Compare with similar failures";
             compare.Description = "Ask the captain to compare this failure with others that share its fingerprint.";
@@ -158,7 +158,7 @@ namespace Armada.Core.Services.Ask
         }
 
         /// <summary>
-        /// The system prompt with the black box section appended when it lacks one (a customized ask.system template, or
+        /// The system prompt with the black box section appended when it lacks one (a customized executive.system template, or
         /// none at all).
         /// </summary>
         /// <param name="systemPrompt">System prompt, or null.</param>

@@ -3,6 +3,7 @@ namespace Armada.Core.Services.Push
     using System;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Something that may need a user, turned into pushes by <see cref="PushNotificationService"/>: its category and
@@ -39,14 +40,24 @@ namespace Armada.Core.Services.Push
         public string? OwnerUserId { get; set; } = null;
 
         /// <summary>
-        /// Title (sanitized and truncated).
+        /// Title, a declared server message.
         /// </summary>
-        public string Title { get; set; } = String.Empty;
+        public ServerMessage? TitleMessage { get; set; } = null;
 
         /// <summary>
-        /// Body (sanitized and truncated).
+        /// Body, a declared server message.
         /// </summary>
-        public string Body { get; set; } = String.Empty;
+        public ServerMessage? BodyMessage { get; set; } = null;
+
+        /// <summary>
+        /// English title.
+        /// </summary>
+        public string Title => TitleMessage?.Text ?? String.Empty;
+
+        /// <summary>
+        /// English body.
+        /// </summary>
+        public string Body => BodyMessage?.Text ?? String.Empty;
 
         /// <summary>
         /// Deep link for the owner (dashboard-style path).
@@ -55,14 +66,14 @@ namespace Armada.Core.Services.Push
 
         /// <summary>
         /// Deep link for recipients other than the owner, or null to use <see cref="Url"/> (for example a thread CLI
-        /// permission request opens the thread for its owner and the CLI permissions page for admins).
+        /// permission request opens the conversation for its owner and the CLI permissions page for admins).
         /// </summary>
         public string? ApproverUrl { get; set; } = null;
 
         /// <summary>
-        /// Ask thread, for Ask proposals and thread CLI permission requests.
+        /// Conversation, for Ask proposals and thread CLI permission requests.
         /// </summary>
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// The permission request, for CLI permission occurrences (who may decide is computed per recipient).

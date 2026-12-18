@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import { REDACTED_SECRET } from '@dashboard/lib/serverSettings';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ServerRoute from '../app/(app)/(more)/server';
@@ -8,7 +8,7 @@ import { diagnosticsSummary } from '../screens/system/DiagnosticsTab';
 import { intOr, mergePush, pushPayload, remoteControlPayload, secretDraft, secretToSend } from '../screens/system/settingsModel';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 jest.mock('../platform/files', () => ({ ensureNativePlatform: jest.fn(), pickBackupFile: jest.fn(), reauthenticateForExport: jest.fn(async () => true) }));
 
 const api = client as jest.Mocked<typeof client>;
@@ -29,7 +29,7 @@ function settings(over: Record<string, unknown> = {}) {
       enabled: false, tunnelUrl: null, instanceId: null, enrollmentToken: REDACTED_SECRET, password: REDACTED_SECRET, connectTimeoutSeconds: 15,
       heartbeatIntervalSeconds: 30, reconnectBaseDelaySeconds: 5, reconnectMaxDelaySeconds: 60, allowInvalidCertificates: false,
     },
-    push: { enabled: true, expoAccessToken: REDACTED_SECRET, categories: ['AskProposal', 'MissionFailed'], maxPerUserPerMinute: 20, dedupeWindowSeconds: 300 },
+    push: { enabled: true, expoAccessToken: REDACTED_SECRET, categories: ['Proposal', 'MissionFailed'], maxPerUserPerMinute: 20, dedupeWindowSeconds: 300 },
     ...over,
   };
 }
@@ -107,7 +107,7 @@ describe('Settings > Server', () => {
     expect(screen.getByTestId('settings-push-token').props.value).toBe('');
     expect(screen.getByTestId('settings-remote-password').props.value).toBe('');
     await act(async () => { await fireEvent.press(screen.getByTestId('settings-push-save')); });
-    expect(api.updateSettings).toHaveBeenCalledWith({ push: expect.objectContaining({ expoAccessToken: REDACTED_SECRET, categories: ['AskProposal', 'MissionFailed'] }) });
+    expect(api.updateSettings).toHaveBeenCalledWith({ push: expect.objectContaining({ expoAccessToken: REDACTED_SECRET, categories: ['Proposal', 'MissionFailed'] }) });
     await act(async () => { await fireEvent.press(screen.getByTestId('settings-remote-save')); });
     expect(api.updateSettings).toHaveBeenCalledWith({ remoteControl: expect.objectContaining({ enrollmentToken: REDACTED_SECRET, password: REDACTED_SECRET }) });
   });
@@ -200,9 +200,9 @@ describe('Settings > Server', () => {
     expect(api.resetServer).toHaveBeenCalled();
   });
 
-  it('the Ask Armada section saves the whole group and keeps captainAutoApprove as the server sent it', async () => {
-    const ask = { historyTurns: 30, proposalExpiryMinutes: 90, trackerIntervalSeconds: 10, narrateMilestones: true, reportResultsOnCompletion: true, captainAutoApprove: true, narrationTimeoutSeconds: 45, turnTimeoutMinutes: 20 };
-    api.getSettings.mockResolvedValue(settings({ ask }) as never);
+  it('the Ask Armada section saves the whole group', async () => {
+    const ask = { historyTurns: 30, trackerIntervalSeconds: 10, narrateMilestones: true, reportResultsOnCompletion: true, narrationTimeoutSeconds: 45, turnTimeoutMinutes: 20 };
+    api.getSettings.mockResolvedValue(settings({ executives: ask }) as never);
     const h = await renderW4Routes(ROUTES, '/server');
     await waitFor(() => expect(screen.getByTestId('settings-ask-save')).toBeTruthy());
     expect(screen.getByTestId('settings-ask-historyTurns').props.value).toBe('30');
@@ -215,18 +215,17 @@ describe('Settings > Server', () => {
     await fireEvent.changeText(screen.getByTestId('settings-ask-turnTimeoutMinutes'), '30');
     await act(async () => { await fireEvent.press(screen.getByTestId('settings-ask-save')); });
 
-    expect(api.updateSettings).toHaveBeenCalledWith({ ask: { ...ask, reportResultsOnCompletion: false, turnTimeoutMinutes: 30 } });
-    await waitFor(() => expect(h.notifications().toasts.map((x) => x.message)).toContain('Ask Armada settings saved and applied.'));
+    expect(api.updateSettings).toHaveBeenCalledWith({ executives: { ...ask, reportResultsOnCompletion: false, turnTimeoutMinutes: 30 } });
+    await waitFor(() => expect(h.notifications().toasts.map((x) => x.message)).toContain('Executive settings saved and applied.'));
   });
 
   it('an older server without the Ask group shows the defaults and still saves the full object', async () => {
     await renderW4Routes(ROUTES, '/server');
     await waitFor(() => expect(screen.getByTestId('settings-ask-save')).toBeTruthy());
-    expect(screen.getByTestId('settings-ask-proposalExpiryMinutes').props.value).toBe('60');
     await fireEvent(screen.getByTestId('settings-ask-narrateMilestones'), 'valueChange', false);
     await act(async () => { await fireEvent.press(screen.getByTestId('settings-ask-save')); });
     expect(api.updateSettings).toHaveBeenCalledWith({
-      ask: { historyTurns: 20, proposalExpiryMinutes: 60, trackerIntervalSeconds: 5, narrateMilestones: false, reportResultsOnCompletion: true, captainAutoApprove: false, narrationTimeoutSeconds: 60, turnTimeoutMinutes: 15 },
+      executives: { historyTurns: 20, trackerIntervalSeconds: 5, narrateMilestones: false, reportResultsOnCompletion: true, narrationTimeoutSeconds: 60, turnTimeoutMinutes: 15 },
     });
   });
 

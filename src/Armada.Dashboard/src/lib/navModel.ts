@@ -4,7 +4,7 @@
  * launcher); the mobile app maps `icon` keys to its own glyphs. The nav-inventory tests assert against it, so the
  * navigation model lives in exactly one place. Pure data: no React, no DOM.
  *
- * Ordering rule: the nav reads Dashboard, then Ask Armada (the primary workflow
+ * Ordering rule: the nav reads Dashboard, then Executives (the primary workflow
  * interface, a standalone top-level item), then the grouped sections. The
  * consolidation phases edit `navSections` in place as each hub is built; this
  * file always reflects the currently shipped nav.
@@ -35,14 +35,14 @@ export const dashboardModelItem: NavModelItem = {
 };
 
 /**
- * Ask Armada is a standalone top-level item, rendered directly under Dashboard
+ * Executives, the agents people talk to, is a standalone top-level item, rendered directly under Dashboard
  * and above every grouped section. It is expected to be the primary way people
  * drive Armada, so it is never nested inside a section, a tab, or a menu.
  */
 export const askArmadaModelItem: NavModelItem = {
-  to: '/ask',
-  label: 'Ask Armada',
-  tooltip: 'Ask about fleet state in plain language and drive work from the conversation',
+  to: '/executives',
+  label: 'Executives',
+  tooltip: 'Talk to the agents that answer, plan and send out work for you',
   icon: 'ask',
 };
 
@@ -52,14 +52,14 @@ export const navModelSections: NavModelSection[] = [
     label: 'OPERATIONS',
     matchers: [
       '/inbox', '/dispatch', '/fleet-actions', '/planning', '/backlog', '/objectives', '/voyages', '/missions', '/merge-queue',
-      '/activity', '/history', '/requests', '/events', '/signals', '/jobs', '/blackbox',
+      '/activity', '/history', '/requests', '/events', '/signals', '/jobs', '/blackbox', '/lineages',
     ],
     items: [
       { to: '/inbox', label: 'Needs You', tooltip: 'Reviews, failures, and stalls awaiting your attention', icon: 'needsYou' },
       { to: '/dispatch', label: 'Dispatch', tooltip: 'Send work to vessels, plan with a captain on the Planning tab, and capture and refine backlog on the Backlog tab', icon: 'dispatch' },
       { to: '/fleet-actions', label: 'Fleet Actions', tooltip: 'Run a command or mission across many vessels and watch each run', icon: 'fleetActions' },
       { to: '/missions', label: 'Missions', tooltip: 'Work units, plus Voyages, the full Merge Queue, and the Black Box of failures as tabs', icon: 'missions' },
-      { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, signals, history, token usage and captain usage.', icon: 'activity' },
+      { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, signals, history, usage, what employees did on their own, and lineages.', icon: 'activity' },
     ],
   },
   {
@@ -87,7 +87,7 @@ export const navModelSections: NavModelSection[] = [
     matchers: ['/storage', '/server', '/doctor', '/settings', '/admin', '/api-explorer', '/cli-permissions'],
     items: [
       { to: '/api-explorer', label: 'API Explorer', tooltip: 'Browse the live OpenAPI document, execute requests, and inspect responses', icon: 'apiExplorer' },
-      { to: '/server', label: 'Settings', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, and tenant/user/credential administration as tabs', icon: 'server' },
+      { to: '/server', label: 'Settings', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens and freezes as tabs', icon: 'server' },
     ],
   },
 ];
@@ -109,13 +109,16 @@ export const navShortcuts: Array<NavModelItem & { section: string }> = [
   { to: '/dispatch?tab=planning', label: 'Planning', section: 'OPERATIONS', tooltip: 'Plan with a captain, preserve the transcript, and dispatch directly from the session', icon: 'planning' },
   { to: '/missions?tab=blackbox', label: 'Black Box', section: 'OPERATIONS', tooltip: 'Failure records for missions and voyages: where, how and why each failed, and how to recover', icon: 'blackbox' },
   { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM', tooltip: 'Inspect managed files, database allocation, host capacity and record counts', icon: 'server' },
+  { to: '/activity?source=agent-acts', label: 'Agent Acts', section: 'OPERATIONS', tooltip: 'What employees did on their own, with the permission that allowed it', icon: 'activity' },
+  { to: '/server?tab=access', label: 'Access', section: 'SYSTEM', tooltip: 'Tokens that people, agents and computers use to call Armada', icon: 'server' },
+  { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM', tooltip: 'What is frozen, who froze it and why, and the way to release it', icon: 'server' },
   { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM', tooltip: 'Approve CLI tool requests from captains and manage allow and deny rules', icon: 'cliPermissions' },
   { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD', tooltip: 'Everyone who can be given work, with duties, manager and status', icon: 'employees' },
   { to: '/evaluations', label: 'Evaluations', section: 'BUILD', tooltip: 'Past Quick and Full evaluations of captains and model endpoints, with their results', icon: 'captains' },
 ];
 
 /**
- * Flatten every reachable destination (Dashboard, Ask Armada, each section item, then the hub-tab shortcuts) into a
+ * Flatten every reachable destination (Dashboard, Executives, each section item, then the hub-tab shortcuts) into a
  * simple list the command palette can search. Icons are dropped.
  */
 export function flattenNavCommands(): Array<{ to: string; label: string; section: string }> {

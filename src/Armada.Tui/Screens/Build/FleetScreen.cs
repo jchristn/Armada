@@ -128,7 +128,7 @@ namespace Armada.Tui.Screens.Build
                 Overview.Invalidate();
             }, null, ex =>
             {
-                if (initial) LoadError = Tr("Failed to load fleet.");
+                if (initial) LoadError = FailureText.Of(Context.Loc, "Failed to load fleet.", ex);
             });
         }
 

@@ -49,7 +49,8 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
   - [Port Configuration](#port-configuration)
 - [Authentication](#authentication)
   - [MCP Authentication Scope](#mcp-authentication-scope)
-  - [Ask Armada Thread-Scoped Calls](#ask-armada-thread-scoped-calls)
+  - [Calls of a Mission](#calls-of-a-mission)
+  - [Conversation Turn Calls](#conversation-turn-calls)
 - [Tools](#tools)
   - **Status**
     - [status](#status)
@@ -111,7 +112,6 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [update_captain](#update_captain)
     - [stop_captain](#stop_captain)
     - [release_captain](#release_captain)
-    - [stop_all](#stop_all)
     - [delete_captain](#delete_captain)
     - [delete_captains](#delete_captains)
     - [get_captain_log](#get_captain_log)
@@ -157,6 +157,7 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [update_cli_permission_rule](#update_cli_permission_rule)
     - [delete_cli_permission_rule](#delete_cli_permission_rule)
     - [set_captain_cli_permission_policy](#set_captain_cli_permission_policy)
+    - [set_employee_cli_permission_policy](#set_employee_cli_permission_policy)
   - **Stage Outcomes**
     - [list_stage_outcomes](#list_stage_outcomes)
     - [get_stage_outcome](#get_stage_outcome)
@@ -233,28 +234,21 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [reanalyze_blackbox](#reanalyze_blackbox)
     - [Resources and prompts](#resources-and-prompts)
     - [Reviewing a black box and taking action](#reviewing-a-black-box-and-taking-action)
-  - **Ask Armada**
-    - [list_ask_threads](#list_ask_threads)
-    - [get_ask_thread](#get_ask_thread)
-    - [create_ask_thread](#create_ask_thread)
-    - [update_ask_thread](#update_ask_thread)
-    - [delete_ask_thread](#delete_ask_thread)
-    - [delete_ask_threads](#delete_ask_threads)
-    - [list_ask_messages](#list_ask_messages)
-    - [send_ask_message](#send_ask_message)
-    - [cancel_ask_turn](#cancel_ask_turn)
-    - [summarize_ask_thread](#summarize_ask_thread)
-    - [mark_ask_thread_read](#mark_ask_thread_read)
-    - [list_ask_quick_actions](#list_ask_quick_actions)
-    - [run_ask_quick_action](#run_ask_quick_action)
-    - [approve_ask_proposal](#approve_ask_proposal)
-    - [reject_ask_proposal](#reject_ask_proposal)
-    - [get_ask_work](#get_ask_work)
-    - [list_ask_work](#list_ask_work)
-    - [list_ask_work_missions](#list_ask_work_missions)
-    - [list_ask_work_targets](#list_ask_work_targets)
-    - [list_ask_proposals](#list_ask_proposals)
-    - [list_ask_tool_calls](#list_ask_tool_calls)
+  - **Conversations**
+    - [get_conversation](#get_conversation)
+    - [create_conversation](#create_conversation)
+    - [update_conversation](#update_conversation)
+    - [delete_conversation](#delete_conversation)
+    - [send_conversation_message](#send_conversation_message)
+    - [cancel_turn](#cancel_turn)
+    - [summarize_conversation](#summarize_conversation)
+    - [mark_conversation_read](#mark_conversation_read)
+    - [run_conversation_action](#run_conversation_action)
+    - [approve_proposal](#approve_proposal)
+    - [reject_proposal](#reject_proposal)
+    - [answer_inbox_item](#answer_inbox_item)
+    - [snooze_inbox_item](#snooze_inbox_item)
+    - [explain_proposal](#explain_proposal)
   - **Merge Queue**
     - [get_merge_entry](#get_merge_entry)
     - [enqueue_merge](#enqueue_merge)
@@ -285,6 +279,7 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [get_deployment](#get_deployment)
     - [create_deployment](#create_deployment)
     - [approve_deployment](#approve_deployment)
+    - [deny_deployment](#deny_deployment)
     - [verify_deployment](#verify_deployment)
     - [rollback_deployment](#rollback_deployment)
     - [get_release](#get_release)
@@ -304,7 +299,14 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [retire_employee](#employee-tools)
     - [rollback_employee](#employee-tools)
     - [get_organization_tree](#employee-tools)
+    - [preview_authority](#authority-tools)
+    - [revoke_authority](#authority-tools)
+    - [whoami](#tools-for-an-executives-run)
+    - [grant_authority](#tools-for-an-executives-run)
+    - [request_authority](#tools-for-an-executives-run)
+    - [act_for_team](#tools-for-an-executives-run)
   - [Employee tools](#employee-tools)
+  - [Authority tools](#authority-tools)
   - **Pipeline Management**
     - [create_pipeline](#create_pipeline)
     - [get_pipeline](#get_pipeline)
@@ -318,9 +320,8 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [delete_model_endpoint](#delete_model_endpoint)
     - [validate_model_endpoint](#validate_model_endpoint)
     - [health_check_model_endpoints](#health_check_model_endpoints)
-  - **Backup and Restore**
+  - **Backup**
     - [backup](#backup)
-    - [restore](#restore)
 - [Data Types](#data-types)
   - [Models](#models)
   - [Enumerations](#enumerations)
@@ -374,7 +375,7 @@ MCP does **not** currently expose the newer dashboard/system helper REST surface
 - Mux runtime endpoint discovery helpers
 - OpenAPI and Swagger discovery endpoints
 
-The MCP server shares the same tool implementations as the stdio transport, registered via `McpToolRegistrar.RegisterAll()`.
+The tools are registered by `McpToolRegistrar.RegisterAll()`.
 
 ---
 
@@ -391,10 +392,10 @@ http://localhost:7891/mcp
 To register Armada with Claude Code manually, add it as an HTTP MCP server:
 
 ```bash
-claude mcp add --transport http --scope user armada http://localhost:7891/mcp
+claude mcp add --transport http --scope user armada http://localhost:7891/mcp --header "Authorization: Bearer <token>"
 ```
 
-Drop `--scope user` to add it for the current project only. While the Admiral listens on localhost (the default), no token or header is required; if you changed `mcpPort`, substitute your port. When the Admiral listens on any other address (for example in Docker), every MCP call needs a credential: add `--header "Authorization: Bearer <token>"` (or `X-Api-Key`). `armada mcp install --server <url> --token <token>` (or `--profile <name>`) writes the remote URL and the header for Claude Code, Gemini CLI, Cursor, Mux, OpenCode, and pi, and configures Codex to read the token from `ARMADA_TOKEN`; without a remote target it writes the local, credential-less entries. See [REMOTE_SERVER.md](REMOTE_SERVER.md#mcp-clients-claude-code-codex-gemini-cli-cursor-mux-opencode-pi).
+Every MCP call needs a token; [`armada mcp install`](#harness-tokens) does all of this for you and makes one. If you changed `mcpPort`, substitute your port. `armada mcp install --server <url>` (or `--profile <name>`) writes the entries for a remote Admiral. See [REMOTE_SERVER.md](REMOTE_SERVER.md#mcp-clients-claude-code-codex-gemini-cli-cursor-mux-opencode-pi-antigravity).
 
 **Enterprise-managed Claude Code.** If the add is rejected with `Cannot add MCP server 'armada': not allowed by enterprise policy`, your organization's Claude Code managed settings restrict which MCP servers may be added (via `allowedMcpServers` / `managed-mcp.json`). This is enforced by IT and **cannot** be overridden by a user, a project `.mcp.json`, or `--mcp-config`. Ask your Claude Code administrator to allow the Armada endpoint by adding it to `allowedMcpServers` in the managed settings - on Windows `C:\Program Files\ClaudeCode\managed-settings.json` (or, higher priority, the Claude.ai admin console at Admin Settings > Claude Code > Managed settings):
 
@@ -402,7 +403,7 @@ Drop `--scope user` to add it for the current project only. While the Admiral li
 { "allowedMcpServers": [ { "serverUrl": "http://localhost:7891/mcp" } ] }
 ```
 
-Run `/status` in Claude Code to see the active setting sources. If Claude Code stays locked down, the same standard HTTP endpoint works from any other MCP client that is not under that policy - `armada mcp install` also configures Codex, Gemini, and Cursor.
+Run `/status` in Claude Code to see the active setting sources. If Claude Code stays locked down, the same standard HTTP endpoint works from any other MCP client that is not under that policy - `armada mcp install` also configures Codex, Gemini, Cursor, and Mux, OpenCode, pi and Antigravity when they are installed.
 
 The legacy `/rpc` + `/events` (separate SSE) endpoints remain served for older clients but `/mcp` is preferred. MCP clients communicate using the standard MCP JSON-RPC protocol over HTTP. The server supports the full MCP tool-calling lifecycle:
 
@@ -412,7 +413,39 @@ The legacy `/rpc` + `/events` (separate SSE) endpoints remain served for older c
 
 ### Stdio Transport
 
-Armada also supports an MCP stdio transport (`armada mcp stdio`) for direct process-based communication. Both transports register the same tool names via `McpToolRegistrar`. The stdio server runs standalone against the database (no Admiral process), so the tools that need the Admiral answer `ErrorCode` `Unavailable` over stdio: `stop_server`, and the fleet action tools (`create_fleet_action`, `update_fleet_action`, `delete_fleet_action`, `run_fleet_action`, `fleet_action_run_status`, `cancel_fleet_action_run`), whose runs are executed and tracked by the Admiral's runner, and the [black box](#black-box) tools (and `enumerate` `entityType` `blackbox`), which need the Admiral's black box service. The black box resources and prompts are not served over stdio. Use stdio when running Armada as a child process of an MCP client.
+`armada mcp stdio` is a bridge for clients that start their MCP servers as child processes. It reads JSON-RPC messages from
+standard input, one on each line, sends each to the Admiral's MCP endpoint, and writes the answers to standard output. The
+tools, their permissions and their answers are those of the Admiral. It opens no database, so the Admiral must run.
+
+| What | How it is chosen |
+|---|---|
+| The Admiral | `--server`, `--profile`, `ARMADA_SERVER_URL`, or the active profile, as for every command |
+| The MCP URL | `--mcp-url`, else the host of the Admiral with its MCP port |
+| The credential, in a captain's run | The run token in `ARMADA_MCP_TOKEN`, sent to `ARMADA_MCP_URL`. Nothing else is used; when the variable is empty the bridge stops |
+| The credential, otherwise | `--token` or `ARMADA_TOKEN`, else the harness token that `armada mcp install` stored. A session is refused |
+
+An Admiral that cannot be reached, and a token that it refuses, are JSON-RPC errors with code `-32000` and a message that says
+what to do. After a restart of the Admiral the bridge opens a new MCP session by itself.
+
+### Harness Tokens
+
+`armada mcp install` gives your agent harnesses a **harness token** (`armada_harness_...`), made for the person who is signed
+in. The CLI asks for the password once. One token serves every harness on the machine, and a second install uses it again.
+
+- It is accepted by the MCP server and nowhere else. REST, `/ws` and the Harbor link refuse it.
+- It acts with the permissions of its owner, as they are at the time of the call.
+- An act that only a person may do answers `PersonOnly`. The owner can lend the token a kind of approval with
+  `PUT /api/v1/credentials/{id}/approvals`, and no other such act.
+- `armada token list` shows it as `Harness entries on <machine>`. `armada mcp remove` removes the entries and revokes it.
+  `armada token revoke <id>` revokes it alone.
+
+| Harness | What the entry holds |
+|---|---|
+| Claude Code, Gemini CLI, Mux, OpenCode, pi | The MCP URL and the token, in the harness's file in your home directory, mode 0600 on macOS and Linux |
+| Codex, Cursor, Antigravity | `armada mcp stdio --server <url> --mcp-url <url>`, without the token |
+
+The token is also in the credential store of `armada login`, where the bridge reads it. An Armada captain never sees any of these
+entries; see [Captains](CAPTAINS.md#run-tokens).
 
 ### Port Configuration
 
@@ -427,30 +460,36 @@ Keys are the camelCase names used in `settings.json`. The MCP port can be config
 
 ## Authentication
 
-MCP is **authenticated by default** (Decision D2 in archive/V1_READINESS.md). Present a credential with the same headers the
-REST API accepts: `Authorization: Bearer <token>`, `X-Token: <session token>`, or `X-Api-Key: <api key>`.
+Every MCP call needs a credential, on every address: `Authorization: Bearer <token>` with a personal token or a harness
+token (`armada token create`, `--kind harness`). Captains get a token of their own from the Admiral. A missing, invalid
+or expired credential gets HTTP `401` with a `WWW-Authenticate` header.
 
-- A presented credential must be valid; an invalid or expired one gets HTTP `401` (it no longer falls back to an
-  anonymous caller).
-- A request **without** a credential is accepted only when all of these hold: `mcp.allowUnauthenticatedLoopback` is
-  true (the default), the MCP listener's hostname (`rest.hostname`) is a loopback name (`localhost`, `127.0.0.1`,
-  `::1`), and the caller connects from loopback. Such a call runs as the default tenant's tenant admin, which is
-  what the local Claude Code setup in the README relies on. Otherwise it gets `401` with a `WWW-Authenticate` header.
-  A reverse proxy on the same host connects from loopback, so behind one set `mcp.allowUnauthenticatedLoopback` to
-  false (see [REMOTE_SERVER.md](REMOTE_SERVER.md#close-the-mcp-loopback-exemption-when-anything-proxies-to-it)).
+- A person's session and a Harbor credential are refused, and no MCP tool creates, reveals or replaces a token.
 - With a valid credential, the caller's tenant, user, and role flow into every tool handler through Voltaic's ambient
   `RpcCallContext` (`McpToolHelpers.ResolveCallerContext()`).
 
 ### Tool permissions
 
 Every tool declares a requirement in `Armada.Core/Authorization/McpToolAuthorizationRegistry.cs`, checked on every
-call against the caller (including Ask Armada proposals executed after approval):
+call against the caller (including proposals executed after approval):
 
 | Level | Tools |
 |---|---|
 | Authenticated | Reads (`status`, `enumerate`, `get_*`, `list_*`, `mission_status`, `voyage_status`, logs, diffs, `vessel_health`, `search_memory`, `token_usage_summary`, ...), writes to caller-owned resources (memories, model endpoints, harbors), employee, pipeline, and prompt-template writes (as on REST: a regular user creates only `UserSpecific` ones and edits only their own), and `cli_permission_prompt` and `decide_cli_permission_request` (the handlers check the caller; see [CLI Permissions](#cli-permissions)), and the black box readers plus `annotate_blackbox`, `resolve_blackbox`, `pin_blackbox`, `run_blackbox_recovery` and `apply_blackbox_recommendation` (a recovery step is then authorized as its own tool; see [Black Box](#black-box)) |
 | TenantAdmin | Every other write or execution (dispatch, captains, missions, voyages, docks, merge queue, signals, events, objectives, backlog, playbooks, workflow profiles (including `validate_workflow_profile`, as on REST), releases, deployments, runbooks, check runs, fleet actions, vessel import, vessel health), and the black box `get_blackbox_retention`, `delete_blackbox_entries` and `reanalyze_blackbox` |
-| AdminOnly | `backup`, `restore`, `stop_server` (a credential is required even on loopback; use `X-Api-Key` from `settings.json`), and the black box `get_blackbox_storage`, `purge_blackbox`, `run_blackbox_gc` and `export_blackbox_fixture` |
+| AdminOnly | `backup`, `stop_server` (a token of a global administrator), and the black box `get_blackbox_storage`, `purge_blackbox`, `run_blackbox_gc` and `export_blackbox_fixture` |
+
+Each tool also declares an action class (`Read`, `Act`, `Outward`, `Administer` or `Approve`), who it is for, and the authority that
+covers it (2.0.0). `tools/list` shows a caller only the tools it may call:
+
+- **A token of a person** calls the tools of its owner's role. An act that only a person may do is refused with `Code`
+  `PersonOnly`, unless the owner lent the token that approval
+  ([REST_API.md](REST_API.md#put-apiv1credentialsidapprovals)). An act that is never anything else has no tool: restoring a
+  backup is `POST /api/v1/restore` from a session.
+- **A run of an employee** calls the tools of its duty. A run that directs others also reads, and acts within the authority the
+  employee holds. Past it, the call is refused with `Code` `AuthorityRequired`, and `Authority` on the error names
+  `MissingKind`, `MissingScopes` and `Approvers`. The role of the mission's owner no longer widens what a mission's captain
+  may call.
 
 A denied call returns an `McpToolError` with `ErrorCode` `Forbidden` whose message names the required level. The full per-tool list is in
 [SECURITY_REVIEW.md](SECURITY_REVIEW.md#mcp-tools); a test fails when a registered tool has no declaration.
@@ -459,59 +498,82 @@ A denied call returns an `McpToolError` with `ErrorCode` `Forbidden` whose messa
 
 Owned (Category A) entities - fleets, vessels, captains, missions, voyages, docks, signals, events, merge queue, objectives/backlog - are scoped to the authenticated caller across `enumerate` and the entity tools. Every other `enumerate` entity type uses the same scope as its REST list: jobs, releases, deployments and check runs by tenant and owner; model endpoints, harbors, employees, prompt templates, pipelines, playbooks, workflow profiles, project profiles and skills by tenant plus their per-object visibility (`Scope`); vessel import batches, fleet actions and vessel health by tenant. Only a global admin enumerates across tenants. Per-object ownership editing of configuration entities is enforced by their services.
 
-### Mission-Scoped Captain Calls
+### Run Tokens
 
-When the Admiral launches a captain for a mission it mints a **mission-scoped session token** (setting
-`Mcp.MissionScopedTokens`, default true) and binds the captain's Armada MCP connection to it, sent as `X-Token`:
+Armada hands every run of a captain its own **run token** (`armada_rt_...`), sent as `X-Token`. A mission has one for each
+launch and a conversation turn has one for the turn. The database holds only its hash.
 
-- Claude Code, Codex, OpenCode and Mux captains get the same per-invocation binding as Ask turns (see below); no client
-  file is written into the repository worktree. pi captains get a `.pi/mcp.json` in the worktree (header
-  `X-Token: ${ARMADA_MCP_TOKEN}`, the token only in the environment), excluded from git through the worktree's
-  `info/exclude` and deleted after the run. With `IsolateCaptainLaunch` on, the isolation plan carries the token
-  for every CLI runtime (Gemini and Cursor included).
+- It is accepted by the MCP server and nowhere else. REST, `/ws` and the Harbor link refuse it.
+- It decides who is calling. Other credentials on the same request, the server's API key included, are ignored, and a
+  refused run token is not rescued by a good credential beside it.
+- It stops with its run: when the turn ends, when the mission leaves `Assigned` or `InProgress`, when the mission goes to
+  another captain or is launched again, and when the captain's process exits. The server then answers `401` with
+  `RunEnded: ...`.
+- Under a freeze that cancels running work it is revoked (`Frozen: ...`). Under any other freeze the run keeps what
+  finishes its work, which is reading, the submit tools and `cli_permission_prompt`. Every other call gets `Forbidden` with
+  `Code` `Frozen`.
+
+### Calls of a Mission
+
+How the captain of a mission gets its token:
+
+- Every CLI captain except Antigravity and Custom gets a configuration of its own for that launch, the same one as conversation turns
+  (see below), with the token only in the environment. Cursor and pi captains get a project file in the worktree
+  (`.cursor/mcp.json`, `.pi/mcp.json`), excluded from git through the worktree's `info/exclude` and deleted after the run.
 - API-endpoint captains receive `ARMADA_MCP_URL` / `ARMADA_MCP_TOKEN`.
 - Harbor launches carry the token in `HarborLaunchRequest.McpSessionToken`; the Harbor binds it against the MCP URL the
-  Admiral advertised in the handshake (a plain `http://host:port/mcp` URL; other forms get the token in the environment
-  only).
+  Admiral advertised in the handshake (an `http` or `https` URL).
 
-The token authenticates as the mission's owner (tenant and user, with that user's role), only while the mission is
-`Assigned` or `InProgress` on the captain it was minted for; after that, or when another captain takes the mission, the
-MCP server answers `401`. Its one addition to the owner's permissions is `update_vessel_context` for the mission's own
-vessel. Mission tokens are refused by the REST API, `/ws`, and the Harbor link. Gemini and Cursor mission captains
-without `IsolateCaptainLaunch`, and every captain when `Mcp.MissionScopedTokens` is false, keep using their host MCP
-configuration (the loopback identity above when it is allowed).
+A mission acts as its employee. The role of the person it works for is not lent to it, so a mission of an administrator
+may do no more than any other. It may call:
+
+| For | Tools |
+|---|---|
+| Finishing | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result`, `cli_permission_prompt` |
+| Reading | `enumerate`, `mission_status`, `voyage_status`, `get_mission_log`, `get_mission_diff`, `get_mission_attempts`, `get_mission_submissions`, `get_handoff_artifact`, `list_handoff_artifacts`, `get_vessel`, `get_fleet`, `get_captain`, `get_dock`, `get_employee`, `get_organization_tree`, `get_pipeline`, `get_playbook`, `get_prompt_template`, `get_memory`, `search_memory` |
+| Recording | `create_memory`, `update_memory`, `delete_memory`, and `update_vessel_context` for its own vessel |
+
+Every other tool is `Forbidden`. A mission starts no work; it puts follow-up work in its result. It sees its own mission,
+the missions of its voyage, the voyages and missions that its employee asked for, the missions of its employee and of the employees below that one, its own vessel, fleet, captain
+and dock, and shared configuration, and never anything the person it works for could not see. `enumerate` lists `missions`
+(those of its voyage), `employees`, `employee_revisions`, `memories`, `pipelines`, `playbooks`, `prompt_templates` and
+`skills`.
+
+Antigravity missions get no token. They report through their output (see [Captains](CAPTAINS.md#run-tokens)).
 
 API-endpoint mission captains also receive `ARMADA_MCP_TOOL_SCOPE`, the Armada tools their employee is shown up front
 (`DutyToolScope`): every employee gets `get_handoff_artifact`, `search_memory`, `mission_status` and
 `update_vessel_context`; the Architect adds `voyage_status`, the Judge adds `get_mission_log`, and the Recorder adds
 `voyage_status`, `get_mission_log`, `create_memory`, `update_memory` and `delete_memory`. Every employee with an output contract also gets its submit tool
 (`armada_submit_plan`, `armada_submit_verdict` or `armada_submit_result`; see [Stage Submissions](#stage-submissions)). The rest of the catalog is
-found through `armada_discover_mcp_tools`, and any tool the token permits can still be called by name. The scope changes
-which schemas are sent, not what the token may do. CLI runtimes load MCP schemas themselves and get no scope.
+found through `armada_discover_mcp_tools`, and any tool in the table above can be called by name. The scope changes
+which schemas are sent, not what the mission may do. CLI runtimes load MCP schemas themselves and get no scope.
 
 ### Captain tools and operator tools
 
 | Kind | Tools |
 |---|---|
-| Captain (called by a mission's captain with its scoped token) | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result` (only a captain may call these), `armada_discover_mcp_tools`, and the employee scope above (`DutyToolScope`): `get_handoff_artifact`, `search_memory`, `mission_status`, `update_vessel_context`, `voyage_status`, `get_mission_log`, `create_memory`, `update_memory`, `delete_memory` |
+| Captain (called by a mission with its run token) | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result` (only a captain may call these), `armada_discover_mcp_tools`, and the employee scope above (`DutyToolScope`): `get_handoff_artifact`, `search_memory`, `mission_status`, `update_vessel_context`, `voyage_status`, `get_mission_log`, `create_memory`, `update_memory`, `delete_memory` |
 | Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and employee writers, and the runtime login tools (`get_runtime_login`, `get_runtime_logins_summary`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
 
-A captain token carries its mission owner's permissions, so it can technically call an operator tool the owner may
-call; the scope only decides which schemas a captain sees first. `get_mission_attempts`, found through `armada_discover_mcp_tools`, reads
-the captain's own mission and the missions of its voyage.
+The scope only decides which schemas a captain sees first. `get_mission_attempts`, found through
+`armada_discover_mcp_tools`, reads the captain's own mission and the missions of its voyage.
 
 ---
 
-### Ask Armada Thread-Scoped Calls
+### Conversation Turn Calls
 
-When a captain answers in an Ask Armada conversation, the server mints a short-lived **thread-scoped session token** for
-the thread owner (lifetime `ask.turnTimeoutMinutes` + 5 minutes) and gives it to the captain's MCP connection:
+When a captain answers in a conversation, the turn gets a [run token](#run-tokens) that acts as the conversation's
+executive, for the people whose messages the turn answers (lifetime `executives.turnTimeoutMinutes` + 5 minutes), and
+gives it to the captain's MCP connection:
 ApiEndpoint captains receive it through `ARMADA_MCP_URL` / `ARMADA_MCP_TOKEN` (sent as `X-Token`), and Claude Code
 captains are launched with `--strict-mcp-config --mcp-config <per-launch file>` whose `armada` server entry carries
 `"headers": { "X-Token": "<token>" }` (the file is written to a per-launch directory and deleted when the process exits).
-Other CLI runtimes keep their host MCP configuration in thread turns and are not gated.
+Every other runtime that can hold a call for approval (Codex, Gemini, Cursor, Mux, OpenCode, pi) connects with the turn's
+token too, in an isolated launch. Antigravity and Custom captains cannot, so a turn on one
+is refused. What a turn may do, and who answers its proposals, is in [AUTHORITY.md](AUTHORITY.md).
 
-The MCP authentication handler validates the token like any session token and adds an `askThreadId` claim. Every tool
+The MCP authentication handler checks that the turn is still running and adds an `conversationId` claim. Every tool
 handler is registered through the Ask gate, which checks that claim:
 
 - **Read-only tools** run normally: `status`, `enumerate` (including the `inbox`, `cli_permission_rules`, and
@@ -526,9 +588,7 @@ handler is registered through the Ask gate, which checks that claim:
   saves nothing), and the `list_*` readers
   (`list_backlog`, `list_backlog_refinement_sessions`, `list_backlog_refinement_session_messages`,
   `list_backlog_planning_session_messages`, `list_objectives`, `list_prompt_templates`,
-  plus `get_cli_permission_request`), and the Ask Armada
-  readers (`list_ask_threads`, `get_ask_thread`, `list_ask_messages`, `list_ask_quick_actions`, `get_ask_work`,
-  `list_ask_work`, `list_ask_work_missions`, `list_ask_work_targets`, `list_ask_proposals`, `list_ask_tool_calls`), and the black box
+  plus `get_cli_permission_request`), `get_conversation`, and the black box
   readers (`get_blackbox`, `read_blackbox_section`, `list_blackbox_objects`, `read_blackbox_object`,
   `list_blackbox_entries`, `search_blackbox`, `list_blackbox_notes`, `get_blackbox_bundle`, `list_blackbox_hotspots`,
   `list_blackbox_fingerprints`, `list_blackbox_resilience_gaps`, `get_blackbox_fingerprint_trend`, `get_blackbox_retention`, `get_blackbox_storage`). The list lives in
@@ -536,26 +596,29 @@ handler is registered through the Ask gate, which checks that claim:
 - **`cli_permission_prompt`** (the captain CLI's own permission prompt) runs without becoming a proposal: an approver
   answers it as a [CLI permission request](#cli-permissions).
 - **CLI permission decisions, rules, and policies** (`decide_cli_permission_request`, `create_cli_permission_rule`,
-  `update_cli_permission_rule`, `delete_cli_permission_rule`, `set_captain_cli_permission_policy`) are refused with
-  `ErrorCode` `Forbidden` and never proposed, so a captain cannot get its own prompts approved. The state-changing
-  [Ask Armada tools](#ask-armada) are refused the same way, so a captain cannot approve or reject its own proposals,
+  `update_cli_permission_rule`, `delete_cli_permission_rule`, `set_captain_cli_permission_policy`, `set_employee_cli_permission_policy`) are refused with
+  `ErrorCode` `Forbidden` and the code `PersonOnly`, and never proposed, so a captain cannot get its own prompts approved. The state-changing
+  [Conversation tools](#conversations) are refused the same way, so a captain cannot approve or reject its own proposals,
   start turns, or change or delete conversations.
-- **Any other tool**, when the thread's `AutoApprove` is off, is **not executed**. A `Pending` proposal and an
-  `ActionProposal` message are created, `ask.proposal` is sent to the owner, and the tool returns this text to the
-  captain:
+- **Any other tool** is checked against the authority of the employee behind the run. A covered act runs at
+  once, as the employee, and in a conversation it posts an `ActionResult` message. An act outside the authority is **not
+  executed**. It becomes a `Pending` proposal for the [approvers](#answer_inbox_item), `proposal.changed` is sent, and the
+  tool returns this text:
 
   ```
   Proposed as aap_<id> and waiting for the user's approval in this conversation. Do not retry; tell the user what you proposed.
   ```
 
-- With `AutoApprove` on, the tool runs immediately (its real result goes back to the captain) and is recorded as an
-  `Executed` proposal with an `ActionResult` message.
+  A mission whose employee directs others proposes the same way. The mission is parked with the status
+  `WaitingForApproval`, holds no captain, and goes on when the proposal is answered. A stage worker is refused instead.
+- **`explain_proposal`** adds the employee's reason and, if it wants one, a deadline to its own proposal. Without a deadline
+  a proposal waits until a person answers it.
 
-Approving a proposal (`POST /api/v1/ask/threads/{id}/proposals/{pid}/approve`) executes the stored tool call in-process
+Approving a proposal (`POST /api/v1/conversations/{id}/proposals/{pid}/approve`) executes the stored tool call in-process
 through the same registered handler, under an ambient caller context for the approving user, so validation and tenant
-scoping are identical to a direct MCP call by that user. A thread-scoped token whose thread no longer exists, or belongs
-to a different user, gets `{ "Error": "The conversation for this session no longer exists.", "ErrorCode": "NotFound" }`. Thread-scoped tokens are
-refused by the REST API and `/ws`. Calls without the claim (normal MCP clients, `armada mcp stdio`) are unaffected.
+scoping are identical to a direct MCP call by that user. A run token whose thread no longer exists, or belongs
+to a different user, gets `{ "Error": "The conversation for this session no longer exists.", "ErrorCode": "NotFound" }`. Run tokens are
+refused by the REST API and `/ws`. Calls with a personal or harness token (normal MCP clients, `armada mcp stdio`) are unaffected.
 
 ## Error Responses
 
@@ -596,6 +659,15 @@ An argument the called tool does not declare but another tool does (for example 
 argument object that their schema does not list, and refusing those would break callers that work today. The Admiral
 logs a warning the first time each such tool and argument pair is seen. Send only the arguments a tool's schema lists.
 
+### Idempotency keys
+
+Every tool that creates something or starts work takes the optional argument `idempotencyKey` (2.0.0), 1 to 128 printable ASCII
+characters. A repeat of the call with the same key and the same arguments runs nothing and returns the first answer, followed by
+a second text content `{"idempotencyReplayed":true}`. The same key with other arguments is `ErrorCode` `Conflict` with `Code`
+`IdempotencyConflict`. A repeat that still finds the first call running after 10 seconds is `Unavailable`: send it again. The rules
+are those of [REST_API.md](REST_API.md#idempotency-keys), including that an answer with a credential is never stored and its
+repeat names only what was made.
+
 ### Duplicate entities
 
 A create or update whose name, email, or file name is already taken returns `ErrorCode` `Conflict` with `Code`
@@ -620,7 +692,7 @@ REST equivalent is `409 Conflict` with `Data.Code` `DuplicateEntity` (see
 
 MCP tools do not return HTTP status codes (MCP uses JSON-RPC, not HTTP). A result with `isError: true` indicates failure; its text is the `ErrorCode` object for every typed error. On success, the response contains the requested data (entity object, status, list, etc.) without an `Error` field.
 
-The stdio transport has no network attack surface -- the only caller is the parent process that spawned Armada -- so it runs anonymously under the default tenant-admin context. The HTTP MCP transport requires a credential except for loopback callers of a loopback-bound listener (see [Authentication](#authentication)).
+Every call needs a credential (see [Authentication](#authentication)). `armada mcp stdio` sends one for the client that started it and grants nothing of its own.
 
 ---
 
@@ -828,13 +900,13 @@ No parameters required.
 { "Status": "shutting_down" }
 ```
 
-> **Note:** Over stdio (`armada mcp stdio`) the tool is listed but answers `ErrorCode` `Unavailable`: there is no Admiral process to stop (use `armada server stop`). Over HTTP it requires an admin credential (for example `X-Api-Key`), even on loopback.
+> **Note:** Requires the token of a global administrator.
 
 ---
 
 ### enumerate
 
-Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, runtime_logins, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, employees, employee_revisions, employees, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)).
+Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, runtime_logins, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, employees, employee_revisions, lineages, freezes, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)).
 
 **Input Schema:**
 
@@ -842,7 +914,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 {
   "type": "object",
   "properties": {
-    "entityType": { "type": "string", "description": "Entity type to enumerate (inbox [the needs-you items, most urgent first], cli_permission_rules [vesselId and captainId filter], cli_permission_requests [newest first; status, missionId, threadId, captainId, vesselId filter], objectives [aliases backlog, backlog_item, backlog_items], fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, employees [status, duty and parentEmployeeId filter], employee_revisions [requires employeeId], employees, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox [black box entry summaries; status filters resolution, search matches reason, summary and notes])" },
+    "entityType": { "type": "string", "description": "Entity type to enumerate (inbox [the needs-you items, most urgent first], cli_permission_rules [vesselId and captainId filter], cli_permission_requests [newest first; status, missionId, conversationId, captainId, vesselId filter], objectives [aliases backlog, backlog_item, backlog_items], fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, employees [status, duty and parentEmployeeId filter], employee_revisions [requires employeeId], employees, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox [black box entry summaries; status filters resolution, search matches reason, summary and notes])" },
     "maxResults": { "type": "integer", "description": "Most records to return (default 10, at most 1000; a larger number gets that)." },
     "skip": { "type": "integer", "description": "Records to pass over from the start of the list (default 0). Not with continuationToken." },
     "continuationToken": { "type": "string", "description": "ContinuationToken of the previous reply, to read the page after it. Keep every filter and the order the same." },
@@ -856,7 +928,11 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
     "captainId": { "type": "string", "description": "Filter by captain ID (missions, events, signals)" },
     "voyageId": { "type": "string", "description": "Filter by voyage ID (missions, events)" },
     "missionId": { "type": "string", "description": "Filter by mission ID (events)" },
-    "threadId": { "type": "string", "description": "Filter by Ask thread ID (ath_ prefix; cli_permission_requests)" },
+    "conversationId": { "type": "string", "description": "Conversation ID (ath_ prefix; cli_permission_requests, and required for conversation_messages, conversation_tool_calls, proposals)" },
+    "messageId": { "type": "string", "description": "Message whose tool calls to list (conversation_tool_calls)" },
+    "turnId": { "type": "string", "description": "Running turn whose tool calls to list (conversation_tool_calls)" },
+    "beforeSequence": { "type": "integer", "description": "Only messages before this sequence (conversation_messages)" },
+    "sharedWithMe": { "type": "boolean", "description": "The conversations others share in your offices, instead of your own (conversations)" },
     "eventType": { "type": "string", "description": "Filter by event type (events only)" },
     "signalType": { "type": "string", "description": "Filter by signal type (signals only)" },
     "toCaptainId": { "type": "string", "description": "Filter by recipient captain (signals only)" },
@@ -885,8 +961,13 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `entityType` value | Supported filters |
 |---|---|
 | `inbox` | Paging only; most urgent first (see [Inbox items](#inbox-items-entitytype-inbox)) |
+| `executives` (alias `executive`) | The filters of `employees`; only employees with an office |
+| `conversations` (alias `conversation`) | `search` (titles), `employeeId`, `vesselId`, `objectiveId`, `sharedWithMe` (the conversations others share in your offices, instead of your own), `includeArchived`; pinned first, then most recent activity |
+| `conversation_messages` (alias `conversation_message`) | `conversationId` (required), `beforeSequence`; the newest page first, in order within the page |
+| `conversation_tool_calls` (alias `conversation_tool_call`) | `conversationId` (required) and one of `messageId` (the calls of a stored message) and `turnId` (the calls the running turn has made so far); `InvalidArgument` with neither or both |
+| `proposals` (alias `proposal`) | `conversationId` (required), `status` (Pending/Approved/Rejected/Expired/Executed/Failed), `createdAfter`, `createdBefore` |
 | `cli_permission_rules` | `vesselId`, `captainId`. Counted and paged in the database (caller's tenant plus every-tenant rules), newest first. |
-| `cli_permission_requests` (alias `cli-permission-requests`) | `status` (Pending/Allowed/Denied/Expired/Cancelled), `missionId`, `threadId`, `captainId`, `vesselId`; newest first (see [CLI permission requests](#cli-permission-requests-entitytype-cli_permission_requests)) |
+| `cli_permission_requests` (alias `cli-permission-requests`) | `status` (Pending/Allowed/Denied/Expired/Cancelled), `missionId`, `conversationId`, `captainId`, `vesselId`; newest first (see [CLI permission requests](#cli-permission-requests-entitytype-cli_permission_requests)) |
 | `objectives` (aliases `backlog`, `backlog_item`, `backlog_items`) | `status`, `vesselId`, `voyageId`, `missionId`, `search` |
 | `fleets` | `createdAfter`, `createdBefore` |
 | `vessels` | `fleetId`, `createdAfter`, `createdBefore` |
@@ -899,8 +980,11 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `events` | `eventType`, `captainId`, `missionId`, `vesselId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `merge_queue` | `status` (Queued/Testing/Passed/Failed/Landed/Cancelled), `createdAfter`, `createdBefore` |
 | `harbors` | `createdAfter`, `createdBefore`, `order`. Counted and paged in the database within the caller's tenant, newest first, ties by id. |
+| `freezes` | `status` (Active/Released), `scope`, `scopeId`, `placedBy` (Person/Manager/Guard), `createdAfter`, `createdBefore`, `order`. Active rows carry `HeldCount` and `RunningCount` |
+| `lineages` | `status` (Open/Frozen/Closed), `rootKind`, `rootEmployeeId`, `rootLineageId`, `createdAfter`, `createdBefore`, `order`. A person sees the lineages that run for them |
 | `employees` | `status` (Active/Frozen/Retired), `duty`, `parentEmployeeId` (direct reports), `createdAfter`, `createdBefore`, `order`. The caller's scope applies in the database before counting. |
 | `employee_revisions` | `employeeId` (required), `createdAfter`, `createdBefore`, `order`. Newest first. `NotFound` for an employee outside the caller's scope. |
+| `agent_audit` | `employeeId`, `missionId`, `status` (the result: Started/Succeeded/Failed/NotPerformed), `createdAfter`, `createdBefore`, `order`. The calls of employees and peers that changed something, newest first, within the caller's scope (see [REST_API.md](REST_API.md#agent-audit)). |
 | `playbooks` | `createdAfter`, `createdBefore` |
 | `prompt_templates` | `createdAfter`, `createdBefore` |
 | `pipelines` | `createdAfter`, `createdBefore` |
@@ -921,11 +1005,11 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `fleet_action_run` | `status` (Pending/Running/Completed/CompletedWithFailures/Cancelled/Failed), `createdAfter`, `createdBefore` |
 | `fleet_action_run_target` | `runId` (required), `status` (Pending/Skipped/Running/Succeeded/Failed/Cancelled/TimedOut/Findings) |
 | `vessel_health` (aliases `vessel-health`, `health`) | `status` (overall status: Pass/Warn/Fail/NotApplicable/Unknown), `fleetId`, `search` (vessel name substring). Every active vessel appears, including never-evaluated ones. Rows are sorted by vessel name; for richer filters and sorting use `POST /api/v1/vessel-health/enumerate` |
-| `blackbox` (aliases `black_box`, `blackbox_entries`, `blackbox-entries`) | `status` (the resolution: Open/Resolved/Duplicate/WontFix/ArmadaFixed; `InvalidArgument` otherwise), `search` (case-insensitive substring of the reason, summary and notes), `fleetId`, `vesselId`, `voyageId`, `missionId`, `captainId`, `createdAfter`, `createdBefore`, `order`. Rows are `BlackBoxEntrySummary` objects, visible to the caller exactly as with [list_blackbox_entries](#list_blackbox_entries), which takes the richer filters (phase, step, kind, triage, fingerprint, path, pinned, isCurrent). `Unavailable` when the black box is not running (always over stdio) |
+| `blackbox` (aliases `black_box`, `blackbox_entries`, `blackbox-entries`) | `status` (the resolution: Open/Resolved/Duplicate/WontFix/ArmadaFixed; `InvalidArgument` otherwise), `search` (case-insensitive substring of the reason, summary and notes), `fleetId`, `vesselId`, `voyageId`, `missionId`, `captainId`, `createdAfter`, `createdBefore`, `order`. Rows are `BlackBoxEntrySummary` objects, visible to the caller exactly as with [list_blackbox_entries](#list_blackbox_entries), which takes the richer filters (phase, step, kind, triage, fingerprint, path, pinned, isCurrent). `Unavailable` when the black box is not running |
 
 **Page contract (docs/ENUMERATION.md):** every `entityType` returns the same page shape as the REST enumerate routes:
 `MaxResults`, `Skip`, `ContinuationToken`, `TotalRecords`, `Objects` (plus `Success` and `TotalMs`). Every list tool takes `maxResults`, `skip` and `continuationToken`
-(`list_ask_messages` has no `skip`): send the reply's `ContinuationToken` back with the same filter to read on, until it
+(`conversation_messages` pages by `continuationToken` or `beforeSequence` and has no `skip`): send the reply's `ContinuationToken` back with the same filter to read on, until it
 is null. `maxResults` defaults to 10 and is normalized into 1..1000; a few entity types apply a lower documented maximum
 from their REST twin, and the result's `MaxResults` always reports the size used. `skip` with
 `continuationToken` is `InvalidArgument` with `Code` `PagingStyleMixed`. `pageNumber` and `pageSize` were removed in 2.0.0:
@@ -986,10 +1070,10 @@ work?"*. It replaces the removed `inbox` tool (D-012), which returned every item
 
 **What qualifies.** Two kinds of item appear:
 
-- **Awaiting your decision (human-in-the-loop):** a mission in `Review` (approve or reject), a deployment in `PendingApproval`, a pending Ask Armada action proposal in one of your own conversations, or a pending CLI permission request (a captain waiting to run one of its own tools, such as a shell command).
+- **Awaiting your decision (human-in-the-loop):** a mission in `Review` (approve or reject), a deployment in `PendingApproval`, a pending proposal you may approve, or a pending CLI permission request (a captain waiting to run one of its own tools, such as a shell command).
 - **Failed and needs intervention (human-out-of-the-loop):** a failed mission, a mission whose work could not be merged (landing failed), a failed merge, a failed or verification-failed deployment, a stalled captain, or the latest actionable background task failure.
 
-Purely informational events (completions, normal progress) are deliberately excluded -- the inbox answers *"what needs me?"*, not *"what happened?"* (use `enumerate` or the Activity log for history). An empty page (`TotalRecords` 0) means nothing currently needs the operator. Operational items are scoped like other reads (global admin: everything; tenant admin: the tenant; regular user: own items); Ask proposals are always limited to the caller's own threads, and proposals older than `Ask.ProposalExpiryMinutes` are left out (the same rule as `GET /api/v1/inbox`). Every item is returned (no category is capped), so `count` is the true number of items needing attention; only pending CLI permission requests stop at 1000, since they expire within minutes. Items are ordered by severity (`Critical` first), then title.
+Purely informational events (completions, normal progress) are deliberately excluded -- the inbox answers *"what needs me?"*, not *"what happened?"* (use `enumerate` or the Activity log for history). An empty page (`TotalRecords` 0) means nothing currently needs the operator. Operational items are scoped like other reads (global admin: everything; tenant admin: the tenant; regular user: own items); a proposal is listed for the people who may approve it, and one whose deadline has passed is left out. `Id` is what `answer_inbox_item` takes, and `Options` names the answers. Every item is returned (no category is capped), so `count` is the true number of items needing attention; only pending CLI permission requests stop at 1000, since they expire within minutes. Items are ordered by severity (`Critical` first), then title.
 
 **Item kinds and severity:**
 
@@ -1004,8 +1088,8 @@ Purely informational events (completions, normal progress) are deliberately excl
 | `deployment_approval` | Deployment waiting for your approval before it runs | `Warning` |
 | `deployment_failed` | Deployment failed or failed verification | `Critical` |
 | `stalled_captain` | Captain is stalled and may need recovery or a dock reclaim | `Warning` |
-| `ask_proposal` | Ask Armada action proposal waiting for your approval (`Href` is the conversation, `/ask/<threadId>`) | `Warning` |
-| `cli_permission` | CLI permission request waiting for an approver; visible to global admins, the tenant's tenant admins, and the owner of the thread or mission (`Href` is `/ask/<threadId>` for the caller's own conversation, otherwise `/server?tab=cli-permissions&request=<id>`; the pre-v1.2.0 `/cli-permissions?request=<id>` still redirects there) | `Warning` |
+| `proposal` | proposal waiting for your approval (`Href` is the conversation, `/ask/<conversationId>`) | `Warning` |
+| `cli_permission` | CLI permission request waiting for an approver; visible to global admins, the tenant's tenant admins, and the owner of the thread or mission (`Href` is `/ask/<conversationId>` for the caller's own conversation, otherwise `/server?tab=cli-permissions&request=<id>`; the pre-v1.2.0 `/cli-permissions?request=<id>` still redirects there) | `Warning` |
 
 Background failures are scoped to the same tenant/user rules as Jobs. Only the latest attempt per tenant, user, kind and name qualifies; a newer queued/running/successful/cancelled attempt supersedes the previous failure. Expected usage-capture discards (`SettingsGenerationChanged`, `CaptureDisabled`, `NoMembers`) and successful captures do not appear. No approve/reject decision is needed for these items. Terminal outcomes remain available through `enumerate` for `events` (`job.succeeded`, `job.failed`, `job.cancelled`); actual failures also emit `Error` signals. Existing job status and cancellation operations remain available for workflows and clients.
 
@@ -1047,7 +1131,7 @@ Deployment items also carry `EnvironmentName` and `DeploymentTitle`, and their `
 
 `enumerate` with `entityType` `cli_permission_requests` returns one page of CLI permission requests, newest first, with
 `TotalRecords`. Filters: `status` (`Pending`, `Allowed`, `Denied`, `Expired`, or `Cancelled`; any other value is an
-`InvalidArgument` error), `missionId`, `threadId` (Ask thread, `ath_`), `captainId`, and `vesselId`; paging is
+`InvalidArgument` error), `missionId`, `conversationId` (conversation, `ath_`), `captainId`, and `vesselId`; paging is
 `maxResults` (1 to 1000, default 10), `skip` and `continuationToken`. Visibility is the same as `get_cli_permission_request` (see
 [CLI Permissions](#cli-permissions)); each request carries the tool name, redacted `InputText`, `SummaryText`,
 `SuggestedRule`, captain, vessel, mission or thread, `Status`, `ExpiresUtc`, and the caller's `CanDecide` and
@@ -1265,6 +1349,50 @@ Delete a memory that has become stale or is no longer relevant. Args: `memoryId`
 
 ---
 
+## Freezes and Lineages
+
+Added in 2.0.0. `freeze` with `cancel` takes the place of `stop_all`. The rules are in
+[REST_API.md](REST_API.md#freezes) and [OPERATIONS.md](OPERATIONS.md#freezes-and-guards).
+
+### freeze
+
+Hold an employee, subtree, lineage, tenant or the server until a person releases the freeze. A person may freeze an executive
+whose office they belong to and anything under it; a tenant admin the tenant; an employee's run only the employees below it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `scope` | string | Yes | `Employee`, `Subtree`, `Lineage`, `Tenant` or `Server` (global admin) |
+| `scopeId` | string | With the first three scopes | Employee or lineage ID |
+| `tenantId` | string | No | Another tenant, with scope `Tenant` (global admin) |
+| `reason` | string | Yes | Why; shown to everyone it holds |
+| `cancel` | boolean | No | Also stop what runs now (default false). Its missions end `Cancelled`, with what they did kept on their branches |
+
+**Response:** the `Freeze`, the `Work` it holds, and `Failures`, the stops that were not confirmed.
+
+### preview_freeze
+
+Takes `scope`, `scopeId` and `tenantId`. Lists the work a freeze would hold, and the running work that `cancel` would stop.
+Changes nothing.
+
+### unfreeze
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `freezeId` | string | Yes | Freeze ID (`frz_` prefix) |
+| `reason` | string | No | Why |
+
+Releases a freeze, and the work it held starts again. It takes an approver of the frozen scope: the owner of its executive,
+a member of its office who may approve, or a tenant admin; a global admin for a freeze of the server. Anyone else gets
+`Forbidden` with a message that names the executive whose approvers may. A run or an Ask captain gets `Code` `PersonOnly`,
+and so does every token for a freeze that a guard placed, since MCP takes no session.
+
+### get_lineage
+
+Takes `lineageId` (required, `lin_` prefix). Returns the lineage with the totals of its root, its missions, the lineages it
+caused, the freeze that holds it and its guard events.
+
+---
+
 ## CLI Permissions
 
 CLI tool permissions govern a CLI captain's own tools (shell commands, web fetches, file tools outside the accepted
@@ -1274,20 +1402,21 @@ rule (`cpl_`) decides without asking. The REST equivalents, the request and rule
 access rules are in [REST_API.md](REST_API.md#cli-permissions); the policy resolution and per-runtime flags are in
 [CAPTAINS.md](CAPTAINS.md#cli-tool-permissions). Errors are `McpToolError`s: `NotFound` (missing, or not visible to the
 caller), `Forbidden` (the caller may not act), `InvalidArgument` (bad enum value or rule pattern), `Conflict` (the
-request is no longer pending), and `Unavailable` on the stdio server, which registers the tools without the service.
+request is no longer pending).
 
 Who may call what:
 
 | Tool | Caller |
 |---|---|
-| `cli_permission_prompt` | Only a captain's own mission- or Ask-thread-scoped session (a presented session token); every other caller gets `Forbidden` |
-| `enumerate` (`cli_permission_requests`), `get_cli_permission_request` | Any authenticated person: global admins see every request, tenant admins their tenant, other users requests from their own Ask threads and missions. Captain sessions get an empty page (and `NotFound` by id) |
-| `decide_cli_permission_request` | A global admin, a tenant admin of the request's tenant, or the owner when `Permissions.AllowOwnerApproval` is true; `AllowAndRemember` needs an admin. Requires a presented credential: captain sessions and the unauthenticated loopback identity get `Forbidden`, so a captain can never approve its own prompt |
+| `cli_permission_prompt` | Only a captain with its own run token; every other caller gets `Forbidden` |
+| `enumerate` (`cli_permission_requests`), `get_cli_permission_request` | Any authenticated person: global admins see every request, tenant admins their tenant, other users requests from their own conversations and missions. Captain sessions get an empty page (and `NotFound` by id) |
+| `decide_cli_permission_request` | A global admin, a tenant admin of the request's tenant, or the owner when `Permissions.AllowOwnerApproval` is true; `AllowAndRemember` needs an admin. Needs a harness token that its owner lent the approval: run tokens and other tokens get `Forbidden`, so a captain can never approve its own prompt |
 | `enumerate` (`cli_permission_rules`) | Any authenticated person (the caller's tenant plus rules for every tenant; captain sessions get an empty page) |
 | `create_cli_permission_rule`, `update_cli_permission_rule`, `delete_cli_permission_rule` | TenantAdmin: global admins (any tenant, or every tenant), tenant admins (their own tenant) |
 | `set_captain_cli_permission_policy` | TenantAdmin: a global admin or a tenant admin of the captain's tenant; never a captain session |
+| `set_employee_cli_permission_policy` | TenantAdmin: a global admin or a tenant admin of the employee's tenant; never a captain session |
 
-In an Ask conversation, `cli_permission_prompt` bypasses the proposal gate (an approver answers it instead), the readers
+In a conversation, `cli_permission_prompt` bypasses the proposal gate (an approver answers it instead), the readers
 (`enumerate` and `get_cli_permission_request`) run like other read-only tools, and the decide, rule, and policy tools are refused outright with `Forbidden`
 (never proposed), so a captain cannot get its own prompts approved through a proposal.
 
@@ -1303,15 +1432,15 @@ tool.
 | `input` | object | Yes | The tool's input as the CLI sent it |
 | `tool_use_id` | string | No | Tool use identifier |
 
-The call resolves the session (the Ask thread, checked against the token's owner, or the mission with its voyage,
+The call resolves the session (the conversation, checked against the token's owner, or the mission with its voyage,
 vessel, and dock) and evaluates the applicable rules (the tenant's `Global` rules and rules for every tenant, the
-mission's `Vessel` rules, the captain's `Captain` rules). A matching deny rule denies and a matching allow rule allows
+mission's `Vessel` rules, the captain's `Captain` rules, the employee's `Employee` rules). A matching deny rule denies and a matching allow rule allows
 at once; both are recorded. Otherwise a `Pending` request is stored (input redacted), a `CliPermission` card is posted
-when the session is an Ask thread, `cli_permission.requested` is announced, and the call waits until an approver
-decides, the countdown expires (its snapshotted `timeoutDecision` applies: `Deny` expires it, `Approve` allows it), the turn or mission ends (`Cancelled`), or the caller
+when the session is a conversation, `cli_permission.requested` is announced, and the call waits until an approver
+decides, `Permissions.PromptParkSeconds` pass (the run is stopped with its work kept and the request stays open; a run dispatched with `Approve` is allowed instead), the turn or mission ends (`Cancelled`), or the caller
 cancels the call (`Cancelled` at once: the server cancels the tool's handler when the client sends
 `notifications/cancelled` for it, as Claude Code does when a tool call is interrupted). A connection that drops without a
-cancel is resolved when the turn or mission ends, or by the timeout.
+cancel is resolved when the turn or mission ends, or is parked. The same call made again after an answer gets that answer.
 
 **Response:** the answer in the shape Claude Code reads from the tool result text. Allowed (the original input,
 unchanged):
@@ -1320,7 +1449,7 @@ unchanged):
 { "behavior": "allow", "updatedInput": { "command": "npm test", "description": "Run the tests" } }
 ```
 
-Denied (by an approver, a rule, expiry, or cancellation):
+Denied (by an approver, a rule, or cancellation), and the text of a call whose run is being stopped to wait:
 
 ```json
 { "behavior": "deny", "message": "An approver in Armada denied this Bash call (cpr_abc123). Reason: not on this branch. Do not retry the same call; continue without it or explain what you need." }
@@ -1338,15 +1467,15 @@ A session whose mission or thread no longer exists gets `NotFound`.
 
 ### decide_cli_permission_request
 
-Allow once, allow and remember, or deny a pending request; the waiting captain continues with the answer.
+Allow once, allow and remember, or deny a pending request; the waiting captain continues with the answer, and a run that was stopped to wait starts again with it.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `requestId` | string | Yes | Request ID (`cpr_`) |
-| `decision` | string | Yes | `AllowOnce`, `AllowAndRemember` (admins; also stores an allow rule), `AllowForConversation` (the admin owner of the Ask thread; also sets the thread to `Bypass`), or `Deny` |
+| `decision` | string | Yes | `AllowOnce`, `AllowAndRemember` (admins; also stores an allow rule), `AllowForConversation` (the admin owner of the conversation; also sets the thread to `Bypass`), or `Deny` |
 | `message` | string | No | Returned to the captain with a denial; recorded with an allow |
 | `rulePattern` | string | No | Rule for `AllowAndRemember`, for example `Bash(git status:*)`; defaults to the request's `SuggestedRule` |
-| `ruleScope` | string | No | `Global`, `Vessel`, or `Captain` (default `Captain`) for that rule |
+| `ruleScope` | string | No | `Global`, `Vessel`, `Captain`, or `Employee` (default `Captain`) for that rule |
 
 **Response:** the decided CliPermissionRequest. `Conflict` when it is no longer pending.
 
@@ -1356,13 +1485,14 @@ Allow once, allow and remember, or deny a pending request; the waiting captain c
 |---|---|---|---|
 | `pattern` | string | Yes | Rule in Claude Code permission rule syntax, for example `Bash(npm run test:*)`, `WebFetch(domain:example.com)`, `Edit(src/**)` |
 | `action` | string | Yes | `Allow` or `Deny` (deny rules win) |
-| `scope` | string | No | `Global` (default; every captain of the tenant), `Vessel`, or `Captain` |
+| `scope` | string | No | `Global` (default; every captain of the tenant), `Vessel`, `Captain`, or `Employee` |
 | `vesselId` | string | Vessel | Vessel for a `Vessel` rule |
 | `captainId` | string | Captain | Captain for a `Captain` rule |
+| `employeeId` | string | Employee | Employee for an `Employee` rule |
 | `tenantId` | string | No | Tenant for a `Global` rule (global admins); omit for every tenant. A tenant admin's rules always belong to their tenant |
 | `description` | string | No | Optional note |
 
-A vessel or captain outside the caller's scope answers `NotFound`. **Response:** the created
+A vessel, captain or employee outside the caller's scope answers `NotFound`. **Response:** the created
 [CliPermissionRule](REST_API.md#clipermissionrule).
 
 ### update_cli_permission_rule
@@ -1388,8 +1518,9 @@ updated CliPermissionRule.
 ### set_captain_cli_permission_policy
 
 Set or clear a captain's CLI tool permission policy. `Bypass` runs the CLI with its permission-bypass flag (for example
-`--dangerously-skip-permissions`): the captain can run any command as the Admiral's user. For Ask turns a captain-level
-`Bypass` applies only when `Ask.CaptainAutoApprove` is true.
+`--dangerously-skip-permissions`): the captain can run any command as the Admiral's user. For turns a captain-level
+`Bypass` applies only when `Permissions.TurnDefaultPolicy` is `Bypass`. The policy of the employee that runs on the
+captain wins over it.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -1397,6 +1528,18 @@ Set or clear a captain's CLI tool permission policy. `Bypass` runs the CLI with 
 | `policy` | string | No | `Refuse`, `ApproveInArmada`, or `Bypass`; omit to clear (inherit) |
 
 **Response:** the [Captain](REST_API.md#captain) with `CliPermissionPolicy`.
+
+### set_employee_cli_permission_policy
+
+Set or clear an employee's CLI tool permission policy. It wins over the policy of the captain the employee runs on.
+`Bypass` runs the CLI with its permission-bypass flag.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `employeeId` | string | Yes | Employee ID (`emp_`) |
+| `policy` | string | No | `Refuse`, `ApproveInArmada`, or `Bypass`; omit to inherit the captain's policy, then the server default |
+
+**Response:** the updated [Employee](#employee).
 
 ---
 
@@ -1409,8 +1552,8 @@ The REST equivalents, the outcome and rule shapes, the match semantics, and the 
 same service. Errors are `McpToolError`s: `NotFound` (missing, or another tenant's), `Forbidden` (the caller may not
 act, or a captain session), `InvalidArgument` (bad enum value, date, or an invalid rule: no name, a name over 200
 characters, no criterion, cause `None`, or an invalid `textPattern`), `Conflict` (a duplicate rule name, or drafting
-from an outcome without a cause), and `Unavailable` on the stdio server, which registers the tools without the service.
-These tools are not on the Ask read-only list, so inside an Ask conversation each call becomes a proposal.
+from an outcome without a cause).
+These tools are not on the Ask read-only list, so inside a conversation each call becomes a proposal.
 
 | Tool | Caller |
 |---|---|
@@ -1529,7 +1672,7 @@ order are in
 
 | Tool | Caller |
 |---|---|
-| `get_handoff_artifact`, `list_handoff_artifacts` | Any authenticated person: global admins every tenant, everyone else their own tenant. A captain session (mission-scoped token) sees its own voyage, or its own mission and the stage it depends on. Ask sessions get `Forbidden` |
+| `get_handoff_artifact`, `list_handoff_artifacts` | Any authenticated person: global admins every tenant, everyone else their own tenant. A captain session (a mission's run token) sees its own voyage, or its own mission and the stage it depends on. Ask sessions get `Forbidden` |
 
 Errors are `McpToolError`s: `NotFound` (missing or out of scope), `Forbidden` (an Ask session) and `InvalidArgument`
 (arguments that do not parse). A missing required argument is refused by the MCP layer before the tool runs.
@@ -1573,12 +1716,12 @@ logged. Without a submission, or when a block in the output does not validate, t
 
 | Tool | Employee | Caller |
 |---|---|---|
-| `armada_submit_plan` | Architect | Only the captain of a running mission (`Assigned` or `InProgress`), with that mission's scoped token; for its own mission only |
+| `armada_submit_plan` | Architect | Only the captain of a running mission (`Assigned` or `InProgress`), with that mission's run token; for its own mission only |
 | `armada_submit_verdict` | Judge | Same |
 | `armada_submit_result` | Worker, Test Engineer, Linter, Usability Engineer, Product Manager | Same |
 | `get_mission_submissions` | Any | Any authenticated person, with the handoff artifact access rules; Ask sessions get `Forbidden` |
 
-A call from a caller without a mission-scoped token, or from an Ask session, is `Forbidden`. A tool that does not match
+A call from a caller without a mission's run token, or from an Ask session, is `Forbidden`. A tool that does not match
 the mission's employee (a Worker calling `armada_submit_verdict`) returns `accepted: false` naming the right tool. Every
 employee's `ARMADA_MCP_TOOL_SCOPE` includes its submit tool. API endpoint captains are offered the same tool natively
 (see [CAPTAINS.md](CAPTAINS.md#apiendpoint)).
@@ -1644,8 +1787,8 @@ REST equivalents and the run shape are in [REST_API.md](REST_API.md#evaluate-mod
 same access rules through the same service. Errors are `McpToolError`s: `NotFound` (missing, or another tenant's),
 `Forbidden` (not an admin for a captain, a Full Evaluate or a cancel, or a captain session), `InvalidArgument` (not
 exactly one id, an unknown depth or status, an unknown pack, an employee the captain is not allowed, a run count outside 1
-to 10), and `Unavailable` on the stdio server. `get_model_probe_run` and `list_model_probe_runs` are on the
-Ask read-only list; `evaluate_captain` becomes a proposal inside an Ask conversation.
+to 10). `get_model_probe_run` and `list_model_probe_runs` are on the
+Ask read-only list; `evaluate_captain` becomes a proposal inside a conversation.
 
 | Tool | Caller |
 |---|---|
@@ -1705,8 +1848,7 @@ model digest, sampling, tool configuration, `compatibleWith`, `firstSeenUtc`); a
 or sampling starts a new revision and a runtime minor or patch release pools into the current one. Profiles are advisory:
 they do not set a captain's tier or change routing. Updating the mutable parts (capabilities, rendering overrides, notes)
 and marking revisions compatible are REST only ([REST_API.md](REST_API.md#model-profiles)). All three tools are on the
-Ask read-only list. Errors are `McpToolError`s: `NotFound` (missing, or another tenant's) and `Unavailable` on the stdio
-server; a non-integer page argument is refused by the schema before the tool runs.
+Ask read-only list. Errors are `McpToolError`s: `NotFound` (missing, or another tenant's); a non-integer page argument is refused by the schema before the tool runs.
 
 | Tool | Caller |
 |---|---|
@@ -1863,10 +2005,9 @@ Errors are `McpToolError`s:
 - `Forbidden`: not an admin for `run_battery`, or a captain session.
 - `InvalidArgument`: no packs, an unknown or malformed pack, a bad run count, or a missing fixture vessel without
   `createFixtureVessel`.
-- `Unavailable`: on the stdio server.
 
 `list_battery_packs`, `get_battery_run` and `list_battery_results` are on the Ask read-only list. `run_battery` becomes a proposal inside an
-Ask conversation.
+conversation.
 
 | Tool | Caller |
 |---|---|
@@ -2046,7 +2187,7 @@ or voyage's **current** entry. One of the three is required (`InvalidArgument` o
 | `Conflict` | `BlackBoxConfirmationRequired` | A confirmed recovery or recommendation run without a valid `confirmToken` (missing, expired, used, another caller's, or the mission or plan changed), or a `dataLossRisk` path without `acknowledgeDataLoss` |
 | `Unavailable` | `BlackBoxStoreUnavailable` | The storage target is unreachable |
 | `Unavailable` | `BlackBoxActionsUnavailable` | A confirmed run on a host with no action executor wired |
-| `Unavailable` | null | The black box is not available on this server (every tool on the stdio server) |
+| `Unavailable` | null | The black box is not available on this server |
 | `InvalidArgument` | null, or `CollectionLimitExceeded` | A missing or invalid argument (format, section, resolution, order, offset, length, a note body outside 1 to 8000 characters, a search query outside 1 to 200); more than 1000 `entryIds` is `CollectionLimitExceeded` |
 | `Forbidden` | null | The tool's permission level, or a recovery step whose tool the caller could not call directly |
 
@@ -2069,14 +2210,11 @@ or voyage's **current** entry. One of the three is required (`InvalidArgument` o
 | `get_blackbox_retention`, `delete_blackbox_entries`, `reanalyze_blackbox` | TenantAdmin |
 | `get_blackbox_storage`, `purge_blackbox`, `run_blackbox_gc`, `export_blackbox_fixture` | AdminOnly |
 
-**Ask Armada.** The 14 read tools (`get_blackbox`, `read_blackbox_section`, `list_blackbox_objects`,
+**Conversations.** The 14 read tools (`get_blackbox`, `read_blackbox_section`, `list_blackbox_objects`,
 `read_blackbox_object`, `list_blackbox_entries`, `search_blackbox`, `list_blackbox_notes`, `get_blackbox_bundle`,
 `list_blackbox_hotspots`, `list_blackbox_fingerprints`, `list_blackbox_resilience_gaps`, `get_blackbox_fingerprint_trend`,
-`get_blackbox_retention`, `get_blackbox_storage`) are on the Ask read-only allowlist (`AskToolPolicy`), so they run directly inside an Ask
+`get_blackbox_retention`, `get_blackbox_storage`) are on the Ask read-only allowlist (`AskToolPolicy`), so they run directly inside a
 conversation (still subject to their permission level). The write tools become proposals there.
-
-**Stdio.** `armada mcp stdio` registers the same 24 tools without the service, so each answers `Unavailable`; the
-resources and prompts below are served only by the Admiral's HTTP MCP server.
 
 ### get_blackbox
 
@@ -2864,7 +3002,7 @@ Re-run enrichment and analysis with the current rules (rewrites `record.json` an
 
 ### Resources and prompts
 
-The Admiral's HTTP MCP server (not `armada mcp stdio`) also serves black box **resource templates** and **prompts**,
+The Admiral's MCP server also serves black box **resource templates** and **prompts**,
 registered when the black box is running. Every read runs as the MCP caller through `IBlackBoxService`.
 
 | URI template | MIME type | Content |
@@ -3013,259 +3151,203 @@ tool descriptions and both prompts carry this guidance (`McpBlackBoxTools.Safety
 ---
 
 
-## Ask Armada
+## Conversations
 
-These tools manage Ask Armada conversations (`ath_`) over MCP, the same operations the dashboard, TUI, and mobile app
-offer through [the REST API](REST_API.md#ask-armada-threads): list, read, start, rename, pin, archive, and delete
+These tools manage conversations with executives (`ath_`) over MCP, the same operations the dashboard, TUI, and mobile app
+offer through [the REST API](REST_API.md#conversations): list, read, start, rename, pin, archive, and delete
 conversations, send messages and wait for the reply, stop or summarize a turn, run quick actions, and approve or reject
 the actions Armada proposes. Every tool acts as the calling user on that user's own conversations; another user's
-conversation answers `NotFound`, exactly as if it did not exist, and `delete_ask_threads` reports it under `notFound`.
+private conversation answers `NotFound`, exactly as if it did not exist.
 Errors are `McpToolError`s: `InvalidArgument` (a required field is missing), `NotFound`, `Forbidden`, `Conflict` (a
 turn is already running, or the proposal was already decided), and `Unavailable` (the turn could not be started, or the
-server cannot run conversations: the stdio server lists these tools but answers every call with `Unavailable`).
+server cannot run conversations).
 
-A captain answering inside a conversation may call the readers (`list_ask_threads`, `get_ask_thread`,
-`list_ask_messages`, `list_ask_quick_actions`, `get_ask_work`, `list_ask_work`, `list_ask_work_missions`,
-`list_ask_work_targets`, `list_ask_proposals`, `list_ask_tool_calls`); every other tool here is refused with `Forbidden` and
-never proposed, so a captain cannot approve its own proposals, start turns, or change conversations (see
-[Ask Armada thread-scoped calls](#ask-armada-thread-scoped-calls)).
+What these tools do not return is read with [enumerate](#enumerate): `executives`, `conversations`,
+`conversation_messages`, `conversation_tool_calls` and `proposals`. The work a conversation started is read by lineage
+(`enumerate` with `entityType: "lineages"`, and `get_lineage`).
 
-### list_ask_threads
+A conversation is private to the person who started it. With `shared` on, the executive's owner and the members of its
+office read it as well; writing in it, changing it and deciding what it proposes stay with the person who started it.
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `search` | string | No | Text to match in conversation titles |
-| `includeArchived` | boolean | No | Include archived conversations (default `false`) |
-| `maxResults` | integer | No | Most records in the page (default 25) |
-| `skip` | integer | No | Records to pass over from the start (default 0) |
-| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
+A captain answering inside a conversation may call `enumerate` and `get_conversation`; every other tool here is refused with
+`Forbidden` and never proposed, so a captain cannot approve its own proposals, start turns, or change conversations (see
+[conversation turn calls](#conversation-turn-calls)).
 
-**Response:** `EnumerationResult<AskThread>`, pinned first, then most recent activity, with unread counts.
-
-### get_ask_thread
+### get_conversation
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID (`ath_`) |
+| `conversationId` | string | Yes | Conversation ID (`ath_`) |
 
-**Response:** `AskThreadDetail`: the conversation, `trackedWorkCount`, `pendingProposalCount`,
+**Response:** `ConversationDetail`: the conversation, `trackedWorkCount`, `pendingProposalCount`,
 `pendingCliPermissionCount`, and `activeTurn` (the running turn's progress with `toolCallCount`, or null). It embeds no
-collections: read them with [list_ask_work](#list_ask_work), [list_ask_proposals](#list_ask_proposals),
-[list_ask_tool_calls](#list_ask_tool_calls), and [list_ask_messages](#list_ask_messages).
+collections: read them with [enumerate](#enumerate) (`conversation_messages`, `conversation_tool_calls`, `proposals`, and
+`lineages` for the work it started).
 
-### create_ask_thread
+### create_conversation
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `title` | string | No | Title; Armada names the conversation from its first message otherwise |
+| `employeeId` | string | No | Executive (`emp_`) to talk to; the built-in one otherwise |
+| `vesselId` | string | No | Vessel the conversation is about |
+| `objectiveId` | string | No | Objective the conversation is focused on |
+| `shared` | boolean | No | Let the executive's owner and the members of its office read it (default `false`) |
 | `captainId` | string | No | Captain that answers; the server's Ask captain otherwise. A captain the caller cannot see is `NotFound` |
-| `autoApprove` | boolean | No | Run proposed actions without asking |
 | `harborId` | string | No | Harbor (hbr_) in your tenant that runs every turn, so the captain works on that Harbor's machine; turns fail while it is not connected. A Harbor outside your tenant is `NotFound` |
 | `workingDirectory` | string | No | Folder the captain runs in, on the machine that runs the turn; a leading `~` is that machine's home directory. At most 1024 characters; a temporary scratch folder otherwise |
 
-**Response:** the new `AskThread`.
+**Response:** the new `Conversation`.
 
-### update_ask_thread
+### update_conversation
 
 Only the fields supplied change.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
+| `conversationId` | string | Yes | Conversation ID |
 | `title` | string | No | New title |
+| `vesselId` | string | No | Vessel the conversation is about; an empty string clears it |
+| `objectiveId` | string | No | Objective the conversation is focused on; an empty string clears it |
+| `shared` | boolean | No | Let the executive's owner and the members of its office read it |
+| `cliPermissionPolicy` | string | No | Command policy of the captain's own tools: `Refuse`, `ApproveInArmada`, or `Bypass` (an administrator's, and only from a signed-in session); an empty string clears it |
 | `captainId` | string | No | Captain that answers from now on |
 | `clearCaptain` | boolean | No | `true` to go back to the server's default Ask captain |
-| `autoApprove` | boolean | No | Run proposed actions without asking |
 | `pinned` | boolean | No | Pin or unpin |
 | `archived` | boolean | No | Archive or unarchive |
 | `harborId` | string | No | Harbor (hbr_) that runs every turn from now on; an empty string clears it |
 | `workingDirectory` | string | No | Folder the captain runs in on the machine that runs the turn; an empty string clears it |
 
-**Response:** the updated `AskThread`.
+**Response:** the updated `Conversation`.
 
-### delete_ask_thread
+### delete_conversation
 
 Permanently deletes the conversation and its messages, stopping its turn if one is running. This cannot be undone.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
+| `conversationId` | string | Yes | Conversation ID |
 
-**Response:** `{ "status": "Deleted", "threadId": "ath_..." }`.
+**Response:** `{ "status": "Deleted", "conversationId": "ath_..." }`.
 
-### delete_ask_threads
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `threadIds` | string[] | Yes | Conversation IDs, at most 1000 |
-
-**Response:** `{ "status": "Deleted", "deletedCount": 2, "deleted": [...], "notFound": [...] }`. IDs that do not exist
-or belong to someone else are listed under `notFound` and left alone. More than 1000 IDs is `InvalidArgument` with
-`code` `CollectionLimitExceeded`, and nothing is deleted.
-
-### list_ask_messages
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
-| `beforeSequence` | integer | No | Return messages before this sequence number (pass the lowest one you have to page back) |
-| `maxResults` | integer | No | Most messages in the page (default 50, at most 200) |
-| `continuationToken` | string | No | Token of the last result, to read the messages before it; not with `beforeSequence` |
-
-**Response:** `AskMessagePage { Messages, HasMore, ContinuationToken }`, newest page first. Each message carries `toolCallCount`; read the
-calls with [list_ask_tool_calls](#list_ask_tool_calls).
-
-### send_ask_message
+### send_conversation_message
 
 Sends a message; the conversation's captain answers in the background.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
+| `conversationId` | string | Yes | Conversation ID |
 | `content` | string | Yes | Message text |
 | `showThinking` | boolean | No | Include the captain's reasoning in the reply |
 | `waitSeconds` | integer | No | Seconds to wait for the reply, 0 to 600 (default 0) |
 
 **Response:** with `waitSeconds` 0, the started turn (`202` body of the REST call). Otherwise
-`{ "completed": true, "turn": {...}, "recentMessages": AskMessagePage }` once the turn ends or the wait runs out
-(`completed` is `false` then; read the reply later with `list_ask_messages`). `Conflict` while a turn is already
-running.
+`{ "completed": true, "turn": {...}, "recentMessages": ConversationMessagePage }` once the turn ends or the wait runs out
+(`completed` is `false` then; read the reply later with `enumerate`, `entityType: "conversation_messages"`). While a turn
+runs the message waits: `turnId` is null, `queuePosition` is its place, and the next turn answers everything that waits.
+With `waitSeconds` the call returns once nothing runs or waits. `Conflict` when the executive is retired or 50 messages
+wait already.
 
-### cancel_ask_turn
+### cancel_turn
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
+| `conversationId` | string | Yes | Conversation ID |
 
 Stops the running turn. **Response:** `{ "cancelled": true }`; `Conflict` when no turn is running.
 
-### summarize_ask_thread
+### summarize_conversation
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
+| `conversationId` | string | Yes | Conversation ID |
 
 Asks the captain to summarize the conversation so far, as a background turn. **Response:** the started turn.
 
-### mark_ask_thread_read
+### mark_conversation_read
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
+| `conversationId` | string | Yes | Conversation ID |
 
-**Response:** the `AskThread` with `UnreadCount` 0.
+**Response:** the `Conversation` with `UnreadCount` 0.
 
-### list_ask_quick_actions
-
-No parameters. **Response:** the quick actions a conversation can run directly, each an Armada tool with its argument
-form.
-
-### run_ask_quick_action
+### run_conversation_action
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
-| `toolName` | string | Yes | A tool from `list_ask_quick_actions` |
+| `conversationId` | string | Yes | Conversation ID |
+| `toolName` | string | Yes | Tool of an action: `dispatch`, `run_fleet_action`, `status`, `evaluate_vessel_health` or `discover_vessels` |
 | `arguments` | object | No | The tool's arguments |
 
-The action becomes a proposal in the conversation that runs when approved, or at once when the conversation
-auto-approves. **Response:** the proposal.
+Sending it is the confirmation, so the action runs at once and is recorded as a proposal you approved. **Response:** the
+proposal.
 
-### approve_ask_proposal
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
-| `proposalId` | string | Yes | Proposal ID (`aap_`) |
-
-Runs the proposed tool now, as the approving user. **Response:** the proposal with its outcome. `Conflict` when it was
-already decided or has expired.
-
-### reject_ask_proposal
+### approve_proposal
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
+| `conversationId` | string | No | Conversation ID. With it, only a proposal of that conversation is found |
 | `proposalId` | string | Yes | Proposal ID (`aap_`) |
+| `reason` | string | No | Why, for the employee to read (2000 characters) |
+
+A person's act: a token needs a lent `Proposal` approval. Runs the proposed tool now, as the approving user. **Response:** the proposal with its outcome. `Conflict` when it was
+already decided, when its deadline has passed, or with the code `Stale` when what it was based on has moved.
+
+### reject_proposal
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `conversationId` | string | No | Conversation ID. With it, only a proposal of that conversation is found |
+| `proposalId` | string | Yes | Proposal ID (`aap_`) |
+| `reason` | string | No | Why, for the employee to read (2000 characters) |
 
 The proposed tool never runs. **Response:** the rejected proposal.
 
-### get_ask_work
+### answer_inbox_item
+
+Answers an inbox item with one of the options its kind declares. The answer is carried out by the tool of that kind, under
+the same rules: an approval is a person's act, and a token needs the matching [lent approval](AUTHORITY.md#lending-an-approval-to-a-harness-token).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
-| `workId` | string | Yes | Tracked work ID (a voyage, mission, or fleet action run the conversation started) |
+| `itemId` | string | Yes | `Id` of the inbox item |
+| `option` | string | Yes | One of the item's `Options` |
+| `reason` | string | No | Why. A mission review and a deployment keep it as the comment, a proposal shows it to the employee |
+| `choice` | string | No | What some options need, such as the action of a model alert |
 
-**Response:** the current snapshot of that work: status and counts, with `missionCount` and `targetCount`. It embeds no
-rows; read them with [list_ask_work_missions](#list_ask_work_missions) and [list_ask_work_targets](#list_ask_work_targets).
+| `Kind` | Options | A token may give it when |
+|---|---|---|
+| `proposal` | `approve`, `deny` | `Proposal` is lent for `approve` |
+| `proposal` | `approve_and_allow` | Never. It needs a signed-in person, on REST |
+| `review` | `approve`, `deny` | `MissionReview` is lent for `approve` |
+| `deployment_approval` | `approve`, `deny` | `Deployment` is lent for `approve` |
+| `cli_permission` | `allow_once`, `deny` | `CommandRequest` is lent for `allow_once` |
+| `cli_permission` | `allow_for_conversation`, `allow_and_remember` | Never |
+| `landing_failed` | `retry_landing` | Always |
+| `failed` | `restart` | Always |
+| `model_alert` | `apply` (with `choice`), `ignore` | Always |
 
-### list_ask_work
+**Response:** `InboxAnswer` with the item, the option and, for a proposal, its outcome.
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
-| `status` | string | No | State filter: `Active`, `Succeeded`, `Failed`, `Cancelled` (anything else is `InvalidArgument`) |
-| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
-| `skip` | integer | No | Records to pass over from the start (default 0) |
-| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
-| `order` | string | No | `CreatedDescending` (newest first, default) or `CreatedAscending` |
+### snooze_inbox_item
 
-**Response:** `EnumerationResult<AskTrackedWork>`, paged in the database; each item carries a counts-only snapshot.
-`NotFound` for another user's conversation.
-
-### list_ask_work_missions
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
-| `workId` | string | Yes | Tracked work ID (`atw_`) |
-| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
-| `skip` | integer | No | Records to pass over from the start (default 0) |
-| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
-| `order` | string | No | `CreatedDescending` (newest first, default) or `CreatedAscending` |
-
-**Response:** `EnumerationResult<AskWorkMissionSnapshot>`: a voyage's missions paged in the database, or the single row
-of tracked mission work. Fleet action runs answer `InvalidArgument`; use [list_ask_work_targets](#list_ask_work_targets).
-
-### list_ask_work_targets
+Hides an item from your own inbox. Nobody else's inbox changes, and nothing is answered.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
-| `workId` | string | Yes | Tracked work ID of a fleet action run |
-| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
-| `skip` | integer | No | Records to pass over from the start (default 0) |
-| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
+| `itemId` | string | Yes | `Id` of the inbox item |
+| `minutes` | integer | No | 0 to 43200, default 1440. 0 shows it again |
 
-**Response:** `EnumerationResult<AskWorkTargetSnapshot>`, one row per vessel by vessel name. Other work types answer
-`InvalidArgument`.
+### explain_proposal
 
-### list_ask_proposals
+For runs. Adds a reason or a deadline to a proposal that the calling employee made.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
-| `status` | string | No | Proposal status filter, for example `Pending` (anything unknown is `InvalidArgument`) |
-| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
-| `skip` | integer | No | Records to pass over from the start (default 0) |
-| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
-| `order` | string | No | `CreatedDescending` (newest first, default) or `CreatedAscending` |
-
-**Response:** `EnumerationResult<AskActionProposal>`, paged in the database.
-
-### list_ask_tool_calls
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `threadId` | string | Yes | Conversation ID |
-| `messageId` | string | No | Message ID (`amg_`); omit it for the calls the running turn has made so far |
-| `maxResults` | integer | No | Most records in the page, 1 to 1000 (default 10; larger values are clamped to 1000) |
-| `skip` | integer | No | Records to pass over from the start (default 0) |
-| `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
-| `order` | string | No | `CreatedDescending` (newest first, default) or `CreatedAscending` |
-
-**Response:** `EnumerationResult<AskMessageToolCall>`. `NotFound` when the message is not in the conversation.
+| `proposalId` | string | Yes | Proposal ID (`aap_`) |
+| `reason` | string | No | Why it should be approved (2000 characters) |
+| `expiresInMinutes` | integer | No | Deadline of the offer. When it passes, the proposal is `Expired`, which is not a denial |
 
 ### dispatch
 
@@ -3510,7 +3592,7 @@ Same scope as `enumerate` voyages.
 **Response:** `{ "MaxResults", "Skip", "ContinuationToken", "TotalRecords", "Objects": [VoyageProgress] }`, each object the
 voyage with `TotalMissions`, `CompletedMissions`, `FailedMissions`, `InProgressMissions`, `MissionCountsByStatus`,
 `VesselId` and `VesselCount` (as `GET /api/v1/voyages/{id}`), and `Blockers` with `includeBlockers` (1.7.0). An unknown
-`status` or `order`, or `includeBlockers` with a `maxResults` above 100, returns `InvalidArgument`.
+`status` or `order` returns `InvalidArgument`. With `includeBlockers` a `maxResults` above 100 is lowered to 100.
 
 ---
 
@@ -3681,10 +3763,6 @@ Register a new vessel (git repository) in a fleet.
     },
     "maxParallelVoyages": { "type": "integer", "description": "Admitted voyage groups; 0 is unlimited; default 1" },
     "maxParallelMissionsPerVoyage": { "type": "integer", "description": "Running missions per voyage; 0 is unlimited; default 4" },
-    "autoApprove": {
-      "type": "boolean",
-      "description": "Per-vessel auto-approve override for missions on this vessel: true or false wins over the captain's setting; omit to use the captain's setting"
-    },
     "enableModelContext": {
       "type": "boolean",
       "description": "Enable model context accumulation -- agents will update context with key information discovered during missions (default true)"
@@ -3710,7 +3788,6 @@ Register a new vessel (git repository) in a fleet.
 | `gitHubTokenOverride` | string | No | Optional per-vessel GitHub token override. The raw token is accepted on create but never returned by MCP reads. |
 | `maxParallelVoyages` | integer | No | Admitted voyage groups, 0..1000; zero unlimited; negative becomes 1; configured default (1) on creation |
 | `maxParallelMissionsPerVoyage` | integer | No | Running missions per voyage, same bounds; configured default (4) on creation |
-| `autoApprove` | boolean | No | Per-vessel auto-approve override for missions on this vessel: true or false wins over the captain's setting; omit to use the captain's setting |
 | `enableModelContext` | boolean | No | Enable model context accumulation (default true) |
 | `defaultPipelineId` | string | No | Default pipeline ID for voyages dispatched to this vessel |
 | `workerEnvelope` | object | No | Default Worker eligibility envelope: `maxFiles` (integer 1-1000), `maxSteps` (integer 1-1000), `minServedContextTokens` (integer 1-100000000), `requiredTools` (array of `tools`, `mcp`). Only captains whose model profile meets it run Worker missions on this vessel; the Architect may tighten it per mission but never loosen it. Omit or pass `{}` for no envelope. Out-of-range values or unknown tools return an `InvalidArgument` tool error |
@@ -4069,7 +4146,7 @@ Returns `{ "Error": "ids is required and must not be empty", "ErrorCode": "Inval
 
 Stop a specific captain agent.
 
-The mission the captain was running is set to `Cancelled` with failure kind `OperatorAction`, and its failure reason records who stopped it, through which surface, and when (for example `Stopped by operator (usr_...) via stop_captain (MCP) at 2026-10-28T02:37:59Z.`). A `mission.stopped_by_operator` event carries the same data. Before the dock is reclaimed, uncommitted work in it is committed to the mission branch as `WIP: preserved on operator stop` and pushed, best effort; the commit hash is added to the failure reason and the event. `stop_all` does the same for every captain it stops.
+The mission the captain was running is set to `Cancelled` with failure kind `OperatorAction`, and its failure reason records who stopped it, through which surface, and when (for example `Stopped by operator (usr_...) via stop_captain (MCP) at 2026-10-28T02:37:59Z.`). A `mission.stopped_by_operator` event carries the same data. Before the dock is reclaimed, uncommitted work in it is committed to the mission branch as `WIP: preserved on operator stop` and pushed, best effort; the commit hash is added to the failure reason and the event. A [freeze](#freezes-and-lineages) with `cancel` does the same for every mission it stops.
 
 **Input Schema:**
 
@@ -4118,31 +4195,6 @@ Lift a captain's quarantine, returning it to the Idle pool so tier selection can
 ```
 
 **Response:** The updated [Captain](#captain) object, or `{ "Status": "not_quarantined", "CaptainId": "..." }` when the captain was not quarantined, or `{ "Error": "Captain not found", "ErrorCode": "NotFound" }`.
-
----
-
-### stop_all
-
-Emergency stop all running captains.
-
-**Input Schema:**
-
-```json
-{
-  "type": "object",
-  "properties": {}
-}
-```
-
-No parameters required.
-
-**Response:**
-
-```json
-{
-  "Status": "all_stopped"
-}
-```
 
 ---
 
@@ -4224,13 +4276,15 @@ A verifier stage (Test Engineer, Linter, Usability Engineer) that failed because
 
 Returns `{ "Error": "Mission not found", "ErrorCode": "NotFound" }` if the mission does not exist, `InvalidArgument` for a budget out of range or not above the time already run or an unknown captain, and `Conflict` for a mission that is not Pending, Failed, LandingFailed, Cancelled, or a stage held over its time budget.
 
+A mission that an employee restarts runs under the authority of that employee, with what follows it in the voyage (2.0.0): its captains, and whether the work may land. A `requestedCaptainId` from a person lifts the limit on captains.
+
 **Response:** The updated [Mission](#mission) object with status `Pending`.
 
 ---
 
 ### retry_landing
 
-Retry landing for a mission in `LandingFailed` status. Rebases the mission branch onto the current target and re-attempts landing.
+Land the finished work of a mission that did not land: a landing that failed, or one that is held (`LandingHeld`, 2.0.0) because the employee that asked for the work may not land it. The call allows a held landing. It rebases the mission branch onto the current target and lands it. An employee needs `Land` for the landing mode in effect, or `OpenPullRequest` for pull requests.
 
 **Input Schema:**
 
@@ -4508,8 +4562,6 @@ Update an existing vessel's properties.
     "gitHubTokenOverride": { "type": "string", "description": "Optional per-vessel GitHub token override. Empty string clears the existing override." },
     "maxParallelVoyages": { "type": "integer", "description": "Admitted voyage groups; 0 is unlimited" },
     "maxParallelMissionsPerVoyage": { "type": "integer", "description": "Running missions per voyage; 0 is unlimited" },
-    "autoApprove": { "type": "boolean", "description": "Per-vessel auto-approve override for missions on this vessel: true or false wins over the captain's setting" },
-    "clearAutoApprove": { "type": "boolean", "description": "Remove the per-vessel auto-approve override so the captain's own setting applies" },
     "enableModelContext": { "type": "boolean", "description": "Enable or disable model context accumulation" },
     "modelContext": { "type": "string", "description": "Agent-accumulated context about this repository" },
     "defaultPipelineId": { "type": "string", "description": "Default pipeline ID for voyages dispatched to this vessel" },
@@ -4533,8 +4585,6 @@ Update an existing vessel's properties.
 **Response:** Updated [Vessel](#vessel) object, or `{ "Error": "Vessel not found", "ErrorCode": "NotFound" }`. A taken name returns `{ "Error": "A vessel named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`.
 
 The `autoLand*` and `definitionOfDone*` arguments are accepted by the handler but are not declared in the tool's advertised input schema, so they are not part of the covered surface in [API_SURFACE_2.0.md](API_SURFACE_2.0.md); prefer the REST vessel routes for those fields.
-
-`autoApprove` sets the per-vessel override (true or false wins over the captain's setting for missions on this vessel); `clearAutoApprove: true` removes it so the captain's own setting applies again. Omitting both keeps the stored value.
 
 When `gitHubTokenOverride` is omitted, MCP preserves the current stored override. Send `""` to clear the override and fall back to the global `gitHubToken` from Armada configuration.
 
@@ -4774,6 +4824,8 @@ Returns an error object with `ErrorCode` `InvalidArgument` for an unknown criter
 
 Create and dispatch a standalone mission to a vessel. The Admiral assigns a captain and sets up a worktree.
 
+From the run of an employee (2.0.0), `voyageId` must name a voyage of its own lineage (`Forbidden`). The work may use only the captains its `ChooseCaptain` authority reaches, and without authority to land it the finished work is held (`LandingHeld`). The same terms apply to `dispatch`.
+
 **Input Schema:**
 
 ```json
@@ -4821,6 +4873,8 @@ mission; an invalid target is `InvalidArgument`.
 
 Update an existing mission's metadata fields. Operational fields (status, timestamps, captain assignment) are managed by the system and cannot be overwritten.
 
+The run of an employee needs `Dispatch` authority and changes only missions of its own lineage (2.0.0). It cannot change their voyage, vessel, parent, branch or pull request.
+
 **Input Schema:**
 
 ```json
@@ -4836,7 +4890,7 @@ Update an existing mission's metadata fields. Operational fields (status, timest
     "branchName": { "type": "string", "description": "Git branch name for this mission" },
     "prUrl": { "type": "string", "description": "Pull request URL" },
     "parentMissionId": { "type": "string", "description": "Parent mission ID for sub-tasks (msn_ prefix)" },
-    "employee": { "type": "string", "description": "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+    "employee": { "type": "string", "description": "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer). The employee and the duty can only change until the mission starts (Conflict after that)" },
     "duty": { "type": "string", "description": "Duty of the work (default: the employee's first). With no employee, the built-in employee of the duty does it" },
     "mode": { "type": "string", "description": "Execution mode: Implementation, Audit, or Research (read-only report modes)" },
     "workerEnvelope": { "type": "object", "description": "Worker eligibility envelope for this mission. The object replaces the mission's envelope; pass {} to clear it; omit it to keep the stored value." }
@@ -4856,7 +4910,7 @@ Update an existing mission's metadata fields. Operational fields (status, timest
 | `branchName` | No | Git branch name |
 | `prUrl` | No | Pull request URL |
 | `parentMissionId` | No | Parent mission ID for sub-tasks |
-| `employee` | No | Employee ID or name. An unknown or retired one, or one without the duty, is `InvalidArgument` |
+| `employee` | No | Employee ID or name. An unknown or retired one, or one without the duty, is `InvalidArgument`. Another employee or duty on a mission that has started is `Conflict` |
 | `duty` | No | Duty of the work. Alone, it goes to the built-in employee for it |
 | `mode` | No | Execution mode: Implementation, Audit, or Research |
 | `workerEnvelope` | No | Worker eligibility envelope (same fields as `add_vessel`). Replaces the mission's envelope, `{}` clears it, omitted keeps it. It may only tighten the vessel default (`InvalidArgument` otherwise) and may only change while the mission is Pending, or Assigned and not started (`Conflict` otherwise) |
@@ -4935,7 +4989,7 @@ Returns `{ "Error": "ids is required and must not be empty", "ErrorCode": "Inval
 
 ### approve_mission_review
 
-Approve a mission waiting at a pipeline review gate (status `Review`). A non-final stage continues to the next stage with this stage's branch, diff, and output; a final stage continues to landing. Requires a person's credential: captain sessions and the unauthenticated loopback identity get `Forbidden`, so a captain can never pass its own gate (also refused inside Ask Armada conversations).
+Approve a mission waiting at a pipeline review gate (status `Review`). A non-final stage continues to the next stage with this stage's branch, diff, and output; a final stage continues to landing. A person's act: a harness token needs a lent `MissionReview` approval, and run tokens get `Forbidden`, so a captain can never pass its own gate (also refused inside conversations).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -5081,8 +5135,7 @@ Register a new captain (AI agent).
     "muxTemperature": { "type": "number", "description": "Optional Mux temperature override" },
     "muxMaxTokens": { "type": "integer", "description": "Optional Mux max tokens override" },
     "muxSystemPromptPath": { "type": "string", "description": "Optional Mux system prompt file path" },
-    "muxApprovalPolicy": { "type": "string", "description": "Optional Mux approval policy override" },
-    "autoApprove": { "type": "boolean", "description": "Whether the CLI captain runs with its auto-approve or permission-bypass flag (default true). False runs it without auto-approve where the runtime supports it." }
+    "muxApprovalPolicy": { "type": "string", "description": "Optional Mux approval policy override" }
   },
   "required": ["name"]
 }
@@ -5107,7 +5160,6 @@ Register a new captain (AI agent).
 | `firstResponseTimeoutMs` | integer | No | First-response timeout for stages this captain runs, in milliseconds (1.7.0), 1000 to 1800000; `0` clears it. A stage or employee setting wins over it |
 | `stageBudgetMinutes` | integer | No | Run-time budget for stages this captain runs, in minutes (1.7.0), 1 to 1440; `0` clears it |
 | `overrunAction` | string | No | `RerouteThenTierUp`, `WarnOnly` or `Fail` (1.7.0); an empty string clears it. Out of range or unknown values are `InvalidArgument` |
-| `autoApprove` | boolean | No | Whether the CLI captain runs with its auto-approve or permission-bypass flag (default `true`). `false` runs it without auto-approve where the runtime supports it (Claude Code acceptEdits, Codex workspace-write sandbox, Gemini auto_edit, Cursor without --force, OpenCode without --auto, pi --exclude-tools bash,powershell, Mux deny) |
 
 **Response:** [Captain](#captain) object. Invalid or unavailable models are returned as MCP tool errors. A taken name returns `{ "Error": "A captain named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`. The Mux options apply only when `runtime` is `Mux`.
 
@@ -5208,7 +5260,7 @@ parameters. Same as `GET /api/v1/stage-speed`.
 
 ### update_captain
 
-Update a captain's properties (name, runtime, model, tier, employees, Mux options, auto-approve). Operational fields (state, process, mission) are preserved.
+Update a captain's properties (name, runtime, model, tier, employees, Mux options). Operational fields (state, process, mission) are preserved.
 
 **Input Schema:**
 
@@ -5232,8 +5284,7 @@ Update a captain's properties (name, runtime, model, tier, employees, Mux option
     "muxTemperature": { "type": "number", "description": "Optional Mux temperature override" },
     "muxMaxTokens": { "type": "integer", "description": "Optional Mux max tokens override" },
     "muxSystemPromptPath": { "type": "string", "description": "Optional Mux system prompt file path; empty string clears it" },
-    "muxApprovalPolicy": { "type": "string", "description": "Optional Mux approval policy override; empty string clears it" },
-    "autoApprove": { "type": "boolean", "description": "Whether the CLI captain runs with its auto-approve or permission-bypass flag. Omit to keep the current value." }
+    "muxApprovalPolicy": { "type": "string", "description": "Optional Mux approval policy override; empty string clears it" }
   },
   "required": ["captainId"]
 }
@@ -5256,7 +5307,6 @@ Update a captain's properties (name, runtime, model, tier, employees, Mux option
 | `muxMaxTokens` | integer | No | Optional Mux max tokens override (Mux runtime only) |
 | `muxSystemPromptPath` | string | No | Optional Mux system prompt file path; empty string clears it (Mux runtime only) |
 | `muxApprovalPolicy` | string | No | Optional Mux approval policy override; empty string clears it (Mux runtime only) |
-| `autoApprove` | boolean | No | Whether the CLI captain runs with its auto-approve or permission-bypass flag. Omit to keep the current value |
 | `firstResponseTimeoutMs` | integer | No | First-response timeout for stages this captain runs, in milliseconds (1.7.0), 1000 to 1800000; omitted keeps it and `0` clears it. A stage or employee setting wins over it |
 | `stageBudgetMinutes` | integer | No | Run-time budget for stages this captain runs, in minutes (1.7.0), 1 to 1440; `0` clears it |
 | `overrunAction` | string | No | `RerouteThenTierUp`, `WarnOnly` or `Fail` (1.7.0); an empty string clears it. Out of range or unknown values are `InvalidArgument` |
@@ -6640,7 +6690,7 @@ Create a bounded deployment record and execute it immediately when approval is n
 
 ### approve_deployment
 
-Approve a pending deployment and begin execution.
+Approve a pending deployment and begin execution. A person's act: a token needs a lent `Deployment` approval.
 
 **Input Schema:**
 
@@ -6654,6 +6704,14 @@ Approve a pending deployment and begin execution.
   "required": ["deploymentId"]
 }
 ```
+
+**Response:** serialized `Deployment` object.
+
+---
+
+### deny_deployment
+
+Deny a pending deployment, so it never runs (2.0.0). It needs no lent approval. Arguments: `deploymentId` (required) and `comment`.
 
 **Response:** serialized `Deployment` object.
 
@@ -6981,6 +7039,32 @@ reason: `ManagerNotFound`, `ManagerRetired`, `Cycle`, `TooDeep`, `SuccessorRequi
 ```json
 { "name": "create_employee", "arguments": { "name": "Payments Builder", "duties": ["Build"], "reason": "First hire for payments" } }
 ```
+
+### Authority tools
+
+What an employee may do without asking (2.0.0). The kinds, scopes and states are in
+[REST_API.md](REST_API.md#employee-authority). A person grants authority and creates an executive over REST or the
+CLI; no harness token can. An executive passes its own delegable authority down with `grant_authority` below.
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `preview_authority` | `employeeId`; optional `tool` with `arguments`, and `drafts`. Without `employeeId`: an executive that does not exist yet, from `startingPoint`, `reach` (fleets and vessels) and `drafts` | `AuthorityPreview`: one line for each kind, the decision on that call, and `Containment` (what the [level in use](CONTAINMENT.md) protects). Writes nothing |
+| `revoke_authority` | `employeeId`, `itemId` | The revoked item |
+
+#### Tools for an executive's run
+
+These four are listed only to an employee's own run (its run token), never to a person's harness. Each is judged like
+any other call of the run, and a refusal carries `Code` `AuthorityRequired` with a pointer to `request_authority`.
+
+| Tool | Needs | Arguments | Answer |
+|---|---|---|---|
+| `whoami` | Nothing | None | `EmployeeSelf`: the employee, its `Authority` (the same `AuthorityPreview` a person sees), and the `MissionId`, `ConversationId`, `TurnId` and `LineageId` of the run |
+| `grant_authority` | An active, delegable item of the same kind whose scopes and limits hold the new one, and a person behind the lineage who could grant it | `employeeId` (strictly below the caller), `kind`, `scopes`, `delegable`, `parallelLimit`, `headcountLimit`, `depthLimit` (at most the source's depth less the levels between them), `expiresUtc` (not after the source's), `reason` | The new item. It records the source in `SourceItemId`, the caller in `GrantedByEmployeeId`, and stops when the source stops |
+| `request_authority` | Nothing | `kind`, `scopes`, the limits, `reason` (required) | The `Proposal` filed in Needs You (or the open one for the same request). It grants nothing: a person answers with `approve_and_allow` (grant it) or `deny` |
+| `act_for_team` | `ActForTeam` over the requester's subtree, and the authority the act itself needs | `proposalId` and `reason` to take one on; without `proposalId`, one page (`skip`, `maxResults`, default 25) of `TeamRequest`s from the employees below, each with `CanTakeOn` and `WhyNot` | The result of the act, run as the caller in the proposal's lineage. The proposal records `DecidedByEmployeeId`, and `armada.authority.decisions.total` counts `result` `taken_on` |
+
+`freeze` also answers an executive's run: it may freeze an employee or a subtree below it, or a lineage whose root is
+below it (`FreezeBelow`), and nothing else. `unfreeze` stays a person's act.
 
 ---
 
@@ -7460,35 +7544,6 @@ Create a backup of the Armada database and settings as a ZIP archive.
 
 ---
 
-### restore
-
-Restore Armada from a previously created backup ZIP file.
-
-**Input Schema:**
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `filePath` | string | Yes | Path to the backup ZIP file to restore from |
-
-**Validation:**
-- ZIP must contain `armada.db` with a valid `schema_migrations` table
-- A safety backup is automatically created before overwriting the current database
-
-**Response:**
-
-```json
-{
-  "Status": "restored",
-  "SafetyBackupPath": "~/.armada/backups/armada-safety-backup-20260311T120000Z.zip",
-  "SchemaVersion": 9,
-  "Message": "Database restored from armada-backup-20260311T120000Z.zip. Restart the server to reload the restored data."
-}
-```
-
-> **Note:** Restart the server after restoring to ensure all in-memory state is refreshed.
-
----
-
 ## Per-Step Captain Selection
 
 Employees can carry a default captain, and a dispatch can dictate which captain runs each pipeline step, with a capability-tier fallback when that captain is busy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for the full model.
@@ -7603,7 +7658,6 @@ Paginated result wrapper returned by `enumerate`.
 | `gitHubTokenOverride` | string \| null | Write-only JSON input for the GitHub token override. This allows create and update requests to supply the token without Armada ever returning it. |
 | `EnableModelContext` | bool | Whether model context accumulation is enabled for this vessel. When true, captains are instructed to update the model context with key information discovered during missions. |
 | `ModelContext` | string \| null | Agent-accumulated context about this repository. Contains key information discovered by AI agents during missions, such as architectural insights, testing patterns, build quirks, and other knowledge useful for future missions. Updated by agents via update_vessel_context when EnableModelContext is true. |
-| `AutoApprove` | bool \| null | Per-vessel override of the captain auto-approve setting for missions on this vessel. Null (the default) leaves the captain's own setting in effect; true or false wins over the captain setting, so a vessel can require CLI captains to run without their auto-approve or permission-bypass flags (or allow them). |
 | `RequirePassingChecksToLand` | bool | Whether successful landing requires at least one passing structured check for the current branch or mission context. |
 | `ProtectedBranchPatterns` | array | Optional protected-branch glob or exact-match patterns. |
 | `SecretScanEnabled` | bool | Whether the pre-land dock-boundary scanner runs built-in secret detection for this vessel. |
@@ -7620,8 +7674,8 @@ Paginated result wrapper returned by `enumerate`.
 | `DefinitionOfDoneTimeoutSeconds` | int | Per-phase timeout, in seconds, for each Definition-of-Done command. Exceeding it classifies as Timeout. Clamped to [30, 7200]; defaults to `DefaultDefinitionOfDoneTimeoutSeconds`. |
 | `ReleaseBranchPrefix` | string | Prefix used to classify release branches. |
 | `HotfixBranchPrefix` | string | Prefix used to classify hotfix branches. |
-| `RequirePullRequestForProtectedBranches` | bool | Whether protected branches must land via PR-oriented flow. |
-| `RequireMergeQueueForReleaseBranches` | bool | Whether release branches must land via merge queue. |
+| `RequirePullRequestForProtectedBranches` | bool | Whether work lands on protected branches only through a pull request or the merge queue. |
+| `RequireMergeQueueForReleaseBranches` | bool | Whether work of a release branch lands only through the merge queue. |
 | `WorkerEnvelope` | object \| null | Default Worker eligibility envelope (`maxFiles`, `maxSteps`, `minServedContextTokens`, `requiredTools`); null means no envelope and routing is unchanged. Returned by `get_vessel`. |
 | `DefaultPipelineId` | string \| null | Default pipeline to use for dispatches to this vessel. Vessel setting overrides fleet setting. Null uses WorkerOnly pipeline. |
 
@@ -7736,7 +7790,7 @@ Paginated result wrapper returned by `enumerate`.
 | `ReasoningEffort` | string \| null | ReasoningEffortEnum value. Optional reasoning-effort level for this captain, translated to each runtime's native control at launch (Claude Code thinking budget, Codex model_reasoning_effort, Mux --effort). Runtimes without a native control ignore it. Null means "use the runtime default". |
 | `Tier` | string \| null | CaptainTierEnum value. Optional capability/cost tier used by dispatch to route missions of a given complexity. Null means the tier is auto-classified from the model name at selection time (8B parameters or fewer is Economy; unknown is Standard). A Claude Code, Codex or Gemini captain with no model and no tier ranks as Standard but can take Premium work. |
 | `RuntimeOptionsJson` | string \| null | Runtime-specific configuration serialized as JSON. Use this for settings that should not be promoted into generic captain fields. |
-| `CliPermissionPolicy` | string \| null | CliPermissionPolicyEnum value (`Refuse`, `ApproveInArmada`, `Bypass`) for the captain's own CLI tools, or null to inherit (the legacy `autoApprove` option, then the server default). Changed only with `set_captain_cli_permission_policy`; `update_captain` keeps it. See [CAPTAINS.md](CAPTAINS.md#cli-tool-permissions). |
+| `CliPermissionPolicy` | string \| null | CliPermissionPolicyEnum value (`Refuse`, `ApproveInArmada`, `Bypass`) for the captain's own CLI tools, or null to inherit the server default. Changed only with `set_captain_cli_permission_policy`; `update_captain` keeps it. See [CAPTAINS.md](CAPTAINS.md#cli-tool-permissions). |
 | `QuarantineUntilUtc` | string \| null | UTC time until which the captain is quarantined and excluded from dispatch selection. Null when the captain is not quarantined; a time in the past means the quarantine has expired and will be lifted on the next health tick. |
 | `QuarantineReason` | string \| null | Why the captain was quarantined (e.g. "provider usage limit", "auth failure", "crash loop"). Null when not quarantined. |
 | `LastProcessAliveUtc` | string \| null | UTC time the captain's OS process was last observed alive by the supervisor. This is distinct from `LastHeartbeatUtc`, which advances only on real agent output: stall detection compares output-heartbeat age so a process that is alive but silent is still detected as stalled, while liveness telemetry stays fresh here. |
@@ -7758,7 +7812,7 @@ Paginated result wrapper returned by `enumerate`.
 | `ArmadaToolCount` | int | Number of Armada MCP tools in the returned catalog |
 | `Tools` | array | Ordered list of [CaptainToolSummary](#captaintoolsummary) objects |
 | `ConfiguredServerCount` | int | Number of configured external or internal tool sources Armada inspected. |
-| `AskApprovalGated` | bool | True when Ask Armada thread turns run by this captain connect to Armada's MCP server with a thread-scoped token, so mutating Armada tool calls are held as approval cards. False means the captain's Armada actions in an Ask thread run without approval cards. |
+| `AskApprovalGated` | bool | True when conversation turns run by this captain connect to Armada's MCP server with a run token, so mutating Armada tool calls are held as approval cards. False means the captain's Armada actions in a conversation run without approval cards. |
 | `ReachableServerCount` | int | Number of configured sources that Armada successfully reached. |
 | `Servers` | array | Source summaries discovered for this captain runtime. |
 
@@ -8072,6 +8126,7 @@ Returned by `health_check_model_endpoints`.
 | `PullRequestOpen` | Pull request created, awaiting merge confirmation |
 | `Testing` | Work complete, under automated testing |
 | `Review` | Awaiting human review |
+| `WaitingForApproval` | Stopped on an unanswered command prompt with its work kept; the answer returns it to `Pending` |
 | `Complete` | Successfully completed (code landed) |
 | `Failed` | Mission failed |
 | `LandingFailed` | Landing (merge/PR) failed; may be retried |
@@ -8178,7 +8233,8 @@ Add Armada as an MCP server in your Claude Desktop configuration (`claude_deskto
 {
   "mcpServers": {
     "armada": {
-      "url": "http://localhost:7891/mcp"
+      "url": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
@@ -8189,7 +8245,7 @@ Add Armada as an MCP server in your Claude Desktop configuration (`claude_deskto
 Add Armada as an MCP server via the CLI:
 
 ```bash
-claude mcp add --transport http armada http://localhost:7891/mcp
+claude mcp add --transport http armada http://localhost:7891/mcp --header "Authorization: Bearer <token>"
 ```
 
 Or add to your project's `.mcp.json`:
@@ -8199,7 +8255,8 @@ Or add to your project's `.mcp.json`:
   "mcpServers": {
     "armada": {
       "type": "http",
-      "url": "http://localhost:7891/mcp"
+      "url": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
@@ -8277,8 +8334,7 @@ current dock or standalone Admiral; a dockless split captain returns HostUnresol
 A call that omits `captainId` (an empty or absent `arguments` object) is a
 JSON-RPC protocol error, not a tool result:
 `{"jsonrpc":"2.0","error":{"code":-32602,"message":"Tool 'capture_captain_usage' arguments is missing required property 'captainId'.","data":{"tool":"capture_captain_usage","argument":"captainId"}},"id":2}`.
-The same protocol error is returned over both transports: the Admiral's HTTP
-MCP endpoint (stateful and stateless) and `armada mcp stdio`.
+Stateful and stateless calls return the same protocol error.
 Required names are case-sensitive, as in JSON Schema. A `captainId` of the
 wrong type is still a schema-validation tool result with `isError: true`, and
 other tools keep that form for missing arguments too. The tool returns the
@@ -8293,7 +8349,7 @@ invalid filters are InvalidArgument; insufficient role is Forbidden.
 `get_usage_pricing_status` (authenticated, no arguments) returns the status of the optional Weathertop rate catalog
 behind the usage cost fields, the same `UsagePricingStatus` as `GET /api/v1/usage/pricing`: `Enabled`, `BaseUrl`,
 `State` (`Disabled`, `Pending`, `Ready`, `Stale`, `Error`), `LastAttemptUtc`, `LastSuccessUtc`, `LastError`, `AsOf`,
-`ProviderCount`, `ModelCount`, `HistoryModelCount`. Over `armada mcp stdio` it answers Unavailable. While pricing is
+`ProviderCount`, `ModelCount`, `HistoryModelCount`. While pricing is
 enabled, `token_usage_summary` also fills `EstimatedCost`, `Cost`, `CostByProvider` and `Pricing`
 ([USAGE_COST.md](USAGE_COST.md)).
 
@@ -8382,7 +8438,7 @@ Example (admin):
 - `voyage_tree` (`voyageId`): the same `VoyageTree` as `GET /api/v1/voyages/{id}/tree`.
 - `vessel_concurrency` (`vesselId`): the same `VesselConcurrency` as `GET /api/v1/vessels/{id}/concurrency`, with the same per-user listing rule.
 - `mission_status` accepts `includeWaits`; when true the mission carries `Waits`, its recorded wait intervals.
-- `enumerate` for missions accepts `parentMissionId`, `rootsOnly` and `waitingGate`; for captains it accepts `maxConcurrency` (an exact slot count) and `loginId` (1.6.0).
+- `enumerate` for missions accepts `employee` (an employee ID or name, 2.0.0), `parentMissionId`, `rootsOnly` and `waitingGate`; for captains it accepts `maxConcurrency` (an exact slot count) and `loginId` (1.6.0).
 - `create_mission` accepts `parentMissionId` (visible to the caller, same voyage or a standalone mission on the same vessel) and `branchStrategy` (`New`, `ContinueParent` or `ForkFromParent`; anything else is `InvalidArgument`).
 - `restart_mission` results carry `RestoredMissionIds`.
 

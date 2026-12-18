@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getStorage, listAllStorageHosts, refreshStorage } from '@armada/client';
+import { getStorage, listAllStorageHosts, refreshStorage } from 'armada-ai-client';
 import { formatStorageBytes } from '@dashboard/lib/storageFormatting';
-import type { StorageHostReport, StorageSnapshot } from '@armada/client/types/storage';
+import type { StorageHostReport, StorageSnapshot } from 'armada-ai-client/types/storage';
 import { useAuth } from '../../auth/AuthContext';
 import { ActionBar, DetailBody } from '../../components/resource/DetailParts';
 import { StatRow } from '../../components/resource/ResourceList';

@@ -45,7 +45,7 @@ namespace Test.Shared.Suites.Services
                 CliPermissionService svc = Service(h);
                 AuthContext owner = AskTestHarness.User("usr_cpo1", false);
                 Captain captain = await h.Db.Driver.Captains.CreateAsync(new Captain("cp-cap-1") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
-                AskThread thread = await h.Threads.CreateThreadAsync(owner, null).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, null).ConfigureAwait(false);
 
                 Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, captain), "Bash", BashInput);
                 CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
@@ -58,9 +58,9 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(captain.Id, pending.CaptainId);
                 AssertTrue(pending.ExpiresUtc > DateTime.UtcNow, "expires in the future");
                 AssertNotNull(pending.MessageId, "Ask card linked");
-                AskMessage? card = await h.Db.Driver.AskMessages.ReadAsync(Constants.DefaultTenantId, pending.MessageId!).ConfigureAwait(false);
-                AssertEqual(AskMessageKindEnum.CliPermission, card!.Kind);
-                AssertTrue(h.EventsFor(owner.UserId!, "ask.message").Count > 0, "card announced to the owner");
+                ConversationMessage? card = await h.Db.Driver.ConversationMessages.ReadAsync(Constants.DefaultTenantId, pending.MessageId!).ConfigureAwait(false);
+                AssertEqual(ConversationMessageKindEnum.CliPermission, card!.Kind);
+                AssertTrue(h.EventsFor(owner.UserId!, "conversation.message").Count > 0, "card announced to the owner");
 
                 CliPermissionRequest asOwner = await svc.GetAsync(owner, pending.Id).ConfigureAwait(false);
                 AssertFalse(asOwner.CanDecide, "the owner cannot decide by default");
@@ -69,8 +69,8 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(asAdmin.CanDecide && asAdmin.CanRemember, "a tenant admin can decide and remember");
                 AssertEqual(captain.Name, asAdmin.CaptainName);
 
-                AskMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new AskMessageEnumerateRequest()).ConfigureAwait(false))!;
-                AskMessage hydrated = page.Messages.Single(m => m.Id == pending.MessageId);
+                ConversationMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new ConversationMessageEnumerateRequest()).ConfigureAwait(false))!;
+                ConversationMessage hydrated = page.Messages.Single(m => m.Id == pending.MessageId);
                 AssertEqual(pending.Id, hydrated.CliPermissionRequest!.Id, "card hydrated with its request");
 
                 CliPermissionRequest decided = await svc.DecideAsync(admin, pending.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.AllowOnce }).ConfigureAwait(false);
@@ -88,7 +88,7 @@ namespace Test.Shared.Suites.Services
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
-                AskThread thread = await NewThreadAsync(h, "usr_cpo2").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cpo2").ConfigureAwait(false);
                 Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput);
                 CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
                 await svc.DecideAsync(TenantAdmin("usr_cpa2"), pending.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.Deny, Message = "no pushes on Fridays" }).ConfigureAwait(false);
@@ -102,7 +102,7 @@ namespace Test.Shared.Suites.Services
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
-                AskThread thread = await NewThreadAsync(h, "usr_cpo9").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cpo9").ConfigureAwait(false);
                 AssertEqual(0, svc.GetInFlightPrompts().Count, "nothing in flight before the prompt");
 
                 // Hold the SQLite write gate (every write queues on it) so the prompt stalls while storing its request,
@@ -122,9 +122,9 @@ namespace Test.Shared.Suites.Services
                             return Task.FromResult(stalled != null && stalled.Stage == CliPermissionPromptStageEnum.Storing);
                         }, 10000).ConfigureAwait(false);
                         AssertTrue(atStoring, "the stalled prompt is reported at Storing (" + stalled?.Describe(DateTime.UtcNow) + ")");
-                        AssertEqual(thread.Id, stalled!.ThreadId);
+                        AssertEqual(thread.Id, stalled!.ConversationId);
                         AssertNull(stalled.MessageId, "no card yet");
-                        AssertEqual(0, (await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ThreadId = thread.Id }).ConfigureAwait(false)).Count, "nothing stored while the write is held");
+                        AssertEqual(0, (await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ConversationId = thread.Id }).ConfigureAwait(false)).Count, "nothing stored while the write is held");
                         AssertFalse(prompt.IsCompleted, "the prompt waits for the store");
                     }
                     finally
@@ -154,21 +154,21 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, svc.GetInFlightPrompts().Count, "nothing in flight once decided");
             }));
 
-            cases.Add(Case("prompt_for_a_missing_thread_is_denied_at_once", "A prompt whose Ask thread does not exist cannot show its card, so it is denied at once with the reason instead of waiting unseen until the timeout", async () =>
+            cases.Add(Case("prompt_for_a_missing_thread_is_denied_at_once", "A prompt whose conversation does not exist cannot show its card, so it is denied at once with the reason instead of waiting unseen until the timeout", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
                 List<TimeSpan> backoffs = GateRetryDelay(svc);
                 List<string> events = RecordEvents(svc);
-                AskThread thread = await NewThreadAsync(h, "usr_cpo10").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cpo10").ConfigureAwait(false);
                 CliPermissionPromptContext context = ThreadContext(thread, null);
-                context.ThreadId = "ath_missing_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                context.ConversationId = "ath_missing_" + Guid.NewGuid().ToString("N").Substring(0, 8);
 
                 CliPermissionPromptOutcome outcome = await svc.PromptAsync(context, "Bash", BashInput).ConfigureAwait(false);
                 AssertFalse(outcome.Allowed, "denied");
-                AssertEqual("Armada could not show this permission request in the conversation (thread " + context.ThreadId + " was not found); denied.", outcome.Message);
+                AssertEqual("Armada could not show this permission request in the conversation (thread " + context.ConversationId + " was not found); denied.", outcome.Message);
                 AssertEqual(0, backoffs.Count, "a missing thread is not transient, so there is no retry");
-                await AssertDeliveryFailedAsync(h, svc, outcome, context.ThreadId!).ConfigureAwait(false);
+                await AssertDeliveryFailedAsync(h, svc, outcome, context.ConversationId!).ConfigureAwait(false);
                 AssertTrue(events.Contains(CliPermissionService.ResolvedEvent + " " + outcome.Request!.Id), "the resolution is announced so the Approvals center drops the request");
                 AssertFalse(events.Contains(CliPermissionService.RequestedEvent + " " + outcome.Request.Id), "it was never announced as waiting");
             }));
@@ -179,12 +179,12 @@ namespace Test.Shared.Suites.Services
                 CliPermissionService svc = Service(h);
                 List<TimeSpan> backoffs = GateRetryDelay(svc);
                 int attempts = 0;
-                svc.CardPoster = async (AskThread t, AskMessage card, CliPermissionRequest request, CancellationToken token) =>
+                svc.CardPoster = async (Conversation t, ConversationMessage card, CliPermissionRequest request, CancellationToken token) =>
                 {
                     if (Interlocked.Increment(ref attempts) == 1) throw new Microsoft.Data.Sqlite.SqliteException("SQLite Error 5: 'database is locked'.", 5);
                     return await h.Threads.AppendCliPermissionCardAsync(t, card, request, token).ConfigureAwait(false);
                 };
-                AskThread thread = await NewThreadAsync(h, "usr_cpo13").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cpo13").ConfigureAwait(false);
 
                 Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput);
                 CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
@@ -192,9 +192,9 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, backoffs.Count, "one backoff");
                 AssertEqual(CliPermissionService.TransientRetryBackoff, backoffs[0]);
                 AssertFalse(prompt.IsCompleted, "the prompt waits for a decision");
-                AssertEqual(1, (await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ThreadId = thread.Id }).ConfigureAwait(false)).Count, "one request");
-                AskMessagePage page = (await h.Threads.EnumerateMessagesAsync(AskTestHarness.User("usr_cpo13", false), thread.Id, new AskMessageEnumerateRequest()).ConfigureAwait(false))!;
-                AssertEqual(1, page.Messages.Count(m => m.Kind == AskMessageKindEnum.CliPermission), "one card");
+                AssertEqual(1, (await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ConversationId = thread.Id }).ConfigureAwait(false)).Count, "one request");
+                ConversationMessagePage page = (await h.Threads.EnumerateMessagesAsync(AskTestHarness.User("usr_cpo13", false), thread.Id, new ConversationMessageEnumerateRequest()).ConfigureAwait(false))!;
+                AssertEqual(1, page.Messages.Count(m => m.Kind == ConversationMessageKindEnum.CliPermission), "one card");
 
                 await svc.DecideAsync(TenantAdmin("usr_cpa13"), pending.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.AllowOnce }).ConfigureAwait(false);
                 AssertTrue((await prompt.ConfigureAwait(false)).Allowed, "allowed");
@@ -207,13 +207,13 @@ namespace Test.Shared.Suites.Services
                 List<TimeSpan> backoffs = GateRetryDelay(svc);
                 List<string> events = RecordEvents(svc);
                 int attempts = 0;
-                svc.CardPoster = (AskThread t, AskMessage card, CliPermissionRequest request, CancellationToken token) =>
+                svc.CardPoster = (Conversation t, ConversationMessage card, CliPermissionRequest request, CancellationToken token) =>
                 {
                     Interlocked.Increment(ref attempts);
                     throw new Microsoft.Data.Sqlite.SqliteException("SQLite Error 5: 'database is locked'.", 5);
                 };
                 AuthContext owner = AskTestHarness.User("usr_cpo14", false);
-                AskThread thread = await h.Threads.CreateThreadAsync(owner, null).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, null).ConfigureAwait(false);
 
                 CliPermissionPromptOutcome outcome = await svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput).ConfigureAwait(false);
                 AssertFalse(outcome.Allowed, "denied");
@@ -226,22 +226,25 @@ namespace Test.Shared.Suites.Services
                 InboxService inbox = new InboxService(h.Db.Driver, h.Logging, h.Settings);
                 AssertFalse((await InboxTestPages.AllAsync(inbox, TenantAdmin("usr_cpa14")).ConfigureAwait(false)).Any(i => i.Kind == InboxItemKinds.CliPermission), "no inbox item for the admin");
                 AssertFalse((await InboxTestPages.AllAsync(inbox, owner).ConfigureAwait(false)).Any(i => i.Kind == InboxItemKinds.CliPermission), "no inbox item for the owner");
-                AskThreadDetail? detail = await h.Threads.GetThreadDetailAsync(owner, thread.Id).ConfigureAwait(false);
-                AssertEqual(0L, detail!.PendingCliPermissionCount, "nothing pending on the thread");
+                ConversationDetail? detail = await h.Threads.GetConversationDetailAsync(owner, thread.Id).ConfigureAwait(false);
+                AssertEqual(0L, detail!.PendingCliPermissionCount, "nothing pending on the conversation");
                 AssertEqual(0, await svc.SweepAsync().ConfigureAwait(false), "nothing left for the sweep");
             }));
 
-            cases.Add(Case("timeout_approve_is_snapshotted", "Timeout approval is persisted and changing settings cannot alter a pending decision", async () =>
+            cases.Add(Case("timeout_approve_is_snapshotted", "A run dispatched with Approve as its answer on timeout is approved by the clock, and changing the run cannot alter a pending request", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
-                h.Settings.Permissions.TimeoutDecision = ApprovalTimeoutDecisionEnum.Approve;
+                Voyage voyage = await h.Db.Driver.Voyages.CreateAsync(new Voyage("Approved by the clock") { ApprovalOptions = new RunApprovalOptions { TimeoutDecision = ApprovalTimeoutDecisionEnum.Approve } }).ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
-                svc.PromptTimeoutOverride = TimeSpan.FromMilliseconds(300);
-                AskThread thread = await NewThreadAsync(h, "usr_timeout_approve").ConfigureAwait(false);
-                Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput);
+                svc.PromptTimeoutOverride = TimeSpan.FromMilliseconds(1500);
+                Conversation thread = await NewThreadAsync(h, "usr_timeout_approve").ConfigureAwait(false);
+                CliPermissionPromptContext context = ThreadContext(thread, null);
+                context.VoyageId = voyage.Id;
+                Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(context, "Bash", BashInput);
                 CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
                 AssertEqual(ApprovalTimeoutDecisionEnum.Approve, pending.TimeoutDecision);
-                h.Settings.Permissions.TimeoutDecision = ApprovalTimeoutDecisionEnum.Deny;
+                voyage.ApprovalOptions = new RunApprovalOptions { TimeoutDecision = ApprovalTimeoutDecisionEnum.Deny };
+                await h.Db.Driver.Voyages.UpdateAsync(voyage).ConfigureAwait(false);
                 CliPermissionPromptOutcome outcome = await prompt.ConfigureAwait(false);
                 AssertTrue(outcome.Allowed, "The snapshot approves on timeout.");
                 AssertEqual(CliPermissionDecisionSourceEnum.Timeout, outcome.Request!.DecisionSource);
@@ -253,7 +256,7 @@ namespace Test.Shared.Suites.Services
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 Voyage voyage = await h.Db.Driver.Voyages.CreateAsync(new Voyage("Timed voyage") { ApprovalOptions = new RunApprovalOptions { TimeoutDecision = ApprovalTimeoutDecisionEnum.Approve, TimeoutSeconds = 25 } }).ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
-                AskThread thread = await NewThreadAsync(h, "usr_run_timeout").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_run_timeout").ConfigureAwait(false);
                 CliPermissionPromptContext context = ThreadContext(thread, null);
                 context.VoyageId = voyage.Id;
                 Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(context, "Bash", BashInput);
@@ -269,11 +272,13 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("cancellation_never_uses_timeout_approval", "Cancelling a prompt with Approve as its timeout default still denies it", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
-                h.Settings.Permissions.TimeoutDecision = ApprovalTimeoutDecisionEnum.Approve;
+                Voyage voyage = await h.Db.Driver.Voyages.CreateAsync(new Voyage("Cancelled") { ApprovalOptions = new RunApprovalOptions { TimeoutDecision = ApprovalTimeoutDecisionEnum.Approve } }).ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
-                AskThread thread = await NewThreadAsync(h, "usr_cancel_approve").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cancel_approve").ConfigureAwait(false);
+                CliPermissionPromptContext context = ThreadContext(thread, null);
+                context.VoyageId = voyage.Id;
                 using CancellationTokenSource cancel = new CancellationTokenSource();
-                Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput, cancel.Token);
+                Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(context, "Bash", BashInput, cancel.Token);
                 await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
                 cancel.Cancel();
                 CliPermissionPromptOutcome outcome = await prompt.ConfigureAwait(false);
@@ -281,18 +286,35 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(CliPermissionRequestStatusEnum.Cancelled, outcome.Request!.Status);
             }));
 
-            cases.Add(Case("timeout_denies","With no decision before the timeout the prompt is denied as Expired", async () =>
+            cases.Add(Case("unanswered_prompt_is_parked", "With no decision in time the call is refused, the request stays open, and the answer applies to the same call, once", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
                 svc.PromptTimeoutOverride = TimeSpan.FromMilliseconds(300);
-                AskThread thread = await NewThreadAsync(h, "usr_cpo3").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cpo3").ConfigureAwait(false);
                 CliPermissionPromptOutcome outcome = await svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput).ConfigureAwait(false);
-                AssertFalse(outcome.Allowed, "denied on timeout");
-                AssertEqual(CliPermissionRequestStatusEnum.Expired, outcome.Request!.Status);
-                AssertEqual(CliPermissionDecisionSourceEnum.Timeout, outcome.Request.DecisionSource);
-                AssertContains("denied", outcome.Message);
-                await AssertThrowsAsync<InvalidOperationException>(() => svc.DecideAsync(TenantAdmin("usr_cpa3"), outcome.Request.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.AllowOnce }), "cannot allow after expiry").ConfigureAwait(false);
+                AssertFalse(outcome.Allowed, "the call does not run");
+                AssertEqual(CliPermissionRequestStatusEnum.Pending, outcome.Request!.Status, "still open");
+                AssertNotNull(outcome.Request.ParkedUtc, "parked");
+                AssertNull(outcome.Request.DecisionSource, "nobody decided");
+                InboxService inbox = new InboxService(h.Db.Driver, h.Logging, h.Settings);
+                AssertTrue((await InboxTestPages.AllAsync(inbox, TenantAdmin("usr_cpa3")).ConfigureAwait(false)).Any(i => i.EntityId == outcome.Request.Id), "it stays in Needs You after its time");
+                AssertEqual(0, await svc.SweepAsync().ConfigureAwait(false), "the sweep keeps it");
+
+                await svc.DecideAsync(TenantAdmin("usr_cpa3"), outcome.Request.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.AllowOnce }).ConfigureAwait(false);
+                CliPermissionPromptOutcome again = await svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput).ConfigureAwait(false);
+                AssertTrue(again.Allowed, "the same call runs with the answer");
+                AssertEqual("usr_cpa3", again.Request!.DecidedByUserId, "and names who gave it");
+                CliPermissionPromptOutcome third = await svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput).ConfigureAwait(false);
+                AssertFalse(third.Allowed, "one approval is one call");
+
+                await svc.DecideAsync(TenantAdmin("usr_cpa3"), third.Request!.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.Deny, Message = "use the script" }).ConfigureAwait(false);
+                for (int i = 0; i < 2; i++)
+                {
+                    CliPermissionPromptOutcome denied = await svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput).ConfigureAwait(false);
+                    AssertFalse(denied.Allowed, "a denial holds");
+                    AssertContains("use the script", denied.Message);
+                }
             }));
 
             cases.Add(Case("rules_allow_and_deny_without_waiting", "A matching allow rule allows and a matching deny rule denies at once; both are recorded", async () =>
@@ -304,7 +326,7 @@ namespace Test.Shared.Suites.Services
                 CliPermissionRule allow = await svc.CreateRuleAsync(admin, new CliPermissionRule { Pattern = "Bash(git status:*)", Action = CliPermissionRuleActionEnum.Allow, Scope = CliPermissionRuleScopeEnum.Captain, CaptainId = captain.Id }).ConfigureAwait(false);
                 CliPermissionRule deny = await svc.CreateRuleAsync(admin, new CliPermissionRule { Pattern = "Bash(rm:*)", Action = CliPermissionRuleActionEnum.Deny }).ConfigureAwait(false);
                 AssertEqual(Constants.DefaultTenantId, deny.TenantId, "a tenant admin's rule belongs to the tenant");
-                AskThread thread = await NewThreadAsync(h, "usr_cpo4").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cpo4").ConfigureAwait(false);
 
                 CliPermissionPromptOutcome allowed = await svc.PromptAsync(ThreadContext(thread, captain), "Bash", "{\"command\":\"git status\"}").ConfigureAwait(false);
                 AssertTrue(allowed.Allowed, "allow rule");
@@ -320,7 +342,7 @@ namespace Test.Shared.Suites.Services
                 CliPermissionPromptOutcome otherCaptain = await PromptWithQuickDecisionAsync(svc, h, ThreadContext(thread, null), "Bash", "{\"command\":\"git status\"}", admin, CliPermissionDecisionEnum.Deny).ConfigureAwait(false);
                 AssertFalse(otherCaptain.Allowed, "a Captain rule does not apply to another captain");
                 AssertEqual(0, (await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending }).ConfigureAwait(false)).Count);
-                AssertEqual(3, (await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ThreadId = thread.Id }).ConfigureAwait(false)).Count, "every prompt is recorded");
+                AssertEqual(3, (await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ConversationId = thread.Id }).ConfigureAwait(false)).Count, "every prompt is recorded");
                 await AssertThrowsAsync<ArgumentException>(() => svc.CreateRuleAsync(admin, new CliPermissionRule { Pattern = "Bash(", Action = CliPermissionRuleActionEnum.Allow }), "invalid pattern").ConfigureAwait(false);
             }));
 
@@ -330,7 +352,7 @@ namespace Test.Shared.Suites.Services
                 CliPermissionService svc = Service(h);
                 AuthContext admin = TenantAdmin("usr_cpa_rp");
                 Captain captain = await h.Db.Driver.Captains.CreateAsync(new Captain("cp-cap-rp") { TenantId = Constants.DefaultTenantId, Runtime = AgentRuntimeEnum.ApiEndpoint }).ConfigureAwait(false);
-                AskThread thread = await NewThreadAsync(h, "usr_cpo_rp").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cpo_rp").ConfigureAwait(false);
                 CliPermissionPromptContext context = ThreadContext(thread, captain);
                 context.Runtime = AgentRuntimeEnum.ApiEndpoint;
 
@@ -357,7 +379,7 @@ namespace Test.Shared.Suites.Services
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
                 AuthContext owner = AskTestHarness.User("usr_cpo5", false);
-                AskThread thread = await h.Threads.CreateThreadAsync(owner, null).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, null).ConfigureAwait(false);
                 Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput);
                 CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
 
@@ -371,20 +393,20 @@ namespace Test.Shared.Suites.Services
                 AssertTrue((await prompt.ConfigureAwait(false)).Allowed, "allowed by the owner");
             }));
 
-            cases.Add(Case("allow_for_conversation_bypasses_the_thread", "Allow for this conversation allows the call and any waiting ones, sets the thread to Bypass, and allows later prompts from the running turn; only the admin owner may choose it", async () =>
+            cases.Add(Case("allow_for_conversation_bypasses_the_thread", "Allow for this conversation allows the call and any waiting ones, sets the conversation to Bypass, and allows later prompts from the running turn; only the admin owner may choose it", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 h.Settings.Permissions.AllowOwnerApproval = true;
                 CliPermissionService svc = Service(h);
                 AuthContext owner = TenantAdmin("usr_cpo_afc");
-                AskThread thread = await h.Threads.CreateThreadAsync(owner, null).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, null).ConfigureAwait(false);
                 CliPermissionPromptContext context = ThreadContext(thread, null);
                 Task<CliPermissionPromptOutcome> first = svc.PromptAsync(context, "Bash", BashInput);
                 CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
                 Task<CliPermissionPromptOutcome> second = svc.PromptAsync(context, "Bash", "{\"command\":\"npm test\"}");
                 for (int i = 0; i < 200; i++)
                 {
-                    List<CliPermissionRequest> waiting = await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ThreadId = thread.Id }).ConfigureAwait(false);
+                    List<CliPermissionRequest> waiting = await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { Status = CliPermissionRequestStatusEnum.Pending, ConversationId = thread.Id }).ConfigureAwait(false);
                     if (waiting.Count >= 2) break;
                     await Task.Delay(10).ConfigureAwait(false);
                 }
@@ -400,35 +422,35 @@ namespace Test.Shared.Suites.Services
                 CliPermissionPromptOutcome waitingOutcome = await second.ConfigureAwait(false);
                 AssertTrue(waitingOutcome.Allowed, "the other waiting call runs");
                 AssertEqual(CliPermissionDecisionSourceEnum.ConversationBypass, waitingOutcome.Request!.DecisionSource, "allowed by the conversation");
-                AssertEqual(CliPermissionPolicyEnum.Bypass, (await h.Db.Driver.AskThreads.ReadByIdAsync(thread.Id).ConfigureAwait(false))!.CliPermissionPolicy, "thread set to Bypass");
+                AssertEqual(CliPermissionPolicyEnum.Bypass, (await h.Db.Driver.Conversations.ReadByIdAsync(thread.Id).ConfigureAwait(false))!.CliPermissionPolicy, "thread set to Bypass");
 
                 CliPermissionPromptOutcome later = await svc.PromptAsync(context, "Bash", "{\"command\":\"rm -rf build\"}").ConfigureAwait(false);
                 AssertTrue(later.Allowed, "a later prompt from the running turn is allowed without asking");
                 AssertEqual(CliPermissionDecisionSourceEnum.ConversationBypass, later.Request!.DecisionSource, "by the conversation");
 
                 AuthContext user = AskTestHarness.User("usr_cpo_afc2", false);
-                AskThread userThread = await h.Threads.CreateThreadAsync(user, null).ConfigureAwait(false);
+                Conversation userThread = await h.Threads.CreateConversationAsync(user, null).ConfigureAwait(false);
                 Task<CliPermissionPromptOutcome> userPrompt = svc.PromptAsync(ThreadContext(userThread, null), "Bash", BashInput);
                 CliPermissionRequest userPending = await WaitForPendingAsync(h, userThread.Id).ConfigureAwait(false);
                 CliPermissionRequest asUser = await svc.GetAsync(user, userPending.Id).ConfigureAwait(false);
                 AssertTrue(asUser.CanDecide, "the owner may decide with AllowOwnerApproval");
                 AssertFalse(asUser.CanAllowForConversation, "but not allow for the conversation without being an admin");
                 await AssertThrowsAsync<UnauthorizedAccessException>(() => svc.DecideAsync(user, userPending.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.AllowForConversation }), "non-admin owner refused").ConfigureAwait(false);
-                AssertNull((await h.Db.Driver.AskThreads.ReadByIdAsync(userThread.Id).ConfigureAwait(false))!.CliPermissionPolicy, "policy unchanged");
+                AssertNull((await h.Db.Driver.Conversations.ReadByIdAsync(userThread.Id).ConfigureAwait(false))!.CliPermissionPolicy, "policy unchanged");
                 await svc.DecideAsync(user, userPending.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.Deny }).ConfigureAwait(false);
                 AssertFalse((await userPrompt.ConfigureAwait(false)).Allowed, "denied");
             }));
 
-            cases.Add(Case("captain_sessions_never_decide", "A caller with a mission- or thread-scoped session cannot see, decide, or remember a request, even as an admin", async () =>
+            cases.Add(Case("captain_sessions_never_decide", "A caller with a mission- or conversation-scoped session cannot see, decide, or remember a request, even as an admin", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
-                AskThread thread = await NewThreadAsync(h, "usr_cpo6").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cpo6").ConfigureAwait(false);
                 Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput);
                 CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
 
                 AuthContext threadCaptain = AuthContext.Authenticated(Constants.DefaultTenantId, "usr_cpo6", true, true, "Token");
-                threadCaptain.AskThreadId = thread.Id;
+                threadCaptain.ConversationId = thread.Id;
                 AuthContext missionCaptain = AuthContext.Authenticated(Constants.DefaultTenantId, "usr_cpo6", false, true, "Token");
                 missionCaptain.MissionId = "msn_x";
                 foreach (AuthContext captain in new[] { threadCaptain, missionCaptain })
@@ -449,7 +471,7 @@ namespace Test.Shared.Suites.Services
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
-                AskThread thread = await NewThreadAsync(h, "usr_cpo7").ConfigureAwait(false);
+                Conversation thread = await NewThreadAsync(h, "usr_cpo7").ConfigureAwait(false);
                 Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, null), "WebFetch", "{\"url\":\"https://example.com/x\"}");
                 CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
 
@@ -457,7 +479,7 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<KeyNotFoundException>(() => svc.GetAsync(stranger, pending.Id), "invisible across tenants").ConfigureAwait(false);
                 AssertEqual(0, (await svc.ListAsync(stranger, null).ConfigureAwait(false)).Count);
                 AuthContext global = AuthContext.Authenticated("ten_other", "usr_global", true, true, "Test");
-                AssertEqual(1, (await svc.ListAsync(global, new CliPermissionRequestQuery { ThreadId = thread.Id }).ConfigureAwait(false)).Count, "global admin sees every tenant");
+                AssertEqual(1, (await svc.ListAsync(global, new CliPermissionRequestQuery { ConversationId = thread.Id }).ConfigureAwait(false)).Count, "global admin sees every tenant");
                 await svc.DecideAsync(global, pending.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.AllowAndRemember, RuleScope = CliPermissionRuleScopeEnum.Global }).ConfigureAwait(false);
                 AssertTrue((await prompt.ConfigureAwait(false)).Allowed);
                 CliPermissionRule remembered = (await h.Db.Driver.CliPermissionRules.EnumerateAsync(new CliPermissionRuleQuery()).ConfigureAwait(false)).Single();
@@ -477,17 +499,17 @@ namespace Test.Shared.Suites.Services
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
                 AuthContext user = AskTestHarness.User("usr_cpo8", false);
-                AskThread thread = await h.Threads.CreateThreadAsync(user, null).ConfigureAwait(false);
-                await AssertThrowsAsync<UnauthorizedAccessException>(() => svc.SetThreadPolicyAsync(user, thread.Id, CliPermissionPolicyEnum.Bypass), "a user cannot set Bypass").ConfigureAwait(false);
-                AskThread refused = await svc.SetThreadPolicyAsync(user, thread.Id, CliPermissionPolicyEnum.Refuse).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(user, null).ConfigureAwait(false);
+                await AssertThrowsAsync<UnauthorizedAccessException>(() => SetPolicyAsync(h, user, thread.Id, CliPermissionPolicyEnum.Bypass), "a user cannot set Bypass").ConfigureAwait(false);
+                Conversation refused = await SetPolicyAsync(h, user, thread.Id, CliPermissionPolicyEnum.Refuse).ConfigureAwait(false);
                 AssertEqual(CliPermissionPolicyEnum.Refuse, refused.CliPermissionPolicy);
-                await svc.SetThreadPolicyAsync(user, thread.Id, null).ConfigureAwait(false);
-                AssertNull((await h.Db.Driver.AskThreads.ReadByIdAsync(thread.Id).ConfigureAwait(false))!.CliPermissionPolicy, "cleared");
-                await AssertThrowsAsync<KeyNotFoundException>(() => svc.SetThreadPolicyAsync(AskTestHarness.User("usr_cpz8", true), thread.Id, CliPermissionPolicyEnum.Refuse), "only the owner").ConfigureAwait(false);
+                await SetPolicyAsync(h, user, thread.Id, null).ConfigureAwait(false);
+                AssertNull((await h.Db.Driver.Conversations.ReadByIdAsync(thread.Id).ConfigureAwait(false))!.CliPermissionPolicy, "cleared");
+                AssertNull(await h.Threads.UpdateConversationAsync(AskTestHarness.User("usr_cpz8", true), thread.Id, new ConversationUpdateRequest { CliPermissionPolicy = CliPermissionPolicyEnum.Refuse }).ConfigureAwait(false), "only the owner");
 
                 AuthContext adminOwner = AskTestHarness.User("usr_cpa8", true);
-                AskThread adminThread = await h.Threads.CreateThreadAsync(adminOwner, null).ConfigureAwait(false);
-                AskThread bypassed = await svc.SetThreadPolicyAsync(adminOwner, adminThread.Id, CliPermissionPolicyEnum.Bypass).ConfigureAwait(false);
+                Conversation adminThread = await h.Threads.CreateConversationAsync(adminOwner, null).ConfigureAwait(false);
+                Conversation bypassed = await SetPolicyAsync(h, adminOwner, adminThread.Id, CliPermissionPolicyEnum.Bypass).ConfigureAwait(false);
                 AssertEqual(CliPermissionPolicyEnum.Bypass, bypassed.CliPermissionPolicy, "a tenant admin may set Bypass on their own thread");
 
                 Captain captain = await h.Db.Driver.Captains.CreateAsync(new Captain("cp-cap-8") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
@@ -506,57 +528,57 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("pending_wait_waits_for_the_card", "A test waiting for a thread prompt's pending request returns only once its Ask card exists (the window between storing the request and posting its card)", async () =>
             {
                 // PromptAsync stores the request as Pending, then posts the Ask card (card message, then MessageId). The
-                // E2E denial case waited for the first Pending row and then read the thread's messages, so under load it
+                // E2E denial case waited for the first Pending row and then read the conversation's messages, so under load it
                 // landed in that window and Single(Kind == CliPermission) threw "Sequence contains no matching
                 // element". This holds the window open deterministically: the request is stored without its card.
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 AuthContext owner = AskTestHarness.User("usr_cpo11", false);
-                AskThread thread = await h.Threads.CreateThreadAsync(owner, null).ConfigureAwait(false);
-                CliPermissionRequest request = new CliPermissionRequest { TenantId = thread.TenantId, UserId = thread.UserId, ThreadId = thread.Id, ToolName = "WebFetch", SummaryText = "https://example.com/x", ExpiresUtc = DateTime.UtcNow.AddMinutes(5) };
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, null).ConfigureAwait(false);
+                CliPermissionRequest request = new CliPermissionRequest { TenantId = thread.TenantId, UserId = thread.UserId, ConversationId = thread.Id, ToolName = "WebFetch", SummaryText = "https://example.com/x", ExpiresUtc = DateTime.UtcNow.AddMinutes(5) };
                 request = await h.Db.Driver.CliPermissionRequests.CreateAsync(request).ConfigureAwait(false);
 
-                List<CliPermissionRequest> listed = await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ThreadId = thread.Id, Status = CliPermissionRequestStatusEnum.Pending }).ConfigureAwait(false);
+                List<CliPermissionRequest> listed = await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ConversationId = thread.Id, Status = CliPermissionRequestStatusEnum.Pending }).ConfigureAwait(false);
                 AssertEqual(1, listed.Count, "inside the window the request is already listed as Pending");
-                AskMessagePage before = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new AskMessageEnumerateRequest()).ConfigureAwait(false))!;
-                AssertFalse(before.Messages.Any(m => m.Kind == AskMessageKindEnum.CliPermission), "but its card does not exist yet (where the old wait let the test read)");
+                ConversationMessagePage before = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new ConversationMessageEnumerateRequest()).ConfigureAwait(false))!;
+                AssertFalse(before.Messages.Any(m => m.Kind == ConversationMessageKindEnum.CliPermission), "but its card does not exist yet (where the old wait let the test read)");
                 AssertNull(CliPermissionPendingWait.FirstWithCard(listed), "the wait does not return a request whose card is not posted");
 
                 Task<CliPermissionRequest> waited = WaitForPendingAsync(h, thread.Id);
                 AssertFalse(waited.IsCompleted, "still waiting inside the window");
 
-                AskMessage card = new AskMessage { Role = AskMessageRoleEnum.System, Kind = AskMessageKindEnum.CliPermission, ContentText = "WebFetch: https://example.com/x" };
+                ConversationMessage card = new ConversationMessage { Role = ConversationMessageRoleEnum.System, Kind = ConversationMessageKindEnum.CliPermission, ContentText = "WebFetch: https://example.com/x" };
                 card = await h.Threads.AppendCliPermissionCardAsync(thread, card, request).ConfigureAwait(false);
 
                 CliPermissionRequest pending = await waited.ConfigureAwait(false);
                 AssertEqual(request.Id, pending.Id);
                 AssertEqual(card.Id, pending.MessageId, "returned with its card linked");
-                AskMessagePage after = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new AskMessageEnumerateRequest()).ConfigureAwait(false))!;
-                AskMessage shown = after.Messages.Single(m => m.Kind == AskMessageKindEnum.CliPermission);
+                ConversationMessagePage after = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new ConversationMessageEnumerateRequest()).ConfigureAwait(false))!;
+                ConversationMessage shown = after.Messages.Single(m => m.Kind == ConversationMessageKindEnum.CliPermission);
                 AssertEqual(request.Id, shown.CliPermissionRequest!.Id, "the card is readable once the wait returns");
             }));
 
-            cases.Add(Case("live_card_says_whether_the_owner_can_decide", "The ask.message that announces a permission card carries CanDecide for the thread owner (an admin owner gets the buttons without reloading)", async () =>
+            cases.Add(Case("live_card_says_whether_the_owner_can_decide", "The conversation.message that announces a permission card carries CanDecide for the conversation's owner (an admin owner gets the buttons without reloading)", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 List<object> announced = new List<object>();
-                h.Threads.OnUserEvent = (tenantId, userId, eventType, payload) => { if (eventType == "ask.message") lock (announced) announced.Add(payload); };
+                h.Threads.OnUserEvent = (tenantId, userId, eventType, payload) => { if (eventType == "conversation.message") lock (announced) announced.Add(payload); };
 
                 foreach (bool admin in new[] { true, false })
                 {
                     string userId = admin ? "usr_cpo_admin" : "usr_cpo_plain";
                     UserMaster user = new UserMaster(Constants.DefaultTenantId, userId + "@example.com", "pw") { Id = userId, IsAdmin = admin };
                     await h.Db.Driver.Users.CreateAsync(user).ConfigureAwait(false);
-                    AskThread thread = await h.Threads.CreateThreadAsync(AskTestHarness.User(userId, admin), null).ConfigureAwait(false);
-                    CliPermissionRequest request = new CliPermissionRequest { TenantId = thread.TenantId, UserId = thread.UserId, ThreadId = thread.Id, ToolName = "run_process", SummaryText = "ls", ExpiresUtc = DateTime.UtcNow.AddMinutes(5) };
+                    Conversation thread = await h.Threads.CreateConversationAsync(AskTestHarness.User(userId, admin), null).ConfigureAwait(false);
+                    CliPermissionRequest request = new CliPermissionRequest { TenantId = thread.TenantId, UserId = thread.UserId, ConversationId = thread.Id, ToolName = "run_process", SummaryText = "ls", ExpiresUtc = DateTime.UtcNow.AddMinutes(5) };
                     request = await h.Db.Driver.CliPermissionRequests.CreateAsync(request).ConfigureAwait(false);
 
                     lock (announced) announced.Clear();
-                    AskMessage card = new AskMessage { Role = AskMessageRoleEnum.System, Kind = AskMessageKindEnum.CliPermission, ContentText = "run_process: ls" };
+                    ConversationMessage card = new ConversationMessage { Role = ConversationMessageRoleEnum.System, Kind = ConversationMessageKindEnum.CliPermission, ContentText = "run_process: ls" };
                     card = await h.Threads.AppendCliPermissionCardAsync(thread, card, request).ConfigureAwait(false);
 
                     AssertEqual(admin, card.CliPermissionRequest!.CanDecide, "announced card CanDecide for " + (admin ? "an admin" : "a non-admin") + " owner");
                     AssertEqual(admin, card.CliPermissionRequest.CanRemember, "announced card CanRemember");
-                    AssertEqual(1, announced.Count, "one ask.message");
+                    AssertEqual(1, announced.Count, "one conversation.message");
                 }
             }));
 
@@ -577,7 +599,7 @@ namespace Test.Shared.Suites.Services
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
                 AuthContext owner = AskTestHarness.User("usr_cpo10", false);
-                AskThread thread = await h.Threads.CreateThreadAsync(owner, null).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, null).ConfigureAwait(false);
                 Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, null), "Bash", BashInput);
                 CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
                 InboxService inbox = new InboxService(h.Db.Driver, h.Logging, h.Settings);
@@ -606,30 +628,30 @@ namespace Test.Shared.Suites.Services
                 h.Turns.CliPermissions = svc;
                 AuthContext owner = AskTestHarness.User("usr_cpo11", true);
                 Captain captain = await h.Db.Driver.Captains.CreateAsync(new Captain("cp-cap-11") { TenantId = Constants.DefaultTenantId, Runtime = AgentRuntimeEnum.ClaudeCode }).ConfigureAwait(false);
-                AskThread thread = await h.Threads.CreateThreadAsync(owner, new AskThreadCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
-                AskThread? read = await h.Threads.GetThreadAsync(owner, thread.Id).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                Conversation? read = await h.Threads.GetConversationAsync(owner, thread.Id).ConfigureAwait(false);
                 AssertEqual(CliPermissionPolicyEnum.ApproveInArmada, read!.CliPermission!.Effective, "thread reports its resolved policy");
 
-                h.Runner.ToolCalls = new List<AskMessageToolCall> { new AskMessageToolCall { CallId = "toolu_9", ToolName = "Bash", Ok = false, ResultText = "refused", PermissionDenied = true } };
+                h.Runner.ToolCalls = new List<ConversationToolCall> { new ConversationToolCall { CallId = "toolu_9", ToolName = "Bash", Ok = false, ResultText = "refused", PermissionDenied = true } };
                 CaptainChatTurnOptions first = await RunTurnAsync(h, owner, thread.Id).ConfigureAwait(false);
                 AssertEqual(CliPermissionPolicyEnum.ApproveInArmada, first.CliPermissionPolicy);
                 AssertFalse(CaptainRuntimeOptions.GetAutoApprove(first.Captain), "no bypass flag");
-                AssertEqual(h.Settings.Permissions.PromptTimeoutSeconds, first.PermissionPromptTimeoutSeconds);
-                AskMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new AskMessageEnumerateRequest()).ConfigureAwait(false))!;
-                List<AskMessageToolCall> allCalls = new List<AskMessageToolCall>();
-                foreach (AskMessage m in page.Messages.Where(x => x.ToolCallCount > 0)) allCalls.AddRange(await h.ToolCallsAsync(owner, m).ConfigureAwait(false));
-                AskMessageToolCall persisted = allCalls.Single(c => c.CallId == "toolu_9");
+                AssertEqual(h.Settings.Permissions.PromptParkSeconds, first.PermissionPromptTimeoutSeconds);
+                ConversationMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, new ConversationMessageEnumerateRequest()).ConfigureAwait(false))!;
+                List<ConversationToolCall> allCalls = new List<ConversationToolCall>();
+                foreach (ConversationMessage m in page.Messages.Where(x => x.ToolCallCount > 0)) allCalls.AddRange(await h.ToolCallsAsync(owner, m).ConfigureAwait(false));
+                ConversationToolCall persisted = allCalls.Single(c => c.CallId == "toolu_9");
                 AssertEqual(true, persisted.PermissionDenied, "permission denial persisted with the reply");
 
-                await svc.SetThreadPolicyAsync(owner, thread.Id, CliPermissionPolicyEnum.Bypass).ConfigureAwait(false);
-                h.Runner.ToolCalls = new List<AskMessageToolCall>();
+                await SetPolicyAsync(h, owner, thread.Id, CliPermissionPolicyEnum.Bypass).ConfigureAwait(false);
+                h.Runner.ToolCalls = new List<ConversationToolCall>();
                 CaptainChatTurnOptions second = await RunTurnAsync(h, owner, thread.Id).ConfigureAwait(false);
                 AssertEqual(CliPermissionPolicyEnum.Bypass, second.CliPermissionPolicy);
                 AssertTrue(CaptainRuntimeOptions.GetAutoApprove(second.Captain), "Bypass launches with the bypass flag");
 
-                await svc.SetThreadPolicyAsync(owner, thread.Id, null).ConfigureAwait(false);
+                await SetPolicyAsync(h, owner, thread.Id, null).ConfigureAwait(false);
                 h.Runner.Gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                await h.Turns.SendMessageAsync(owner, thread.Id, new AskMessageSendRequest { Content = "push it" }).ConfigureAwait(false);
+                await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "push it" }).ConfigureAwait(false);
                 Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(ThreadContext(thread, captain), "Bash", BashInput);
                 await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
                 h.Runner.Gate.TrySetResult(true);
@@ -637,11 +659,11 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(CliPermissionRequestStatusEnum.Cancelled, outcome.Request!.Status, "the turn's end cancels its pending prompt");
             }));
 
-            cases.Add(Case("ask_gate_exempts_the_prompt_and_refuses_decisions", "In an Ask thread the prompt tool runs without a proposal and decision tools are refused, never proposed", async () =>
+            cases.Add(Case("ask_gate_exempts_the_prompt_and_refuses_decisions", "In a conversation the prompt tool runs without a proposal and decision tools are refused, never proposed", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 AuthContext owner = AskTestHarness.User("usr_cpo12", true);
-                AskThread thread = await h.Threads.CreateThreadAsync(owner, null).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, null).ConfigureAwait(false);
                 h.RegisterStub("cli_permission_prompt", _ => new { behavior = "allow" });
                 h.RegisterStub("decide_cli_permission_request", _ => new { decided = true });
                 h.RegisterStub("create_cli_permission_rule", _ => new { created = true });
@@ -658,7 +680,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(0, h.Invocations.Count(i => i.ToolName == tool), tool + " never ran");
                 }
 
-                AssertEqual(0, (await h.Db.Driver.AskActionProposals.EnumerateByThreadAsync(Constants.DefaultTenantId, thread.Id, null).ConfigureAwait(false)).Count, "nothing proposed");
+                AssertEqual(0, (await h.Db.Driver.Proposals.EnumerateByConversationAsync(Constants.DefaultTenantId, thread.Id, null).ConfigureAwait(false)).Count, "nothing proposed");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "CLI permission service", cases: cases);
@@ -668,10 +690,15 @@ namespace Test.Shared.Suites.Services
 
         #region Private-Methods
 
+        private static async Task<Conversation> SetPolicyAsync(AskTestHarness h, AuthContext caller, string conversationId, CliPermissionPolicyEnum? policy)
+        {
+            return (await h.Threads.UpdateConversationAsync(caller, conversationId, new ConversationUpdateRequest { CliPermissionPolicy = policy, CliPermissionPolicySpecified = true }).ConfigureAwait(false))!;
+        }
+
         private static CliPermissionService Service(AskTestHarness h)
         {
             CliPermissionService svc = new CliPermissionService(h.Db.Driver, h.Settings, h.Logging);
-            svc.AskThreads = h.Threads;
+            svc.Conversations = h.Threads;
             return svc;
         }
 
@@ -680,18 +707,18 @@ namespace Test.Shared.Suites.Services
             return AskTestHarness.User(userId, true);
         }
 
-        private static async Task<AskThread> NewThreadAsync(AskTestHarness h, string userId)
+        private static async Task<Conversation> NewThreadAsync(AskTestHarness h, string userId)
         {
-            return await h.Threads.CreateThreadAsync(AskTestHarness.User(userId, false), null).ConfigureAwait(false);
+            return await h.Threads.CreateConversationAsync(AskTestHarness.User(userId, false), null).ConfigureAwait(false);
         }
 
-        private static CliPermissionPromptContext ThreadContext(AskThread thread, Captain? captain)
+        private static CliPermissionPromptContext ThreadContext(Conversation thread, Captain? captain)
         {
             return new CliPermissionPromptContext
             {
                 TenantId = thread.TenantId,
                 UserId = thread.UserId,
-                ThreadId = thread.Id,
+                ConversationId = thread.Id,
                 CaptainId = captain?.Id,
                 Runtime = AgentRuntimeEnum.ClaudeCode
             };
@@ -706,12 +733,12 @@ namespace Test.Shared.Suites.Services
             return await gate.EnterAsync().ConfigureAwait(false);
         }
 
-        private static async Task<CliPermissionRequest> WaitForPendingAsync(AskTestHarness h, string threadId)
+        private static async Task<CliPermissionRequest> WaitForPendingAsync(AskTestHarness h, string conversationId)
         {
             CliPermissionRequest? found = null;
             bool ok = await AskTestHarness.WaitUntilAsync(async () =>
             {
-                List<CliPermissionRequest> pending = await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ThreadId = threadId, Status = CliPermissionRequestStatusEnum.Pending }).ConfigureAwait(false);
+                List<CliPermissionRequest> pending = await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ConversationId = conversationId, Status = CliPermissionRequestStatusEnum.Pending }).ConfigureAwait(false);
                 found = CliPermissionPendingWait.FirstWithCard(pending);
                 return found != null;
             }, 10000).ConfigureAwait(false);
@@ -722,22 +749,22 @@ namespace Test.Shared.Suites.Services
         private static async Task<CliPermissionPromptOutcome> PromptWithQuickDecisionAsync(CliPermissionService svc, AskTestHarness h, CliPermissionPromptContext context, string tool, string input, AuthContext admin, CliPermissionDecisionEnum decision)
         {
             Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(context, tool, input);
-            CliPermissionRequest pending = await WaitForPendingAsync(h, context.ThreadId!).ConfigureAwait(false);
+            CliPermissionRequest pending = await WaitForPendingAsync(h, context.ConversationId!).ConfigureAwait(false);
             await svc.DecideAsync(admin, pending.Id, new CliPermissionDecisionRequest { Decision = decision }).ConfigureAwait(false);
             return await prompt.ConfigureAwait(false);
         }
 
-        private static async Task<CaptainChatTurnOptions> RunTurnAsync(AskTestHarness h, AuthContext owner, string threadId)
+        private static async Task<CaptainChatTurnOptions> RunTurnAsync(AskTestHarness h, AuthContext owner, string conversationId)
         {
             int before;
             lock (h.Runner.Calls) before = h.Runner.Calls.Count;
             h.Runner.Reply = "ok";
-            await h.Turns.SendMessageAsync(owner, threadId, new AskMessageSendRequest { Content = "hello" }).ConfigureAwait(false);
+            await h.Turns.SendMessageAsync(owner, conversationId, new ConversationMessageSendRequest { Content = "hello" }).ConfigureAwait(false);
             bool done = await AskTestHarness.WaitUntilAsync(() =>
             {
                 int count;
                 lock (h.Runner.Calls) count = h.Runner.Calls.Count;
-                return Task.FromResult(count > before && h.Turns.ActiveTurnId(threadId) == null);
+                return Task.FromResult(count > before && h.Turns.ActiveTurnId(conversationId) == null);
             }, 10000).ConfigureAwait(false);
             AssertTrue(done, "turn finished");
             lock (h.Runner.Calls) return h.Runner.Calls.Last();
@@ -783,7 +810,7 @@ namespace Test.Shared.Suites.Services
             return events;
         }
 
-        private static async Task AssertDeliveryFailedAsync(AskTestHarness h, CliPermissionService svc, CliPermissionPromptOutcome outcome, string threadId)
+        private static async Task AssertDeliveryFailedAsync(AskTestHarness h, CliPermissionService svc, CliPermissionPromptOutcome outcome, string conversationId)
         {
             AssertNotNull(outcome.Request, "the request is returned");
             CliPermissionRequest? stored = await h.Db.Driver.CliPermissionRequests.ReadAsync(outcome.Request!.Id).ConfigureAwait(false);
@@ -793,7 +820,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(outcome.Message, stored.DecisionMessage, "the reason is stored");
             AssertNotNull(stored.DecidedUtc, "decided");
             AssertNull(stored.MessageId, "no card");
-            AssertEqual(0, (await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ThreadId = threadId, Status = CliPermissionRequestStatusEnum.Pending }).ConfigureAwait(false)).Count, "nothing pending");
+            AssertEqual(0, (await h.Db.Driver.CliPermissionRequests.EnumerateAsync(new CliPermissionRequestQuery { ConversationId = conversationId, Status = CliPermissionRequestStatusEnum.Pending }).ConfigureAwait(false)).Count, "nothing pending");
             AssertEqual(0, svc.WaitingCount, "nothing waiting");
             AssertEqual(0, svc.GetInFlightPrompts().Count, "nothing in flight");
             await AssertThrowsAsync<InvalidOperationException>(() => svc.DecideAsync(TenantAdmin("usr_cpa_df"), stored.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.AllowOnce }), "cannot be allowed afterwards").ConfigureAwait(false);

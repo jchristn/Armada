@@ -48,7 +48,7 @@ namespace Test.Shared.Suites.E2E
         {
             E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
             List<MetricMeasurement> seen = new List<MetricMeasurement>();
-            using (WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false))
+            using (WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false))
             using (MeterListener listener = new MeterListener())
             {
                 listener.InstrumentPublished = (instrument, current) =>

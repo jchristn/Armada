@@ -7,6 +7,7 @@ import { NotificationProvider } from './context/NotificationContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
 import AppRoutes from './AppRoutes';
+import ElevationPrompt from './components/ElevationPrompt';
 import './App.css';
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
               </BrowserRouter>
             </NotificationProvider>
           </WebSocketProvider>
+          <ElevationPrompt />
         </AuthProvider>
       </ThemeProvider>
     </LocaleProvider>

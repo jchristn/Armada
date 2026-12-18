@@ -50,23 +50,27 @@ namespace Test.Shared.Suites.E2E
                         AssertStatusCode(HttpStatusCode.OK, get, "GET settings");
                         RetentionSettingsEnvelope before = await JsonHelper.DeserializeAsync<RetentionSettingsEnvelope>(get).ConfigureAwait(false);
                         AssertNotNull(before.Retention, "Retention group returned");
-                        AssertEqual(90, before.Retention!.AskThreadArchiveAfterDays, "archive default");
-                        AssertEqual(0, before.Retention.AskThreadDeleteAfterDays, "delete default");
+                        AssertEqual(90, before.Retention!.ConversationArchiveAfterDays, "archive default");
+                        AssertEqual(0, before.Retention.ConversationDeleteAfterDays, "delete default");
                         AssertEqual(30, before.Retention.JobRetentionDays, "jobs default");
                         AssertEqual(90, before.Retention.ImportBatchRetentionDays, "imports default");
 
                         HttpResponseMessage put = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new
                         {
-                            Retention = new { AskThreadArchiveAfterDays = 30, AskThreadDeleteAfterDays = 99999, JobRetentionDays = -5 }
+                            Retention = new { ConversationArchiveAfterDays = 30, ConversationDeleteAfterDays = 99999, JobRetentionDays = -5 }
                         }), ct).ConfigureAwait(false);
                         AssertStatusCode(HttpStatusCode.OK, put, "PUT settings");
                         RetentionSettingsEnvelope after = await JsonHelper.DeserializeAsync<RetentionSettingsEnvelope>(put).ConfigureAwait(false);
-                        AssertEqual(30, after.Retention!.AskThreadArchiveAfterDays, "archive updated");
-                        AssertEqual(3650, after.Retention.AskThreadDeleteAfterDays, "delete clamped to 3650");
+                        AssertEqual(30, after.Retention!.ConversationArchiveAfterDays, "archive updated");
+                        AssertEqual(3650, after.Retention.ConversationDeleteAfterDays, "delete clamped to 3650");
                         AssertEqual(0, after.Retention.JobRetentionDays, "negative clamped to 0 (never)");
                         AssertEqual(90, after.Retention.ImportBatchRetentionDays, "omitted field takes its default");
 
-                        AssertEqual(30, server.Settings.Retention.AskThreadArchiveAfterDays, "applied live to the running server");
+                        AssertEqual(30, server.Settings.Retention.ConversationArchiveAfterDays, "applied live to the running server");
+                        AssertEqual(90, after.Retention.AgentAuditRetentionDays, "audit default");
+                        using (HttpResponseMessage audit = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { Retention = new { ConversationArchiveAfterDays = 30, ConversationDeleteAfterDays = 3650, AgentAuditRetentionDays = 365 } }), ct).ConfigureAwait(false)) AssertStatusCode(HttpStatusCode.OK, audit, "audit retention");
+                        using (HttpResponseMessage older = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { Retention = new { ConversationArchiveAfterDays = 30, ConversationDeleteAfterDays = 3650 } }), ct).ConfigureAwait(false)) AssertStatusCode(HttpStatusCode.OK, older, "a client without the field");
+                        AssertEqual(365, server.Settings.Retention.AgentAuditRetentionDays, "a client that does not know the field leaves it");
                         using (HttpResponseMessage keepHistory = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { DataRetentionDays = 60, RequestHistoryRetentionDays = 60 }), ct).ConfigureAwait(false)) AssertStatusCode(HttpStatusCode.OK, keepHistory, "historical chart retention");
                         AssertEqual(60, server.Settings.DataRetentionDays, "mission history retained");
                         AssertEqual(60, server.Settings.RequestHistoryRetentionDays, "API history retained");
@@ -76,14 +80,14 @@ namespace Test.Shared.Suites.E2E
                         string settingsFile = Path.Combine(dataDir, "settings.json");
                         AssertTrue(File.Exists(settingsFile), "persisted to the server's settings file");
                         ArmadaSettings reloaded = await ArmadaSettings.LoadAsync(settingsFile).ConfigureAwait(false);
-                        AssertEqual(30, reloaded.Retention.AskThreadArchiveAfterDays, "persisted archive days");
+                        AssertEqual(30, reloaded.Retention.ConversationArchiveAfterDays, "persisted archive days");
                         AssertEqual(60, reloaded.DataRetentionDays, "persisted mission history retention");
                         AssertEqual(60, reloaded.RequestHistoryRetentionDays, "persisted API history retention");
-                        AssertEqual(3650, reloaded.Retention.AskThreadDeleteAfterDays, "persisted delete days");
+                        AssertEqual(3650, reloaded.Retention.ConversationDeleteAfterDays, "persisted delete days");
 
                         HttpResponseMessage untouched = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { MaxCaptains = 3 }), ct).ConfigureAwait(false);
                         RetentionSettingsEnvelope kept = await JsonHelper.DeserializeAsync<RetentionSettingsEnvelope>(untouched).ConfigureAwait(false);
-                        AssertEqual(30, kept.Retention!.AskThreadArchiveAfterDays, "a PUT without Retention leaves it unchanged");
+                        AssertEqual(30, kept.Retention!.ConversationArchiveAfterDays, "a PUT without Retention leaves it unchanged");
                     }
                 },
                 tags: new List<string> { TestTags.Positive, TestTags.EndToEnd }));

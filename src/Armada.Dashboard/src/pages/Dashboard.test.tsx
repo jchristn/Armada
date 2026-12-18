@@ -10,14 +10,14 @@ import {
   listCaptains,
   listFleets,
   listMissionSummaries,
-  listVessels, getHealth } from '@armada/client';
+  listVessels, getHealth } from 'armada-ai-client';
 import type {
   EnumerationResult,
   MissionHistorySummaryResult,
   MissionSummary,
   VesselHealthSummary,
   WebSocketMessage,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 const { handlers, socketValue, localeValue, authValue } = vi.hoisted(() => {
   const handlers = new Set<(message: WebSocketMessage) => void>();
@@ -46,7 +46,7 @@ const { handlers, socketValue, localeValue, authValue } = vi.hoisted(() => {
   return { handlers, socketValue, localeValue, authValue };
 });
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getStatus: vi.fn(),
   listMissionSummaries: vi.fn(),
   listVessels: vi.fn(),

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { FleetAction } from '@armada/client/types/models';
+import type { FleetAction } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DialogShell from '../shared/DialogShell';
 import { KIND_LABELS, isReportOnly } from '../../lib/fleetActionLabels';

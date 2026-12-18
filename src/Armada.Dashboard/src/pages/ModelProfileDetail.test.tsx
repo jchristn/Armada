@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ModelProfileDetail from './ModelProfileDetail';
 import ModelProfiles from './ModelProfiles';
-import { getModelProfile, listModelProfiles, updateModelProfile } from '@armada/client';
+import { getModelProfile, listModelProfiles, updateModelProfile } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
-import type { ModelProfile } from '@armada/client/types/models';
+import type { ModelProfile } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getModelProfile: vi.fn(),
   listModelProfiles: vi.fn(),
   updateModelProfile: vi.fn(),

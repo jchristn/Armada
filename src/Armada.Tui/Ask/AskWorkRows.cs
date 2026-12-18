@@ -19,12 +19,12 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Mission rows (voyage and mission work), in creation order.
         /// </summary>
-        public List<AskWorkMissionSnapshot> Missions { get; set; } = new List<AskWorkMissionSnapshot>();
+        public List<TrackedWorkMissionSnapshot> Missions { get; set; } = new List<TrackedWorkMissionSnapshot>();
 
         /// <summary>
         /// Target rows (fleet action runs), by vessel name.
         /// </summary>
-        public List<AskWorkTargetSnapshot> Targets { get; set; } = new List<AskWorkTargetSnapshot>();
+        public List<TrackedWorkTargetSnapshot> Targets { get; set; } = new List<TrackedWorkTargetSnapshot>();
 
         /// <summary>
         /// Number of rows on the server (every page).

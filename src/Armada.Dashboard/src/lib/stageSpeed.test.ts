@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatStageDuration, slowCaptainMap, slowEmployees } from './stageSpeed';
-import type { CaptainStageSpeed, StageSpeedReport } from '@armada/client/types/models';
+import type { CaptainStageSpeed, StageSpeedReport } from 'armada-ai-client/types/models';
 
 function speed(captainId: string, slow: boolean): CaptainStageSpeed {
   return {

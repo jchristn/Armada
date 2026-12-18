@@ -6,6 +6,8 @@ Since v1.3.0 a captain runs up to `MaxConcurrency` (JSON `maxConcurrency`) missi
 
 REST, MCP and WebSocket return the server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace them. The singular `CurrentMissionId` and `CurrentDockId` fields were removed: use `ActiveMissionIds`, and each mission's own `DockId` and `ProcessId`.
 
+An Ask Armada turn takes one slot of its captain while it runs, like a mission, and counts against the captain's login, tenant, runtime, endpoint and global limits. With one slot, a captain that is on a mission answers when the mission is done, and the conversation says what it waits for.
+
 A captain takes a new mission only when it is active, has a free slot, holds no exclusive session, and is `Idle` or `Working`. Planning, Refining and Analyzing are exclusive: they start only on a captain with no active missions, and the captain takes no missions while in them. A `Stopping` or `Quarantined` captain takes no new missions; missions already running on it continue. A stalled mission is handled on its own, and the captain becomes `Stalled` (and takes nothing new) only when all of its active missions are stalled. Routing prefers the eligible captain with the fewest active missions (see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#busy-classes-and-exhausted-hierarchies)). For how slots combine with vessel, endpoint, runtime and global limits, see [SCHEDULING.md](SCHEDULING.md#capacity). See also [testing](CONCURRENCY_TESTING.md).
 
 A captain is whatever actually does the work on a mission: a coding-agent CLI that Armada launches as a child
@@ -69,20 +71,20 @@ captain hosts and upgrade them on purpose.
 | Model selection | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | Endpoint model, captain override |
 | Reasoning effort | `MAX_THINKING_TOKENS` | `model_reasoning_effort` | No | No | `--effort` | `--variant` | `--thinking` | `--effort` | PolyPrompt reasoning effort |
 | Resume | Yes | No | No | No | No | No | No | No | No |
-| Isolated launch (`IsolateCaptainLaunch`) | Yes | Yes | Yes | Yes | Yes | No | No | No | Not applicable |
+| Launch keeps the host's Armada entry out | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No: refused while the profile holds one | Not applicable |
 
 A few of those cells need more than one word.
 
 **Ask approval gating** is the one that matters most. Ask threads hold mutating Armada tool calls for a human to
-approve unless the thread is set to auto-approve. That only works when the captain's connection to Armada's MCP server
-carries a thread-scoped session token, because the token is how the server knows which thread a tool call belongs to.
+approve unless the authority of the executive covers them. That only works when the captain's connection to Armada's MCP server
+carries the turn's run token, because the token is how the server knows which thread a tool call belongs to.
 ApiEndpoint captains get the token through `ARMADA_MCP_URL` and `ARMADA_MCP_TOKEN`. Every CLI runtime gets it from
 `CaptainThreadMcpPlanner` for each Ask turn, using the CLI's own per-invocation override so its login stays where the
 CLI expects it (no `HOME`, `CODEX_HOME`, or config-directory redirect). The token travels in the `ARMADA_MCP_TOKEN`
 environment variable and is sent as an `X-Token` header; where the CLI expands environment variables in its MCP
 configuration the token is not written to disk or put on the command line.
 
-| Runtime | How an Ask turn reaches Armada with the thread token | Other Armada entries in the user's config |
+| Runtime | How an Ask turn reaches Armada with its run token | Other Armada entries in the user's config |
 |---------|------------------------------------------------------|--------------------------------------------|
 | Claude Code | `--strict-mcp-config --mcp-config <per-launch file>` (token in the file, deleted when the process exits) | Ignored (strict) |
 | Codex | `-c mcp_servers.<name>={ url, env_http_headers = { "X-Token" = "ARMADA_MCP_TOKEN" }, default_tools_approval_mode = "approve" }` | Disabled with `-c mcp_servers.<alias>.enabled=false`; the scoped entry is named `armada`, or `armada_ask` when the user already has an `armada` entry |
@@ -104,19 +106,28 @@ were verified up to the MCP handshake (the server received the thread token in `
 or model endpoint was available for them. The Codex override uses `default_tools_approval_mode`, which older Codex
 releases may not accept; Mux needs 0.7.0 or newer for `--strict-mcp-config`.
 
-**Mission-scoped tokens.** Missions use the same per-invocation binding. With `Mcp.MissionScopedTokens` on (the
-default), every mission launch mints an MCP-only session token bound to the mission's tenant, owner, and captain,
-valid only while the mission is Assigned or InProgress on that captain, so a mission captain calls Armada as the
-mission's owner rather than as the unauthenticated loopback caller (`Mcp.AllowUnauthenticatedLoopback`, default
-`true`, which only applies while the MCP listener is bound to a loopback hostname). The binding is the one in the table
-above with two differences: no client files are written into the mission's worktree, so Gemini and Cursor missions get
-the token only when `IsolateCaptainLaunch` is on, and with `IsolateCaptainLaunch` on the token rides in the isolated
-configuration described under "How Armada launches each runtime" instead (for Mux the scoped `mcp-servers.json`
-authenticates with the token as an `X-Token` API key; OpenCode has no isolated form, so it keeps the
-`OPENCODE_CONFIG_CONTENT` binding from the table above). ApiEndpoint missions receive
-`ARMADA_MCP_URL` and `ARMADA_MCP_TOKEN`, and Harbor launches bind the token on the Harbor. Because Claude Code's binding
-is `--strict-mcp-config`, a Claude Code mission sees only Armada's MCP server, not other servers in the user's Claude
-Code configuration. Set `Mcp.MissionScopedTokens` to `false` to launch missions without a token.
+<a id="run-tokens"></a>
+**Run tokens.** Missions use the same per-invocation binding. Every mission launch mints a run token for the mission on
+that captain, good only while the mission is Assigned or InProgress there, and revoked when the process exits. A mission
+calls Armada as its employee, with no role of the person it works for; [MCP API](MCP_API.md#run-tokens) lists what it may
+do. The binding is the one in the table above, carried by the isolated configuration described under "How Armada launches
+each runtime". The token is in the environment variable `ARMADA_MCP_TOKEN` and in no file that outlives the run. Gemini and
+Cursor get it as every other CLI does: Cursor and pi through a project file in the worktree that git does not see and that is
+removed after the run. ApiEndpoint missions receive `ARMADA_MCP_URL` and `ARMADA_MCP_TOKEN`, and Harbor launches bind the
+token on the Harbor. A Claude Code, Gemini or Mux mission sees only Armada's MCP server; a Codex, Cursor, OpenCode or pi
+mission still loads the other servers of the CLI's own configuration.
+
+**Captains without a run token.** Antigravity and `Custom` captains cannot be handed one. Such a captain has no Armada tools
+and reports through its output, with the marker lines. It can serve the duties whose result is in the output or the commits:
+`General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability` and `Judge`. Do not give it `Record`, which keeps
+memories through Armada's tools.
+
+**Your own entry never reaches a captain.** `armada mcp install` puts a [harness token](MCP_API.md#harness-tokens) of yours
+into each harness. A captain that loaded that entry would act as you, so every launch keeps it out, and no setting changes
+this. Armada finds the entry by its address, its command or its token, whatever it is called. Antigravity cannot leave an entry of its profile
+out: Armada refuses to start the captain while the profile holds one, and `armada doctor` names the file under
+`Harness entries`. Give such a captain a [runtime login](RUNTIME_LOGINS.md) with its own directory, or remove the entry.
+Captain chat is isolated too and gets no Armada token, so a captain in chat cannot call an Armada tool.
 
 A `Custom` runtime is not gated, and neither is a captain on a server whose MCP listener is off. The dashboard reads
 `askApprovalGated` from `GET /api/v1/captains/{id}/tools`; when it is false, the Ask conversation shows a persistent
@@ -189,7 +200,7 @@ measured on a Harbor.
 | Mux | `--mcp-config` | Yes | Yes | Yes, `--strict-mcp-config` |
 | OpenCode | `OPENCODE_CONFIG_CONTENT` | Yes | Yes | Yes, by turning the entry off |
 | pi | Project `.pi/mcp.json` with `--approve` | Yes | Yes | Yes, by redefining the entry |
-| Antigravity | No: only the login's `config/mcp_config.json` | Not over HTTP, which sends `${VAR}` as written. A stdio server it starts does inherit the run's environment | Yes | No |
+| Antigravity | No: only the login's `config/mcp_config.json` | Not over HTTP, which sends `${VAR}` as written. A stdio server it starts does inherit the run's environment | Yes | No: the launch is refused |
 | ApiEndpoint | Only Armada's own server today | Yes | Starts none | Yes, it reads no host file |
 | Custom | No | No | | No |
 
@@ -233,7 +244,7 @@ Harbor, the turn runs on the Admiral host as before. On a Harbor:
   refinement turns run in the dock's or vessel's path when it exists on the Harbor host, otherwise in such a scratch
   directory; their Admiral-side context file is inlined into the prompt. A Model Context build needs the repository, so
   it runs in the dock's path and fails when that path does not exist on the Harbor host.
-- The turn's thread-scoped MCP token is bound on the Harbor against `harbor.advertisedMcpBaseUrl`, as for missions, so
+- The turn's run token is bound on the Harbor against `harbor.advertisedMcpBaseUrl`, as for missions, so
   that URL must be reachable from the Harbor host. Only a plain `http://host:port/mcp` URL can be bound per launch; with
   any other form (for example `https://`) the CLI gets the token in `ARMADA_MCP_TOKEN` but no Armada MCP server.
 - `ApproveInArmada` works for Claude Code and Mux when the Harbor advertises the `cli-permission-prompt` capability for
@@ -256,10 +267,12 @@ wrappers, and `cmd.exe` truncates a multi-line argument at the first newline; st
 CLI launches also set `MSBUILDDISABLENODEREUSE=1` and `DOTNET_CLI_TELEMETRY_OPTOUT=1`, because captains build .NET code
 often and orphaned MSBuild nodes outlive the mission otherwise.
 
-How a captain finds Armada's MCP server depends on `IsolateCaptainLaunch` in `settings.json` (default `false`). With it
-off, the CLI uses its normal user configuration, which is what `armada mcp install` writes. With it on, Armada writes a
-scoped config directory under the system temp directory (`armada/isolation/<captainId>`) that contains only the Armada
-MCP server at `http://<host>:<mcpPort>/mcp` (`localhost` unless the Admiral is bound to another hostname), and points the CLI at it. Each runtime section names the mechanism.
+Every launch is isolated: the captain gets its run token and the Armada MCP server that Armada writes for that launch, and
+never the Armada entry of the person whose machine it is. Armada writes the configuration into a directory of that launch
+under the system temp directory, readable by its own account alone, and removes it after the run. It contains the Armada MCP
+server at `http://<host>:<mcpPort>/mcp` (`localhost` unless the Admiral is bound to another hostname; the advertised URL on a
+Harbor). A launch without a run token, such as captain chat, gets no Armada server. Until 2.0.0 this was the setting
+`IsolateCaptainLaunch`, off by default; the key is now ignored. Each runtime section names the mechanism.
 
 Since 1.6.0 isolation scopes the MCP configuration and nothing else. In 1.5.0 it pointed `CODEX_HOME`, and `HOME` for
 Gemini and Cursor, at the empty scoped directory, which hid the CLI's sign-in and made an isolated captain run signed
@@ -317,13 +330,15 @@ Missions run with `--output-format stream-json` so their progress is visible whi
 Armada's own MCP tools, and refuses any other tool, including shell commands, that the project's Claude Code settings do
 not allow; print mode refuses rather than prompts. Under `ApproveInArmada` the launch adds `--permission-prompt-tool
 mcp__armada__cli_permission_prompt`, so such a tool is sent to Armada and waits for an approver instead of being refused,
-and `MCP_TOOL_TIMEOUT` is raised to `Permissions.PromptTimeoutSeconds` plus two minutes so Claude Code does not abandon
-the waiting call first. Armada sets
+and `MCP_TOOL_TIMEOUT` and `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` are raised to `Permissions.PromptParkSeconds` plus two
+minutes so Claude Code does not abandon the waiting call first (the second one ends a silent call after 300 seconds whatever
+the first one says). Armada sets
 `CLAUDE_CODE_DISABLE_NONINTERACTIVE_HINT=1`, removes `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` so a captain can start
 even when the Admiral itself was launched from inside a Claude Code session, and sets `MAX_THINKING_TOKENS` from the
-captain's reasoning effort. Isolated launches add `--setting-sources project,local --strict-mcp-config --mcp-config
-<dir>/armada-mcp.json`. Ask thread turns, and missions launched with a mission-scoped token, always use that strict
-form with the session token as an `X-Token` header in a per-launch file, which is what makes approval gating work. Claude Code is the only runtime that reports `SupportsResume`.
+captain's reasoning effort. Every launch adds `--setting-sources project,local --strict-mcp-config --mcp-config
+<dir>/armada-mcp.json`, whose `X-Token` header takes the run token from the environment. The user's own
+`~/.claude/settings.json` is therefore not read: an `apiKeyHelper` or `env` that lives only there does not reach a captain, so
+use a [runtime login](RUNTIME_LOGINS.md) for it. Claude Code is the only runtime that reports `SupportsResume`.
 
 Guides: [INSTRUCTIONS_FOR_CLAUDE_CODE.md](INSTRUCTIONS_FOR_CLAUDE_CODE.md),
 [CLAUDE_CODE_AS_ORCHESTRATOR.md](CLAUDE_CODE_AS_ORCHESTRATOR.md).
@@ -342,7 +357,7 @@ alias from `codex exec`, which never prompts). A captain without auto-approve al
 on every OS. `--skip-git-repo-check` lets chat and planning turns start in their
 throwaway directory, which is not a git repository. On Windows, `full-auto` is sent as
 `--dangerously-bypass-approvals-and-sandbox` instead, and a `dangerous` mode sends that flag on every OS. The final reply is read from the
-`--output-last-message` file. Isolated launches keep `CODEX_HOME` where the login puts it (it holds `auth.json`):
+`--output-last-message` file. Launches keep `CODEX_HOME` where the login puts it (it holds `auth.json`):
 they disable every server of that `config.toml` with `-c mcp_servers.<name>.enabled=false` overrides and add a fresh
 Armada entry with one more `-c`. When Armada validates a Codex captain it first runs `git init` in the scratch
 directory, since Codex expects to run inside a git repository.
@@ -357,7 +372,7 @@ gemini [--model <model>] --approval-mode (yolo | auto_edit)
 
 `auto_edit` is used when the captain runs without auto-approve.
 
-Gemini reads the prompt from piped stdin when no `-p` is given. Isolated launches leave `GEMINI_CLI_HOME` and `HOME`
+Gemini reads the prompt from piped stdin when no `-p` is given. Launches leave `GEMINI_CLI_HOME` and `HOME`
 alone (they hold `.gemini/oauth_creds.json`), write a scoped system settings file with the Armada server, point
 `GEMINI_CLI_SYSTEM_SETTINGS_PATH` at it (system settings merge last, so the entry wins), and add
 `--allowed-mcp-server-names armada` to keep every other server out.
@@ -384,8 +399,8 @@ prints (`authentication_error`, `usage_limit_reached`, `model_not_found`); other
 Google RPC status or a network error.
 
 `agy` reads MCP servers only from `<profile>/config/mcp_config.json` (`~/.gemini` unless `--gemini_dir` moves it), so
-isolated launches and Ask approval gating are not expressed for it: redirecting the profile would also move its login.
-Captains use the entry `armada mcp install` writes with `agy mcp add`.
+a run token and Ask approval gating are not expressed for it: redirecting the profile would also move its login. A launch is
+refused while that file holds an Armada entry (see [Captains without a run token](#run-tokens)).
 
 **Logins.** A Google-account login runs with `--gemini_dir <login directory>`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true`
 (on 1.5.18 the SSH indicator alone no longer keeps the token out of the shared OS keyring on macOS), a nonempty
@@ -413,11 +428,9 @@ Guides: [INSTRUCTIONS_FOR_ANTIGRAVITY.md](INSTRUCTIONS_FOR_ANTIGRAVITY.md), [ANT
 cursor-agent -p [--model <model>] [--force] --output-format text
 ```
 
-`--force` is omitted when the captain runs without auto-approve. Isolated launches leave `HOME` alone and write a
+`--force` is omitted when the captain runs without auto-approve. Launches leave `HOME` alone and write a
 project `.cursor/mcp.json` into the dock's working directory that redefines `armada` (and any host alias of it) as the
-scoped server. The file is excluded from git and removed after exit, or the dock's own copy is restored. Outside
-isolation, Cursor's MCP configuration is project-scoped (`.cursor/mcp.json` in the working directory), which is why the
-captain tool inventory often cannot see it.
+scoped server. The file is excluded from git and removed after exit, or the dock's own copy is restored.
 
 Guides: [INSTRUCTIONS_FOR_CURSOR.md](INSTRUCTIONS_FOR_CURSOR.md), [CURSOR_AS_ORCHESTRATOR.md](CURSOR_AS_ORCHESTRATOR.md).
 
@@ -436,9 +449,9 @@ type, temperature, max tokens, system prompt path, approval policy) are stored o
 `MUX_CONFIG_DIR`, then `~/.mux`). An empty, `auto`, or `autoapprove` approval policy becomes `--yolo`; anything else is passed as
 `--approval-policy`. With no policy set and auto-approve off, the policy is `deny`. Mux is the only runtime with a
 named approval policy per captain (`muxApprovalPolicy` on the captain MCP tools); the other runtimes have only the
-on/off `autoApprove` switch. Isolated launches keep `MUX_CONFIG_DIR` where the login puts it (it holds
+on/off policy. Launches keep `MUX_CONFIG_DIR` where the login puts it (it holds
 `endpoints.json`) and pass a scoped `mcp-servers.json` with `--mcp-config` and `--strict-mcp-config`; for a mission with a
-mission-scoped token that document authenticates with the token (API-key auth in `X-Token`).
+run token that document authenticates with the token (API-key auth in `X-Token`).
 Mux is the one CLI runtime that takes the prompt as a positional argument (the last one) rather than on stdin.
 The per-captain `configDirectory` option was removed in 2.0.0. A Mux captain with a config directory of its own is bound
 to a Mux runtime login that names it (see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md)); a captain that still carries the
@@ -459,10 +472,9 @@ removed. A failed model call is an `error` event on stdout, read as a provider e
 the event's own type such as `provider.no-route`); exit 0 after an error event with no later reply counts as a failure.
 OpenCode 2 also dropped `--variant` (the variant is now a `#variant` suffix on `--model`), so a captain with a reasoning
 effort set fails to launch on OpenCode 2 until Armada detects the CLI version; leave reasoning effort Off for an
-OpenCode 2 captain. OpenCode has no entry in the launch isolation planner, so `IsolateCaptainLaunch` does not isolate it (a mission with a
-mission-scoped token still gets the `OPENCODE_CONFIG_CONTENT` token binding); it always reads
-the user's `~/.config/opencode/opencode.json` (or `.jsonc`), where `armada mcp install` writes a `remote` entry under
-`mcp`. It is also missing from `armada doctor` runtime detection, as noted above.
+OpenCode 2 captain. OpenCode
+always reads the user's `~/.config/opencode/opencode.json` (or `.jsonc`), so Armada turns the Armada entry there off through
+`OPENCODE_CONFIG_CONTENT` and adds its own in the same variable. It is also missing from `armada doctor` runtime detection, as noted above.
 
 Guides: [INSTRUCTIONS_FOR_OPENCODE.md](INSTRUCTIONS_FOR_OPENCODE.md),
 [OPENCODE_AS_ORCHESTRATOR.md](OPENCODE_AS_ORCHESTRATOR.md).
@@ -476,7 +488,7 @@ pi -p --mode json --no-session [--approve] [--model <provider/id>] [--thinking <
 
 The prompt goes to stdin (on Windows to a temporary file passed as `@<file>`, because stdin through pi's npm `.cmd`
 wrapper is unverified there) and pi runs in the dock (or turn) working directory; pi has no directory flag.
-`--exclude-tools bash,powershell` is added under the `Refuse` policy (including a captain with auto-approve off), and
+`--exclude-tools bash,powershell` is added under the `Refuse` policy and
 `--extension <bin>/Pi/armada-permission-gate.ts` under `ApproveInArmada` (see the permissions table below). `--approve` is added when Armada
 writes the per-run `.pi/mcp.json` binding, so the headless run trusts the project; it also loads the repository's own
 `.pi/extensions` and `.pi/settings.json`, the same trust a captain already has through `bash`. Mission instructions are
@@ -484,7 +496,8 @@ written to `AGENTS.override.md` (pi loads only one of `AGENTS.override.md`, `AGE
 which carries the repository's `AGENTS.md` (or `CLAUDE.md`). Token usage and cost come from each assistant
 `message_end` usage. pi exits 0 in JSON mode even on a provider error, so Armada treats a final `stopReason` of
 `error`, `aborted`, or `length` (or a missing `agent_end`) as a failure. pi is stopped with SIGTERM and a process tree
-kill, never SIGINT. pi has no entry in the launch isolation planner, so `IsolateCaptainLaunch` does not isolate it.
+kill, never SIGINT. An Armada entry in
+`~/.pi/agent/mcp.json` is redefined by the project `.pi/mcp.json` that Armada writes for the run.
 Windows behavior (the `@file` prompt, Git Bash, the `powershell` tool) is unverified on a real Windows host.
 
 Guides: [INSTRUCTIONS_FOR_PI.md](INSTRUCTIONS_FOR_PI.md), [PI_AS_ORCHESTRATOR.md](PI_AS_ORCHESTRATOR.md).
@@ -496,8 +509,7 @@ the dashboard) and runs a tool-calling loop inside the Admiral, up to 100 iterat
 coding tools: read, write, edit, multi-edit, glob, grep, list and manage directories, file metadata, delete, run
 process, and a task-plan pair. The model comes from the endpoint; a captain-level model overrides it. When Armada
 supplies `ARMADA_MCP_URL` and `ARMADA_MCP_TOKEN`, the loop also connects to Armada's own MCP server as that caller and
-exposes its tools to the model. Ask turns always supply them; missions supply them while `Mcp.MissionScopedTokens` is
-on (the default), and otherwise a mission run by an API-endpoint captain has the coding tools only.
+exposes its tools to the model. Ask turns and missions always supply them.
 
 A run ends when the model replies without calling a tool. The Admiral sets `ARMADA_REQUIRES_COMPLETION_LINE=1` on
 mission launches whose employee must end with `[ARMADA:RESULT] COMPLETE` (every employee except Judge, Architect and
@@ -520,7 +532,7 @@ inference client Armada uses does not expose it.
 
 Armada's MCP catalog has about 270 tools, and their schemas are resent on every model turn (about 62,000 input tokens
 for the whole catalog). A mission launch therefore names the few Armada tools its employee uses in
-`ARMADA_MCP_TOOL_SCOPE` (see [MCP API](MCP_API.md#mission-scoped-captain-calls)); those are sent up front (about 700 to
+`ARMADA_MCP_TOOL_SCOPE` (see [MCP API](MCP_API.md#calls-of-a-mission)); those are sent up front (about 700 to
 900 tokens, 1,800 for the Recorder) and the rest stay available through `armada_discover_mcp_tools`. Without a scope
 (Ask turns), a catalog of more than 32 tools is deferred behind discovery as before. The context-window check that
 compacts earlier tool output counts the tool schemas sent, not only the messages.
@@ -584,24 +596,23 @@ These settings turn the switch off (the full resolution order is under [CLI tool
 
 - **Per captain:** `CliPermissionPolicy` (`Refuse`, `ApproveInArmada`, `Bypass`, or unset to inherit), set with
   `PUT /api/v1/captains/{id}/cli-permission-policy`, the MCP tool `set_captain_cli_permission_policy`, or the captain
-  page in the dashboard (global admins, or tenant admins of the captain's tenant). The older `autoApprove` switch
-  (default `true`) on `create_captain` / `update_captain`, stored in the captain's `runtimeOptionsJson` and shown as the
-  "Auto-approve agent tool use" checkbox on the dashboard and TUI captain forms, still applies when the captain has no
-  `CliPermissionPolicy`: an explicit `true` is `Bypass` and `false` is `Refuse`. With auto-approve off, Claude Code runs
+  page in the dashboard (global admins, or tenant admins of the captain's tenant). Under `Refuse`, Claude Code runs
   with `--permission-mode acceptEdits --allowedTools mcp__armada`, Codex with `--sandbox workspace-write`, Gemini with
   `--approval-mode auto_edit`, Cursor without `--force`, OpenCode without `--auto`, pi with `--exclude-tools bash,powershell`, and Mux with approval policy `deny`
   (unless `muxApprovalPolicy` is set).
-- **Per vessel:** `autoApprove` on `add_vessel` / `update_vessel` (`clearAutoApprove` removes it), shown as "Agent
-  Auto-Approve" on the vessel form (On, Off, or use the captain setting). When set it wins over the captain's setting
-  for missions on that vessel, including Harbor launches: `true` is `Bypass`, and `false` turns a `Bypass` result into
-  `Refuse`.
+- **Per employee:** the same policy on the employee, set with `PUT /api/v1/employees/{id}/cli-permission-policy`, the MCP
+  tool `set_employee_cli_permission_policy`, or the employee page. It wins over the captain the employee runs on.
+- **Per vessel:** a command rule with scope `Vessel` and pattern `*`. A `Deny` rule for every tool turns a `Bypass`
+  launch into `Refuse`.
 - **Server defaults:** `Permissions.MissionDefaultPolicy` (default `Bypass`, the behavior before CLI tool permissions)
-  and `Permissions.AskDefaultPolicy` (default `ApproveInArmada`) in `settings.json` or Settings > CLI Tool Permissions.
-- **Ask Armada:** Ask turns resolve their own policy (the conversation's CLI tools setting, the captain's policy, then
-  `Permissions.AskDefaultPolicy`), and never bypass by default. `Ask.CaptainAutoApprove` (default `false`) decides
-  whether a captain's `Bypass` reaches Ask turns: while it is false, a captain-level `Bypass` and the legacy
-  `autoApprove` switch are ignored for Ask turns, because any authenticated user can start an Ask turn. Set it to `true`
-  only when everyone who can use Ask is trusted with a shell on the Admiral host.
+  and `Permissions.TurnDefaultPolicy` (default `ApproveInArmada`) in `settings.json` or Settings > CLI Tool Permissions.
+- **Ask Armada:** the turns of an executive resolve their own policy: the conversation, the executive, its captain, then
+  `Permissions.TurnDefaultPolicy`. A captain's `Bypass` applies to a turn only when `Permissions.TurnDefaultPolicy` is
+  `Bypass` too, because any signed-in user can start a turn. Set that default to `Bypass` only when everyone who can use
+  Ask Armada is trusted with a shell on the Admiral host.
+
+The per-captain and per-vessel `autoApprove` switches of 1.x are gone. The upgrade turned each one that was set into a
+policy or a rule ([UPGRADING.md](UPGRADING.md#command-policies-replace-the-auto-approve-switches)).
 
 Every command Armada itself runs on a user's behalf (workspace exec, fleet action commands, check runs, Harbor probes,
 merge-queue tests) is recorded as an `audit.command` event. See [SECURITY_REVIEW.md](SECURITY_REVIEW.md#running-agents-safely) for the threat
@@ -619,38 +630,54 @@ for the captain's caller, and Ask threads turn state changes into proposals.
 | Policy | Effect |
 |--------|--------|
 | `Refuse` | Tools that need approval are refused; the turn or mission continues without them. |
-| `ApproveInArmada` | The CLI's permission prompt becomes a CLI permission request that an approver allows or denies in Armada (dashboard Approvals and CLI Tool Permissions, TUI Approvals, the inbox, the Ask conversation, REST, MCP, or WebSocket). A matching rule decides without asking. An undecided request expires after `Permissions.PromptTimeoutSeconds` (default 600) and is denied. |
+| `ApproveInArmada` | The CLI's permission prompt becomes a CLI permission request that an approver allows or denies in Armada (dashboard Approvals and CLI Tool Permissions, TUI Approvals, the inbox, the Ask conversation, REST, MCP, or WebSocket). A matching rule decides without asking. When nobody answers within `Permissions.PromptParkSeconds` (default 600), the run is stopped with its work kept and the request stays open ([below](#when-nobody-answers)). |
 | `Bypass` | The runtime's own permission-bypass flag: the captain can run any command as the Admiral's (or Harbor's) user. |
 
 **Resolution.** Each launch resolves one policy, most specific first, in `CliPermissionPolicyResolver`:
 
-| Ask turns | Missions |
+| Turns of an executive | Missions |
 |-----------|----------|
-| 1. The thread's `CliPermissionPolicy` (the conversation header; `Bypass` only by an admin) | 1. The vessel's `AutoApprove` override: `true` is `Bypass` |
-| 2. The captain's `CliPermissionPolicy`; a captain-level `Bypass` only when `Ask.CaptainAutoApprove` is `true` | 2. The captain's `CliPermissionPolicy` |
-| 3. When `Ask.CaptainAutoApprove` is `true`, the captain's legacy `autoApprove` (absent or `true` is `Bypass`, `false` is `Refuse`) | 3. The captain's explicit legacy `autoApprove` (`true` is `Bypass`, `false` is `Refuse`) |
-| 4. `Permissions.AskDefaultPolicy` (default `ApproveInArmada`) | 4. `Permissions.MissionDefaultPolicy` (default `Bypass`) |
+| 1. The conversation's `CliPermissionPolicy` (`Bypass` only by an admin) | 1. Approve all, chosen for the run at dispatch: `Bypass` |
+| 2. The employee's `CliPermissionPolicy` | 2. The employee's `CliPermissionPolicy` |
+| 3. The captain's `CliPermissionPolicy`; a captain-level `Bypass` only when `Permissions.TurnDefaultPolicy` is `Bypass` | 3. The captain's `CliPermissionPolicy` |
+| 4. `Permissions.TurnDefaultPolicy` (default `ApproveInArmada`) | 4. `Permissions.MissionDefaultPolicy` (default `Bypass`) |
 
-A vessel `AutoApprove` of `false` turns a mission's `Bypass` into `Refuse`. Milestone narrations and conversation
-summaries resolve like Ask turns but never prompt (nobody is waiting for them), so `ApproveInArmada` runs them as
+A `Deny` rule for every tool (pattern `*`) that applies to the launch turns its `Bypass` into `Refuse` (source
+`DenyRule`), except under Approve all. Milestone narrations and conversation
+summaries resolve like turns but never prompt (nobody is waiting for them), so `ApproveInArmada` runs them as
 `Refuse`. Finally, `ApproveInArmada` falls back to `Refuse` when the captain runs on a Harbor that cannot send its
 permission prompts to Armada (`RemoteHarbor`, see below), when its
 runtime has no permission prompt hook Armada can answer (`RuntimeUnsupported`; for Mux, when the `mux` on the Admiral
-host is missing or older than 1.5.0), or when a Claude Code or Mux launch has no mission- or thread-scoped MCP token
-(`NoSessionToken`, for example with `Mcp.MissionScopedTokens` off). The result
+host is missing or older than 1.5.0), or when a Claude Code or Mux launch has no run token
+(`NoSessionToken`). The result
 (`Requested`, `Effective`, `Source`, `FallbackReason`, and a one-line `Note` that says where to change it) is shown in
-the Ask conversation header (`AskThread.CliPermission`) and written as the first Armada line of every mission log.
+the conversation header (`Conversation.CliPermission`) and written as the first Armada line of every mission log.
 
-Why the defaults differ: missions run unattended, and before CLI tool permissions every captain without
-`autoApprove: false` ran with its bypass flag, so `Bypass` keeps existing fleets working and a prompting default would
-hold every mission on approvals. Ask turns can be started by any user of the tenant and someone is watching the
+Why the defaults differ: missions run unattended, and a prompting default would hold every mission on approvals. Ask turns can be started by any user of the tenant and someone is watching the
 conversation, so they ask instead.
+
+### When nobody answers
+
+A prompt holds its run while it waits. After `Permissions.PromptParkSeconds` Armada stops the run instead of denying the
+call: it commits the work to the mission branch, frees the captain, and gives the mission the status
+`WaitingForApproval`. The request stays open in Needs You for as long as it takes, with the same choices.
+
+The answer returns the mission to `Pending`, and the next run gets it. The prompt of that run names the request and the
+decision. An allowed call runs the first time the employee makes it again. A denied call stays denied. A run whose stop
+Armada cannot confirm, for example on a Harbor that is away, goes on, and finds the answer when it asks again.
+
+Two cases differ. A run dispatched with **Approve** as its default answer is still approved by the clock. A mission that
+is cancelled closes its open request.
+
+Who may answer depends on who the work is for. In the organization of an executive it is the person the executive
+answers to, and the admins. For work a person dispatched directly, the owner may answer when
+`Permissions.AllowOwnerApproval` is on.
 
 **Per runtime.**
 
 | Runtime | `Refuse` | `ApproveInArmada` | `Bypass` |
 |---------|----------|-------------------|----------|
-| Claude Code | `--permission-mode acceptEdits --allowedTools mcp__armada` (print mode refuses) | The same plus `--permission-prompt-tool mcp__armada__cli_permission_prompt`, `MCP_TOOL_TIMEOUT` raised above the prompt timeout | `--dangerously-skip-permissions` |
+| Claude Code | `--permission-mode acceptEdits --allowedTools mcp__armada` (print mode refuses) | The same plus `--permission-prompt-tool mcp__armada__cli_permission_prompt`, `MCP_TOOL_TIMEOUT` and `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` raised above the prompt timeout | `--dangerously-skip-permissions` |
 | Codex | `--sandbox workspace-write` | Runs as `Refuse` | The approval mode: `full-auto` (the default) is `--sandbox workspace-write`, still sandboxed, on macOS and Linux and `--dangerously-bypass-approvals-and-sandbox` on Windows; only `dangerous` bypasses on every OS |
 | Gemini | `--approval-mode auto_edit` | Runs as `Refuse` | `--approval-mode yolo` |
 | Cursor | Without `--force` | Runs as `Refuse` | `--force` |
@@ -660,14 +687,14 @@ conversation, so they ask instead.
 | Mux | `--approval-policy deny` | Mux 1.5.0 or later: `--approval-policy ask --permission-prompt-tool armada.cli_permission_prompt --permission-prompt-timeout <prompt timeout + 120> --auto-approve-tools armada.*,write_file,edit_file,multi_edit,process_stop --sandbox workspace-write`; older Mux runs as `Refuse` | `--yolo` |
 | ApiEndpoint | No CLI flags; the built-in `run_process` tool refuses every call | Each `run_process` call becomes a CLI permission request, answered in-process (no MCP token needed) | `run_process` runs without asking |
 
-`Refuse` and `Bypass` are carried by the launched captain's auto-approve option, so a Mux captain with an explicit
+`Refuse` and `Bypass` are carried by the policy of the launched captain, so a Mux captain with an explicit
 `muxApprovalPolicy` keeps that policy in both. Under `ApproveInArmada` the prompt tool replaces an explicit `ask` or
 `auto`, and an explicit `deny` stays (it is stricter). Harbor launches (missions, and Ask turns that run on a Harbor) apply `Refuse` and `Bypass` the same way (through the
-captain's auto-approve option). `ApproveInArmada` works on a Harbor that advertises the `cli-permission-prompt`
+launched captain's policy). `ApproveInArmada` works on a Harbor that advertises the `cli-permission-prompt`
 capability for the captain's runtime (its detail lists the runtimes: Claude Code always, Mux when the Harbor's `mux` is
 1.5.0 or later): the launch request carries `CliPermissionPolicy` and the prompt timeout, and the Harbor sets up the
 same prompt tool flags as the Admiral host against the scoped MCP server it binds the token to. On an older Harbor, a
-Harbor without that runtime in the list, or a launch without a scoped token, `ApproveInArmada` runs as `Refuse`
+Harbor without that runtime in the list, or a launch without a run token, `ApproveInArmada` runs as `Refuse`
 (`RemoteHarbor`). An Ask turn's policy is resolved before the turn is routed, so it counts any connected Harbor of the
 tenant that can prompt for the runtime; if the turn then lands somewhere that cannot, it runs as `Refuse` and the Admiral
 logs why.
@@ -691,14 +718,14 @@ Armada's own MCP tools and file edits (`write_file`, `edit_file`, `multi_edit`) 
 `acceptEdits`, and `--sandbox workspace-write` refuses an edit outside the worktree. Everything else becomes a CLI
 permission request with Mux's tool name: `run_process` (matched with the `run_process(...)` rules above), `process_start`,
 `delete_file`, `manage_directory`, memory writes, and skills that run commands. Mux waits two minutes longer than
-`Permissions.PromptTimeoutSeconds`, so Armada expires and denies a request first, and any error, timeout, or answer it
+`Permissions.PromptParkSeconds`, so Armada stops the run first, and any error, timeout, or answer it
 cannot read denies the call. A denial's message is returned to the model as the tool result.
 
 **How a request flows (Claude Code).** Claude Code calls `cli_permission_prompt` on the scoped `armada` MCP server with
 the tool name and input. Armada checks the applicable rules: a matching deny rule denies, a matching allow rule allows,
 and either way the request is recorded with `DecisionSource` `DenyRule` or `AllowRule`. Otherwise it stores a `Pending`
 request (input redacted; the original stays only in memory), posts a permission card when the request comes from an Ask
-thread, announces `cli_permission.requested`, and holds the call until an approver decides, the request expires, or the
+thread, announces `cli_permission.requested`, and holds the call until an approver decides, the run is parked, or the
 turn or mission ends, or the captain cancels the call (`Cancelled`; Claude Code sends `notifications/cancelled` when a tool
 call is interrupted, and the request is resolved at once). An allowed call runs with its original input; a denied one
 returns a message that tells the model not to retry. On an Ask permission card, the conversation's owner (when an admin)

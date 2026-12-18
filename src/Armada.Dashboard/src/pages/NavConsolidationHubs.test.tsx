@@ -31,6 +31,7 @@ vi.mock('./Doctor', () => ({ default: () => <div>diagnostics panel</div> }));
 vi.mock('./admin/Tenants', () => ({ default: () => <div>tenants panel</div> }));
 vi.mock('./admin/Users', () => ({ default: () => <div>users panel</div> }));
 vi.mock('./admin/Credentials', () => ({ default: () => <div>credentials panel</div> }));
+vi.mock('./Guards', () => ({ default: () => <div>guards panel</div> }));
 
 function renderAt(path: string, node: ReactElement) {
   return render(<MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>);
@@ -68,7 +69,7 @@ describe('v1.2.0 hub tabs', () => {
 
   it('Settings hosts Storage and CLI Tool Permissions as tabs', async () => {
     renderAt('/server?tab=cli-permissions&request=cpr_1', <ServerHub />);
-    expect(tabNames('Settings sections')).toEqual(['Server', 'Storage', 'CLI Tool Permissions', 'Diagnostics', 'Tenants', 'Users', 'Credentials']);
+    expect(tabNames('Settings sections')).toEqual(['Server', 'Storage', 'CLI Tool Permissions', 'Diagnostics', 'Tenants', 'Users', 'Access', 'Guards']);
     expect(await screen.findByText('cli permissions panel')).toBeInTheDocument();
   });
 
@@ -77,10 +78,10 @@ describe('v1.2.0 hub tabs', () => {
     expect(await screen.findByText('storage panel')).toBeInTheDocument();
   });
 
-  it('CLI Tool Permissions is visible to every user; Storage stays global-admin only', async () => {
+  it('CLI Tool Permissions, Access and Guards are visible to every user; Storage stays global-admin only', async () => {
     authValue.isAdmin = false;
     renderAt('/server?tab=storage', <ServerHub />);
-    expect(tabNames('Settings sections')).toEqual(['Server', 'CLI Tool Permissions', 'Diagnostics']);
+    expect(tabNames('Settings sections')).toEqual(['Server', 'CLI Tool Permissions', 'Diagnostics', 'Access', 'Guards']);
     // An unknown or hidden tab falls back to the default Server tab.
     expect(await screen.findByText('server panel')).toBeInTheDocument();
   });

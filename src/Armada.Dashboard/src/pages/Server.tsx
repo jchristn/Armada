@@ -18,14 +18,15 @@ import {
   type ProxySessionContext,
   type RebuildStatus,
   type BranchInfo,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Vessel } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Vessel } from 'armada-ai-client/types/models';
 import ImportFleetActionSettings from '../components/settings/ImportFleetActionSettings';
 import RetentionSettings from '../components/settings/RetentionSettings';
 import WeathertopSettings from '../components/settings/WeathertopSettings';
 import RuntimeLoginSettings from '../components/settings/RuntimeLoginSettings';
-import AskSettings from '../components/settings/AskSettings';
+import AccountLanguageField from '../components/settings/AccountLanguageField';
+import ExecutiveSettings from '../components/settings/ExecutiveSettings';
 import ReliabilitySettings, { type ReliabilitySettingsData } from '../components/settings/ReliabilitySettings';
 import BlackBoxSettings from '../components/settings/BlackBoxSettings';
 import CliPermissionSettings from '../components/settings/CliPermissionSettings';
@@ -663,6 +664,8 @@ export default function Server() {
         ))}
       </div>
 
+      <AccountLanguageField />
+
       <UsageCaptureSettingsPanel canEdit={isAdmin} />
       <UsageSelectionSettingsPanel canEdit={isAdmin} />
 
@@ -1006,8 +1009,8 @@ export default function Server() {
       )}
 
       {settings && (
-        <AskSettings
-          ask={settings.ask}
+        <ExecutiveSettings
+          executives={settings.executives}
           locked={remoteSettingsLocked}
           onSaved={(updated) => applyIncomingSettings(updated as unknown as ServerSettings)}
           notify={showToast}

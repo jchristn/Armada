@@ -137,7 +137,7 @@ namespace Armada.Tui.Screens.Operations
 
         private void ViewStatus(Voyage v)
         {
-            Call((c, t) => c.Voyages.GetStatusAsync(v.Id, t), status => ShowJsonText(Tr("Voyage Status"), status?.Json ?? ""), null, ex => ShowMessage(Tr("Failed to load voyage status.")));
+            Call((c, t) => c.Voyages.GetStatusAsync(v.Id, t), status => ShowJsonText(Tr("Voyage Status"), status?.Json ?? ""), null, ex => ShowMessage(FailureText.Of(Context.Loc, "Failed to load voyage status.", ex)));
         }
 
         private void Cancel(Voyage v)
@@ -148,7 +148,7 @@ namespace Armada.Tui.Screens.Operations
                 {
                     Toast(NotificationSeverityEnum.Warning, Tr("Voyage \"{{title}}\" cancelled.", LocalizationArgs.Of("title", v.Title)));
                     Refresh();
-                }, null, ex => ShowMessage(Tr("Cancel failed.")));
+                }, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Cancel failed.", ex)));
             }, "Cancel Voyage");
         }
 

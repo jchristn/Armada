@@ -6,6 +6,7 @@ import httpx2
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
 from ...models.enumeration_result_of_black_box_note import EnumerationResultOfBlackBoxNote
+from ...models.get_blackbox_by_id_notes_order import GetBlackboxByIdNotesOrder
 from ...types import UNSET, Unset
 
 
@@ -15,6 +16,7 @@ def _get_kwargs(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    order: GetBlackboxByIdNotesOrder | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -24,6 +26,12 @@ def _get_kwargs(
     params["skip"] = skip
 
     params["continuationToken"] = continuation_token
+
+    json_order: str | Unset = UNSET
+    if not isinstance(order, Unset):
+        json_order = order.value
+
+    params["order"] = json_order
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -54,6 +62,7 @@ def sync(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    order: GetBlackboxByIdNotesOrder | Unset = UNSET,
 ) -> EnumerationResultOfBlackBoxNote:
     """List the notes on a black box entry
 
@@ -67,6 +76,7 @@ def sync(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
+        order (GetBlackboxByIdNotesOrder | Unset): CreatedDescending (default) or CreatedAscending
 
     """
 
@@ -76,6 +86,7 @@ def sync(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
+            order=order,
         ),
         _parse_response,
     )
@@ -88,6 +99,7 @@ async def asyncio(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    order: GetBlackboxByIdNotesOrder | Unset = UNSET,
 ) -> EnumerationResultOfBlackBoxNote:
     """List the notes on a black box entry
 
@@ -101,6 +113,7 @@ async def asyncio(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
+        order (GetBlackboxByIdNotesOrder | Unset): CreatedDescending (default) or CreatedAscending
 
     """
 
@@ -110,6 +123,7 @@ async def asyncio(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
+            order=order,
         ),
         _parse_response,
     )

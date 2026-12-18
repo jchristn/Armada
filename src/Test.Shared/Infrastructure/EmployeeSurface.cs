@@ -130,7 +130,7 @@ namespace Test.Shared.Infrastructure
         private async Task<string> SendAsync(string action, string? id, object? data)
         {
             Uri rest = new Uri(_Server.BaseUrl);
-            using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["X-Api-Key"] = _Server.ApiKey }).ConfigureAwait(false);
+            using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + _Server.AdminToken }).ConfigureAwait(false);
             await ws.SendAsync(new { Route = "command", action = action, id = id, data = data }).ConfigureAwait(false);
             string? reply = await ws.WaitForAsync(m => m.Contains("\"" + action + "\"") && (m.Contains("command.result") || m.Contains("command.error"))).ConfigureAwait(false);
             AssertNotNull(reply, "No WebSocket reply to " + action);

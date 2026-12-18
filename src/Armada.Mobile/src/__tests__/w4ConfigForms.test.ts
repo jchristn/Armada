@@ -1,10 +1,10 @@
-import type { ModelEndpoint, WorkflowProfile } from '@armada/client/types/models';
+import type { ModelEndpoint, WorkflowProfile } from 'armada-ai-client/types/models';
 import type { ScopeViewer } from '@dashboard/lib/scoping';
 import { countProfileCapabilities, formatHealthSpan, formatStages, splitList, unsupportedEndpointReason } from '@dashboard/lib/configuration';
 import { scopeValue } from '../screens/configuration/common';
 import { addHeaderRow, endpointFields, endpointPayload, endpointSentAs, endpointValidate, endpointValues, removeHeaderRow, type AuthModelEndpoint } from '../screens/configuration/endpointForm';
 import { memoryFilters, memoryPayload, memoryValues } from '../screens/configuration/MemoriesTab';
-import { moveStage, stageEntries, stagesPayload } from '../screens/configuration/pipelineForm';
+import { moveStage, stageEntries, stageFromValues, stageValues, stagesPayload } from '../screens/configuration/pipelineForm';
 import { applyWorkflowValues, blankWorkflowProfile, projectPayload, projectValues, blankProjectProfile, workflowPayload, workflowValues } from '../screens/configuration/profileForms';
 import { playbookStats } from '../screens/configuration/simpleForms';
 
@@ -46,6 +46,16 @@ describe('configuration form logic', () => {
       { employeeName: 'Architect', isOptional: true, description: 'Plan', requiresReview: false, reviewDenyAction: 'RetryStage', order: 2 },
     ]);
     expect(formatStages([])).toBe('-');
+  });
+
+  it('a stage keeps its employee id and duty when it is saved, until another employee takes it', () => {
+    const [stage] = stageEntries([{ id: 's1', pipelineId: 'p', order: 1, employeeName: 'Ann', employeeId: 'emp_ann', duty: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage' }]);
+    const edited = stageFromValues({ ...stageValues(stage), description: 'Look twice' }, stage);
+    expect(stagesPayload([edited])[0]).toMatchObject({ employeeName: 'Ann', employeeId: 'emp_ann', duty: 'Judge', description: 'Look twice' });
+    const given = stagesPayload([stageFromValues({ ...stageValues(stage), employeeName: 'Bo' }, stage)])[0];
+    expect(given.employeeName).toBe('Bo');
+    expect(given).not.toHaveProperty('employeeId');
+    expect(given).not.toHaveProperty('duty');
   });
 
   it('workflow profiles: the editor payload trims, nulls blanks, and keeps only the scope target', () => {

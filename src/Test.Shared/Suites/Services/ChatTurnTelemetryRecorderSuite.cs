@@ -51,10 +51,10 @@ namespace Test.Shared.Suites.Services
                 clock.AdvanceMs(500);
                 recorder.ObserveLine(AgentRuntimeEnum.ClaudeCode, "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"duration_ms\":2400,\"total_cost_usd\":0.0123,\"usage\":{\"input_tokens\":100,\"cache_read_input_tokens\":900,\"cache_creation_input_tokens\":50,\"output_tokens\":120},\"result\":\"Hello world\"}");
 
-                List<AskMessageToolCall> tools = new List<AskMessageToolCall>
+                List<ConversationToolCall> tools = new List<ConversationToolCall>
                 {
-                    new AskMessageToolCall { ToolName = "mcp__armada__status", Ok = true, ElapsedMs = 250, ResultText = "{}" },
-                    new AskMessageToolCall { ToolName = "mcp__armada__never_finished" }
+                    new ConversationToolCall { ToolName = "mcp__armada__status", Ok = true, ElapsedMs = 250, ResultText = "{}" },
+                    new ConversationToolCall { ToolName = "mcp__armada__never_finished" }
                 };
                 CaptainChatMetrics m = recorder.Build("Hello world", tools);
 
@@ -93,7 +93,7 @@ namespace Test.Shared.Suites.Services
                 clock.AdvanceMs(100);
                 recorder.ObserveLine(AgentRuntimeEnum.Codex, "{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":2000,\"cached_input_tokens\":1500,\"output_tokens\":300}}");
 
-                CaptainChatMetrics m = recorder.Build("Two voyages are running.", new List<AskMessageToolCall>());
+                CaptainChatMetrics m = recorder.Build("Two voyages are running.", new List<ConversationToolCall>());
                 AssertEqual(2100.0, m.TotalMs, "total");
                 AssertEqual(300.0, m.TimeToFirstTokenMs, "first output: reasoning");
                 AssertEqual(2000.0, m.TimeToFirstTextMs, "first text: the agent message");

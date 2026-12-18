@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import OverviewActivityCharts from './OverviewActivityCharts';
-import { getRequestHistorySummary, getTokenUsage } from '@armada/client';
+import { getRequestHistorySummary, getTokenUsage } from 'armada-ai-client';
 
-vi.mock('@armada/client', () => ({ getRequestHistorySummary: vi.fn(), getTokenUsage: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getRequestHistorySummary: vi.fn(), getTokenUsage: vi.fn() }));
 vi.mock('../../context/WebSocketContext', () => ({ useUsageRevision: () => 0 }));
 vi.mock('../../context/LocaleContext', () => ({
   useLocale: () => ({

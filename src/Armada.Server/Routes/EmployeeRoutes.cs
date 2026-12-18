@@ -106,7 +106,7 @@ namespace Armada.Server.Routes
                 EmployeeWriteResult result = await _Employees.UpdateAsync(ctx, RouteParameters.Get(req, "id"), body, body, req.Http.Token).ConfigureAwait(false);
                 return Written(req, result, 200);
             }), api => Errors(Id(api.WithTag(_Tag).WithSummary("Update an employee")
-                .WithDescription("Changes the fields the body carries and keeps the rest. Null or an empty string clears ParentEmployeeId (the employee becomes a root) and DefaultCaptainId; null clears SelectionStrategy, FirstResponseTimeoutMs, StageBudgetMinutes and OverrunAction; an empty string clears Title and Description; an empty list clears CaptainPriorities and Ladder. A change to the definition writes a revision, with Reason and Evidence. A change to the name, title, scope or place in the tree does not.")
+                .WithDescription("Changes the fields the body carries and keeps the rest. Null or an empty string clears ParentEmployeeId (the employee becomes a root) and DefaultCaptainId; null clears SelectionStrategy, FirstResponseTimeoutMs, StageBudgetMinutes, OverrunAction and TurnSettings; an empty string clears Title and Description; an empty list clears CaptainPriorities and Ladder. A change to the definition writes a revision, with Reason and Evidence. A change to the name, title, scope or place in the tree does not. Only a signed-in person may send OwnerUserId, or move an executive.")
                 .WithRequestBody(OpenApiJson.BodyFor<EmployeeUpdateRequest>("Fields to change", true))))
                 .WithResponse(200, OpenApiJson.For<Employee>("Updated employee"))
                 .WithResponse(409, Conflict()));
@@ -190,7 +190,7 @@ namespace Armada.Server.Routes
 
         #region Private-Methods
 
-        private static async Task<object> HandleAsync(ApiRequest req, Func<HttpContextBase, Task<AuthContext>> authenticate, IAuthorizationService authz, Func<AuthContext, Task<object>> body)
+        internal static async Task<object> HandleAsync(ApiRequest req, Func<HttpContextBase, Task<AuthContext>> authenticate, IAuthorizationService authz, Func<AuthContext, Task<object>> body)
         {
             AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
             if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
@@ -219,7 +219,7 @@ namespace Armada.Server.Routes
             return await _Employees.ReadAsync(ctx, id, req.Http.Token).ConfigureAwait(false) ?? throw Missing(id);
         }
 
-        private static object Written(ApiRequest req, EmployeeWriteResult result, int success)
+        internal static object Written(ApiRequest req, EmployeeWriteResult result, int success)
         {
             if (result.Status == EmployeeWriteStatusEnum.Ok)
             {
@@ -290,19 +290,18 @@ namespace Armada.Server.Routes
             return api.WithParameter(OpenApiParameterMetadata.Query("includeRetired", "Whether retired employees are shown (default false)", false));
         }
 
-        private static OpenApiResponseMetadata Conflict()
+        internal static OpenApiResponseMetadata Conflict()
         {
             return OpenApiJson.For<ApiErrorResponse>("The name is taken (Data: DuplicateEntityErrorDetail), the organization tree does not allow it (Data: OrganizationTreeErrorDetail), or the employee kept changing");
         }
 
-        private static OpenApiRouteMetadata Errors(OpenApiRouteMetadata api)
+        internal static OpenApiRouteMetadata Errors(OpenApiRouteMetadata api)
         {
             return api
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required"))
                 .WithResponse(403, OpenApiResponseMetadata.Forbidden())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey");
+                .WithResponse(404, OpenApiResponseMetadata.NotFound());
         }
 
         #endregion

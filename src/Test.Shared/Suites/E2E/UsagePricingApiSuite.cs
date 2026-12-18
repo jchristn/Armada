@@ -145,7 +145,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await db.InitializeAsync().ConfigureAwait(false);
                 // The local API key authenticates as the system tenant; the usage reads scope to the caller tenant.
-                string tenant = Constants.SystemTenantId;
+                string tenant = Constants.DefaultTenantId;
                 await db.TokenUsage.CreateAsync(new TokenUsageRecord { TenantId = tenant, UserId = Constants.DefaultUserId, Model = "claude-sonnet-4-5-20250929", Runtime = "ClaudeCode", Provider = "anthropic", Source = "mission", SourceId = "msn_pricing_e2e", InputTokens = 3000, TotalTokens = 3000, CreatedUtc = now.AddMinutes(-20) }).ConfigureAwait(false);
                 await db.TokenUsage.CreateAsync(new TokenUsageRecord { TenantId = tenant, UserId = Constants.DefaultUserId, Model = "opus", Runtime = "ClaudeCode", Provider = "anthropic", Source = "chat", InputTokens = 1000, TotalTokens = 1000, CreatedUtc = now.AddMinutes(-15) }).ConfigureAwait(false);
                 await db.TokenUsage.CreateAsync(new TokenUsageRecord { TenantId = tenant, UserId = Constants.DefaultUserId, Model = "mystery-model", Runtime = "ClaudeCode", Provider = "anthropic", Source = "chat", InputTokens = 400, TotalTokens = 400, CreatedUtc = now.AddMinutes(-10) }).ConfigureAwait(false);

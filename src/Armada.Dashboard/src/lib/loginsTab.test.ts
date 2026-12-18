@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RuntimeLogin } from '@armada/client/types/models';
+import type { RuntimeLogin } from 'armada-ai-client/types/models';
 import {
   accountMismatch, canBindCaptain, captainLaunchHost, emptyLoginFilters, isEmailLike, loginListQuery, mapWithConcurrency, replacementLogins,
 } from './loginsTab';

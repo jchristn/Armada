@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { apiErrorMessage } from '@armada/client';
-import type { Employee, EmployeeRevision } from '@armada/client/types/models';
+import { apiErrorMessage } from 'armada-ai-client';
+import type { Employee, EmployeeRevision } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DialogShell from '../shared/DialogShell';
 

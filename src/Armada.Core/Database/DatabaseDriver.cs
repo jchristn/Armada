@@ -37,6 +37,12 @@ namespace Armada.Core.Database
         /// <summary>Read-only storage and record statistics.</summary>
         public IStorageMethods Storage { get; protected set; } = null!;
 
+        /// <summary>
+        /// Encrypts the copies of stored tokens during the upgrade from 1.x. Set it before
+        /// <see cref="InitializeAsync(CancellationToken)"/>; an upgrade that finds tokens to keep stops without it.
+        /// </summary>
+        public Armada.Core.Security.ISecretProtector? Secrets { get; set; } = null;
+
 
         /// <summary>
         /// Fleet operations.
@@ -210,6 +216,26 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// One-time code operations.
+        /// </summary>
+        public IOneTimeCodeMethods OneTimeCodes { get; protected set; } = null!;
+
+        /// <summary>
+        /// Reveal record operations.
+        /// </summary>
+        public IRevealMethods Reveals { get; protected set; } = null!;
+
+        /// <summary>
+        /// Operations on the notices of accounts changed from outside their tenant.
+        /// </summary>
+        public IAccountNoticeMethods AccountNotices { get; protected set; } = null!;
+
+        /// <summary>
+        /// Operations on the inbox items people put off.
+        /// </summary>
+        public IInboxSnoozeMethods InboxSnoozes { get; protected set; } = null!;
+
+        /// <summary>
         /// Credential operations.
         /// </summary>
         public ICredentialMethods Credentials
@@ -237,6 +263,33 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Authority items of employees.
+        /// </summary>
+        public IAuthorityItemMethods AuthorityItems
+        {
+            get => _AuthorityItems;
+            protected set => _AuthorityItems = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Kinds of approval lent to credentials.
+        /// </summary>
+        public ICredentialApprovalMethods CredentialApprovals
+        {
+            get => _CredentialApprovals;
+            protected set => _CredentialApprovals = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Members of the executives' offices.
+        /// </summary>
+        public IOfficeMemberMethods OfficeMembers
+        {
+            get => _OfficeMembers;
+            protected set => _OfficeMembers = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Employee revision reads.
         /// </summary>
         public IEmployeeRevisionMethods EmployeeRevisions
@@ -249,6 +302,36 @@ namespace Armada.Core.Database
         /// Upgrade reports: what each upgrade of the database moved, dropped and could not keep.
         /// </summary>
         public IUpgradeReportMethods UpgradeReports { get; protected set; } = null!;
+
+        /// <summary>
+        /// Run tokens: the credential of one turn or mission.
+        /// </summary>
+        public IRunTokenMethods RunTokens { get; protected set; } = null!;
+
+        /// <summary>
+        /// Turns: reasoning runs of employees that are not missions.
+        /// </summary>
+        public ITurnMethods Turns { get; protected set; } = null!;
+
+        /// <summary>
+        /// The inboxes of employees, and the people who spoke to a turn.
+        /// </summary>
+        public IEmployeeInboxMethods EmployeeInbox { get; protected set; } = null!;
+
+        /// <summary>
+        /// The agent audit.
+        /// </summary>
+        public IAgentActMethods AgentActs { get; protected set; } = null!;
+
+        /// <summary>
+        /// The attention ledger: one row per act of a person.
+        /// </summary>
+        public IAttentionEventMethods AttentionEvents { get; protected set; } = null!;
+
+        /// <summary>
+        /// Idempotency keys of creating calls.
+        /// </summary>
+        public IIdempotencyMethods IdempotencyKeys { get; protected set; } = null!;
 
         /// <summary>
         /// Pipeline operations.
@@ -338,6 +421,42 @@ namespace Armada.Core.Database
         {
             get => _RecoveryState;
             protected set => _RecoveryState = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Lineages, the people they run for and their counters.
+        /// </summary>
+        public ILineageMethods Lineages
+        {
+            get => _Lineages;
+            protected set => _Lineages = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Terms that work was dispatched under.
+        /// </summary>
+        public IDispatchTermsMethods DispatchTerms
+        {
+            get => _DispatchTerms;
+            protected set => _DispatchTerms = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Freezes.
+        /// </summary>
+        public IFreezeMethods Freezes
+        {
+            get => _Freezes;
+            protected set => _Freezes = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Trips of the guards.
+        /// </summary>
+        public IGuardEventMethods GuardEvents
+        {
+            get => _GuardEvents;
+            protected set => _GuardEvents = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
@@ -431,48 +550,48 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
-        /// Ask Armada conversation thread methods.
+        /// conversation methods.
         /// </summary>
-        public IAskThreadMethods AskThreads
+        public IConversationMethods Conversations
         {
-            get => _AskThreads;
-            protected set => _AskThreads = DuplicateEntityTranslationProxy.Wrap(value);
+            get => _Conversations;
+            protected set => _Conversations = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
-        /// Ask Armada thread message methods.
+        /// Conversation message methods.
         /// </summary>
-        public IAskMessageMethods AskMessages
+        public IConversationMessageMethods ConversationMessages
         {
-            get => _AskMessages;
-            protected set => _AskMessages = DuplicateEntityTranslationProxy.Wrap(value);
+            get => _ConversationMessages;
+            protected set => _ConversationMessages = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
-        /// Ask Armada message tool-call methods.
+        /// conversation tool-call methods.
         /// </summary>
-        public IAskMessageToolCallMethods AskMessageToolCalls
+        public IConversationToolCallMethods ConversationToolCalls
         {
-            get => _AskMessageToolCalls;
-            protected set => _AskMessageToolCalls = DuplicateEntityTranslationProxy.Wrap(value);
+            get => _ConversationToolCalls;
+            protected set => _ConversationToolCalls = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
-        /// Ask Armada action proposal methods.
+        /// proposal methods.
         /// </summary>
-        public IAskActionProposalMethods AskActionProposals
+        public IProposalMethods Proposals
         {
-            get => _AskActionProposals;
-            protected set => _AskActionProposals = DuplicateEntityTranslationProxy.Wrap(value);
+            get => _Proposals;
+            protected set => _Proposals = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
-        /// Ask Armada tracked-work methods.
+        /// tracked-work methods.
         /// </summary>
-        public IAskTrackedWorkMethods AskTrackedWork
+        public ITrackedWorkMethods TrackedWork
         {
-            get => _AskTrackedWork;
-            protected set => _AskTrackedWork = DuplicateEntityTranslationProxy.Wrap(value);
+            get => _TrackedWork;
+            protected set => _TrackedWork = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
@@ -827,6 +946,9 @@ namespace Armada.Core.Database
         private IPromptTemplateMethods _PromptTemplates = null!;
         private IEmployeeMethods _Employees = null!;
         private IEmployeeRevisionMethods _EmployeeRevisions = null!;
+        private IAuthorityItemMethods _AuthorityItems = null!;
+        private ICredentialApprovalMethods _CredentialApprovals = null!;
+        private IOfficeMemberMethods _OfficeMembers = null!;
         private IPipelineMethods _Pipelines = null!;
         private IPlaybookMethods _Playbooks = null!;
         private IWorkflowProfileMethods _WorkflowProfiles = null!;
@@ -838,6 +960,10 @@ namespace Armada.Core.Database
         private IDeploymentMethods _Deployments = null!;
         private ICoordinationLeaseMethods _CoordinationLeases = null!;
         private IRecoveryStateMethods _RecoveryState = null!;
+        private ILineageMethods _Lineages = null!;
+        private IFreezeMethods _Freezes = null!;
+        private IDispatchTermsMethods _DispatchTerms = null!;
+        private IGuardEventMethods _GuardEvents = null!;
         private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;
         private IStageSubmissionMethods _StageSubmissions = null!;
         private IModelEndpointMethods _ModelEndpoints = null!;
@@ -847,11 +973,11 @@ namespace Armada.Core.Database
         private IVesselImportBatchMethods _VesselImportBatches = null!;
         private IVesselImportItemMethods _VesselImportItems = null!;
         private IVesselImportFleetRecommendationMethods _VesselImportFleetRecommendations = null!;
-        private IAskThreadMethods _AskThreads = null!;
-        private IAskMessageMethods _AskMessages = null!;
-        private IAskMessageToolCallMethods _AskMessageToolCalls = null!;
-        private IAskActionProposalMethods _AskActionProposals = null!;
-        private IAskTrackedWorkMethods _AskTrackedWork = null!;
+        private IConversationMethods _Conversations = null!;
+        private IConversationMessageMethods _ConversationMessages = null!;
+        private IConversationToolCallMethods _ConversationToolCalls = null!;
+        private IProposalMethods _Proposals = null!;
+        private ITrackedWorkMethods _TrackedWork = null!;
         private ICliPermissionRequestMethods _CliPermissionRequests = null!;
         private ICliPermissionRuleMethods _CliPermissionRules = null!;
         private IStageOutcomeMethods _StageOutcomes = null!;

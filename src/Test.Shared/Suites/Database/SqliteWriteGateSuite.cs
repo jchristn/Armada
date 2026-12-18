@@ -283,7 +283,7 @@ namespace Test.Shared.Suites.Database
         {
             CliPermissionRequest request = new CliPermissionRequest();
             request.TenantId = "ten_gate";
-            request.ThreadId = "ath_gate_" + label;
+            request.ConversationId = "ath_gate_" + label;
             request.Runtime = AgentRuntimeEnum.ClaudeCode;
             request.ToolName = "Bash";
             request.InputText = "{\"command\":\"git status\"}";
@@ -297,8 +297,8 @@ namespace Test.Shared.Suites.Database
             {
                 TenantId = "ten_gate",
                 Method = "GET",
-                Route = "/api/v1/ask/threads/" + index,
-                RouteTemplate = "/api/v1/ask/threads/{id}",
+                Route = "/api/v1/conversations/" + index,
+                RouteTemplate = "/api/v1/conversations/{id}",
                 StatusCode = 200,
                 DurationMs = 1,
                 IsSuccess = true,

@@ -18,7 +18,6 @@ T = TypeVar("T", bound="WhoAmIResult")
 
 _WIRE_NAMES = camel_names(
     "PasswordChangeRequired",
-    "DefaultCredentialsInUse",
     "Tenant",
     "User",
 )
@@ -29,13 +28,11 @@ class WhoAmIResult:
     """
     Attributes:
         password_change_required (bool):
-        default_credentials_in_use (bool):
         tenant (None | TenantMetadata | Unset):
         user (None | Unset | UserMaster):
     """
 
     password_change_required: bool
-    default_credentials_in_use: bool
     tenant: None | TenantMetadata | Unset = UNSET
     user: None | Unset | UserMaster = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -45,8 +42,6 @@ class WhoAmIResult:
         from ..models.user_master import UserMaster  # noqa: PLC0415
 
         password_change_required = self.password_change_required
-
-        default_credentials_in_use = self.default_credentials_in_use
 
         tenant: dict[str, Any] | None | Unset
         if isinstance(self.tenant, Unset):
@@ -69,7 +64,6 @@ class WhoAmIResult:
         field_dict.update(
             {
                 "PasswordChangeRequired": password_change_required,
-                "DefaultCredentialsInUse": default_credentials_in_use,
             }
         )
         if tenant is not UNSET:
@@ -86,8 +80,6 @@ class WhoAmIResult:
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         password_change_required = d.pop("PasswordChangeRequired")
-
-        default_credentials_in_use = d.pop("DefaultCredentialsInUse")
 
         def _parse_tenant(data: object) -> None | TenantMetadata | Unset:
             if data is None:
@@ -125,7 +117,6 @@ class WhoAmIResult:
 
         who_am_i_result = cls(
             password_change_required=password_change_required,
-            default_credentials_in_use=default_credentials_in_use,
             tenant=tenant,
             user=user,
         )

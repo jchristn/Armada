@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react';
-import { retireEmployee } from '@armada/client';
-import type { Employee } from '@armada/client/types/models';
+import { retireEmployee } from 'armada-ai-client';
+import type { Employee } from 'armada-ai-client/types/models';
 import { FormSheet, strOrNull } from '../../components/resource/FormSheet';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';

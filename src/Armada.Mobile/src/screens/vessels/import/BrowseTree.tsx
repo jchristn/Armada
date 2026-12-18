@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { apiErrorCode, browseAllVesselImport } from '@armada/client';
-import type { VesselBrowseEntry } from '@armada/client/types/models';
+import { apiErrorCode, browseAllVesselImport } from 'armada-ai-client';
+import type { VesselBrowseEntry } from 'armada-ai-client/types/models';
 import { importErrorLabel } from '@dashboard/lib/vesselImportLabels';
 import { errorMessage } from '../../../build/useLiveResource';
 import { AppText, Button, Icon, StatusBadge } from '../../../components/ui';

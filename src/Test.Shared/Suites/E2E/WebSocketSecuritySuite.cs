@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Server;
     using Armada.Server.WebSocket;
@@ -96,16 +97,16 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("session_token_in_query_accepted", "A dashboard session token (base64, percent-encoded) in the query string authenticates the upgrade", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("session_token_in_query_accepted", "A dashboard session token in the query string authenticates the upgrade", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "session").ConfigureAwait(false);
-                string sessionToken = new Armada.Core.Services.SessionTokenService(fx.SessionTokenEncryptionKey).CreateToken(user.TenantId, user.UserId).Token!;
+                string sessionToken = (await fx.Server.Components.Credentials.OpenSessionAsync(user.TenantId, user.UserId, CredentialClientEnum.Dashboard).ConfigureAwait(false)).BearerToken!;
                 bool connected = await TryConnectAsync(fx.RestPort, sessionToken, null, null).ConfigureAwait(false);
-                AssertTrue(connected, "a percent-encoded session token should authenticate the upgrade");
+                AssertTrue(connected, "a session token should authenticate the upgrade");
 
-                string threadToken = new Armada.Core.Services.SessionTokenService(fx.SessionTokenEncryptionKey).CreateThreadScopedToken(user.TenantId, user.UserId, "ath_x", TimeSpan.FromMinutes(5)).Token!;
-                AssertFalse(await TryConnectAsync(fx.RestPort, threadToken, null, null).ConfigureAwait(false), "a thread-scoped token must be refused");
+                string runToken = await RunTokenFixture.ForThreadAsync(fx, user, "ath_x").ConfigureAwait(false);
+                AssertFalse(await TryConnectAsync(fx.RestPort, runToken, null, null).ConfigureAwait(false), "a run token must be refused");
             }));
 
             cases.Add(CaseAsync("subprotocol_token_accepted", "A token carried in Sec-WebSocket-Protocol authenticates the upgrade", TestTags.Positive, async () =>
@@ -117,11 +118,11 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(connected, "a Sec-WebSocket-Protocol token should authenticate the upgrade");
             }));
 
-            cases.Add(CaseAsync("header_api_key_accepted", "The REST X-Api-Key header authenticates the upgrade", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("header_token_accepted", "The REST Authorization header authenticates the upgrade", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                bool connected = await TryConnectAsync(fx.RestPort, null, ApiKeyHeaders(fx), null).ConfigureAwait(false);
-                AssertTrue(connected, "X-Api-Key should authenticate the upgrade");
+                bool connected = await TryConnectAsync(fx.RestPort, null, TokenHeaders(fx), null).ConfigureAwait(false);
+                AssertTrue(connected, "a bearer token should authenticate the upgrade");
             }));
 
             cases.Add(CaseAsync("non_admin_command_is_tenant_scoped", "A tenant admin runs the commands REST allows, in the tenant, and is refused the others", TestTags.Positive, async () =>
@@ -155,7 +156,7 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 string fleetName = "ws-admin-cmd-" + Guid.NewGuid().ToString("N").Substring(0, 8);
-                using (WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, ApiKeyHeaders(fx)).ConfigureAwait(false))
+                using (WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, TokenHeaders(fx)).ConfigureAwait(false))
                 {
                     await client.SendAsync(new Dictionary<string, object> { ["Route"] = "command", ["action"] = "create_fleet", ["data"] = new { Name = fleetName } }).ConfigureAwait(false);
                     string? reply = await client.WaitForAsync(E2eWebSocketFrame.IsCommandReply).ConfigureAwait(false);
@@ -199,8 +200,8 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "optin").ConfigureAwait(false);
 
                 using (HttpClient ownerClient = owner.CreateClient(fx.BaseUrl))
-                using (WebSocketTestClient plainAdmin = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, ApiKeyHeaders(fx)).ConfigureAwait(false))
-                using (WebSocketTestClient allTenantsAdmin = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, ApiKeyHeaders(fx)).ConfigureAwait(false))
+                using (WebSocketTestClient plainAdmin = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, TokenHeaders(fx)).ConfigureAwait(false))
+                using (WebSocketTestClient allTenantsAdmin = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, TokenHeaders(fx)).ConfigureAwait(false))
                 {
                     await SubscribeAsync(plainAdmin).ConfigureAwait(false);
                     await allTenantsAdmin.SendAsync(new Dictionary<string, object> { ["Route"] = "subscribe", ["AllTenants"] = true }).ConfigureAwait(false);
@@ -379,9 +380,9 @@ namespace Test.Shared.Suites.E2E
                 using (HttpClient ownerClient = audience.Owner.CreateClient(fx.BaseUrl))
                 {
                     string marker = Marker();
-                    HttpResponseMessage created = await ownerClient.PostAsync("/api/v1/ask/threads", JsonHelper.ToJsonContent(new { Title = marker })).ConfigureAwait(false);
+                    HttpResponseMessage created = await ownerClient.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { Title = marker })).ConfigureAwait(false);
                     created.EnsureSuccessStatusCode();
-                    AssertNotNull(await audience.OwnerSocket.WaitForAsync(m => E2eWebSocketFrame.IsType(m, "ask.thread") && m.Contains(marker, StringComparison.Ordinal)).ConfigureAwait(false), "the thread owner receives ask.thread");
+                    AssertNotNull(await audience.OwnerSocket.WaitForAsync(m => E2eWebSocketFrame.IsType(m, "conversation.changed") && m.Contains(marker, StringComparison.Ordinal)).ConfigureAwait(false), "the conversation's owner receives conversation.changed");
                     await AssertAbsentAsync(audience.OtherSocket, marker, "another user must not receive the Ask event").ConfigureAwait(false);
                     await AssertAbsentAsync(audience.TenantAdminSocket, marker, "a tenant admin must not receive another user's Ask event").ConfigureAwait(false);
                     await AssertAbsentAsync(audience.AllTenantsAdmin, marker, "an all-tenant global admin must not receive an Ask event").ConfigureAwait(false);
@@ -443,9 +444,9 @@ namespace Test.Shared.Suites.E2E
             return await CommandReplyFrame.CallAsync(client, action, arguments).ConfigureAwait(false);
         }
 
-        private static Dictionary<string, string> ApiKeyHeaders(E2EServerFixture fx)
+        private static Dictionary<string, string> TokenHeaders(E2EServerFixture fx)
         {
-            return new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey };
+            return new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken };
         }
 
         private static async Task<bool> TryConnectAsync(int restPort, string? queryToken, Dictionary<string, string>? headers, List<string>? subprotocols)
@@ -653,7 +654,7 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "owner", false).ConfigureAwait(false);
                 E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "other", false, owner.TenantId).ConfigureAwait(false);
                 E2ETenantUser tenantAdmin = await E2ETenantUser.CreateAsync(fx.AuthClient, "admin", true, owner.TenantId).ConfigureAwait(false);
-                Dictionary<string, string> apiKey = new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey };
+                Dictionary<string, string> apiKey = new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken };
 
                 WebSocketTestClient? ownerSocket = null;
                 WebSocketTestClient? otherSocket = null;

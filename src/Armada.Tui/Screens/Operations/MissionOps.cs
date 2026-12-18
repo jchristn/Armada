@@ -23,7 +23,7 @@ namespace Armada.Tui.Screens.Operations
         /// <summary>
         /// Statuses offered by the Missions list (no LandingFailed; the current status is excluded).
         /// </summary>
-        public static readonly string[] ListStatuses = new string[] { "Pending", "Blocked", "Assigned", "InProgress", "WorkProduced", "Testing", "Review", "Complete", "Failed", "Cancelled" };
+        public static readonly string[] ListStatuses = new string[] { "Pending", "Blocked", "Assigned", "InProgress", "WaitingForApproval", "WorkProduced", "Testing", "Review", "Complete", "Failed", "Cancelled" };
 
         /// <summary>
         /// Statuses offered by the Mission screen.
@@ -206,7 +206,7 @@ namespace Armada.Tui.Screens.Operations
                 {
                     _Screen.Toast(NotificationSeverityEnum.Warning, _Screen.Tr("Mission \"{{title}}\" cancelled.", LocalizationArgs.Of("title", title)));
                     after?.Invoke();
-                }, null, ex => _Screen.ShowMessage(_Screen.Tr("Cancel failed.")));
+                }, null, ex => _Screen.ShowMessage(FailureText.Of(_Screen.Context.Loc, "Cancel failed.", ex)));
             }, "Cancel Mission");
         }
 

@@ -30,7 +30,7 @@ namespace Test.Shared.Suites.Tui.Bodies
         /// <summary>
         /// Ask group.
         /// </summary>
-        public ServerSettingsAskBody? Ask { get; set; } = null;
+        public ServerSettingsAskBody? Executives { get; set; } = null;
 
         #endregion
     }

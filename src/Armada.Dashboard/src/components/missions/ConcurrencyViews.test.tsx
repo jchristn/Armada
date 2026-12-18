@@ -1,15 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMission, getMissionWaits, getVesselConcurrency, getVoyageTree, listMissionSummaries } from '@armada/client';
+import { getMission, getMissionWaits, getVesselConcurrency, getVoyageTree, listMissionSummaries } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { MissionSummary, MissionTreeNode, VesselConcurrency, VoyageTree } from '@armada/client/types/models';
+import type { MissionSummary, MissionTreeNode, VesselConcurrency, VoyageTree } from 'armada-ai-client/types/models';
 import VoyageMissionTree, { countRunning, treeIsInformative } from './VoyageMissionTree';
 import MissionWaitsCard from './MissionWaitsCard';
 import MissionHierarchyCard from './MissionHierarchyCard';
 import VesselConcurrencyCard from '../vessels/VesselConcurrencyCard';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getVoyageTree: vi.fn(), getMissionWaits: vi.fn(), getMission: vi.fn(), listMissionSummaries: vi.fn(), getVesselConcurrency: vi.fn(),
 }));
 vi.mock('../../lib/useLiveRefresh', () => ({ useLiveRefresh: () => {} }));
@@ -81,10 +81,19 @@ describe('mission waits and hierarchy', () => {
     expect(screen.getByTitle('ParentNotFinished')).toBeInTheDocument();
   });
 
+  it('adds up the waits of every page', async () => {
+    const wait = (id: string, from: string, to: string) => ({ id, tenantId: null, missionId: 'msn_m', vesselId: null, voyageId: null, captainId: null, gate: 'CaptainSlot' as const, startedUtc: from, endedUtc: to, detail: null });
+    vi.mocked(getMissionWaits).mockImplementation(async (_id, page) => page?.continuationToken
+      ? { success: true, totalRecords: 2, totalMs: 1, objects: [wait('mwi_2', '2026-11-05T10:05:00Z', '2026-11-05T10:08:00Z')] }
+      : { success: true, totalRecords: 2, totalMs: 1, objects: [wait('mwi_1', '2026-11-05T10:00:00Z', '2026-11-05T10:05:00Z')], continuationToken: 'next' });
+    render(<MemoryRouter><MissionWaitsCard missionId="msn_m" /></MemoryRouter>);
+    expect(await screen.findByText('Waited 8m before starting (Captain slot 8m)')).toBeInTheDocument();
+  });
+
   it('hides the waits card when nothing was recorded', async () => {
     vi.mocked(getMissionWaits).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     const { container } = render(<MemoryRouter><MissionWaitsCard missionId="msn_x" /></MemoryRouter>);
-    await waitFor(() => expect(getMissionWaits).toHaveBeenCalledWith('msn_x', { maxResults: 100 }));
+    await waitFor(() => expect(getMissionWaits).toHaveBeenCalledWith('msn_x', { maxResults: 1000 }));
     expect(container.querySelector('[data-testid="mission-waits"]')).toBeNull();
   });
 

@@ -14,11 +14,14 @@ namespace Test.Shared.Suites.Services
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Helm;
     using Armada.Helm.Commands;
     using Armada.Helm.Infrastructure;
     using Armada.Tui.Services;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -48,7 +51,6 @@ namespace Test.Shared.Suites.Services
 
         private const string SuiteId = "Services.HelmRemoteTarget";
         private const int LocalPort = 23277;
-        private const string LocalKey = "local-api-key";
 
         #endregion
 
@@ -111,15 +113,17 @@ namespace Test.Shared.Suites.Services
                 AdmiralTarget legacy = await resolver.ResolveAsync(new AdmiralTargetRequest()).ConfigureAwait(false);
                 AssertEqual("https://legacy.example.com", legacy.BaseUrl);
 
-                // No flag, no environment, no remote profile: the local Admiral with the local API key, as before.
+                // No flag, no environment, no remote profile: the local Admiral.
                 ProfileFixture empty = await ProfileFixture.CreateAsync(null, null, null, active: false).ConfigureAwait(false);
-                Dictionary<string, string?> tokenOnly = new Dictionary<string, string?> { [AdmiralTargetResolver.TokenEnvironmentVariable] = "ignored-for-local" };
+                Dictionary<string, string?> tokenOnly = new Dictionary<string, string?> { [AdmiralTargetResolver.TokenEnvironmentVariable] = "env-token" };
                 AdmiralTarget local = await empty.Resolver(tokenOnly).ResolveAsync(new AdmiralTargetRequest()).ConfigureAwait(false);
                 AssertEqual(AdmiralTargetSourceEnum.LocalDefault, local.Source);
                 AssertEqual("http://127.0.0.1:" + LocalPort, local.BaseUrl);
                 AssertTrue(local.IsLocal);
-                AssertEqual(LocalKey, local.ApiKey);
-                AssertNull(local.Token, "ARMADA_TOKEN does not change the local default credential");
+                AssertEqual("env-token", local.Token, "ARMADA_TOKEN signs in to the local Admiral");
+                AdmiralTarget signedOut = await empty.Resolver(new Dictionary<string, string?>()).ResolveAsync(new AdmiralTargetRequest()).ConfigureAwait(false);
+                AssertNull(signedOut.Token, "nothing is read from settings.json");
+                AssertEqual(AdmiralCredentialSourceEnum.None, signedOut.CredentialSource);
             }));
 
             cases.Add(CaseAsync("local_profile_and_local_url_are_local", "'local', a profile following the local Admiral, and a loopback URL on admiralPort all target this machine", TestTags.Positive, async () =>
@@ -128,15 +132,14 @@ namespace Test.Shared.Suites.Services
                 AdmiralTargetResolver resolver = fx.Resolver(new Dictionary<string, string?>());
                 AdmiralTarget viaLocal = await resolver.ResolveAsync(new AdmiralTargetRequest { Profile = "local" }).ConfigureAwait(false);
                 AssertTrue(viaLocal.IsLocal);
-                AssertEqual(LocalKey, viaLocal.ApiKey);
+                AssertNull(viaLocal.Token, "a token of another server never goes to the local Admiral");
 
                 AdmiralTarget loopback = await resolver.ResolveAsync(new AdmiralTargetRequest { Server = "http://localhost:" + LocalPort }).ConfigureAwait(false);
                 AssertTrue(loopback.IsLocal, "loopback URL on the local port is the local Admiral");
-                AssertEqual(LocalKey, loopback.ApiKey);
 
                 AdmiralTarget otherPort = await resolver.ResolveAsync(new AdmiralTargetRequest { Server = "http://127.0.0.1:" + (LocalPort + 1) }).ConfigureAwait(false);
                 AssertFalse(otherPort.IsLocal, "another port is another Admiral");
-                AssertNull(otherPort.ApiKey, "the local API key never goes to another Admiral");
+                AssertNull(otherPort.CredentialKey, "and has no stored credential");
 
                 ProfileFixture following = await ProfileFixture.CreateAsync("default", "http://127.0.0.1:7890", null, active: true).ConfigureAwait(false);
                 AdmiralTarget follows = await following.Resolver(new Dictionary<string, string?>()).ResolveAsync(new AdmiralTargetRequest()).ConfigureAwait(false);
@@ -165,27 +168,27 @@ namespace Test.Shared.Suites.Services
                 AssertContains(AdmiralTargetResolver.ServerUrlEnvironmentVariable, envError.Message, "names the variable");
             }));
 
-            cases.Add(Case("credential_headers_and_transport_warning", "A token goes as Bearer, X-Token, and X-Api-Key; the local key alone as X-Api-Key; plain HTTP to a non-loopback host is flagged", TestTags.Positive, () =>
+            cases.Add(Case("credential_headers_and_transport_warning", "A token goes as Bearer, a session as X-Token; plain HTTP to a non-loopback host is flagged", TestTags.Positive, () =>
             {
                 AdmiralTarget remote = new AdmiralTarget("http://10.0.0.5:7890", AdmiralTargetSourceEnum.Flag, null, false, "tok", null, AdmiralCredentialSourceEnum.Flag);
                 using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "http://x/"))
                 {
                     remote.ApplyCredentials(request.Headers);
                     AssertEqual("Bearer tok", request.Headers.Authorization?.ToString());
-                    AssertEqual("tok", request.Headers.GetValues("X-Token").Single());
-                    AssertEqual("tok", request.Headers.GetValues("X-Api-Key").Single());
+                    AssertFalse(request.Headers.Contains("X-Token"), "one header, one credential");
                 }
 
                 AssertTrue(remote.SendsCredentialInsecurely, "http to 10.0.0.5 with a token");
                 AssertFalse(new AdmiralTarget("https://a.example.com", AdmiralTargetSourceEnum.Flag, null, false, "tok", null, AdmiralCredentialSourceEnum.Flag).SendsCredentialInsecurely, "https is fine");
                 AssertFalse(new AdmiralTarget("http://10.0.0.5:7890", AdmiralTargetSourceEnum.Flag, null, false, null, null, AdmiralCredentialSourceEnum.None).SendsCredentialInsecurely, "no credential, nothing to leak");
 
-                AdmiralTarget local = new AdmiralTarget("http://127.0.0.1:7890", AdmiralTargetSourceEnum.LocalDefault, null, true, null, "key", AdmiralCredentialSourceEnum.LocalApiKey);
+                string session = CredentialTokens.Create(CredentialKindEnum.Session);
+                AdmiralTarget local = new AdmiralTarget("http://127.0.0.1:7890", AdmiralTargetSourceEnum.LocalDefault, null, true, session, "key", AdmiralCredentialSourceEnum.ProfileStore);
                 using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "http://x/"))
                 {
                     local.ApplyCredentials(request.Headers);
                     AssertNull(request.Headers.Authorization);
-                    AssertEqual("key", request.Headers.GetValues("X-Api-Key").Single());
+                    AssertEqual(session, request.Headers.GetValues("X-Token").Single());
                 }
 
                 AssertFalse(local.SendsCredentialInsecurely, "loopback");
@@ -327,7 +330,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("local_only_commands_refuse_remote_target", "server start, reset, config set, config init, and mcp stdio refuse a remote target with a typed error", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("local_only_commands_refuse_remote_target", "server start, reset, config set, and config init refuse a remote target with a typed error", TestTags.Negative, async () =>
             {
                 string remote = "http://192.0.2.10:7890";
                 Dictionary<string, string[]> commands = new Dictionary<string, string[]>
@@ -336,7 +339,6 @@ namespace Test.Shared.Suites.Services
                     ["reset"] = new[] { "reset", "--force", "--server", remote },
                     ["config set"] = new[] { "config", "set", "admiralPort", "1", "--server", remote },
                     ["config init"] = new[] { "config", "init", "--server", remote },
-                    ["mcp stdio"] = new[] { "mcp", "stdio", "--server", remote },
                 };
 
                 foreach (KeyValuePair<string, string[]> pair in commands)
@@ -394,14 +396,15 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("mcp_install_remote_configs_per_client", "mcp install for a remote Admiral writes the URL and an Authorization header per client, Codex via ARMADA_TOKEN, snippets redacted", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("mcp_install_configs_per_client", "mcp install writes the URL and an Authorization header for clients with a file of their own, the stdio bridge without a token for the others, and redacts its snippets", TestTags.Positive, async () =>
             {
                 string root = TestTemp.NewDirectory("mcp-remote");
                 McpConfigHelper.McpInstallPaths paths = new McpConfigHelper.McpInstallPaths(Path.Combine(root, "home"), Path.Combine(root, "project"), Path.Combine(root, "home", ".mux"));
                 string url = "https://armada.example.com:7891/mcp";
                 string token = "secret-bearer-xyz";
-                List<McpConfigHelper.ConfigTarget> targets = McpConfigHelper.BuildRemoteTargets(url, token, paths, true, true);
-                AssertEqual(6, targets.Count, "Claude Code, Codex, Gemini, Cursor, Mux, OpenCode");
+                List<McpConfigHelper.ConfigTarget> targets = McpConfigHelper.BuildTargets(url, "https://armada.example.com", token, paths, true, true, true, true);
+                AssertEqual(8, targets.Count, "Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, pi, Antigravity");
+                string bridge = "mcp stdio --server https://armada.example.com --mcp-url " + url;
 
                 foreach (McpConfigHelper.ConfigTarget target in targets)
                 {
@@ -409,12 +412,16 @@ namespace Test.Shared.Suites.Services
                     if (target.Kind == McpClientKindEnum.Codex)
                     {
                         string args = String.Join(" ", target.InstallArgs ?? Array.Empty<string>());
-                        AssertEqual("mcp add armada --url " + url + " --bearer-token-env-var ARMADA_TOKEN", args);
+                        AssertTrue(args.StartsWith("mcp add armada -- ", StringComparison.Ordinal) && args.EndsWith(bridge, StringComparison.Ordinal), args);
+                        AssertFalse(args.Contains(token, StringComparison.Ordinal), "no token on the command line");
                         continue;
                     }
 
                     await McpConfigHelper.InstallTargetAsync(target).ConfigureAwait(false);
                     AssertTrue(target.FilePath.StartsWith(root, StringComparison.Ordinal), target.ClientName + " writes under the temp root");
+                    AssertEqual(target.HoldsToken, File.ReadAllText(target.FilePath).Contains(token, StringComparison.Ordinal), target.ClientName + " says whether it holds the token");
+                    if (target.HoldsToken && !OperatingSystem.IsWindows())
+                        AssertEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(target.FilePath), target.ClientName + " is readable by its owner alone");
                 }
 
                 JsonSerializerOptions options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
@@ -429,8 +436,10 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Bearer " + token, gemini.McpServers["armada"].Headers!["Authorization"]);
 
                 KeyedMcpServersDocument? cursor = JsonSerializer.Deserialize<KeyedMcpServersDocument>(File.ReadAllText(Path.Combine(paths.ProjectDirectory, ".cursor", "mcp.json")), options);
-                AssertEqual(url, cursor!.McpServers!["armada"].Url);
-                AssertEqual("Bearer " + token, cursor.McpServers["armada"].Headers!["Authorization"]);
+                AssertNull(cursor!.McpServers!["armada"].Url, "a project file holds no token");
+                AssertTrue(String.Join(" ", cursor.McpServers["armada"].Args!).EndsWith(bridge, StringComparison.Ordinal), "Cursor starts the bridge");
+                KeyedMcpServersDocument? antigravity = JsonSerializer.Deserialize<KeyedMcpServersDocument>(File.ReadAllText(Path.Combine(paths.HomeDirectory, ".gemini", "config", "mcp_config.json")), options);
+                AssertTrue(String.Join(" ", antigravity!.McpServers!["armada"].Args!).EndsWith(bridge, StringComparison.Ordinal), "Antigravity starts the bridge");
 
                 OpenCodeConfigFile? openCode = JsonSerializer.Deserialize<OpenCodeConfigFile>(File.ReadAllText(Path.Combine(paths.HomeDirectory, ".config", "opencode", "opencode.json")), options);
                 AssertEqual("remote", openCode!.Mcp!["armada"].Type);
@@ -444,13 +453,40 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Bearer " + token, muxEntry.Auth.ApiKeyValue);
             }));
 
-            cases.Add(Case("mcp_url_derivation", "mcp install derives the remote MCP URL from the target, the advertised port, or --mcp-url", TestTags.Positive, () =>
+            cases.Add(Case("mcp_install_takes_only_a_harness_token", "mcp install writes a harness token and refuses every other kind", TestTags.Negative, () =>
             {
-                AdmiralTarget target = new AdmiralTarget("https://armada.example.com", AdmiralTargetSourceEnum.Flag, null, false, "t", null, AdmiralCredentialSourceEnum.Flag);
-                AssertEqual("https://armada.example.com:7891/mcp", McpInstallCommand.ResolveRemoteMcpUrl(target, null));
-                AssertEqual("https://armada.example.com:23211/mcp", McpInstallCommand.ResolveRemoteMcpUrl(target, null, 23211));
-                AssertEqual("https://mcp.example.com/mcp", McpInstallCommand.ResolveRemoteMcpUrl(target, "https://mcp.example.com"));
-                AssertEqual("https://mcp.example.com/armada/mcp", McpInstallCommand.ResolveRemoteMcpUrl(target, "https://mcp.example.com/armada/mcp"));
+                foreach (CredentialKindEnum kind in Enum.GetValues<CredentialKindEnum>().Where(k => k != CredentialKindEnum.Harness))
+                    AssertThrows<AdmiralTargetException>(() => McpInstallCommand.RequireHarnessToken(CredentialTokens.Create(kind)), kind.ToString());
+                AssertThrows<AdmiralTargetException>(() => McpInstallCommand.RequireHarnessToken("a-token-of-1.8.0"), "a token of an older release");
+                string harness = CredentialTokens.Create(CredentialKindEnum.Harness);
+                AssertEqual(harness, McpInstallCommand.RequireHarnessToken(harness));
+            }));
+
+            cases.Add(Case("mcp_bridge_credential_order", "armada mcp stdio uses the run token and nothing else when the variable is set, then a given token, then the stored one", TestTags.Negative, () =>
+            {
+                McpBridgeCredential run = McpBridgeCredential.Select("run-token", "given", "stored", "http://x");
+                AssertEqual("X-Token=run-token", run.HeaderName + "=" + run.HeaderValue);
+                AssertTrue(run.IsRunToken);
+                AssertThrows<AdmiralTargetException>(() => McpBridgeCredential.Select("", "given", "stored", "http://x"), "a run without a token never falls back to the person's");
+                AssertEqual("Bearer given", McpBridgeCredential.Select(null, "given", "stored", "http://x").HeaderValue);
+                AssertEqual("Bearer stored", McpBridgeCredential.Select(null, null, "stored", "http://x").HeaderValue);
+                AssertThrows<AdmiralTargetException>(() => McpBridgeCredential.Select(null, CredentialTokens.Create(CredentialKindEnum.Session), "stored", "http://x"), "a session");
+                AssertThrows<AdmiralTargetException>(() => McpBridgeCredential.Select(null, null, null, "http://x"), "nothing to use");
+            }));
+
+            cases.Add(Case("mcp_url_derivation", "The MCP URL comes from --mcp-url, this machine's settings, or the target and its advertised port", TestTags.Positive, () =>
+            {
+                Armada.Core.Settings.ArmadaSettings local = new Armada.Core.Settings.ArmadaSettings { McpPort = 23299 };
+                local.Rest.Hostname = "127.0.0.1";
+                AdmiralTarget remote = new AdmiralTarget("https://armada.example.com", AdmiralTargetSourceEnum.Flag, null, false, "t", null, AdmiralCredentialSourceEnum.Flag);
+                AdmiralTarget own = new AdmiralTarget("http://127.0.0.1:7890", AdmiralTargetSourceEnum.LocalDefault, null, true, "t", null, AdmiralCredentialSourceEnum.Flag);
+                AssertEqual("http://127.0.0.1:23299/mcp", McpEndpoints.Resolve(own, null, local));
+                AssertEqual("https://armada.example.com:7891/mcp", McpEndpoints.Resolve(remote, null, local));
+                AssertEqual("https://armada.example.com:23211/mcp", McpEndpoints.Resolve(remote, null, local, 23211));
+                AssertEqual("https://mcp.example.com/mcp", McpEndpoints.Resolve(remote, "https://mcp.example.com", local));
+                AssertEqual("https://mcp.example.com/armada/mcp", McpEndpoints.Resolve(remote, "https://mcp.example.com/armada/mcp", local));
+                AssertTrue(McpEndpoints.IsUnprotected("http://10.0.0.5:7891/mcp"));
+                AssertFalse(McpEndpoints.IsUnprotected("http://localhost:7891/mcp"));
             }));
 
             cases.Add(CaseAsync("embedded_server_reads_camelcase_settings", "The embedded server honors camelCase settings.json keys (it used to bind the default ports and overwrite them)", TestTags.Negative, async () =>
@@ -870,7 +906,7 @@ namespace Test.Shared.Suites.Services
 
             public AdmiralTargetResolver Resolver(Dictionary<string, string?> env)
             {
-                return new AdmiralTargetResolver(k => env.TryGetValue(k, out string? v) ? v : null, Preferences, Credentials, LocalPort, LocalKey);
+                return new AdmiralTargetResolver(k => env.TryGetValue(k, out string? v) ? v : null, Preferences, Credentials, LocalPort);
             }
         }
 

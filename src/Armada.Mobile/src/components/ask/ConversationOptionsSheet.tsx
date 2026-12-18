@@ -1,11 +1,9 @@
-import { StyleSheet, Switch, View } from 'react-native';
-import type { AskThread, Captain, CliPermissionPolicy } from '@armada/client/types/models';
+import { StyleSheet, View } from 'react-native';
+import type { Conversation, Captain, CliPermissionPolicy } from 'armada-ai-client/types/models';
 import { resolutionSummary } from '@dashboard/lib/cliPermissions';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
-import { spacing } from '../../theme/typography';
 import { CliPermissionPolicyField } from '../cliPermissions/CliPermissionPolicyField';
-import { AppText } from '../ui/AppText';
 import { BottomSheet } from '../ui/BottomSheet';
 import { ListRow } from '../ui/ListRow';
 import { SelectField } from '../ui/SelectSheet';
@@ -14,19 +12,20 @@ import type { ThreadActions } from './ThreadActionsSheet';
 export interface ConversationOptionsProps extends ThreadActions {
   open: boolean;
   onClose: () => void;
-  thread: AskThread | null;
+  thread: Conversation | null;
   captains: Captain[];
   /** Captain for a conversation that does not exist yet. */
   draftCaptainId: string;
   onDraftCaptainChange: (id: string) => void;
   onCaptainChange: (captainId: string | null) => void;
-  onAutoApproveChange: (value: boolean) => void;
   onCliPolicyChange: (policy: CliPermissionPolicy | null) => void;
   /** The current user may choose Bypass (global or tenant admin). */
   canBypassCli: boolean;
   /** A captain turn is running (the captain cannot change mid-turn). */
   busy: boolean;
   onStartRename: () => void;
+  /** Let the owner and the members of the office read it, or stop that. */
+  onToggleShared: (thread: Conversation) => void;
 }
 
 /** Captain label as the dashboard's picker shows it: name, then model or runtime. */
@@ -37,15 +36,14 @@ export function captainLabel(c: Captain): string {
 
 /**
  * The conversation header controls in a sheet (the dashboard's AskConversationHeader): captain picker, the
- * Auto-approve switch with its warning, the CLI tools policy with the effective resolution, Summarize, and the
+ * CLI tools policy with the effective resolution, Summarize, and the
  * conversation actions.
  */
 export function ConversationOptionsSheet(props: ConversationOptionsProps) {
-  const { open, onClose, thread, captains, draftCaptainId, onDraftCaptainChange, onCaptainChange, onAutoApproveChange, onCliPolicyChange, canBypassCli, busy, onStartRename } = props;
+  const { open, onClose, thread, captains, draftCaptainId, onDraftCaptainChange, onCaptainChange, onCliPolicyChange, canBypassCli, busy, onStartRename } = props;
   const { t } = useLocale();
   const { colors } = useTheme();
   const captainValue = thread ? (thread.captainId ?? '') : draftCaptainId;
-  const autoWarning = t('Auto-approve runs state-changing actions the captain proposes immediately, without a confirm card. Only turn it on for conversations you trust; every action is still recorded here.');
   const effective = thread?.cliPermission ? resolutionSummary(t, { ...thread.cliPermission, fallbackReason: null }) : null;
 
   return (
@@ -59,23 +57,6 @@ export function ConversationOptionsSheet(props: ConversationOptionsProps) {
         disabled={busy}
         testID="ask-captain"
       />
-
-      {thread ? (
-        <View style={styles.switchRow}>
-          <View style={styles.flex}>
-            <AppText variant="label">{t('Auto-approve')}</AppText>
-            <AppText variant="caption" muted>{autoWarning}</AppText>
-          </View>
-          <Switch
-            testID="ask-auto-approve"
-            value={!!thread.autoApprove}
-            onValueChange={onAutoApproveChange}
-            accessibilityLabel={t('Auto-approve')}
-            accessibilityHint={autoWarning}
-            trackColor={{ true: colors.warning, false: colors.control }}
-          />
-        </View>
-      ) : null}
 
       {thread ? (
         <CliPermissionPolicyField
@@ -93,6 +74,7 @@ export function ConversationOptionsSheet(props: ConversationOptionsProps) {
           <ListRow title={t('Summarize')} subtitle={t('Post a short summary of this conversation')} icon="document-text-outline" onPress={() => { onClose(); props.onSummarize(thread); }} testID="ask-options-summarize" />
           <ListRow title={t('Rename')} icon="create-outline" onPress={() => { onClose(); onStartRename(); }} testID="ask-options-rename" />
           <ListRow title={thread.pinned ? t('Unpin') : t('Pin')} icon="pin-outline" onPress={() => { onClose(); props.onTogglePin(thread); }} />
+          <ListRow title={thread.shared ? t('Stop sharing') : t('Share with the office')} subtitle={thread.shared ? t('Only you can read this conversation again.') : t('The people of this office can read this conversation. Only you write in it.')} icon="people-outline" onPress={() => { onClose(); props.onToggleShared(thread); }} testID="ask-options-share" />
           <ListRow title={thread.archived ? t('Unarchive') : t('Archive')} icon="archive-outline" onPress={() => { onClose(); props.onToggleArchive(thread); }} />
           <ListRow title={t('Delete')} icon="trash-outline" destructive onPress={() => { onClose(); props.onDelete(thread); }} testID="ask-options-delete" />
         </View>
@@ -102,7 +84,5 @@ export function ConversationOptionsSheet(props: ConversationOptionsProps) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg },
   actions: { borderTopWidth: StyleSheet.hairlineWidth },
 });

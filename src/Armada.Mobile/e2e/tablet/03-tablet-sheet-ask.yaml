@@ -33,7 +33,7 @@ name: 03-tablet-sheet-ask
     id: "fleet-form-close"
 - setOrientation: PORTRAIT
 - tapOn:
-    id: "sidebar-/ask"
+    id: "sidebar-/executives"
 - extendedWaitUntil:
     visible:
       id: "ask-input"

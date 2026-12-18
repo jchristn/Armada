@@ -7,14 +7,19 @@ from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
 from ...models.fleet_action_run_request import FleetActionRunRequest
 from ...models.fleet_action_run_start_result import FleetActionRunStartResult
+from ...models.idempotent_replay_notice import IdempotentReplayNotice
+from ...types import UNSET, Unset
 
 
 def _get_kwargs(
     id: str,
     *,
     body: FleetActionRunRequest,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -31,11 +36,16 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(response: httpx2.Response) -> FleetActionRunStartResult:
+def _parse_response(response: httpx2.Response) -> FleetActionRunStartResult | IdempotentReplayNotice:
     if response.status_code == 202:
         response_202 = FleetActionRunStartResult.from_dict(response.json())
 
         return response_202
+
+    if response.status_code == 208:
+        response_208 = IdempotentReplayNotice.from_dict(response.json())
+
+        return response_208
 
     raise UnexpectedAnswerError(response.status_code, response.content)
 
@@ -45,7 +55,8 @@ def sync(
     *,
     client: ArmadaClient,
     body: FleetActionRunRequest,
-) -> FleetActionRunStartResult:
+    idempotency_key: str | Unset = UNSET,
+) -> FleetActionRunStartResult | IdempotentReplayNotice:
     """Run a fleet action
 
      Starts a run of a saved action over the given vessels. Every vessel must belong to the caller's
@@ -53,6 +64,9 @@ def sync(
 
     Args:
         id (str): Fleet action ID (fac_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (FleetActionRunRequest):
 
     """
@@ -61,6 +75,7 @@ def sync(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )
@@ -71,7 +86,8 @@ async def asyncio(
     *,
     client: ArmadaClient,
     body: FleetActionRunRequest,
-) -> FleetActionRunStartResult:
+    idempotency_key: str | Unset = UNSET,
+) -> FleetActionRunStartResult | IdempotentReplayNotice:
     """Run a fleet action
 
      Starts a run of a saved action over the given vessels. Every vessel must belong to the caller's
@@ -79,6 +95,9 @@ async def asyncio(
 
     Args:
         id (str): Fleet action ID (fac_ prefix)
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
         body (FleetActionRunRequest):
 
     """
@@ -87,6 +106,7 @@ async def asyncio(
         _get_kwargs(
             id=id,
             body=body,
+            idempotency_key=idempotency_key,
         ),
         _parse_response,
     )

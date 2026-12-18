@@ -18,7 +18,7 @@ namespace Test.Shared.Infrastructure
         public string UserId { get; set; } = String.Empty;
 
         /// <summary>
-        /// Event type (ask.message, ask.thread, ask.proposal, ask.work, ...).
+        /// Event type (conversation.message, conversation.changed, proposal.changed, conversation.work, ...).
         /// </summary>
         public string EventType { get; set; } = String.Empty;
 

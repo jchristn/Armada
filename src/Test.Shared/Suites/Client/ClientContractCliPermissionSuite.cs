@@ -14,7 +14,7 @@ namespace Test.Shared.Suites.Client
     /// <summary>
     /// Armada.Client contract against a live server for CLI tool permissions: request list, get, and decide (no prompt
     /// is pending on a fresh server, so get and decide of an unknown id must fail), rule create, get, list, update, and
-    /// delete, and the captain and Ask thread policy overrides.
+    /// delete, and the captain and conversation policy overrides.
     /// </summary>
     public sealed class ClientContractCliPermissionSuite : IArmadaTestSuite
     {
@@ -70,7 +70,7 @@ namespace Test.Shared.Suites.Client
                 await ClientContract.ExpectErrorAsync(() => c.CliPermissions.GetRuleAsync(created.Id), "deleted", 404, 404);
             }));
 
-            cases.Add(Case("policies", "Captain and Ask thread CLI permission policy set and clear", async (c, fx) =>
+            cases.Add(Case("policies", "Captain and conversation CLI permission policy set and clear", async (c, fx) =>
             {
                 Captain captain = await LiveServerSetup.CreateCaptainAsync(c, "contract-cli-" + ClientContract.Suffix());
                 Captain? refused = await c.CliPermissions.SetCaptainPolicyAsync(captain.Id, CliPermissionPolicyEnum.Refuse);
@@ -78,13 +78,17 @@ namespace Test.Shared.Suites.Client
                 Captain? cleared = await c.CliPermissions.SetCaptainPolicyAsync(captain.Id, null);
                 AssertNull(cleared?.CliPermissionPolicy, "captain policy cleared");
 
-                AskThread thread = (await c.Ask.CreateThreadAsync(new AskThreadCreateRequest { Title = "Contract CLI policy", CaptainId = captain.Id }))!;
-                AskThread? overridden = await c.CliPermissions.SetAskThreadPolicyAsync(thread.Id, CliPermissionPolicyEnum.Refuse);
+                Employee employee = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Contract CLI " + ClientContract.Suffix(), Duties = new List<DutyEnum> { DutyEnum.Build } }))!;
+                AssertEqual(CliPermissionPolicyEnum.Refuse, (await c.CliPermissions.SetEmployeePolicyAsync(employee.Id, CliPermissionPolicyEnum.Refuse))?.CliPermissionPolicy, "employee policy set");
+                AssertNull((await c.CliPermissions.SetEmployeePolicyAsync(employee.Id, null))?.CliPermissionPolicy, "employee policy cleared");
+
+                Conversation thread = (await c.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Contract CLI policy", CaptainId = captain.Id }))!;
+                Conversation? overridden = await c.Conversations.SetCommandPolicyAsync(thread.Id, CliPermissionPolicyEnum.Refuse);
                 AssertEqual(CliPermissionPolicyEnum.Refuse, overridden?.CliPermissionPolicy, "thread override set");
-                AssertEqual(CliPermissionPolicySourceEnum.AskThread, overridden?.CliPermission?.Source, "resolution names the thread");
-                AskThread? inherited = await c.CliPermissions.SetAskThreadPolicyAsync(thread.Id, null);
+                AssertEqual(CliPermissionPolicySourceEnum.Conversation, overridden?.CliPermission?.Source, "resolution names the conversation");
+                Conversation? inherited = await c.Conversations.SetCommandPolicyAsync(thread.Id, null);
                 AssertNull(inherited?.CliPermissionPolicy, "thread override cleared");
-                await c.Ask.DeleteThreadAsync(thread.Id);
+                await c.Conversations.DeleteAsync(thread.Id);
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: CLI tool permissions", cases: cases);

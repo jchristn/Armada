@@ -1,5 +1,5 @@
 import { useLocale } from '../../context/LocaleContext';
-import type { UsageWindow } from '@armada/client/types/models';
+import type { UsageWindow } from 'armada-ai-client/types/models';
 import { USAGE_LEVEL_TEXT, usageLevel } from '../../lib/usage';
 import { remainingPercent, type LoginUsageHeadline } from '../../lib/runtimeLogins';
 import './RuntimeLogins.css';

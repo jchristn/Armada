@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { ApiError } from '@armada/client';
+import { ApiError } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { useDeleteProgress, type DeleteProgressOptions } from './useDeleteProgress';
 

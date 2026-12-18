@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PromptTemplates from './PromptTemplates';
-import { listPromptTemplates } from '@armada/client';
-import type { PromptTemplate } from '@armada/client/types/models';
+import { listPromptTemplates } from 'armada-ai-client';
+import type { PromptTemplate } from 'armada-ai-client/types/models';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -14,7 +14,7 @@ const translate = (text: string, params?: Record<string, string | number | null 
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 const notifications = { pushToast: vi.fn() };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listPromptTemplates: vi.fn(),
   createPromptTemplate: vi.fn(),
   resetPromptTemplate: vi.fn(),

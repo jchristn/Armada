@@ -129,7 +129,7 @@ namespace Test.Shared.Suites.E2E
                         AssertEqual(2, occupied.MaxConcurrency, "explicit REST capacity edit persists");
                         AssertEqual(3, occupied.ActiveMissionCount, "lowering capacity preserves existing missions");
                         using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null,
-                            new Dictionary<string, string> { ["x-api-key"] = fx.ApiKey });
+                            new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken });
                         await mcp.InitializeAsync();
                         string mcpResult = await mcp.CallToolAsync("update_captain", JsonSerializer.Serialize(new { captainId = captain.Id, maxConcurrency = 3 }));
                         AssertContains(captain.Id, mcpResult, "MCP capacity edit persists");

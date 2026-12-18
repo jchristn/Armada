@@ -14,7 +14,8 @@ import {
   retryMissionLanding,
   transitionMission,
   updateMission,
-} from '@armada/client';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import {
   MISSION_TRANSITION_STATUSES,
   formatMissionDuration,
@@ -23,7 +24,7 @@ import {
   type ReviewVerdict,
 } from '@dashboard/lib/missionActions';
 import { loadPullRequestEvidence } from '@dashboard/lib/pullRequestEvidence';
-import type { Mission } from '@armada/client/types/models';
+import type { Mission } from 'armada-ai-client/types/models';
 import { CliPermissionCountdown } from '../../components/cliPermissions/CliPermissionCountdown';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { JsonSheet } from '../../components/app/JsonSheet';
@@ -58,6 +59,9 @@ import { CaptainSelectionSection } from './mission/CaptainSelectionSection';
 import { MissionAttemptsSection, MissionFindingsSection } from './mission/MissionAttemptsSection';
 import { MissionChildrenSection, MissionWaitsSection } from './mission/MissionWaitsSection';
 import { ReviewSheet } from './mission/ReviewSheet';
+import { DecisionStatus } from '../../components/approvals/DecisionStatus';
+import { useApprovals } from '../../notifications/ApprovalsContext';
+import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { TransitionSheet } from './mission/TransitionSheet';
 import { externalUrl, openExternalUrl } from '../../lib/externalLinks';
 import { BlackBoxPanel } from '../blackbox/BlackBoxPanel';
@@ -94,6 +98,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   const { colors } = useTheme();
   const router = useRouter();
   const { pushToast } = useNotifications();
+  const { decide, decisionFor } = useApprovals();
   const names = useNameLookups({ vessels: true, captains: true });
   const [tab, setTab] = useState<MissionDetailTab>(initialTab);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -116,8 +121,8 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   );
   const linkedQuery = useQuery(async () => {
     const [checks, deployments] = await Promise.all([
-      listCheckRuns({ maxResults: 1000, filters: { missionId: id } }).catch(() => null),
-      listDeployments({ maxResults: 1000, missionId: id }).catch(() => null),
+      listAll(listCheckRuns, { filters: { missionId: id } }).catch(() => null),
+      listAll(listDeployments, { missionId: id }).catch(() => null),
     ]);
     return { checks: checks?.objects ?? [], deployments: deployments?.objects ?? [] };
   }, [id]);
@@ -242,25 +247,16 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
 
   async function submitReview(verdict: ReviewVerdict, comment: string) {
     if (!mission) return;
-    try {
-      if (verdict === 'approve') {
-        await approveMissionReview(mission.id, { comment: comment || undefined });
-        pushToast('success', t('Review approved for "{{title}}".', { title: mission.title }));
-      } else if (verdict === 'conditional') {
-        await approveMissionReview(mission.id, { comment, conditional: true });
-        pushToast('success', t('Conditionally approved "{{title}}". The next step will consider your feedback.', { title: mission.title }));
-      } else if (verdict === 'morework') {
-        await denyMissionReview(mission.id, { comment, action: 'RetryStage' });
-        pushToast('warning', t('Sent "{{title}}" back for more work with your feedback.', { title: mission.title }));
-      } else {
-        await denyMissionReview(mission.id, { comment: comment || undefined, action: 'FailPipeline' });
-        pushToast('warning', t('Review denied for "{{title}}".', { title: mission.title }));
-      }
-      setReviewOpen(false);
-      void reloadMission();
-    } catch (e) {
-      pushToast('error', t('Review decision failed: {{message}}', { message: errorMessage(e, '') }));
-    }
+    setReviewOpen(false);
+    const { id, title } = mission;
+    const answers: Record<ReviewVerdict, { done: string; send: () => Promise<unknown> }> = {
+      approve: { done: t('Review approved for "{{title}}".', { title }), send: () => approveMissionReview(id, { comment: comment || undefined }) },
+      conditional: { done: t('Conditionally approved "{{title}}". The next step will consider your feedback.', { title }), send: () => approveMissionReview(id, { comment, conditional: true }) },
+      morework: { done: t('Sent "{{title}}" back for more work with your feedback.', { title }), send: () => denyMissionReview(id, { comment, action: 'RetryStage' }) },
+      deny: { done: t('Review denied for "{{title}}".', { title }), send: () => denyMissionReview(id, { comment: comment || undefined, action: 'FailPipeline' }) },
+    };
+    await decide({ kind: INBOX_KINDS.review, itemId: id, title: t('Review: {{title}}', { title }), path: `/missions/${encodeURIComponent(id)}`, ...answers[verdict] });
+    void reloadMission();
   }
 
   const landLabel = state.isRetry ? t('Retry Landing') : t('Land');
@@ -445,6 +441,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
     <View style={styles.fill} testID="mission-detail">
       {!embedded ? <Stack.Screen options={{ title: mission.title }} /> : null}
       <View style={styles.header}>
+        <DecisionStatus decision={decisionFor(INBOX_KINDS.review, mission.id)} />
         {/* At large text the title takes the full width above Actions instead of a word-broken half column. */}
         <View style={[styles.row, largeText ? styles.stackedHead : null]}>
           <AppText variant="heading" accessibilityRole="header" style={largeText ? null : styles.flex} numberOfLines={3} testID="mission-detail-title">{mission.title}</AppText>

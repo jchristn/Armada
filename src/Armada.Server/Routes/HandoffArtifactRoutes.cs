@@ -71,8 +71,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithPaging(25)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<HandoffArtifact>>("One page"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/missions/{id}/handoff-artifacts/enumerate", async (ApiRequest req) =>
             {
@@ -102,8 +101,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<HandoffArtifact>>("One page"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/handoff-artifacts/{id}", async (ApiRequest req) =>
             {
@@ -125,8 +123,7 @@ namespace Armada.Server.Routes
                 .WithDescription("The complete artifact: numbered findings, acceptance criteria, required actions, check results, commit references, protocol lines, the full stage output and the full diff (or a pointer to regenerate it). 404 when it does not exist or is out of scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Artifact ID (hoa_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<HandoffArtifact>("The artifact"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

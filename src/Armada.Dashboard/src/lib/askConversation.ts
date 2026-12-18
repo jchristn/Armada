@@ -1,13 +1,13 @@
 import type {
-  AskActionProposal,
-  AskMessage,
-  AskThread,
-  AskThreadView,
-  AskTrackedWork,
-  AskTurnProgress,
-  AskWorkSnapshot,
+  Proposal,
+  ConversationMessage,
+  Conversation,
+  ConversationView,
+  TrackedWork,
+  ConversationTurnProgress,
+  TrackedWorkSnapshot,
   CliPermissionRequest,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { applyToolEvent, type ToolEvent } from './toolEvents';
 import { toolCallsToEvents } from './askFormat';
 import type { AskEvent } from './askEvents';
@@ -20,21 +20,21 @@ export interface StreamingTurn {
   text: string;
   thinking: string;
   tools: ToolEvent[];
-  /** Set once `ask.turn` reports a terminal state; the persisted message then replaces the stream. */
+  /** Set once `turn.changed` reports a terminal state; the persisted message then replaces the stream. */
   finished: boolean;
   finalMessageId: string | null;
 }
 
 export interface ConversationState {
-  threadId: string | null;
-  thread: AskThread | null;
+  conversationId: string | null;
+  thread: Conversation | null;
   /** Ordered by sequence ascending. Optimistic user messages carry `isLocal: true`. */
-  messages: AskMessage[];
+  messages: ConversationMessage[];
   hasMore: boolean;
-  trackedWork: AskTrackedWork[];
-  snapshots: Record<string, AskWorkSnapshot>;
+  trackedWork: TrackedWork[];
+  snapshots: Record<string, TrackedWorkSnapshot>;
   /** Latest known state of every proposal, by id (events can arrive before or after the message). */
-  proposals: Record<string, AskActionProposal>;
+  proposals: Record<string, Proposal>;
   /** Latest known state of every CLI permission request of this thread, by id (cards and socket events). */
   cliPermissions: Record<string, CliPermissionRequest>;
   streaming: StreamingTurn | null;
@@ -47,30 +47,34 @@ export interface ConversationState {
    * than the socket's terminal event; neither may bring a finished turn back.
    */
   closedTurnIds: string[];
+  /** Messages that wait for the next answer, oldest first. */
+  queuedMessageIds: string[];
+  /** Why the turn under way cannot start yet, or null. */
+  waitDetail: string | null;
 }
 
 /** How many finished turn ids the conversation remembers. */
 export const CLOSED_TURN_LIMIT = 50;
 
-export type ConversationAction =
-  | { type: 'reset'; threadId: string | null }
-  | { type: 'loaded'; threadId: string; detail: AskThreadView; messages: AskMessage[]; hasMore: boolean }
-  | { type: 'older'; threadId: string; messages: AskMessage[]; hasMore: boolean }
-  | { type: 'latest'; threadId: string; messages: AskMessage[] }
-  | { type: 'detail'; threadId: string; detail: AskThreadView }
+export type ConversationReducerAction =
+  | { type: 'reset'; conversationId: string | null }
+  | { type: 'loaded'; conversationId: string; detail: ConversationView; messages: ConversationMessage[]; hasMore: boolean }
+  | { type: 'older'; conversationId: string; messages: ConversationMessage[]; hasMore: boolean }
+  | { type: 'latest'; conversationId: string; messages: ConversationMessage[] }
+  | { type: 'detail'; conversationId: string; detail: ConversationView }
   | { type: 'event'; event: AskEvent }
-  | { type: 'optimisticUser'; message: AskMessage }
-  | { type: 'confirmUser'; localId: string; messageId: string | null; turnId: string | null }
+  | { type: 'optimisticUser'; message: ConversationMessage }
+  | { type: 'confirmUser'; localId: string; messageId: string | null; turnId: string | null; queued?: boolean }
   | { type: 'dropOptimistic'; localId: string }
-  | { type: 'proposal'; proposal: AskActionProposal }
+  | { type: 'proposal'; proposal: Proposal }
   | { type: 'cliPermission'; request: CliPermissionRequest }
-  | { type: 'snapshot'; trackedWorkId: string; snapshot: AskWorkSnapshot }
-  | { type: 'thread'; thread: AskThread }
+  | { type: 'snapshot'; trackedWorkId: string; snapshot: TrackedWorkSnapshot }
+  | { type: 'thread'; thread: Conversation }
   | { type: 'turnEnded' };
 
-export function initialConversation(threadId: string | null = null): ConversationState {
+export function initialConversation(conversationId: string | null = null): ConversationState {
   return {
-    threadId,
+    conversationId,
     thread: null,
     messages: [],
     hasMore: false,
@@ -82,20 +86,22 @@ export function initialConversation(threadId: string | null = null): Conversatio
     turnActive: false,
     turnError: null,
     closedTurnIds: [],
+    queuedMessageIds: [],
+    waitDetail: null,
   };
 }
 
-export function isLocalMessage(message: AskMessage): boolean {
+export function isLocalMessage(message: ConversationMessage): boolean {
   return message.isLocal === true;
 }
 
 /** Merge incoming messages by id (incoming wins), drop optimistic copies the server has now persisted, sort. */
-export function mergeMessages(existing: AskMessage[], incoming: AskMessage[]): AskMessage[] {
-  const byId = new Map<string, AskMessage>();
+export function mergeMessages(existing: ConversationMessage[], incoming: ConversationMessage[]): ConversationMessage[] {
+  const byId = new Map<string, ConversationMessage>();
   for (const message of existing) byId.set(message.id, message);
   for (const message of incoming) {
     if (!message || !message.id) continue;
-    const next: AskMessage = { ...byId.get(message.id), ...message };
+    const next: ConversationMessage = { ...byId.get(message.id), ...message };
     // Only an optimistic copy is local; a server copy of the same id replaces that state.
     if (message.isLocal !== true) delete next.isLocal;
     byId.set(message.id, next);
@@ -112,7 +118,7 @@ export function mergeMessages(existing: AskMessage[], incoming: AskMessage[]): A
 const TERMINAL_PROPOSAL = new Set(['executed', 'failed', 'rejected', 'expired']);
 
 /** Merge two copies of a proposal; a decided proposal never goes back to Pending/Approved from a stale copy. */
-export function mergeProposal(prev: AskActionProposal | undefined, next: AskActionProposal): AskActionProposal {
+export function mergeProposal(prev: Proposal | undefined, next: Proposal): Proposal {
   if (!prev) return next;
   const prevDone = TERMINAL_PROPOSAL.has(String(prev.status).toLowerCase());
   const nextDone = TERMINAL_PROPOSAL.has(String(next.status).toLowerCase());
@@ -120,7 +126,7 @@ export function mergeProposal(prev: AskActionProposal | undefined, next: AskActi
   return { ...prev, ...next };
 }
 
-function indexProposals(state: Record<string, AskActionProposal>, messages: AskMessage[], extra?: AskActionProposal[] | null): Record<string, AskActionProposal> {
+function indexProposals(state: Record<string, Proposal>, messages: ConversationMessage[], extra?: Proposal[] | null): Record<string, Proposal> {
   const next = { ...state };
   for (const message of messages) {
     if (message.proposal?.id) next[message.proposal.id] = mergeProposal(next[message.proposal.id], message.proposal);
@@ -129,7 +135,7 @@ function indexProposals(state: Record<string, AskActionProposal>, messages: AskM
   return next;
 }
 
-function indexCliPermissions(state: Record<string, CliPermissionRequest>, messages: AskMessage[], extra?: CliPermissionRequest[] | null): Record<string, CliPermissionRequest> {
+function indexCliPermissions(state: Record<string, CliPermissionRequest>, messages: ConversationMessage[], extra?: CliPermissionRequest[] | null): Record<string, CliPermissionRequest> {
   let next: Record<string, CliPermissionRequest> | null = null;
   const add = (request: CliPermissionRequest | null | undefined) => {
     if (!request?.id) return;
@@ -141,7 +147,7 @@ function indexCliPermissions(state: Record<string, CliPermissionRequest>, messag
   return next ?? state;
 }
 
-function upsertWork(list: AskTrackedWork[], work: AskTrackedWork): AskTrackedWork[] {
+function upsertWork(list: TrackedWork[], work: TrackedWork): TrackedWork[] {
   const idx = list.findIndex((w) => w.id === work.id);
   if (idx === -1) return [...list, work];
   const copy = [...list];
@@ -149,7 +155,7 @@ function upsertWork(list: AskTrackedWork[], work: AskTrackedWork): AskTrackedWor
   return copy;
 }
 
-function indexWork(list: AskTrackedWork[], snapshots: Record<string, AskWorkSnapshot>, messages: AskMessage[]) {
+function indexWork(list: TrackedWork[], snapshots: Record<string, TrackedWorkSnapshot>, messages: ConversationMessage[]) {
   let work = list;
   const snaps = { ...snapshots };
   for (const message of messages) {
@@ -160,7 +166,7 @@ function indexWork(list: AskTrackedWork[], snapshots: Record<string, AskWorkSnap
 }
 
 /** Whether a newly arrived message is the persisted form of the stream on screen. */
-function closesStream(streaming: StreamingTurn | null, message: AskMessage): boolean {
+function closesStream(streaming: StreamingTurn | null, message: ConversationMessage): boolean {
   if (!streaming) return false;
   if (streaming.finalMessageId && message.id === streaming.finalMessageId) return true;
   return streaming.finished && message.role === 'Assistant' && (message.kind === 'Text' || message.kind === 'Error');
@@ -208,7 +214,7 @@ export function mergeStreamTools(snapshot: ToolEvent[], live: ToolEvent[]): Tool
  * from the server's snapshot, merged with whatever the socket already delivered. Nothing is restored when the reply is
  * already persisted (its message carries the text and tool calls), so the cards are never shown twice.
  */
-function hydrateStream(stream: StreamingTurn, progress: AskTurnProgress, messages: AskMessage[]): StreamingTurn {
+function hydrateStream(stream: StreamingTurn, progress: ConversationTurnProgress, messages: ConversationMessage[]): StreamingTurn {
   if (progress.turnId !== stream.turnId || stream.finished) return stream;
   const reply = progress.messageId ? messages.find((m) => m.id === progress.messageId) : undefined;
   if (reply && ((reply.contentText ?? '').trim() || (reply.toolCalls?.length ?? 0) > 0 || (reply.toolCallCount ?? 0) > 0)) return stream;
@@ -230,18 +236,22 @@ function closeTurn(list: string[], turnId: string): string[] {
   return next.length > CLOSED_TURN_LIMIT ? next.slice(next.length - CLOSED_TURN_LIMIT) : next;
 }
 
+function queueOf(detail: ConversationView): Pick<ConversationState, 'queuedMessageIds' | 'waitDetail'> {
+  return { queuedMessageIds: (detail.queue ?? []).map((q) => q.messageId), waitDetail: detail.activeTurn?.waitDetail ?? null };
+}
+
 /** Pure reducer for the open conversation. Events for other threads are ignored. */
-export function conversationReducer(state: ConversationState, action: ConversationAction): ConversationState {
+export function conversationReducer(state: ConversationState, action: ConversationReducerAction): ConversationState {
   switch (action.type) {
     case 'reset':
-      return initialConversation(action.threadId);
+      return initialConversation(action.conversationId);
 
     case 'loaded': {
-      if (action.threadId !== state.threadId) return state;
+      if (action.conversationId !== state.conversationId) return state;
       // Keep optimistic messages that the server has not persisted yet (a send racing the initial load).
       const messages = mergeMessages(state.messages.filter(isLocalMessage), action.messages);
       const { work, snaps } = indexWork(action.detail.trackedWork ?? [], state.snapshots, messages);
-      const thread = action.detail.thread;
+      const thread = action.detail.conversation;
       // `activeTurnId` is optional in the contract: when the server reports it, it is authoritative; when it is
       // absent, keep what the socket already told us.
       const reportsTurn = !!thread && Object.prototype.hasOwnProperty.call(thread, 'activeTurnId');
@@ -267,18 +277,19 @@ export function conversationReducer(state: ConversationState, action: Conversati
         cliPermissions: indexCliPermissions(state.cliPermissions, messages, action.detail.pendingCliPermissions),
         streaming,
         turnActive,
+        ...queueOf(action.detail),
       };
     }
 
     case 'older': {
-      if (action.threadId !== state.threadId) return state;
+      if (action.conversationId !== state.conversationId) return state;
       const messages = mergeMessages(state.messages, action.messages);
       const { work, snaps } = indexWork(state.trackedWork, state.snapshots, action.messages);
       return { ...state, messages, hasMore: action.hasMore, trackedWork: work, snapshots: snaps, proposals: indexProposals(state.proposals, action.messages), cliPermissions: indexCliPermissions(state.cliPermissions, action.messages) };
     }
 
     case 'latest': {
-      if (action.threadId !== state.threadId) return state;
+      if (action.conversationId !== state.conversationId) return state;
       const messages = mergeMessages(state.messages, action.messages);
       const { work, snaps } = indexWork(state.trackedWork, state.snapshots, action.messages);
       let streaming = state.streaming;
@@ -287,18 +298,19 @@ export function conversationReducer(state: ConversationState, action: Conversati
     }
 
     case 'detail': {
-      if (action.threadId !== state.threadId) return state;
+      if (action.conversationId !== state.conversationId) return state;
       let work = state.trackedWork;
       for (const item of action.detail.trackedWork ?? []) work = upsertWork(work, item);
       const snaps = { ...state.snapshots };
       for (const item of work) if (item.snapshot) snaps[item.id] = item.snapshot;
       return {
         ...state,
-        thread: action.detail.thread ?? state.thread,
+        thread: action.detail.conversation ?? state.thread,
         trackedWork: work,
         snapshots: snaps,
         proposals: indexProposals(state.proposals, [], action.detail.pendingProposals),
         cliPermissions: indexCliPermissions(state.cliPermissions, [], action.detail.pendingCliPermissions),
+        ...queueOf(action.detail),
       };
     }
 
@@ -313,17 +325,21 @@ export function conversationReducer(state: ConversationState, action: Conversati
       const streaming = action.turnId && (!state.streaming || state.streaming.turnId !== action.turnId)
         ? (state.streaming && !state.streaming.finished && state.streaming.text === '' ? { ...state.streaming, turnId: action.turnId } : emptyStream(action.turnId))
         : state.streaming;
-      return { ...state, messages: deduped, streaming, turnActive: !!action.turnId || state.turnActive };
+      // The message waits for the next answer; the event that empties the queue may have come first.
+      const queuedMessageIds = action.queued && action.messageId && !state.queuedMessageIds.includes(action.messageId) && state.streaming
+        ? [...state.queuedMessageIds, action.messageId]
+        : state.queuedMessageIds;
+      return { ...state, messages: deduped, streaming, turnActive: !!action.turnId || state.turnActive, queuedMessageIds };
     }
 
     case 'dropOptimistic':
-      return { ...state, messages: state.messages.filter((m) => m.id !== action.localId), turnActive: false };
+      return { ...state, messages: state.messages.filter((m) => m.id !== action.localId), turnActive: !!state.streaming && !state.streaming.finished };
 
     case 'proposal':
       return { ...state, proposals: { ...state.proposals, [action.proposal.id]: mergeProposal(state.proposals[action.proposal.id], action.proposal) } };
 
     case 'cliPermission':
-      if (action.request.threadId && action.request.threadId !== state.threadId) return state;
+      if (action.request.conversationId && action.request.conversationId !== state.conversationId) return state;
       return { ...state, cliPermissions: { ...state.cliPermissions, [action.request.id]: mergeCliRequest(state.cliPermissions[action.request.id], action.request) } };
 
     case 'snapshot': {
@@ -332,11 +348,11 @@ export function conversationReducer(state: ConversationState, action: Conversati
     }
 
     case 'thread':
-      if (action.thread.id !== state.threadId) return state;
+      if (action.thread.id !== state.conversationId) return state;
       return { ...state, thread: { ...state.thread, ...action.thread } };
 
     case 'turnEnded':
-      return { ...state, turnActive: false, streaming: state.streaming && !state.streaming.text && state.streaming.tools.length === 0 ? null : state.streaming };
+      return { ...state, turnActive: false, streaming: state.streaming && (state.streaming.text || state.streaming.tools.length > 0) ? { ...state.streaming, finished: true } : null };
 
     case 'event':
       return applyEvent(state, action.event);
@@ -347,11 +363,11 @@ export function conversationReducer(state: ConversationState, action: Conversati
 }
 
 function applyEvent(state: ConversationState, event: AskEvent): ConversationState {
-  if (!state.threadId || event.threadId !== state.threadId) return state;
+  if (!state.conversationId || event.conversationId !== state.conversationId) return state;
   switch (event.type) {
-    case 'ask.chunk':
-    case 'ask.thinking':
-    case 'ask.tool': {
+    case 'conversation.chunk':
+    case 'conversation.thinking':
+    case 'conversation.tool': {
       // Late events for a turn that already finished are ignored, even after its stream was replaced.
       if (isClosedTurn(state, event.turnId)) return state;
       let stream = state.streaming && state.streaming.turnId === event.turnId ? state.streaming : null;
@@ -365,13 +381,13 @@ function applyEvent(state: ConversationState, event: AskEvent): ConversationStat
           stream = emptyStream(event.turnId);
         }
       }
-      if (event.type === 'ask.chunk') stream = { ...stream, text: stream.text + event.delta };
-      else if (event.type === 'ask.thinking') stream = { ...stream, thinking: stream.thinking + event.delta };
+      if (event.type === 'conversation.chunk') stream = { ...stream, text: stream.text + event.delta };
+      else if (event.type === 'conversation.thinking') stream = { ...stream, thinking: stream.thinking + event.delta };
       else stream = { ...stream, tools: applyToolEvent(stream.tools, event.tool) };
       return { ...state, streaming: stream, turnActive: true };
     }
 
-    case 'ask.turn': {
+    case 'turn.changed': {
       if (event.state === 'started') {
         const streaming = state.streaming && state.streaming.turnId === event.turnId ? state.streaming : emptyStream(event.turnId);
         const closedTurnIds = isClosedTurn(state, event.turnId) ? state.closedTurnIds.filter((id) => id !== event.turnId) : state.closedTurnIds;
@@ -386,7 +402,10 @@ function applyEvent(state: ConversationState, event: AskEvent): ConversationStat
       return { ...state, streaming, turnActive: false, turnError: failed ? (event.error ?? 'failed') : null, closedTurnIds: closeTurn(state.closedTurnIds, event.turnId) };
     }
 
-    case 'ask.message': {
+    case 'employee.inbox.changed':
+      return { ...state, queuedMessageIds: event.queuedMessageIds, waitDetail: event.waitDetail };
+
+    case 'conversation.message': {
       const message = event.message;
       const messages = mergeMessages(state.messages, [message]);
       const { work, snaps } = indexWork(state.trackedWork, state.snapshots, [message]);
@@ -396,17 +415,17 @@ function applyEvent(state: ConversationState, event: AskEvent): ConversationStat
       return { ...state, messages, trackedWork: work, snapshots: snaps, proposals, cliPermissions, streaming };
     }
 
-    case 'ask.proposal':
+    case 'proposal.changed':
       return conversationReducer(state, { type: 'proposal', proposal: event.proposal });
 
-    case 'ask.work': {
+    case 'conversation.work': {
       let work = state.trackedWork;
       if (event.trackedWork) work = upsertWork(work, event.trackedWork);
       if (event.snapshot) {
         if (!work.some((w) => w.id === event.trackedWorkId)) {
           work = [...work, {
             id: event.trackedWorkId,
-            threadId: event.threadId,
+            conversationId: event.conversationId,
             entityType: event.snapshot.entityType,
             entityId: event.snapshot.entityId,
             title: event.snapshot.title,
@@ -414,13 +433,13 @@ function applyEvent(state: ConversationState, event: AskEvent): ConversationStat
             state: event.snapshot.state ?? 'Active',
           }];
         }
-        work = work.map((w) => (w.id === event.trackedWorkId ? applySnapshotToWork(w, event.snapshot as AskWorkSnapshot) : w));
+        work = work.map((w) => (w.id === event.trackedWorkId ? applySnapshotToWork(w, event.snapshot as TrackedWorkSnapshot) : w));
         return { ...state, trackedWork: work, snapshots: { ...state.snapshots, [event.trackedWorkId]: event.snapshot } };
       }
       return { ...state, trackedWork: work };
     }
 
-    case 'ask.thread':
+    case 'conversation.changed':
       return { ...state, thread: { ...state.thread, ...event.thread } };
 
     default:
@@ -429,14 +448,14 @@ function applyEvent(state: ConversationState, event: AskEvent): ConversationStat
 }
 
 /** The proposal to render for a message: the latest event-driven copy wins over the embedded one. */
-export function proposalForMessage(state: Pick<ConversationState, 'proposals'>, message: AskMessage): AskActionProposal | null {
+export function proposalForMessage(state: Pick<ConversationState, 'proposals'>, message: ConversationMessage): Proposal | null {
   const id = message.proposalId ?? message.proposal?.id ?? null;
   if (id && state.proposals[id]) return message.proposal ? mergeProposal(message.proposal, state.proposals[id]) : state.proposals[id];
   return message.proposal ?? null;
 }
 
 /** The CLI permission request a CliPermission card renders: the latest event-driven copy merged over the embedded one. */
-export function cliRequestForMessage(state: Pick<ConversationState, 'cliPermissions'>, message: AskMessage): CliPermissionRequest | null {
+export function cliRequestForMessage(state: Pick<ConversationState, 'cliPermissions'>, message: ConversationMessage): CliPermissionRequest | null {
   const embedded = message.cliPermissionRequest ?? null;
   const id = embedded?.id ?? null;
   if (id && state.cliPermissions[id]) return mergeCliRequest(embedded ?? undefined, state.cliPermissions[id]);
@@ -450,7 +469,7 @@ export function cliRequestForMessage(state: Pick<ConversationState, 'cliPermissi
  * it (usually the ActionResult). Milestone (WorkUpdate) messages render compactly and link to that card, and the
  * captain's automatic report (WorkReport) of finished work hosts it only when no other message references the item.
  */
-export function workCardHosts(messages: AskMessage[]): Record<string, string> {
+export function workCardHosts(messages: ConversationMessage[]): Record<string, string> {
   const hosts: Record<string, string> = {};
   for (const message of messages) {
     const workId = message.trackedWorkId ?? message.trackedWork?.id ?? null;

@@ -1,0 +1,42 @@
+namespace Armada.Core.Models
+{
+    using System.Collections.Generic;
+    using Armada.Core.Enums;
+
+    /// <summary>
+    /// A lineage to open.
+    /// </summary>
+    public class LineageOpening
+    {
+        /// <summary>
+        /// Tenant id.
+        /// </summary>
+        public string? TenantId { get; set; } = null;
+
+        /// <summary>
+        /// What starts it.
+        /// </summary>
+        public LineageRootKindEnum RootKind { get; set; } = LineageRootKindEnum.Person;
+
+        /// <summary>
+        /// Id of what starts it, or null.
+        /// </summary>
+        public string? RootReference { get; set; } = null;
+
+        /// <summary>
+        /// The executive it runs under, or null for a direct dispatch.
+        /// </summary>
+        public string? RootEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The people it runs for.
+        /// </summary>
+        public List<string> UserIds { get; set; } = new List<string>();
+
+        /// <summary>
+        /// Where the run that opens it stands, or null when no run does. Take it from
+        /// <see cref="Armada.Core.Services.LineageContext.PositionOfAsync"/>, never from a request.
+        /// </summary>
+        public LineagePosition? Cause { get; set; } = null;
+    }
+}

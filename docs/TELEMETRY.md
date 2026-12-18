@@ -191,17 +191,66 @@ No bundled dashboard shows these two yet. This is the rate of failed commands:
 sum by (command) (rate(armada_websocket_commands_total{outcome="Failed"}[5m]))
 ```
 
+### Turns, decisions and guards
+
+Added in 2.0.0. No id, name, reason or message text is ever a label. A value that Armada does not know counts as `Other`.
+
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_turns_total` | counter | `kind`, `outcome` | Turns that ended. `kind` is `office` in this release |
+| `armada_turns_duration_seconds`, `armada_turns_queue_wait_seconds` | histogram | `kind`, `outcome` | Time a turn ran, and time it waited before it started |
+| `armada_authority_decisions_total` | counter | `result`, `class`, `actor` | Answers of the authority check. A preview is not counted. `taken_on` is a manager that took on a request from below (`act_for_team`) |
+| `armada_proposals_total`, `armada_proposals_wait_seconds` | counter, histogram | `outcome` | Proposals that ended, and how long they waited |
+| `armada_approvals_total` | counter | `kind`, `via` | Approvals. `via` is `session` for a person in a client and `harness` for a person's harness |
+| `armada_reveals_total` | counter | `what`, `via`, `outcome` | Attempts to read a stored credential back |
+| `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
+| `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
+| `armada_attention_open` | gauge | `kind` | Items that wait for a person |
+| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped |
+| `armada_guards_frozen_lineages` | gauge | none | Lineages a guard froze and nobody released |
+| `armada_guards_release_duration_seconds` | histogram | none | Time from a guard's freeze to its release |
+| `armada_freezes_total`, `armada_freezes_active` | counter, gauge | `scope`, `origin` | Freezes placed, and freezes in force |
+| `armada_lineages_open` | gauge | `root` | Lineages that are not closed |
+| `armada_lineages_closed_total` | counter | `root`, `outcome` | Lineages closed. `outcome` is `finished` or `closed_by_person` |
+| `armada_lineages_hops`, `armada_lineages_work_items`, `armada_lineages_duration_seconds` | histogram | `root` | Size and length of a lineage, recorded when it closes |
+
+The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations" and "Armada Guards and
+Freezes" show these series.
+
+### One trace per turn
+
+A turn has a root span, `armada.turn`, from the moment it is queued until it ends. It carries `armada.turn.id`,
+`armada.employee.id`, `armada.lineage.id` and the outcome, and nothing that was said. The captain process of the turn gets
+the span as `TRACEPARENT` (W3C trace context), also on a Harbor, so a runtime that reads the variable adds its spans to the
+same trace. Without a trace exporter there is no span, and the variable is not set.
+
+### Lineage in logs
+
+A log line written while a turn runs, or while a mission starts or ends, has the field `armada.lineage.id`. It is not a Loki
+label. Search for it as structured metadata:
+
+```logql
+{service_name="armada"} | armada_lineage_id="lin_..."
+```
+
+### Alert rules
+
+The stack loads `docker/armada/observability/prometheus-rules.yml`. Its first rule, `ArmadaLineageFrozen`, fires when a guard has
+held a lineage for more than an hour. Prometheus lists alerts at http://127.0.0.1:9090/alerts. The stack has no
+Alertmanager, so nobody is notified until you add yours to `prometheus.yml`.
+
 ## Docker stack
 
 `docker/armada/compose.yaml` includes a ready-to-run observability stack:
 
 - **otel-collector** receives OTLP from the Admiral and exports metrics, traces and logs.
-- **prometheus** (loopback port `9090`) scrapes `otel-collector:9465`.
+- **prometheus** (loopback port `9090`) scrapes `otel-collector:9465` and evaluates the alert rules.
 - **tempo** (loopback port `3200`) retains traces.
 - **loki** (loopback port `3100`) receives background logs through the collector.
 - **grafana** (loopback port `3001`, username `admin`, configured password) includes
   Prometheus, Loki and Tempo datasources and the Reliability, Fleet Operations,
-  Storage, Usage, Captain Selection, Concurrency and Runtime Logins dashboards.
+  Storage, Usage, Captain Selection, Concurrency, Runtime Logins, Attention and
+  Escalations, and Guards and Freezes dashboards.
 
 Bring everything up with:
 

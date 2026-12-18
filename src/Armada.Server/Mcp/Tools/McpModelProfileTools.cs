@@ -29,7 +29,7 @@ namespace Armada.Server.Mcp.Tools
 
         /// <summary>
         /// Register the tools. When <paramref name="service"/> is null every tool is still registered and answers a typed
-        /// Unavailable error (the standalone stdio server), so the tool list matches the HTTP server's.
+        /// Unavailable error.
         /// </summary>
         /// <param name="register">Registration delegate.</param>
         /// <param name="service">Model profile access service, or null.</param>

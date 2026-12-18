@@ -1,4 +1,4 @@
-import type { FleetAction, FleetActionRun } from '@armada/client/types/models';
+import type { FleetAction, FleetActionRun } from 'armada-ai-client/types/models';
 import {
   DEFAULT_FOLLOW_UP_STATUSES,
   PACKAGE_INPUT_PATTERN,

@@ -203,10 +203,10 @@ namespace Armada.Tui.Screens.Activity
             ScreenOps.Run(Context, async () =>
             {
                 Task<EnumerationResult<HistoricalTimelineEntry>?> history = Context.Client.History.EnumerateTimelineAsync(query);
-                Task<EnumerationResult<Vessel>?> vessels = Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1000));
+                Task<EnumerationResult<Vessel>?> vessels = ArmadaPaging.ReadWholeAsync(new ArmadaPageQuery(), Context.Client.Vessels.ListAsync);
                 ObjectiveQuery oq = new ObjectiveQuery();
                 oq.MaxResults = 1000;
-                Task<EnumerationResult<Objective>?> objectives = Context.Client.Objectives.ListAsync(oq);
+                Task<EnumerationResult<Objective>?> objectives = ArmadaPaging.ReadWholeAsync(oq, Context.Client.Objectives.ListAsync);
                 await Task.WhenAll(history, vessels, objectives).ConfigureAwait(false);
                 ActivityLoadResult result = new ActivityLoadResult();
                 result.Entries = history.Result?.Objects ?? new List<HistoricalTimelineEntry>();

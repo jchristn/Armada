@@ -50,7 +50,7 @@ namespace Armada.Tui.Approvals
         /// <returns>True when the call started.</returns>
         public bool DecideProposal(ApprovalItem item, bool approve)
         {
-            if (item == null || item.Kind != ApprovalKindEnum.AskProposal || _Context.Ask == null || String.IsNullOrEmpty(item.ParentId)) return false;
+            if (item == null || item.Kind != ApprovalKindEnum.Proposal || _Context.Ask == null || String.IsNullOrEmpty(item.ParentId)) return false;
             _Context.Ask.Decide(item.ParentId!, item.EntityId, approve);
             return true;
         }
@@ -62,9 +62,10 @@ namespace Armada.Tui.Approvals
         /// <returns>The viewer, or null.</returns>
         public ViewerModal? ShowArguments(ApprovalItem item)
         {
-            if (item == null || item.Kind != ApprovalKindEnum.AskProposal) return null;
+            if (item == null || item.Kind != ApprovalKindEnum.Proposal) return null;
             string args = Pretty(item.Arguments);
-            ViewerModal viewer = new ViewerModal(_Context.Loc.T("Exact arguments") + ": " + (item.ToolName ?? ""), new JsonOrTextViewer(args), _Context.Loc, _Context.Theme.Current);
+            string about = item.Proposal != null ? String.Join("\n", ProposalText.Lines(_Context, item.Proposal)) + "\n\n" + _Context.Loc.T("Exact arguments") + ":\n" : "";
+            ViewerModal viewer = new ViewerModal(_Context.Loc.T("Exact arguments") + ": " + (item.ToolName ?? ""), new JsonOrTextViewer(about + args), _Context.Loc, _Context.Theme.Current);
             viewer.CopyRequested += (s, e) => _Context.Clipboard.Copy(item.Arguments ?? "", "Arguments");
             _Context.Modals.Show(viewer);
             return viewer;
@@ -380,7 +381,7 @@ namespace Armada.Tui.Approvals
         }
 
         /// <summary>
-        /// Allow a CLI permission request and every later CLI tool call in its Ask conversation, after the Bypass
+        /// Allow a CLI permission request and every later CLI tool call in its conversation, after the Bypass
         /// warning: the conversation switches to Bypass (the admin owner of the conversation only).
         /// </summary>
         /// <param name="item">CLI permission item.</param>

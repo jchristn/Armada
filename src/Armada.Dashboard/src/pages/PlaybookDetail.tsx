@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { createPlaybook, deletePlaybook, getPlaybook, updatePlaybook } from '@armada/client';
-import type { Playbook } from '@armada/client/types/models';
+import { createPlaybook, deletePlaybook, getPlaybook, updatePlaybook } from 'armada-ai-client';
+import type { Playbook } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';

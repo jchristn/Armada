@@ -142,6 +142,7 @@
   "usageSelection.reason.targetMismatch": "The captain is not the captain, or not of the runtime and model, that the target names.",
   "usageSelection.reason.loginSignedOut": "The captain's runtime login is signed out, expired, unreachable or missing. Sign in again on its host, then verify it.",
   "usageSelection.reason.loginInactive": "The captain's runtime login is inactive (drained). Reactivate the login, or bind the captain to another login.",
+  "usageSelection.reason.allowedSet": "The captain is not among those that the employee that asked for the work may use. Restart the mission with a captain you choose to lift the limit.",
   "usageSelection.reason.loginConcurrency": "The captain's runtime login already runs its maximum concurrent missions. Wait for one to finish, or raise the login's limit.",
   "usageSelection.reason.loginCooldown": "The captain's runtime login is cooling down after a provider usage limit. Wait for the reset, or target another login.",
   "usageSelection.reason.apiKeyLogin": "The login uses an API key: it has no plan windows and ranks after subscription logins with known headroom.",

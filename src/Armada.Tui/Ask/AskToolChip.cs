@@ -3,7 +3,7 @@ namespace Armada.Tui.Ask
     using System;
 
     /// <summary>
-    /// One tool call shown as a chip above a captain reply (live from <c>ask.tool</c> events or persisted on the
+    /// One tool call shown as a chip above a captain reply (live from <c>conversation.tool</c> events or persisted on the
     /// message). Mirrors the dashboard's <c>ToolEvent</c>.
     /// </summary>
     public class AskToolChip

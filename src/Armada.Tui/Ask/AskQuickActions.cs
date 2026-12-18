@@ -28,9 +28,9 @@ namespace Armada.Tui.Ask
         /// The five built-in quick actions, used when the server catalog is unavailable and to fill its gaps.
         /// </summary>
         /// <returns>New list.</returns>
-        public static List<AskQuickAction> Defaults()
+        public static List<ConversationAction> Defaults()
         {
-            return new List<AskQuickAction>
+            return new List<ConversationAction>
             {
                 Make("dispatch", "/dispatch", "dispatch", "Dispatch", "Start a voyage of one or more missions on a vessel"),
                 Make("fleet-action", "/fleet-action", "run_fleet_action", "Fleet action", "Run a saved fleet action across selected vessels"),
@@ -46,17 +46,17 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="server">Server catalog, or null.</param>
         /// <returns>Merged list.</returns>
-        public static List<AskQuickAction> Merge(IEnumerable<AskQuickAction>? server)
+        public static List<ConversationAction> Merge(IEnumerable<ConversationAction>? server)
         {
-            List<AskQuickAction> defaults = Defaults();
-            List<AskQuickAction> result = new List<AskQuickAction>();
+            List<ConversationAction> defaults = Defaults();
+            List<ConversationAction> result = new List<ConversationAction>();
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (AskQuickAction action in server ?? Enumerable.Empty<AskQuickAction>())
+            foreach (ConversationAction action in server ?? Enumerable.Empty<ConversationAction>())
             {
                 if (action == null || String.IsNullOrEmpty(action.Name)) continue;
                 string key = action.Name.ToLowerInvariant();
                 if (!seen.Add(key)) continue;
-                AskQuickAction? builtIn = defaults.FirstOrDefault(d => d.Name == key);
+                ConversationAction? builtIn = defaults.FirstOrDefault(d => d.Name == key);
                 if (String.IsNullOrEmpty(action.Title) && builtIn != null) action.Title = builtIn.Title;
                 if (String.IsNullOrEmpty(action.Description) && builtIn != null) action.Description = builtIn.Description;
                 action.Command = CommandOf(action);
@@ -64,7 +64,7 @@ namespace Armada.Tui.Ask
                 result.Add(action);
             }
 
-            foreach (AskQuickAction action in defaults)
+            foreach (ConversationAction action in defaults)
             {
                 if (!seen.Contains(action.Name)) result.Add(action);
             }
@@ -77,7 +77,7 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="action">Action.</param>
         /// <returns>Command with a leading slash.</returns>
-        public static string CommandOf(AskQuickAction action)
+        public static string CommandOf(ConversationAction action)
         {
             string raw = String.IsNullOrEmpty(action.Command) ? "/" + action.Name : action.Command;
             return raw.StartsWith("/", StringComparison.Ordinal) ? raw : "/" + raw;
@@ -88,7 +88,7 @@ namespace Armada.Tui.Ask
         /// </summary>
         /// <param name="action">Action.</param>
         /// <returns>Form.</returns>
-        public static AskQuickActionFormEnum FormFor(AskQuickAction action)
+        public static AskQuickActionFormEnum FormFor(ConversationAction action)
         {
             string name = (action.Name ?? "").ToLowerInvariant();
             if (name == "dispatch") return AskQuickActionFormEnum.Dispatch;
@@ -123,10 +123,10 @@ namespace Armada.Tui.Ask
         /// <param name="actions">Catalog.</param>
         /// <param name="input">Composer text.</param>
         /// <returns>Matches.</returns>
-        public static List<AskQuickAction> Filter(IEnumerable<AskQuickAction> actions, string input)
+        public static List<ConversationAction> Filter(IEnumerable<ConversationAction> actions, string input)
         {
-            if (String.IsNullOrEmpty(input) || !input.StartsWith("/", StringComparison.Ordinal)) return new List<AskQuickAction>();
-            if (input.IndexOfAny(new char[] { ' ', '\n', '\t' }) >= 0) return new List<AskQuickAction>();
+            if (String.IsNullOrEmpty(input) || !input.StartsWith("/", StringComparison.Ordinal)) return new List<ConversationAction>();
+            if (input.IndexOfAny(new char[] { ' ', '\n', '\t' }) >= 0) return new List<ConversationAction>();
             string typed = input.Substring(1).ToLowerInvariant();
             return actions.Where(a => CommandOf(a).Substring(1).ToLowerInvariant().StartsWith(typed, StringComparison.Ordinal)
                 || (a.Name ?? "").ToLowerInvariant().StartsWith(typed, StringComparison.Ordinal)).ToList();
@@ -230,9 +230,9 @@ namespace Armada.Tui.Ask
 
         #region Private-Methods
 
-        private static AskQuickAction Make(string name, string command, string tool, string title, string description)
+        private static ConversationAction Make(string name, string command, string tool, string title, string description)
         {
-            AskQuickAction a = new AskQuickAction();
+            ConversationAction a = new ConversationAction();
             a.Name = name;
             a.Command = command;
             a.ToolName = tool;

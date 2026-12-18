@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMission, listMissionSummaries } from '@armada/client';
-import type { Mission, MissionSummary } from '@armada/client/types/models';
+import { getMission, listMissionSummaries } from 'armada-ai-client';
+import type { Mission, MissionSummary } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import StatusBadge from '../shared/StatusBadge';
 import { baseTitle } from './VoyageMissionTree';

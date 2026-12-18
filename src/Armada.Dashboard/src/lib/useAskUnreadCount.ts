@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { enumerateAskThreads } from '@armada/client';
-import { readPages } from '@armada/client/paging';
-import type { AskThread } from '@armada/client/types/models';
+import { enumerateConversations } from 'armada-ai-client';
+import { readPages } from 'armada-ai-client/paging';
+import type { Conversation } from 'armada-ai-client/types/models';
 import { useWebSocket } from '../context/WebSocketContext';
 import { parseAskEvent } from './askEvents';
 import { INBOX_POLL_INTERVAL_MS } from './inboxSummary';
@@ -16,14 +16,14 @@ const ASK_UNREAD_MAX_PAGES = 10;
 export const ASK_UNREAD_SOCKET_DEBOUNCE_MS = 500;
 
 /** Number of non-archived conversations with at least one unread message. */
-export function countUnreadAskThreads(threads: readonly AskThread[] | null | undefined): number {
+export function countUnreadAskThreads(threads: readonly Conversation[] | null | undefined): number {
   if (!Array.isArray(threads)) return 0;
   return threads.filter((thread) => !!thread && !thread.archived && (thread.unreadCount ?? 0) > 0).length;
 }
 
 /** Read every non-archived Ask thread page and count the conversations with unread messages. */
 export async function loadAskUnreadCount(): Promise<number> {
-  const pages = await readPages((page) => enumerateAskThreads({ ...page, includeArchived: false }), { maxResults: ASK_UNREAD_PAGE_SIZE, maxPages: ASK_UNREAD_MAX_PAGES });
+  const pages = await readPages((page) => enumerateConversations({ ...page, includeArchived: false }), { maxResults: ASK_UNREAD_PAGE_SIZE, maxPages: ASK_UNREAD_MAX_PAGES });
   return countUnreadAskThreads(pages.flatMap((page) => (Array.isArray(page?.objects) ? page.objects : [])));
 }
 
@@ -54,7 +54,7 @@ export function useAskUnreadCount(): number {
   useEffect(() => {
     const unsubscribe = subscribe((msg) => {
       const event = parseAskEvent(msg);
-      if (!event || (event.type !== 'ask.thread' && event.type !== 'ask.message' && event.type !== 'ask.turn')) return;
+      if (!event || (event.type !== 'conversation.changed' && event.type !== 'conversation.message' && event.type !== 'turn.changed')) return;
       if (debounceRef.current !== null) return;
       debounceRef.current = window.setTimeout(() => {
         debounceRef.current = null;

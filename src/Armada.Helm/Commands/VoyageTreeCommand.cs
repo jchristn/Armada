@@ -33,8 +33,8 @@ namespace Armada.Helm.Commands
                 string id = settings.Id;
                 if (!id.StartsWith("vyg_", StringComparison.Ordinal))
                 {
-                    EnumerationResult<Voyage>? voyages = await client.Voyages.ListAsync(null, cancellationToken).ConfigureAwait(false);
-                    Voyage? match = voyages?.Objects.FirstOrDefault(v => String.Equals(v.Title, id, StringComparison.OrdinalIgnoreCase));
+                    List<Voyage> voyages = (await GetAllAsync<Voyage>("/api/v1/voyages").ConfigureAwait(false)).Objects;
+                    Voyage? match = voyages.FirstOrDefault(v => String.Equals(v.Title, id, StringComparison.OrdinalIgnoreCase));
                     if (match == null) return BlackBoxCli.NotFoundExitCode;
                     id = match.Id;
                 }

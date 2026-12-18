@@ -3,6 +3,7 @@ namespace Armada.Core.Database.Interfaces
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -26,6 +27,21 @@ namespace Armada.Core.Database.Interfaces
         Task<Employee> CreateAsync(Employee employee, EmployeeRevision revision, int? maxDepth, CancellationToken token = default);
 
         /// <summary>
+        /// Create an employee with its first revision and its authority, all or nothing.
+        /// </summary>
+        /// <param name="employee">Employee. TenantId is required.</param>
+        /// <param name="revision">First revision. Its number and state are set here.</param>
+        /// <param name="authority">Authority items of this employee.</param>
+        /// <param name="maxDepth">Most levels below a root, or null for no limit.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The employee.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an argument or the tenant id is null.</exception>
+        /// <exception cref="System.ArgumentException">Thrown when an item belongs to another employee.</exception>
+        /// <exception cref="Armada.Core.Services.OrganizationTreeException">Thrown when the tree would break.</exception>
+        /// <exception cref="Armada.Core.Services.DuplicateEntityException">Thrown when the name is taken in the tenant.</exception>
+        Task<Employee> CreateAsync(Employee employee, EmployeeRevision revision, IReadOnlyList<AuthorityItem> authority, int? maxDepth, CancellationToken token = default);
+
+        /// <summary>
         /// Update an employee and, when its definition changed, add a revision that becomes the active one.
         /// </summary>
         /// <param name="employee">Employee, as read and then changed.</param>
@@ -38,6 +54,17 @@ namespace Armada.Core.Database.Interfaces
         /// <exception cref="Armada.Core.Services.OrganizationTreeException">Thrown when the tree would break.</exception>
         /// <exception cref="Armada.Core.Services.DuplicateEntityException">Thrown when the name is taken in the tenant.</exception>
         Task<bool> UpdateAsync(Employee employee, EmployeeRevision? revision, int? maxDepth, CancellationToken token = default);
+
+        /// <summary>
+        /// Set or clear the policy for tools that need permission. The change number rises.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="id">Employee.</param>
+        /// <param name="policy">Policy, or null to inherit.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when the employee does not exist.</returns>
+        /// <exception cref="ArgumentNullException">The tenant or the id is missing.</exception>
+        Task<bool> UpdateCliPermissionPolicyAsync(string tenantId, string id, CliPermissionPolicyEnum? policy, CancellationToken token = default);
 
         /// <summary>
         /// Retire an employee and move its direct reports, in one transaction. With no successor they move to its manager.

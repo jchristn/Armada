@@ -283,11 +283,11 @@ namespace Test.Shared.Suites.Database
 
                     for (int i = 0; i < 4; i++)
                     {
-                        Credential cred = new Credential(t1, u1);
+                        Credential cred = TestAdmin.NewCredential(t1, u1);
                         cred.Name = "T1-Cred-" + i;
                         await db.Credentials.CreateAsync(cred);
                     }
-                    Credential t2Cred = new Credential(t2, u2);
+                    Credential t2Cred = TestAdmin.NewCredential(t2, u2);
                     t2Cred.Name = "T2-Cred-0";
                     await db.Credentials.CreateAsync(t2Cred);
 
@@ -314,11 +314,11 @@ namespace Test.Shared.Suites.Database
 
                     for (int i = 0; i < 4; i++)
                     {
-                        Credential cred = new Credential(t1, u1);
+                        Credential cred = TestAdmin.NewCredential(t1, u1);
                         cred.Name = "T1-Cred-" + i;
                         await db.Credentials.CreateAsync(cred);
                     }
-                    Credential t2Cred = new Credential(t2, u2);
+                    Credential t2Cred = TestAdmin.NewCredential(t2, u2);
                     t2Cred.Name = "T2-Cred-0";
                     await db.Credentials.CreateAsync(t2Cred);
 
@@ -345,11 +345,11 @@ namespace Test.Shared.Suites.Database
 
                     for (int i = 0; i < 4; i++)
                     {
-                        Credential cred = new Credential(t1, u1);
+                        Credential cred = TestAdmin.NewCredential(t1, u1);
                         cred.Name = "T1-Cred-" + i;
                         await db.Credentials.CreateAsync(cred);
                     }
-                    Credential t2Cred = new Credential(t2, u2);
+                    Credential t2Cred = TestAdmin.NewCredential(t2, u2);
                     t2Cred.Name = "T2-Cred-0";
                     await db.Credentials.CreateAsync(t2Cred);
 
@@ -375,11 +375,11 @@ namespace Test.Shared.Suites.Database
 
                     for (int i = 0; i < 4; i++)
                     {
-                        Credential cred = new Credential(t1, u1);
+                        Credential cred = TestAdmin.NewCredential(t1, u1);
                         cred.Name = "T1-Cred-" + i;
                         await db.Credentials.CreateAsync(cred);
                     }
-                    Credential t2Cred = new Credential(t2, u2);
+                    Credential t2Cred = TestAdmin.NewCredential(t2, u2);
                     t2Cred.Name = "T2-Cred-0";
                     await db.Credentials.CreateAsync(t2Cred);
 
@@ -400,7 +400,7 @@ namespace Test.Shared.Suites.Database
                     string t1 = await CreateTestTenantAsync(db, "T1");
                     string u1 = (await CreateTestUserAsync(db, t1)).Id;
 
-                    Credential cred = new Credential(t1, u1);
+                    Credential cred = TestAdmin.NewCredential(t1, u1);
                     cred.Name = "My API Key";
                     await db.Credentials.CreateAsync(cred);
 
@@ -416,7 +416,7 @@ namespace Test.Shared.Suites.Database
                     AssertEqual(t1, fetched.TenantId, "TenantId");
                     AssertEqual(u1, fetched.UserId, "UserId");
                     AssertEqual("My API Key", fetched.Name, "Name");
-                    AssertEqual(64, fetched.BearerToken.Length, "BearerToken length");
+                    AssertNull(fetched.BearerToken, "BearerToken");
                     AssertTrue(fetched.Active, "Active");
                     AssertTrue(fetched.CreatedUtc != default(DateTime), "CreatedUtc is not default");
                     AssertTrue(fetched.LastUpdateUtc != default(DateTime), "LastUpdateUtc is not default");

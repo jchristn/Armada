@@ -41,7 +41,7 @@ namespace Test.Shared.Suites.E2E
                     await db.InitializeAsync().ConfigureAwait(false);
                     Vessel vessel = await db.Vessels.CreateAsync(new Vessel("landing-evidence", "https://example.invalid/repo.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
                     Mission mission = await db.Missions.CreateAsync(new Mission("false complete") { TenantId = Constants.DefaultTenantId, VesselId = vessel.Id, Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
-                    using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey });
+                    using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken });
                     await mcp.InitializeAsync().ConfigureAwait(false);
                     foreach (string? commit in new string?[] { null, "", "landed-commit" })
                     {

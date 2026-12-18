@@ -43,6 +43,7 @@ namespace Test.Shared.Suites.Database
                 Case("captain_restrictions", "Allowed personas become duties, never an empty list, and what widens is reported", TestTags.Positive, RestrictionsAsync),
                 Case("captain_delete_clears_duties", "Deleting a captain clears its duties, and a delete that finds no captain clears none", TestTags.Positive, CaptainDeleteAsync),
                 Case("mux_directories", "Mux directories become logins by tenant, host and directory, and one that is too long is reported and kept", TestTags.Positive, MuxAsync),
+                Case("auto_approve", "The auto-approve switches of captains and vessels become policies and rules, each with a line in the report, and a second run adds nothing", TestTags.Positive, AutoApproveAsync),
                 Case("mismatch_stops_the_upgrade", "A mismatch stops the start, drops nothing and is stored in the report, and the next start finishes the same report", TestTags.Negative, MismatchAsync),
                 Case("check_changes_nothing", "The upgrade check finds what the upgrade then does, names blockers and changes nothing", TestTags.Positive, CheckAsync),
                 Case("report_lists_are_capped", "A report of a large installation keeps the blockers first and counts what it leaves out", TestTags.Positive, CappedAsync),
@@ -204,6 +205,40 @@ namespace Test.Shared.Suites.Database
             AssertEqual("cpt_default,cpt_long,cpt_other", string.Join(",", reported), "reported");
         }
 
+        private static async Task AutoApproveAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase db = await SeededAsync("autoapprove", ct);
+            bool postgresql = db.Type == DatabaseTypeEnum.Postgresql;
+            using (DatabaseDriver seed = Driver(db, new SchemaPlan(Array.Empty<SchemaRemoval>())))
+            {
+                foreach (string name in new[] { "on", "off", "word", "kept", "silent" })
+                {
+                    string options = name == "silent" ? "{\"promptVariant\":\"Lean\"}" : "{\"promptVariant\":\"Lean\",\"AutoApprove\":" + (name == "off" ? "false" : name == "word" ? "\"yes\"" : "true") + "}";
+                    await ExecuteAsync(db, "INSERT INTO captains (id, tenant_id, name, runtime, state, runtime_options_json, created_utc, last_update_utc) VALUES ('cpt_aa_" + name + "', '" + _Tenant + "', 'aa " + name + "', 'ClaudeCode', 'Idle', '" + options
+                        + "', '2026-01-01 00:00:00', '2026-01-01 00:00:00')", ct);
+                }
+
+                await ExecuteAsync(db, "UPDATE captains SET cli_permission_policy = 'ApproveInArmada' WHERE id = 'cpt_aa_kept'", ct);
+                foreach (string id in new[] { "vsl_off", "vsl_unset" }) await seed.Vessels.CreateAsync(new Vessel(id, "https://example.com/" + id + ".git") { Id = id, TenantId = _Tenant }, ct);
+                await ExecuteAsync(db, "UPDATE vessels SET auto_approve = " + (postgresql ? "FALSE" : "0") + " WHERE id = 'vsl_off'", ct);
+            }
+
+            using DatabaseDriver driver = Driver(db, _Everything);
+            await Service(Settings(db)).MigrateAsync(driver, ct);
+            const string policies = "SELECT id || '|' || COALESCE(cli_permission_policy, '') || '|' || COALESCE(runtime_options_json, '') FROM captains WHERE id LIKE 'cpt_aa_%' ORDER BY id";
+            const string lean = "{\"promptVariant\":\"Lean\"}";
+            AssertEqual("cpt_aa_kept|ApproveInArmada|" + lean + ";cpt_aa_off|Refuse|" + lean + ";cpt_aa_on|Bypass|" + lean + ";cpt_aa_silent||" + lean + ";cpt_aa_word||" + lean, string.Join(";", await db.QueryStringsAsync(policies, ct)), "a policy the captain had stays");
+            const string rules = "SELECT vessel_id || '|' || scope || '|' || action || '|' || pattern || '|' || tenant_id FROM cli_permission_rules ORDER BY vessel_id";
+            string made = "vsl_off|Vessel|Deny|*|" + _Tenant + ";vsl_upgrade|Vessel|Allow|*|" + _Tenant;
+            AssertEqual(made, string.Join(";", await db.QueryStringsAsync(rules, ct)), "a rule per switch that was set");
+            AssertFalse((await db.SnapshotSchemaAsync(ct)).Any(line => line.StartsWith("vessels.auto_approve:", StringComparison.Ordinal)), "the column is dropped");
+            AssertEqual("captain aa off,captain aa on,vessel upgrade-vessel,vessel vsl_off", string.Join(",", (await driver.UpgradeReports.ReadLatestAsync(ct))!.Detail.Findings.Where(f => f.Kind == UpgradeFindingKindEnum.AutoApprove).Select(f => f.Subject).OrderBy(s => s, StringComparer.Ordinal)), "reported");
+            AssertTrue(CliPermissionPolicyResolver.DeniesEveryTool(await driver.CliPermissionRules.EnumerateApplicableAsync(_Tenant, "cpt_aa_on", "vsl_off", null, ct)), "the rule holds a captain that bypasses, as the switch did");
+
+            await driver.ReplayMigrationsAsync(ct);
+            AssertEqual(made, string.Join(";", await db.QueryStringsAsync(rules, ct)), "no second rule");
+        }
+
         private static async Task MismatchAsync(CancellationToken ct)
         {
             using IsolatedTestDatabase db = await SeededAsync("mismatch", ct);
@@ -336,7 +371,15 @@ namespace Test.Shared.Suites.Database
                 ProjectProfile profile = new ProjectProfile { Id = "ppf_upgrade", TenantId = _Tenant, Name = "Upgrade" };
                 await driver.ProjectProfiles.CreateAsync(profile, ct);
                 await ExecuteAsync(db, "UPDATE project_profiles SET employee_overrides_json = '[{\"PersonaName\":\"Reviewer\",\"AdditionalInstructions\":\"Be strict\",\"Enabled\":true}]' WHERE id = 'ppf_upgrade'", ct);
-                await driver.Vessels.CreateAsync(new Vessel("upgrade-vessel", "https://example.com/upgrade.git") { TenantId = _Tenant, AutoApprove = true }, ct);
+                await driver.Vessels.CreateAsync(new Vessel("upgrade-vessel", "https://example.com/upgrade.git") { Id = "vsl_upgrade", TenantId = _Tenant }, ct);
+                await ExecuteAsync(db, "UPDATE vessels SET auto_approve = " + (db.Type == DatabaseTypeEnum.Postgresql ? "TRUE" : "1") + " WHERE id = 'vsl_upgrade'", ct);
+
+                // The sign-in every 1.x installation started with.
+                UserMaster admin = (await driver.Users.ReadByIdAsync(Constants.DefaultUserId, ct))!;
+                admin.PasswordSha256 = UserMaster.ComputePasswordHash(Constants.DefaultUserPassword);
+                await driver.Users.UpdateAsync(admin, ct);
+                await ExecuteAsync(db, "INSERT INTO credentials (id, tenant_id, user_id, name, bearer_token, active, created_utc, last_update_utc) VALUES ('crd_default', '" + Constants.DefaultTenantId + "', '" + Constants.DefaultUserId
+                    + "', 'Default', '" + Constants.DefaultBearerToken + "', " + (db.Type == DatabaseTypeEnum.Postgresql ? "TRUE" : "1") + ", '2026-01-01 00:00:00', '2026-01-01 00:00:00')", ct);
             }
 
             await RewindAsync(db, ct);
@@ -362,6 +405,8 @@ namespace Test.Shared.Suites.Database
         /// <summary>Gives the columns migration 164 renames their 1.x names again and empties what the later migrations fill.</summary>
         private static async Task RewindAsync(IsolatedTestDatabase db, CancellationToken ct)
         {
+            // The last thing a migration makes tells whether it ran.
+            await ExecuteAsync(db, "DROP INDEX idx_credentials_kind_expires", ct);
             await ExecuteAsync(db, "DROP INDEX idx_missions_employee_name", ct);
             await ExecuteAsync(db, "DROP INDEX idx_pipeline_stages_employee_name", ct);
             foreach (SchemaOperation operation in EmployeeNamesSchema.Definition.Operations.Where(o => o.Kind == SchemaOperationKindEnum.RenameColumn))

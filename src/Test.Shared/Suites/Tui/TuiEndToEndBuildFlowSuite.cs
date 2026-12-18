@@ -155,7 +155,7 @@ namespace Test.Shared.Suites.Tui
         {
             TuiTestHost host = new TuiTestHost(width, height, null, fx.BaseUrl, o => { o.Live = true; o.StartRoute = route; });
             host.Start();
-            host.Press("f2").Paste(fx.ApiKey).Press("enter");
+            host.Press("f2").Paste(fx.Admin.Session).Press("enter");
             AssertTrue(host.PumpUntil(() => host.Tui.Context.Session.IsSignedIn && host.Tui.Shell.Screen != null, 15000), "signed in");
             AssertTrue(host.PumpUntil(() => host.Tui.Context.Events.IsLive, 15000), "websocket live");
             return host;

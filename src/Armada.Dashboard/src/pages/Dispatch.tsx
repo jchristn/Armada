@@ -2,10 +2,10 @@ import RunApprovalFields, { DEFAULT_RUN_APPROVALS } from '../components/shared/R
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
-import { listVessels, listPipelines, listCaptains, createVoyage, getVesselReadiness } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { listVessels, listPipelines, listCaptains, createVoyage, getVesselReadiness } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { listWorkingEmployees } from '../lib/employees';
-import type { Vessel, Pipeline, SelectedPlaybook, VesselReadinessResult, Captain, Employee, MissionMode } from '@armada/client/types/models';
+import type { Vessel, Pipeline, SelectedPlaybook, VesselReadinessResult, Captain, Employee, MissionMode } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import PlaybookSelector from '../components/shared/PlaybookSelector';

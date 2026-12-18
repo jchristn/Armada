@@ -8,13 +8,13 @@ import {
   getMission, listMissionSummaries, createMission, updateMission, deleteMission, purgeMission,
   restartMission, retryMissionLanding, transitionMission, getMissionDiff, getMissionLog,
   listVessels, listCaptains, listVoyages, apiErrorMessage,
-} from '@armada/client';
-import { listAll, pageAt, pageCount } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
 import { DutySelect, EmployeeSelect } from '../components/employees/EmployeeSelect';
 import { DUTY_EXPLANATION } from '../lib/duties';
 import { listWorkingEmployees } from '../lib/employees';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
-import type { Mission, MissionSummary, Vessel, Captain, Voyage, MissionMode, Duty, Employee } from '@armada/client/types/models';
+import type { Mission, MissionSummary, Vessel, Captain, Voyage, MissionMode, Duty, Employee } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import LoadingValue from '../components/shared/LoadingValue';

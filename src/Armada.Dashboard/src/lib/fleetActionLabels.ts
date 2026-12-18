@@ -1,5 +1,5 @@
 import type { BadgeIcon, BadgeTone } from './badgeTypes';
-import type { FleetActionKind, FleetActionRunStatus, FleetActionTargetStatus, MissionMode } from '@armada/client/types/models';
+import type { FleetActionKind, FleetActionRunStatus, FleetActionTargetStatus, MissionMode } from 'armada-ai-client/types/models';
 
 /** Translator signature shared with `useLocale().t`. */
 export type Translate = (text: string, params?: Record<string, string | number | null | undefined>) => string;

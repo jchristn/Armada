@@ -1,6 +1,6 @@
 import { lazy, type ReactNode } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import { LegacyPageRedirect, PersonaRedirect, PlanningRedirect } from './components/LegacyNavRedirects';
+import { ConversationRedirect, LegacyPageRedirect, PersonaRedirect, PlanningRedirect } from './components/LegacyNavRedirects';
 
 /*
  * Every dashboard page and its route, without a router or a shell. The browser dashboard renders them inside its
@@ -31,7 +31,8 @@ const PlaybookDetail = lazy(() => import('./pages/PlaybookDetail'));
 const WorkflowProfileDetail = lazy(() => import('./pages/WorkflowProfileDetail'));
 const ProjectProfileDetail = lazy(() => import('./pages/ProjectProfileDetail'));
 const SkillDetail = lazy(() => import('./pages/SkillDetail'));
-const AskArmada = lazy(() => import('./pages/AskArmada'));
+const Executives = lazy(() => import('./pages/Executives'));
+const LineageDetail = lazy(() => import('./pages/LineageDetail'));
 const Inbox = lazy(() => import('./pages/Inbox'));
 const CheckRunDetail = lazy(() => import('./pages/CheckRunDetail'));
 const EnvironmentDetail = lazy(() => import('./pages/EnvironmentDetail'));
@@ -46,6 +47,7 @@ const Configuration = lazy(() => import('./pages/Configuration'));
 const Activity = lazy(() => import('./pages/Activity'));
 const ServerHub = lazy(() => import('./pages/ServerHub'));
 const OrganizationHub = lazy(() => import('./pages/OrganizationHub'));
+const ExecutiveCreate = lazy(() => import('./pages/ExecutiveCreate'));
 const VesselsHub = lazy(() => import('./pages/VesselsHub'));
 const CaptainsHub = lazy(() => import('./pages/CaptainsHub'));
 const MissionsHub = lazy(() => import('./pages/MissionsHub'));
@@ -74,6 +76,13 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
 
         <Route path="organization" element={<OrganizationHub />} />
         <Route path="employees/:id" element={<EmployeeDetail />} />
+        <Route path="executives/new" element={<ExecutiveCreate />} />
+        {/* One component for the three addresses, so the page stays mounted while a new conversation gets its own. */}
+        <Route path="executives" element={<Executives />} />
+        <Route path="executives/:executiveId" element={<Executives />} />
+        <Route path="conversations/:conversationId" element={<Executives />} />
+        <Route path="ask" element={<LegacyPageRedirect to="/executives" />} />
+        <Route path="ask/:conversationId" element={<ConversationRedirect />} />
         <Route path="personas" element={<LegacyPageRedirect to="/organization?tab=employees" />} />
         <Route path="personas/:name" element={<PersonaRedirect />} />
 
@@ -105,6 +114,8 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
 
         <Route path="events/:id" element={<EventDetail />} />
 
+        <Route path="lineages/:id" element={<LineageDetail />} />
+
         <Route path="docks/:id" element={<DockDetail />} />
 
         <Route path="merge-queue/:id" element={<MergeQueueDetail />} />
@@ -117,8 +128,6 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="workflow-profiles/:id" element={<WorkflowProfileDetail />} />
         <Route path="project-profiles/:id" element={<ProjectProfileDetail />} />
         <Route path="skills/:id" element={<SkillDetail />} />
-        {/* One optional-segment route so moving between /ask and /ask/:threadId keeps the page mounted. */}
-        <Route path="ask/:threadId?" element={<AskArmada />} />
         <Route path="inbox" element={<Inbox />} />
         <Route path="blackbox/:id" element={<BlackBoxEntry />} />
         <Route path="delivery" element={<DeliveryHub />} />

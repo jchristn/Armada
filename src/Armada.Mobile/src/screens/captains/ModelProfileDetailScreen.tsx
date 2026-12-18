@@ -1,9 +1,9 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
-import { getModelProfile } from '@armada/client';
+import { getModelProfile } from 'armada-ai-client';
 import { RECOVERY_FIELDS, TIMEOUT_FIELDS, capabilityLabel, servedContextLabel } from '@dashboard/lib/modelProfiles';
-import type { ModelProfile, RecoveryPolicy, TimeoutPolicy, TimeoutSource } from '@armada/client/types/models';
+import type { ModelProfile, RecoveryPolicy, TimeoutPolicy, TimeoutSource } from 'armada-ai-client/types/models';
 import { JsonSheet } from '../../components/app/JsonSheet';
 import { AppText, Button, KeyValueRow, Screen, Section, StatusBadge } from '../../components/ui';
 import { useQuery } from '../../data/useQuery';

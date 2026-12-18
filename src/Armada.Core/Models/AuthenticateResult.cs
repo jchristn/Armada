@@ -13,7 +13,7 @@ namespace Armada.Core.Models
         public bool Success { get; set; } = false;
 
         /// <summary>
-        /// Encrypted session token (returned on successful email/password authentication).
+        /// The token of the session.
         /// </summary>
         public string? Token { get; set; } = null;
 
@@ -23,7 +23,7 @@ namespace Armada.Core.Models
         public DateTime? ExpiresUtc { get; set; } = null;
 
         /// <summary>
-        /// True when the authenticated user must change the default password before using the API with this session.
+        /// True when the account has no password yet, after a sign-in with a one-time code. Set one before anything else.
         /// </summary>
         public bool PasswordChangeRequired { get; set; } = false;
 

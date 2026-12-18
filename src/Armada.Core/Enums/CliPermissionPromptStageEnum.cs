@@ -23,7 +23,7 @@ namespace Armada.Core.Enums
         Storing,
 
         /// <summary>
-        /// Posting the CliPermission card into the Ask thread (the card message, then the request's message id).
+        /// Posting the CliPermission card into the conversation (the card message, then the request's message id).
         /// </summary>
         [EnumMember(Value = "PostingCard")]
         PostingCard,

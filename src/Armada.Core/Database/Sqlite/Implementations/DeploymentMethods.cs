@@ -222,6 +222,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             bool includePaging)
         {
             if (query == null) return;
+            string? excluded = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => parameters.Add(new SqliteParameter(name, value)));
+            if (excluded != null) conditions.Add(excluded);
 
             if (!String.IsNullOrWhiteSpace(query.TenantId))
             {

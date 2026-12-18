@@ -3,7 +3,7 @@ namespace Armada.Core.Services.Ask
     using System;
 
     /// <summary>
-    /// A meaningful change in tracked work that is posted to the thread as a WorkUpdate message.
+    /// A meaningful change in tracked work that is posted to the conversation as a WorkUpdate message.
     /// </summary>
     public class AskMilestone
     {

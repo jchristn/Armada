@@ -123,6 +123,37 @@ namespace Armada.Core.Models
         public bool IsEvaluation { get; set; } = false;
 
         /// <summary>
+        /// Lineage the voyage belongs to (lin_ prefix), or null for one created before 2.0.0. The server sets it when the voyage is
+        /// created and nothing changes it afterward.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// Hand-offs between what started the lineage and this voyage. 0 when a person asked for it.
+        /// </summary>
+        public int Hop { get; set; } = 0;
+
+        /// <summary>
+        /// Runs of employees between what started the lineage and this voyage. 0 when a person asked for it.
+        /// </summary>
+        public int LineageDepth { get; set; } = 0;
+
+        /// <summary>
+        /// Employee whose run asked for this voyage (emp_ prefix), or null when a person or Armada itself did. Set by the server.
+        /// </summary>
+        public string? RequestedByEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Set of the only captains that may take the missions it was dispatched with, or null for no limit. Set by the server.
+        /// </summary>
+        public string? AllowedCaptainSetId { get; set; } = null;
+
+        /// <summary>
+        /// True when the missions it was dispatched with do not land by themselves. Each mission records its own release.
+        /// </summary>
+        public bool LandingHeld { get; set; } = false;
+
+        /// <summary>
         /// The Judge strength rule its pipeline set when the voyage was created (RS-8.7), or null for none (the rule is
         /// off, as for every voyage created before 1.5.0). Copied once; a later pipeline edit does not change it.
         /// </summary>

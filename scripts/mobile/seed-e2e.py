@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Seed a throwaway Admiral with Operations data for the mobile E2E flows (run by scripts/mobile/run-e2e.sh).
 
-Creates, as the default admin (admin@armada / password on the default tenant): a local bare git repository with
+Creates, as the default admin (admin@armada on the default tenant): a local bare git repository with
 one commit under the data directory, a fleet "E2E Fleet", a vessel "e2e-repo" on that repository, and a voyage
 "Seeded voyage" (landing mode None) with two missions. There are no captains, so the missions stay Pending and
 nothing runs. Standard library only.
@@ -52,10 +52,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--url", required=True, help="Admiral base URL")
     parser.add_argument("--data-dir", required=True, help="the throwaway Admiral's data directory")
+    parser.add_argument("--password", required=True, help="the administrator's password")
     args = parser.parse_args()
     url = args.url.rstrip("/")
 
-    auth = call(url, "POST", "/api/v1/authenticate", body={"Email": "admin@armada", "Password": "password", "TenantId": "default"})
+    auth = call(url, "POST", "/api/v1/authenticate", body={"Email": "admin@armada", "Password": args.password, "TenantId": "default"})
     token = auth.get("Token") if auth else None
     if not token:
         print("seed: sign-in failed", file=sys.stderr)

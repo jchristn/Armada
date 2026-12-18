@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, createEmployee, enumerateEmployees } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Employee } from '@armada/client/types/models';
+import { Link, useNavigate } from 'react-router-dom';
+import { apiErrorMessage, createEmployee, enumerateEmployees } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Employee } from 'armada-ai-client/types/models';
 import DutyBadges from '../components/employees/DutyBadges';
 import EmployeeFormDialog from '../components/employees/EmployeeFormDialog';
 import EmployeeRef from '../components/employees/EmployeeRef';
@@ -176,10 +176,11 @@ export default function Employees() {
     },
   ];
 
+  const newExecutive = <Link className="btn btn-sm" to="/executives/new" title={t('Create an agent you talk to, and choose what it may do without asking.')}>+ {t('Executive')}</Link>;
   const createButton = <button type="button" className="btn btn-primary btn-sm" onClick={() => setForm({ open: true, employee: null })} title={t('Create an employee: a name, the duties it takes, its instructions and the captains that do its work.')}>+ {t('Employee')}</button>;
   return (
     <div>
-      <PageHeader title={t('Employees')} subtitle={t('Who does the work: each employee has duties, instructions, a manager and the captains that run it. Employees replace the personas of Armada 1.x.')} actions={createButton} />
+      <PageHeader title={t('Employees')} subtitle={t('Who does the work: each employee has duties, instructions, a manager and the captains that run it. Employees replace the personas of Armada 1.x.')} actions={<>{newExecutive}{createButton}</>} />
       <ErrorModal error={error} onClose={() => setError('')} />
       <EmployeeFormDialog open={form.open} employee={form.employee} onClose={() => setForm({ ...form, open: false })} onSaved={(saved) => {
         pushToast('success', form.employee ? t('Employee "{{name}}" saved.', { name: saved.name }) : t('Employee "{{name}}" created.', { name: saved.name }));

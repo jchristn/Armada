@@ -32,6 +32,9 @@ namespace Armada.Server
         /// <summary>Overrun action (presence only).</summary>
         public object? OverrunAction { get => null; set => HasOverrunAction = true; }
 
+        /// <summary>Turn settings (presence only).</summary>
+        public object? TurnSettings { get => null; set => HasTurnSettings = true; }
+
         /// <summary>Whether ParentEmployeeId was there.</summary>
         [JsonIgnore]
         public bool HasParentEmployeeId { get; private set; } = false;
@@ -55,6 +58,10 @@ namespace Armada.Server
         /// <summary>Whether OverrunAction was there.</summary>
         [JsonIgnore]
         public bool HasOverrunAction { get; private set; } = false;
+
+        /// <summary>Whether TurnSettings was there.</summary>
+        [JsonIgnore]
+        public bool HasTurnSettings { get; private set; } = false;
 
         #endregion
 
@@ -81,6 +88,7 @@ namespace Armada.Server
             update.FirstResponseTimeoutMsPresent = presence.HasFirstResponseTimeoutMs;
             update.StageBudgetMinutesPresent = presence.HasStageBudgetMinutes;
             update.OverrunActionPresent = presence.HasOverrunAction;
+            update.TurnSettingsPresent = presence.HasTurnSettings;
             return update;
         }
 

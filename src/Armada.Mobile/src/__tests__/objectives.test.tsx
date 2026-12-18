@@ -3,8 +3,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert, Linking, Text } from 'react-native';
-import * as client from '@armada/client';
-import type { Objective, ObjectiveRefinementMessage, ObjectiveRefinementSession, ObjectiveRefinementSessionView } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Objective, ObjectiveRefinementMessage, ObjectiveRefinementSession, ObjectiveRefinementSessionView } from 'armada-ai-client/types/models';
 import { DEFAULT_BACKLOG_FILTERS } from '@dashboard/lib/backlogUtils';
 import { emptyObjectiveForm } from '@dashboard/lib/backlogForm';
 import * as auth from '../auth/AuthContext';
@@ -21,7 +21,7 @@ import { BuildProviders, buildSockets, deliver, page } from '../test/buildFixtur
 import { serveTranscriptsFromDetails } from '../test/transcripts';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 const realUseAuth = auth.useAuth;
@@ -175,7 +175,7 @@ describe('backlog list', () => {
     await fireEvent.press(screen.getByTestId('objective-filter-user'));
     await waitFor(() => expect(screen.getByTestId('objective-filter-user-option-usr_2')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('objective-filter-user-option-usr_2'));
-    await waitFor(() => expect(api.listBacklog).toHaveBeenLastCalledWith({ maxResults: 9999, userId: 'usr_2' }));
+    await waitFor(() => expect(api.listBacklog).toHaveBeenLastCalledWith({ maxResults: 1000, userId: 'usr_2' }));
   });
 
   it('moves an item up by swapping ranks and deletes after confirmation (swipe actions)', async () => {

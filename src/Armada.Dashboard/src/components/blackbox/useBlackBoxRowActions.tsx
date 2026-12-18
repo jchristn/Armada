@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { deleteBlackBox, getBlackBox, getBlackBoxBrief } from '@armada/client';
-import type { BlackBoxEntry, BlackBoxEntrySummary } from '@armada/client/types/blackbox';
+import { deleteBlackBox, getBlackBox, getBlackBoxBrief } from 'armada-ai-client';
+import type { BlackBoxEntry, BlackBoxEntrySummary } from 'armada-ai-client/types/blackbox';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -87,7 +87,7 @@ export function useBlackBoxRowActions(onChanged: () => void): BlackBoxRowActions
     { label: 'View', title: 'Open the black box entry page with every section, the brief and the attempts.', onClick: () => navigate(`/blackbox/${encodeURIComponent(row.id)}`) },
     { label: 'Download Markdown', title: 'Save the FIX THIS brief for a coding agent as a Markdown file.', onClick: () => { void downloadBlackBoxMarkdown(blackBoxBriefFileName(row.id), () => getBlackBoxBrief(row.id), t, pushToast); } },
     { label: 'View JSON', title: 'Show the full black box entry as returned by the API.', onClick: () => { void viewJson(row); } },
-    { label: 'Ask Armada', title: 'Open Ask Armada with a prompt about this failure; nothing is sent until you press Send.', onClick: () => askArmada(row) },
+    { label: 'Ask an executive', title: 'Open a conversation with a prompt about this failure; nothing is sent until you press Send.', onClick: () => askArmada(row) },
     { label: 'Resolve', title: 'Set the resolution of this entry, with a note and a link.', onClick: () => { void openResolve(row); } },
     row.pinned
       ? { label: 'Unpin', title: 'Let garbage collection expire this entry again.', onClick: () => { void togglePin(row); } }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { MissionMode, Vessel } from '@armada/client/types/models';
+import type { MissionMode, Vessel } from 'armada-ai-client/types/models';
 import { BottomSheet, Button, SegmentedControl, SelectField, TextField } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';
 import { spacing } from '../../../theme/typography';

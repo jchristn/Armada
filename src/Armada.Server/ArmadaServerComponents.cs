@@ -119,8 +119,22 @@ namespace Armada.Server
         /// <summary>The server's organization tree, which holds the depth limit.</summary>
         internal OrganizationTreeService OrganizationTree { get; set; } = null!;
 
+        /// <summary>The server's office service, which knows who may talk to each executive.</summary>
+        internal OfficeService Offices { get; set; } = null!;
+
         /// <summary>The server's employee service, the one owner of employee writes.</summary>
         internal EmployeeService Employees { get; set; } = null!;
+
+        /// <summary>The server's freeze service.</summary>
+        internal FreezeService Freezes { get; set; } = null!;
+
+        /// <summary>The server's lineage service.</summary>
+        internal LineageService Lineages { get; set; } = null!;
+        internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
+
+        internal Armada.Core.Services.Authority.AuthorityGrantService AuthorityGrants { get; set; } = null!;
+
+        internal Armada.Core.Services.Containment.ContainmentService Containment { get; set; } = null!;
 
         /// <summary>The server's seeding of the built-in organization of each tenant.</summary>
         internal EmployeeSeedService EmployeeSeeds { get; set; } = null!;
@@ -133,6 +147,15 @@ namespace Armada.Server
 
         /// <summary>The server's retention.</summary>
         internal RetentionService Retention { get; set; } = null!;
+
+        /// <summary>The agent audit.</summary>
+        internal AgentAuditService AgentAudit { get; set; } = null!;
+
+        /// <summary>What is recorded around every REST request.</summary>
+        internal Armada.Server.Records.RequestRecords RequestRecords { get; set; } = null!;
+
+        /// <summary>What is recorded around every MCP call.</summary>
+        internal Armada.Server.Records.McpCallRecords McpRecords { get; set; } = null!;
 
         /// <summary>The server's storage inventory.</summary>
         internal StorageInventoryService StorageInventory { get; set; } = null!;
@@ -295,7 +318,19 @@ namespace Armada.Server
         internal FleetActionService FleetActionService { get; set; } = null!;
 
         /// <summary>The server's session token service.</summary>
-        internal ISessionTokenService SessionTokenService { get; set; } = null!;
+        internal Armada.Core.Security.ISecretProtector Secrets { get; set; } = null!;
+
+        internal CredentialService Credentials { get; set; } = null!;
+
+        internal IElevationService Elevation { get; set; } = null!;
+
+        internal FirstCredentialService FirstCredential { get; set; } = null!;
+
+        /// <summary>Freeze gate shared by run tokens, MCP calls and the dispatcher.</summary>
+        internal IFreezeGate FreezeGate { get; set; } = new OpenFreezeGate();
+
+        /// <summary>Run tokens of turns and missions.</summary>
+        internal RunTokenService RunTokens { get; set; } = null!;
 
         /// <summary>The server's authentication service.</summary>
         internal IAuthenticationService AuthenticationService { get; set; } = null!;
@@ -313,6 +348,8 @@ namespace Armada.Server
         internal TenantPurgeService TenantPurge { get; set; } = null!;
 
         /// <summary>Per-tenant request budget in hosted mode (2.0.0).</summary>
+        internal AccountChangeService AccountChanges { get; set; } = null!;
+
         internal TenantRequestRateLimiter TenantRateLimiter { get; set; } = null!;
 
         /// <summary>Hosted-platform housekeeping (2.0.0).</summary>
@@ -333,6 +370,11 @@ namespace Armada.Server
         /// <summary>The server's mission service.</summary>
         internal IMissionService MissionService { get; set; } = null!;
 
+        /// <summary>
+        /// Lineages of the mission services, or null before they start.
+        /// </summary>
+        internal Armada.Core.Services.LineageContext? LineageContext { get; set; } = null;
+
         /// <summary>The server's usage selection configuration.</summary>
         internal UsageSelectionConfigurationService UsageSelectionConfiguration { get; set; } = null!;
 
@@ -340,13 +382,16 @@ namespace Armada.Server
         internal CaptainToolService CaptainTools { get; set; } = null!;
 
         /// <summary>The server's ask threads.</summary>
-        internal Armada.Core.Services.Ask.AskThreadService AskThreads { get; set; } = null!;
+        internal Armada.Core.Services.Ask.ConversationService Conversations { get; set; } = null!;
 
         /// <summary>The server's ask actions.</summary>
         internal Armada.Server.Ask.AskActionService AskActions { get; set; } = null!;
 
         /// <summary>The server's ask turns.</summary>
         internal Armada.Server.Ask.AskTurnCoordinator AskTurns { get; set; } = null!;
+
+        /// <summary>Wakes the executive of a conversation with a note.</summary>
+        internal Armada.Server.Ask.ExecutiveWaker ExecutiveWaker { get; set; } = null!;
 
         /// <summary>The server's cli permissions.</summary>
         internal CliPermissionService CliPermissions { get; set; } = null!;
@@ -358,7 +403,7 @@ namespace Armada.Server
         internal Armada.Core.Services.Push.PushDeviceService PushDevices { get; set; } = null!;
 
         /// <summary>The server's ask tracker.</summary>
-        internal Armada.Server.Ask.AskWorkTracker AskTracker { get; set; } = null!;
+        internal Armada.Server.Ask.LineageTracker AskTracker { get; set; } = null!;
 
         /// <summary>The server's captain chat.</summary>
         internal CaptainChatService CaptainChat { get; set; } = null!;

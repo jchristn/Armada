@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { lintMissionBrief, previewMissionOverlap } from '@armada/client';
-import type { BriefLintFinding, BriefLintResult, MissionOverlapPreview, MissionOverlapWarning } from '@armada/client/types/blackbox';
+import { lintMissionBrief, previewMissionOverlap } from 'armada-ai-client';
+import type { BriefLintFinding, BriefLintResult, MissionOverlapPreview, MissionOverlapWarning } from 'armada-ai-client/types/blackbox';
 
 /** Debounce before a typed brief is previewed, so a keystroke does not cost a request. */
 export const DISPATCH_PREVIEW_DELAY_MS = 600;

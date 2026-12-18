@@ -181,8 +181,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List all vessels")
                 .WithDescription("Returns all registered vessels (git repositories), optionally filtered by fleet.")
                 .WithParameter(OpenApiParameterMetadata.Query("fleetId", "Filter by fleet ID", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Vessel>>("Paginated vessel list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Vessel>>("Paginated vessel list")));
 
             app.Post<EnumerationQuery>("/api/v1/vessels/enumerate", async (ApiRequest req) =>
             {
@@ -204,8 +203,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate vessels")
                 .WithDescription("Paginated enumeration of vessels with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Vessel>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Vessel>>("One page")));
 
             app.Post<Vessel>("/api/v1/vessels", async (ApiRequest req) =>
             {
@@ -215,6 +213,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
+                RemovedRequestNames.EnsureNoAutoApprove(req.Http.Request.DataAsString, "Vessel.AutoApprove");
                 Vessel vessel = JsonSerializer.Deserialize<Vessel>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Vessel.");
                 using (JsonDocument body = JsonDocument.Parse(req.Http.Request.DataAsString))
@@ -259,8 +258,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<Vessel>("Vessel data", true))
                 .WithResponse(201, OpenApiJson.For<Vessel>("Created vessel"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A vessel with that name already exists (Data: DuplicateEntityErrorDetail)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A vessel with that name already exists (Data: DuplicateEntityErrorDetail)")));
 
             app.Get("/api/v1/vessels/{id}", async (ApiRequest req) =>
             {
@@ -285,8 +283,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single vessel by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Vessel>("Vessel details"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put<Vessel>("/api/v1/vessels/{id}", async (ApiRequest req) =>
             {
@@ -307,6 +304,7 @@ namespace Armada.Server.Routes
                     JsonSerializer.Deserialize<VesselReplacementFields>(req.Http.Request.DataAsString, _jsonOptions), "PUT /api/v1/vessels/{id}");
                 if (missingFields != null)
                 { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = missingFields }; }
+                RemovedRequestNames.EnsureNoAutoApprove(req.Http.Request.DataAsString, "Vessel.AutoApprove");
                 Vessel updated = JsonSerializer.Deserialize<Vessel>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Vessel.");
                 updated = EntityUpdateMerger.MergeVessel(existing, updated);
@@ -334,8 +332,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<Vessel>("Updated vessel"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A vessel with that name already exists (Data: DuplicateEntityErrorDetail)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A vessel with that name already exists (Data: DuplicateEntityErrorDetail)")));
 
             app.Patch<Vessel>("/api/v1/vessels/{id}/context", async (ApiRequest req) =>
             {
@@ -352,6 +349,7 @@ namespace Armada.Server.Routes
                         ? await _database.Vessels.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
                         : await _database.Vessels.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (existing == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Vessel not found" }; }
+                RemovedRequestNames.EnsureNoAutoApprove(req.Http.Request.DataAsString, "Vessel.AutoApprove");
                 Vessel patch = JsonSerializer.Deserialize<Vessel>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Vessel.");
                 if (patch.ProjectContext != null)
@@ -370,8 +368,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Vessel>("Vessel context data (projectContext, styleGuide)", true))
                 .WithResponse(200, OpenApiJson.For<Vessel>("Updated vessel"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/vessels/{id}/git-status", async (ApiRequest req) =>
             {
@@ -399,8 +396,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get vessel git status")
                 .WithDescription("Returns commits ahead/behind the remote default branch for the vessel's working directory. The result (which fetches from the remote) is reused for up to two minutes, or 15 seconds when it is an error.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/vessels/{id}/branches/enumerate", async (ApiRequest req) =>
             {
@@ -460,8 +456,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<BranchEnumerationResult>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<BranchEnumerationResult>("One page")));
 
             app.Get("/api/v1/vessels/{id}/history/activity", async (ApiRequest req) =>
             {
@@ -530,8 +525,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<VesselCommitActivity>("Per-day commit counts (Error set for repository problems)"))
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("Invalid branch, dates, range, or offset (Error BadRequest)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)")));
 
             app.Get("/api/v1/vessels/{id}/history/commits", async (ApiRequest req) =>
             {
@@ -626,8 +620,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<VesselCommitPage>("One page of commits (Error set for repository problems)"))
                 .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("Invalid branch, before, cursor, or limit (Error BadRequest)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)")));
 
             app.Post<BranchActionRequest>("/api/v1/vessels/{id}/branches/push", async (ApiRequest req) =>
             {
@@ -647,6 +640,10 @@ namespace Armada.Server.Routes
                 if (_git == null) { req.Http.Response.StatusCode = 503; return new ApiStatusErrorResponse(ApiStatusErrorCodeEnum.ServiceUnavailable, "Git service is not available"); }
                 BranchActionRequest pushBody = JsonSerializer.Deserialize<BranchActionRequest>(req.Http.Request.DataAsString, _jsonOptions) ?? new BranchActionRequest();
                 if (String.IsNullOrWhiteSpace(pushBody.Branch)) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Branch is required" }; }
+
+                // Pushing a protected branch itself publishes on it without a pull request or the merge queue.
+                string? pushRefused = ProtectedBranchPolicy.RefusalReason(vessel, null, pushBody.Branch, LandingModeEnum.MergeAndPush);
+                if (pushRefused != null) { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Not pushed: " + pushRefused }; }
 
                 VesselRepositoryTarget repo = await ResolveRepositoryAsync(vessel, ctx.UserId).ConfigureAwait(false);
                 if (!repo.Found) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = repo.Error ?? "No repository found for this vessel" }; }
@@ -669,11 +666,11 @@ namespace Armada.Server.Routes
                 .WithDescription("Pushes the named local branch to the vessel's remote.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The vessel's branch policy refuses it (Error Conflict)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(422, OpenApiJson.For<ApiStatusErrorResponse>("Rejected by the remote (Error UnprocessableEntity)"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)"))
-                .WithRequestBody(OpenApiJson.BodyFor<BranchActionRequest>("Branch to push", true))
-                .WithSecurity("ApiKey"));
+                .WithRequestBody(OpenApiJson.BodyFor<BranchActionRequest>("Branch to push", true)));
 
             app.Post<BranchMergeRequest>("/api/v1/vessels/{id}/branches/merge", async (ApiRequest req) =>
             {
@@ -694,6 +691,9 @@ namespace Armada.Server.Routes
                 BranchMergeRequest mergeBody = JsonSerializer.Deserialize<BranchMergeRequest>(req.Http.Request.DataAsString, _jsonOptions) ?? new BranchMergeRequest();
                 if (String.IsNullOrWhiteSpace(mergeBody.Source) || String.IsNullOrWhiteSpace(mergeBody.Target))
                 { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Source and target are required" }; }
+
+                string? mergeRefused = ProtectedBranchPolicy.RefusalReason(vessel, mergeBody.Source, mergeBody.Target, mergeBody.Push ? LandingModeEnum.MergeAndPush : LandingModeEnum.LocalMerge);
+                if (mergeRefused != null) { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Not merged: " + mergeRefused }; }
 
                 VesselRepositoryTarget repo = await ResolveRepositoryAsync(vessel, ctx.UserId).ConfigureAwait(false);
                 if (!repo.Found) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = repo.Error ?? "No repository found for this vessel" }; }
@@ -728,11 +728,11 @@ namespace Armada.Server.Routes
                 .WithDescription("Merges the source branch into the target branch, optionally pushing the target.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The vessel's branch policy refuses it (Error Conflict)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(422, OpenApiJson.For<ApiStatusErrorResponse>("Rejected by the remote (Error UnprocessableEntity)"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)"))
-                .WithRequestBody(OpenApiJson.BodyFor<BranchMergeRequest>("Branches to merge", true))
-                .WithSecurity("ApiKey"));
+                .WithRequestBody(OpenApiJson.BodyFor<BranchMergeRequest>("Branches to merge", true)));
 
             app.Get("/api/v1/vessels/{id}/readiness", async (ApiRequest req) =>
             {
@@ -791,8 +791,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("includeWorkflowRequirements", "When false, only vessel and repository basics are evaluated", false, OpenApiSchemaMetadata.Boolean()))
                 .WithResponse(200, OpenApiJson.For<VesselReadinessResult>("Vessel readiness summary"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/vessels/{id}/landing-preview", async (ApiRequest req) =>
             {
@@ -825,8 +824,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("sourceBranch", "Optional branch name to preview", false))
                 .WithResponse(200, OpenApiJson.For<LandingPreviewResult>("Landing preview"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<VesselBuildContextRequest>("/api/v1/vessels/{id}/build-context", async (ApiRequest req) =>
             {
@@ -888,8 +886,7 @@ namespace Armada.Server.Routes
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(501, OpenApiJson.For<ApiStatusErrorResponse>("Model context building is not available on this server (Error NotImplemented)"))
-                .WithResponse(504, OpenApiJson.For<ApiStatusErrorResponse>("Model context build timed out (Error GatewayTimeout)"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(504, OpenApiJson.For<ApiStatusErrorResponse>("Model context build timed out (Error GatewayTimeout)")));
 
             app.Delete("/api/v1/vessels/{id}", async (ApiRequest req) =>
             {
@@ -925,8 +922,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes a vessel by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<DeleteMultipleRequest>("/api/v1/vessels/delete/multiple", async (ApiRequest req) =>
             {
@@ -984,8 +980,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes multiple vessels from the database by ID (at most 1000 Ids; more is 400 CollectionLimitExceeded). Returns a summary of deleted and skipped entries. This cannot be undone.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeleteMultipleRequest>("List of vessel IDs to delete"))
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
 
         /// <summary>

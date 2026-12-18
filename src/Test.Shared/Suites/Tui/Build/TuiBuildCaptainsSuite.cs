@@ -60,9 +60,14 @@ namespace Test.Shared.Suites.Tui.Build
                     host.Press("y");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/captains/cpt_2/stop") == 2), "recall calls the stop route (the server has no recall route)");
                     host.Press("X");
-                    TuiCase.Contains(host.Screen(), "Stop ALL captains?", "stop all text");
+                    AssertTrue(host.WaitForText("Stop ALL captains?"), "stop all text");
                     host.Press("y");
-                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/captains/stop-all") == 1), "stop all call");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/freezes") == 1), "stop all freezes the tenant");
+                    stub.Json("POST", "/api/v1/freezes/enumerate", "{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"frz_1\",\"Scope\":\"Tenant\",\"Cancel\":true,\"State\":\"Active\"}]}");
+                    host.Press("X");
+                    AssertTrue(host.WaitForText("All work is frozen."), "the same action releases");
+                    host.Press("y");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/freezes/frz_1/release") == 1), "release call");
                     host.Press("t");
                     AssertTrue(host.WaitForText("Configured MCP Servers"), "tools viewer\n" + host.Screen());
                     frame = host.Screen();
@@ -99,8 +104,7 @@ namespace Test.Shared.Suites.Tui.Build
                     endpoint.Value = "local-llm";
                     Armada.Tui.Widgets.InputField temperature = (Armada.Tui.Widgets.InputField)dialog.Form.Rows.First(r => r.Label == "Mux Temperature").Field!;
                     temperature.Value = "0.2";
-                    OpsCheckField approve = (OpsCheckField)dialog.Form.Rows.First(r => r.Label == "Auto-approve").Field!;
-                    approve.Checked = false;
+                    AssertFalse(dialog.Form.Rows.Any(r => r.Label == "Auto-approve"), "the command policy replaces the switch");
                     host.Press("ctrl+s");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/captains") == 1), "create call");
                     Captain body = stub.LastBody<Captain>("POST", "/api/v1/captains");
@@ -110,7 +114,6 @@ namespace Test.Shared.Suites.Tui.Build
                     MuxCaptainOptions options = JsonHelper.Deserialize<MuxCaptainOptions>(body.RuntimeOptionsJson!);
                     AssertEqual("local-llm", options.Endpoint, "mux endpoint");
                     AssertEqual<double?>(0.2, options.Temperature, "mux temperature");
-                    AssertEqual<bool?>(false, options.AutoApprove, "auto-approve off");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Text.Contains("Captain \"mux-2\" created."))), "toast");
                 }
             }));
@@ -327,7 +330,9 @@ namespace Test.Shared.Suites.Tui.Build
         {
             StubHttpHandler stub = BuildStubs.Server();
             stub.On("POST", "/api/v1/captains/cpt_2/stop", b => BuildStubs.NoContent());
-            stub.On("POST", "/api/v1/captains/stop-all", b => BuildStubs.NoContent());
+            stub.Json("POST", "/api/v1/freezes/enumerate", "{\"Success\":true,\"MaxResults\":100,\"TotalRecords\":0,\"Objects\":[]}");
+            stub.Json("POST", "/api/v1/freezes", "{\"Freeze\":{\"Id\":\"frz_1\",\"Scope\":\"Tenant\",\"Cancel\":true},\"Work\":{\"HeldCount\":0,\"RunningCount\":0,\"Held\":[],\"Running\":[]},\"Failures\":[]}");
+            stub.Json("POST", "/api/v1/freezes/frz_1/release", "{\"Id\":\"frz_1\",\"Scope\":\"Tenant\",\"ReleasedUtc\":\"2026-01-01T00:00:00Z\"}");
             stub.Json("GET", "/api/v1/runtimes/mux/endpoints", "{\"Success\":true,\"MaxResults\":1000,\"TotalRecords\":1,\"Objects\":[{\"Name\":\"local-llm\",\"AdapterType\":\"openai\",\"Model\":\"qwen\"}]}");
             stub.Json("GET", "/api/v1/captains/cpt_2/tools", "{\"CaptainId\":\"cpt_2\",\"CaptainName\":\"mux-1\",\"Runtime\":\"Mux\",\"ToolsAccessible\":true,\"AvailabilityVerified\":true,\"Summary\":\"Armada tools reachable.\",\"ConfiguredServerCount\":1,\"ReachableServerCount\":1," +
                 "\"Servers\":[{\"Name\":\"armada\",\"SourceKind\":\"McpServer\",\"Transport\":\"http\",\"Url\":\"http://127.0.0.1:7891/rpc\",\"Enabled\":true,\"Reachable\":true,\"ToolCount\":1,\"Status\":\"Reachable\"}]," +

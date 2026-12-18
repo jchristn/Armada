@@ -2,7 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { captainLoginGroups } from '@dashboard/lib/captainLogins';
 import { isHarnessRuntime, loginBlocksCaptains, loginIdentity, loginSecondary, runtimeLabel } from '@dashboard/lib/runtimeLogins';
-import type { Harbor, RuntimeLogin } from '@armada/client/types/models';
+import type { Harbor, RuntimeLogin } from 'armada-ai-client/types/models';
 import { AppText, Button, SelectField, type SelectOption } from '../../../components/ui';
 import type { Translate } from '../../../i18n/LocaleContext';
 import { useLocale } from '../../../i18n/LocaleContext';

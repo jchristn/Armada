@@ -97,7 +97,7 @@ namespace Test.Shared.Suites.E2E
                 ListWalk walk = new ListWalk(_Token);
                 using HttpClient mcp = new HttpClient();
                 mcp.BaseAddress = fx.McpClient.BaseAddress;
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 foreach (ApiMcpTool tool in ApiSurfaceBuilder.Build(fx.Server).Mcp.Where(t => t.Arguments.Any(a => a.Name == "maxResults")))
                 {
                     foreach (string entity in tool.Name == "enumerate" ? _EnumerateEntityTypes : new[] { "" })
@@ -132,11 +132,11 @@ namespace Test.Shared.Suites.E2E
                     lists++;
                     foreach (string name in new[] { "maxResults", "skip", "continuationToken" })
                     {
-                        if (!names.Contains(name) && !(name == "skip" && tool.Name == "list_ask_messages")) problems.Add(tool.Name + " has no " + name);
+                        if (!names.Contains(name)) problems.Add(tool.Name + " has no " + name);
                     }
                 }
 
-                AssertTrue(lists > 40, "list tools: " + lists);
+                AssertTrue(lists > 30, "list tools: " + lists);
                 AssertEqual("", String.Join("\n", problems), "list tools without a paging argument");
             }));
 
@@ -178,7 +178,7 @@ namespace Test.Shared.Suites.E2E
                     await CreateAsync<Playbook>(fx, "/api/v1/playbooks", new { FileName = name + ".md", Content = "# " + name }).ConfigureAwait(false);
                 }
 
-                seed.Resources["threads"] = (await CreateAsync<AskThread>(fx, "/api/v1/ask/threads", new { Title = "list-paging" }).ConfigureAwait(false)).Id;
+                seed.Resources["threads"] = (await CreateAsync<Conversation>(fx, "/api/v1/conversations", new { Title = "list-paging" }).ConfigureAwait(false)).Id;
                 EnumerationQuery other = new EnumerationQuery { MaxResults = 1 };
                 _Token = EnumerationResult<string>.Create(other, new List<string> { "another list" }, 2).ContinuationToken!;
                 _Seed = seed;

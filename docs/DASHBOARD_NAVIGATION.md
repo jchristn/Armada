@@ -18,11 +18,34 @@ For example, a captain evaluation uses `Dashboard > Captains > {captain name} > 
 Organization is the first entry of the BUILD section, above Vessels. It is where the employees live: who they are, whom
 they report to, and what each may be asked to do. Its tabs are Org Chart (`/organization?tab=chart`, the default, which
 is read-only) and Employees (`/organization?tab=employees`). An employee opens at `/employees/{id}` with the groups
-Overview, Definition and History (`?tab=overview`, `definition`, `history`) and the trail
+Overview, Definition, Permissions, Activity and History (`?tab=overview`, `definition`, `authority`, `activity`, `history`) and the trail
 `Dashboard > Organization > Employees > {name}`. The address holds the employee's ID, so it survives a rename.
+
+A new executive is created at `/executives/new`, which the Employees tab links to. The form shows beside it what the
+choices mean, and the Permissions group of the employee's page shows the same for an employee that exists.
 
 Employees take the place of the personas of 1.x, and the Configuration hub no longer has a Personas tab. Wherever a
 screen names an employee that did some work it links to this page and shows the duty the work ran with.
+
+## Executives, freezes and lineages
+
+Executives sits where Ask Armada was, outside every section. `/executives` opens the executive the person opened last
+in this browser, or the built-in one, and keeps the query, so `/executives?prompt=...` still fills in a first message.
+An executive is `/executives/{id}` with the tabs Conversations (the default), Desk and Members (`?tab=desk`,
+`members`), a switcher for the executive, and links to its employee page and to `/executives/new`. A conversation is
+`/conversations/{id}`; it stays on screen while the address changes. The trail is
+`Dashboard > Executives > {name}`, followed by the tab or nothing for a conversation.
+
+The Desk shows the requests that wait for the executive's people, what its organization works on, its team and the
+freezes that hold its work. A request, wherever it is shown (a conversation, the Desk, the Inbox, CLI Tool
+Permissions), is one card that says who asks, for what, why this person is asked, what the executive recommends and
+what is missing, with the choices Approve, Deny (with an optional reason), Approve and allow from now on, and Snooze.
+
+While anything is frozen a banner stands above every page, with the way to the Freezes list
+(`/server?tab=guards`) and, for a person who may, Release. Activity gains Agent Acts
+(`/activity?source=agent-acts`, filtered by `employee` and `lineage`) and Lineages (`/activity?source=lineages`); a
+lineage opens at `/lineages/{id}` with the trail `Dashboard > Activity > Lineages > {id}`. The Credentials tab of
+Settings is Access (`/server?tab=access`); `?tab=credentials` still opens it.
 
 ## The Captains hub in 1.5.0
 
@@ -50,13 +73,14 @@ that needs a place the map lacks changes the map first. When an item lands, its 
 
 | Retired in 2.0.0 | Redirects to |
 |---|---|
-| `/ask`, `/ask/{threadId}` | `/executives`, `/conversations/{threadId}` |
+| `/ask`, `/ask/{conversationId}` | `/executives`, `/conversations/{conversationId}` |
 | `/personas`, `/personas/{name}`, `/configuration?tab=personas` | `/organization?tab=employees`, and the page of the employee with that name |
 | `/planning`, `/planning/{id}` | `/executives`, `/conversations/{id}` |
 | `/signals`, `/signals/{id}` | `/activity?source=events` |
 
-Until Executives and Conversations are built, `/planning` and `/planning/{id}` go to the planning screens of the Dispatch
-hub, and `/signals` goes to `/activity?source=signals`. The persona addresses work now.
+`/ask` and `/ask/{id}` redirect now. Until AG-3.24 turns planning sessions into conversations, `/planning` and
+`/planning/{id}` go to the planning screens of the Dispatch hub, and `/signals` goes to `/activity?source=signals`. The
+persona addresses work now.
 
 The redirects that 1.x left behind are removed in 2.0.0: an older address, such as `/fleets`, `/checks` or
 `/merge-queue`, opens Not Found, which links to this page. The address that took over is the hub tab of the same name:
@@ -70,7 +94,7 @@ The redirects that 1.x left behind are removed in 2.0.0: an older address, such 
 | Configuration | `/pipelines`, `/prompt-templates`, `/playbooks`, `/workflow-profiles`, `/project-profiles`, `/skills` |
 | Delivery | `/checks`, `/environments`, `/deployments`, `/releases`, `/incidents`, `/runbooks` |
 | Activity | `/history`, `/events`, `/jobs`, `/requests` |
-| Settings | `/settings`, `/storage`, `/doctor`, `/cli-permissions`, `/admin/tenants`, `/admin/users`, `/admin/credentials` |
+| Settings | `/settings`, `/storage`, `/doctor`, `/cli-permissions`, `/admin/tenants`, `/admin/users`, `/admin/credentials` (now the Access tab). **What Changed** (`/server?tab=what-changed`) is there only after an upgrade |
 | Other | `/dashboard` is Home, `/notifications` is the Inbox |
 
 A detail page keeps its address, for example `/fleets/{id}` or `/checks/{id}`. `/captains/logins` without an ID is now

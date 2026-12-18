@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.E2E
 
                 using (HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress })
                 {
-                    mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                    mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                     string relevance = await McpTestCalls.CallToolAsync(mcp, "enumerate", new { entityType = "memories", vesselId = vessel }).ConfigureAwait(false);
                     AssertEqual(expected, IdsInText(relevance, highNew, highOld, lowNew, lowOld), "MCP enumerate default keeps the relevance order");
                     string created = await McpTestCalls.CallToolAsync(mcp, "enumerate", new { entityType = "memories", vesselId = vessel, order = "CreatedAscending" }).ConfigureAwait(false);

@@ -1,5 +1,9 @@
 namespace Armada.Core.Database.Interfaces
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Threading;
+    using System.Threading.Tasks;
     using Armada.Core.Models;
 
     /// <summary>
@@ -23,9 +27,24 @@ namespace Armada.Core.Database.Interfaces
         Task<Credential?> ReadByIdAsync(string id, CancellationToken token = default);
 
         /// <summary>
-        /// Read a credential by bearer token (global lookup for auth).
+        /// Read a credential by its value, which is hashed for the lookup (global lookup for auth).
         /// </summary>
         Task<Credential?> ReadByBearerTokenAsync(string bearerToken, CancellationToken token = default);
+
+        /// <summary>
+        /// Record that a credential was used. Changes nothing else.
+        /// </summary>
+        Task TouchAsync(string id, DateTime usedUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Delete the sessions that expired before a moment.
+        /// </summary>
+        Task<int> DeleteExpiredSessionsAsync(DateTime beforeUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Every credential whose value a 1.x release issued and that was not replaced since, for a tenant or (null) all.
+        /// </summary>
+        Task<List<Credential>> EnumerateIssuedBeforeUpgradeAsync(string? tenantId, CancellationToken token = default);
 
         /// <summary>
         /// Update a credential.

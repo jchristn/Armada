@@ -1,9 +1,9 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
-import { deleteSignalsBatch, getSignal, markSignalRead } from '@armada/client';
+import { deleteSignalsBatch, getSignal, markSignalRead } from 'armada-ai-client';
 import { formatSignalPayload } from '@dashboard/lib/signals';
-import type { Signal } from '@armada/client/types/models';
+import type { Signal } from 'armada-ai-client/types/models';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { JsonSheet } from '../../components/app/JsonSheet';
 import { useConfirm } from '../../components/app/useConfirm';

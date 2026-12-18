@@ -39,7 +39,8 @@ A captain's login must match the captain's runtime and its launch host. A Claude
 bound to a Claude Code login on the Admiral host, and the API answers `400` with `RuntimeLoginMismatch` if you try.
 A captain that is not pinned to a Harbor (it would launch on the Admiral host) and is given a login on a Harbor moves to
 that Harbor instead: creating or editing it, or binding it from the Logins tab, sets its `UsageCaptureHarborId` to the
-login's Harbor, because the account lives there.
+login's Harbor, because the account lives there. Since 2.0.0 every launch of such a captain asks for that Harbor and waits
+while it is away. Earlier releases could pick another Harbor and then refuse the launch.
 
 ## Three Claude accounts on one machine
 
@@ -446,9 +447,8 @@ tenant's login directory, and discovery does not offer another tenant's tracked 
 changes to another mode, moves its directory or host, or is deleted, its key file (and, for Codex, the API-key
 `auth.json`) is removed from the host.
 
-Launch isolation (`IsolateCaptainLaunch`) changed in 1.6.0 for the same reason. In 1.5.0 it pointed `CODEX_HOME`, and
-`HOME` for Gemini and Cursor, at an empty temp directory, which hid the login entirely. Now it scopes only the MCP
-configuration (Codex `-c` overrides, Gemini system settings, the Cursor project file, Mux strict config) and leaves the
+Every launch is isolated since 2.0.0, so that a captain never acts through the Armada entry in your own configuration. The
+isolation scopes only the MCP configuration (Codex `-c` overrides, Gemini system settings, the Cursor project file, Mux strict config) and leaves the
 credential location where the login, or the host default, says it is. See [CAPTAINS.md](CAPTAINS.md).
 
 ## macOS

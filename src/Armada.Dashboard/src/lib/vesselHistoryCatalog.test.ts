@@ -78,7 +78,7 @@ describe('Vessel history i18n catalog', () => {
     expect(keys.length).toBeGreaterThan(60);
     expect(keys).toContain('Commit activity and history for {{name}}.');
     expect(keys).toContain('{count, plural, =0 {No commits} one {# commit} other {# commits}} on {{date}}');
-    expect(keys).toContain('Skip for now');
+    expect(keys).toContain('Choose a password');
   });
 
   it('has a translation for every string in every non-English locale', () => {

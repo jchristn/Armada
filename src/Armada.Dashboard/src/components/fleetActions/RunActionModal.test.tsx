@@ -2,12 +2,12 @@ vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, i
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RunActionModal, { validateRunInputs } from './RunActionModal';
-import { enumerateFleetActions, getVessel, listPipelines, runAdHocFleetAction, runFleetAction } from '@armada/client';
+import { enumerateFleetActions, getVessel, listPipelines, runAdHocFleetAction, runFleetAction } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { FleetAction } from '@armada/client/types/models';
+import type { FleetAction } from 'armada-ai-client/types/models';
 import { onlyCallArgs } from '../../test/mockCalls';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   enumerateFleetActions: vi.fn(),
   getVessel: vi.fn(),
   listPipelines: vi.fn(),

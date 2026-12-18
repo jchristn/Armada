@@ -3,8 +3,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { Slot, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
-import * as client from '@armada/client';
-import type { Captain, PlanningSession, PlanningSessionView, PlanningSessionMessage, Vessel } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Captain, PlanningSession, PlanningSessionView, PlanningSessionMessage, Vessel } from 'armada-ai-client/types/models';
 import PlanningIndexRoute from '../app/(app)/(work)/planning/index';
 import PlanningSessionRoute from '../app/(app)/(work)/planning/[id]';
 import DispatchRoute from '../app/(app)/(work)/dispatch';
@@ -14,7 +14,7 @@ import { prefillFromParams } from '../screens/planning/PlanningScreen';
 import { BuildProviders, buildSockets, page } from '../test/buildFixtures';
 import { serveTranscriptsFromDetails } from '../test/transcripts';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
 const NOW = '2026-10-07T12:00:00Z';

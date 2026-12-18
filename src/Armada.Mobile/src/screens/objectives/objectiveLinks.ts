@@ -1,4 +1,4 @@
-import type { Objective, Pipeline } from '@armada/client/types/models';
+import type { Objective, Pipeline } from 'armada-ai-client/types/models';
 import {
   buildObjectiveDispatchPrompt,
   buildObjectivePlanningPrompt,

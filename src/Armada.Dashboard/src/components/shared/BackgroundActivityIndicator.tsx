@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getJob, listJobs } from '@armada/client';
-import { fetchAllPages } from '@armada/client/paging';
-import type { Job } from '@armada/client/types/models';
+import { getJob, listJobs } from 'armada-ai-client';
+import { fetchAllPages } from 'armada-ai-client/paging';
+import type { Job } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { jobFriendlyName, jobRoute } from '../../lib/vesselImportLabels';

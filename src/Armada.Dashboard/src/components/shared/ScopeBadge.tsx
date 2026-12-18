@@ -1,5 +1,5 @@
 import { useLocale } from '../../context/LocaleContext';
-import type { ScopeEnum } from '@armada/client/types/models';
+import type { ScopeEnum } from 'armada-ai-client/types/models';
 
 interface ScopeBadgeProps {
   scope: ScopeEnum;

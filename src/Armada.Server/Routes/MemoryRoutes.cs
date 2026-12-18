@@ -77,8 +77,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("summaryContains", "Summary (or content) substring (case-insensitive)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("scope", "Visibility (TenantWide or UserSpecific)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("minSalience", "Minimum salience (0.0-1.0)", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Memory>>("Paged memories"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Memory>>("Paged memories")));
 
             app.Post<MemoryEnumerateRequest>("/api/v1/memories/enumerate", async (ApiRequest req) =>
             {
@@ -96,8 +95,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate memories")
                 .WithDescription("Paginated enumeration of the memories visible to the caller with filtering and sorting. Accepts every EnumerationQuery field plus search, type, topic, topicContains, vesselName, summaryContains, scope, minSalience, and sortBy. Order is the sort direction. Without sortBy or order, results are ordered by salience, then newest first.")
                 .WithRequestBody(OpenApiJson.BodyFor<MemoryEnumerateRequest>("Memory enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Memory>>("Paged memories"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Memory>>("Paged memories")));
 
             app.Post("/api/v1/memories", async (ApiRequest req) =>
             {
@@ -129,8 +127,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Creates a memory, or updates it in place when a memory with the same key already exists in the caller's tenant.")
                 .WithRequestBody(OpenApiJson.BodyFor<Memory>("Memory create/upsert request", true))
                 .WithResponse(201, OpenApiJson.For<Memory>("Created or updated memory"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/memories/{id}", async (ApiRequest req) =>
             {
@@ -152,8 +149,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one memory by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Memory ID (mem_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Memory>("Memory"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/memories/{id}", async (ApiRequest req) =>
             {
@@ -196,8 +192,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<Memory>("Memory update request", true))
                 .WithResponse(200, OpenApiJson.For<Memory>("Updated memory"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Delete("/api/v1/memories/{id}", async (ApiRequest req) =>
             {
@@ -227,8 +222,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one memory within the caller scope (e.g. a stale or superseded memory).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Memory ID (mem_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static ApiErrorResponse BuildAuthError(ApiRequest req)

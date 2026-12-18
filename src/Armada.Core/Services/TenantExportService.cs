@@ -215,7 +215,7 @@ namespace Armada.Core.Services
                     await AddAsync(zip, manifest, "tenant.json", tenant == null ? new List<TenantMetadata>() : new List<TenantMetadata> { tenant }).ConfigureAwait(false);
                     List<UserMaster> users = (await _Database.Users.EnumerateAsync(tenantId).ConfigureAwait(false)).Select(UserMaster.Redact).ToList();
                     await AddAsync(zip, manifest, "users.json", users).ConfigureAwait(false);
-                    List<Credential> credentials = (await _Database.Credentials.EnumerateAsync(tenantId).ConfigureAwait(false)).Select(Credential.Redact).ToList();
+                    List<Credential> credentials = (await _Database.Credentials.EnumerateAsync(tenantId).ConfigureAwait(false)).Where(c => c.Kind != CredentialKindEnum.Session).Select(Credential.Redact).ToList();
                     await AddAsync(zip, manifest, "credentials.json", credentials).ConfigureAwait(false);
                     await AddAsync(zip, manifest, "fleets.json", await _Database.Fleets.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);
                     await AddAsync(zip, manifest, "vessels.json", await _Database.Vessels.EnumerateAsync(tenantId).ConfigureAwait(false)).ConfigureAwait(false);

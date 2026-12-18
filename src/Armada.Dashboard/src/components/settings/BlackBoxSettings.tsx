@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getBlackBoxStorage, getBlackBoxStorageMigration, migrateBlackBoxStorage, updateSettings } from '@armada/client';
+import { getBlackBoxStorage, getBlackBoxStorageMigration, migrateBlackBoxStorage, updateSettings } from 'armada-ai-client';
 import type {
   BlackBoxRetentionPolicy,
   BlackBoxSettingsData,
@@ -7,7 +7,7 @@ import type {
   BlackBoxStorageStatus,
   BlackBoxStorageTarget,
   BlackBoxTargetSettings,
-} from '@armada/client/types/blackbox';
+} from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { BLACKBOX_STORAGE_TARGETS, formatBlackBoxBytes } from '../../lib/blackbox';
 import { REDACTED_SECRET } from '../../lib/serverSettings';

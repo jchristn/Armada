@@ -54,7 +54,7 @@ namespace Test.Shared.Suites.E2E
                     }
                     using (ArmadaClient sdk = new ArmadaClient(server.BaseUrl))
                     {
-                        sdk.Options.ApiKey = server.ApiKey;
+                        sdk.Options.BearerToken = server.AdminToken;
                         SyntheticActivityResult replay = (await sdk.Server.GenerateSyntheticActivityAsync(profile, token).ConfigureAwait(false))!;
                         AssertEqual(0, replay.Created.Count, "typed SDK replay");
                     }

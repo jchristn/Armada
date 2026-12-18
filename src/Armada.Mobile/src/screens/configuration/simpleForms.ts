@@ -1,4 +1,4 @@
-import type { Playbook, Skill } from '@armada/client/types/models';
+import type { Playbook, Skill } from 'armada-ai-client/types/models';
 import { resolveCreateScope, type ScopeViewer } from '@dashboard/lib/scoping';
 import { bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';
 import type { Translate } from '../../i18n/LocaleContext';

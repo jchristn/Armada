@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteVesselHealthOverride, getVesselHealth, listVesselDependencies, setVesselHealthOverride } from '@armada/client';
-import type { VesselDependency, VesselHealthCriterion, VesselHealthDetail, VesselHealthOverride, VesselHealthStatus } from '@armada/client/types/models';
+import { deleteVesselHealthOverride, getVesselHealth, listVesselDependencies, setVesselHealthOverride } from 'armada-ai-client';
+import type { VesselDependency, VesselHealthCriterion, VesselHealthDetail, VesselHealthOverride, VesselHealthStatus } from 'armada-ai-client/types/models';
 import {
   HEALTH_CRITERIA,
   HEALTH_STATUSES,

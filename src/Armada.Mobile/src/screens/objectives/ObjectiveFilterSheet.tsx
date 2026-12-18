@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { listUsers } from '@armada/client';
-import type { Fleet, UserMaster, Vessel } from '@armada/client/types/models';
+import { listUsers } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Fleet, UserMaster, Vessel } from 'armada-ai-client/types/models';
 import {
   DEFAULT_BACKLOG_FILTERS,
   OBJECTIVE_BACKLOG_STATES,
@@ -43,7 +44,7 @@ export function ObjectiveFilterSheet({ open, onClose, filters, onChange, userSco
   useEffect(() => {
     if (!open || !canScope) return undefined;
     let mounted = true;
-    listUsers().then((r) => { if (mounted) setUsers(r?.objects ?? []); }).catch(() => { /* non-fatal: the scope stays on All users */ });
+    listAll(listUsers).then((r) => { if (mounted) setUsers(r?.objects ?? []); }).catch(() => { /* non-fatal: the scope stays on All users */ });
     return () => { mounted = false; };
   }, [open, canScope]);
 

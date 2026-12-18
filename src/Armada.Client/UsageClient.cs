@@ -68,6 +68,7 @@ namespace Armada.Client
             List<string> parts = new List<string>();
             foreach (System.Reflection.PropertyInfo property in typeof(UsageQuery).GetProperties())
             {
+                if (!property.CanWrite) continue;
                 object? value = property.GetValue(query);
                 if (value == null) continue;
                 string name = property.Name == "FromUtc" ? "from" : property.Name == "ToUtc" ? "to" : Char.ToLowerInvariant(property.Name[0]) + property.Name.Substring(1);

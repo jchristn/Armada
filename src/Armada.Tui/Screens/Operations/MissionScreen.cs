@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using Armada.Client;
     using Armada.Client.Models;
     using Armada.Client.Socket;
     using Armada.Core;
@@ -339,7 +340,7 @@ namespace Armada.Tui.Screens.Operations
             screen.Actions.Add(new OpsScreenAction("failure-copy", "Copy FIX THIS brief", () => panel.CopyBrief(), null, has) { Toolbar = false });
             screen.Actions.Add(new OpsScreenAction("failure-export", "Export failure brief", panel.ExportBrief, null, has) { Toolbar = false });
             screen.Actions.Add(new OpsScreenAction("failure-recovery", "Failure recovery paths", panel.ShowRecovery, null, has) { Toolbar = false });
-            screen.Actions.Add(new OpsScreenAction("failure-ask", "Ask Armada about this failure", panel.AskArmada, null, has) { Toolbar = false });
+            screen.Actions.Add(new OpsScreenAction("failure-ask", "Ask your executive about this failure", panel.AskArmada, null, has) { Toolbar = false });
             screen.Actions.Add(new OpsScreenAction("failure-json", "Black box JSON", panel.ShowJson, null, has) { Toolbar = false });
             screen.Actions.Add(new OpsScreenAction("failure-resolve", "Resolve failure", () => panel.Resolve(), null, has) { Toolbar = false });
             screen.Actions.Add(new OpsScreenAction("failure-pin", "Pin or unpin black box entry", panel.TogglePin, null, has) { Toolbar = false });
@@ -435,7 +436,7 @@ namespace Armada.Tui.Screens.Operations
                 ArmadaPageQuery q = new ArmadaPageQuery();
                 q.MaxResults = 1000;
                 q.With("missionId", MissionId);
-                return c.CheckRuns.ListAsync(q, t);
+                return ArmadaPaging.ReadWholeAsync(q, c.CheckRuns.ListAsync, t);
             }, r =>
             {
                 LinkedChecks = r?.Objects ?? new List<CheckRun>();
@@ -446,7 +447,7 @@ namespace Armada.Tui.Screens.Operations
                 DeploymentQuery q = new DeploymentQuery();
                 q.MaxResults = 1000;
                 q.MissionId = MissionId;
-                return c.Deployments.ListAsync(q, t);
+                return ArmadaPaging.ReadWholeAsync(q, c.Deployments.ListAsync, t);
             }, r =>
             {
                 LinkedDeployments = r?.Objects ?? new List<Deployment>();
@@ -456,7 +457,7 @@ namespace Armada.Tui.Screens.Operations
 
         private void LoadHierarchyAndWaits()
         {
-            Call((c, t) => c.Concurrency.GetMissionWaitsAsync(MissionId, new PagedQuery { MaxResults = 100 }, t), page =>
+            Call((c, t) => ArmadaPaging.ReadWholeAsync(new PagedQuery(), (q, ct) => c.Concurrency.GetMissionWaitsAsync(MissionId, q, ct), t), page =>
             {
                 Waits = page?.Objects ?? new List<MissionWaitInterval>();
                 Invalidate();

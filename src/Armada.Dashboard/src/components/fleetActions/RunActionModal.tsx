@@ -7,8 +7,8 @@ import {
   listPipelines,
   runAdHocFleetAction,
   runFleetAction,
-} from '@armada/client';
-import { listAll } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import type {
   FleetAction,
   FleetActionKind,
@@ -18,7 +18,7 @@ import type {
   FleetActionUpsertRequest,
   Pipeline,
   Vessel,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import DialogShell from '../shared/DialogShell';

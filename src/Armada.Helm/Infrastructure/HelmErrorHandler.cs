@@ -86,7 +86,7 @@ namespace Armada.Helm.Infrastructure
             if (inner is HttpRequestException http && (http.StatusCode == HttpStatusCode.Unauthorized || http.StatusCode == HttpStatusCode.Forbidden))
             {
                 string hint = http.StatusCode == HttpStatusCode.Unauthorized
-                    ? "The Admiral requires a valid credential: pass --token <bearer>, set " + AdmiralTargetResolver.TokenEnvironmentVariable + ", or store one with 'armada profile add'."
+                    ? "The Admiral requires a valid credential: sign in with 'armada login', pass --token <token>, or set " + AdmiralTargetResolver.TokenEnvironmentVariable + "."
                     : "The credential is valid but its user may not do this.";
                 error.WriteLine("Error: " + http.Message + Environment.NewLine + hint);
                 return TargetErrorExitCode;

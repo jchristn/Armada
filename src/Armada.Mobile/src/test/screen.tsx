@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { I18nCatalog } from '@dashboard/i18n/catalog';
 import { AuthProvider } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
+import { ApprovalsProvider } from '../notifications/ApprovalsContext';
 import { NotificationProvider } from '../notifications/NotificationContext';
 import { SocketProvider } from '../socket/SocketContext';
 import { ThemeProvider } from '../theme/ThemeContext';
@@ -22,7 +23,7 @@ export async function renderScreen(ui: ReactElement, options?: Omit<RenderOption
         <AuthProvider>
           <LocaleProvider serverUrl={null} bundledCatalog={() => EMPTY_CATALOG}>
             <SocketProvider serverUrl="http://admiral.test:7890" token="token" factory={factory}>
-              <NotificationProvider schedule={() => 0}>{children}</NotificationProvider>
+              <NotificationProvider schedule={() => 0}><ApprovalsProvider enabled={false}>{children}</ApprovalsProvider></NotificationProvider>
             </SocketProvider>
           </LocaleProvider>
         </AuthProvider>

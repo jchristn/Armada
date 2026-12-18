@@ -130,12 +130,35 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(events != null && events.Objects.Any(e => e.VoyageId == voyage.Id), "a mission.landing_conflict_rework event was recorded");
             }));
 
+            cases.Add(Case("conflict_found_before_the_queue_produces_rework", "The earlier slice has landed before the later one reaches its landing: the landing's own target integration meets the conflict, and the later slice is still sent back for rework", async (c, fx) =>
+            {
+                ParallelSliceScenario scenario = new ParallelSliceScenario();
+                scenario.Slices.Add(Slice("A", "CONFLICT.md", "alpha line\n", "docs/alpha.md"));
+                scenario.Slices.Add(Slice("B", "CONFLICT.md", "beta line\n", "docs/beta.md"));
+                scenario.Held.Add("B");
+                Voyage voyage = await StartAsync(c, scenario, LandingModeEnum.MergeQueue, 4).ConfigureAwait(false);
+                bool landed = await LiveServerSetup.WaitUntilAsync(async () =>
+                {
+                    try { await c.MergeQueue.ProcessAllAsync().ConfigureAwait(false); }
+                    catch (ArmadaApiException) { }
+                    return scenario.WorkerDocks.ContainsKey("B") && LiveServerSetup.Git(scenario.BarePath, out string _, "cat-file", "-e", "main:CONFLICT.md") == 0;
+                }, LiveTimeoutMs).ConfigureAwait(false);
+                scenario.HoldGate.Set();
+                AssertTrue(landed, "slice A landed while slice B's Worker was still running: " + String.Join("; ", scenario.Launches));
+
+                List<Mission> missions = await WaitForVoyageAsync(c, fx, voyage.Id, scenario, drainMergeQueue: true).ConfigureAwait(false);
+                AssertTrue(scenario.ConflictReworks >= 1, "a rework Worker merged the conflict: " + String.Join("; ", scenario.Launches));
+                AssertFalse(missions.Any(m => m.Status == MissionStatusEnum.LandingFailed), "no slice ended LandingFailed");
+                string log = Path.Combine(fx.TempDir, "fixture-warnings.log");
+                AssertFalse(File.Exists(log) && File.ReadAllText(log).Contains("without recording a merge queue entry", StringComparison.Ordinal), "the handoff left its merge queue entry");
+            }));
+
             cases.Add(Case("websocket_update_pipeline_parallel_slices", "WebSocket update_pipeline sets MaxParallelSlices, keeps it when omitted and clears it with an explicit null", async (c, fx) =>
             {
                 Pipeline pipeline = new Pipeline { Name = "WsParallel" + ClientContract.Suffix(), Stages = new List<PipelineStage> { new PipelineStage { EmployeeName = "Worker", Order = 1 } } };
                 pipeline = (await c.Pipelines.CreateAsync(pipeline).ConfigureAwait(false))!;
                 AssertNull(pipeline.MaxParallelSlices, "a new pipeline uses the server setting");
-                using (WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false))
+                using (WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(fx.RestPort, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false))
                 {
                     await SendAsync(ws, pipeline.Name, new Dictionary<string, object?> { ["MaxParallelSlices"] = 3 }).ConfigureAwait(false);
                     AssertEqual(3, (await c.Pipelines.GetAsync(pipeline.Name).ConfigureAwait(false))?.MaxParallelSlices, "set");
@@ -223,7 +246,7 @@ namespace Test.Shared.Suites.E2E
         private static ArmadaClient Connect(InProcessArmadaServer server)
         {
             ArmadaClientOptions options = new ArmadaClientOptions(server.BaseUrl);
-            options.ApiKey = server.Settings.ApiKey;
+            options.BearerToken = server.AdminToken;
             return new ArmadaClient(options);
         }
 

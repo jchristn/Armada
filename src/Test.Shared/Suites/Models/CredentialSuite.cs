@@ -6,7 +6,9 @@ namespace Test.Shared.Suites.Models
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -42,13 +44,6 @@ namespace Test.Shared.Suites.Models
                 AssertTrue(cred.Active);
             }));
 
-            cases.Add(Case("default_constructor_generates_bearer_token", "Credential default constructor generates bearer token", TestTags.Positive, () =>
-            {
-                Credential cred = new Credential();
-                AssertNotNull(cred.BearerToken);
-                AssertEqual(64, cred.BearerToken.Length, "Bearer token should be 64 chars");
-            }));
-
             cases.Add(Case("tenant_user_constructor_sets_properties", "Credential tenant/user constructor sets properties", TestTags.Positive, () =>
             {
                 Credential cred = new Credential("ten_abc", "usr_xyz");
@@ -56,36 +51,20 @@ namespace Test.Shared.Suites.Models
                 AssertEqual("usr_xyz", cred.UserId);
             }));
 
-            cases.Add(Case("tenant_user_constructor_still_generates_token", "Credential tenant/user constructor still generates token", TestTags.Positive, () =>
+            cases.Add(Case("no_token_until_one_is_issued", "A credential holds no token until the Admiral issues one", TestTags.Positive, () =>
             {
-                Credential cred = new Credential("ten_abc", "usr_xyz");
-                AssertNotNull(cred.BearerToken);
-                AssertEqual(64, cred.BearerToken.Length);
+                AssertNull(new Credential().BearerToken);
             }));
 
-            cases.Add(Case("generate_bearer_token_returns_64_char_alphanumeric", "GenerateBearerToken returns 64-char alphanumeric", TestTags.Positive, () =>
+            cases.Add(Case("issued_tokens_are_long_and_unique", "An issued token is unguessable, names its kind and is never issued twice", TestTags.Positive, () =>
             {
-                string token = Credential.GenerateBearerToken();
-                AssertEqual(64, token.Length);
-
-                foreach (char c in token)
-                {
-                    AssertTrue(char.IsLetterOrDigit(c), "Token char '" + c + "' should be alphanumeric");
-                }
-            }));
-
-            cases.Add(Case("generate_bearer_token_unique_across_calls", "GenerateBearerToken unique across calls", TestTags.Positive, () =>
-            {
-                string t1 = Credential.GenerateBearerToken();
-                string t2 = Credential.GenerateBearerToken();
-                AssertNotEqual(t1, t2);
-            }));
-
-            cases.Add(Case("unique_tokens_across_instances", "Credential unique tokens across instances", TestTags.Positive, () =>
-            {
-                Credential c1 = new Credential();
-                Credential c2 = new Credential();
-                AssertNotEqual(c1.BearerToken, c2.BearerToken);
+                string first = CredentialTokens.Create(CredentialKindEnum.Personal);
+                string second = CredentialTokens.Create(CredentialKindEnum.Personal);
+                AssertNotEqual(first, second);
+                AssertTrue(first.Length >= 43, "at least 256 bits");
+                AssertFalse(CredentialTokens.IsSession(first), "a personal token is no session");
+                AssertTrue(CredentialTokens.IsSession(CredentialTokens.Create(CredentialKindEnum.Session)), "a session says so");
+                AssertEqual(64, CredentialTokens.Hash(first).Length, "SHA-256 in hex");
             }));
 
             cases.Add(Case("set_id_null_throws", "Credential set id null throws", TestTags.Negative, () =>
@@ -124,16 +103,9 @@ namespace Test.Shared.Suites.Models
                 AssertThrows<ArgumentNullException>(() => cred.UserId = "");
             }));
 
-            cases.Add(Case("set_bearer_token_null_throws", "Credential set bearer token null throws", TestTags.Negative, () =>
+            cases.Add(Case("new_credential_has_no_value", "A new credential holds no value until one is made for it", TestTags.Positive, () =>
             {
-                Credential cred = new Credential();
-                AssertThrows<ArgumentNullException>(() => cred.BearerToken = null!);
-            }));
-
-            cases.Add(Case("set_bearer_token_empty_throws", "Credential set bearer token empty throws", TestTags.Negative, () =>
-            {
-                Credential cred = new Credential();
-                AssertThrows<ArgumentNullException>(() => cred.BearerToken = "");
+                AssertNull(new Credential().BearerToken);
             }));
 
             cases.Add(Case("set_name_accepts_null", "Credential set name accepts null", TestTags.Positive, () =>

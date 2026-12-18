@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import PlaybookSelector from './PlaybookSelector';
-import type { SelectedPlaybook } from '@armada/client/types/models';
+import type { SelectedPlaybook } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listPlaybooks: vi.fn().mockResolvedValue({
     objects: [
       {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { cancelModelProbeRun, evaluateCaptain, evaluateModelEndpoint, getModelProbeRun, listModelProbeRuns } from '@armada/client';
-import type { ModelEvaluationOptions, ModelProbeDepth, ModelProbeRun } from '@armada/client/types/models';
+import { cancelModelProbeRun, evaluateCaptain, evaluateModelEndpoint, getModelProbeRun, listModelProbeRuns } from 'armada-ai-client';
+import type { ModelEvaluationOptions, ModelProbeDepth, ModelProbeRun } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useOptionalNotifications } from '../context/NotificationContext';
 import { evaluationResultsPath } from '../lib/evaluationLinks';

@@ -1,5 +1,5 @@
-import { camelizeKeys, resetContractCheck, type ProxySessionContext } from '@armada/client';
-import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
+import { camelizeKeys, resetContractCheck, type ProxySessionContext } from 'armada-ai-client';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from 'armada-ai-client/contract';
 import { sha256Hex } from './sha256';
 
 /**

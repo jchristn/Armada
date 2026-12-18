@@ -48,19 +48,21 @@ namespace Test.Shared.Suites.Services
                 AssertContains("http://127.0.0.1:7891/mcp", record, "the MCP configuration points at the advertised URL");
             }));
 
-            cases.Add(CaseAsync("harbor_launch_without_token_is_unchanged", "A Harbor launch without a token adds no MCP binding", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("harbor_launch_without_token_has_no_armada", "A Harbor launch without a token is isolated and gets no Armada server", TestTags.Negative, async () =>
             {
                 string record = await RunShimLaunchAsync(null, "http://127.0.0.1:7891/mcp").ConfigureAwait(false);
                 AssertContains("TOKEN=\n", record.Replace("\r\n", "\n"), "no token in the environment");
                 AssertContains("URL=\n", record.Replace("\r\n", "\n"), "no inherited MCP URL");
-                AssertFalse(record.Contains("ARG=--strict-mcp-config", StringComparison.Ordinal), "no MCP binding arguments");
+                AssertContains("ARG=--strict-mcp-config", record, "the person's own entry is kept out");
+                AssertFalse(record.Contains("7891", StringComparison.Ordinal), "no Armada server");
             }));
 
-            cases.Add(CaseAsync("harbor_launch_with_unbindable_url_keeps_token_in_environment", "An advertised URL the planners cannot express (https) is not bound, but the token is still provided", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("harbor_launch_binds_https_url", "An advertised https URL is bound as it is", TestTags.Positive, async () =>
             {
                 string record = await RunShimLaunchAsync("tok-https", "https://admiral.example/mcp").ConfigureAwait(false);
                 AssertContains("TOKEN=tok-https", record, "the token reaches the captain process");
-                AssertFalse(record.Contains("ARG=--strict-mcp-config", StringComparison.Ordinal), "no per-launch binding for an https URL");
+                AssertContains("https://admiral.example/mcp", record, "the advertised URL");
+                AssertContains("ARG=--strict-mcp-config", record, "isolated");
             }));
 
             cases.Add(CaseAsync("harbor_approve_in_armada_sends_claude_prompts_to_armada", "Approve in Armada on a Harbor points Claude Code's --permission-prompt-tool at Armada's prompt tool on the bound server", TestTags.Positive, async () =>

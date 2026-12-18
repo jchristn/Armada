@@ -6,7 +6,7 @@ import type {
   ObjectivePriority,
   ObjectiveStatus,
   ObjectiveUpsertRequest,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { joinList, joinSuggestedPlaybooks, parseSuggestedPlaybooks, splitList } from './backlogUtils';
 
 /**

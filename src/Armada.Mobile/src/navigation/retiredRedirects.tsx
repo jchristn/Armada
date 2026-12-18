@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { getEmployeeByName } from '@armada/client';
+import { getEmployeeByName } from 'armada-ai-client';
 import { LoadingState } from '../components/ui/States';
 import { useLocale } from '../i18n/LocaleContext';
 import { EMPLOYEES_PATH, employeePath, planningHref } from './hubLinks';

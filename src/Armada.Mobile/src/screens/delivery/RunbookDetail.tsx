@@ -4,8 +4,9 @@ import { StyleSheet, View } from 'react-native';
 import {
   createRunbook, deleteRunbook, deleteRunbookExecution, getRunbook, getRunbookExecution, listRunbookExecutions, startRunbookExecution, updateRunbook,
   updateRunbookExecution,
-} from '@armada/client';
-import type { Runbook, RunbookExecution, RunbookExecutionStatus, RunbookParameter, RunbookStep } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Runbook, RunbookExecution, RunbookExecutionStatus, RunbookParameter, RunbookStep } from 'armada-ai-client/types/models';
 import { buildRunbookDuplicatePayload } from '@dashboard/lib/duplicates';
 import { cloneExecution, createDefaultParameter, createDefaultStep } from '@dashboard/lib/deliveryForms';
 import { canEdit as canEditScoped, resolveCreateScope, scopeLabel } from '@dashboard/lib/scoping';
@@ -22,7 +23,7 @@ import { TextField } from '../../components/ui/TextField';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { param, prefillQuery } from '../../resource/links';
-import { ALL, useNameMap } from '../../resource/lookups';
+import { useNameMap } from '../../resource/lookups';
 import { statusBadge } from '../../resource/status';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { spacing } from '../../theme/typography';
@@ -73,7 +74,7 @@ export function RunbookDetailView({ id, prefill = null, executionId, embedded, o
   const [selectedId, setSelectedId] = useState(executionId || '');
 
   const { data, loading, refreshing, error, reload, refresh, setData } = useLoad<RunbookData>(async () => {
-    const [runbook, executions] = await Promise.all([getRunbook(id), listRunbookExecutions({ ...ALL, runbookId: id })]);
+    const [runbook, executions] = await Promise.all([getRunbook(id), listAll(listRunbookExecutions, { runbookId: id })]);
     return { runbook, executions: executions.objects ?? [] };
   }, [id], { live: ['runbook-execution.'], fallbackError: t('Failed to load runbook.') });
   useReloadOnFocus(reload);
@@ -291,7 +292,7 @@ export function RunbookDetailView({ id, prefill = null, executionId, embedded, o
         onClose={() => setStarting(false)}
         onSubmit={async (values) => {
           const execution = await startRunbookExecution(r.id, startExecutionPayload(r, values, prefill));
-          const refreshed = await listRunbookExecutions({ ...ALL, runbookId: r.id });
+          const refreshed = await listAll(listRunbookExecutions, { runbookId: r.id });
           setData({ ...data, executions: refreshed.objects ?? [] });
           setSelectedId(execution.id);
           setStarting(false);

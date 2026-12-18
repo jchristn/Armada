@@ -76,7 +76,7 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "inbox", "Needs You lists items with KPIs, opens items, and marks alerts read", () =>
+            cases.Add(TuiCase.Sync(Suite, "inbox", "Needs You lists items in groups, opens items, and marks alerts read", () =>
             {
                 StubHttpHandler stub = Stub();
                 stub.Page("/api/v1/inbox/enumerate", "[" +
@@ -86,16 +86,15 @@ namespace Test.Shared.Suites.Tui
                 {
                     AssertTrue(host.WaitForText("Landing failed: Ship it"), "items\n" + host.Screen());
                     string frame = host.Screen();
-                    TuiCase.Contains(frame, "Everything across the fleet that is waiting on a decision or intervention from you.", "subtitle");
-                    TuiCase.Contains(frame, "Total 2", "total");
-                    TuiCase.Contains(frame, "Critical 1", "critical");
-                    TuiCase.Contains(frame, "x Critical", "severity");
+                    TuiCase.Contains(frame, "Needs You  (2 waiting)", "total");
+                    TuiCase.Contains(frame, "Waiting for your approval (1)", "decisions");
+                    TuiCase.Contains(frame, "Needs intervention (1)", "problems");
                     host.Tui.Context.Notifications.PushEntityChange("Mission", "msn_f", "Fix tables", "Failed");
                     AssertTrue(host.WaitForText("Recent alerts"), "recent alerts\n" + host.Screen());
-                    host.Press("m");
+                    host.Press("M");
                     AssertEqual(0, host.Tui.Context.Notifications.UnreadCount, "mark all read");
                     host.Press("enter");
-                    AssertEqual("/missions/msn_l", host.Tui.Context.Router.Current!.FullPath, "Enter opens the item");
+                    AssertEqual("/missions/msn_f", host.Tui.Context.Router.Current!.FullPath, "Enter opens the first decision");
                 }
             }));
 

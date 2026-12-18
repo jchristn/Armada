@@ -1,6 +1,6 @@
-import { enumerateEmployees } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Employee } from '@armada/client/types/models';
+import { enumerateEmployees } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Employee } from 'armada-ai-client/types/models';
 import { useReference } from './lookups';
 
 /** Every employee the caller may see, read page by page; `includeRetired` adds the ones that left. */

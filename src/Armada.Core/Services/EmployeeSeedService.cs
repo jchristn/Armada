@@ -26,9 +26,9 @@ namespace Armada.Core.Services
         public const string ExecutiveName = "Ask Armada";
 
         /// <summary>
-        /// Prompt template of the built-in executive, until Phase 2 replaces it with executive.system.
+        /// Prompt template of the built-in executive, and the text every executive's turns start with.
         /// </summary>
-        public const string ExecutiveTemplateName = "ask.system";
+        public const string ExecutiveTemplateName = "executive.system";
 
         /// <summary>
         /// The built-in employees that report to the executive, in the order they are created.
@@ -135,6 +135,8 @@ namespace Armada.Core.Services
                 if (executive == null) return written;
                 written++;
             }
+
+            await _Database.Conversations.AssignExecutiveAsync(tenantId, executive.Id, token).ConfigureAwait(false);
 
             foreach (BuiltInEmployee member in Staff)
             {

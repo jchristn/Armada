@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { MissionAttempt, MissionAttemptHistory, ModelProfile, StageSubmission } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { MissionAttempt, MissionAttemptHistory, ModelProfile, StageSubmission } from 'armada-ai-client/types/models';
 import catalog from '../../../Armada.Core/Resources/i18n/armada.json';
 import { CaptainsHubScreen } from '../screens/captains/CaptainsHubScreen';
 import { ModelProfileDetailScreen, recoveryValue, timeoutValue } from '../screens/captains/ModelProfileDetailScreen';
@@ -20,7 +20,7 @@ import { page } from '../test/operationsClient';
 import { setMockParams } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => require('../test/operationsClient').operationsClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/operationsClient').operationsClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as jest.Mocked<typeof client>;

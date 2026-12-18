@@ -18,7 +18,8 @@ namespace Armada.Core.Services
         private static readonly MissionStatusEnum[] _Active = new[]
         {
             MissionStatusEnum.Pending, MissionStatusEnum.Assigned, MissionStatusEnum.InProgress, MissionStatusEnum.WorkProduced,
-            MissionStatusEnum.PullRequestOpen, MissionStatusEnum.Testing, MissionStatusEnum.Review, MissionStatusEnum.Verifying
+            MissionStatusEnum.PullRequestOpen, MissionStatusEnum.Testing, MissionStatusEnum.Review, MissionStatusEnum.Verifying,
+            MissionStatusEnum.WaitingForApproval
         };
 
         private static readonly Regex _DiffHeader = new Regex(@"^diff --git a/(?<a>.+?) b/(?<b>.+)$", RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));

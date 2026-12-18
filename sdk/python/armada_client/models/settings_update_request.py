@@ -12,10 +12,10 @@ from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
-    from ..models.ask_settings_input import AskSettingsInput
     from ..models.black_box_settings_input import BlackBoxSettingsInput
     from ..models.cli_permission_settings_input import CliPermissionSettingsInput
     from ..models.concurrency_patch import ConcurrencyPatch
+    from ..models.executive_settings_input import ExecutiveSettingsInput
     from ..models.fleet_action_settings_input import FleetActionSettingsInput
     from ..models.push_settings_input import PushSettingsInput
     from ..models.remote_control_settings_input import RemoteControlSettingsInput
@@ -63,7 +63,7 @@ _WIRE_NAMES = camel_names(
     "Storage",
     "BlackBox",
     "Permissions",
-    "Ask",
+    "Executives",
     "Push",
     "Weathertop",
     "TimeoutScaleReferenceTokensPerSecond",
@@ -130,7 +130,7 @@ class SettingsUpdateRequest:
         storage (None | StorageSettingsInput | Unset):
         black_box (BlackBoxSettingsInput | None | Unset):
         permissions (CliPermissionSettingsInput | None | Unset):
-        ask (AskSettingsInput | None | Unset):
+        executives (ExecutiveSettingsInput | None | Unset):
         push (None | PushSettingsInput | Unset):
         weathertop (None | Unset | WeathertopSettingsInput):
         timeout_scale_reference_tokens_per_second (int | None | Unset):
@@ -192,7 +192,7 @@ class SettingsUpdateRequest:
     storage: None | StorageSettingsInput | Unset = UNSET
     black_box: BlackBoxSettingsInput | None | Unset = UNSET
     permissions: CliPermissionSettingsInput | None | Unset = UNSET
-    ask: AskSettingsInput | None | Unset = UNSET
+    executives: ExecutiveSettingsInput | None | Unset = UNSET
     push: None | PushSettingsInput | Unset = UNSET
     weathertop: None | Unset | WeathertopSettingsInput = UNSET
     timeout_scale_reference_tokens_per_second: int | None | Unset = UNSET
@@ -225,10 +225,10 @@ class SettingsUpdateRequest:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.ask_settings_input import AskSettingsInput  # noqa: PLC0415
         from ..models.black_box_settings_input import BlackBoxSettingsInput  # noqa: PLC0415
         from ..models.cli_permission_settings_input import CliPermissionSettingsInput  # noqa: PLC0415
         from ..models.concurrency_patch import ConcurrencyPatch  # noqa: PLC0415
+        from ..models.executive_settings_input import ExecutiveSettingsInput  # noqa: PLC0415
         from ..models.fleet_action_settings_input import FleetActionSettingsInput  # noqa: PLC0415
         from ..models.push_settings_input import PushSettingsInput  # noqa: PLC0415
         from ..models.remote_control_settings_input import RemoteControlSettingsInput  # noqa: PLC0415
@@ -446,13 +446,13 @@ class SettingsUpdateRequest:
         else:
             permissions = self.permissions
 
-        ask: dict[str, Any] | None | Unset
-        if isinstance(self.ask, Unset):
-            ask = UNSET
-        elif isinstance(self.ask, AskSettingsInput):
-            ask = self.ask.to_dict()
+        executives: dict[str, Any] | None | Unset
+        if isinstance(self.executives, Unset):
+            executives = UNSET
+        elif isinstance(self.executives, ExecutiveSettingsInput):
+            executives = self.executives.to_dict()
         else:
-            ask = self.ask
+            executives = self.executives
 
         push: dict[str, Any] | None | Unset
         if isinstance(self.push, Unset):
@@ -701,8 +701,8 @@ class SettingsUpdateRequest:
             field_dict["BlackBox"] = black_box
         if permissions is not UNSET:
             field_dict["Permissions"] = permissions
-        if ask is not UNSET:
-            field_dict["Ask"] = ask
+        if executives is not UNSET:
+            field_dict["Executives"] = executives
         if push is not UNSET:
             field_dict["Push"] = push
         if weathertop is not UNSET:
@@ -766,10 +766,10 @@ class SettingsUpdateRequest:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.ask_settings_input import AskSettingsInput  # noqa: PLC0415
         from ..models.black_box_settings_input import BlackBoxSettingsInput  # noqa: PLC0415
         from ..models.cli_permission_settings_input import CliPermissionSettingsInput  # noqa: PLC0415
         from ..models.concurrency_patch import ConcurrencyPatch  # noqa: PLC0415
+        from ..models.executive_settings_input import ExecutiveSettingsInput  # noqa: PLC0415
         from ..models.fleet_action_settings_input import FleetActionSettingsInput  # noqa: PLC0415
         from ..models.push_settings_input import PushSettingsInput  # noqa: PLC0415
         from ..models.remote_control_settings_input import RemoteControlSettingsInput  # noqa: PLC0415
@@ -1167,7 +1167,7 @@ class SettingsUpdateRequest:
 
         permissions = _parse_permissions(d.pop("Permissions", UNSET))
 
-        def _parse_ask(data: object) -> AskSettingsInput | None | Unset:
+        def _parse_executives(data: object) -> ExecutiveSettingsInput | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -1175,14 +1175,14 @@ class SettingsUpdateRequest:
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
-                ask_type_0 = AskSettingsInput.from_dict(data)
+                executives_type_0 = ExecutiveSettingsInput.from_dict(data)
 
-                return ask_type_0
+                return executives_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(AskSettingsInput | None | Unset, data)
+            return cast(ExecutiveSettingsInput | None | Unset, data)
 
-        ask = _parse_ask(d.pop("Ask", UNSET))
+        executives = _parse_executives(d.pop("Executives", UNSET))
 
         def _parse_push(data: object) -> None | PushSettingsInput | Unset:
             if data is None:
@@ -1534,7 +1534,7 @@ class SettingsUpdateRequest:
             storage=storage,
             black_box=black_box,
             permissions=permissions,
-            ask=ask,
+            executives=executives,
             push=push,
             weathertop=weathertop,
             timeout_scale_reference_tokens_per_second=timeout_scale_reference_tokens_per_second,

@@ -150,14 +150,6 @@ namespace Armada.Server
                 try { _Server.Stop(); } catch { }
                 Environment.Exit(3);
             }
-            catch (UnsafeListenerConfigurationException ex)
-            {
-                // Safe-defaults guard: print the reason plainly and exit non-zero instead of a stack trace.
-                Console.Error.WriteLine(ex.Message);
-                Environment.ExitCode = 1;
-                try { _Server.Stop(); } catch { }
-                return;
-            }
 
             // Register before the running banner so a SIGTERM that arrives once the process is
             // serving still cancels the runtime default and wakes this wait. Stop stays on this thread.

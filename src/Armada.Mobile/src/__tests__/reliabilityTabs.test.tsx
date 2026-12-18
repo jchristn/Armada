@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { ConcurrencyMetrics } from '@armada/client/types/models';
-import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryRow } from '@armada/client/types/reliability';
+import * as client from 'armada-ai-client';
+import type { ConcurrencyMetrics } from 'armada-ai-client/types/models';
+import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryRow } from 'armada-ai-client/types/reliability';
 import catalog from '../../../Armada.Core/Resources/i18n/armada.json';
 import { ConcurrencyTab, concurrencyWindow, groupTotals } from '../screens/activity/ConcurrencyTab';
 import { BatteryRunsTab, batteryRunTone, isBatteryRunOpen } from '../screens/captains/BatteryRunsTab';
@@ -9,7 +9,7 @@ import { completionTone, ReliabilityTab, reliabilityRowKey, summaryPage } from '
 import { mockRouter } from '../test/routerMock';
 import { page, renderW4, resetW4 } from '../test/w4';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
 const api = client as unknown as Record<string, jest.Mock>;

@@ -66,8 +66,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("checkRunId", "Optional linked check-run filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Optional release status filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional free-text search", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Release>>("Paginated release records"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Release>>("Paginated release records")));
 
             app.Post("/api/v1/releases/enumerate", async (ApiRequest req) =>
             {
@@ -84,8 +83,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate releases")
                 .WithDescription("Paginated release enumeration using a JSON body and optional querystring overrides.")
                 .WithRequestBody(OpenApiJson.BodyFor<ReleaseQuery>("Release query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Release>>("Paginated release records"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Release>>("Paginated release records")));
 
             app.Post("/api/v1/releases", async (ApiRequest req) =>
             {
@@ -114,8 +112,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create a release")
                 .WithDescription("Creates a draft or shipped release record from linked voyages, missions, and check runs.")
                 .WithRequestBody(OpenApiJson.BodyFor<ReleaseUpsertRequest>("Release create request", true))
-                .WithResponse(201, OpenApiJson.For<Release>("Created release"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<Release>("Created release")));
 
             app.Get("/api/v1/releases/{id}", async (ApiRequest req) =>
             {
@@ -137,8 +134,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one release by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Release ID (rel_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Release>("Release"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/releases/{id}/github/pull-requests/enumerate", async (ApiRequest req) =>
             {
@@ -168,8 +164,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Release ID (rel_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<GitHubPullRequestDetail>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<GitHubPullRequestDetail>>("One page")));
 
             app.Put("/api/v1/releases/{id}", async (ApiRequest req) =>
             {
@@ -199,8 +194,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Release ID (rel_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<ReleaseUpsertRequest>("Release update request", true))
                 .WithResponse(200, OpenApiJson.For<Release>("Updated release"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/releases/{id}/refresh", async (ApiRequest req) =>
             {
@@ -222,8 +216,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Rebuilds derived release fields such as linked mission scope and artifacts from the current linked work.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Release ID (rel_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Release>("Refreshed release"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/releases/{id}", async (ApiRequest req) =>
             {
@@ -247,8 +240,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one release record within the caller scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Release ID (rel_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static ReleaseQuery BuildQueryFromRequest(ApiRequest req)

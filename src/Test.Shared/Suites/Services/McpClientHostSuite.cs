@@ -79,81 +79,28 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(_Port, parsed.Port, "IPv6 URL must parse with the MCP port");
             }));
 
-            cases.Add(Case("keyed_config_uses_host", "Claude/Gemini/Cursor keyed config carries the 127.0.0.1 URL and the token header", TestTags.Positive, () =>
+            cases.Add(Case("launch_plans_use_request_host", "Launch plans use the request's McpHost for every runtime", TestTags.Positive, () =>
             {
-                KeyedMcpServersDocument doc = JsonHelper.Deserialize<KeyedMcpServersDocument>(ArmadaMcpConfigBuilder.BuildKeyedMcpServersJson(_Port, _Token, _Loopback));
-                AssertNotNull(doc.McpServers, "mcpServers");
-                AssertTrue(doc.McpServers!.ContainsKey("armada"), "armada entry");
-                AssertEqual("http", doc.McpServers["armada"].Type);
-                AssertEqual("http://127.0.0.1:7891/mcp", doc.McpServers["armada"].Url);
-                AssertEqual(_Token, doc.McpServers["armada"].Headers!["X-Token"]);
-            }));
-
-            cases.Add(Case("codex_toml_uses_host", "Codex TOML registers the 127.0.0.1 URL", TestTags.Positive, () =>
-            {
-                string[] lines = ArmadaMcpConfigBuilder.BuildCodexConfigToml(_Port, null, _Loopback).Replace("\r\n", "\n").Split('\n');
-                AssertEqual("[mcp_servers.armada]", lines[0]);
-                AssertEqual("url = \"http://127.0.0.1:7891/mcp\"", lines[1]);
-            }));
-
-            cases.Add(Case("mux_json_uses_host", "Mux servers document uses the 127.0.0.1 base URL with the /mcp path", TestTags.Positive, () =>
-            {
-                MuxServersDocument doc = JsonHelper.Deserialize<MuxServersDocument>(ArmadaMcpConfigBuilder.BuildMuxServersJson(_Port, _Loopback));
-                AssertEqual(1, doc.Servers!.Count);
-                AssertEqual("armada", doc.Servers[0].Name);
-                AssertEqual("http://127.0.0.1:7891", doc.Servers[0].Url);
-                AssertEqual("/mcp", doc.Servers[0].McpPath);
-            }));
-
-            cases.Add(Case("isolation_plans_use_host", "Isolated launch plans for every runtime write the 127.0.0.1 URL", TestTags.Positive, () =>
-            {
-                string scoped = Path.Combine(Path.GetTempPath(), "armada-mcp-host-test");
-                CaptainLaunchIsolationPlan claude = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.ClaudeCode, _Port, scoped, null, _Loopback);
+                CaptainLaunchIsolationPlan claude = CaptainLaunchIsolationPlanner.Plan(ThreadRequest(AgentRuntimeEnum.ClaudeCode));
                 AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(claude.FilesToWrite[0].Contents).McpServers!["armada"].Url);
 
-                CaptainLaunchIsolationPlan gemini = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Gemini, _Port, scoped, null, _Loopback);
-                AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(gemini.FilesToWrite[0].Contents).McpServers!["armada"].HttpUrl);
-
-                // Cursor's isolation file is a project file, so its plan needs the launch's working directory.
-                CaptainLaunchIsolationPlan cursor = CaptainLaunchIsolationPlanner.Plan(new CaptainThreadMcpPlanRequest
-                {
-                    Runtime = AgentRuntimeEnum.Cursor,
-                    McpPort = _Port,
-                    McpHost = _Loopback,
-                    ScopedConfigDirectory = scoped,
-                    WorkingDirectory = Path.Combine(scoped, "work")
-                });
-                AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(cursor.FilesToWrite[0].Contents).McpServers!["armada"].Url);
-
-                CaptainLaunchIsolationPlan codex = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Codex, _Port, scoped, null, _Loopback);
-                AssertTrue(codex.ExtraArguments.Any(a => a.Contains("url = \"http://127.0.0.1:7891/mcp\"")), "codex -c url");
-
-                CaptainLaunchIsolationPlan mux = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Mux, _Port, scoped, null, _Loopback);
-                AssertEqual("http://127.0.0.1:7891", JsonHelper.Deserialize<MuxServersDocument>(mux.FilesToWrite[0].Contents).Servers![0].Url);
-            }));
-
-            cases.Add(Case("thread_plans_use_request_host", "Thread-scoped plans use the request's McpHost for every runtime", TestTags.Positive, () =>
-            {
-                CaptainLaunchIsolationPlan claude = CaptainThreadMcpPlanner.Plan(ThreadRequest(AgentRuntimeEnum.ClaudeCode));
-                AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(claude.FilesToWrite[0].Contents).McpServers!["armada"].Url);
-
-                CaptainLaunchIsolationPlan codex = CaptainThreadMcpPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Codex));
+                CaptainLaunchIsolationPlan codex = CaptainLaunchIsolationPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Codex));
                 AssertTrue(codex.ExtraArguments[1].Contains("url = \"http://127.0.0.1:7891/mcp\""), "codex -c url: " + codex.ExtraArguments[1]);
 
-                CaptainLaunchIsolationPlan gemini = CaptainThreadMcpPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Gemini));
+                CaptainLaunchIsolationPlan gemini = CaptainLaunchIsolationPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Gemini));
                 AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(gemini.FilesToWrite[0].Contents).McpServers!["armada"].HttpUrl);
 
-                CaptainLaunchIsolationPlan cursor = CaptainThreadMcpPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Cursor));
+                CaptainLaunchIsolationPlan cursor = CaptainLaunchIsolationPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Cursor));
                 AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(cursor.FilesToWrite[0].Contents).McpServers!["armada"].Url);
 
-                CaptainLaunchIsolationPlan mux = CaptainThreadMcpPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Mux));
+                CaptainLaunchIsolationPlan mux = CaptainLaunchIsolationPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Mux));
                 AssertEqual("http://127.0.0.1:7891", JsonHelper.Deserialize<MuxServersDocument>(mux.FilesToWrite[0].Contents).Servers![0].Url);
 
-                CaptainLaunchIsolationPlan openCode = CaptainThreadMcpPlanner.Plan(ThreadRequest(AgentRuntimeEnum.OpenCode));
+                CaptainLaunchIsolationPlan openCode = CaptainLaunchIsolationPlanner.Plan(ThreadRequest(AgentRuntimeEnum.OpenCode));
                 KeyedMcpServersDocument openCodeDoc = JsonHelper.Deserialize<KeyedMcpServersDocument>(openCode.EnvironmentOverrides["OPENCODE_CONFIG_CONTENT"]);
                 AssertEqual("http://127.0.0.1:7891/mcp", openCodeDoc.Mcp!["armada"].Url);
 
-                CaptainLaunchIsolationPlan pi = CaptainThreadMcpPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Pi));
+                CaptainLaunchIsolationPlan pi = CaptainLaunchIsolationPlanner.Plan(ThreadRequest(AgentRuntimeEnum.Pi));
                 AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<PiMcpConfigFile>(pi.FilesToWrite[0].Contents).McpServers!["armada"].Url);
             }));
 

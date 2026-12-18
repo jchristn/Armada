@@ -19,6 +19,8 @@ namespace Armada.Core.Enums
         /// <summary>The routing employee: its captain priorities, default captain or selection strategy.</summary>
         Employee,
         /// <summary>The server-wide usage selection setting.</summary>
-        Server
+        Server,
+        /// <summary>The employee that dispatched the work chose the target (2.0.0). Recorded on selection decisions; the mission keeps where it came from.</summary>
+        Executive
     }
 }

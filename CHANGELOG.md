@@ -108,6 +108,81 @@ All notable changes to Armada are documented in this file.
 - **Continuation tokens.** Lists accept `MaxResults`, `Skip` and `ContinuationToken`. Lists that only grow, such as
   events and request history, continue from the last row, so nothing is repeated or missed while new rows arrive. Every
   paged list now has a fixed order for rows with the same time. See `docs/ENUMERATION.md`.
+- **Authority of employees.** A person grants an employee what it may do without asking, narrowed to fleets, vessels,
+  pipelines and more, with an expiry. A grant stops when the person who gave it loses that right. Every MCP tool says
+  what it does, and `tools/list` shows a caller only what it may call.
+- **Approvals you can lend.** A person can let their own harness token approve proposals, deployments, mission reviews or
+  single command requests. Nothing is lent until they do. `deny_deployment` is a new MCP tool.
+- **Every kind of token on one page.** Server > Credentials in the dashboard creates, replaces and reveals tokens and lends
+  approvals.
+- **Lineages.** Work carries the request that started it through every mission and conversation turn it causes.
+  `armada lineage show` answers "why did this run". Four loop guards (work, age, roots opened and runs per day) freeze
+  what runs away. Set them under `guards`.
+- **Freezes.** Freeze an employee, its team, a lineage, the tenant or the server, with a preview and, if you want, a stop
+  for what runs now: missions, conversation turns, checks, fleet actions, battery runs and sessions. It holds over a
+  restart.
+- **Agent audit.** Every act of an employee is recorded with its decision and result, at `/api/v1/audit/agents` with CSV
+  export, kept for `Retention.AgentAuditRetentionDays` (90).
+- **Who the work was for.** Token usage, stage outcomes, selection decisions, events and Harbor jobs name the employee,
+  lineage, objective and login. A ledger records each decision a person makes and how long it waited.
+- **Safe retries.** Every call that creates something takes an `Idempotency-Key` header, or `idempotencyKey` over MCP. A
+  repeat returns the first answer. WebSocket commands take no key.
+- **Create executives.** A signed-in person creates an executive from the VP of Product template or blank, in the dashboard
+  (`/executives/new`), with `armada executive create` or over REST and WebSocket. Four starting points (Ask First, Dispatch,
+  Run A Team and Ship) fill in its authority, and a preview says in plain words what it may do without asking.
+- **Executives act inside their limits.** What an executive's authority covers it does at once. Anything else is a proposal
+  to the people who may approve it, and waits until one of them answers. A proposal whose basis changed goes stale.
+- **Answer from anywhere.** Needs You items can be read, answered and snoozed over REST, WebSocket, MCP and the SDKs. The
+  record keeps who answered, from where and why. A held landing is an item with its diff.
+- **Messages wait their turn.** A message sent while an executive answers is stored and read by the next turn. A turn that
+  cannot start says why, and work an executive follows survives a restart of the Admiral.
+- **Harbor jobs say who they are for.** A job shows its executive and lineage, a freeze with cancel stops only the jobs of its
+  scope, and the Harbor app pairs itself from Settings > General.
+- **Setup ends with a first answer.** The setup wizard of the dashboard, the TUI and the mobile app ends with your
+  executive's first answer about the repository you added. After an upgrade, What Changed opens once for each person in
+  each client and stays under Settings.
+- **The TUI has executives.** A switcher (`Alt+E`), New executive, an Authority tab, `F4` to freeze, Freezes, Lineages and
+  Agent Acts, one Needs You screen for every decision, and an Access tab that shows a token after a reason.
+- **The CLI speaks executives.** `armada executive` (list, show, create, retire, members, `say --follow`), `armada authority`,
+  `armada audit agents`, and `armada inbox answer` and `snooze`. `armada token create --approve` lends approvals to a harness
+  token, and `armada doctor` reports tokens that can approve, who can read the master key and executives without a captain
+  that asks first.
+- **Executives lead teams.** Over MCP an executive reads itself with `whoami`, passes delegable authority down with
+  `grant_authority`, takes on a request of an employee below it with `act_for_team`, asks for more with `request_authority`,
+  and freezes its own subtree.
+- **Typed elevation errors.** The .NET, TypeScript and Python clients raise their own type for `ElevationRequired`, a
+  subclass of the usual API error.
+- **Guides.** `docs/EXECUTIVES.md`, `docs/AUTHORITY.md`, `docs/FREEZES.md` and `docs/LINEAGE.md`; `docs/OPERATIONS.md`
+  explains the master key and token reveals.
+- **Freezes follow the office.** A member of an executive's office may freeze it and anything under it; releasing takes the
+  people who approve for it, a tenant admin for the tenant and a global admin for the server.
+- **Lists say what they filter.** Every list declares its filters in the API document, MCP `enumerate` and WebSocket, and
+  an unknown filter is refused with `UnknownFilter`, which names it and the ones the list takes.
+- **Executives in every client.** The dashboard's Ask Armada becomes Executives (conversations, desk, members), with one
+  request card that answers Approve, Deny, Approve and allow from now on, or Snooze; a freeze banner and Freezes list;
+  Lineages and Agent Acts in Activity; and Settings > Access in place of Credentials. Mobile has Executives and Needs
+  You, shows whether each answer was sent, and never shows a token; signing out ends the server session. VS Code has
+  Needs You and Executives views, an executive picker, and a status bar for pending approvals and freezes.
+- **The upgrade moves what the 1.x API key created** in `ten_system` to `default`. A name `default` already has is
+  renamed, an unused copy of a built-in employee is removed, and What Changed lists each case.
+- **Conversations and offices.** Ask threads are conversations with an executive. An office has members, and you can share a
+  conversation with them. Nobody else sees one you did not share.
+- **Limits for hosted tenants.** A plan can limit employees and executives, and employees' calls have a rate budget of their own.
+- **Command policy per employee.** An employee has its own policy and its own rules for the commands its captains may run. A
+  mission that needs an answer shows the status `WaitingForApproval`.
+- **Employees dispatch and land within their authority.** Work an employee starts uses only the captains it may choose. It
+  lands only with the employee's authority to land or a person's approval, and stops as finished work until then.
+- **Containment levels.** `armada doctor` and the authority preview say what separates a captain from the Admiral, and what
+  that protects. `docs/CONTAINMENT.md` has the recipe for a separate account.
+- **More telemetry.** Metrics for turns, decisions, attention, guards, freezes and lineages, one trace per turn, the lineage
+  in log lines, alert rules and two Grafana dashboards.
+- **Pushes and inbox items in your language.** The server words them in the device's language, then the person's.
+- **Sign-in from the command line.** `armada login`, `logout` and `whoami`. The CLI and the TUI share one session, kept in
+  the OS keychain where there is one.
+- **Tokens by kind.** `armada token` creates, lists, replaces and revokes personal, harness and Harbor credentials. A
+  harness token works on MCP only, and a Harbor credential for one Harbor only. An enrollment code gives an unattended
+  machine its token once.
+- **Show a token again.** A tenant admin can reveal a token, with a reason. Each reveal is recorded and its owner is told.
 
 ### Changed
 
@@ -164,10 +239,70 @@ All notable changes to Armada are documented in this file.
 - **Work for an employee nobody has is refused.** In 1.x a misspelled persona ran with no check on its result. An employee
   on a prompt template that does not exist is refused too.
 - **Fixed: finished voyages showed 0 complete** in the dashboard and the mobile app.
+- **Each mission and Ask turn has its own run token**, accepted on MCP only. It overrides any other credential on the request
+  and stops working when its run ends. A mission acts as its employee and no longer as the person who owns it.
+- **Ask turns are stored.** A turn waits for a slot on its captain and says why. One that a restart cut off is marked
+  Interrupted and never run again.
+- **Protected branches hold in every landing mode** and in Manage Branches. A vessel that protects its branches refuses a
+  local merge or a push to them, and release branches land through the merge queue when that setting is on.
+- **Breaking: every caller signs in or has a token.** Tokens are stored as hashes with an encrypted copy, and a session is a
+  row that signing out ends. Everyone signs in again after the upgrade. See `docs/UPGRADING.md`.
+- **Breaking: a Harbor connects with its own credential.** The access key of 1.x is refused. Create the new one with
+  `armada token create --kind harbor --harbor <id>`.
+- **A mission keeps its employee and duty once it has started.** Changing either then answers `409`.
+- **Lists say when they are cut short**, in the CLI, the TUI and every client, and the mission list filters by `employee`.
+- **Fixed: parallel slices that change the same line.** A conflict found early failed the voyage. The merge queue now sends
+  the later slice back for rework.
+- **`armada mcp install` writes a token of its own for each harness**, which you can list and revoke. `armada mcp stdio`
+  passes calls to the running Admiral and no longer opens the database.
+- **Every captain launch is isolated.** A captain never sees the Armada entry of the person whose machine it runs on. The setting
+  `isolateCaptainLaunch` is gone.
+- **An unanswered command prompt no longer denies the command.** The run stops with its work kept, and your answer starts it
+  again. Runs dispatched with Approve are still approved by the clock.
+- **Renamed settings.** `permissions.askDefaultPolicy` is `turnDefaultPolicy`, and `promptTimeoutSeconds` is
+  `promptParkSeconds`.
+- **Fixed: `retry-landing` answered `409` after it had opened a pull request or queued the work.** It now answers `200`.
+- **Fixed: cancelling work was refused at an employee's parallel limit.**
+- **Fixed: a captain with a runtime login went to the wrong Harbor** and was refused. It now waits for its login's Harbor.
+- **Fixed: a Claude Code permission prompt ended after 300 seconds** whatever the setting said.
+- **Fixed: screens that hid why a call failed.** The TUI shows the server's reason.
 - **Fixed: searches with a space** in the dashboard, the mobile app and VS Code. The space was sent as a plus sign.
+
+### Security
+
+- **The Proxy no longer relays server restart, rebuild or rollback**, and a relayed Ask quick action or approval can no longer
+  stop the server or restore a backup.
+- **Some acts need a signed-in person.** Creating users and credentials, changing another person's password, email or
+  role, granting authority, restoring a backup and most approvals are refused to every token.
+- **Your password again for the acts that matter.** Creating, replacing or showing a token, and changing users, need fresh
+  proof that you are present. From the CLI and the TUI every act that only a person may do needs it.
+- **The dashboard, the mobile app, VS Code and the Harbor app ask for your password** when an act needs it, and then repeat the
+  act. They also sign in with a one-time code.
+- **The onboarding service's credential reaches only the calls the portal makes.**
+- **An administrator account changed from outside its tenant waits 24 hours** in hosted mode before it can show or lend a token,
+  and the tenant is told.
+- **A new password ends your other sessions.**
+- **VS Code no longer reads the Admiral's `settings.json`.** Sign in, or enter a personal token.
+- **No known password and no known token.** A new installation makes its first password. An upgrade retires
+  `admin@armada` with `password` and the token `default`, and prints a one-time sign-in code.
+- **A new data directory is readable by its owner only.** Run `armada doctor` to check an older one.
+- **Text from outside is marked.** Issues, pull requests, logs and tool output reach a prompt as data between
+  `[UNTRUSTED ...]` marks. See `docs/UNTRUSTED_CONTENT.md`.
+- **Passwords are never set through the Proxy**, a new account's first one included.
+- **Harbors pair.** A Harbor that links with a personal token is refused; pair it from the Harbor app.
+- **The security review records what 2.0.0 fixed** (`docs/SECURITY_REVIEW.md`, F-57 to F-64): the five ways to act as an
+  administrator with no identity, tokens stored in the clear, the employee principal and the acts only a person may do.
 
 ### Removed
 
+- **The Ask routes, tools, events and settings, and `AskClient`.** `docs/SDK_MIGRATION_2.0.md` names what replaces each.
+- **The auto-approve switches of captains and vessels**, and `permissions.timeoutDecision`. The upgrade turns each switch into
+  a policy or a rule and lists it in the upgrade report.
+- **`mcp.missionScopedTokens`.** Every mission has a run token.
+- **Breaking: the API key.** `apiKey`, `X-Api-Key` and `sessionTokenEncryptionKey` are gone, and so are MCP calls without a
+  token (`mcp.allowUnauthenticatedLoopback`) and `allowDefaultCredentialsOnNetwork`.
+- **Breaking: `stop_all`, `POST /api/v1/captains/stop-all` and `armada captain stop-all`.** Freeze the tenant with cancel.
+- **Breaking: the MCP tool `restore`.** A person restores with `POST /api/v1/restore`.
 - **The old page addresses of 1.x** in the dashboard and the mobile app. `/personas`, `/planning` and `/signals` still
   redirect. The dashboard's Not Found page links to the navigation map.
 - **The legacy dashboard.** The Admiral no longer falls back to the old built-in pages. With no dashboard build it answers

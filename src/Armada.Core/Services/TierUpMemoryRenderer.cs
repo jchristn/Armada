@@ -6,6 +6,7 @@ namespace Armada.Core.Services
     using System.Text;
     using Armada.Core.BlackBox;
     using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// Renders an <see cref="TierUpMemory"/> into the body of a mission's tier-up note (RS-5.7), and finds its
@@ -78,7 +79,7 @@ namespace Armada.Core.Services
             }
             if (!String.IsNullOrWhiteSpace(memory.OutputTail))
             {
-                sb.Append("\nThe end of its output:\n\n```text\n").Append(memory.OutputTail!.Replace("```", "'''").TrimEnd()).Append("\n```\n");
+                sb.Append("\nThe end of its output:\n\n").Append(UntrustedContent.Wrap(Armada.Core.Enums.UntrustedSourceEnum.CaptainLog, memory.OutputTail)).Append('\n');
             }
             return sb.ToString().Replace("\u2014", "-").TrimEnd();
         }
@@ -97,7 +98,7 @@ namespace Armada.Core.Services
             string from = String.IsNullOrWhiteSpace(memory.FromCaptainName) ? "The previous captain" : memory.FromCaptainName!;
             if (!String.IsNullOrWhiteSpace(memory.FromModel)) from += " (" + memory.FromModel + ")";
             sb.Append("## Tiered up to ").Append(toCaptainName).Append('\n');
-            sb.Append(from).Append(" could not finish this mission (").Append(memory.Reason).Append("). ");
+            sb.Append(from).Append(" could not finish this mission (").Append(FailureReasonText.ForPrompt(memory.Reason)).Append("). ");
             sb.Append("Its work so far is committed on this branch and may not build yet. ");
             sb.Append("Review it with git log and git diff against the base branch, fix what is wrong, and finish the mission.\n");
 

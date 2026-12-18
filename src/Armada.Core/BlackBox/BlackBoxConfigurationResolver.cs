@@ -71,7 +71,6 @@ namespace Armada.Core.BlackBox
             {
                 Add(config, "MaxParallelVoyages", vessel.MaxParallelVoyages.ToString(), BlackBoxConfigSourceEnum.Vessel);
                 Add(config, "MaxParallelMissionsPerVoyage", vessel.MaxParallelMissionsPerVoyage.ToString(), BlackBoxConfigSourceEnum.Vessel);
-                if (vessel.AutoApprove.HasValue) Add(config, "AutoApprove", Bool(vessel.AutoApprove.Value), BlackBoxConfigSourceEnum.Vessel);
                 Add(config, "RequirePassingChecksToLand", Bool(vessel.RequirePassingChecksToLand), BlackBoxConfigSourceEnum.Vessel);
                 Add(config, "DefinitionOfDoneEnabled", Bool(vessel.DefinitionOfDoneEnabled), BlackBoxConfigSourceEnum.Vessel);
                 if (!String.IsNullOrWhiteSpace(vessel.DefinitionOfDoneBuildCommand)) Add(config, "DefinitionOfDoneBuildCommand", vessel.DefinitionOfDoneBuildCommand, BlackBoxConfigSourceEnum.Vessel);

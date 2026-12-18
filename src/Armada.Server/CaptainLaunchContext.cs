@@ -2,13 +2,14 @@ namespace Armada.Server
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
 
     /// <summary>
     /// What a captain launch needs routed: the captain, whose launch it is (tenant and user, for Harbor ownership), the
     /// vessel it works on (preferred Harbor and required capabilities), and the Harbor its dock is pinned to, if any.
-    /// Used by <see cref="CaptainLaunchRouter"/> for missions and for every interactive launch (chat, Ask turns,
+    /// Used by <see cref="CaptainLaunchRouter"/> for missions and for every interactive launch (chat, conversation turns,
     /// planning, refinement, vessel context).
     /// </summary>
     public class CaptainLaunchContext
@@ -28,6 +29,22 @@ namespace Armada.Server
         /// Tenant the launch belongs to (Harbors are chosen within it), or null.
         /// </summary>
         public string? TenantId { get; set; } = null;
+
+        /// <summary>
+        /// Lineage the launch belongs to, or null. A job that a person started directly names what to open one for instead.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// What a lineage for this job is opened for when it has none: a planning session, an objective, a probe run or a
+        /// vessel's context. The open lineage of the same thing is reused.
+        /// </summary>
+        public LineageRootKindEnum LineageRootKind { get; set; } = LineageRootKindEnum.Person;
+
+        /// <summary>
+        /// Id of the thing the lineage is opened for, or null to open none.
+        /// </summary>
+        public string? LineageRootReference { get; set; } = null;
 
         /// <summary>
         /// User the launch belongs to. With requireHarborForLaunch only that user's Harbors are eligible.
@@ -67,7 +84,7 @@ namespace Armada.Server
         public string? MissionId { get; set; } = null;
 
         /// <summary>
-        /// What the launch is about (for an Ask turn, the conversation and the question), sent to a Harbor that runs it
+        /// What the launch is about (for a conversation turn, the conversation and the question), sent to a Harbor that runs it
         /// for its Running now list; null for none.
         /// </summary>
         public HarborLaunchDisplay? Display { get; set; } = null;

@@ -10,7 +10,7 @@ import {
   getVesselHealthSummary,
   listMissionSummaries,
   restartMission,
-} from '@armada/client';
+} from 'armada-ai-client';
 import {
   activeFleetActionRunsLink,
   canRestartFromHome,
@@ -25,7 +25,7 @@ import {
   type VoyageProgress,
 } from '@dashboard/lib/dashboardStatus';
 import { HEALTH_KPI_LINKS } from '@dashboard/lib/health/healthKpiLinks';
-import type { MissionSummary, VesselHealthSummary } from '@armada/client/types/models';
+import type { MissionSummary, VesselHealthSummary } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { DefaultCredentialsBanner } from '../../components/app/DefaultCredentialsBanner';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
@@ -188,10 +188,10 @@ export function HomeScreen() {
       {query.error && !data ? <ErrorState title={t('Something went wrong')} message={query.error} retryLabel={t('Retry')} onRetry={() => void query.refresh()} /> : null}
 
       <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <AppText variant="heading" accessibilityRole="header">{t('Ask Armada')}</AppText>
+        <AppText variant="heading" accessibilityRole="header">{t('Talk to an executive')}</AppText>
         <AppText muted>{t('Ask about fleet state in plain language and dispatch work straight from the conversation.')}</AppText>
         <View style={styles.wrapRow}>
-          <Button label={t('Ask Armada')} icon="chatbubbles-outline" onPress={() => go('/ask')} testID="home-ask" />
+          <Button label={t('Executives')} icon="chatbubbles-outline" onPress={() => go('/executives')} testID="home-ask" />
           <Button label={t('Needs You')} variant="secondary" onPress={() => go('/inbox')} testID="home-needs-you" />
           <Button label={t('Dispatch')} variant="secondary" icon="paper-plane-outline" onPress={() => go('/dispatch')} testID="home-dispatch" />
           <Button label={t('Voyage')} variant="secondary" icon="add" onPress={() => go('/voyages/create')} testID="home-voyage" />

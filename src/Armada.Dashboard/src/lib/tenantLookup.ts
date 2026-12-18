@@ -1,5 +1,5 @@
-import { readPages, type PageParams } from '@armada/client/paging';
-import type { TenantListEntry, TenantLookupResult } from '@armada/client/types/models';
+import { readPages, type PageParams } from 'armada-ai-client/paging';
+import type { TenantListEntry, TenantLookupResult } from 'armada-ai-client/types/models';
 
 /** Page size the login tenant pickers read with (POST /api/v1/tenants/lookup allows 1 to 1000). */
 export const TENANT_LOOKUP_PAGE_SIZE = 100;

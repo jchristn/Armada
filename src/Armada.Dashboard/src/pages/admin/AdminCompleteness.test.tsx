@@ -1,10 +1,10 @@
-import type { PageParams } from '@armada/client/types/models';
+import type { PageParams } from 'armada-ai-client/types/models';
 import { nextToken, pageOf } from '../../test/asPage';
 import { render, screen, waitFor } from '@testing-library/react';
 import Credentials from './Credentials';
 import Tenants from './Tenants';
 import Users from './Users';
-import { listCredentials, listTenants, listUsers } from '@armada/client';
+import { listCredentials, listTenants, listUsers } from 'armada-ai-client';
 
 // The admin lists used to call their routes with no page size, so the server's default page of 10 was shown as the
 // whole set ("10 records"). Each list must now read every page and count the true total.
@@ -18,10 +18,11 @@ const translate = (text: string, params?: Record<string, string | number | null 
 };
 const localeValue = { t: translate, formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '' };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   listCredentials: vi.fn(), createCredential: vi.fn(), updateCredential: vi.fn(), deleteCredential: vi.fn(),
   listUsers: vi.fn(), createUser: vi.fn(), updateUser: vi.fn(), deleteUser: vi.fn(),
   listTenants: vi.fn(), createTenant: vi.fn(), updateTenant: vi.fn(), deleteTenant: vi.fn(),
+  getCredentialApprovals: vi.fn(async () => ({ approvals: [] })), listReveals: vi.fn(async () => ({ objects: [], totalRecords: 0 })),
 }));
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));

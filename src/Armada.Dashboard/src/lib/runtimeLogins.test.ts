@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '@armada/client';
-import type { RuntimeLogin, UsageSnapshotView, UsageWindow } from '@armada/client/types/models';
+import { ApiError } from 'armada-ai-client';
+import type { RuntimeLogin, UsageSnapshotView, UsageWindow } from 'armada-ai-client/types/models';
 import {
   addLoginFormError, bindingUsedPercent, buildAdoptRequest, buildCreateLoginRequest, candidateSuggestedName, captainLoginText,
   emptyAddLoginForm, installedRuntimes, isHarnessRuntime, loginAttention, loginBlocksCaptains, loginHostLabel, loginIdentity,

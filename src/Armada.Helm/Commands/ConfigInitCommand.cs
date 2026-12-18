@@ -58,16 +58,10 @@ namespace Armada.Helm.Commands
                     // Stop a standalone server too, and keep its files if shutdown cannot be proved.
                     bool stopped = await StopLocalServerAndWaitAsync(async () =>
                     {
-                        ArmadaSettings tempSettings = await ArmadaSettings.LoadAsync().ConfigureAwait(false);
-                        using (HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(3) })
+                        using (HttpClient client = CreateAdminHttpClient(TimeSpan.FromSeconds(3)))
+                        using (HttpResponseMessage response = await client.PostAsync(GetLocalBaseUrl() + "/api/v1/server/stop", null).ConfigureAwait(false))
                         {
-                            if (!string.IsNullOrEmpty(tempSettings.ApiKey)) client.DefaultRequestHeaders.Add("X-Api-Key", tempSettings.ApiKey);
-                            using (HttpResponseMessage response = await client.PostAsync(
-                                "http://localhost:" + tempSettings.AdmiralPort + "/api/v1/server/stop",
-                                null).ConfigureAwait(false))
-                            {
-                                response.EnsureSuccessStatusCode();
-                            }
+                            response.EnsureSuccessStatusCode();
                         }
                     }, cancellationToken).ConfigureAwait(false);
                     if (!stopped)
@@ -138,18 +132,6 @@ namespace Armada.Helm.Commands
                     .AddChoices(landingChoices)
                     .UseConverter(DescribeLandingMode));
             armadaSettings.LandingMode = landingMode;
-
-            // API key
-            bool setApiKey = AnsiConsole.Confirm(
-                "[dodgerblue1]Set an API key for Admiral authentication?[/]",
-                false);
-            if (setApiKey)
-            {
-                string apiKey = AnsiConsole.Prompt(
-                    new TextPrompt<string>("[dodgerblue1]API key[/]:")
-                        .Secret());
-                armadaSettings.ApiKey = apiKey;
-            }
 
             // Save
             await armadaSettings.SaveAsync().ConfigureAwait(false);

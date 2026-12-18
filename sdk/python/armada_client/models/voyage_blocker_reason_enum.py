@@ -12,5 +12,6 @@ class VoyageBlockerReasonEnum(OpenStrEnum):
     PAUSED_FOR_PERSON = "PausedForPerson"
     RECOVERY_PENDING = "RecoveryPending"
     UNKNOWN = "Unknown"
+    WAITING_FOR_APPROVAL = "WaitingForApproval"
     WAITING_FOR_CAPACITY = "WaitingForCapacity"
     WAITING_ON_DEPENDENCY = "WaitingOnDependency"

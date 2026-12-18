@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
             // Fallback to name-based resolution
             if (mission == null)
             {
-                EnumerationResult<Mission>? allResult = await GetAsync<EnumerationResult<Mission>>("/api/v1/missions").ConfigureAwait(false);
+                EnumerationResult<Mission>? allResult = await GetAllAsync<Mission>("/api/v1/missions").ConfigureAwait(false);
                 List<Mission>? all = allResult?.Objects;
                 if (all != null)
                     mission = EntityResolver.ResolveMission(all, settings.Id);

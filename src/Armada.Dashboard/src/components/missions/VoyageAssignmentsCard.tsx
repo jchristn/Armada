@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, CaptainAssignmentOverride, CaptainTarget } from '@armada/client/types/models';
+import type { Captain, CaptainAssignmentOverride, CaptainTarget } from 'armada-ai-client/types/models';
 import EmployeeRef from '../employees/EmployeeRef';
 import CaptainRef from '../shared/CaptainRef';
 import { describeCaptainTarget, STRATEGY_TEXT } from '../../lib/captainTarget';

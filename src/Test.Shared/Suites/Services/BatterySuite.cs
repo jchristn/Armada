@@ -460,6 +460,41 @@ namespace Test.Shared.Suites.Services
                 AssertNull(await service.CancelAsync("bat_missing", null, TimeSpan.Zero).ConfigureAwait(false), "unknown run");
             }));
 
+            cases.Add(CaseAsync("freeze_stops_and_refuses_runs", "Runner: a tenant freeze that cancels ends a run, and while it holds no new run starts", TestTags.Negative, async () =>
+            {
+                using TempDir dir = new TempDir();
+                WriteSyntheticPack(dir, "syn");
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await SeedPipelineAsync(testDb.Driver).ConfigureAwait(false);
+                using ManualResetEventSlim entered = new ManualResetEventSlim(false);
+                using ManualResetEventSlim release = new ManualResetEventSlim(false);
+                Func<BatteryDispatchRequest, string, string?> scripted = ScriptedCaptain(true);
+                using CannedBatteryTaskDispatcher dispatcher = new CannedBatteryTaskDispatcher
+                {
+                    Captain = (r, worktree) =>
+                    {
+                        entered.Set();
+                        release.Wait(TimeSpan.FromSeconds(30));
+                        return scripted(r, worktree);
+                    }
+                };
+                BatteryRunService service = NewService(testDb.Driver, dir, dispatcher);
+                BatteryRun started = await service.StartAsync(TestCaptain(), null, new List<string> { "syn" }, 3, 5, true, Constants.DefaultTenantId, null).ConfigureAwait(false);
+                AssertTrue(entered.Wait(TimeSpan.FromSeconds(30)), "first task dispatched");
+
+                FreezeService freezes = new FreezeService(testDb.Driver, Logging(), new LineageContext(testDb.Driver, new ArmadaSettings(), Logging()));
+                freezes.Register(new FreezableBatteryRuns(testDb.Driver, service));
+                AuthContext admin = new AuthContext { IsAuthenticated = true, TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, IsTenantAdmin = true, AuthMethod = "Session" };
+                FreezeDetail placed = await freezes.PlaceAsync(admin, new FreezeRequest { Scope = FreezeScopeEnum.Tenant, Cancel = true, Reason = "stop" }, "test").ConfigureAwait(false);
+                release.Set();
+                BatteryRun run = (await service.WaitAsync(started.Id).ConfigureAwait(false))!;
+                AssertEqual(BatteryRunStatusEnum.Cancelled, run.Status, run.FailureReason);
+                AssertContains(placed.Freeze.Id, run.FailureReason ?? "", "the run says what stopped it");
+                AssertEqual(1, dispatcher.Requests.Count, "no task dispatched after the freeze");
+
+                await AssertThrowsAsync<FrozenException>(() => service.StartAsync(TestCaptain(), null, new List<string> { "syn" }, 3, 5, true, Constants.DefaultTenantId, null)).ConfigureAwait(false);
+            }));
+
             cases.Add(CaseAsync("runner_prompt_variant_reaches_every_dispatch_and_configuration", "Runner: a run's prompt variant reaches every task dispatch and the run configuration; a run without one records none", TestTags.Positive, async () =>
             {
                 using TempDir dir = new TempDir();

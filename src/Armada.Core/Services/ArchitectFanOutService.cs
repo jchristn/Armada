@@ -412,6 +412,7 @@ namespace Armada.Core.Services
                 extra.Add(new MissionGuardedWrite(current, new[] { current.Status }));
             }
 
+            LineageContext.Inherit(architect, work.Created);
             // RS-6.9: the Architect's handoff artifact is written with the slices that read it.
             MissionWriteBatch fanOut = work.ToBatch(extra.ToArray());
             HandoffArtifact? artifact = await new HandoffArtifactService(_Database, _Logging).PrepareForHandoffAsync(architect, token).ConfigureAwait(false);
@@ -424,6 +425,7 @@ namespace Armada.Core.Services
 
             architect.FanOutCompletedUtc = current.FanOutCompletedUtc;
             CrashPoints.Hit(CrashPointNames.FanOutWritten);
+            if (work.CreatedCount > 0) await _Context.Lineages.CountAsync(LineageContext.Of(architect), work.CreatedCount, 0, token).ConfigureAwait(false);
             if (work.CreatedCount > 0)
                 _Logging.Info(_Header + "architect mission " + architect.Id + " fanned out: " + work.CreatedCount + " mission(s) created");
 

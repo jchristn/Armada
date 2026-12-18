@@ -43,9 +43,8 @@ namespace Test.Shared.Suites.E2E
         // Responses fixed in code, with the most items they may hold and why. Arrays inside them are code-defined too.
         private static readonly Dictionary<string, int> _CodeFixedResponses = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            ["GET /api/v1/ask/quick-actions"] = 10,
-            ["MCP list_ask_quick_actions"] = 10,
-            ["GET /api/v1/doctor"] = 17,
+            ["GET /api/v1/conversations/actions"] = 10,
+            ["GET /api/v1/doctor"] = 24,
         };
 
         // Bare-list responses capped in code (newest first), with their cap. Arrays inside their items are still checked.
@@ -89,6 +88,9 @@ namespace Test.Shared.Suites.E2E
             ["PlanNode"] = "Internal plan hierarchy node checked by the plan validator before dispatch",
             ["PlanValidationResult"] = "Internal plan validator result; transports return its errors as a message string",
             ["UnifiedDiffFile"] = "Diff parser output used by landing and scope checks",
+            ["AgentActScopeFilter"] = "Query filter of the audit list, built on the server",
+            ["FreezeReach"] = "What a freeze covers, worked out on the server to find its work",
+            ["LineageOpening"] = "Internal input for opening a lineage",
             ["UrlPathCanonicalizationResult"] = "Route matcher output used by authorization",
         };
 
@@ -218,7 +220,7 @@ namespace Test.Shared.Suites.E2E
                 List<string> exercised = new List<string>();
                 using HttpClient client = new HttpClient();
                 client.BaseAddress = fx.AuthClient.BaseAddress;
-                client.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                client.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 client.Timeout = TimeSpan.FromSeconds(20);
                 foreach (ApiRestRoute route in routes)
                 {
@@ -259,7 +261,7 @@ namespace Test.Shared.Suites.E2E
 
                 using HttpClient mcp = new HttpClient();
                 mcp.BaseAddress = fx.McpClient.BaseAddress;
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 mcp.Timeout = TimeSpan.FromSeconds(30);
                 SortedSet<string> problems = new SortedSet<string>(StringComparer.Ordinal);
                 int exercised = 0;
@@ -329,7 +331,7 @@ namespace Test.Shared.Suites.E2E
 
                 using HttpClient mcp = new HttpClient();
                 mcp.BaseAddress = fx.McpClient.BaseAddress;
-                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                 foreach (KeyValuePair<string, object> call in new Dictionary<string, object>
                 {
                     ["get_runtime_login"] = new { loginId = login.Id },
@@ -375,7 +377,7 @@ namespace Test.Shared.Suites.E2E
                 using (HttpClient mcp = new HttpClient())
                 {
                     mcp.BaseAddress = fx.McpClient.BaseAddress;
-                    mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                    mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
                     string rpc = await McpTestCalls.CallToolAsync(mcp, "delete_missions", new { ids = ids }).ConfigureAwait(false);
                     E2eMcpToolEnvelope envelope = JsonHelper.Deserialize<E2eMcpToolEnvelope>(rpc);
                     string text = envelope.Result?.Content.FirstOrDefault()?.Text ?? "";

@@ -2,16 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useEffect, type ReactNode } from 'react';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import type { I18nCatalog } from '@dashboard/i18n/catalog';
-import type { InboxItem, WhoAmIResult } from '@armada/client/types/models';
+import type { InboxItem, WhoAmIResult } from 'armada-ai-client/types/models';
 import type { ServerSession } from '../api/serverSession';
 import { AuthProvider, useAuth, type AuthState } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { takePendingLink, setSignedInForLinks } from '../navigation/pendingLink';
 import { ApprovalsProvider } from '../notifications/ApprovalsContext';
 import { NotificationProvider, useNotifications, type NotificationState } from '../notifications/NotificationContext';
-import type { ApprovalActions } from '../push/approvalActions';
 import type { PushNative, PushResponse } from '../push/nativeAdapter';
 import { ACTION_APPROVE, ACTION_DENY } from '../push/payload';
 import { PushProvider, createPushAuthHooks, usePush, type PushDeps, type PushState } from '../push/PushContext';
@@ -23,7 +22,7 @@ import { PUSH_CATEGORIES, type PushDevice } from '../push/types';
 import { SocketProvider } from '../socket/SocketContext';
 import { ThemeProvider } from '../theme/ThemeContext';
 
-jest.mock('@armada/client', () => require('../test/askFixtures').askClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/askFixtures').askClientMockFactory());
 
 const mockRouter = { push: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
@@ -89,18 +88,8 @@ function fakeApi(): jest.Mocked<PushApi> {
   };
 }
 
-function fakeActions(): jest.Mocked<ApprovalActions> {
-  return {
-    approveAskProposal: jest.fn(async (_threadId: string, _proposalId: string): Promise<unknown> => ({})),
-    rejectAskProposal: jest.fn(async (_threadId: string, _proposalId: string): Promise<unknown> => ({})),
-    allowCliPermissionOnce: jest.fn(async (_requestId: string): Promise<unknown> => ({})),
-    denyCliPermission: jest.fn(async (_requestId: string): Promise<unknown> => ({})),
-  };
-}
-
 let native: FakeNative;
 let pushApi: jest.Mocked<PushApi>;
-let actions: jest.Mocked<ApprovalActions>;
 let verify: jest.Mock;
 let deps: PushDeps;
 
@@ -127,7 +116,7 @@ function Ready() {
   const { status, mustChangePassword } = useAuth();
   const ready = status === 'signedIn' && !mustChangePassword;
   setSignedInForLinks(ready);
-  return ready ? <PushResponseHandler actions={actions} verify={verify} /> : null;
+  return ready ? <PushResponseHandler verify={verify} /> : null;
 }
 
 function App() {
@@ -171,7 +160,7 @@ async function registeredDeviceId(): Promise<string> {
 }
 
 const askData = (deviceId: string | undefined) => ({
-  url: '/ask/ath_t1', kind: 'ask_proposal', entityId: 'aap_p1', category: 'AskProposal', threadId: 'ath_t1', ...(deviceId ? { deviceId } : {}),
+  url: '/conversations/ath_t1', kind: 'proposal', entityId: 'aap_p1', category: 'Proposal', conversationId: 'ath_t1', ...(deviceId ? { deviceId } : {}),
 });
 
 beforeEach(async () => {
@@ -181,11 +170,11 @@ beforeEach(async () => {
   takePendingLink();
   native = fakeNative();
   pushApi = fakeApi();
-  actions = fakeActions();
   verify = jest.fn(async () => true);
   deps = { env: native.environment, api: pushApi, store: secureRegistrationStore, native };
   api.whoami.mockResolvedValue(ME);
   api.getInbox.mockResolvedValue([]);
+  api.answerInboxItem.mockResolvedValue({ proposal: null } as never);
 });
 
 describe('push registration in the app', () => {
@@ -267,7 +256,7 @@ describe('push registration in the app', () => {
 
   it('the app badge is the Approvals count while signed in, and cleared when signed out', async () => {
     api.getInbox.mockResolvedValue([
-      { kind: 'ask_proposal', id: 'a' }, { kind: 'cli_permission', id: 'b' }, { kind: 'review', id: 'c' },
+      { kind: 'proposal', id: 'a' }, { kind: 'cli_permission', id: 'b' }, { kind: 'review', id: 'c' },
     ] as unknown as InboxItem[]);
     await mountApp();
     await signIn();
@@ -332,9 +321,8 @@ describe('notification taps and actions', () => {
     await waitFor(() => expect(screen.getByTestId('push-review-sheet')).toBeTruthy());
     await waitFor(() => expect(screen.getByTestId('cli-permission-summary-cpr_r1')).toBeTruthy());
     expect(screen.getByText(fullCommand)).toBeTruthy();
-    expect(mockRouter.push).toHaveBeenCalledWith('/approvals');
-    expect(actions.allowCliPermissionOnce).not.toHaveBeenCalled();
-    expect(actions.approveAskProposal).not.toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledWith('/inbox');
+        expect(api.answerInboxItem).not.toHaveBeenCalled();
     expect(api.decideCliPermissionRequest).not.toHaveBeenCalled();
 
     await act(async () => { await fireEvent.press(screen.getByTestId('cli-allow-cpr_r1')); });
@@ -347,18 +335,17 @@ describe('notification taps and actions', () => {
     const deviceId = await registeredDeviceId();
     await act(async () => { native.respond({ data: askData(deviceId), actionIdentifier: ACTION_APPROVE }); });
     await waitFor(() => expect(screen.getByTestId('push-review-gone')).toBeTruthy());
-    expect(actions.approveAskProposal).not.toHaveBeenCalled();
-    expect(api.approveAskProposal).not.toHaveBeenCalled();
-  });
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
+      });
 
-  it('Deny on an Ask proposal for this device rejects it in one tap, toasts, and opens the thread', async () => {
+  it('Deny on a proposal for this device denies it in one tap, toasts, and opens the conversation', async () => {
     await mountApp();
     await signIn();
     const deviceId = await registeredDeviceId();
     await act(async () => { native.respond({ data: askData(deviceId), actionIdentifier: ACTION_DENY }); });
-    await waitFor(() => expect(actions.rejectAskProposal).toHaveBeenCalledWith('ath_t1', 'aap_p1'));
+    await waitFor(() => expect(api.answerInboxItem).toHaveBeenCalledWith('aap_p1', { option: 'deny', reason: undefined }));
     expect(verify).not.toHaveBeenCalled();
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/ask/ath_t1'));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/conversations/ath_t1'));
     expect(probe.notes!.toasts.map((x) => x.message)).toContain('Denied.');
   });
 
@@ -367,13 +354,13 @@ describe('notification taps and actions', () => {
     await signIn();
     await registeredDeviceId();
     await act(async () => { native.respond({ data: askData(undefined), actionIdentifier: ACTION_DENY }); });
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/ask/ath_t1'));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/conversations/ath_t1'));
     await act(async () => { native.respond({ data: askData(undefined), actionIdentifier: ACTION_APPROVE }); });
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledTimes(2));
-    expect(mockRouter.push).not.toHaveBeenCalledWith('/approvals');
+    expect(mockRouter.push).not.toHaveBeenCalledWith('/inbox');
     expect(screen.queryByTestId('push-review-sheet')).toBeNull();
-    expect(actions.rejectAskProposal).not.toHaveBeenCalled();
-    expect(actions.approveAskProposal).not.toHaveBeenCalled();
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
   });
 
   it('a biometric profile verifies before acting, and a failed check sends nothing', async () => {
@@ -385,10 +372,10 @@ describe('notification taps and actions', () => {
     await act(async () => { native.respond({ data: permissionData, actionIdentifier: ACTION_DENY }); });
     await waitFor(() => expect(verify).toHaveBeenCalledWith('Confirm to deny', 'Cancel'));
     await waitFor(() => expect(probe.notes!.toasts.map((x) => x.message)).toContain('Not verified. Nothing was approved or denied.'));
-    expect(actions.denyCliPermission).not.toHaveBeenCalled();
+    expect(api.decideCliPermissionRequest).not.toHaveBeenCalled();
 
     await act(async () => { native.respond({ data: permissionData, actionIdentifier: ACTION_DENY }); });
-    await waitFor(() => expect(actions.denyCliPermission).toHaveBeenCalledWith('cpr_r1'));
+    await waitFor(() => expect(api.decideCliPermissionRequest).toHaveBeenCalledWith('cpr_r1', { decision: 'Deny' }));
   });
 
   it('a push naming a device this app never registered is opened but never acted on', async () => {
@@ -396,8 +383,8 @@ describe('notification taps and actions', () => {
     await signIn();
     await registeredDeviceId();
     await act(async () => { native.respond({ data: askData('pdv_someoneelse'), actionIdentifier: ACTION_APPROVE }); });
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/ask/ath_t1'));
-    expect(actions.approveAskProposal).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/conversations/ath_t1'));
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
   });
 
   it('a push from another profile switches to that profile first, then acts', async () => {
@@ -410,7 +397,7 @@ describe('notification taps and actions', () => {
     expect(probe.auth!.activeProfile!.id).not.toBe(firstId);
     await act(async () => { native.respond({ data: askData(firstDevice), actionIdentifier: ACTION_DENY }); });
     await waitFor(() => expect(probe.auth!.activeProfile!.id).toBe(firstId));
-    await waitFor(() => expect(actions.rejectAskProposal).toHaveBeenCalledWith('ath_t1', 'aap_p1'));
+    await waitFor(() => expect(api.answerInboxItem).toHaveBeenCalledWith('aap_p1', { option: 'deny', reason: undefined }));
     expect(probe.auth!.sessionToken).toBe('A1');
   });
 
@@ -432,7 +419,7 @@ describe('notification taps and actions', () => {
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(probe.push!.pending).toBeNull();
     expect(takePendingLink()).toBeNull();
-    expect(actions.approveAskProposal).not.toHaveBeenCalled();
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
 
     // Next sign-in to that server: the retired device is removed before this device registers again.
     pushApi.remove.mockClear();
@@ -452,7 +439,7 @@ describe('notification taps and actions', () => {
     await act(async () => { native.respond({ data: askData(deviceId), actionIdentifier: ACTION_APPROVE }); });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     await waitFor(() => expect(probe.push!.pending).toBeNull());
-    expect(takePendingLink()).toBe('/ask/ath_t1');
-    expect(actions.approveAskProposal).not.toHaveBeenCalled();
+    expect(takePendingLink()).toBe('/conversations/ath_t1');
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
   });
 });

@@ -3,8 +3,9 @@ import { useState } from 'react';
 import {
   createProjectProfile, deleteProjectProfile, getProjectProfile, listPromptTemplates, previewEmployeePrompt, updateProjectProfile,
   validateProjectProfile,
-} from '@armada/client';
-import type { EmployeeOverride, EmployeePromptPreview, ProjectProfile, ProjectProfileValidationResult } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { EmployeeOverride, EmployeePromptPreview, ProjectProfile, ProjectProfileValidationResult } from 'armada-ai-client/types/models';
 import { blankEmployeeOverride, KNOWN_EMPLOYEES } from '@dashboard/lib/configuration';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet, str } from '../../components/resource/FormSheet';
@@ -17,7 +18,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { param } from '../../resource/links';
-import { ALL, useNameMap, useReference } from '../../resource/lookups';
+import { useNameMap, useReference } from '../../resource/lookups';
 import { useEmployees } from '../../resource/employees';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { canEditProfile, scopeBadge, useViewer } from './common';
@@ -44,7 +45,7 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
   const fleetNames = useNameMap(refs.fleets);
   const vesselNames = useNameMap(refs.vessels);
   const employeeNames = useEmployees().map((p) => p.name);
-  const templateNames = useReference(() => listPromptTemplates(ALL)).map((p) => p.name);
+  const templateNames = useReference(() => listAll(listPromptTemplates)).map((p) => p.name);
   const { confirm, dialog } = useConfirm('project-confirm');
   const [editing, setEditing] = useState(false);
   const [override, setOverride] = useState<{ index: number; value: EmployeeOverride } | null>(null);

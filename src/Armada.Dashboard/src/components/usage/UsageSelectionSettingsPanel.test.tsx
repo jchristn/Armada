@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiErrorMessage, getSettings, updateSettings } from '@armada/client';
+import { apiErrorMessage, getSettings, updateSettings } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
 import UsageSelectionSettingsPanel from './UsageSelectionSettingsPanel';
-import type { SettingsData } from '@armada/client/types/models';
+import type { SettingsData } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({ getSettings: vi.fn(), updateSettings: vi.fn(),
+vi.mock('armada-ai-client', () => ({ getSettings: vi.fn(), updateSettings: vi.fn(),
   isApiStatus: (error: unknown, status: number) => (error as { status?: number })?.status === status, apiErrorMessage: vi.fn((error: unknown, fallback: string) => error instanceof Error ? error.message : fallback) }));
 const locale = { t: (key: string) => translateTemplate('en', key, null) };
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => locale }));

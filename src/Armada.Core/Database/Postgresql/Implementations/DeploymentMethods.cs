@@ -240,6 +240,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
         private static void ApplyQueryFilters(DeploymentQuery? query, List<string> conditions, List<NpgsqlParameter> parameters)
         {
             if (query == null) return;
+            string? excluded = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => parameters.Add(new NpgsqlParameter(name, value)));
+            if (excluded != null) conditions.Add(excluded);
 
             if (!String.IsNullOrWhiteSpace(query.TenantId))
             {

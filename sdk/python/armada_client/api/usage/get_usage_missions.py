@@ -1,11 +1,14 @@
+import datetime
 from typing import Any
 
 import httpx2
 
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
+from ...models.get_usage_missions_status import GetUsageMissionsStatus
 from ...models.usage_mission_result import UsageMissionResult
 from ...types import UNSET, Unset
+from ...wire import utc_text
 
 
 def _get_kwargs(
@@ -29,6 +32,10 @@ def _get_kwargs(
     model: str | Unset = UNSET,
     sort_by: str | Unset = UNSET,
     sort_direction: str | Unset = UNSET,
+    captain_ids: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
+    status: GetUsageMissionsStatus | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -70,6 +77,24 @@ def _get_kwargs(
     params["sortBy"] = sort_by
 
     params["sortDirection"] = sort_direction
+
+    params["captainIds"] = captain_ids
+
+    json_from_utc: str | Unset = UNSET
+    if not isinstance(from_utc, Unset):
+        json_from_utc = utc_text(from_utc)
+    params["fromUtc"] = json_from_utc
+
+    json_to_utc: str | Unset = UNSET
+    if not isinstance(to_utc, Unset):
+        json_to_utc = utc_text(to_utc)
+    params["toUtc"] = json_to_utc
+
+    json_status: str | Unset = UNSET
+    if not isinstance(status, Unset):
+        json_status = status.value
+
+    params["status"] = json_status
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -113,6 +138,10 @@ def sync(
     model: str | Unset = UNSET,
     sort_by: str | Unset = UNSET,
     sort_direction: str | Unset = UNSET,
+    captain_ids: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
+    status: GetUsageMissionsStatus | Unset = UNSET,
 ) -> UsageMissionResult:
     """Read usage attributed to completed missions
 
@@ -148,6 +177,10 @@ def sync(
             groupBy account/provider
         sort_direction (str | Unset): Series or mission filter; buckets 5/60/360, metric
             limits/tokens, groupBy account/provider
+        captain_ids (str | Unset): Filter: captainIds
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
+        status (GetUsageMissionsStatus | Unset): Filter: status
 
     """
 
@@ -172,6 +205,10 @@ def sync(
             model=model,
             sort_by=sort_by,
             sort_direction=sort_direction,
+            captain_ids=captain_ids,
+            from_utc=from_utc,
+            to_utc=to_utc,
+            status=status,
         ),
         _parse_response,
     )
@@ -199,6 +236,10 @@ async def asyncio(
     model: str | Unset = UNSET,
     sort_by: str | Unset = UNSET,
     sort_direction: str | Unset = UNSET,
+    captain_ids: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
+    status: GetUsageMissionsStatus | Unset = UNSET,
 ) -> UsageMissionResult:
     """Read usage attributed to completed missions
 
@@ -234,6 +275,10 @@ async def asyncio(
             groupBy account/provider
         sort_direction (str | Unset): Series or mission filter; buckets 5/60/360, metric
             limits/tokens, groupBy account/provider
+        captain_ids (str | Unset): Filter: captainIds
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
+        status (GetUsageMissionsStatus | Unset): Filter: status
 
     """
 
@@ -258,6 +303,10 @@ async def asyncio(
             model=model,
             sort_by=sort_by,
             sort_direction=sort_direction,
+            captain_ids=captain_ids,
+            from_utc=from_utc,
+            to_utc=to_utc,
+            status=status,
         ),
         _parse_response,
     )

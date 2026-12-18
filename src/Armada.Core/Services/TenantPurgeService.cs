@@ -96,6 +96,7 @@ namespace Armada.Core.Services
                 await _Database.Fleets.DeleteAsync(tenantId, fleet.Id, token).ConfigureAwait(false);
             foreach (Credential cred in await _Database.Credentials.EnumerateAsync(tenantId, token).ConfigureAwait(false))
                 await _Database.Credentials.DeleteAsync(tenantId, cred.Id, token).ConfigureAwait(false);
+            await _Database.OneTimeCodes.DeleteByTenantAsync(tenantId, token).ConfigureAwait(false);
             await _Database.PushDevices.DeleteByTenantAsync(tenantId, token).ConfigureAwait(false);
             foreach (UserMaster user in await _Database.Users.EnumerateAsync(tenantId, token).ConfigureAwait(false))
                 await _Database.Users.DeleteAsync(tenantId, user.Id, token).ConfigureAwait(false);

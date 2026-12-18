@@ -1,6 +1,6 @@
 import type {
   CaptainTier, ModelProfile, ModelProfileIdentity, ModelProfileRecovery, ModelProfileTimeouts, ModelProfileUpdateRequest, PromptVariant,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 

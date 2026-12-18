@@ -2,10 +2,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import UsageMissionDrilldown from './UsageMissionDrilldown';
-import { getUsageMissions } from '@armada/client';
-import type { UsageMissionResult, UsageMissionRow } from '@armada/client/types/models';
+import { getUsageMissions } from 'armada-ai-client';
+import type { UsageMissionResult, UsageMissionRow } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({ getUsageMissions: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getUsageMissions: vi.fn() }));
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');
   const value = {

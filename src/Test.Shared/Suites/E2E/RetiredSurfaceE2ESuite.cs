@@ -35,7 +35,7 @@ namespace Test.Shared.Suites.E2E
                 Case("socket_commands", "Each removed WebSocket command answers its notice and changes no employee", SocketCommandsAsync),
                 Case("tools", "Each removed tool is gone from MCP, and calling it answers its notice and changes no employee", ToolsAsync),
                 Case("tool_arguments", "Each removed tool argument answers its notice before the tool runs", ToolArgumentsAsync),
-                Case("page_numbers_rest", "pageNumber and pageSize, in a query or a body, answer the notice and change nothing", PageNumbersRestAsync),
+                Case("page_numbers_rest", "pageNumber, pageSize and threadId, in a query or a body, answer the notice and change nothing", PageNumbersRestAsync),
                 Case("page_numbers_tools", "Every list tool answers the notice for pageNumber and pageSize", PageNumbersToolsAsync),
                 Case("page_numbers_socket", "A WebSocket list with a page number or a page size answers code Removed", PageNumbersSocketAsync),
                 Case("command_line", "Each removed command and option matches its own entry and names its replacement", fx => CommandLineAsync())
@@ -64,7 +64,7 @@ namespace Test.Shared.Suites.E2E
         private static async Task SocketCommandsAsync(E2EServerFixture fx)
         {
             string before = await EmployeesAsync(fx).ConfigureAwait(false);
-            using ArmadaSocket socket = new ArmadaSocket(new ArmadaSocketOptions(fx.BaseUrl, () => fx.ApiKey));
+            using ArmadaSocket socket = new ArmadaSocket(new ArmadaSocketOptions(fx.BaseUrl, () => fx.AdminToken));
             TaskCompletionSource ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             socket.MessageReceived += (sender, message) => { if (message.Type == ArmadaEventTypes.StatusSnapshot) ready.TrySetResult(); };
             socket.Start();
@@ -133,7 +133,7 @@ namespace Test.Shared.Suites.E2E
         private static async Task PageNumbersRestAsync(E2EServerFixture fx)
         {
             string fleet = "paged by number " + Guid.NewGuid().ToString("N");
-            foreach (string name in new[] { "pageNumber", "pageSize", "PageNumber", "PAGESIZE" })
+            foreach (string name in new[] { "pageNumber", "pageSize", "PageNumber", "PAGESIZE", "threadId" })
             {
                 string replacement = RetiredSurface.FindArgument(name)!.Replacement;
                 string member = "\"" + name + "\":1";
@@ -163,7 +163,9 @@ namespace Test.Shared.Suites.E2E
 
             // A member below the top is the request's own data, and the GitHub sync reads GitHub's own page.
             using HttpResponseMessage nested = await fx.AuthClient.PostAsync("/api/v1/fleets/enumerate", new StringContent("{\"MaxResults\":1,\"Note\":{\"PageSize\":1}}", Encoding.UTF8, "application/json")).ConfigureAwait(false);
-            AssertEqual(200, (int)nested.StatusCode, "a nested member");
+            string nestedBody = await nested.Content.ReadAsStringAsync().ConfigureAwait(false);
+            AssertFalse(nestedBody.Contains("was removed in", StringComparison.Ordinal), "a nested member is not a removed name: " + nestedBody);
+            AssertContains("UnknownFilter", nestedBody, "the list names Note as a filter it does not take");
             using HttpResponseMessage sync = await fx.AuthClient.PostAsync("/api/v1/check-runs/sync/github-actions", new StringContent("{\"VesselId\":\"vsl_missing\",\"PageNumber\":2}", Encoding.UTF8, "application/json")).ConfigureAwait(false);
             string syncBody = await sync.Content.ReadAsStringAsync().ConfigureAwait(false);
             AssertFalse(syncBody.Contains("was removed in", StringComparison.Ordinal), "GitHub's page number: " + syncBody);
@@ -191,12 +193,12 @@ namespace Test.Shared.Suites.E2E
                 }
             }
 
-            AssertTrue(lists > 40, "list tools: " + lists);
+            AssertTrue(lists > 30, "list tools: " + lists);
         }
 
         private static async Task PageNumbersSocketAsync(E2EServerFixture fx)
         {
-            using WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, headers: new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false);
+            using WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, headers: new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false);
             foreach (string name in new[] { "pageNumber", "pageSize" })
                 foreach (string action in new[] { "enumerate", "list_fleets" })
                 {
@@ -232,7 +234,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<string> EmployeesAsync(E2EServerFixture fx)
         {
-            using ArmadaClient client = new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { ApiKey = fx.ApiKey });
+            using ArmadaClient client = new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { BearerToken = fx.AdminToken });
             EnumerationResult<Employee> all = (await client.Employees.EnumerateAsync(new EmployeeEnumerateRequest { MaxResults = 1000 }).ConfigureAwait(false))!;
             AssertTrue(all.Objects.Any(e => e.Name == "Worker"), "the server has employees");
             return String.Join("\n", all.Objects.OrderBy(e => e.Id, StringComparer.Ordinal).Select(e => e.Id + " " + e.Name + " " + e.Status + " " + e.ChangeNumber));

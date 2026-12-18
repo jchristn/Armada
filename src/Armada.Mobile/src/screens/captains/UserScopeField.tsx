@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { listUsers } from '@armada/client';
-import type { UserMaster } from '@armada/client/types/models';
+import { listUsers } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { UserMaster } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -18,7 +19,7 @@ export function UserScopeField({ value, onChange, testID }: { value: string; onC
   useEffect(() => {
     if (!canScope) return undefined;
     let mounted = true;
-    listUsers()
+    listAll(listUsers)
       .then((result) => { if (mounted) setUsers(result?.objects || []); })
       .catch(() => { /* non-fatal: the picker keeps only "All users" */ });
     return () => { mounted = false; };

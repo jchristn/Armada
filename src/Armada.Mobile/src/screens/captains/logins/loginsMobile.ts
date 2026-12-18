@@ -1,4 +1,4 @@
-import { enumerateRuntimeLogins } from '@armada/client';
+import { enumerateRuntimeLogins } from 'armada-ai-client';
 import type { LoginBlockerAction } from '@dashboard/lib/assignmentAdvice';
 import { loginBlockerActions } from '@dashboard/lib/assignmentAdvice';
 import { previewBlockAdvice } from '@dashboard/lib/captainTargetPreview';
@@ -6,7 +6,7 @@ import { LOGIN_SELECTION_CODES, selectionReasonKey, selectionReasons } from '@da
 import type {
   Captain, CaptainSelectionPreview, EnumerationResult, MissionAssignmentBlocker, RuntimeLogin, RuntimeLoginDrainResult, RuntimeLoginQuery,
   RuntimeLoginTerminalResult, RuntimeLoginUsageSummary,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { sessionRequest, type ServerSession } from '../../../api/serverSession';
 
 /*

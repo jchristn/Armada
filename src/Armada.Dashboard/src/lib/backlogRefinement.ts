@@ -1,4 +1,4 @@
-import type { Captain, ObjectiveRefinementMessage, ObjectiveRefinementSession } from '@armada/client/types/models';
+import type { Captain, ObjectiveRefinementMessage, ObjectiveRefinementSession } from 'armada-ai-client/types/models';
 
 export function upsertRefinementSession(
   sessions: ObjectiveRefinementSession[],

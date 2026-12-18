@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, previewCaptainSelection } from '@armada/client';
-import { pageAt, pageCount } from '@armada/client/paging';
+import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, previewCaptainSelection } from 'armada-ai-client';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { useCaptainSelectionRevision } from '../../context/WebSocketContext';
 import { isAtCapacity, selectionOutcomeKey, selectionReasonKey, selectionStrategyKey } from '../../lib/usageSelection';
-import type { CaptainSelectionCandidateView, CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionPreview, CaptainSelectionSummary, EnumerationResult } from '@armada/client/types/models';
+import type { CaptainSelectionCandidateView, CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionPreview, CaptainSelectionSummary, EnumerationResult } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import RefreshButton from '../shared/RefreshButton';
 import CopyButton from '../shared/CopyButton';

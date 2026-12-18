@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { cancelFleetActionRun, enumerateFleetActionRuns } from '@armada/client';
-import type { FleetActionRun, FleetActionRunStatus, PageParams } from '@armada/client/types/models';
+import { cancelFleetActionRun, enumerateFleetActionRuns } from 'armada-ai-client';
+import type { FleetActionRun, FleetActionRunStatus, PageParams } from 'armada-ai-client/types/models';
 import { KIND_LABELS, RUN_STATUSES, RUN_STATUS_META, durationBetween, formatDurationMs, isRunActive } from '@dashboard/lib/fleetActionLabels';
 import { useActionRunner } from '../../build/fields';
 import { ListPane } from '../../build/ListPane';

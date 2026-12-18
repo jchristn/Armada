@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { formatTokens } from '@dashboard/lib/tokenUsage';
 import { API_EQUIVALENT_LABEL, API_EQUIVALENT_TOOLTIP, coveragePercent, formatCost } from '@dashboard/lib/usageCost';
-import type { TokenUsageModelBreakdown, TokenUsageSummaryResult, UsageCost } from '@armada/client/types/models';
+import type { TokenUsageModelBreakdown, TokenUsageSummaryResult, UsageCost } from 'armada-ai-client/types/models';
 import { FieldCard } from '../../components/resource/DetailParts';
 import { AppText } from '../../components/ui/AppText';
 import { StatusBadge } from '../../components/ui/StatusBadge';

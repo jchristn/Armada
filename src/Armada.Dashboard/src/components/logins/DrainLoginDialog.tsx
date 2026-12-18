@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { apiErrorMessage, drainRuntimeLogin, listRuntimeLoginCaptains } from '@armada/client';
+import { apiErrorMessage, drainRuntimeLogin, listRuntimeLoginCaptains } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, RuntimeLogin, RuntimeLoginDrainResult } from '@armada/client/types/models';
+import type { Captain, RuntimeLogin, RuntimeLoginDrainResult } from 'armada-ai-client/types/models';
 import { loginFailureText, loginIdentity } from '../../lib/runtimeLogins';
 import DialogShell from '../shared/DialogShell';
 import LoadingIndicator from '../shared/LoadingIndicator';

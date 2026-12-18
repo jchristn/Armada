@@ -14,4 +14,5 @@ class MissionStatusEnum(OpenStrEnum):
     REVIEW = "Review"
     TESTING = "Testing"
     VERIFYING = "Verifying"
+    WAITING_FOR_APPROVAL = "WaitingForApproval"
     WORK_PRODUCED = "WorkProduced"

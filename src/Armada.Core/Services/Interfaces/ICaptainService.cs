@@ -43,6 +43,19 @@ namespace Armada.Core.Services.Interfaces
         Task RecallAsync(string captainId, string? tenantId, OperatorStopContext? stop, CancellationToken token = default);
 
         /// <summary>
+        /// Stop one mission the way a recall stops a captain: its agent is stopped, uncommitted work is committed to its branch,
+        /// the mission is cancelled and its dock reclaimed. Other missions of the captain keep running. A mission that no longer
+        /// runs is left alone.
+        /// </summary>
+        /// <param name="missionId">Mission id.</param>
+        /// <param name="stop">Who stopped it and through which surface.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it was running.</returns>
+        /// <exception cref="ArgumentNullException">missionId is empty or stop is null.</exception>
+        /// <exception cref="InvalidOperationException">The agent did not confirm that it stopped. The mission keeps its captain.</exception>
+        Task<bool> RecallMissionAsync(string missionId, OperatorStopContext stop, CancellationToken token = default);
+
+        /// <summary>
         /// Attempt auto-recovery of a failed captain.
         /// </summary>
         /// <param name="captain">Captain to recover.</param>

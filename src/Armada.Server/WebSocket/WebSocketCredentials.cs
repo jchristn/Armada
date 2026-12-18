@@ -6,7 +6,7 @@ namespace Armada.Server.WebSocket
 
     /// <summary>
     /// Credentials presented on a /ws upgrade request. Browsers cannot set the Authorization header on a WebSocket, so
-    /// besides the REST headers (Authorization: Bearer, X-Token, X-Api-Key) a token may be passed as the <c>token</c>
+    /// besides the REST headers (Authorization: Bearer, X-Token) a token may be passed as the <c>token</c>
     /// query parameter or inside the Sec-WebSocket-Protocol header as <c>armada-token.&lt;base64url(token)&gt;</c>
     /// (a raw protocol entry that is not <c>armada</c> is also tried as a token).
     /// </summary>
@@ -30,11 +30,6 @@ namespace Armada.Server.WebSocket
         public string? TokenHeader { get; set; } = null;
 
         /// <summary>
-        /// X-Api-Key header value, if any.
-        /// </summary>
-        public string? ApiKeyHeader { get; set; } = null;
-
-        /// <summary>
         /// Token query parameter value, if any.
         /// </summary>
         public string? QueryToken { get; set; } = null;
@@ -54,7 +49,6 @@ namespace Armada.Server.WebSocket
         public bool HasAny =>
             !String.IsNullOrWhiteSpace(AuthorizationHeader)
             || !String.IsNullOrWhiteSpace(TokenHeader)
-            || !String.IsNullOrWhiteSpace(ApiKeyHeader)
             || !String.IsNullOrWhiteSpace(QueryToken)
             || _ProtocolTokens.Count > 0;
 

@@ -97,6 +97,27 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register(
+                "deny_deployment",
+                "Deny a pending deployment, so it never runs.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        deploymentId = new { type = "string", description = "Deployment ID (dpl_ prefix)" },
+                        comment = new { type = "string", description = "Optional reason" }
+                    },
+                    required = new[] { "deploymentId" }
+                },
+                async (args) =>
+                {
+                    DeploymentApprovalArgs request = JsonSerializer.Deserialize<DeploymentApprovalArgs>(args!.Value, _JsonOptions)
+                        ?? throw new InvalidOperationException("Could not deserialize DeploymentApprovalArgs.");
+                    AuthContext auth = McpToolHelpers.ResolveCallerContext();
+                    return (object)await deploymentService.DenyAsync(auth, request.DeploymentId, request.Comment).ConfigureAwait(false);
+                });
+
+            register(
                 "verify_deployment",
                 "Run post-deploy verification for an existing deployment.",
                 new

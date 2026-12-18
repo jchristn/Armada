@@ -10,12 +10,12 @@ import {
   listCaptains,
   listFleets,
   listPipelines,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../../../i18n/runtime';
-import type { Captain, VesselImportBatch, VesselImportItem } from '@armada/client/types/models';
+import type { Captain, VesselImportBatch, VesselImportItem } from 'armada-ai-client/types/models';
 import { onlyCallArgs } from '../../../test/mockCalls';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   apiErrorCode: vi.fn(() => null),
   browseVesselImport: vi.fn(),
   browseAllVesselImport: vi.fn(),

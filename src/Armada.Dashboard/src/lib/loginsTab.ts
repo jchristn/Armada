@@ -4,11 +4,11 @@
  * logins a deleted login's captains can move to, the captains a login can bind, and the account-name mismatch
  * warning after sign-in.
  */
-import { pageAt } from '@armada/client/paging';
+import { pageAt } from 'armada-ai-client/paging';
 import type {
   Captain, RuntimeLogin, RuntimeLoginAttentionReason, RuntimeLoginClosestToLimit, RuntimeLoginOverview, RuntimeLoginQuery, RuntimeLoginSort,
   RuntimeLoginStatus, RuntimeLoginSummary,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import type { LoginAttention } from './runtimeLogins';
 
 /** The filter bar. `host` is '' (any), 'admiral' (the Admiral host) or a Harbor id. */

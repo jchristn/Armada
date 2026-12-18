@@ -1,13 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
-import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from '@armada/client';
+import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/catalog';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
-import type { CheckRun, EnumerationResult, WebSocketMessage } from '@armada/client/types/models';
+import type { CheckRun, EnumerationResult, WebSocketMessage } from 'armada-ai-client/types/models';
 import CheckRunDetail from './CheckRunDetail';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   deleteCheckRun: vi.fn(),
   getCheckRun: vi.fn(),
   getVessel: vi.fn(),

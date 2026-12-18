@@ -1,4 +1,4 @@
-import { pageCount } from '@armada/client/paging';
+import { pageCount } from 'armada-ai-client/paging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** The paging fields every insight page carries (EnumerationResult and its subclasses). */

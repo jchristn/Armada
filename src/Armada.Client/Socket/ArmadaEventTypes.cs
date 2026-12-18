@@ -49,6 +49,13 @@ namespace Armada.Client.Socket
         /// parentEmployeeId, revisionId, changedUtc); read the employee again. Reports moved by a retirement raise none.</summary>
         public const string EmployeeChanged = "employee.changed";
 
+        /// <summary>lineage.changed: a lineage opened, closed, froze or was let go (id, rootLineageId, state).</summary>
+        public const string LineageChanged = "lineage.changed";
+
+        /// <summary>freeze.changed: a freeze was placed or released (id, scope, scopeId, state). The missions it holds change
+        /// with it. One of the server reaches only the global administrators.</summary>
+        public const string FreezeChanged = "freeze.changed";
+
         /// <summary>login.renewal_failed: a runtime login's idle sign-in renewal failed twice in a row (an
         /// <see cref="Armada.Core.Models.ArmadaEvent"/>).</summary>
         public const string LoginRenewalFailed = "login.renewal_failed";
@@ -107,29 +114,32 @@ namespace Armada.Client.Socket
         /// <summary>objective-refinement-session.deleted (<see cref="RefinementSessionEvent"/>).</summary>
         public const string RefinementSessionDeleted = "objective-refinement-session.deleted";
 
-        /// <summary>ask.chunk: reply tokens for a running turn (<see cref="AskDeltaEvent"/>).</summary>
-        public const string AskChunk = "ask.chunk";
+        /// <summary>conversation.chunk: reply tokens for a running turn (<see cref="ConversationDeltaEvent"/>).</summary>
+        public const string ConversationChunk = "conversation.chunk";
 
-        /// <summary>ask.thinking: thinking tokens for a running turn (<see cref="AskDeltaEvent"/>).</summary>
-        public const string AskThinking = "ask.thinking";
+        /// <summary>conversation.thinking: thinking tokens for a running turn (<see cref="ConversationDeltaEvent"/>).</summary>
+        public const string ConversationThinking = "conversation.thinking";
 
-        /// <summary>ask.tool: a tool call started or completed (<see cref="AskToolEvent"/>).</summary>
-        public const string AskTool = "ask.tool";
+        /// <summary>conversation.tool: a tool call started or completed (<see cref="ConversationToolEvent"/>).</summary>
+        public const string ConversationTool = "conversation.tool";
 
-        /// <summary>ask.turn: a turn started, completed, failed, or was cancelled (<see cref="AskTurnEvent"/>).</summary>
-        public const string AskTurn = "ask.turn";
+        /// <summary>turn.changed: a turn started, completed, failed, or was cancelled (<see cref="TurnChangedEvent"/>).</summary>
+        public const string TurnChanged = "turn.changed";
 
-        /// <summary>ask.message: a message was persisted (<see cref="AskMessageEvent"/>).</summary>
-        public const string AskMessage = "ask.message";
+        /// <summary>employee.inbox.changed: what waits for an executive in a conversation changed (<see cref="EmployeeInboxEvent"/>).</summary>
+        public const string EmployeeInboxChanged = "employee.inbox.changed";
 
-        /// <summary>ask.proposal: a proposal was created or changed (<see cref="AskProposalEvent"/>).</summary>
-        public const string AskProposal = "ask.proposal";
+        /// <summary>conversation.message: a message was persisted (<see cref="ConversationMessageEvent"/>).</summary>
+        public const string ConversationMessage = "conversation.message";
 
-        /// <summary>ask.work: tracked work changed (<see cref="AskWorkEvent"/>).</summary>
-        public const string AskWork = "ask.work";
+        /// <summary>proposal.changed: a proposal was created or changed (<see cref="ProposalEvent"/>).</summary>
+        public const string ProposalChanged = "proposal.changed";
 
-        /// <summary>ask.thread: a thread changed (<see cref="AskThreadEvent"/>).</summary>
-        public const string AskThread = "ask.thread";
+        /// <summary>conversation.work: tracked work changed (<see cref="TrackedWorkEvent"/>).</summary>
+        public const string ConversationWork = "conversation.work";
+
+        /// <summary>conversation.changed: a conversation changed (<see cref="ConversationChangedEvent"/>).</summary>
+        public const string ConversationChanged = "conversation.changed";
 
         /// <summary>mission.status_changed: a mission's status changed, with typed <c>status</c> and <c>previousStatus</c> (<see cref="MissionStatusChangedEvent"/>).</summary>
         public const string MissionStatusChanged = "mission.status_changed";
@@ -156,7 +166,7 @@ namespace Armada.Client.Socket
             PlanningSessionThinking, PlanningSessionSummaryCreated, PlanningSessionDispatchCreated, PlanningSessionDeleted,
             RefinementSessionChanged, RefinementSessionMessageCreated, RefinementSessionMessageUpdated,
             RefinementSessionSummaryCreated, RefinementSessionApplied, RefinementSessionDeleted,
-            AskChunk, AskThinking, AskTool, AskTurn, AskMessage, AskProposal, AskWork, AskThread, CaptainSelectionChanged
+            ConversationChunk, ConversationThinking, ConversationTool, TurnChanged, ConversationMessage, ProposalChanged, ConversationWork, ConversationChanged, CaptainSelectionChanged
         }.AsReadOnly();
 
         /// <summary>
@@ -196,14 +206,15 @@ namespace Armada.Client.Socket
                 map[t] = typeof(PlanningSessionEvent);
             foreach (string t in new[] { RefinementSessionChanged, RefinementSessionMessageCreated, RefinementSessionMessageUpdated, RefinementSessionSummaryCreated, RefinementSessionApplied, RefinementSessionDeleted })
                 map[t] = typeof(RefinementSessionEvent);
-            map[AskChunk] = typeof(AskDeltaEvent);
-            map[AskThinking] = typeof(AskDeltaEvent);
-            map[AskTool] = typeof(AskToolEvent);
-            map[AskTurn] = typeof(AskTurnEvent);
-            map[AskMessage] = typeof(AskMessageEvent);
-            map[AskProposal] = typeof(AskProposalEvent);
-            map[AskWork] = typeof(AskWorkEvent);
-            map[AskThread] = typeof(AskThreadEvent);
+            map[ConversationChunk] = typeof(ConversationDeltaEvent);
+            map[ConversationThinking] = typeof(ConversationDeltaEvent);
+            map[ConversationTool] = typeof(ConversationToolEvent);
+            map[TurnChanged] = typeof(TurnChangedEvent);
+            map[ConversationMessage] = typeof(ConversationMessageEvent);
+            map[ProposalChanged] = typeof(ProposalEvent);
+            map[ConversationWork] = typeof(TrackedWorkEvent);
+            map[ConversationChanged] = typeof(ConversationChangedEvent);
+            map[EmployeeInboxChanged] = typeof(EmployeeInboxEvent);
             map[StatusSnapshot] = typeof(Armada.Core.Models.ArmadaStatus);
             map[MissionStatusChanged] = typeof(MissionStatusChangedEvent);
             map[CliPermissionRequested] = typeof(CliPermissionEvent);

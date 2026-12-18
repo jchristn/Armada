@@ -1,4 +1,4 @@
-import type { MissionSummary, MissionTreeNode, VoyageTree } from '@armada/client/types/models';
+import type { MissionSummary, MissionTreeNode, VoyageTree } from 'armada-ai-client/types/models';
 
 /**
  * Pure helpers for a voyage's mission tree (GET /api/v1/voyages/{id}/tree), shared by the dashboard and the mobile app.

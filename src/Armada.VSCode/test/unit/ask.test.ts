@@ -33,17 +33,17 @@ describe('ask markdown', () => {
 describe('ask chat view model', () => {
   it('shows messages, the streaming reply and pending decisions from the dashboard conversation state', () => {
     let state = initialConversation('ath_1');
-    state = conversationReducer(state, { type: 'optimisticUser', message: { id: 'local-1', threadId: 'ath_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'Hello **there**', isLocal: true } });
+    state = conversationReducer(state, { type: 'optimisticUser', message: { id: 'local-1', conversationId: 'ath_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'Hello **there**', isLocal: true } });
     state = conversationReducer(state, { type: 'confirmUser', localId: 'local-1', messageId: 'msg_1', turnId: 'trn_1' });
-    state = conversationReducer(state, { type: 'event', event: { type: 'ask.chunk', threadId: 'ath_1', turnId: 'trn_1', delta: 'Working on it' } });
+    state = conversationReducer(state, { type: 'event', event: { type: 'conversation.chunk', conversationId: 'ath_1', turnId: 'trn_1', delta: 'Working on it' } });
     const view = buildChatView(state, true, null);
     assert.strictEqual(view.messages.length, 1);
     assert.strictEqual(view.messages[0].role, 'user');
     assert.ok(view.messages[0].html.includes('<strong>there</strong>'));
     assert.ok(view.turnActive);
     assert.ok(view.streaming?.html.includes('Working on it'));
-    state = conversationReducer(state, { type: 'proposal', proposal: { id: 'prp_1', threadId: 'ath_1', messageId: 'msg_2', toolName: 'dispatch', summaryText: 'Dispatch a mission', source: 'Captain', status: 'Pending' } });
-    state = conversationReducer(state, { type: 'event', event: { type: 'ask.message', threadId: 'ath_1', message: { id: 'msg_2', threadId: 'ath_1', sequence: 2, role: 'Assistant', kind: 'ActionProposal', contentText: 'I can do that', proposalId: 'prp_1' } } });
+    state = conversationReducer(state, { type: 'proposal', proposal: { id: 'prp_1', conversationId: 'ath_1', messageId: 'msg_2', toolName: 'dispatch', summaryText: 'Dispatch a mission', source: 'Captain', status: 'Pending' } });
+    state = conversationReducer(state, { type: 'event', event: { type: 'conversation.message', conversationId: 'ath_1', message: { id: 'msg_2', conversationId: 'ath_1', sequence: 2, role: 'Assistant', kind: 'ActionProposal', contentText: 'I can do that', proposalId: 'prp_1' } } });
     const card = buildChatView(state, true, null).messages.find((m) => m.id === 'msg_2')?.card;
     assert.deepStrictEqual(card && { kind: card.kind, title: card.title, pending: card.pending }, { kind: 'proposal', title: 'Dispatch a mission', pending: true });
     assert.strictEqual(buildChatView(initialConversation(), false, 'boom').error, 'boom');
@@ -60,10 +60,10 @@ describe('ask reply telemetry', () => {
     assert.strictEqual(formatMetrics(null, null, false), '');
     assert.strictEqual(formatMetrics(null, 450, false), 'total 450 ms');
     let state = initialConversation('ath_1');
-    state = conversationReducer(state, { type: 'loaded', threadId: 'ath_1', detail: { thread: { id: 'ath_1', title: 'T', captainId: null, autoApprove: false, pinned: false, archived: false } } as never, hasMore: false, messages: [
-      { id: 'm1', threadId: 'ath_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'hi' },
-      { id: 'm2', threadId: 'ath_1', sequence: 2, role: 'Assistant', kind: 'Text', contentText: 'hello', metrics: metrics as never },
-      { id: 'm3', threadId: 'ath_1', sequence: 3, role: 'Assistant', kind: 'Text', contentText: 'again', metrics: { ...metrics, costUsd: 0.01 } as never },
+    state = conversationReducer(state, { type: 'loaded', conversationId: 'ath_1', detail: { conversation: { id: 'ath_1', title: 'T', captainId: null, pinned: false, archived: false } } as never, hasMore: false, messages: [
+      { id: 'm1', conversationId: 'ath_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'hi' },
+      { id: 'm2', conversationId: 'ath_1', sequence: 2, role: 'Assistant', kind: 'Text', contentText: 'hello', metrics: metrics as never },
+      { id: 'm3', conversationId: 'ath_1', sequence: 3, role: 'Assistant', kind: 'Text', contentText: 'again', metrics: { ...metrics, costUsd: 0.01 } as never },
     ] });
     const view = buildChatView(state, true, null);
     assert.deepStrictEqual(view.totals, { replies: 2, promptTokens: 2468, completionTokens: 1134, cachedTokens: 400, costUsd: 0.0223, estimated: false });

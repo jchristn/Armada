@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from 'armada-ai-client/contract';
 import { biometricName, useBiometricSupport } from '../../auth/biometrics';
 import { hostedAdmiralUrl } from '../../auth/portal';
 import { useLocale } from '../../i18n/LocaleContext';

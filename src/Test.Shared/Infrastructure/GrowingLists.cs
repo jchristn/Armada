@@ -22,7 +22,7 @@ namespace Test.Shared.Infrastructure
         public static IReadOnlyList<string> Names { get; } = new List<string>
         {
             "events", "signals", "request_history", "token_usage", "usage_snapshots", "harbor_jobs", "stage_outcomes",
-            "captain_selection_decisions", "ask_message_tool_calls", "blackbox_entries", "model_probe_runs"
+            "captain_selection_decisions", "conversation_tool_calls", "blackbox_entries", "model_probe_runs"
         };
 
         /// <summary>
@@ -79,17 +79,17 @@ namespace Test.Shared.Infrastructure
                     return new GrowingList(name,
                         async time => (await db.CaptainSelections.CreateDecisionAsync(Decision(tenant, time)).ConfigureAwait(false)).Id,
                         async (max, skip, token) => GrowingListPage.Of(await db.CaptainSelections.EnumerateHistoryAsync(tenant, "msn_growing", null, new CaptainSelectionHistoryQuery { MaxResults = max, Skip = skip, ContinuationToken = token }).ConfigureAwait(false), row => row.Id));
-                case "ask_message_tool_calls":
-                    AskThread thread = await db.AskThreads.CreateAsync(new AskThread { TenantId = tenant, UserId = "usr_growing" }).ConfigureAwait(false);
-                    AskMessage message = await db.AskMessages.CreateAsync(new AskMessage { TenantId = tenant, UserId = "usr_growing", ThreadId = thread.Id, ContentText = "x" }, false).ConfigureAwait(false);
+                case "conversation_tool_calls":
+                    Conversation thread = await db.Conversations.CreateAsync(new Conversation { TenantId = tenant, UserId = "usr_growing" }).ConfigureAwait(false);
+                    ConversationMessage message = await db.ConversationMessages.CreateAsync(new ConversationMessage { TenantId = tenant, UserId = "usr_growing", ConversationId = thread.Id, ContentText = "x" }, false).ConfigureAwait(false);
                     return new GrowingList(name,
                         async time =>
                         {
-                            AskMessageToolCall call = new AskMessageToolCall { TenantId = tenant, UserId = "usr_growing", ThreadId = thread.Id, MessageId = message.Id, CallId = Guid.NewGuid().ToString("N"), ToolName = "t", CreatedUtc = time };
-                            await db.AskMessageToolCalls.CreateManyAsync(new List<AskMessageToolCall> { call }).ConfigureAwait(false);
+                            ConversationToolCall call = new ConversationToolCall { TenantId = tenant, UserId = "usr_growing", ConversationId = thread.Id, MessageId = message.Id, CallId = Guid.NewGuid().ToString("N"), ToolName = "t", CreatedUtc = time };
+                            await db.ConversationToolCalls.CreateManyAsync(new List<ConversationToolCall> { call }).ConfigureAwait(false);
                             return call.Id;
                         },
-                        async (max, skip, token) => GrowingListPage.Of(await db.AskMessageToolCalls.EnumeratePageByMessageAsync(tenant, thread.Id, message.Id, Query(max, skip, token)).ConfigureAwait(false), row => row.Id));
+                        async (max, skip, token) => GrowingListPage.Of(await db.ConversationToolCalls.EnumeratePageByMessageAsync(tenant, thread.Id, message.Id, Query(max, skip, token)).ConfigureAwait(false), row => row.Id));
                 case "blackbox_entries":
                     return new GrowingList(name,
                         async time => (await db.BlackBoxEntries.CreateAsync(new BlackBoxEntry { TenantId = tenant, MissionId = "msn_growing", Fingerprint = "fp", CreatedUtc = time }).ConfigureAwait(false)).Id,

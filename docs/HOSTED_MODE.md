@@ -16,7 +16,7 @@ In `settings.json`:
 {
   "hostedMode": true,
   "portalUrl": "https://accounts.example.com",
-  "tenantRateLimit": { "enabled": true, "requestsPerMinute": 600 }
+  "tenantRateLimit": { "enabled": true, "requestsPerMinute": 600, "employeeRequestsPerMinute": 3000 }
 }
 ```
 
@@ -25,10 +25,11 @@ Restart the Admiral. `GET /api/v1/status/health` then reports `"HostedMode": tru
 
 Before you do:
 
-- **Create a global admin user with a strong password** and sign in with it (or with a bearer credential). Hosted mode
-  turns off the `apiKey`, so the local `armada` CLI's API key stops working.
-- **Create a dedicated global admin user for the onboarding service** and give the service a bearer credential of
-  that user (`ARMADA_ONBOARDING_ADMIRAL_TOKEN`). Revoke and replace it like any credential.
+- **Create a global admin user with a strong password** and sign in with it (`armada login`).
+- **Create a dedicated global admin user for the onboarding service** and, as that user, its credential:
+  `armada token create --kind provisioning --name onboarding` (`ARMADA_ONBOARDING_ADMIRAL_TOKEN`). It makes the calls
+  the portal makes ([the list](HOSTED_PLATFORM_CONTRACT.md#the-provisioning-credential)) and nothing else. A personal token
+  cannot give a customer a token.
 - **Serve the Admiral over HTTPS** behind a reverse proxy or the Kubernetes ingress ([KUBERNETES.md](KUBERNETES.md)).
   Behind a proxy every client shares the proxy's address, so raise `loginRateLimit.maxFailuresPerAddress`.
 
@@ -91,9 +92,44 @@ are `400`), and the Admiral does not clone a new vessel to inspect its layout.
 
 ## Per-tenant request limit
 
-Each tenant's REST and MCP requests share `tenantRateLimit.requestsPerMinute` (default 600, a fixed one-minute
-window). Over it, requests answer `429` with `Retry-After`. Global admins and captains' mission-scoped MCP calls are
-not counted. The window is kept in memory, per Admiral.
+A tenant has two budgets, each a fixed one-minute window. Over a budget, requests answer `429` with `Retry-After`.
+
+| Setting | Default | Counts |
+|---|---|---|
+| `tenantRateLimit.requestsPerMinute` | 600 | REST and MCP requests of the tenant's people and their tokens. Global admins are not counted |
+| `tenantRateLimit.employeeRequestsPerMinute` | 3000 | Calls made with the tokens of employees' runs: missions and executives' turns |
+
+So a busy team of agents cannot keep people out, and people cannot stop the agents. The windows are kept in memory, per
+Admiral.
+
+## Executives
+
+A turn of an executive runs on a Harbor of the tenant, like every captain. That includes executives on an API endpoint,
+which a self-hosted Admiral runs in its own process. While no Harbor can take it, the turn is refused with the reason or
+waits; it never falls back to the Admiral.
+
+## Accounts changed from outside
+
+A global admin of a hosted Admiral cannot reveal a customer's tokens. To keep that rule from being walked around with a
+planted account, an administrator's account waits `access.outsideChangeHoldHours` (default 24, 0 to 168) after somebody
+outside its tenant created it, promoted it, set its password or turned it on again. While it waits it can neither reveal
+a token nor lend an approval (`AccountHeld`). An administrator the account creates or resets meanwhile waits too.
+
+The tenant is told at once: an `account.changed_from_outside` event reaches its administrators and the account. The
+account's address and the tenant's other administrators also get an email. The Admiral has no mailer, so the account
+portal sends it within a minute or so. Without a portal no email goes out; the notices stay readable at
+`GET /api/v1/account-notices`.
+
+What to expect:
+
+- A password reset by email, an accepted invitation of an administrator, and a promotion made in the portal arrive with the
+  portal's credential, so they count as outside. The administrator who resets a password waits a day before revealing a
+  token. An administrator who makes the same change in the dashboard causes no wait.
+- The first administrator of a new tenant does not wait.
+- With `access.outsideChangeHoldHours` at 0 nothing waits and the notices still go out.
+
+**This is a warning to the tenant, not a wall.** An operator who can read the database and the master key, or change the
+Admiral's code, is not stopped by it.
 
 ## Tenant lifecycle
 
@@ -103,7 +139,7 @@ These work in any mode and are what the onboarding service uses. See [REST_API.m
 - `PUT /api/v1/tenants/{id}/state`: `Suspended` or `PendingDeletion` stops sign-in, credentials and Harbor links
   (live links are closed), and holds the tenant's missions as `TenantSuspended`. A right password on such a tenant
   answers `403` with `AccountState` and `PortalUrl`, so apps can explain it.
-- Entitlements limit users, captains, Harbors, vessels, concurrent missions and retention days.
+- Entitlements limit users, captains, Harbors, vessels, employees, executives, concurrent missions and retention days.
 - Usage, data export (7 days), and purge with a receipt. The Admiral purges a `PendingDeletion` tenant when its date
   passes, checking every 5 minutes.
 

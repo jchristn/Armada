@@ -1,13 +1,13 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { Credential, TenantMetadata, UserMaster } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Credential, TenantMetadata, UserMaster } from 'armada-ai-client/types/models';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ServerRoute from '../app/(app)/(more)/server';
 import { userFormError, userFormValues, userPayload } from '../screens/system/UsersTab';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 const t = (text: string, params?: Record<string, string | number | null | undefined>) =>
@@ -18,7 +18,7 @@ const TENANT2: TenantMetadata = { ...TENANT, id: 'ten_2', name: 'Acme', isProtec
 function user(over: Partial<UserMaster> = {}): UserMaster {
   return { id: 'usr_2', tenantId: 'ten_1', email: 'dev@armada', firstName: 'Dev', lastName: 'One', isAdmin: false, isTenantAdmin: false, isProtected: false, active: true, createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z', ...over };
 }
-const CRED: Credential = { id: 'crd_1', tenantId: 'ten_1', userId: 'usr_2', name: 'CI', bearerToken: 'abcd****', isProtected: false, active: true, createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z' };
+const CRED: Credential = { id: 'crd_1', tenantId: 'ten_1', userId: 'usr_2', name: 'CI', bearerToken: null, kind: 'Personal', scope: null, expiresUtc: '2030-01-01T10:00:30Z', client: null, issuedBeforeUpgrade: false, lastUsedUtc: null, isProtected: false, active: true, createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z' };
 
 const ROUTES = {
   '(more)/_layout': MoreLayout,
@@ -53,18 +53,18 @@ describe('user form rules (as the dashboard)', () => {
 });
 
 describe('Settings hub admin tabs', () => {
-  it('regular users see no Tenants, Users, or Credentials tabs', async () => {
+  it('regular users see no Tenants or Users tabs, and their own tokens under Access', async () => {
     await renderW4Routes(ROUTES, '/server?tab=users', 'user');
     await waitFor(() => expect(screen.getByTestId('server-tab-server')).toBeTruthy());
     expect(screen.queryByTestId('server-tab-tenants')).toBeNull();
     expect(screen.queryByTestId('server-tab-users')).toBeNull();
-    expect(screen.queryByTestId('server-tab-credentials')).toBeNull();
+    expect(screen.getByTestId('server-tab-access')).toBeTruthy();
   });
 
-  it('tenant admins get Users and Credentials but not Tenants', async () => {
+  it('tenant admins get Users and Access but not Tenants', async () => {
     await renderW4Routes(ROUTES, '/server?tab=users', 'tenantAdmin');
     await waitFor(() => expect(screen.getByTestId('user-row-usr_2')).toBeTruthy());
-    expect(screen.getByTestId('server-tab-credentials')).toBeTruthy();
+    expect(screen.getByTestId('server-tab-access')).toBeTruthy();
     expect(screen.queryByTestId('server-tab-tenants')).toBeNull();
   });
 
@@ -117,24 +117,28 @@ describe('Settings hub admin tabs', () => {
     expect(api.createUser).toHaveBeenCalledWith(expect.objectContaining({ email: 'new@armada', password: 'pw1', tenantId: 'ten_1', isAdmin: false, active: true }));
   });
 
-  it('creates a credential and shows its bearer token once', async () => {
-    api.createCredential.mockResolvedValue({ ...CRED, id: 'crd_2', bearerToken: 'full-secret-token' });
-    await renderW4Routes(ROUTES, '/server?tab=credentials');
-    await waitFor(() => expect(screen.getByTestId('credential-row-crd_1')).toBeTruthy());
-    expect(screen.getByText(/abcd\*\*\*\*/)).toBeTruthy();
-    expect(screen.queryByText('full-secret-token')).toBeNull();
-    await fireEvent.press(screen.getByTestId('credentials-create'));
-    await waitFor(() => expect(screen.getByTestId('credential-form-name')).toBeTruthy());
-    await fireEvent.changeText(screen.getByTestId('credential-form-name'), 'Phone');
-    await act(async () => { await fireEvent.press(screen.getByTestId('credential-form-submit')); });
-    expect(api.createCredential).toHaveBeenCalledWith({ userId: 'usr_2', tenantId: 'ten_1', name: 'Phone' });
-    await waitFor(() => expect(screen.getByTestId('credential-token-once-secret')).toHaveTextContent('full-secret-token'));
+  it('shows what a token may do and never shows or creates a token', async () => {
+    api.getCredentialApprovals.mockResolvedValue({ credentialId: 'crd_2', approvals: [{ kind: 'Proposal', vesselId: null, expiresUtc: null, lentByUserId: 'usr_1', lentUtc: null, lastUsedUtc: null }] } as never);
+    api.listCredentials.mockResolvedValue(page([CRED, { ...CRED, id: 'crd_2', name: 'Claude Code', kind: 'Harness', userId: 'usr_1' }]) as never);
+    await renderW4Routes(ROUTES, '/server?tab=access');
+    await waitFor(() => expect(screen.getByTestId('credential-row-crd_2')).toBeTruthy());
+    expect(screen.queryByTestId('credentials-create')).toBeNull();
+    expect(screen.getAllByText('A phone never shows the token itself. Create, replace or reveal a token in the dashboard on a computer.').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId('credential-row-crd_2'));
+    await waitFor(() => expect(screen.getByTestId('credential-permissions')).toBeTruthy());
+    expect(screen.getByText('For an agent such as Claude Code or Codex. It may do less than you: approvals stay with you unless you lend them.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Approve proposals')).toBeTruthy());
+    api.updateCredentialApprovals.mockResolvedValue({ credentialId: 'crd_2', approvals: [] } as never);
+    await act(async () => { await fireEvent.press(screen.getByTestId('credential-take-back-Proposal')); });
+    expect(api.updateCredentialApprovals).toHaveBeenCalledWith('crd_2', []);
+    expect(api.createCredential).not.toHaveBeenCalled();
+    expect(api.revealCredential).not.toHaveBeenCalled();
   });
 
-  it('remote proxy mode blocks create and shows the warning', async () => {
+  it('a remote proxy shows the warning, and the old Credentials address opens Access', async () => {
     api.getProxySessionContext.mockResolvedValue({ selectedInstanceId: 'armada-e2e' } as never);
-    await renderW4Routes(ROUTES, '/server?tab=credentials');
+    const h = await renderW4Routes(ROUTES, '/server?tab=credentials');
+    await waitFor(() => expect(h.getSearchParams().tab).toBe('access'));
     await waitFor(() => expect(screen.getByTestId('admin-remote-banner')).toBeTruthy());
-    expect(screen.queryByTestId('credentials-create')).toBeNull();
   });
 });

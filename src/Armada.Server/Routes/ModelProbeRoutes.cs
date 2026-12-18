@@ -78,8 +78,7 @@ namespace Armada.Server.Routes
                 .WithResponse(201, OpenApiJson.For<ModelProbeRun>("The queued run"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/model-endpoints/{id}/evaluate", async (ApiRequest req) =>
             {
@@ -107,8 +106,7 @@ namespace Armada.Server.Routes
                 .WithResponse(201, OpenApiJson.For<ModelProbeRun>("The queued run"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Full Evaluate by a caller who is not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/model-probe-runs", async (ApiRequest req) =>
             {
@@ -134,8 +132,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Queued, Running, Completed, or Failed", false))
                 .WithPaging(100)
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelProbeRun>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post("/api/v1/model-probe-runs/enumerate", async (ApiRequest req) =>
             {
@@ -157,8 +154,7 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of quick model probe runs visible to the caller, newest first. The JSON body (ModelProbeRunQuery) carries TenantId (global admins only), CaptainId, ModelEndpointId, Status, MaxResults (1-1000, default 100), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<ModelProbeRunQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<ModelProbeRun>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/model-probe-runs/{id}", async (ApiRequest req) =>
             {
@@ -180,8 +176,7 @@ namespace Armada.Server.Routes
                 .WithDescription("The run with its per-probe results (one per probe; Pass, Fail or CouldNotRun with the reason). 404 when the run does not exist or belongs to another tenant.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Run ID"))
                 .WithResponse(200, OpenApiJson.For<ModelProbeRun>("The run"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/model-probe-runs/{id}/cancel", async (ApiRequest req) =>
             {
@@ -204,8 +199,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Run ID"))
                 .WithResponse(200, OpenApiJson.For<ModelProbeRun>("The run after the cancellation (it may still be stopping)"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         /// <summary>

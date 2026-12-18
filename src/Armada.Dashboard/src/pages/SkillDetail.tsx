@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { createSkill, deleteSkill, getSkill, updateSkill } from '@armada/client';
-import type { Skill } from '@armada/client/types/models';
+import { createSkill, deleteSkill, getSkill, updateSkill } from 'armada-ai-client';
+import type { Skill } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';

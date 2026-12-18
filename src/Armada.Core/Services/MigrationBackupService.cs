@@ -13,6 +13,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Security;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -125,6 +126,7 @@ namespace Armada.Core.Services
         public async Task<MigrationBackupResult> MigrateAsync(DatabaseDriver driver, CancellationToken token = default)
         {
             MigrationBackupResult result = await PrepareAsync(driver, token).ConfigureAwait(false);
+            driver.Secrets ??= new SecretProtector(MasterKeyProvider.ForSettings(_Settings));
             UpgradeReportRecorder recorder = new UpgradeReportRecorder(_Settings, _Logging, _Clock);
             List<string> pending = (await driver.GetPendingRemovalsAsync(token).ConfigureAwait(false)).Select(r => r.Label).ToList();
             try

@@ -61,7 +61,7 @@ namespace Armada.Core.Services
             };
 
             result.BranchCategory = DetermineBranchCategory(result.SourceBranch, result.TargetBranch, vessel.ReleaseBranchPrefix, vessel.HotfixBranchPrefix);
-            result.ProtectedBranchMatch = DetermineProtectedBranchMatch(vessel, result.TargetBranch);
+            result.ProtectedBranchMatch = ProtectedBranchPolicy.MatchedPattern(vessel, result.TargetBranch);
             result.TargetBranchProtected = !String.IsNullOrWhiteSpace(result.ProtectedBranchMatch);
             await PopulateCheckSummaryAsync(auth, result, token).ConfigureAwait(false);
             EvaluateCommonIssues(result, landingModeInherited);
@@ -104,13 +104,16 @@ namespace Armada.Core.Services
             };
 
             result.BranchCategory = DetermineBranchCategory(result.SourceBranch, result.TargetBranch, vessel.ReleaseBranchPrefix, vessel.HotfixBranchPrefix);
-            result.ProtectedBranchMatch = DetermineProtectedBranchMatch(vessel, result.TargetBranch);
+            result.ProtectedBranchMatch = ProtectedBranchPolicy.MatchedPattern(vessel, result.TargetBranch);
             result.TargetBranchProtected = !String.IsNullOrWhiteSpace(result.ProtectedBranchMatch);
             await PopulateCheckSummaryAsync(auth, result, token).ConfigureAwait(false);
             EvaluateCommonIssues(result, landingModeInherited);
             EvaluateBranchPolicyIssues(result);
             result.MissionStatus = mission.Status;
             bool landable = EvaluateMissionIssues(result, mission);
+            if (EffectiveLanding.IsHeld(mission))
+                AddIssue(result, "landing_held", ReadinessSeverityEnum.Warning, "Landing waits for approval",
+                    "The employee that asked for this work may not land it. Retry landing allows the landing and lands the work.");
             FinalizeResult(result);
 
             // Only a mission that is waiting to land can be ready to land, and never when landing is manual only (Land
@@ -155,7 +158,7 @@ namespace Armada.Core.Services
 
         private LandingModeEnum ResolveEffectiveLandingMode(Vessel vessel, Voyage? voyage)
         {
-            return voyage?.LandingMode ?? vessel.LandingMode ?? _Settings?.LandingMode ?? LandingModeEnum.MergeAndPush;
+            return EffectiveLanding.Configured(voyage, vessel, _Settings);
         }
 
         private static void EvaluateCommonIssues(LandingPreviewResult result, bool landingModeInherited)
@@ -321,39 +324,6 @@ namespace Armada.Core.Services
             if (sourceBranch.StartsWith(normalizedHotfixPrefix, StringComparison.OrdinalIgnoreCase))
                 return "Hotfix";
             return "Feature";
-        }
-
-        private static string? DetermineProtectedBranchMatch(Vessel vessel, string targetBranch)
-        {
-            List<string> patterns = vessel.ProtectedBranchPatterns ?? new List<string>();
-            foreach (string pattern in patterns.Where(item => !String.IsNullOrWhiteSpace(item)))
-            {
-                if (MatchesBranchPattern(targetBranch, pattern))
-                    return pattern;
-            }
-
-            if (vessel.RequirePullRequestForProtectedBranches
-                && patterns.Count == 0
-                && String.Equals(targetBranch, vessel.DefaultBranch, StringComparison.OrdinalIgnoreCase))
-            {
-                return vessel.DefaultBranch;
-            }
-
-            return null;
-        }
-
-        private static bool MatchesBranchPattern(string branchName, string pattern)
-        {
-            string trimmedPattern = pattern.Trim();
-            if (String.IsNullOrWhiteSpace(trimmedPattern))
-                return false;
-            if (String.Equals(branchName, trimmedPattern, StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            string regexPattern = "^" + System.Text.RegularExpressions.Regex.Escape(trimmedPattern)
-                .Replace("\\*", ".*")
-                .Replace("\\?", ".") + "$";
-            return System.Text.RegularExpressions.Regex.IsMatch(branchName, regexPattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         }
 
         private static string NormalizeBranchPrefix(string? value, string fallback)

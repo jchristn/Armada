@@ -295,7 +295,7 @@ armada watch   # live progress
 
 Prefer to talk it through? Open Ask Armada at `http://localhost:7890/dashboard/ask` or run `armada tui`, describe the change, and approve the dispatch card the captain proposes. See [Ask Armada](#ask-armada).
 
-To let Claude Code (or Codex, Gemini, Cursor, Mux, OpenCode, pi) drive Armada, run `armada mcp install`. See [MCP Integration](#mcp-integration). For a longer walkthrough, see the [Getting Started Guide](GETTING_STARTED.md); to onboard many repositories through an agent, see [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md).
+To let Claude Code (or Codex, Gemini, Cursor, Mux, OpenCode, pi, Antigravity) drive Armada, run `armada login` and then `armada mcp install`. See [MCP Integration](#mcp-integration). For a longer walkthrough, see the [Getting Started Guide](GETTING_STARTED.md); to onboard many repositories through an agent, see [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md).
 
 ### Planning Before Dispatch
 
@@ -307,25 +307,25 @@ To negotiate a plan with a captain first, open **Dispatch > Planning** in the da
 - Planning-session persistence is implemented for SQLite; other database backends answer `501 Not Supported`.
 - Idle sessions stop after `PlanningSessionInactivityTimeoutMinutes` (60); `PlanningSessionRetentionDays` deletes old transcripts.
 
-### Default Credentials
+### First Sign-In
 
-On first boot, Armada seeds a default tenant, user, and credential:
+On first boot, Armada creates a default tenant and its administrator, `admin@armada`. No password or token is known in advance:
 
-| Item | Value |
-|------|-------|
-| Email | `admin@armada` |
-| Password | `password` |
-| Bearer Token | `default` |
+- The Admiral generates the password, prints it once, and keeps it in `first-sign-in.txt` in the data directory (readable only by you) until somebody signs in with it.
+- With `ARMADA_INITIAL_ADMIN_PASSWORD` set (8 or more characters), it uses that one and prints nothing. Use it for Docker and other headless installs.
 
-Dashboard at `http://localhost:7890/dashboard`. API access with `Authorization: Bearer default`.
+```bash
+armada login                          # signs the CLI and the TUI in; the session is kept in the OS keychain
+armada token create --name my-script  # a token for a program; asks for your password and shows the token once
+```
 
-The default password is flagged, not blocked: the API keeps working, the TUI signs in with a header warning, and the dashboard prompts for a new password at first sign-in (Skip for now is allowed after a confirmation). Changing it disables the `default` bearer token, so move scripts to a new credential (Server > Credentials; the token is shown once) or to the local API key the CLI uses. The one hard rule: while default credentials are in use, the Admiral refuses to listen on any address other than localhost. For Docker and other headless installs set `ARMADA_INITIAL_ADMIN_PASSWORD` before the first start, or set `AllowDefaultCredentialsOnNetwork` to accept the risk explicitly.
+A headless installation that nobody signs in to can redeem one enrollment code for its first token: set `ARMADA_ENROLLMENT_CODE` (for example from `openssl rand -hex 24`) for the Admiral, and run `armada token enroll --redeem`.
 
 ### Running Agents Safely
 
-Captains run as CLI agents with your account's permissions, and by default with their auto-approve flags (Claude Code `--dangerously-skip-permissions`, Codex `--sandbox workspace-write`, or `--dangerously-bypass-approvals-and-sandbox` on Windows, Gemini `--approval-mode yolo`, Cursor `--force`, Mux `--yolo`, OpenCode `--auto`, pi by default since it never prompts), so they can read, write, and execute without confirmation. To run a captain without them, untick **Auto-approve agent tool use** when editing the captain (or pass `autoApprove: false` to the `create_captain` / `update_captain` MCP tools); the runtime then uses its safer mode (for example Claude Code `--permission-mode acceptEdits`, Codex `--sandbox workspace-write`, pi `--exclude-tools bash,powershell`).
+Captains run as CLI agents with your account's permissions, and by default with their auto-approve flags (Claude Code `--dangerously-skip-permissions`, Codex `--sandbox workspace-write`, or `--dangerously-bypass-approvals-and-sandbox` on Windows, Gemini `--approval-mode yolo`, Cursor `--force`, Mux `--yolo`, OpenCode `--auto`, pi by default since it never prompts), so they can read, write, and execute without confirmation. To run a captain or an employee without them, set its **CLI tool permissions** to Refuse (MCP `set_captain_cli_permission_policy` or `set_employee_cli_permission_policy`); the runtime then uses its safer mode (for example Claude Code `--permission-mode acceptEdits`, Codex `--sandbox workspace-write`, pi `--exclude-tools bash,powershell`).
 
-Which of a captain's own tools may run is set by its CLI tool permission policy: `Refuse`, `ApproveInArmada` (permission prompts become approval cards in Ask, the Approvals center, Needs You, and the mobile app, with remembered allow and deny rules; available for Claude Code, Mux 1.5.0 or later, pi (through Armada's pi permission gate extension), and `ApiEndpoint` captains), or `Bypass`. See [CLI tool permissions](docs/ASK_ARMADA_HOME_BASE.md#cli-tool-permissions) and the `Permissions` settings.
+Which of a captain's own tools may run is set by the CLI tool permission policy of the employee, or of the captain it runs on: `Refuse`, `ApproveInArmada` (permission prompts become approval cards in Ask, the Approvals center, Needs You, and the mobile app, with remembered allow and deny rules; available for Claude Code, Mux 1.5.0 or later, pi (through Armada's pi permission gate extension), and `ApiEndpoint` captains), or `Bypass`. See [CLI tool permissions](docs/CAPTAINS.md#cli-tool-permissions) and the `Permissions` settings.
 
 Run Armada under a dedicated account, keep it on localhost unless you need remote access (then follow [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md): a non-default admin password, TLS in front, and one bearer token per user or machine), and review `audit.command` events for commands run through workspace exec, fleet actions, and check runs. See [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and [SECURITY.md](SECURITY.md).
 
@@ -388,7 +388,7 @@ flowchart LR
 - **Local mode (default):** the Admiral launches captain processes as children on its own machine.
 - **Split mode (experimental):** a Harbor opens an outbound link to the Admiral and runs host work there. See [Harbor](#harbor-run-agents-on-your-machine) for what runs on a Harbor today.
 - **Remote access:** each Admiral opens an outbound tunnel to Armada.Proxy, so remote browsers and the mobile app can reach it without exposing the Admiral. Alternatively, expose the Admiral directly ([docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md)).
-- **Captains call home:** every mission captain gets a mission-scoped MCP token, and every Ask Armada turn a thread-scoped one, so agents can read and update Armada as the right user.
+- **Captains call home:** every mission and every Ask Armada turn gets its own run token, which stops working when the run ends, so agents can read and update Armada as themselves and never as an administrator.
 
 ### Mission lifecycle
 
@@ -497,19 +497,19 @@ Armada recovers from these kinds of trouble without you:
 
 ## Ask Armada
 
-Ask Armada is the place you run Armada from. It is the **Ask** page of the dashboard (`http://localhost:7890/dashboard/ask`), the screen the TUI opens into (`armada tui`), and the Ask tab of the mobile app. All three work on the same server-side conversations, so you can start in the browser and continue in a terminal or on your phone.
+Ask Armada is the place you run Armada from. In 2.0.0 it is the built-in [executive](docs/EXECUTIVES.md): an employee you talk to, under **Executives** in the dashboard (`http://localhost:7890/dashboard/executives`), in the TUI (`armada tui`), in the mobile app, and with `armada executive say`. All of them work on the same server-side conversations, so you can start in the browser and continue in a terminal or on your phone.
 
 **Conversations.** Create one by typing (it is named after your first message), or press `n` in the TUI list. Search, rename, pin, summarize, archive, and delete; unread counts and a "working" marker show activity. A conversation is private to the user who created it (another user, even an admin, gets 404), but the work it starts is ordinary tenant work visible on the normal pages. Idle conversations are archived after 90 days (pinned ones never); see [data retention](docs/UPGRADING.md#data-retention).
 
-**The captain.** Each conversation has a captain that answers in plain language and calls Armada's MCP tools for you through a thread-scoped token. Pick it in the conversation header (in the TUI, press `Esc` to leave the message box, then `c`). Choose **No captain (quick actions only)** to use the conversation only for quick actions. Every runtime's state-changing calls go through approval, except a `Custom` runtime, which the conversation flags. See [docs/CAPTAINS.md](docs/CAPTAINS.md) for per-runtime details.
+**The captain.** Each conversation has a captain that answers in plain language and calls Armada's MCP tools for you through the turn's run token. Pick it in the conversation header (in the TUI, press `Esc` to leave the message box, then `c`). Choose **No captain (quick actions only)** to use the conversation only for quick actions. The captain must run on a runtime that can hold a call for approval; Antigravity and `Custom` captains cannot answer a conversation. See [docs/CAPTAINS.md](docs/CAPTAINS.md) for per-runtime details.
 
 **What you can do**
 
 - **Ask about fleet state.** "What is running?", "Any failures since yesterday?", "Which vessels fail health?" Read-only tools run without asking.
-- **Propose work.** Dispatch a voyage, restart a mission, run a fleet action, evaluate health, import repositories. Anything that changes state becomes a **confirm card** with the tool, a summary, the exact arguments, and an expiry (`Ask.ProposalExpiryMinutes`, default 60).
+- **Propose work.** Dispatch a voyage, restart a mission, run a fleet action, evaluate health, import repositories. Anything that changes state and that the executive holds no [authority](docs/AUTHORITY.md) for becomes a **confirm card** with the tool, a summary, and the exact arguments. It waits until somebody answers it.
 - **Approve or reject.** Approve runs the stored call as you, through the same handler and permission checks as a direct call. In the TUI, `a` approves and `r` rejects; `Ctrl+A` opens the **Approvals center** (Ask proposals, CLI permission requests, mission reviews, deployment approvals, failed landings, stalled captains).
 - **Quick actions.** Type `/`: `/dispatch`, `/fleet-action`, `/status`, `/health`, and `/import`. Submitting the form is the confirmation. They work without a captain.
-- **Auto-approve.** A per-conversation toggle (`Ctrl+Y` in the TUI) that skips confirm cards, with a warning banner while on. Use it only in conversations you trust.
+- **Let the executive act by itself.** Give it an authority, such as dispatching to one vessel, on its page or with **approve and allow from now on**. What its authority covers runs without a confirm card.
 - **Track work to landing.** Whatever a conversation starts appears as a live **work card** through captain assignment, pipeline stage, checks, merge queue, pull request, and landing, with progress updates at each milestone.
 
 ```
@@ -527,7 +527,7 @@ Armada:   Mission "Add request logging" landed on main.
 Armada:   "Rate limiting" finished: 1 of 1 missions landed.
 ```
 
-The design, REST routes (`/api/v1/ask/threads/...`), events, and settings are in [docs/ASK_ARMADA_HOME_BASE.md](docs/ASK_ARMADA_HOME_BASE.md); TUI keys are in [docs/TUI.md](docs/TUI.md#ask-armada).
+Executives, their offices and settings are in [docs/EXECUTIVES.md](docs/EXECUTIVES.md), what they may do without asking in [docs/AUTHORITY.md](docs/AUTHORITY.md), and how to stop them in [docs/FREEZES.md](docs/FREEZES.md); TUI keys are in [docs/TUI.md](docs/TUI.md#executives).
 
 ---
 
@@ -711,15 +711,16 @@ Dark, Light, High contrast, and Auto themes; Unicode or ASCII icons; works from 
  Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
  File  Go  View  Actions  Ask  Help                                                                            F10 Menu
 +----------------------++----------------------------------------------------------------------------------------------+
-|  Dashboard           || Release checklist [e]          Captain: claude-1 (ClaudeCode) [c]   Auto-approve: off [Ctr...|
-|> Ask Armada          ||----------------------------------------------------------------------------------------------|
-|- OPERATIONS          ||  You                                                                                   1m ago|
-|   Needs You          ||    What is left before we cut the 1.0 release?                                               |
-|   Dispatch           ||                                                                                              |
-|   Fleet Actions      ||  claude-1  3.8s                                                                        1m ago|
-|   Missions           ||  Two things are open:                                                                        |
-|   Activity           ||                                                                                              |
-|- BUILD               ||  1. Fix column widths is in progress on DemoRepo.                                            |
+|  Dashboard           || Release checklist [e]                                  Captain: claude-1 (ClaudeCode) [Esc c]|
+|> Ask Armada          || CLI tools: Inherit [Esc p]                                                                   |
+|- OPERATIONS          |+----------------------------------------------------------------------------------------------+
+|   Needs You          ||  You                                                                                   1m ago|
+|   Dispatch           ||    What is left before we cut the 1.0 release?                                               |
+|   Fleet Actions      ||                                                                                              |
+|   Missions           ||  claude-1  3.8s                                                                        1m ago|
+|   Activity           ||  Two things are open:                                                                        |
+|- BUILD               ||                                                                                              |
+|   Organization       ||  1. Fix column widths is in progress on DemoRepo.                                            |
 |   Vessels            ||  2. Broken failed its tests; I can restart it.                                               |
 |   Captains           ||                                                                                              |
 |   Delivery           ||  Want me to dispatch a voyage for the remaining docs work?                                   |
@@ -742,11 +743,10 @@ Dark, Light, High contrast, and Auto themes; Unicode or ASCII icons; works from 
 |                      ||                                                                                              |
 |                      ||                                                                                              |
 |                      ||                                                                                              |
-|                      ||                                                                                              |
-|                      ||----------------------------------------------------------------------------------------------|
-|                      ||>  Message the captain, or type / for quick actions                                           |
-|                      ||[typing]  [ ] Show thinking (Alt+T)   / Quick actions   Ctrl+E Editor   AI can m... Enter Send|
-+----------------------++----------------------------------------------------------------------------------------------+
+|                      |#==============================================================================================#
+|                      |#>  Message the captain, or type / for commands                                                #
+|                      |#[typing]  [ ] Show thinking (Alt+T)   / Commands   Ctrl+E Editor                    Enter Send#
++----------------------+#==============================================================================================#
  Esc Leave the message box  Enter Send  Ctrl+J Newline  / Quick actions  F1 Help  Ctrl+K Palette  F10 Menu       manual
 ```
 
@@ -1011,7 +1011,7 @@ Split mode is **experimental** in 1.0 (decision D3 in [archive/V1_READINESS.md](
 |---|---|
 | `ServerLinkUrl` | The Admiral's Harbor link: `ws://<admiral-host>:7890/v1.0/harbor/connect` (the Admiral port, not the MCP port). Use `wss://` behind a TLS proxy. |
 | `DashboardUrl` | Opened by the app's Dashboard button. Default `http://127.0.0.1:7890/dashboard`. |
-| `AccessKey` | An Armada credential (a bearer token from Server > Credentials, or the local API key). The Harbor registers under that credential's tenant and user. Required unless the Harbor and a localhost-bound Admiral share a machine. |
+| `AccessKey` | The credential of this Harbor, from `armada token create --kind harbor --harbor <HarborId>`. The Harbor registers under the tenant and user who created it. A personal token is refused. |
 | `Capabilities` | Runtimes and tools this host offers (for example `git`, `claude`, `codex`); used for routing. Default `["git"]`. |
 | `MaxConcurrentJobs` | Jobs this Harbor accepts at once. Default 4. |
 | `Name`, `HarborId`, `HeartbeatIntervalMs`, `Appearance` | Display name, id (`hbr_`), heartbeat (default 15000 ms), and window color scheme. |
@@ -1023,7 +1023,7 @@ cd docker/armada
 ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-password' ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-password' docker compose -f compose.split.yaml up -d
 ```
 
-Sign in, create a credential under Server > Credentials, put it in the Harbor's `AccessKey`, start Harbor on the host, and check that it shows Connected on `Configuration > Harbors`. The Harbor self-registers on its first handshake. Captains launched by the Harbor call Armada's MCP server at `harbor.advertisedMcpBaseUrl`, which must be reachable from the Harbor host.
+Run `armada login` and `armada token create --kind harbor --harbor <HarborId>`, put the credential in the Harbor's `AccessKey`, start Harbor on the host, and check that it shows Connected on `Configuration > Harbors`. The Harbor self-registers on its first handshake. Captains launched by the Harbor call Armada's MCP server at `harbor.advertisedMcpBaseUrl`, which must be reachable from the Harbor host.
 
 Harbors are managed over REST at `/api/v1/harbors` and over MCP (`get_harbor`, `create_harbor`, `update_harbor`, `delete_harbor`, `set_harbor_enabled`, and `enumerate` with entityType `harbors`). Routing (dock affinity, preferred Harbor, capabilities, least load) is in [docs/HARBOR.md](docs/HARBOR.md), the wire contract in [docs/HARBOR_PROTOCOL.md](docs/HARBOR_PROTOCOL.md), and troubleshooting in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
@@ -1071,7 +1071,10 @@ armada voyage   list|create|show|cancel|retry
 armada backlog  list|show|create|update|delete|reorder
 armada playbook list|add|show|remove
 armada vessel   list|add|remove|import|history
-armada captain  list|add|update|stop|remove|stop-all
+armada captain  list|add|update|stop|remove
+armada freeze   tenant|server|employee|subtree|lineage|list
+armada unfreeze <freeze>                         Release a freeze
+armada lineage  list|show                        What one piece of work caused
 armada fleet    list|add|remove
 armada action   list|run|status|cancel           Fleet actions
 
@@ -1082,7 +1085,7 @@ armada profile  list|add|use|remove              Saved remote Admirals, shared w
 armada reset                                     Danger zone: reset all Armada data
 ```
 
-Commands that talk to the Admiral accept `--server <url>`, `--token <bearer>`, and `--profile <name>` (or `ARMADA_SERVER_URL` and `ARMADA_TOKEN`, or the active profile) to act on an Admiral on another machine; `server start`, `reset`, `config set`, `config init`, and `mcp stdio` refuse a remote target. See [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md#9-cli-command-reference-for-remote-targets). Locally, the CLI talks to `http://127.0.0.1:<AdmiralPort>` and can auto-start an embedded server.
+Commands that talk to the Admiral accept `--server <url>`, `--token <bearer>`, and `--profile <name>` (or `ARMADA_SERVER_URL` and `ARMADA_TOKEN`, or the active profile) to act on an Admiral on another machine; `server start`, `reset`, `config set`, and `config init` refuse a remote target. See [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md#9-cli-command-reference-for-remote-targets). Locally, the CLI talks to `http://127.0.0.1:<AdmiralPort>` and can auto-start an embedded server.
 
 ### Examples
 
@@ -1112,8 +1115,10 @@ armada captain add opencode-1 --runtime opencode
 armada captain add pi-1 --runtime pi
 armada captain add mux-1 --runtime mux --mux-endpoint local-openai
 
-# Emergency stop all agents
-armada captain stop-all
+# Stop all agents and hold the rest of the work until you release it
+armada freeze tenant --cancel --reason "wrong branch"
+armada freeze list
+armada unfreeze frz_abc123
 
 # Retry a failed mission, or every failed mission in a voyage
 armada mission retry msn_abc123
@@ -1169,11 +1174,10 @@ armada config init              # Interactive setup (optional)
 | `BranchCleanupPolicy` | `LocalOnly` | Branch cleanup after landing: `LocalOnly`, `LocalAndRemote`, or `None` |
 | `GitHubToken` | null | Optional global GitHub token for issue and PR import, Actions sync, and PR evidence; vessels can override it. Never returned on reads |
 | `Mcp.ToolCallsPerSecond` | 100 | Per-client MCP tool call limit; 0 disables it |
-| `Ask.CaptainAutoApprove` | false | Let a captain's `Bypass` CLI tool permission policy (or its legacy `autoApprove`) apply to Ask Armada turns |
-| `Permissions.AskDefaultPolicy` | `ApproveInArmada` | CLI tool permission policy for Ask turns when neither the conversation nor the captain sets one: `Refuse`, `ApproveInArmada`, or `Bypass` |
-| `Permissions.MissionDefaultPolicy` | `Bypass` | CLI tool permission policy for missions when neither the vessel nor the captain sets one |
+| `Permissions.TurnDefaultPolicy` | `ApproveInArmada` | CLI tool permission policy for an executive's turns when no conversation, employee or captain sets one: `Refuse`, `ApproveInArmada`, or `Bypass` |
+| `Permissions.MissionDefaultPolicy` | `Bypass` | CLI tool permission policy for missions when neither the employee nor its captain sets one |
 | `Permissions.AllowOwnerApproval` | false | Let the owner of a mission or Ask conversation decide its CLI permission requests (admins always can) |
-| `Permissions.PromptTimeoutSeconds` | 600 | Seconds a CLI permission request waits before it expires and is denied (10-3600) |
+| `Permissions.PromptParkSeconds` | 600 | Seconds a run waits for an answer before it is stopped with its work kept; the request stays open (10-3600) |
 | `TerminalBell` | true | Ring terminal bell during `armada watch` |
 | `DefaultRuntime` | null (auto-detect) | Default agent runtime |
 | `PlanningSessionInactivityTimeoutMinutes` | 60 | Stop idle planning sessions after this many minutes; 0 disables |
@@ -1184,15 +1188,14 @@ The file uses camelCase keys (for example `mcp.toolCallsPerSecond`). The full li
 
 ## Authentication
 
-Armada supports multi-tenant authentication with three methods:
+Armada supports multi-tenant authentication with two methods:
 
 | Method | Header | Description |
 |--------|--------|-------------|
-| **Bearer Token** (recommended) | `Authorization: Bearer <token>` | 64-character tokens linked to a tenant and user. Default token: `default` |
-| **Session Token** | `X-Token: <token>` | AES-256-CBC encrypted, 24-hour lifetime. Returned by `POST /api/v1/authenticate` |
-| **Local API Key** | `X-Api-Key: <key>` | Generated on first start (`apiKey` in `settings.json`) for trusted local clients such as the `armada` CLI, the TUI, and a same-machine Harbor. Maps to a synthetic admin identity; use bearer tokens for other clients |
+| **Session** | `X-Token: <token>` | A signed-in person, from `POST /api/v1/authenticate` or `armada login`. 24 hours, or 30 days for the CLI and the TUI |
+| **Token** | `Authorization: Bearer <token>` | A program, from `armada token create` or Server > Credentials. Linked to a tenant and user; it cannot do what is left to a person |
 
-The default installation works with `Authorization: Bearer default` until the default admin password is changed, which disables that token. All operational data is tenant-scoped:
+The Admiral stores tokens as hashes, with an encrypted copy of personal, harness, and Harbor tokens that an administrator can reveal. Creating a token asks for your password again. All operational data is tenant-scoped:
 
 - `IsAdmin = true`: global system admin with access to every tenant and object.
 - `IsAdmin = false`, `IsTenantAdmin = true`: tenant admin with management access inside that tenant, including users and credentials.
@@ -1206,7 +1209,7 @@ The Admiral exposes a REST API on port 7890. Endpoints are under `/api/v1/` and 
 
 ```bash
 API="http://localhost:7890/api/v1"
-AUTH="Authorization: Bearer default"
+AUTH="Authorization: Bearer $ARMADA_TOKEN"   # armada token create
 
 curl -H "$AUTH" $API/status              # System status
 curl -H "$AUTH" $API/fleets              # List fleets
@@ -1225,24 +1228,27 @@ See [docs/REST_API.md](docs/REST_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET
 Armada exposes an MCP (Model Context Protocol) server so Claude Code and other MCP clients can call Armada tools directly.
 
 ```bash
+armada login          # Once, with the Admiral running
 armada mcp install    # Configure Claude Code, Codex, Gemini, Cursor (and Mux, OpenCode, pi, Antigravity when installed) for Armada MCP
-armada mcp remove     # Remove those Armada MCP entries again
+armada mcp remove     # Remove those entries again and revoke their token
 ```
+
+The install makes a harness token for you and asks for your password once. The token acts with your permissions on the MCP endpoint and nowhere else, and is refused the acts only a person may do, such as approving a deployment, unless you lend it that kind of approval. Claude Code, Gemini CLI, Mux, OpenCode and pi get the token in their own configuration file, readable by you alone; Codex, Cursor and Antigravity start `armada mcp stdio`, a bridge to the running Admiral that finds the token in your credential store. `armada token list` shows the token and `armada token revoke <id>` revokes it. Entries that a 1.x version installed stop working with 2.0.0: run the install again.
 
 For pi, `armada mcp install` adds an `armada` entry under `mcpServers` in `~/.pi/agent/mcp.json` (or `$PI_CODING_AGENT_DIR/mcp.json`) when `pi` is on PATH, keeping the file's other servers; pi loads Armada's tools through its tool search. See [docs/PI_AS_ORCHESTRATOR.md](docs/PI_AS_ORCHESTRATOR.md).
 
 From a source checkout, the same installer is `scripts/macos/install-mcp.sh` (or the `linux` / `windows` equivalent); it runs `armada mcp install --yes`.
 
-To add Armada to Claude Code manually, register its HTTP MCP endpoint (`http://localhost:7891/mcp`; no token is needed while the Admiral listens on localhost, which is the default, and a token that is sent must be valid), or run it over stdio:
+To add Armada to Claude Code manually, make a token with `armada token create --kind harness --name claude` and register the HTTP MCP endpoint, or run the bridge over stdio with the token that `armada mcp install` stored:
 
 ```bash
-claude mcp add --transport http --scope user armada http://localhost:7891/mcp
+claude mcp add --transport http --scope user armada http://localhost:7891/mcp --header "Authorization: Bearer <token>"
 claude mcp add --scope user armada -- armada mcp stdio
 ```
 
-When the Admiral listens on another address (for example in Docker), MCP requires a credential: add `--header "Authorization: Bearer <token>"`. Check the connection with `claude mcp list`; inside Claude Code, `/mcp` lists Armada's tools. On **enterprise-managed** Claude Code this may fail with `not allowed by enterprise policy`; an administrator must allow `http://localhost:7891/mcp` in `allowedMcpServers` (see [docs/MCP_API.md](docs/MCP_API.md#http-transport)). For orchestrator instructions to paste into a `CLAUDE.md`, see [docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md](docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md).
+Check the connection with `claude mcp list`; inside Claude Code, `/mcp` lists Armada's tools. On **enterprise-managed** Claude Code this may fail with `not allowed by enterprise policy`; an administrator must allow `http://localhost:7891/mcp` in `allowedMcpServers` (see [docs/MCP_API.md](docs/MCP_API.md#http-transport)). For orchestrator instructions to paste into a `CLAUDE.md`, see [docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md](docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md).
 
-You do not need any of this for Ask Armada or missions: Ask captains get a thread-scoped token for every turn, and every mission captain gets a mission-scoped MCP token (`mcp.missionScopedTokens`, default true) bound to the mission's tenant, owner, and captain, valid only while the mission is assigned or in progress (Gemini and Cursor captains get it only with `isolateCaptainLaunch`). See [docs/MCP_API.md](docs/MCP_API.md#mission-scoped-captain-calls).
+You do not need any of this for Ask Armada or missions: every Ask turn and every mission gets a run token of its own, valid only while that turn or mission runs. Your own entry is kept out of every captain's launch; an Antigravity captain is refused while its profile holds one, and `armada doctor` says so. See [docs/MCP_API.md](docs/MCP_API.md#run-tokens).
 
 MCP clients can call `status`, `dispatch`, `enumerate`, `voyage_status`, `cancel_voyage`, the black box tools (`get_blackbox`, `read_blackbox_section`, `read_blackbox_object`, `list_blackbox_entries`, `search_blackbox`, `run_blackbox_recovery`, `apply_blackbox_recommendation`, `resolve_blackbox`, `annotate_blackbox` and the retention and storage tools, plus the `armada://blackbox/...` resources and the `review_blackbox` and `explain_blackbox` prompts), and tools for checks, releases, objectives, deployments, runbooks, playbooks, employees, pipelines, prompt templates, memory, model endpoints, Harbors, vessel import (`discover_vessels`, `import_vessels`), fleet actions (`run_fleet_action`, `fleet_action_run_status`), and vessel health (`vessel_health`, `evaluate_vessel_health`). A failed call returns `isError` with a machine-readable `ErrorCode` (`NotFound`, `InvalidArgument`, `Conflict`, `Forbidden`, `Unavailable`, `Failed`); branch on the code, not the text. Tool calls are rate limited per client (`mcp.toolCallsPerSecond`, default 100). See [docs/MCP_API.md](docs/MCP_API.md).
 
@@ -1360,7 +1366,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Topic | Read |
 |-------|------|
 | First steps | [GETTING_STARTED.md](GETTING_STARTED.md), [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md) |
-| Ask Armada and approvals | [docs/ASK_ARMADA_HOME_BASE.md](docs/ASK_ARMADA_HOME_BASE.md) |
+| Executives, authority and approvals | [docs/EXECUTIVES.md](docs/EXECUTIVES.md), [docs/AUTHORITY.md](docs/AUTHORITY.md), [docs/FREEZES.md](docs/FREEZES.md), [docs/LINEAGE.md](docs/LINEAGE.md) |
 | Open models in mixed pipelines | [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md), [docs/MODEL_GUIDANCE.md](docs/MODEL_GUIDANCE.md), [docs/MODEL_HETEROGENEITY.md](docs/MODEL_HETEROGENEITY.md) |
 | Runtimes and captains | [docs/CAPTAINS.md](docs/CAPTAINS.md), [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md), [docs/SCHEDULING.md](docs/SCHEDULING.md) |
 | Pipelines and employees | [docs/PIPELINES.md](docs/PIPELINES.md), [docs/EMPLOYEES.md](docs/EMPLOYEES.md), [docs/EMPLOYEES_GUIDE.md](docs/EMPLOYEES_GUIDE.md), [docs/DUTIES.md](docs/DUTIES.md) |

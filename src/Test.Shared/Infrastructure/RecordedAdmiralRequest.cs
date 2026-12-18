@@ -28,11 +28,6 @@ namespace Test.Shared.Infrastructure
         public string? SessionToken { get; set; } = null;
 
         /// <summary>
-        /// X-Api-Key header, or null.
-        /// </summary>
-        public string? ApiKey { get; set; } = null;
-
-        /// <summary>
         /// Query string including the leading <c>?</c>, or empty.
         /// </summary>
         public string Query { get; set; } = "";

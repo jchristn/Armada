@@ -16,6 +16,9 @@ from armada_client import ArmadaApiError, ArmadaClient, api
 from armada_client.api.backlog import post_backlog_by_id_refinement_sessions_enumerate
 from armada_client.api.backup import get_backup, post_restore
 from armada_client.api.captain_selection import get_missions_by_id_captain_selection_history
+from armada_client.api.employee_authority import post_employees_by_id_authority_enumerate
+from armada_client.api.employees import post_employees_enumerate
+from armada_client.api.executives import post_executives_enumerate
 from armada_client.api.fleets import delete_fleets_by_id, post_fleets
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
 from armada_client.api.missions import post_missions
@@ -30,8 +33,11 @@ from armada_client.api.workspace import (
 )
 from armada_client.models import (
     EnumerationQuery,
+    Fleet,
     FleetInput,
+    Mission,
     MissionInput,
+    Objective,
     ObjectiveUpsertRequest,
     SyntheticActivityRequest,
     UsageQueryInput,
@@ -39,6 +45,8 @@ from armada_client.models import (
     WorkspaceSaveRequest,
 )
 from armada_client.types import File
+
+from .conftest import PASSWORD
 
 NOW = datetime.now(UTC).replace(microsecond=0)
 
@@ -51,6 +59,7 @@ BODIES: dict[str, Any] = {
 TESTED_ALONE = {
     "backlog",
     "captain_selection",
+    "employee_authority",
     "handoff_artifacts",
     "planning",
     "stage_submissions",
@@ -116,6 +125,7 @@ def test_asynchronous_calls(client: ArmadaClient) -> None:
 
 def test_a_call_without_an_answer(client: ArmadaClient) -> None:
     fleet = post_fleets.sync(client=client, body=FleetInput(name="sdk-short-lived"))
+    assert isinstance(fleet, Fleet)
     delete_fleets_by_id.sync(fleet.id, client=client)
     with pytest.raises(ArmadaApiError) as caught:
         delete_fleets_by_id.sync(fleet.id, client=client)
@@ -123,7 +133,9 @@ def test_a_call_without_an_answer(client: ArmadaClient) -> None:
 
 
 def test_files_are_bytes(client: ArmadaClient) -> None:
+    client.elevate(PASSWORD)
     assert get_backup.sync(client=client).payload.read(2) == b"PK"
+    client.elevate(PASSWORD)
     with pytest.raises(ArmadaApiError) as caught:
         post_restore.sync(client=client, body=File(payload=io.BytesIO(b"not an archive")))
     assert caught.value.status == 400
@@ -134,17 +146,30 @@ def test_mission_groups(client: ArmadaClient, vessel: Vessel) -> None:
     mission = post_missions.sync(
         client=client, body=MissionInput(title="Read me", description="Nothing to do.", vessel_id=vessel.id)
     )
+    assert isinstance(mission, Mission)
     assert get_missions_by_id_captain_selection_history.sync(mission.id, client=client).total_records >= 0
     assert get_missions_by_id_handoff_artifacts.sync(mission.id, client=client).objects == []
     assert get_missions_by_id_submissions.sync(mission.id, client=client) is not None
 
 
+def test_employee_authority(client: ArmadaClient) -> None:
+    employee = post_employees_enumerate.sync(client=client, body=EnumerationQuery()).objects[0]
+    items = post_employees_by_id_authority_enumerate.sync(employee.id, client=client, body=EnumerationQuery())
+    assert items.total_records >= 0
+
+
 def test_backlog(client: ArmadaClient) -> None:
     objective = post_objectives.sync(client=client, body=ObjectiveUpsertRequest(title="From the SDK"))
+    assert isinstance(objective, Objective)
     sessions = post_backlog_by_id_refinement_sessions_enumerate.sync(
         objective.id, client=client, body=EnumerationQuery()
     )
     assert sessions.objects == []
+
+
+def test_executive_authority(client: ArmadaClient) -> None:
+    executive = post_executives_enumerate.sync(client=client).objects[0]
+    assert post_employees_by_id_authority_enumerate.sync(executive.id, client=client).total_records >= 0
 
 
 def test_planning(client: ArmadaClient) -> None:

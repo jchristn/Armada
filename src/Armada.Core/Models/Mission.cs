@@ -481,6 +481,55 @@ namespace Armada.Core.Models
         public string? RevisionId { get; set; } = null;
 
         /// <summary>
+        /// Lineage the mission belongs to (lin_ prefix), or null for one created before 2.0.0. The server sets it when the mission is
+        /// created and nothing changes it afterward.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// Hand-offs between what started the lineage and this mission. 0 when a person asked for it.
+        /// </summary>
+        public int Hop { get; set; } = 0;
+
+        /// <summary>
+        /// Runs of employees between what started the lineage and this mission. 0 when a person asked for it.
+        /// </summary>
+        public int LineageDepth { get; set; } = 0;
+
+        /// <summary>
+        /// Employee whose run asked for this mission (emp_ prefix), or null when a person or Armada itself did. Set by the server.
+        /// </summary>
+        public string? RequestedByEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Set of the only captains that may take this mission, or null for no limit. Written by the server when an employee
+        /// dispatches it, and kept by every stage, rework round and rescue that follows.
+        /// </summary>
+        public string? AllowedCaptainSetId { get; set; } = null;
+
+        /// <summary>
+        /// True when the finished work does not land by itself, because the employee that asked for it has no authority to land
+        /// it. Set by the server. <see cref="LandingReleasedUtc"/> says whether someone allowed the landing since.
+        /// </summary>
+        public bool LandingHeld { get; set; } = false;
+
+        /// <summary>
+        /// When a held landing was released, or null. A release is for the run whose work was seen, so it stops counting when the
+        /// mission starts again.
+        /// </summary>
+        public DateTime? LandingReleasedUtc { get; set; } = null;
+
+        /// <summary>
+        /// User (usr_ prefix) or employee (emp_ prefix) that released the landing, or null.
+        /// </summary>
+        public string? LandingReleasedBy { get; set; } = null;
+
+        /// <summary>
+        /// When the held landing was last put before its approvers, or null.
+        /// </summary>
+        public DateTime? LandingProposedUtc { get; set; } = null;
+
+        /// <summary>
         /// Mission ID that this mission depends on.
         /// When set, this mission cannot be assigned until the dependency completes successfully.
         /// Used by pipelines to chain employee stages.

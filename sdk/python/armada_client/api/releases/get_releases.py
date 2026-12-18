@@ -1,3 +1,4 @@
+import datetime
 from typing import Any
 
 import httpx2
@@ -6,6 +7,7 @@ from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
 from ...models.enumeration_result_of_release import EnumerationResultOfRelease
 from ...types import UNSET, Unset
+from ...wire import utc_text
 
 
 def _get_kwargs(
@@ -20,6 +22,8 @@ def _get_kwargs(
     check_run_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     search: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -43,6 +47,16 @@ def _get_kwargs(
     params["status"] = status
 
     params["search"] = search
+
+    json_from_utc: str | Unset = UNSET
+    if not isinstance(from_utc, Unset):
+        json_from_utc = utc_text(from_utc)
+    params["fromUtc"] = json_from_utc
+
+    json_to_utc: str | Unset = UNSET
+    if not isinstance(to_utc, Unset):
+        json_to_utc = utc_text(to_utc)
+    params["toUtc"] = json_to_utc
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -77,6 +91,8 @@ def sync(
     check_run_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     search: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
 ) -> EnumerationResultOfRelease:
     """List releases
 
@@ -95,6 +111,8 @@ def sync(
         check_run_id (str | Unset): Optional linked check-run filter
         status (str | Unset): Optional release status filter
         search (str | Unset): Optional free-text search
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
 
     """
 
@@ -110,6 +128,8 @@ def sync(
             check_run_id=check_run_id,
             status=status,
             search=search,
+            from_utc=from_utc,
+            to_utc=to_utc,
         ),
         _parse_response,
     )
@@ -128,6 +148,8 @@ async def asyncio(
     check_run_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     search: str | Unset = UNSET,
+    from_utc: datetime.datetime | Unset = UNSET,
+    to_utc: datetime.datetime | Unset = UNSET,
 ) -> EnumerationResultOfRelease:
     """List releases
 
@@ -146,6 +168,8 @@ async def asyncio(
         check_run_id (str | Unset): Optional linked check-run filter
         status (str | Unset): Optional release status filter
         search (str | Unset): Optional free-text search
+        from_utc (datetime.datetime | Unset): Filter: fromUtc
+        to_utc (datetime.datetime | Unset): Filter: toUtc
 
     """
 
@@ -161,6 +185,8 @@ async def asyncio(
             check_run_id=check_run_id,
             status=status,
             search=search,
+            from_utc=from_utc,
+            to_utc=to_utc,
         ),
         _parse_response,
     )

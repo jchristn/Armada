@@ -6,15 +6,15 @@ import {
   enumerateFleetActions,
   getFleetAction,
   getFleetActionRun,
-} from '@armada/client';
+} from 'armada-ai-client';
 import type {
   FleetAction,
   FleetActionRun,
   FleetActionRunTargetSummary,
   FleetActionTargetStatus,
   FleetActionUpsertRequest,
-} from '@armada/client/types/models';
-import { fetchAllPages, listAll, pageAt, pageCount } from '@armada/client/paging';
+} from 'armada-ai-client/types/models';
+import { fetchAllPages, listAll, pageAt, pageCount } from 'armada-ai-client/paging';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';

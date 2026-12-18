@@ -49,7 +49,9 @@ class _Cursor:
             arguments = {name: value for name, value in self._arguments.items() if name not in _PAGING}
             return {**arguments, **paging}
         # A copy: the caller's query stays as it was.
-        query = type(body).from_dict({name: value for name, value in body.to_dict().items() if name not in _PAGING_WIRE})
+        query = type(body).from_dict(
+            {name: value for name, value in body.to_dict().items() if name not in _PAGING_WIRE}
+        )
         for name, value in paging.items():
             setattr(query, name, value)
         return {**self._arguments, "body": query}

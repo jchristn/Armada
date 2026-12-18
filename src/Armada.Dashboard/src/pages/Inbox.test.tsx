@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Inbox from './Inbox';
-import { applyModelAlertAction, decideCliPermissionRequest, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from '@armada/client';
-import type { CliPermissionRequest, InboxItem, ModelAlert, WebSocketMessage } from '@armada/client/types/models';
-import type { BlackBoxEntry } from '@armada/client/types/blackbox';
+import { applyModelAlertAction, decideCliPermissionRequest, getInbox, getInboxItem, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from 'armada-ai-client';
+import type { CliPermissionRequest, InboxItem, ModelAlert, WebSocketMessage } from 'armada-ai-client/types/models';
+import type { BlackBoxEntry } from 'armada-ai-client/types/blackbox';
 
-vi.mock('@armada/client', () => ({ getInbox: vi.fn(), decideCliPermissionRequest: vi.fn(), retryMissionLanding: vi.fn(), getMissionBlackBoxBrief: vi.fn(), getMissionBlackBox: vi.fn(), applyModelAlertAction: vi.fn(), ignoreModelAlert: vi.fn(), apiErrorMessage: (_e: unknown, f: string) => f }));
+vi.mock('armada-ai-client', () => ({ ApiError: class ApiError extends Error { status = 0; }, getInboxItem: vi.fn(), getEmployee: vi.fn(() => Promise.reject(new Error('not read'))), answerInboxItem: vi.fn(), snoozeInboxItem: vi.fn(), getInbox: vi.fn(), decideCliPermissionRequest: vi.fn(), retryMissionLanding: vi.fn(), getMissionBlackBoxBrief: vi.fn(), getMissionBlackBox: vi.fn(), applyModelAlertAction: vi.fn(), ignoreModelAlert: vi.fn(), apiErrorMessage: (_e: unknown, f: string) => f }));
 const handlers = new Set<(msg: WebSocketMessage) => void>();
 vi.mock('../context/WebSocketContext', () => ({
   useWebSocket: () => ({
@@ -22,6 +22,7 @@ vi.mock('../context/LocaleContext', () => ({
     formatRelativeTime: (v: string) => v, formatDateTime: (v: string) => v,
   }),
 }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { user: { id: 'usr_1' } }, isAdmin: false, isTenantAdmin: false }) }));
 const notificationState: { notifications: Array<Record<string, unknown>>; unreadCount: number } = { notifications: [], unreadCount: 0 };
 const pushToast = vi.fn();
 vi.mock('../context/NotificationContext', () => ({
@@ -39,9 +40,10 @@ function Probe() {
 
 describe('Needs You approvals (F15)', () => {
   it('lists pending Ask proposals and deployment approvals under Waiting for your approval, with links', async () => {
+    vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' } } as never);
     vi.mocked(getInbox).mockResolvedValue([
       item('failed', 'Failed: Append line', '/missions/msn_1', 'Critical'),
-      item('ask_proposal', 'Ask approval: Dispatch voyage Fix login to vessel gateway', '/ask/ath_1'),
+      item('proposal', 'Ask approval: Dispatch voyage Fix login to vessel gateway', '/ask/ath_1'),
       { ...item('deployment_approval', 'Deployment awaiting approval: Production', '/deployments/dpl_1'), entityName: 'Production', environmentName: 'Production', deploymentTitle: 'Release 2.3 hotfix' },
     ]);
 
@@ -54,7 +56,7 @@ describe('Needs You approvals (F15)', () => {
     );
 
     const approvals = await screen.findByRole('region', { name: 'Waiting for your approval' });
-    expect(within(approvals).getByText('Ask approval: Dispatch voyage Fix login to vessel gateway')).toBeInTheDocument();
+    const card = await within(approvals).findByRole('group', { name: 'Request: Dispatch voyage Fix login to vessel gateway' });
     // Environment first, deployment title second: the same label as the TUI and the approval confirm dialog.
     expect(within(approvals).getByText('Deploy to Production: Release 2.3 hotfix')).toBeInTheDocument();
     expect(within(approvals).queryByText('Deployment awaiting approval: Production')).not.toBeInTheDocument();
@@ -63,8 +65,9 @@ describe('Needs You approvals (F15)', () => {
     const interventions = screen.getByRole('region', { name: 'Needs intervention' });
     expect(within(interventions).getByText('Failed: Append line')).toBeInTheDocument();
 
-    fireEvent.click(within(approvals).getByRole('button', { name: 'Open conversation' }));
-    expect(screen.getByTestId('location').textContent).toBe('/ask/ath_1');
+    expect(within(card).getByRole('button', { name: 'Snooze' })).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('link', { name: 'Open conversation' }));
+    expect(screen.getByTestId('location').textContent).toBe('/conversations/ath_1');
   });
 });
 
@@ -86,7 +89,7 @@ describe('Needs You background failures', () => {
 describe('Needs You CLI tool permission requests', () => {
   const request: CliPermissionRequest = {
     id: 'cpr_1', toolName: 'Bash', summaryText: 'rm -rf build', inputText: '{"command":"rm -rf build"}', suggestedRule: 'Bash(rm -rf build)',
-    status: 'Pending', captainId: 'cpt_1', captainName: 'Ada', threadId: 'ath_9', expiresUtc: new Date(Date.now() + 120000).toISOString(),
+    status: 'Pending', captainId: 'cpt_1', captainName: 'Ada', conversationId: 'ath_9', expiresUtc: new Date(Date.now() + 120000).toISOString(),
     canDecide: true, canRemember: false,
   };
   const cliItem = (overrides: Partial<CliPermissionRequest> = {}): InboxItem => ({
@@ -116,27 +119,27 @@ describe('Needs You CLI tool permission requests', () => {
     renderInbox();
 
     const approvals = await screen.findByRole('region', { name: 'Waiting for your approval' });
-    expect(within(approvals).getByText('CLI permission: Bash rm -rf build')).toBeInTheDocument();
+    expect(within(approvals).getByRole('group', { name: 'Command: Bash' })).toBeInTheDocument();
     expect(within(approvals).getByText('rm -rf build')).toBeInTheDocument();
     expect(within(approvals).getByText(/^Expires in \d+:\d\d$/)).toBeInTheDocument();
-    // CanRemember is false: no Allow and remember; no plain link button either, the decisions are inline.
-    expect(within(approvals).queryByRole('button', { name: 'Allow and remember' })).not.toBeInTheDocument();
-    expect(within(approvals).queryByRole('button', { name: 'Open request' })).not.toBeInTheDocument();
+    // CanRemember is false: nothing lasting is offered; the decisions are inline.
+    expect(within(approvals).queryByRole('button', { name: 'Approve and allow from now on' })).not.toBeInTheDocument();
 
-    fireEvent.click(within(approvals).getByRole('button', { name: 'Allow once' }));
+    fireEvent.click(within(approvals).getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(decideCliPermissionRequest).toHaveBeenCalledWith('cpr_1', { decision: 'AllowOnce' }));
     // Deciding inline does not navigate away.
     expect(screen.getByTestId('location').textContent).toBe('/inbox');
     await waitFor(() => expect(getInbox).toHaveBeenCalledTimes(2));
   });
 
-  it('links to the request when the user cannot decide it', async () => {
+  it('says who may decide when the user cannot decide it, and links to the conversation', async () => {
     vi.mocked(getInbox).mockResolvedValue([cliItem({ canDecide: false })]);
     renderInbox();
     const approvals = await screen.findByRole('region', { name: 'Waiting for your approval' });
-    expect(within(approvals).queryByRole('button', { name: 'Allow once' })).not.toBeInTheDocument();
-    fireEvent.click(within(approvals).getByRole('button', { name: 'Open request' }));
-    expect(screen.getByTestId('location').textContent).toBe('/server?tab=cli-permissions&request=cpr_1');
+    expect(within(approvals).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(within(approvals).getByText('Waiting for somebody who may decide.')).toBeInTheDocument();
+    fireEvent.click(within(approvals).getByRole('link', { name: 'ath_9' }));
+    expect(screen.getByTestId('location').textContent).toBe('/conversations/ath_9');
   });
 
   it('reloads when a cli_permission event arrives', async () => {
@@ -145,7 +148,7 @@ describe('Needs You CLI tool permission requests', () => {
     await screen.findByText('You are all caught up.');
     await waitFor(() => expect(handlers.size).toBeGreaterThan(0));
     act(() => { handlers.forEach((h) => h({ type: 'cli_permission.requested', data: { requestId: 'cpr_1', status: 'Pending', request: { id: 'cpr_1' } } })); });
-    expect(await screen.findByText('CLI permission: Bash rm -rf build')).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Command: Bash' })).toBeInTheDocument();
   });
 });
 
@@ -241,11 +244,11 @@ describe('Needs You failure rows: black box actions', () => {
     await waitFor(() => expect(pushToast).toHaveBeenCalledWith('error', 'This mission has no black box entry yet.'));
   });
 
-  it('opens Ask Armada with the black box prompt', async () => {
+  it('opens Executives with the black box prompt', async () => {
     renderInbox();
     const interventions = await screen.findByRole('region', { name: 'Needs intervention' });
-    fireEvent.click(within(interventions).getByRole('button', { name: 'Ask Armada' }));
-    expect(screen.getByTestId('location').textContent).toBe(`/ask?prompt=${encodeURIComponent('Show me the pertinent details from the black box for mission msn_1 and give me your opinion on why it failed and what could have been done differently')}`);
+    fireEvent.click(within(interventions).getByRole('button', { name: 'Ask an executive' }));
+    expect(screen.getByTestId('location').textContent).toBe(`/executives?prompt=${encodeURIComponent('Show me the pertinent details from the black box for mission msn_1 and give me your opinion on why it failed and what could have been done differently')}`);
   });
 
   it('offers no black box actions on approval rows', async () => {

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { DeploymentEnvironment } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { DeploymentEnvironment } from 'armada-ai-client/types/models';
 import WorkLayout from '../app/(app)/(work)/_layout';
 import DeliveryRoute from '../app/(app)/(work)/delivery';
 import EnvironmentRoute from '../app/(app)/(work)/environments/[id]';
@@ -10,7 +10,7 @@ import { environmentPayload, newEnvironmentValues } from '../screens/delivery/en
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 import { rowActionTarget } from '../test/a11y';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 const api = client as jest.Mocked<typeof client>;
 

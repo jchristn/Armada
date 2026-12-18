@@ -27,7 +27,7 @@ namespace Armada.Core.Database
 
         /// <inheritdoc />
         public Task<EnumerationResult<CaptainSelectionWaitingItem>> EnumerateActionableWaitsAsync(string? tenantId, string? userId, IReadOnlyList<string> reasonCodes,
-            DateTime waitingSinceBeforeUtc, PagedQuery? page = null, CancellationToken token = default)
+            DateTime waitingSinceBeforeUtc, PagedQuery? page = null, CancellationToken token = default, IReadOnlyCollection<string>? excludeMissionIds = null)
         {
             ArgumentNullException.ThrowIfNull(reasonCodes);
             page ??= new PagedQuery(25);
@@ -37,6 +37,8 @@ namespace Armada.Core.Database
             return _Connector.RunAsync(async connection =>
             {
                 string[] reasons = Enumerable.Range(0, reasonCodes.Count).Select(i => "@reason" + i).ToArray();
+                Dictionary<string, string> excluded = new Dictionary<string, string>();
+                string? exclusion = ExcludedIds.Condition("d.mission_id", excludeMissionIds, (name, value) => excluded[name] = value);
                 // Only Enforce blocks on usage; Observe waits come from legacy routing. The latest decision per mission (by evaluated time, then id) must itself be the waiting one; a later
                 // admission or a different waiting state replaces the item. Waiting decisions are deduplicated by
                 // material state, so evaluated_utc is when the current state began.
@@ -44,11 +46,13 @@ namespace Armada.Core.Database
                     + " WHERE m.status='Pending' AND d.outcome='" + CaptainSelectionOutcomes.Waiting + "' AND d.mode='" + UsageSelectionModeEnum.Enforce + "'"
                     + " AND d.primary_reason_code IN (" + String.Join(",", reasons) + ") AND d.evaluated_utc<@cutoff"
                     + (tenantId == null ? "" : " AND d.tenant_id=@tenant") + (userId == null ? "" : " AND m.user_id=@user")
+                    + (exclusion == null ? "" : " AND " + exclusion)
                     + " AND NOT EXISTS (SELECT 1 FROM captain_selection_decisions n WHERE n.tenant_id=d.tenant_id AND n.mission_id=d.mission_id"
                     + " AND (n.evaluated_utc>d.evaluated_utc OR (n.evaluated_utc=d.evaluated_utc AND n.id>d.id)))";
                 void Bind(DbCommand command)
                 {
                     Add(command, "@cutoff", Utc(waitingSinceBeforeUtc));
+                    foreach (KeyValuePair<string, string> id in excluded) Add(command, id.Key, id.Value);
                     if (tenantId != null) Add(command, "@tenant", tenantId);
                     if (userId != null) Add(command, "@user", userId);
                     for (int index = 0; index < reasons.Length; index++) Add(command, reasons[index], reasonCodes[index]);

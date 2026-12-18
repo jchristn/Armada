@@ -1,6 +1,6 @@
-import { cancelVoyage, createMission, getMission, getVoyage, getVoyageBlockers, listMissions, purgeVoyage } from '@armada/client';
+import { cancelVoyage, createMission, getMission, getVoyage, getVoyageBlockers, listMissions, purgeVoyage } from 'armada-ai-client';
 import { BLOCKER_REASON_LABEL, blockersByMission } from '@dashboard/lib/voyageBlockers';
-import { listAll } from '@armada/client/paging';
+import { listAll } from 'armada-ai-client/paging';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
 import {
   formatDeliveryMode,
@@ -15,7 +15,7 @@ import { describeCaptainTarget } from '@dashboard/lib/captainTarget';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
 import { useLoginLookup } from '../../data/useLoginLookup';
 import { assignmentPath, assignmentText } from './voyage/voyageAssignments';
-import type { EnumerationResult, Mission, MissionPlaybookSnapshot, Voyage, VoyageBlockerReport, VoyageProgress } from '@armada/client/types/models';
+import type { EnumerationResult, Mission, MissionPlaybookSnapshot, Voyage, VoyageBlockerReport, VoyageProgress } from 'armada-ai-client/types/models';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';

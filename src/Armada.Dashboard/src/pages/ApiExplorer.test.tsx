@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { CONTRACT_HEADER, CONTRACT_VERSION } from '@armada/client/contract';
+import { CONTRACT_HEADER, CONTRACT_VERSION } from 'armada-ai-client/contract';
 import ApiExplorer from './ApiExplorer';
-import { getRequestHistoryEntry, listRequestHistory } from '@armada/client';
+import { getRequestHistoryEntry, listRequestHistory } from 'armada-ai-client';
 
 const translate = (text: string, params?: Record<string, string | number | null | undefined>) => {
   if (!params) return text;
@@ -12,8 +12,9 @@ const translate = (text: string, params?: Record<string, string | number | null 
   );
 };
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getClientBaseUrl: () => '',
+  sendElevated: (send: (headers: Record<string, string>) => Promise<Response>) => send({}),
   listRequestHistory: vi.fn(),
   getRequestHistoryEntry: vi.fn(),
 }));

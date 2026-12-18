@@ -111,7 +111,7 @@ separate credentials, and each request location belongs to exactly one of them:
 | Route | Proxy session is read from (first present wins) | Belongs to the Admiral and is relayed untouched |
 | --- | --- | --- |
 | `/proxy-api/*` | `X-Armada-Proxy-Session`, then `Authorization: Bearer <proxy token>`, then the `armada_proxy_session` cookie | nothing (proxy-local routes are never relayed) |
-| `/api/v1/*` (relayed) | `X-Armada-Proxy-Session`, then the cookie | `Authorization`, `X-Token`, `X-Api-Key` |
+| `/api/v1/*` (relayed) | `X-Armada-Proxy-Session`, then the cookie | `Authorization`, `X-Token` |
 | `/ws` (relayed) | `X-Armada-Proxy-Session` on the upgrade, then a `Sec-WebSocket-Protocol` entry `armada-proxy-session.<base64url(token)>`, then the cookie | the query string (`?token=`), `armada-token.<base64url>` and `armada` subprotocol entries |
 | `/dashboard*` | `X-Armada-Proxy-Session`, then the cookie | n/a |
 
@@ -331,19 +331,26 @@ The relay transport is generic, but remote policy is still explicit.
 These paths are blocked for every method:
 
 - `/api/v1/server/stop`
+- `/api/v1/server/restart`, `/api/v1/server/rebuild` and `/api/v1/server/rollback` (from 2.0.0; the status of a rebuild,
+  `GET /api/v1/server/rebuild/status`, can still be read)
 - `/api/v1/server/reset`
 - `/api/v1/restore`
+- `/api/v1/account/password` (from 2.0.0)
 - `/api/v1/status/shutdown` and `/api/v1/status/factory-reset` (legacy paths the Admiral no longer serves; still
   blocked defensively)
 
 ### Write-blocked administrative families
 
-Non-`GET` and non-`HEAD` requests are blocked for:
+Requests that are not reads are blocked for the families below. `GET`, `HEAD` and a list read with
+`POST .../enumerate` are reads.
 
 - `/api/v1/settings*`
 - `/api/v1/tenants*`
 - `/api/v1/users*`
 - `/api/v1/credentials*`
+
+Blocking `credentials` writes also blocks showing a token again (`POST /api/v1/credentials/{id}/reveal`) and lending one
+(`PUT /api/v1/credentials/{id}/approvals`): do these on the Admiral directly.
 
 `POST /api/v1/tenants/lookup` (and `POST /api/v1/authenticate`) stay allowed so users can sign in to the selected
 deployment through the proxy.
@@ -365,7 +372,8 @@ Admiral therefore applies the same list (`RelayedRoutePolicy` in `Armada.Core`, 
 that arrives through its tunnel:
 
 - A relayed request to a blocked route gets `403` with `Error` `Forbidden`, whatever the caller's role.
-- A command on a relayed socket that does what a blocked route does (`stop_server`, `restore`) gets `command.error` with
+- A command on a relayed socket that does what a blocked route does (`stop_server`,
+  `restart_server`, `rebuild_server`, `rollback_server`, `restore`, `reveal_credential`) gets `command.error` with
   code `Forbidden`.
 
 The Admiral recognizes relayed traffic by a header, `X-Armada-Relay-Mark`, that its own relay adds with a secret made at

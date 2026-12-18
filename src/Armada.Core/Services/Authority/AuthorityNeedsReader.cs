@@ -1,0 +1,327 @@
+namespace Armada.Core.Services.Authority
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Text.Json;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Authorization;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Settings;
+
+    /// <summary>
+    /// Works out which authorities a tool call needs, and what they concern, from the tool's declaration and arguments. What
+    /// cannot be read stays unknown, and only an item that is not narrowed there covers it.
+    /// </summary>
+    internal sealed class AuthorityNeedsReader
+    {
+        #region Private-Members
+
+        private static readonly JsonSerializerOptions _Json = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        private readonly DatabaseDriver _Database;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        internal AuthorityNeedsReader(DatabaseDriver database)
+        {
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
+        }
+
+        #endregion
+
+        #region Internal-Members
+
+        internal const string FreezeTool = "freeze";
+
+        internal ArmadaSettings? Settings { get; set; } = null;
+
+        #endregion
+
+        #region Internal-Methods
+
+        internal async Task<AuthorityNeeds> ReadAsync(AuthorityAct act, string tenantId, string? employeeId, CancellationToken token)
+        {
+            AuthorityNeeds needs = new AuthorityNeeds();
+            AuthorizationRequirement? requirement = act.Requirement;
+            if (requirement == null) return needs;
+            AuthorityToolArguments? args = AuthorityToolArguments.Read(act.Json);
+            bool read = requirement.ActionClass == ToolActionClassEnum.Read;
+            if (act.Name == FreezeTool)
+            {
+                needs.Target = await ReadFreezeAsync(act.Json, tenantId, employeeId, token).ConfigureAwait(false);
+                return needs;
+            }
+
+            if (args == null)
+            {
+                // The handler may read what this reader could not, so nothing covers the call.
+                return needs;
+            }
+
+            if (String.Equals(requirement.ResourceType, "Employee", StringComparison.Ordinal))
+            {
+                await ReadEmployeeAsync(needs, requirement.Authority, args, tenantId, employeeId, read, token).ConfigureAwait(false);
+                return needs;
+            }
+
+            if (!requirement.Authority.HasValue) return needs;
+
+            // Work that runs without asking is never an employee's to start.
+            if (args.ApprovalOptions != null && (args.ApprovalOptions.ApproveAll || args.ApprovalOptions.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve)) return needs;
+
+            AuthorityDemand demand = new AuthorityDemand(requirement.Authority.Value) { AddsWork = act.Name != "cancel_mission" && act.Name != "cancel_voyage" && act.Name != "update_mission" };
+            needs.Demands.Add(demand);
+            if (requirement.Authority.Value == AuthorityKindEnum.CreateVessel)
+            {
+                demand.With(AuthorityScopeKindEnum.Account, AccountOf(args.RepoUrl));
+                return needs;
+            }
+
+            LandingModeEnum? landing = await AddPlaceAsync(demand, args, tenantId, token).ConfigureAwait(false);
+
+            // Landing by pull request publishes a proposal and merges nothing, unless the pull requests merge by themselves.
+            if (requirement.Authority.Value == AuthorityKindEnum.Land && String.Equals(requirement.ResourceType, "Mission", StringComparison.Ordinal) && landing == LandingModeEnum.PullRequest)
+            {
+                if (!await MergesPullRequestsAsync(args.MissionId, tenantId, token).ConfigureAwait(false)) needs.Demands.Clear();
+                AuthorityDemand open = new AuthorityDemand(AuthorityKindEnum.OpenPullRequest);
+                foreach (AuthorityScopeKindEnum place in new[] { AuthorityScopeKindEnum.Vessel, AuthorityScopeKindEnum.Fleet })
+                {
+                    if (demand.Subjects.TryGetValue(place, out List<string>? ids)) ids.ForEach(id => open.With(place, id));
+                }
+
+                needs.Demands.Add(open);
+            }
+
+            if (requirement.Authority.Value == AuthorityKindEnum.Dispatch) await AddChoicesAsync(needs, args, tenantId, token).ConfigureAwait(false);
+            return needs;
+        }
+
+        // The vessel a call concerns, or null when the arguments name none or more than one.
+        internal async Task<string?> ReadVesselIdAsync(string? json, string tenantId, CancellationToken token)
+        {
+            AuthorityToolArguments? args = AuthorityToolArguments.Read(json);
+            if (args == null) return null;
+            AuthorityDemand demand = new AuthorityDemand(AuthorityKindEnum.Dispatch);
+            await AddPlaceAsync(demand, args, tenantId, token).ConfigureAwait(false);
+            return demand.Subjects.TryGetValue(AuthorityScopeKindEnum.Vessel, out List<string>? vessels) ? vessels[0] : null;
+        }
+
+        // What choosing a captain concerns.
+        internal static void Describe(AuthorityDemand demand, Captain captain, bool withModel = true)
+        {
+            demand.With(AuthorityScopeKindEnum.Captain, captain.Id).With(AuthorityScopeKindEnum.Login, captain.LoginId).With(AuthorityScopeKindEnum.Runtime, captain.Runtime.ToString());
+            if (withModel) demand.With(AuthorityScopeKindEnum.Model, captain.Model);
+            demand.With(AuthorityScopeKindEnum.Tier, (captain.Tier ?? captain.ProfileTier)?.ToString());
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task ReadEmployeeAsync(AuthorityNeeds needs, AuthorityKindEnum? kind, AuthorityToolArguments args, string tenantId, string? selfId, bool read, CancellationToken token)
+        {
+            if (kind == AuthorityKindEnum.Hire)
+            {
+                needs.Target = selfId != null && String.Equals(args.ParentEmployeeId, selfId, StringComparison.Ordinal) ? AuthorityTargetEnum.Below : AuthorityTargetEnum.Outside;
+                List<DutyEnum?> duties = args.Duties == null || args.Duties.Count == 0 ? new List<DutyEnum?> { null } : args.Duties.Distinct().Select(d => (DutyEnum?)d).ToList();
+                foreach (DutyEnum? duty in duties)
+                {
+                    AuthorityDemand hire = new AuthorityDemand(AuthorityKindEnum.Hire).With(AuthorityScopeKindEnum.Duty, duty?.ToString());
+                    hire.With(AuthorityScopeKindEnum.Captain, args.DefaultCaptainId);
+                    needs.Demands.Add(hire);
+                }
+
+                return;
+            }
+
+            if (String.IsNullOrEmpty(args.EmployeeId) && String.IsNullOrEmpty(args.Name)) return;
+            Employee? target = !String.IsNullOrEmpty(args.EmployeeId)
+                ? await _Database.Employees.ReadAsync(tenantId, args.EmployeeId, token).ConfigureAwait(false)
+                : read ? await _Database.Employees.ReadByNameAsync(tenantId, args.Name!, token).ConfigureAwait(false) : null;
+            List<Employee> chain = target == null ? new List<Employee>() : await _Database.Employees.EnumerateChainAsync(tenantId, target.Id, token).ConfigureAwait(false);
+            needs.Target = await PlaceAsync(target, chain, tenantId, selfId, token).ConfigureAwait(false);
+            AuthorityDemand? demand = null;
+            if (kind.HasValue) demand = new AuthorityDemand(kind.Value);
+            else if (read && needs.Target == AuthorityTargetEnum.Outside) demand = new AuthorityDemand(AuthorityKindEnum.ReadAcross);
+            if (demand == null) return;
+
+            // Retuning changes a definition. A move, another owner or another audience is no part of it.
+            if (kind == AuthorityKindEnum.Retune && args.ChangesPlace) return;
+
+            // Who takes over the reports of a retired employee must be below the caller too.
+            if (kind == AuthorityKindEnum.Retire && !String.IsNullOrEmpty(args.SuccessorId) && !String.Equals(args.SuccessorId, selfId, StringComparison.Ordinal))
+            {
+                List<Employee> successorChain = await _Database.Employees.EnumerateChainAsync(tenantId, args.SuccessorId, token).ConfigureAwait(false);
+                if (!successorChain.Any(e => String.Equals(e.Id, selfId, StringComparison.Ordinal))) needs.Target = AuthorityTargetEnum.Outside;
+            }
+
+            if (target != null) demand.With(AuthorityScopeKindEnum.Subtree, target.Id);
+            foreach (Employee above in chain) demand.With(AuthorityScopeKindEnum.Subtree, above.Id);
+            needs.Demands.Add(demand);
+        }
+
+        // Whom a freeze would stop. A tenant, the server and a lineage of nobody below are no place in the tree, so a person decides.
+        private async Task<AuthorityTargetEnum> ReadFreezeAsync(string? json, string tenantId, string? selfId, CancellationToken token)
+        {
+            FreezeRequest? request = null;
+            try
+            {
+                request = String.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<FreezeRequest>(json, _Json);
+            }
+            catch (JsonException)
+            {
+                return AuthorityTargetEnum.None;
+            }
+
+            string? targetId = request?.ScopeId?.Trim();
+            if (String.IsNullOrEmpty(targetId)) return AuthorityTargetEnum.None;
+            bool lineage = request!.Scope == FreezeScopeEnum.Lineage;
+            if (!lineage && request.Scope != FreezeScopeEnum.Employee && request.Scope != FreezeScopeEnum.Subtree) return AuthorityTargetEnum.None;
+            if (lineage) targetId = (await _Database.Lineages.ReadAsync(targetId, token).ConfigureAwait(false))?.RootEmployeeId;
+            Employee? target = targetId == null ? null : await _Database.Employees.ReadAsync(tenantId, targetId, token).ConfigureAwait(false);
+            List<Employee> chain = target == null ? new List<Employee>() : await _Database.Employees.EnumerateChainAsync(tenantId, target.Id, token).ConfigureAwait(false);
+            AuthorityTargetEnum place = await PlaceAsync(target, chain, tenantId, selfId, token).ConfigureAwait(false);
+            return lineage && place != AuthorityTargetEnum.Below ? AuthorityTargetEnum.None : place;
+        }
+
+        private async Task<AuthorityTargetEnum> PlaceAsync(Employee? target, List<Employee> chain, string tenantId, string? selfId, CancellationToken token)
+        {
+            if (target == null || String.IsNullOrEmpty(selfId)) return AuthorityTargetEnum.Outside;
+            if (String.Equals(target.Id, selfId, StringComparison.Ordinal)) return AuthorityTargetEnum.OwnDefinition;
+            if (chain.Any(e => String.Equals(e.Id, selfId, StringComparison.Ordinal))) return AuthorityTargetEnum.Below;
+            List<Employee> above = await _Database.Employees.EnumerateChainAsync(tenantId, selfId, token).ConfigureAwait(false);
+            return above.Any(e => String.Equals(e.Id, target.Id, StringComparison.Ordinal)) ? AuthorityTargetEnum.OwnDefinition : AuthorityTargetEnum.Outside;
+        }
+
+        private async Task<bool> MergesPullRequestsAsync(string? missionId, string tenantId, CancellationToken token)
+        {
+            Mission? mission = String.IsNullOrEmpty(missionId) ? null : await _Database.Missions.ReadAsync(tenantId, missionId, token).ConfigureAwait(false);
+            Voyage? voyage = String.IsNullOrEmpty(mission?.VoyageId) ? null : await _Database.Voyages.ReadAsync(tenantId, mission.VoyageId, token).ConfigureAwait(false);
+            return voyage?.AutoMergePullRequests ?? Settings?.AutoMergePullRequests ?? false;
+        }
+
+        // Returns the landing mode in effect, or null when the call has no one place.
+        private async Task<LandingModeEnum?> AddPlaceAsync(AuthorityDemand demand, AuthorityToolArguments args, string tenantId, CancellationToken token)
+        {
+            // A call whose arguments lead to several vessels has no one place, so it stays unknown.
+            HashSet<string> places = new HashSet<string>(StringComparer.Ordinal);
+            LandingModeEnum? landing = args.LandingMode;
+            if (!String.IsNullOrEmpty(args.VesselId)) places.Add(args.VesselId);
+            string? voyageId = args.VoyageId;
+            string? missionId = args.MissionId;
+            if (!String.IsNullOrEmpty(args.EntryId))
+            {
+                MergeEntry? entry = await _Database.MergeEntries.ReadAsync(tenantId, args.EntryId, token).ConfigureAwait(false);
+                if (entry == null) return null;
+                if (String.IsNullOrEmpty(entry.VesselId)) return null;
+                places.Add(entry.VesselId);
+                missionId ??= entry.MissionId;
+            }
+
+            if (!String.IsNullOrEmpty(missionId))
+            {
+                Mission? mission = await _Database.Missions.ReadAsync(tenantId, missionId, token).ConfigureAwait(false);
+                if (mission == null || String.IsNullOrEmpty(mission.VesselId)) return null;
+                places.Add(mission.VesselId);
+                voyageId ??= mission.VoyageId;
+            }
+
+            if (!String.IsNullOrEmpty(voyageId))
+            {
+                Voyage? voyage = await _Database.Voyages.ReadAsync(tenantId, voyageId, token).ConfigureAwait(false);
+                if (voyage == null) return null;
+                landing ??= voyage.LandingMode;
+                if (places.Count == 0)
+                {
+                    List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(tenantId, voyageId, token).ConfigureAwait(false);
+                    foreach (Mission mission in missions)
+                    {
+                        if (String.IsNullOrEmpty(mission.VesselId)) return null;
+                        places.Add(mission.VesselId);
+                    }
+                }
+            }
+
+            if (places.Count != 1) return null;
+            Vessel? vessel = await _Database.Vessels.ReadAsync(tenantId, places.First(), token).ConfigureAwait(false);
+            if (vessel == null) return null;
+            demand.With(AuthorityScopeKindEnum.Vessel, vessel.Id).With(AuthorityScopeKindEnum.Fleet, vessel.FleetId);
+            LandingModeEnum effective = landing ?? EffectiveLanding.Configured(null, vessel, Settings);
+            demand.With(AuthorityScopeKindEnum.LandingMode, effective.ToString());
+            return effective;
+        }
+
+        private async Task AddChoicesAsync(AuthorityNeeds needs, AuthorityToolArguments args, string tenantId, CancellationToken token)
+        {
+            foreach (string name in new[] { args.PipelineId, args.Pipeline }.Where(n => !String.IsNullOrWhiteSpace(n)).Select(n => n!))
+            {
+                Pipeline? pipeline = await _Database.Pipelines.ReadAsync(name, token).ConfigureAwait(false) ?? await _Database.Pipelines.ReadByNameAsync(tenantId, name, token).ConfigureAwait(false);
+                needs.Demands.Add(new AuthorityDemand(AuthorityKindEnum.ChoosePipeline).With(AuthorityScopeKindEnum.Pipeline, pipeline?.Id).With(AuthorityScopeKindEnum.Pipeline, pipeline?.Name));
+            }
+
+            List<AuthorityToolMission> missions = new List<AuthorityToolMission>(args.Missions ?? new List<AuthorityToolMission>());
+            missions.Add(new AuthorityToolMission { RequestedCaptainId = args.RequestedCaptainId, CaptainTarget = args.CaptainTarget, Tier = args.Tier });
+            foreach (AuthorityToolMission mission in missions)
+            {
+                if (mission == null) continue;
+                if (!String.IsNullOrWhiteSpace(mission.RequestedCaptainId)) await AddCaptainAsync(needs, new CaptainTarget { CaptainId = mission.RequestedCaptainId }, null, tenantId, token).ConfigureAwait(false);
+                if (mission.CaptainTarget != null) await AddCaptainAsync(needs, mission.CaptainTarget, null, tenantId, token).ConfigureAwait(false);
+                if (mission.Tier.HasValue) await AddCaptainAsync(needs, null, mission.Tier, tenantId, token).ConfigureAwait(false);
+            }
+
+            foreach (CaptainAssignmentOverride assignment in args.CaptainAssignments ?? new List<CaptainAssignmentOverride>())
+            {
+                if (assignment == null) continue;
+                CaptainTarget? target = assignment.ToTarget();
+                if (target != null) await AddCaptainAsync(needs, target, null, tenantId, token).ConfigureAwait(false);
+                if (assignment.FallbackTier.HasValue) await AddCaptainAsync(needs, null, assignment.FallbackTier, tenantId, token).ConfigureAwait(false);
+            }
+        }
+
+        private async Task AddCaptainAsync(AuthorityNeeds needs, CaptainTarget? target, CaptainTierEnum? tier, string tenantId, CancellationToken token)
+        {
+            AuthorityDemand demand = new AuthorityDemand(AuthorityKindEnum.ChooseCaptain);
+            needs.Demands.Add(demand);
+            demand.With(AuthorityScopeKindEnum.Tier, tier?.ToString());
+            if (target == null) return;
+            demand.With(AuthorityScopeKindEnum.Model, target.Model);
+            if (!String.IsNullOrEmpty(target.CaptainId))
+            {
+                Captain? captain = await _Database.Captains.ReadAsync(tenantId, target.CaptainId, token).ConfigureAwait(false);
+                if (captain == null) return;
+                Describe(demand, captain, String.IsNullOrEmpty(target.Model));
+                return;
+            }
+
+            demand.With(AuthorityScopeKindEnum.Login, target.LoginId);
+            if (!String.IsNullOrEmpty(target.LoginId))
+            {
+                RuntimeLogin? login = await _Database.RuntimeLogins.ReadAsync(tenantId, target.LoginId, token).ConfigureAwait(false);
+                demand.With(AuthorityScopeKindEnum.Runtime, login?.Runtime.ToString());
+                return;
+            }
+
+            demand.With(AuthorityScopeKindEnum.Runtime, target.Runtime?.ToString());
+        }
+
+        private static string? AccountOf(string? repoUrl)
+        {
+            if (String.IsNullOrWhiteSpace(repoUrl)) return null;
+            string text = repoUrl.Trim();
+            int scheme = text.IndexOf("://", StringComparison.Ordinal);
+            int colon = text.IndexOf(':');
+            string path;
+            if (scheme >= 0) path = Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) && !uri.IsFile ? uri.AbsolutePath : String.Empty;
+            else path = colon > 1 && text.IndexOf('@') >= 0 ? text.Substring(colon + 1) : String.Empty;
+            string[] parts = path.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length >= 2 ? parts[0] : null;
+        }
+
+        #endregion
+    }
+}

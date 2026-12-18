@@ -1,9 +1,9 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createPromptTemplate, listPromptTemplates, resetPromptTemplate } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { createPromptTemplate, listPromptTemplates, resetPromptTemplate } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { PROMPT_TEMPLATE_CATEGORIES } from '../lib/configuration';
-import type { PromptTemplate } from '@armada/client/types/models';
+import type { PromptTemplate } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';

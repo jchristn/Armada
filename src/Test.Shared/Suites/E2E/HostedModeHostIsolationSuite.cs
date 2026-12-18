@@ -291,6 +291,9 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(200, (int)login.StatusCode, "admin sign-in");
             AuthenticateResult session = await JsonHelper.DeserializeAsync<AuthenticateResult>(login).ConfigureAwait(false);
             admin.DefaultRequestHeaders.Add("X-Token", session.Token);
+            HttpResponseMessage elevate = await admin.PostAsync("/api/v1/account/elevate", JsonHelper.ToJsonContent(new { Password = adminPassword })).ConfigureAwait(false);
+            AssertEqual(200, (int)elevate.StatusCode, "admin elevation");
+            admin.DefaultRequestHeaders.Add(Armada.Core.Services.ElevationService.HeaderName, (await JsonHelper.DeserializeAsync<ElevationResult>(elevate).ConfigureAwait(false)).Elevation);
             return admin;
         }
 

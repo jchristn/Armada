@@ -251,7 +251,7 @@ namespace Test.Shared.Suites.E2E
                     string[] types = new[] { "pipelines", "playbooks", "prompt_templates", "workflow_profiles", "project_profiles", "skills", "harbors", "model_endpoints", "missions", "voyages" };
                     foreach (string type in types)
                     {
-                        McpToolCallResult result = await mcp.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = type, maxResults = 2, includeDescription = true })).ConfigureAwait(false);
+                        McpToolCallResult result = await mcp.CallToolResultAsync("enumerate", (type is "playbooks" or "prompt_templates" or "missions" or "voyages") ? JsonHelper.Serialize(new { entityType = type, maxResults = 2, includeDescription = true }) : JsonHelper.Serialize(new { entityType = type, maxResults = 2 })).ConfigureAwait(false);
                         AssertFalse(result.IsError, type + ": " + result.Text);
                         foreach (string field in new[] { "maxResults", "skip", "continuationToken", "totalRecords", "objects" })
                             AssertTrue(result.Text.Contains("\"" + field + "\"", StringComparison.OrdinalIgnoreCase), type + " carries " + field + ": " + result.Text);

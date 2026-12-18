@@ -192,21 +192,15 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("commit_preamble_legacy_builtin_is_upgraded_but_edits_are_kept", "Seeding upgrades the legacy built-in commit preamble and keeps operator edits", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("commit_preamble_edits_are_kept", "Seeding again keeps an edited commit preamble", TestTags.Positive, async () =>
             {
-                string legacy = "IMPORTANT: Every git commit you create MUST have a clear, descriptive commit message. The message MUST include: (1) a concise summary line stating what the commit does, and (2) a full manifest and description of what was changed -- list every file added, modified, or deleted and, for each, explain what changed and why. After that description, append the following trailers at the end of the commit message (after a blank line):";
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     LoggingModule logging = new LoggingModule();
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
                     PromptTemplate? row = await testDb.Driver.PromptTemplates.ReadByNameAsync("commit.instructions_preamble").ConfigureAwait(false);
-                    row!.Content = legacy;
-                    await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
-
-                    await templates.SeedDefaultsAsync().ConfigureAwait(false);
-                    row = await testDb.Driver.PromptTemplates.ReadByNameAsync("commit.instructions_preamble").ConfigureAwait(false);
-                    AssertEqual(PromptTemplateService.CommitInstructionsPreambleDefault, row!.Content, "legacy built-in upgraded");
+                    AssertEqual(PromptTemplateService.CommitInstructionsPreambleDefault, row!.Content, "seeded");
                     AssertNotNull(await testDb.Driver.PromptTemplates.ReadByNameAsync("commit.trailers_preamble").ConfigureAwait(false), "trailers template seeded");
 
                     row.Content = "My own commit rules.";

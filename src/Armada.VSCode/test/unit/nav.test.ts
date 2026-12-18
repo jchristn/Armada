@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { beforeEach, describe, it } from 'node:test';
 import { navModelSections } from '@dashboard/lib/navModel';
-import type { AskThread } from '@armada/client/types/models';
+import type { Conversation } from 'armada-ai-client/types/models';
 import { conversationItem } from '../../src/surfaces/ask/conversationsTree';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from '../../src/surfaces/nav/navLayout';
 import { NavNode, navPages, NavTreeProvider } from '../../src/surfaces/nav/navTree';
@@ -65,8 +65,8 @@ describe('the Manage tree', () => {
     assert.strictEqual(needsYou.description, '3');
     assert.match(String(needsYou.contextValue), /armadaNav\.hub\.needsYou\b/);
     const activity = items(nav, roots[5].el);
-    assert.deepStrictEqual(activity.map((r) => r.item.label), ['All Activity', 'API Requests', 'Events', 'Signals', 'Token Usage', 'Captain Usage', 'Concurrency']);
-    assert.deepStrictEqual(activity.map((r) => r.item.command?.arguments?.[0]), ['/activity?source=history', '/activity?source=requests', '/activity?source=events', '/activity?source=signals', '/activity?source=tokens', '/activity?source=usage-overview', '/activity?source=concurrency']);
+    assert.deepStrictEqual(activity.map((r) => r.item.label), ['All Activity', 'API Requests', 'Events', 'Signals', 'Token Usage', 'Captain Usage', 'Concurrency', 'Agent Acts', 'Lineages']);
+    assert.deepStrictEqual(activity.map((r) => r.item.command?.arguments?.[0]), ['/activity?source=history', '/activity?source=requests', '/activity?source=events', '/activity?source=signals', '/activity?source=tokens', '/activity?source=usage-overview', '/activity?source=concurrency', '/activity?source=agent-acts', '/activity?source=lineages']);
     for (const row of activity) {
       assert.strictEqual(row.item.collapsibleState, TreeItemCollapsibleState.None, 'a tab is a leaf');
       assert.ok(row.item.iconPath instanceof ThemeIcon);
@@ -102,7 +102,7 @@ describe('the Manage tree', () => {
 });
 
 describe('conversations', () => {
-  const thread = (over: Partial<AskThread> = {}): AskThread => ({ id: 'ath_1', title: 'Release plan', pinned: false, archived: false, unreadCount: 0, messageCount: 4, lastMessageUtc: '2026-11-20T10:00:00Z', summaryText: 'Planning *the* release', ...over }) as AskThread;
+  const thread = (over: Partial<Conversation> = {}): Conversation => ({ id: 'ath_1', title: 'Release plan', pinned: false, archived: false, unreadCount: 0, messageCount: 4, lastMessageUtc: '2026-11-20T10:00:00Z', summaryText: 'Planning *the* release', ...over }) as Conversation;
   const NOW = new Date('2026-11-20T12:00:00Z');
 
   it('shows a conversation with its age, unread count and state for menus, and opens it on click', () => {
@@ -164,7 +164,7 @@ describe('dashboard page routes', () => {
     assert.strictEqual(routeForId('xyz'), undefined);
     assert.strictEqual(routeArea('/activity?source=tokens'), 'activity');
     assert.strictEqual(routeArea('/'), 'overview');
-    assert.strictEqual(hostHandledRoute('/ask/ath_1'), 'armada.ask.open');
+    assert.deepStrictEqual(hostHandledRoute('/ask/ath_1'), { command: 'armada.conversations.open', args: ['ath_1'] });
     assert.strictEqual(hostHandledRoute('/askew'), undefined);
     assert.ok(!isDashboardRoute('/nowhere'));
     assert.ok(isDashboardRoute('/missions/msn_1?x=1'));

@@ -4,7 +4,7 @@
  * Strict default (on for the login and runtime modes, so "any Claude Code" never silently runs on another runtime),
  * validation, the voyage assignment form of a target, and the description shown in tables.
  */
-import type { CaptainAssignmentOverride, CaptainSelectionStrategy, CaptainTarget, CaptainTier } from '@armada/client/types/models';
+import type { CaptainAssignmentOverride, CaptainSelectionStrategy, CaptainTarget, CaptainTier } from 'armada-ai-client/types/models';
 import { runtimeLabel } from './runtimeLogins';
 
 type Translate = (message: string, params?: Record<string, string | number | null | undefined>) => string;

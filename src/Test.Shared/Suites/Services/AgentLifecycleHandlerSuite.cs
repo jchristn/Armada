@@ -467,14 +467,16 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("handle_launch_agent_async_binds_mission_scoped_mcp_token", "A mission launch carries a mission-scoped MCP token bound to the mission, owner, and captain (O-20)", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("handle_launch_agent_async_hands_over_a_run_token", "A mission launch carries a run token, which stops working when the process ends", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 using (CursorShimScope shim = CursorShimScope.Create())
                 {
                     AgentLifecycleHandler handler = CreateHandler(testDb.Driver, out ArmadaSettings settings, shim.ShimPath);
-                    SessionTokenService tokens = new SessionTokenService();
-                    handler.SetSessionTokenService(tokens);
+                    LoggingModule tokenLogging = new LoggingModule();
+                    tokenLogging.Settings.EnableConsole = false;
+                    RunTokenService tokens = new RunTokenService(testDb.Driver, tokenLogging);
+                    handler.SetRunTokenService(tokens);
                     string worktreePath = Path.Combine(Path.GetTempPath(), "armada_cursor_token_" + Guid.NewGuid().ToString("N"));
                     Directory.CreateDirectory(worktreePath);
                     try
@@ -487,53 +489,20 @@ namespace Test.Shared.Suites.Services
                             CaptainId = captain.Id,
                             BranchName = "feature/token"
                         };
+                        mission.Status = MissionStatusEnum.InProgress;
+                        await testDb.Driver.Captains.CreateAsync(captain).ConfigureAwait(false);
+                        await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
                         Dock dock = new Dock { BranchName = "feature/token", WorktreePath = worktreePath };
 
                         await handler.HandleLaunchAgentAsync(captain, mission, dock).ConfigureAwait(false);
                         string recorded = await WaitForRecordedArgsAsync(shim.ArgsFile, "token-model").ConfigureAwait(false);
                         string? tokenLine = recorded.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("ARMADA_MCP_TOKEN=", StringComparison.Ordinal));
                         AssertNotNull(tokenLine, "the captain process receives ARMADA_MCP_TOKEN");
-                        AuthContext? ctx = tokens.ValidateToken(tokenLine!.Substring("ARMADA_MCP_TOKEN=".Length));
-                        AssertNotNull(ctx, "the token is a valid session token");
-                        AssertEqual(mission.Id, ctx!.MissionId, "bound to the mission");
-                        AssertEqual(captain.Id, ctx.MissionCaptainId, "bound to the captain");
-                        AssertEqual(Constants.DefaultUserId, ctx.UserId, "acts as the mission owner");
-                        AssertNull(ctx.AskThreadId, "not an Ask thread token");
+                        string token = tokenLine!.Substring("ARMADA_MCP_TOKEN=".Length);
+                        AssertTrue(RunTokenService.IsRunToken(token), "a run token");
+                        // The shim exits at once, and with the process the token stops.
+                        AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await tokens.ResolveAsync(token).ConfigureAwait(false)).Code == RunTokenResolution.RunEndedCode, 20000).ConfigureAwait(false), "refused once the process has ended");
                         AssertFalse(Directory.Exists(Path.Combine(worktreePath, ".cursor")), "no client configuration is written into the worktree");
-                    }
-                    finally
-                    {
-                        try { Directory.Delete(worktreePath, true); } catch { }
-                    }
-                }
-            }));
-
-            cases.Add(CaseAsync("handle_launch_agent_async_no_token_when_disabled", "Mcp.MissionScopedTokens false launches without a token", TestTags.Negative, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
-                using (CursorShimScope shim = CursorShimScope.Create())
-                {
-                    AgentLifecycleHandler handler = CreateHandler(testDb.Driver, out ArmadaSettings settings, shim.ShimPath);
-                    settings.Mcp.MissionScopedTokens = false;
-                    handler.SetSessionTokenService(new SessionTokenService());
-                    string worktreePath = Path.Combine(Path.GetTempPath(), "armada_cursor_notoken_" + Guid.NewGuid().ToString("N"));
-                    Directory.CreateDirectory(worktreePath);
-                    try
-                    {
-                        Captain captain = new Captain("notoken-captain", AgentRuntimeEnum.Cursor) { Model = "notoken-model" };
-                        Mission mission = new Mission("No token mission")
-                        {
-                            TenantId = Constants.DefaultTenantId,
-                            UserId = Constants.DefaultUserId,
-                            CaptainId = captain.Id,
-                            BranchName = "feature/notoken"
-                        };
-                        Dock dock = new Dock { BranchName = "feature/notoken", WorktreePath = worktreePath };
-
-                        AssertNull(handler.MintMissionToken(captain, mission), "no token is minted when disabled");
-                        await handler.HandleLaunchAgentAsync(captain, mission, dock).ConfigureAwait(false);
-                        string recorded = await WaitForRecordedArgsAsync(shim.ArgsFile, "notoken-model").ConfigureAwait(false);
-                        AssertFalse(recorded.Contains("ARMADA_MCP_TOKEN=", StringComparison.Ordinal), "the captain process gets no token");
                     }
                     finally
                     {
@@ -1160,6 +1129,44 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, (await db.Driver.Missions.ReadAsync(seed.Mission.Id).ConfigureAwait(false))!.RedispatchAttempts);
             }));
 
+            cases.Add(CaseAsync("freeze_stops_its_missions_on_the_harbor", "A freeze with cancel kills the Harbor jobs of the missions in its scope and no other", TestTags.Positive, async () =>
+            {
+                using LineageFixture fx = await LineageFixture.CreateAsync().ConfigureAwait(false);
+                AgentLifecycleHandler handler = CreateHandler(fx.Db, out ArmadaSettings settings);
+                List<HarborMissionSeed> seeds = new List<HarborMissionSeed>();
+                List<string> killed = new List<string>();
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(fx.Db, CreateLogging()), CreateLogging(), null);
+                foreach (Employee employee in new[] { fx.Report, fx.Other })
+                {
+                    HarborMissionSeed seed = await SeedHarborMissionAsync(fx.Db, settings, AgentRuntimeEnum.ApiEndpoint, "_" + seeds.Count).ConfigureAwait(false);
+                    seed.Mission.TenantId = Constants.DefaultTenantId;
+                    seed.Mission.EmployeeId = employee.Id;
+                    await fx.Db.Missions.UpdateAsync(seed.Mission).ConfigureAwait(false);
+                    seeds.Add(seed);
+                }
+
+                handler.SetHarborConnections(manager);
+                AssertEqual(2, await handler.RestoreHarborMissionsAsync().ConfigureAwait(false));
+                foreach (HarborMissionSeed seed in seeds)
+                {
+                    await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { ProtocolVersion = Armada.Core.Harbor.HarborProtocol.Version, HarborId = seed.Dock.HarborId!, Name = "freeze", LiveJobIds = new List<string> { seed.Job.JobId } }, null, null,
+                        async (message, token) =>
+                        {
+                            if (message is not Armada.Core.Harbor.HarborKillRequest kill) return;
+                            lock (killed) killed.Add(kill.JobId);
+                            await manager.OnMessageAsync(seed.Dock.HarborId!, new Armada.Core.Harbor.HarborExited { JobId = kill.JobId, ExitCode = 137 }, token).ConfigureAwait(false);
+                        }).ConfigureAwait(false);
+                }
+
+                fx.Captains.OnStopAgent = handler.HandleStopAgentAsync;
+                fx.Freezes.Register(new FreezableMissions(fx.Db, fx.Captains, null, fx.Admiral.LandingHolds));
+                FreezeDetail placed = await fx.Freezes.PlaceAsync(fx.Admin, new FreezeRequest { Scope = FreezeScopeEnum.Subtree, ScopeId = fx.Executive.Id, Cancel = true, Reason = "stop" }, "test").ConfigureAwait(false);
+                AssertEqual(0, placed.Failures.Count);
+                AssertEqual(seeds[0].Job.JobId, killed.Single(), "only the job below the frozen executive");
+                AssertEqual(MissionStatusEnum.InProgress, (await fx.Db.Missions.ReadAsync(seeds[1].Mission.Id).ConfigureAwait(false))!.Status, "the other executive's mission runs on");
+                handler.DetachHarborMissions();
+            }));
+
             cases.Add(CaseAsync("untracked_harbor_stop_never_falls_back_to_local_pid", "A missing remote map refuses local PID fallback; a confirmed remote exit makes repeated stop safe", TestTags.Negative, async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -1709,7 +1716,7 @@ namespace Test.Shared.Suites.Services
                 throw new NotImplementedException();
             }
 
-            public Task RecallAllAsync(CancellationToken token = default)
+            public Task<Mission> DispatchMissionAsync(AuthContext? caller, Mission mission, CancellationToken token = default)
             {
                 throw new NotImplementedException();
             }

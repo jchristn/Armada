@@ -2,12 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import VesselHistory, { HISTORY_PAGE_SIZE } from './VesselHistory';
-import { getVessel, getVesselBranches, getVesselCommitActivity, getVesselCommits } from '@armada/client';
+import { getVessel, getVesselBranches, getVesselCommitActivity, getVesselCommits } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { addDays, beforeForDay, browserUtcOffsetMinutes, rangeForYear, todayIsoDate } from '../lib/vesselHistory';
-import type { Vessel, VesselCommit, VesselCommitActivity, VesselCommitActivityQuery, VesselCommitPage, VesselCommitQuery } from '@armada/client/types/models';
+import type { Vessel, VesselCommit, VesselCommitActivity, VesselCommitActivityQuery, VesselCommitPage, VesselCommitQuery } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getVessel: vi.fn(),
   getVesselBranches: vi.fn(),
   getVesselCommitActivity: vi.fn(),

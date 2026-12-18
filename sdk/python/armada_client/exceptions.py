@@ -4,6 +4,7 @@ What a call raises. Everything is an ArmadaError:
     ArmadaError
         ArmadaApiError               the Admiral answered with an error
             AuthenticationError      401: no credential, or one that is not valid (any more)
+            ElevationRequiredError   the act needs the password again (elevate, then retry)
             ContractMismatchError    client and Admiral speak different contracts
         UnexpectedAnswerError        a success answer that this package cannot read
         ArmadaConnectionError        no answer arrived
@@ -84,6 +85,10 @@ class AuthenticationError(ArmadaApiError):
     """No credential was sent, or it is not valid. Sign in again."""
 
 
+class ElevationRequiredError(ArmadaApiError):
+    """The act needs fresh proof that the person is present: call ArmadaClient.elevate with the password and retry."""
+
+
 class ContractMismatchError(ArmadaApiError):
     """
     The Admiral speaks another contract major than this package: found before the first call (status 0), or by an Admiral
@@ -133,5 +138,7 @@ def build_error(message: str, status: int, *, data: Mapping[str, Any] | None, **
     """The error of the class that fits the status and the code."""
     if data is not None and data.get("Code") == CONTRACT_MISMATCH_CODE:
         return ContractMismatchError(problem_of_refusal(message, data), status, data=data, **details)
+    if data is not None and data.get("Code") == "ElevationRequired":
+        return ElevationRequiredError(message, status, data=data, **details)
     kind = AuthenticationError if status == 401 else ArmadaApiError
     return kind(message, status, data=data, **details)

@@ -27,7 +27,20 @@ namespace Armada.Core.Database
             SchemaRemoval.OfTable("persona_escalation_rungs", "AG-1.6", "An employee holds its ladder.", "Every ladder equals the one of the persona's employee.", PersonaMoveVerification.Instance),
             SchemaRemoval.OfTable("personas", "AG-1.6", "Employees replaced personas.", "Every persona has an employee with the same definition, and every row that names one has its id.", PersonaMoveVerification.Instance),
             SchemaRemoval.OfColumn("captains", "allowed_personas", "AG-1.6", "A captain is restricted to duties.", "Every restricted captain has the duties its list stands for, and at least one.", CaptainDutiesVerification.Instance),
-            SchemaRemoval.OfColumn("captains", "preferred_persona", "AG-1.6", "An employee names the captains it prefers.", "The upgrade report lists every value.")
+            SchemaRemoval.OfColumn("captains", "preferred_persona", "AG-1.6", "An employee names the captains it prefers.", "The upgrade report lists every value."),
+            SchemaRemoval.OfTable("tenant_create_requests", "AG-2.27", "The table idempotency_keys replaced it for every creating call.", "A row only mattered for the 24 hours in which a creation could be repeated, and could hold the credential the creation answered with."),
+            SchemaRemoval.OfColumn("credentials", "bearer_token", "AG-2.6", "A credential is found by its hash.", "Every credential has the hash of its token and an encrypted copy, except the retired default token.", CredentialHashVerification.Instance),
+            SchemaRemoval.OfColumn("vessels", "auto_approve", "AG-2.24", "Command rules replaced the switch.", "Every vessel whose switch was set has a rule for every command.", AutoApproveVerification.Instance),
+            SchemaRemoval.OfColumn("conversations", "auto_approve", "AG-2.14", "The authority of the executive replaced the switch.", "The upgrade told the owner of every conversation whose switch was on.", ConversationAutoApproveVerification.Instance)
+        };
+
+        /// <summary>
+        /// Columns, as table.column, that a migration of 2.0 let be empty. Nothing is lost by it.
+        /// </summary>
+        internal static readonly IReadOnlyList<string> Loosened = new List<string>
+        {
+            // AG-2.22: work that an employee started outside a conversation is tracked too (migration 202).
+            "tracked_work.conversation_id"
         };
 
         /// <summary>

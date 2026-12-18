@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getVesselBranchCount, getVesselGitStatus } from '@armada/client';
+import { getVesselBranchCount, getVesselGitStatus } from 'armada-ai-client';
 
 /** A vessel's commits ahead of and behind its remote default branch; null when unknown. */
 export interface VesselSync {

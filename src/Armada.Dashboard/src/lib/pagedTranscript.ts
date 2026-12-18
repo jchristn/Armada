@@ -4,7 +4,7 @@
  * pages load on request. Messages are kept oldest first and merged by id, keeping the newer copy (the WebSocket can
  * deliver a message before or after the page that also holds it).
  */
-import type { EnumerationResult, PagedQuery } from '@armada/client/types/models';
+import type { EnumerationResult, PagedQuery } from 'armada-ai-client/types/models';
 import { upsertIfNewer } from './liveMerge';
 
 /** Transcript messages read per page. */

@@ -3,7 +3,7 @@
  * a summary of the preview response (who runs it, on which login, how much allowance is left, the runner-up), and
  * a plain sentence plus a fix link for each reason the work would wait. No React, no network.
  */
-import type { Captain, CaptainSelectionPreview, CaptainTargetPreviewRequest, RuntimeLogin } from '@armada/client/types/models';
+import type { Captain, CaptainSelectionPreview, CaptainTargetPreviewRequest, RuntimeLogin } from 'armada-ai-client/types/models';
 import { buildCaptainTarget, targetDraftError, type CaptainTargetDraft } from './captainTarget';
 import { loginIdentity, runtimeLabel } from './runtimeLogins';
 

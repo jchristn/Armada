@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { Captain, CaptainToolAccessResult, Dock } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Captain, CaptainToolAccessResult, Dock } from 'armada-ai-client/types/models';
 import { CaptainDetailScreen } from '../screens/captains/CaptainDetailScreen';
 import { CaptainsTab, filterCaptains } from '../screens/captains/CaptainsTab';
 import { chatHistory, metricsLine } from '../screens/captains/CaptainChat';
 import { DocksTab } from '../screens/captains/DocksTab';
 import { BuildProviders, buildSockets, deliver, page } from '../test/buildFixtures';
 
-jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
 
 // The swipe container has no gesture runtime under Jest; render its rows directly (SwipeRow keeps the actions as
 // accessibility actions, which the tests use).
@@ -138,10 +138,24 @@ describe('Captains tab', () => {
   it('stops all captains after the confirmation', async () => {
     await render(<BuildProviders><CaptainsTab /></BuildProviders>);
     await waitFor(() => expect(screen.getByTestId('captain-row-Ada')).toBeTruthy());
+    api.enumerateFreezes.mockResolvedValue(page([]));
+    api.createFreeze.mockResolvedValue({ freeze: {}, work: {}, failures: [] } as never);
     await fireEvent.press(screen.getByTestId('captains-list-stop-all'));
-    expect(screen.getByText('Stop ALL captains? All captain processes will be terminated. This cannot be undone.')).toBeTruthy();
+    expect(await screen.findByText('Stop ALL captains? Running missions are cancelled, with what they did kept on their branches. All other work waits until the freeze is released.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('captain-confirm-confirm'));
-    await waitFor(() => expect(api.stopAllCaptains).toHaveBeenCalled());
+    await waitFor(() => expect(api.createFreeze).toHaveBeenCalledWith(expect.objectContaining({ scope: 'Tenant', cancel: true })));
+  });
+
+  it('releases the freeze with the same button while the tenant is frozen', async () => {
+    await render(<BuildProviders><CaptainsTab /></BuildProviders>);
+    await waitFor(() => expect(screen.getByTestId('captain-row-Ada')).toBeTruthy());
+    api.enumerateFreezes.mockResolvedValue(page([{ id: 'frz_1', scope: 'Lineage' }, { id: 'frz_2', scope: 'Tenant' }]) as never);
+    await fireEvent.press(screen.getByTestId('captains-list-stop-all'));
+    expect(await screen.findByText('All work is frozen. Release it? Waiting missions start again.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('captain-confirm-confirm'));
+    await waitFor(() => expect(api.releaseFreeze).toHaveBeenCalledTimes(1));
+    expect(api.releaseFreeze.mock.calls[0][0]).toBe('frz_2');
+    expect(api.createFreeze).not.toHaveBeenCalled();
   });
 
   it('deletes and restarts from the long-press menu with confirmations', async () => {

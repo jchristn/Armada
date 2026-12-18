@@ -1,4 +1,4 @@
-import type { AskMessage, CaptainChatMetrics } from '@armada/client/types/models';
+import type { ConversationMessage, CaptainChatMetrics } from 'armada-ai-client/types/models';
 import { toolCallsToEvents } from './askFormat';
 import type { ToolEvent } from './toolEvents';
 
@@ -113,7 +113,7 @@ export function chatTurnStatistics(
  * turn's total time (`durationMs`) and each tool call's own time (`toolCalls[].elapsedMs`), so it shows those: total,
  * tool calls, and tool time. Empty when the reply has none of them.
  */
-export function askTurnStatistics(t: MetricsTranslate, message: Pick<AskMessage, 'durationMs' | 'toolCalls' | 'metrics'>): TurnStatistic[] {
+export function askTurnStatistics(t: MetricsTranslate, message: Pick<ConversationMessage, 'durationMs' | 'toolCalls' | 'metrics'>): TurnStatistic[] {
   const tools = toolCallsToEvents(message.toolCalls);
   if (message.metrics) {
     const metrics: CaptainChatMetrics = { ...message.metrics, totalMs: message.metrics.totalMs ?? message.durationMs ?? null };

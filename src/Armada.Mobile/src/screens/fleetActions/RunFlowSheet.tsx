@@ -1,4 +1,4 @@
-import type { FleetActionKind } from '@armada/client/types/models';
+import type { FleetActionKind } from 'armada-ai-client/types/models';
 import { BottomSheet } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
 import { RunActionContent } from './RunActionSheet';

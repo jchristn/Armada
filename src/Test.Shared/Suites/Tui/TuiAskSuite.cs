@@ -18,7 +18,7 @@ namespace Test.Shared.Suites.Tui
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Ask Armada (W2) headless: the thread list (render, search, archive, rename, pin, delete, paging, read marking),
+    /// Ask Armada (W2) headless: the conversation list (render, search, archive, rename, pin, delete, paging, read marking),
     /// every message kind, streaming from a scripted event source, confirm card decisions (and that a decided status
     /// never regresses), live work card updates, the composer (optimistic send, history, newline, stop with the forced
     /// end), older pages, reconnect refetch, the header (auto-approve, captain picker, no-MCP note, summarize), the dock,
@@ -36,15 +36,15 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "thread_list_rows", "The thread list shows pinned first, unread, working, replying, and archived", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskThread pinned = AskFixtures.Thread("ath_1", "TUIKit fixes");
+                Conversation pinned = AskFixtures.Thread("ath_1", "TUIKit fixes");
                 pinned.Pinned = true;
-                AskThread unread = AskFixtures.Thread("ath_2", "Greeting rollout");
+                Conversation unread = AskFixtures.Thread("ath_2", "Greeting rollout");
                 unread.UnreadCount = 3;
                 unread.ActiveWorkCount = 1;
-                AskThread replying = AskFixtures.Thread("ath_3", "Billing cleanup");
+                Conversation replying = AskFixtures.Thread("ath_3", "Billing cleanup");
                 replying.ActiveTurnId = "atn_9";
                 fx.AddThread(pinned).AddThread(unread).AddThread(replying);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/ask", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/executives", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AssertTrue(host.PumpUntil(() => ask.Threads.Count == 3), "threads loaded");
@@ -56,7 +56,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "* Working", "working marker");
                     TuiCase.Contains(frame, "Replying...", "replying marker");
                     TuiCase.Contains(frame, "[ ] Show archived (A)", "archived toggle");
-                    List<AskThread> sorted = AskThreadListLogic.Sort(new List<AskThread> { unread, pinned });
+                    List<Conversation> sorted = AskThreadListLogic.Sort(new List<Conversation> { unread, pinned });
                     AssertEqual("ath_1", sorted[0].Id, "pinned sorts first");
                 }
             }));
@@ -65,7 +65,7 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes")).AddThread(AskFixtures.Thread("ath_2", "Other"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/ask", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/executives", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     ask.SearchDebounceMs = 0;
@@ -73,9 +73,9 @@ namespace Test.Shared.Suites.Tui
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
                     screen.Scope.Focus(screen.ThreadList);
                     host.Press("/").Type("tui");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.BodiesFor<AskThreadEnumerateQuery>("POST", "/api/v1/ask/threads/enumerate").Any(q => q.Search == "tui")), "server-side search");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.BodiesFor<ConversationEnumerateQuery>("POST", "/api/v1/conversations/enumerate").Any(q => q.Search == "tui")), "server-side search");
                     host.Press("enter").Press("A");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.BodiesFor<AskThreadEnumerateQuery>("POST", "/api/v1/ask/threads/enumerate").Any(q => q.IncludeArchived)), "archived toggle reloads");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.BodiesFor<ConversationEnumerateQuery>("POST", "/api/v1/conversations/enumerate").Any(q => q.IncludeArchived)), "archived toggle reloads");
                     AssertTrue(ask.IncludeArchived, "archived shown");
                     ask.SetSearch("");
                     host.PumpUntil(() => ask.Query.Length == 0);
@@ -90,11 +90,11 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "Its messages and action history are removed", "dashboard delete text");
                     host.Press("y");
                     AssertTrue(host.PumpUntil(() => ask.Threads.Count == 1), "deleted");
-                    AssertTrue(host.PumpUntil(() => TuiToasts.Has(host, NotificationSeverityEnum.Success, "Conversation deleted.") && fx.Stub.CountFor("DELETE", "/api/v1/ask/threads/ath_1") + fx.Stub.CountFor("DELETE", "/api/v1/ask/threads/ath_2") == 1), "toast");
+                    AssertTrue(host.PumpUntil(() => TuiToasts.Has(host, NotificationSeverityEnum.Success, "Conversation deleted.") && fx.Stub.CountFor("DELETE", "/api/v1/conversations/ath_1") + fx.Stub.CountFor("DELETE", "/api/v1/conversations/ath_2") == 1), "toast");
                     screen = (AskScreen)host.Tui.Shell.Screen!;
                     screen.Scope.Focus(screen.ThreadList);
                     host.Press("n");
-                    AssertEqual("/ask", host.Tui.Context.Router.Current!.FullPath, "new conversation route");
+                    AssertEqual("/executives", host.Tui.Context.Router.Current!.FullPath, "new conversation route");
                 }
             }));
 
@@ -102,10 +102,10 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "First"));
-                fx.Stub.On("POST", "/api/v1/ask/threads/enumerate", body => JsonHelper.Deserialize<AskThreadEnumerateQuery>(body).Skip > 0
+                fx.Stub.On("POST", "/api/v1/conversations/enumerate", body => JsonHelper.Deserialize<ConversationEnumerateQuery>(body).Skip > 0
                     ? StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"Success\":true,\"Skip\":50,\"MaxResults\":50,\"TotalRecords\":2,\"Objects\":[{\"Id\":\"ath_2\",\"Title\":\"Second\"}]}")
                     : StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"Success\":true,\"ContinuationToken\":\"next\",\"MaxResults\":50,\"TotalRecords\":2,\"Objects\":[{\"Id\":\"ath_1\",\"Title\":\"First\"}]}"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/ask", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/executives", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AssertTrue(host.PumpUntil(() => ask.ListHasMore), "has more");
@@ -121,28 +121,28 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "read_marking", "Opening a thread marks it read, never while the terminal is unfocused", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskThread t = AskFixtures.Thread("ath_1", "TUIKit fixes");
+                Conversation t = AskFixtures.Thread("ath_1", "TUIKit fixes");
                 t.UnreadCount = 2;
-                fx.AddThread(t, AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "hello"));
+                fx.AddThread(t, AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "hello"));
                 fx.AddThread(AskFixtures.Thread("ath_2", "Other"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/conversations/ath_1", fx.Stub))
                 {
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/read") >= 1), "read on open");
-                    int before = fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/read");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/read") >= 1), "read on open");
+                    int before = fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/read");
                     host.Tui.Context.Notifications.TerminalFocused = false;
-                    AskThread bumped = AskFixtures.Thread("ath_1", "TUIKit fixes");
+                    Conversation bumped = AskFixtures.Thread("ath_1", "TUIKit fixes");
                     bumped.UnreadCount = 1;
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.thread", new AskThreadEvent { ThreadId = "ath_1", Thread = bumped }));
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("conversation.changed", new ConversationChangedEvent { ConversationId = "ath_1", Conversation = bumped }));
                     host.Pump();
                     System.Threading.Thread.Sleep(100);
                     host.Pump();
-                    AssertEqual(before, fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/read"), "not while unfocused");
+                    AssertEqual(before, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/read"), "not while unfocused");
                     host.Tui.Ask.OnTerminalFocusChanged(true);
                     host.Tui.Context.Notifications.TerminalFocused = true;
                     host.Tui.Ask.OnTerminalFocusChanged(true);
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/read") > before), "read when focus returns");
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.thread", new AskThreadEvent { ThreadId = "ath_1", Thread = bumped }));
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/read") > before + 1), "read on ask.thread with unread");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/read") > before), "read when focus returns");
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("conversation.changed", new ConversationChangedEvent { ConversationId = "ath_1", Conversation = bumped }));
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/read") > before + 1), "read on conversation.changed with unread");
                     AssertEqual(0, host.Tui.Ask.Threads.First(x => x.Id == "ath_1").UnreadCount, "open thread unread stays zero");
                 }
             }));
@@ -150,19 +150,19 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "message_kinds", "Every message kind renders like the dashboard", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskActionProposal pending = AskFixtures.Proposal("aap_1", "ath_1", "dispatch", AskProposalStatusEnum.Pending);
-                AskActionProposal executed = AskFixtures.Proposal("aap_2", "ath_1", "status", AskProposalStatusEnum.Executed);
-                executed.Source = AskProposalSourceEnum.QuickAction;
+                Proposal pending = AskFixtures.Proposal("aap_1", "ath_1", "dispatch", ProposalStatusEnum.Pending);
+                Proposal executed = AskFixtures.Proposal("aap_2", "ath_1", "status", ProposalStatusEnum.Executed);
+                executed.Source = ProposalSourceEnum.QuickAction;
                 executed.SummaryText = "Summarize all active work";
-                AskMessage user = AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "dispatch a voyage please");
-                AskMessage reply = AskFixtures.Message("amg_2", "ath_1", 2, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "Here is the **plan**:\n\n- step one\n- step two");
+                ConversationMessage user = AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "dispatch a voyage please");
+                ConversationMessage reply = AskFixtures.Message("amg_2", "ath_1", 2, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "Here is the **plan**:\n\n- step one\n- step two");
                 reply.CaptainId = "cpt_1";
                 reply.DurationMs = 4200;
                 reply.ThinkingText = "Considering the vessel";
-                AskMessageToolCall call = new AskMessageToolCall();
+                ConversationToolCall call = new ConversationToolCall();
                 call.Id = "atc_1";
                 call.MessageId = "amg_2";
-                call.ThreadId = "ath_1";
+                call.ConversationId = "ath_1";
                 call.CallId = "call_1";
                 call.ToolName = "mcp__armada__enumerate";
                 call.ArgumentsText = "{\"entityType\":\"vessels\"}";
@@ -170,19 +170,19 @@ namespace Test.Shared.Suites.Tui
                 call.Ok = true;
                 call.ElapsedMs = 120;
                 fx.SetToolCalls(reply, call);
-                AskMessage empty = AskFixtures.Message("amg_3", "ath_1", 3, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "");
-                AskMessage proposal = AskFixtures.Message("amg_4", "ath_1", 4, AskMessageRoleEnum.Assistant, AskMessageKindEnum.ActionProposal, "");
+                ConversationMessage empty = AskFixtures.Message("amg_3", "ath_1", 3, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "");
+                ConversationMessage proposal = AskFixtures.Message("amg_4", "ath_1", 4, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.ActionProposal, "");
                 proposal.ProposalId = "aap_1";
                 proposal.Proposal = pending;
-                AskMessage result = AskFixtures.Message("amg_5", "ath_1", 5, AskMessageRoleEnum.System, AskMessageKindEnum.ActionResult, "Status ran.");
+                ConversationMessage result = AskFixtures.Message("amg_5", "ath_1", 5, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.ActionResult, "Status ran.");
                 result.ProposalId = "aap_2";
                 result.Proposal = executed;
-                AskMessage update = AskFixtures.Message("amg_6", "ath_1", 6, AskMessageRoleEnum.System, AskMessageKindEnum.WorkUpdate, "Mission \"Mission 1\" landed.");
-                AskMessage summary = AskFixtures.Message("amg_7", "ath_1", 7, AskMessageRoleEnum.System, AskMessageKindEnum.Summary, "We dispatched one voyage.");
-                AskMessage error = AskFixtures.Message("amg_8", "ath_1", 8, AskMessageRoleEnum.System, AskMessageKindEnum.Error, "The captain could not be reached.");
-                AskMessage system = AskFixtures.Message("amg_9", "ath_1", 9, AskMessageRoleEnum.System, AskMessageKindEnum.Text, "Captain changed to claude-1.");
+                ConversationMessage update = AskFixtures.Message("amg_6", "ath_1", 6, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.WorkUpdate, "Mission \"Mission 1\" landed.");
+                ConversationMessage summary = AskFixtures.Message("amg_7", "ath_1", 7, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.Summary, "We dispatched one voyage.");
+                ConversationMessage error = AskFixtures.Message("amg_8", "ath_1", 8, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.Error, "The captain could not be reached.");
+                ConversationMessage system = AskFixtures.Message("amg_9", "ath_1", 9, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.Text, "Captain changed to claude-1.");
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"), user, reply, empty, proposal, result, update, summary, error, system);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 80, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 80, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
                     AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count == 9 && host.Tui.Ask.Conversation.ToolCalls.ContainsKey("amg_2")), "loaded with the paged tool calls");
@@ -223,22 +223,22 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "work_report_label", "The captain's report of finished work reads like a reply tagged [Report]; the final milestone shows its outcome; older replies are untagged", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskMessage question = AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "run Test.Automated in DocConverter");
-                AskMessage reply = AskFixtures.Message("amg_2", "ath_1", 2, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "I proposed a dispatch.");
+                ConversationMessage question = AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "run Test.Automated in DocConverter");
+                ConversationMessage reply = AskFixtures.Message("amg_2", "ath_1", 2, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "I proposed a dispatch.");
                 reply.CaptainId = "cpt_1";
-                AskMessage result = AskFixtures.Message("amg_3", "ath_1", 3, AskMessageRoleEnum.System, AskMessageKindEnum.ActionResult, "Dispatch voyage: done.");
+                ConversationMessage result = AskFixtures.Message("amg_3", "ath_1", 3, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.ActionResult, "Dispatch voyage: done.");
                 result.TrackedWorkId = "atw_1";
-                AskMessage final = AskFixtures.Message("amg_4", "ath_1", 4, AskMessageRoleEnum.System, AskMessageKindEnum.WorkUpdate,
+                ConversationMessage final = AskFixtures.Message("amg_4", "ath_1", 4, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.WorkUpdate,
                     "Voyage \"Run tests\" finished (1 of 1 missions done).\n\n**Outcome** (took 3m 12s)\n- Mission \"Run Test.Automated\" on DocConverter: complete, landed. Took 3m 05s.\n  - Captain's final message: \"All 412 tests passed.\"");
                 final.TrackedWorkId = "atw_1";
-                AskMessage report = AskFixtures.Message("amg_5", "ath_1", 5, AskMessageRoleEnum.Assistant, AskMessageKindEnum.WorkReport, "Done: all 412 tests passed in DocConverter.");
+                ConversationMessage report = AskFixtures.Message("amg_5", "ath_1", 5, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.WorkReport, "Done: all 412 tests passed in DocConverter.");
                 report.CaptainId = "cpt_1";
                 report.TrackedWorkId = "atw_1";
                 report.DurationMs = 3100;
-                AskMessage reserved = AskFixtures.Message("amg_6", "ath_1", 6, AskMessageRoleEnum.Assistant, AskMessageKindEnum.WorkReport, "");
+                ConversationMessage reserved = AskFixtures.Message("amg_6", "ath_1", 6, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.WorkReport, "");
                 reserved.CaptainId = "cpt_1";
                 fx.AddThread(AskFixtures.Thread("ath_1", "Tests"), question, reply, result, final, report, reserved);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/conversations/ath_1", fx.Stub))
                 {
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
                     AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count == 6), "loaded");
@@ -261,15 +261,15 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "turn_statistics", "A selected captain reply offers i Statistics in the status bar; i shows the full set (or an older reply's fallback) and hides it again", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskMessage question = AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "how is the fleet?");
-                AskMessage older = AskFixtures.Message("amg_2", "ath_1", 2, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "Older reply.");
+                ConversationMessage question = AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "how is the fleet?");
+                ConversationMessage older = AskFixtures.Message("amg_2", "ath_1", 2, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "Older reply.");
                 older.CaptainId = "cpt_1";
                 older.DurationMs = 900;
-                fx.SetToolCalls(older, new AskMessageToolCall { CallId = "c9", ToolName = "armada_status", Ok = true, ResultText = "{}", ElapsedMs = 120 });
-                AskMessage reply = AskFixtures.Message("amg_3", "ath_1", 3, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "All quiet.");
+                fx.SetToolCalls(older, new ConversationToolCall { CallId = "c9", ToolName = "armada_status", Ok = true, ResultText = "{}", ElapsedMs = 120 });
+                ConversationMessage reply = AskFixtures.Message("amg_3", "ath_1", 3, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "All quiet.");
                 reply.CaptainId = "cpt_1";
                 reply.DurationMs = 2500;
-                fx.SetToolCalls(reply, new AskMessageToolCall { CallId = "c1", ToolName = "armada_status", Ok = true, ResultText = "{}", ElapsedMs = 250 });
+                fx.SetToolCalls(reply, new ConversationToolCall { CallId = "c1", ToolName = "armada_status", Ok = true, ResultText = "{}", ElapsedMs = 250 });
                 reply.Metrics = new CaptainChatMetrics
                 {
                     TimeToFirstTokenMs = 400,
@@ -287,7 +287,7 @@ namespace Test.Shared.Suites.Tui
                     ToolTimeMs = 250
                 };
                 fx.AddThread(AskFixtures.Thread("ath_1", "Fleet"), question, older, reply);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
@@ -329,23 +329,23 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "streaming","A scripted turn streams chunks, tools, and thinking, then the persisted reply replaces it", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"), AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "status?"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"), AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "status?"));
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     EventPump events = host.Tui.Context.Events;
                     AssertTrue(host.PumpUntil(() => ask.Conversation.Messages.Count == 1), "loaded");
-                    events.Inject(AskFixtures.EventJson("ask.turn", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"started\"}"));
+                    events.Inject(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"started\"}"));
                     host.Pump();
                     AssertTrue(ask.Conversation.TurnActive, "turn active");
                     AssertTrue(host.WaitForText("Ctrl+C Stop"), "waiting line and stop hint");
-                    events.Inject(AskFixtures.EventJson("ask.thinking", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"Looking at the fleet\"}"));
-                    events.Inject(AskFixtures.EventJson("ask.tool", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"phase\":\"started\",\"id\":\"c1\",\"name\":\"mcp__armada__status\",\"arguments\":{}}"));
+                    events.Inject(AskFixtures.EventJson("conversation.thinking", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"Looking at the fleet\"}"));
+                    events.Inject(AskFixtures.EventJson("conversation.tool", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"phase\":\"started\",\"id\":\"c1\",\"name\":\"mcp__armada__status\",\"arguments\":{}}"));
                     host.Pump();
                     TuiCase.Contains(host.Screen(), "[..] mcp__armada__status", "running chip");
-                    events.Inject(AskFixtures.EventJson("ask.tool", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"phase\":\"completed\",\"id\":\"c1\",\"ok\":true,\"elapsedMs\":42,\"result\":{\"active\":3}}"));
-                    events.Inject(AskFixtures.EventJson("ask.chunk", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"Three things are running:\\n\\n- voyage A\\n\"}"));
-                    events.Inject(AskFixtures.EventJson("ask.chunk", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"- voyage B\\n\\n```\\ncode line\"}"));
+                    events.Inject(AskFixtures.EventJson("conversation.tool", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"phase\":\"completed\",\"id\":\"c1\",\"ok\":true,\"elapsedMs\":42,\"result\":{\"active\":3}}"));
+                    events.Inject(AskFixtures.EventJson("conversation.chunk", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"Three things are running:\\n\\n- voyage A\\n\"}"));
+                    events.Inject(AskFixtures.EventJson("conversation.chunk", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"- voyage B\\n\\n```\\ncode line\"}"));
                     host.Pump();
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "[ok] mcp__armada__status", "completed chip");
@@ -356,21 +356,21 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "replying...", "live label");
                     TuiCase.Contains(frame, "first token", "metrics line");
                     TuiCase.NotContains(frame, "- voyage A- voyage B", "newlines kept while streaming");
-                    events.Inject(AskFixtures.EventJson("ask.turn", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"completed\",\"messageId\":\"amg_2\"}"));
-                    AskMessage persisted = AskFixtures.Message("amg_2", "ath_1", 2, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "Three things are running:\n\n- voyage A\n- voyage B");
+                    events.Inject(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"completed\",\"messageId\":\"amg_2\"}"));
+                    ConversationMessage persisted = AskFixtures.Message("amg_2", "ath_1", 2, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "Three things are running:\n\n- voyage A\n- voyage B");
                     persisted.CaptainId = "cpt_1";
-                    events.Inject(AskFixtures.Event("ask.message", new AskMessageEvent { ThreadId = "ath_1", Message = persisted }));
+                    events.Inject(AskFixtures.Event("conversation.message", new ConversationMessageEvent { ConversationId = "ath_1", Message = persisted }));
                     host.Pump();
                     AssertFalse(ask.Conversation.TurnActive, "turn finished");
                     AssertNull(ask.Conversation.Streaming, "stream replaced by the persisted reply");
                     AssertTrue(ask.Conversation.Metrics.ContainsKey("amg_2"), "metrics kept for the reply");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/messages/enumerate") >= 2), "newest page refetched after the turn");
-                    events.Inject(AskFixtures.EventJson("ask.chunk", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"late\"}"));
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/messages/enumerate") >= 2), "newest page refetched after the turn");
+                    events.Inject(AskFixtures.EventJson("conversation.chunk", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"late\"}"));
                     host.Pump();
                     TuiCase.NotContains(host.Screen(), "late", "late chunk for a closed turn ignored");
-                    events.Inject(AskFixtures.EventJson("ask.turn", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_2\",\"state\":\"failed\",\"error\":\"runtime exited 1\"}"));
+                    events.Inject(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_2\",\"state\":\"failed\",\"error\":\"runtime exited 1\"}"));
                     AssertTrue(host.WaitForText("The captain turn failed: runtime exited 1"), "failure shown");
-                    events.Inject(AskFixtures.EventJson("ask.chunk", "{\"threadId\":\"ath_other\",\"turnId\":\"atn_9\",\"delta\":\"elsewhere\"}"));
+                    events.Inject(AskFixtures.EventJson("conversation.chunk", "{\"conversationId\":\"ath_other\",\"turnId\":\"atn_9\",\"delta\":\"elsewhere\"}"));
                     host.Pump();
                     TuiCase.NotContains(host.Screen(), "elsewhere", "other threads ignored");
                     AssertTrue(ask.Activity["ath_other"].Replying, "other thread shows replying in the list");
@@ -380,14 +380,14 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "confirm_decisions", "Confirm cards approve and reject with a and r; a decided status never regresses", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskActionProposal pending = AskFixtures.Proposal("aap_1", "ath_1", "dispatch", AskProposalStatusEnum.Pending);
-                AskMessage proposal = AskFixtures.Message("amg_4", "ath_1", 4, AskMessageRoleEnum.Assistant, AskMessageKindEnum.ActionProposal, "");
+                Proposal pending = AskFixtures.Proposal("aap_1", "ath_1", "dispatch", ProposalStatusEnum.Pending);
+                ConversationMessage proposal = AskFixtures.Message("amg_4", "ath_1", 4, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.ActionProposal, "");
                 proposal.ProposalId = "aap_1";
                 proposal.Proposal = pending;
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"), proposal);
-                fx.Pending["ath_1"] = new List<AskActionProposal> { pending };
+                fx.Pending["ath_1"] = new List<Proposal> { pending };
                 fx.Decisions(pending);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
@@ -399,35 +399,35 @@ namespace Test.Shared.Suites.Tui
                     host.Press("x");
                     TuiCase.Contains(host.Screen(), "\"missions\": [", "arguments expanded");
                     host.Press("a");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/proposals/aap_1/approve") == 1), "approve call");
-                    AssertTrue(host.PumpUntil(() => ask.Conversation.Proposals["aap_1"].Status == AskProposalStatusEnum.Executed), "executed");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/approve") == 1), "approve call");
+                    AssertTrue(host.PumpUntil(() => ask.Conversation.Proposals["aap_1"].Status == ProposalStatusEnum.Executed), "executed");
                     AssertTrue(host.WaitForText("Ran "), "outcome shown");
                     AssertEqual(0, host.Tui.Context.Approvals.Count, "left the queue");
-                    AskActionProposal stale = AskFixtures.Proposal("aap_1", "ath_1", "dispatch", AskProposalStatusEnum.Pending);
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_1", Proposal = stale }));
+                    Proposal stale = AskFixtures.Proposal("aap_1", "ath_1", "dispatch", ProposalStatusEnum.Pending);
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_1", Proposal = stale }));
                     host.Pump();
-                    AssertEqual(AskProposalStatusEnum.Executed, ask.Conversation.Proposals["aap_1"].Status, "stale Pending ignored");
-                    AskActionProposal staleApproved = AskFixtures.Proposal("aap_1", "ath_1", "dispatch", AskProposalStatusEnum.Approved);
-                    AssertEqual(AskProposalStatusEnum.Executed, AskConversation.MergeProposal(ask.Conversation.Proposals["aap_1"], staleApproved).Status, "stale Approved ignored");
+                    AssertEqual(ProposalStatusEnum.Executed, ask.Conversation.Proposals["aap_1"].Status, "stale Pending ignored");
+                    Proposal staleApproved = AskFixtures.Proposal("aap_1", "ath_1", "dispatch", ProposalStatusEnum.Approved);
+                    AssertEqual(ProposalStatusEnum.Executed, AskConversation.MergeProposal(ask.Conversation.Proposals["aap_1"], staleApproved).Status, "stale Approved ignored");
 
-                    AskActionProposal second = AskFixtures.Proposal("aap_2", "ath_1", "cancel_voyage", AskProposalStatusEnum.Pending);
+                    Proposal second = AskFixtures.Proposal("aap_2", "ath_1", "cancel_voyage", ProposalStatusEnum.Pending);
                     fx.Decisions(second);
-                    AskMessage secondMessage = AskFixtures.Message("amg_5", "ath_1", 5, AskMessageRoleEnum.Assistant, AskMessageKindEnum.ActionProposal, "");
+                    ConversationMessage secondMessage = AskFixtures.Message("amg_5", "ath_1", 5, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.ActionProposal, "");
                     secondMessage.ProposalId = "aap_2";
                     secondMessage.Proposal = second;
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.message", new AskMessageEvent { ThreadId = "ath_1", Message = secondMessage }));
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_1", Proposal = second }));
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("conversation.message", new ConversationMessageEvent { ConversationId = "ath_1", Message = secondMessage }));
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_1", Proposal = second }));
                     host.Pump();
                     screen.Transcript.SelectNewestPending();
                     host.Press("r");
-                    AssertTrue(host.PumpUntil(() => ask.Conversation.Proposals["aap_2"].Status == AskProposalStatusEnum.Rejected), "rejected");
+                    AssertTrue(host.PumpUntil(() => ask.Conversation.Proposals["aap_2"].Status == ProposalStatusEnum.Rejected), "rejected");
                     AssertTrue(host.WaitForText("Rejected. Nothing was run."), "reject outcome");
-                    foreach (AskProposalStatusEnum s in new[] { AskProposalStatusEnum.Approved, AskProposalStatusEnum.Expired, AskProposalStatusEnum.Failed })
+                    foreach (ProposalStatusEnum s in new[] { ProposalStatusEnum.Approved, ProposalStatusEnum.Expired, ProposalStatusEnum.Failed })
                     {
-                        AskActionProposal p = AskFixtures.Proposal("aap_s", "ath_1", "dispatch", s);
-                        p.ErrorText = s == AskProposalStatusEnum.Failed ? "Vessel not found" : null;
+                        Proposal p = AskFixtures.Proposal("aap_s", "ath_1", "dispatch", s);
+                        p.ErrorText = s == ProposalStatusEnum.Failed ? "Vessel not found" : null;
                         string card = String.Join("\n", AskCardRenderer.ConfirmCard(p, false, false, false, host.Tui.Context.Theme.Current, host.Tui.Context.Loc, DateTime.UtcNow, 90).Select(l => l.ToPlainString()));
-                        string expected = s == AskProposalStatusEnum.Approved ? "Approved. Running now..." : s == AskProposalStatusEnum.Expired ? "Expired without running." : "Vessel not found";
+                        string expected = s == ProposalStatusEnum.Approved ? "Approved. Running now..." : s == ProposalStatusEnum.Expired ? "Expired without running." : "Vessel not found";
                         TuiCase.Contains(card, expected, s + " outcome");
                     }
                 }
@@ -442,8 +442,8 @@ namespace Test.Shared.Suites.Tui
                     host.PumpUntil(() => host.Tui.Ask.Threads.Count == 2);
                     int arrived = 0;
                     host.Tui.Context.Approvals.Arrived += (s, e) => arrived++;
-                    AskActionProposal p = AskFixtures.Proposal("aap_9", "ath_2", "dispatch", AskProposalStatusEnum.Pending);
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_2", Proposal = p }));
+                    Proposal p = AskFixtures.Proposal("aap_9", "ath_2", "dispatch", ProposalStatusEnum.Pending);
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = p }));
                     host.Pump();
                     AssertEqual(1, host.Tui.Context.Approvals.Count, "queued");
                     AssertEqual(1, arrived, "attention raised once");
@@ -451,33 +451,33 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "Approval needed in Greeting rollout: dispatch", "toast text");
                     TuiCase.Contains(frame, "[!1 approvals]", "header count");
                     host.Press("ctrl+o");
-                    AssertEqual("/ask/ath_2", host.Tui.Context.Router.Current!.FullPath, "toast opens the thread");
-                    AskActionProposal done = AskFixtures.Proposal("aap_9", "ath_2", "dispatch", AskProposalStatusEnum.Expired);
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.proposal", new AskProposalEvent { ThreadId = "ath_2", Proposal = done }));
+                    AssertEqual("/conversations/ath_2", host.Tui.Context.Router.Current!.FullPath, "toast opens the conversation");
+                    Proposal done = AskFixtures.Proposal("aap_9", "ath_2", "dispatch", ProposalStatusEnum.Expired);
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = done }));
                     host.Pump();
                     AssertEqual(0, host.Tui.Context.Approvals.Count, "expired leaves the queue");
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "work_cards", "Live work cards update from ask.work with progress, counts, rows, and drill-down", () =>
+            cases.Add(TuiCase.Sync(Suite, "work_cards", "Live work cards update from conversation.work with progress, counts, rows, and drill-down", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskTrackedWork work = new AskTrackedWork();
+                TrackedWork work = new TrackedWork();
                 work.Id = "atw_1";
-                work.ThreadId = "ath_1";
-                work.EntityType = AskTrackedEntityTypeEnum.Voyage;
+                work.ConversationId = "ath_1";
+                work.EntityType = TrackedEntityTypeEnum.Voyage;
                 work.EntityId = "vyg_1";
                 work.Title = "Fix tables";
                 work.Status = "InProgress";
-                AskMessage result = AskFixtures.Message("amg_5", "ath_1", 5, AskMessageRoleEnum.System, AskMessageKindEnum.ActionResult, "Dispatched.");
+                ConversationMessage result = AskFixtures.Message("amg_5", "ath_1", 5, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.ActionResult, "Dispatched.");
                 result.TrackedWorkId = "atw_1";
-                AskMessage milestone = AskFixtures.Message("amg_6", "ath_1", 6, AskMessageRoleEnum.System, AskMessageKindEnum.WorkUpdate, "Work started.");
+                ConversationMessage milestone = AskFixtures.Message("amg_6", "ath_1", 6, ConversationMessageRoleEnum.System, ConversationMessageKindEnum.WorkUpdate, "Work started.");
                 milestone.TrackedWorkId = "atw_1";
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"), result, milestone);
-                fx.Work["ath_1"] = new List<AskTrackedWork> { work };
-                AskWorkSnapshot first = fx.ServeWorkRows("ath_1", "atw_1", AskFixtures.VoyageSnapshot("atw_1", "ath_1", "InProgress", true, "InProgress", "Pending"));
-                fx.Stub.On("GET", "/api/v1/ask/threads/ath_1/work/atw_1", body => StubHttpHandler.Response(System.Net.HttpStatusCode.OK, Armada.Client.ArmadaJson.Serialize(first)));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/ask/ath_1", fx.Stub))
+                fx.Work["ath_1"] = new List<TrackedWork> { work };
+                TrackedWorkSnapshot first = fx.ServeWorkRows("ath_1", "atw_1", AskFixtures.VoyageSnapshot("atw_1", "ath_1", "InProgress", true, "InProgress", "Pending"));
+                fx.Stub.On("GET", "/api/v1/conversations/ath_1/work/atw_1", body => StubHttpHandler.Response(System.Net.HttpStatusCode.OK, Armada.Client.ArmadaJson.Serialize(first)));
+                using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
@@ -487,17 +487,17 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "0 of 2 finished", "progress");
                     TuiCase.Contains(frame, "Work in this conversation (1 active of 1, w)", "work strip");
                     TuiCase.Contains(frame, "[Show live card] Enter", "milestone links to the card");
-                    AskWorkSnapshot next = fx.ServeWorkRows("ath_1", "atw_1", AskFixtures.VoyageSnapshot("atw_1", "ath_1", "InProgress", true, "Landed", "Failed"));
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.work", new AskWorkEvent { ThreadId = "ath_1", TrackedWorkId = "atw_1", Snapshot = next }));
-                    AssertTrue(host.PumpUntil(() => ask.Conversation.WorkRowsFor("atw_1")?.Missions.Any(m => m.Status == "Failed") == true), "rows read again after ask.work");
+                    TrackedWorkSnapshot next = fx.ServeWorkRows("ath_1", "atw_1", AskFixtures.VoyageSnapshot("atw_1", "ath_1", "InProgress", true, "Landed", "Failed"));
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("conversation.work", new TrackedWorkEvent { ConversationId = "ath_1", TrackedWorkId = "atw_1", Snapshot = next }));
+                    AssertTrue(host.PumpUntil(() => ask.Conversation.WorkRowsFor("atw_1")?.Missions.Any(m => m.Status == "Failed") == true), "rows read again after conversation.work");
                     frame = host.Screen();
                     TuiCase.Contains(frame, "2 of 2 finished, 1 failed", "progress update");
                     TuiCase.Contains(frame, "Landed 1", "counts by status");
                     TuiCase.Contains(frame, "Tests failed", "failure reason");
                     TuiCase.Contains(frame, "Landing: Landed", "landing outcome");
                     TuiCase.Contains(frame, "https://example.com/pr/1", "pull request");
-                    AskWorkSnapshot done = fx.ServeWorkRows("ath_1", "atw_1", AskFixtures.VoyageSnapshot("atw_1", "ath_1", "Complete", false, "Landed", "Landed"));
-                    host.Tui.Context.Events.Inject(AskFixtures.Event("ask.work", new AskWorkEvent { ThreadId = "ath_1", TrackedWorkId = "atw_1", Snapshot = done }));
+                    TrackedWorkSnapshot done = fx.ServeWorkRows("ath_1", "atw_1", AskFixtures.VoyageSnapshot("atw_1", "ath_1", "Complete", false, "Landed", "Landed"));
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("conversation.work", new TrackedWorkEvent { ConversationId = "ath_1", TrackedWorkId = "atw_1", Snapshot = done }));
                     host.Pump();
                     AssertTrue(host.WaitForText("1 finished"), "strip shows finished");
                     AssertFalse(AskThreadListLogic.IsWorking(ask.Threads.First(), ask.Activity), "thread no longer working");
@@ -511,47 +511,47 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("https://example.com/pr/1", host.Tui.Context.External.LastUrl, "o opens the PR");
                     host.Press("enter");
                     AssertEqual("/missions/msn_1", host.Tui.Context.Router.Current!.FullPath, "Enter opens the mission");
-                    AssertEqual("/fleet-actions/runs/far_1", AskWorkLogic.Route(AskTrackedEntityTypeEnum.FleetActionRun, "far_1"), "run route");
-                    AssertEqual("/vessels/import?batch=vib_1", AskWorkLogic.Route(AskTrackedEntityTypeEnum.VesselImportBatch, "vib_1"), "import route");
-                    AssertEqual("/activity?source=jobs", AskWorkLogic.Route(AskTrackedEntityTypeEnum.Job, "job_1"), "job route");
+                    AssertEqual("/fleet-actions/runs/far_1", AskWorkLogic.Route(TrackedEntityTypeEnum.FleetActionRun, "far_1"), "run route");
+                    AssertEqual("/vessels/import?batch=vib_1", AskWorkLogic.Route(TrackedEntityTypeEnum.VesselImportBatch, "vib_1"), "import route");
+                    AssertEqual("/activity?source=jobs", AskWorkLogic.Route(TrackedEntityTypeEnum.Job, "job_1"), "job route");
                 }
             }));
 
             cases.Add(TuiCase.Sync(Suite, "work_card_kinds", "Fleet action runs, jobs, and import batches render their cards", () =>
             {
-                AskWorkSnapshot run = new AskWorkSnapshot();
+                TrackedWorkSnapshot run = new TrackedWorkSnapshot();
                 run.TrackedWorkId = "atw_2";
-                run.EntityType = AskTrackedEntityTypeEnum.FleetActionRun;
+                run.EntityType = TrackedEntityTypeEnum.FleetActionRun;
                 run.EntityId = "far_1";
                 run.Title = "Bump deps";
                 run.Status = "Running";
-                AskWorkTargetSnapshot target = new AskWorkTargetSnapshot();
+                TrackedWorkTargetSnapshot target = new TrackedWorkTargetSnapshot();
                 target.Id = "fat_1";
                 target.VesselId = "vsl_a";
                 target.VesselName = "Alpha";
                 target.Status = "Succeeded";
                 target.MissionId = "msn_7";
                 run.Targets.Add(target);
-                AskWorkTargetSnapshot failed = new AskWorkTargetSnapshot();
+                TrackedWorkTargetSnapshot failed = new TrackedWorkTargetSnapshot();
                 failed.Id = "fat_2";
                 failed.VesselId = "vsl_b";
                 failed.VesselName = "Beta";
                 failed.Status = "Failed";
                 failed.Reason = "exit 2";
                 run.Targets.Add(failed);
-                AskWorkSnapshot job = new AskWorkSnapshot();
-                job.EntityType = AskTrackedEntityTypeEnum.Job;
+                TrackedWorkSnapshot job = new TrackedWorkSnapshot();
+                job.EntityType = TrackedEntityTypeEnum.Job;
                 job.EntityId = "job_1";
                 job.Title = "Evaluate health";
                 job.Status = "Running";
                 job.TotalCount = 10;
                 job.CompletedCount = 4;
-                AskWorkSnapshot import = new AskWorkSnapshot();
-                import.EntityType = AskTrackedEntityTypeEnum.VesselImportBatch;
+                TrackedWorkSnapshot import = new TrackedWorkSnapshot();
+                import.EntityType = TrackedEntityTypeEnum.VesselImportBatch;
                 import.EntityId = "vib_1";
                 import.Title = "Import repos";
                 import.Status = "Failed";
-                import.State = AskTrackedWorkStateEnum.Failed;
+                import.State = TrackedWorkStateEnum.Failed;
                 import.ErrorText = "Root not allowed";
                 Armada.Tui.Theming.ArmadaTheme theme = Armada.Tui.Theming.ThemePalettes.Dark();
                 LocalizationService loc = new LocalizationService();
@@ -578,14 +578,14 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "black_box_card", "A black box card shows its chips, where and why, conflicting missions (rows that open the mission), recovery paths and follow-ups, and opens the entry", () =>
             {
-                AskWorkSnapshot bb = new AskWorkSnapshot();
-                bb.EntityType = AskTrackedEntityTypeEnum.BlackBox;
+                TrackedWorkSnapshot bb = new TrackedWorkSnapshot();
+                bb.EntityType = TrackedEntityTypeEnum.BlackBox;
                 bb.EntityId = "bbx_1";
                 bb.Title = "Add retry";
                 bb.Status = "LandingFailed";
-                bb.State = AskTrackedWorkStateEnum.Failed;
+                bb.State = TrackedWorkStateEnum.Failed;
                 bb.ErrorText = "merge conflict in src/Sync/Runner.cs";
-                AskBlackBoxCard card = new AskBlackBoxCard();
+                ConversationBlackBoxCard card = new ConversationBlackBoxCard();
                 card.Digest.EntryId = "bbx_1";
                 card.Digest.MissionId = "msn_1";
                 card.Digest.Phase = BlackBoxPhaseEnum.Landing;
@@ -597,7 +597,7 @@ namespace Test.Shared.Suites.Tui
                 card.Digest.Why.Add(new BlackBoxFinding { RuleId = "bbx-land-003", Statement = "Two missions edited the same file.", Confidence = BlackBoxConfidenceEnum.High });
                 card.Digest.RecoveryPaths.Add(new BlackBoxRecoveryPath { Id = "bbx-land-003.rebase-retry", Rank = 1, Title = "Rebase and retry" });
                 card.ConflictingMissions.Add(new BlackBoxConflictingMission { MissionId = "msn_2", Title = "Rename Sync.Run", CommitHash = "9b8e7d6c5a4f3e2d" });
-                card.FollowUps.Add(new AskBlackBoxFollowUp { Name = "fix", Label = "Fix it", ToolName = "run_blackbox_recovery" });
+                card.FollowUps.Add(new ConversationBlackBoxFollowUp { Name = "fix", Label = "Fix it", ToolName = "run_blackbox_recovery" });
                 bb.BlackBox = card;
                 AskBlock block = new AskBlock();
                 string text = String.Join("\n", AskCardRenderer.WorkCard(block, null, bb, null, false, 0, Armada.Tui.Theming.ThemePalettes.Dark(), new LocalizationService(), DateTime.UtcNow, 100).Select(l => l.ToPlainString()));
@@ -611,10 +611,10 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.Contains(text, "Follow-ups: Fix it", "follow-ups");
                 AssertEqual(1, block.RowRoutes.Count, "the conflicting mission is a selectable row");
                 AssertEqual("/missions/msn_2", block.RowRoutes[0]);
-                AssertEqual("/blackbox/bbx_1", AskWorkLogic.Route(AskTrackedEntityTypeEnum.BlackBox, "bbx_1"), "Enter opens the entry");
-                AssertEqual("Black box", AskWorkLogic.EntityLabel(AskTrackedEntityTypeEnum.BlackBox));
+                AssertEqual("/blackbox/bbx_1", AskWorkLogic.Route(TrackedEntityTypeEnum.BlackBox, "bbx_1"), "Enter opens the entry");
+                AssertEqual("Black box", AskWorkLogic.EntityLabel(TrackedEntityTypeEnum.BlackBox));
 
-                AskQuickAction blackBox = new AskQuickAction { Name = "blackbox", Command = "/blackbox", ToolName = "get_blackbox" };
+                ConversationAction blackBox = new ConversationAction { Name = "blackbox", Command = "/blackbox", ToolName = "get_blackbox" };
                 AssertEqual(AskQuickActionFormEnum.BlackBox, AskQuickActions.FormFor(blackBox));
                 AssertTrue(AskQuickActions.TryParseBlackBox(" msn_1ab_C why did it fail? ", out string missionId, out string question), "mission id and question");
                 AssertEqual("msn_1ab_C", missionId);
@@ -622,15 +622,15 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(AskQuickActions.TryParseBlackBox("msn_only", out missionId, out question), "mission id only");
                 AssertEqual("", question);
                 AssertFalse(AskQuickActions.TryParseBlackBox("why did msn_1 fail", out missionId, out question), "the mission id comes first");
-                AssertEqual("<missionId> [question]", AskCommands.Catalog(new List<AskQuickAction> { blackBox }).First(i => i.Action != null).Usage);
+                AssertEqual("<missionId> [question]", AskCommands.Catalog(new List<ConversationAction> { blackBox }).First(i => i.Action != null).Usage);
             }));
 
             cases.Add(TuiCase.Sync(Suite, "quick_action_forms", "Dispatch and Fleet action forms build the MCP arguments; Status runs at once; Import opens the import route", () =>
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"));
-                fx.Stub.On("POST", "/api/v1/ask/threads/ath_1/actions", body => StubHttpHandler.Response(System.Net.HttpStatusCode.OK, Armada.Client.ArmadaJson.Serialize(AskFixtures.Proposal("aap_q", "ath_1", "dispatch", AskProposalStatusEnum.Executed))));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/ask/ath_1", fx.Stub))
+                fx.Stub.On("POST", "/api/v1/conversations/ath_1/actions", body => StubHttpHandler.Response(System.Net.HttpStatusCode.OK, Armada.Client.ArmadaJson.Serialize(AskFixtures.Proposal("aap_q", "ath_1", "dispatch", ProposalStatusEnum.Executed))));
+                using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
@@ -655,8 +655,8 @@ namespace Test.Shared.Suites.Tui
                     dispatch.MissionTitles[1].Value = "Add tests";
                     dispatch.VoyageTitle.Value = "";
                     AssertTrue(dispatch.SubmitForm(), "submitted");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/actions") == 1), "actions call");
-                    AskQuickActionRunBody run = fx.Stub.Last("POST", "/api/v1/ask/threads/ath_1/actions").BodyAs<AskQuickActionRunBody>();
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/actions") == 1), "actions call");
+                    AskQuickActionRunBody run = fx.Stub.Last("POST", "/api/v1/conversations/ath_1/actions").BodyAs<AskQuickActionRunBody>();
                     AssertEqual("dispatch", run.ToolName, "dispatch tool");
                     string argsJson = run.Arguments!.Json;
                     AskDispatchArgumentsBody args = JsonHelper.Deserialize<AskDispatchArgumentsBody>(argsJson);
@@ -668,7 +668,7 @@ namespace Test.Shared.Suites.Tui
                     AssertNull(JsonShape.TopLevelProperty(argsJson, "pipelineId"), "no pipeline when vessel default");
                     AssertTrue(host.PumpUntil(() => screen.Form == null), "form closes on success");
 
-                    AskQuickAction fleet = ask.QuickActions.First(a => a.Name == "fleet-action");
+                    ConversationAction fleet = ask.QuickActions.First(a => a.Name == "fleet-action");
                     AskFleetActionFormView form = (AskFleetActionFormView)screen.OpenForm(fleet)!;
                     AssertTrue(host.PumpUntil(() => !form.Loading), "actions loaded");
                     form.ActionPicker.SetValue("fa_1");
@@ -684,11 +684,11 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("vsl_a,vsl_b", String.Join(",", fargs.VesselIds!), "run_fleet_action vessel ids");
                     AssertEqual("actionId,vesselIds", String.Join(",", JsonShape.TopLevel(fargsJson).Select(p => p.Name)), "run_fleet_action argument names");
                     AssertTrue(form.SubmitForm(), "fleet submitted");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.BodiesFor<AskQuickActionRunBody>("POST", "/api/v1/ask/threads/ath_1/actions").Any(b => b.ToolName == "run_fleet_action" && b.Arguments != null && JsonHelper.Deserialize<AskFleetActionArgumentsBody>(b.Arguments.Json).ActionId == "fa_1" && String.Join(",", JsonHelper.Deserialize<AskFleetActionArgumentsBody>(b.Arguments.Json).VesselIds ?? new List<string>()) == "vsl_a,vsl_b")), "fleet action call");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.BodiesFor<AskQuickActionRunBody>("POST", "/api/v1/conversations/ath_1/actions").Any(b => b.ToolName == "run_fleet_action" && b.Arguments != null && JsonHelper.Deserialize<AskFleetActionArgumentsBody>(b.Arguments.Json).ActionId == "fa_1" && String.Join(",", JsonHelper.Deserialize<AskFleetActionArgumentsBody>(b.Arguments.Json).VesselIds ?? new List<string>()) == "vsl_a,vsl_b")), "fleet action call");
                     host.PumpUntil(() => screen.Form == null);
 
                     screen.Composer.Choose(ask.QuickActions.First(a => a.Name == "status"));
-                    AssertTrue(host.PumpUntil(() => fx.Stub.RequestsFor("POST", "/api/v1/ask/threads/ath_1/actions").Any(r => r.TryBodyAs<AskQuickActionRunBody>()?.ToolName == "status" && r.BodyProperty("Arguments")?.ValueToken == JsonTokenType.StartObject && JsonShape.TopLevel(r.BodyAs<AskQuickActionRunBody>().Arguments!.Json).Count == 0)), "status runs with no form");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.RequestsFor("POST", "/api/v1/conversations/ath_1/actions").Any(r => r.TryBodyAs<AskQuickActionRunBody>()?.ToolName == "status" && r.BodyProperty("Arguments")?.ValueToken == JsonTokenType.StartObject && JsonShape.TopLevel(r.BodyAs<AskQuickActionRunBody>().Arguments!.Json).Count == 0)), "status runs with no form");
                     AssertNull(screen.Form, "no form for status");
                     screen.Composer.Choose(ask.QuickActions.First(a => a.Name == "import"));
                     AssertEqual("/vessels/import", host.Tui.Context.Router.Current!.Path, "import opens its screen");
@@ -713,7 +713,7 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
@@ -732,7 +732,7 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
@@ -745,21 +745,44 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(ask.Conversation.TurnActive, "turn active");
                     AssertEqual("", screen.Composer.Text, "composer cleared");
                     AssertTrue(host.PumpUntil(() => ask.Conversation.Messages.Any(m => m.Id == "amg_sent")), "confirmed with the server id");
-                    AssertTrue(fx.Stub.BodiesFor<AskSendMessageRequest>("POST", "/api/v1/ask/threads/ath_1/messages").Any(m => m.Content == "line one\nline two"), "sent text");
+                    AssertTrue(fx.Stub.BodiesFor<ConversationSendMessageRequest>("POST", "/api/v1/conversations/ath_1/messages").Any(m => m.Content == "line one\nline two"), "sent text");
                     AssertEqual("atn_1", ask.Conversation.Streaming!.TurnId, "following the turn");
                     host.Press("ctrl+c");
                     AssertTrue(ask.Stopping, "stopping");
                     TuiCase.Contains(host.Screen(), "Stopping...", "stopping shown");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/cancel") == 1), "cancel call");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/cancel") == 1), "cancel call");
                     AssertTrue(host.PumpUntil(() => !ask.Conversation.TurnActive, 3000), "force-ended locally");
                     host.Press("up");
                     AssertEqual("line one\nline two", screen.Composer.Text, "history recall");
                     host.Press("down");
                     AssertEqual("", screen.Composer.Text, "history forward clears");
-                    fx.Stub.On("POST", "/api/v1/ask/threads/ath_1/messages", body => StubHttpHandler.Response(System.Net.HttpStatusCode.InternalServerError, "{\"Message\":\"boom\"}"));
+                    fx.Stub.On("POST", "/api/v1/conversations/ath_1/messages", body => StubHttpHandler.Response(System.Net.HttpStatusCode.InternalServerError, "{\"Message\":\"boom\"}"));
                     host.Type("fails").Press("enter");
                     AssertTrue(host.PumpUntil(() => !ask.Conversation.Messages.Any(m => AskConversation.IsLocal(m))), "optimistic copy dropped on failure");
                     AssertTrue(host.WaitForText("The message could not be sent."), "error dialog");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "queued_message", "A message sent while a turn runs shows as queued until the next turn takes it, and a turn that cannot start says why", () =>
+            {
+                AskFixtures fx = new AskFixtures();
+                fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"));
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
+                {
+                    AskController ask = host.Tui.Ask;
+                    host.PumpUntil(() => ask.Conversation.Thread != null && ask.Captains.Count > 0);
+                    host.Type("first").Press("enter");
+                    AssertTrue(host.PumpUntil(() => ask.Conversation.Streaming?.TurnId == "atn_1"), "a turn runs");
+                    fx.Stub.On("POST", "/api/v1/conversations/ath_1/messages", body => StubHttpHandler.Response(System.Net.HttpStatusCode.Accepted, "{\"MessageId\":\"amg_waits\",\"TurnId\":null,\"QueuePosition\":1}"));
+                    host.Type("second").Press("enter");
+                    AssertTrue(host.WaitForText("Queued"), "shown as queued");
+                    AssertEqual("amg_waits", ask.Conversation.QueuedMessageIds.Single(), "the message that waits");
+                    AssertEqual("atn_1", ask.Conversation.Streaming!.TurnId, "still following the running turn");
+                    host.Tui.Context.Events.Inject(AskFixtures.EventJson("employee.inbox.changed", "{\"conversationId\":\"ath_1\",\"queuedMessageIds\":[\"amg_waits\"],\"waitReason\":\"Frozen\",\"waitDetail\":\"Frozen: end of month\"}"));
+                    AssertTrue(host.WaitForText("Frozen: end of month"), "why the turn waits");
+                    host.Tui.Context.Events.Inject(AskFixtures.EventJson("employee.inbox.changed", "{\"conversationId\":\"ath_1\",\"queuedMessageIds\":[],\"waitReason\":null,\"waitDetail\":null}"));
+                    AssertTrue(host.PumpUntil(() => ask.Conversation.QueuedMessageIds.Count == 0), "taken by a turn");
+                    TuiCase.NotContains(host.Screen(), "Queued", "no longer queued");
                 }
             }));
 
@@ -767,22 +790,22 @@ namespace Test.Shared.Suites.Tui
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     EventPump events = host.Tui.Context.Events;
                     host.PumpUntil(() => ask.Conversation.Thread != null && ask.Captains.Count > 0);
-                    AskMessage user = AskFixtures.Message("amg_fast_q", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "ping");
-                    AskMessage reply = AskFixtures.Message("amg_fast_a", "ath_1", 2, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text, "pong");
+                    ConversationMessage user = AskFixtures.Message("amg_fast_q", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "ping");
+                    ConversationMessage reply = AskFixtures.Message("amg_fast_a", "ath_1", 2, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "pong");
                     // The whole turn reaches the socket while the send's HTTP response is still in flight: the events are
                     // queued on the UI dispatcher before the send's continuation.
-                    fx.Stub.On("POST", "/api/v1/ask/threads/ath_1/messages", body =>
+                    fx.Stub.On("POST", "/api/v1/conversations/ath_1/messages", body =>
                     {
-                        events.Inject(AskFixtures.EventJson("ask.turn", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_fast\",\"state\":\"started\"}"));
-                        events.Inject(AskFixtures.Event("ask.message", new AskMessageEvent { ThreadId = "ath_1", Message = user }));
-                        events.Inject(AskFixtures.EventJson("ask.chunk", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_fast\",\"delta\":\"pong\"}"));
-                        events.Inject(AskFixtures.Event("ask.message", new AskMessageEvent { ThreadId = "ath_1", Message = reply }));
-                        events.Inject(AskFixtures.EventJson("ask.turn", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_fast\",\"state\":\"completed\",\"messageId\":\"amg_fast_a\"}"));
+                        events.Inject(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_fast\",\"state\":\"started\"}"));
+                        events.Inject(AskFixtures.Event("conversation.message", new ConversationMessageEvent { ConversationId = "ath_1", Message = user }));
+                        events.Inject(AskFixtures.EventJson("conversation.chunk", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_fast\",\"delta\":\"pong\"}"));
+                        events.Inject(AskFixtures.Event("conversation.message", new ConversationMessageEvent { ConversationId = "ath_1", Message = reply }));
+                        events.Inject(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_fast\",\"state\":\"completed\",\"messageId\":\"amg_fast_a\"}"));
                         return StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"MessageId\":\"amg_fast_q\",\"TurnId\":\"atn_fast\"}");
                     });
                     host.Type("ping").Press("enter");
@@ -797,57 +820,57 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "fast_turn_stale_snapshot", "A conversation snapshot taken before the turn finished does not revive it", () =>
             {
                 AskConversation conv = new AskConversation("ath_1");
-                conv.OptimisticUser(AskFixtures.Message("local-1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "ping"));
-                conv.Apply(AskEventParser.Parse(AskFixtures.EventJson("ask.turn", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"started\"}"))!, DateTime.UtcNow);
-                conv.Apply(AskEventParser.Parse(AskFixtures.EventJson("ask.turn", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"completed\"}"))!, DateTime.UtcNow);
-                AskThreadDetail detail = new AskThreadDetail();
-                detail.Thread = AskFixtures.Thread("ath_1", "TUIKit fixes");
-                detail.Thread.ActiveTurnId = "atn_1";
+                conv.OptimisticUser(AskFixtures.Message("local-1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "ping"));
+                conv.Apply(AskEventParser.Parse(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"started\"}"))!, DateTime.UtcNow);
+                conv.Apply(AskEventParser.Parse(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"completed\"}"))!, DateTime.UtcNow);
+                ConversationDetail detail = new ConversationDetail();
+                detail.Conversation = AskFixtures.Thread("ath_1", "TUIKit fixes");
+                detail.Conversation.ActiveTurnId = "atn_1";
                 AskThreadState state = new AskThreadState { Detail = detail };
-                conv.Loaded("ath_1", state, new List<AskMessage>(), false, DateTime.UtcNow);
+                conv.Loaded("ath_1", state, new List<ConversationMessage>(), false, DateTime.UtcNow);
                 AssertFalse(conv.TurnActive, "stale snapshot ignored for a finished turn");
                 AssertNull(conv.Streaming, "no stream");
-                detail.Thread.ActiveTurnId = "atn_2";
-                conv.Loaded("ath_1", state, new List<AskMessage>(), false, DateTime.UtcNow);
+                detail.Conversation.ActiveTurnId = "atn_2";
+                conv.Loaded("ath_1", state, new List<ConversationMessage>(), false, DateTime.UtcNow);
                 AssertTrue(conv.TurnActive, "a different running turn is still followed");
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "new_conversation_send","Sending from a new conversation creates the thread with the draft captain and follows it", () =>
+            cases.Add(TuiCase.Sync(Suite, "new_conversation_send","Sending from a new conversation creates the conversation with the draft captain and follows it", () =>
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_new", "New conversation"));
                 fx.Threads.Clear();
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/executives", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     host.PumpUntil(() => ask.Captains.Count > 0 && ask.DraftCaptainId == "cpt_1");
                     TuiCase.Contains(host.Screen(), "Ask claude-1 anything about your fleet", "greeting sub text");
                     host.Type("hello").Press("enter");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/ask/ath_new"), "navigated to the new thread");
-                    AssertTrue(fx.Stub.BodiesFor<AskThreadCreateRequest>("POST", "/api/v1/ask/threads").Any(c => c.CaptainId == "cpt_1"), "created with the draft captain");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.Saw("POST", "/api/v1/ask/threads/ath_new/messages", r => r.Query.Length == 0 && r.BodyAs<AskSendMessageRequest>().Content == "hello")), "message sent to it");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/conversations/ath_new"), "navigated to the new thread");
+                    AssertTrue(fx.Stub.BodiesFor<ConversationCreateRequest>("POST", "/api/v1/conversations").Any(c => c.CaptainId == "cpt_1"), "created with the draft captain");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.Saw("POST", "/api/v1/conversations/ath_new/messages", r => r.Query.Length == 0 && r.BodyAs<ConversationSendMessageRequest>().Content == "hello")), "message sent to it");
                 }
             }));
 
             cases.Add(TuiCase.Sync(Suite, "older_and_reconnect", "Earlier pages load with BeforeSequence; a reconnect refetches the list and the conversation", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"), AskFixtures.Message("amg_40", "ath_1", 40, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "newest"));
+                fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"), AskFixtures.Message("amg_40", "ath_1", 40, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "newest"));
                 fx.HasMore["ath_1"] = true;
-                fx.OlderPages["ath_1"] = new List<AskMessage> { AskFixtures.Message("amg_10", "ath_1", 10, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "older question") };
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                fx.OlderPages["ath_1"] = new List<ConversationMessage> { AskFixtures.Message("amg_10", "ath_1", 10, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "older question") };
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     host.PumpUntil(() => ask.Conversation.HasMore);
                     TuiCase.Contains(host.Screen(), "[Load earlier messages]", "load earlier row");
                     host.Press("esc").Press("home");
                     AssertTrue(host.PumpUntil(() => ask.Conversation.Messages.Count == 2), "older page merged");
-                    AssertTrue(fx.Stub.BodiesFor<AskMessageEnumerateQuery>("POST", "/api/v1/ask/threads/ath_1/messages/enumerate").Any(q => q.BeforeSequence == 40), "before the oldest sequence");
+                    AssertTrue(fx.Stub.BodiesFor<ConversationMessageEnumerateQuery>("POST", "/api/v1/conversations/ath_1/messages/enumerate").Any(q => q.BeforeSequence == 40), "before the oldest sequence");
                     AssertEqual("amg_10", ask.Conversation.Messages[0].Id, "sorted by sequence");
-                    int lists = fx.Stub.CountFor("POST", "/api/v1/ask/threads/enumerate");
-                    int details = fx.Stub.CountFor("GET", "/api/v1/ask/threads/ath_1");
+                    int lists = fx.Stub.CountFor("POST", "/api/v1/conversations/enumerate");
+                    int details = fx.Stub.CountFor("GET", "/api/v1/conversations/ath_1");
                     ask.HandleReconnect();
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/enumerate") > lists && fx.Stub.CountFor("GET", "/api/v1/ask/threads/ath_1") > details), "refetched after reconnect");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/enumerate") > lists && fx.Stub.CountFor("GET", "/api/v1/conversations/ath_1") > details), "refetched after reconnect");
                 }
             }));
 
@@ -861,26 +884,16 @@ namespace Test.Shared.Suites.Tui
                 fx.Captains.Add(codex);
                 fx.Stub.On("GET", "/api/v1/captains/cpt_2/tools", body => StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"CaptainId\":\"cpt_2\",\"Runtime\":\"Codex\",\"ArmadaToolCount\":0}"));
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
                     host.PumpUntil(() => ask.Conversation.Thread != null && ask.Captains.Count == 2);
-                    AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Composer), "the thread opens in the composer");
+                    AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Composer), "the conversation opens in the composer");
                     TuiCase.Contains(host.Screen(), "Captain: claude-1 (ClaudeCode) [Esc c]", "while typing, the header says Esc first");
                     TuiCase.NotContains(host.Screen(), "not connected to Armada over MCP", "Claude Code gets MCP from the server");
                     host.Press("esc");
                     TuiCase.Contains(host.Screen(), "Captain: claude-1 (ClaudeCode) [c]", "in the conversation, c alone");
-                    host.Press("ctrl+y");
-                    AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "warning confirm");
-                    TuiCase.Contains(host.Screen(), "without a confirm card", "dashboard warning text");
-                    host.Press("y");
-                    AssertTrue(host.PumpUntil(() => ask.Conversation.Thread!.AutoApprove), "auto-approve on");
-                    AssertTrue(host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Text.StartsWith("Auto-approve is on. Actions the captain proposes", StringComparison.Ordinal) && t.Severity == NotificationSeverityEnum.Warning), "warning toast");
-                    host.Tui.Context.Notifications.DismissToasts();
-                    AssertTrue(host.WaitForText("Auto-approve is on: actions the captain proposes run immediately."), "banner");
-                    host.Press("ctrl+y");
-                    AssertTrue(host.PumpUntil(() => !ask.Conversation.Thread!.AutoApprove), "off without a confirm");
                     host.Press("c");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "captain picker");
                     TuiCase.Contains(host.Screen(), "No captain (quick actions only)", "no-captain option");
@@ -892,9 +905,9 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "INSTRUCTIONS_FOR_CODEX.md", "per-runtime instructions");
                     ask.SetCaptain("");
                     AssertTrue(host.PumpUntil(() => ask.Conversation.Thread!.CaptainId == null), "captain cleared");
-                    AssertTrue(fx.Stub.RequestsFor("PUT", "/api/v1/ask/threads/ath_1").Any(r => r.BodyProperty("CaptainId")?.ValueToken == JsonTokenType.Null), "explicit null clears the captain");
+                    AssertTrue(fx.Stub.RequestsFor("PUT", "/api/v1/conversations/ath_1").Any(r => r.BodyProperty("CaptainId")?.ValueToken == JsonTokenType.Null), "explicit null clears the captain");
                     host.Press("s");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/summarize") == 1), "summarize call");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/summarize") == 1), "summarize call");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Text.Contains("Summarizing \"TUIKit fixes\"") && t.Severity == NotificationSeverityEnum.Info)), "summarize toast");
                     host.Press("e").Press("ctrl+u").Type("Renamed in header").Press("enter");
                     AssertTrue(host.PumpUntil(() => ask.Conversation.Thread!.Title == "Renamed in header"), "header rename");
@@ -904,26 +917,26 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "dock_and_ask_about_this", "The Ask dock tails the conversation and sends; Alt+A pre-fills context", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"), AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "what is running?"));
+                fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"), AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "what is running?"));
                 fx.Stub.Json("GET", "/api/v1/vessels/vsl_a", "{\"Id\":\"vsl_a\",\"Name\":\"Alpha\"}");
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     host.PumpUntil(() => ask.Conversation.Messages.Count == 1 && ask.Captains.Count > 0);
                     host.Tui.Context.Navigate("/missions");
                     host.Press("ctrl+j");
                     string frame = host.Screen();
-                    TuiCase.Contains(frame, "Ask Armada: TUIKit fixes", "dock heading");
+                    TuiCase.Contains(frame, "Executive: TUIKit fixes", "dock heading");
                     TuiCase.Contains(frame, "what is running?", "conversation tail");
                     host.Tui.Shell.FocusPane("dock");
                     host.Type("from the dock").Press("enter");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.BodiesFor<AskSendMessageRequest>("POST", "/api/v1/ask/threads/ath_1/messages").Any(m => m.Content == "from the dock")), "dock sends to the open thread");
-                    host.Tui.Context.Events.Inject(AskFixtures.EventJson("ask.chunk", "{\"threadId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"Two voyages.\"}"));
+                    AssertTrue(host.PumpUntil(() => fx.Stub.BodiesFor<ConversationSendMessageRequest>("POST", "/api/v1/conversations/ath_1/messages").Any(m => m.Content == "from the dock")), "dock sends to the open thread");
+                    host.Tui.Context.Events.Inject(AskFixtures.EventJson("conversation.chunk", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"delta\":\"Two voyages.\"}"));
                     AssertTrue(host.WaitForText("Two voyages."), "dock streams the reply");
                     host.Tui.Context.Navigate("/vessels/vsl_a");
                     host.Tui.Shell.FocusPane("main");
                     host.Press("alt+a");
-                    AssertEqual("/ask", host.Tui.Context.Router.Current!.FullPath, "opens Ask");
+                    AssertEqual("/executives", host.Tui.Context.Router.Current!.FullPath, "opens Ask");
                     AssertTrue(host.PumpUntil(() => ((AskScreen)host.Tui.Shell.Screen!).Composer.Text == "On vessel Alpha (vsl_a): "), "context pre-filled with the vessel name");
                 }
             }));
@@ -931,10 +944,10 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "narrow_layout", "Below 100 columns the list is an overlay toggled with Ctrl+T; Ask does not auto-refresh", () =>
             {
                 AskFixtures fx = new AskFixtures();
-                AskThread older = AskFixtures.Thread("ath_2", "Other");
+                Conversation older = AskFixtures.Thread("ath_2", "Other");
                 older.LastMessageUtc = DateTime.UtcNow.AddHours(-2);
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes")).AddThread(older);
-                using (TuiTestHost host = TuiCase.SignedIn(96, 30, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(96, 30, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     host.PumpUntil(() => ask.Threads.Count == 2 && ask.Conversation.Thread != null);
@@ -947,7 +960,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("down");
                     string focusInfo = (host.Tui.Shell.FocusedLeaf()?.GetType().Name ?? "none") + " cursor=" + screen.ThreadList.Cursor;
                     host.Press("enter");
-                    AssertEqual("/ask/ath_2", host.Tui.Context.Router.Current!.FullPath, "opened from the overlay (" + focusInfo + ")");
+                    AssertEqual("/conversations/ath_2", host.Tui.Context.Router.Current!.FullPath, "opened from the overlay (" + focusInfo + ")");
                     host.Tui.Context.Navigate("/missions");
                     AssertEqual(15, host.Tui.Context.Refresh.IntervalSeconds, "other screens keep the 15 s default");
                 }
@@ -972,7 +985,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(AskCommandParseKindEnum.Unknown, unknown.Kind, "unknown");
                 AssertEqual("/foo", unknown.Typed, "typed command");
                 AssertEqual(AskCommandParseKindEnum.Text, AskCommands.Parse(catalog, "hello /new").Kind, "plain text");
-                List<AskCommandItem> shadow = AskCommands.Catalog(new List<AskQuickAction> { new AskQuickAction { Name = "clear", Command = "/clear", ToolName = "x" } });
+                List<AskCommandItem> shadow = AskCommands.Catalog(new List<ConversationAction> { new ConversationAction { Name = "clear", Command = "/clear", ToolName = "x" } });
                 AssertFalse(shadow.Any(i => i.Action != null), "a quick action cannot shadow a local command");
                 List<Captain> captains = new List<Captain>
                 {
@@ -1000,16 +1013,16 @@ namespace Test.Shared.Suites.Tui
                 fx.Captains.Add(codex);
                 fx.Stub.On("GET", "/api/v1/captains/cpt_2/tools", body => StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"CaptainId\":\"cpt_2\",\"Runtime\":\"Codex\",\"ArmadaToolCount\":0}"));
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes"));
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
                     host.PumpUntil(() => ask.Conversation.Thread != null && ask.Captains.Count == 2);
 
                     host.Type("/Summarize").Press("enter");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/summarize") == 1), "summarize call");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/summarize") == 1), "summarize call");
                     AssertEqual("", screen.Composer.Text, "composer cleared");
-                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_1/messages"), "nothing sent to the captain");
+                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/messages"), "nothing sent to the captain");
 
                     host.Type("/rename Billing retry fix").Press("enter");
                     AssertTrue(host.PumpUntil(() => ask.Conversation.Thread!.Title == "Billing retry fix"), "renamed with the arguments");
@@ -1065,16 +1078,16 @@ namespace Test.Shared.Suites.Tui
                 codex.Runtime = AgentRuntimeEnum.Codex;
                 fx.Captains.Add(codex);
                 fx.Stub.On("GET", "/api/v1/captains/cpt_2/tools", body => StubHttpHandler.Response(System.Net.HttpStatusCode.OK, "{\"CaptainId\":\"cpt_2\",\"Runtime\":\"Codex\",\"ArmadaToolCount\":0}"));
-                AskThread second = AskFixtures.Thread("ath_2", "Other");
+                Conversation second = AskFixtures.Thread("ath_2", "Other");
                 second.CaptainId = "cpt_2";
                 fx.AddThread(AskFixtures.Thread("ath_1", "TUIKit fixes")).AddThread(second);
-                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/conversations/ath_1", fx.Stub))
                 {
                     AskController ask = host.Tui.Ask;
                     host.PumpUntil(() => ask.Conversation.Thread != null && ask.Captains.Count == 2);
                     host.Type("half-written question");
                     host.Press("esc").Press("n");
-                    AssertEqual("/ask", host.Tui.Context.Router.Current!.FullPath, "new conversation route");
+                    AssertEqual("/executives", host.Tui.Context.Router.Current!.FullPath, "new conversation route");
                     AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
                     AssertEqual("", screen.Composer.Text, "New starts empty");
                     AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Composer), "composer focused");
@@ -1083,31 +1096,31 @@ namespace Test.Shared.Suites.Tui
                     host.Press("esc").Press("n");
                     AssertEqual("", ((AskScreen)host.Tui.Shell.Screen!).Composer.Text, "New on a new conversation clears it too");
 
-                    host.Tui.Context.Navigate("/ask/ath_1");
+                    host.Tui.Context.Navigate("/conversations/ath_1");
                     host.PumpUntil(() => ask.Conversation.Thread != null);
                     AssertEqual("half-written question", ((AskScreen)host.Tui.Shell.Screen!).Composer.Text, "the old conversation keeps its draft");
-                    host.Tui.Context.Navigate("/ask/ath_2");
+                    host.Tui.Context.Navigate("/conversations/ath_2");
                     host.PumpUntil(() => ask.Conversation.Thread != null && ask.Conversation.Thread.Id == "ath_2");
                     screen = (AskScreen)host.Tui.Shell.Screen!;
                     AssertEqual("", screen.Composer.Text, "another conversation does not carry it");
 
                     host.Type("/clear").Press("enter");
-                    AssertEqual("/ask", host.Tui.Context.Router.Current!.FullPath, "/clear opens a new conversation");
+                    AssertEqual("/executives", host.Tui.Context.Router.Current!.FullPath, "/clear opens a new conversation");
                     AssertEqual("", ((AskScreen)host.Tui.Shell.Screen!).Composer.Text, "empty composer");
                     AssertEqual("cpt_2", ask.DraftCaptainId, "keeps the captain");
                     AssertTrue(ask.Threads.Any(t => t.Id == "ath_2"), "the old conversation stays in the list");
-                    host.Tui.Context.Navigate("/ask/ath_2");
+                    host.Tui.Context.Navigate("/conversations/ath_2");
                     host.PumpUntil(() => ask.Conversation.Thread != null && ask.Conversation.Thread.Id == "ath_2");
                     AssertEqual("", ((AskScreen)host.Tui.Shell.Screen!).Composer.Text, "the command is not left behind as a draft");
 
                     screen = (AskScreen)host.Tui.Shell.Screen!;
                     host.Type("/summarize");
-                    host.Tui.Context.Navigate("/ask");
+                    host.Tui.Context.Navigate("/executives");
                     screen = (AskScreen)host.Tui.Shell.Screen!;
                     host.Type("/summarize").Press("enter");
                     AssertEqual("Nothing to summarize yet.", screen.Composer.Hint, "thread commands explain themselves on a new conversation");
                     AssertEqual("/summarize", screen.Composer.Text, "text kept");
-                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/ask/threads/ath_2/summarize"), "nothing summarized");
+                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/summarize"), "nothing summarized");
                 }
             }));
 

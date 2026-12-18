@@ -15,7 +15,7 @@ namespace Test.Shared.Infrastructure
 
     /// <summary>
     /// Scripted in-process captain for end-to-end tests. It stands in for the Claude Code runtime (installed through
-    /// <see cref="Armada.Runtimes.AgentRuntimeFactory.Override"/>), so no agent CLI is launched: a thread-scoped turn
+    /// <see cref="Armada.Runtimes.AgentRuntimeFactory.Override"/>), so no agent CLI is launched: a conversation-scoped turn
     /// (Ask Armada, captain chat) runs <see cref="StubCaptainBehavior.OnTurn"/> with the turn's MCP session token; a mission
     /// launch (an MCP port and a log file, without a session token) writes one file in the dock and commits it, then exits 0, so the
     /// server's completion and landing pipeline runs for real; any other prompt (direct captain chat, planning, refinement,
@@ -84,7 +84,7 @@ namespace Test.Shared.Infrastructure
             string? finalMessageFilePath = null,
             string? model = null,
             Captain? captain = null,
-            bool isolateLaunch = false,
+            bool isolateLaunch = true,
             int mcpPort = 0,
             bool showThinking = false,
             CancellationToken token = default)

@@ -65,7 +65,7 @@ namespace Armada.Helm.Commands
             }
             else
             {
-                EnumerationResult<Captain>? captainResult = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains").ConfigureAwait(false);
+                EnumerationResult<Captain>? captainResult = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
                 Captain? captain = captainResult?.Objects?.Find(c =>
                     c.Name.Equals(identifier, StringComparison.OrdinalIgnoreCase) ||
                     c.Name.Contains(identifier, StringComparison.OrdinalIgnoreCase));
@@ -76,7 +76,7 @@ namespace Armada.Helm.Commands
                 }
                 else
                 {
-                    EnumerationResult<Mission>? missionResult = await GetAsync<EnumerationResult<Mission>>("/api/v1/missions").ConfigureAwait(false);
+                    EnumerationResult<Mission>? missionResult = await GetAllAsync<Mission>("/api/v1/missions").ConfigureAwait(false);
                     Mission? mission = missionResult?.Objects != null ? EntityResolver.ResolveMission(missionResult.Objects, identifier) : null;
                     if (mission == null)
                     {
@@ -154,7 +154,7 @@ namespace Armada.Helm.Commands
             // 3. Captain name match: look up via API
             try
             {
-                EnumerationResult<Captain>? captainResult = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains").ConfigureAwait(false);
+                EnumerationResult<Captain>? captainResult = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
                 List<Captain>? captains = captainResult?.Objects;
                 if (captains != null)
                 {
@@ -174,7 +174,7 @@ namespace Armada.Helm.Commands
             // 4. Mission title match: look up via API, get mission ID
             try
             {
-                EnumerationResult<Mission>? missionResult = await GetAsync<EnumerationResult<Mission>>("/api/v1/missions").ConfigureAwait(false);
+                EnumerationResult<Mission>? missionResult = await GetAllAsync<Mission>("/api/v1/missions").ConfigureAwait(false);
                 List<Mission>? missions = missionResult?.Objects;
                 if (missions != null)
                 {

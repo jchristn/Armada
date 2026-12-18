@@ -119,25 +119,13 @@ namespace Armada.Core.Services
 
         private async Task AddAutoApproveAsync(SchemaStepContext context, UpgradeCheckReport report, CancellationToken token)
         {
-            const string replacement = "2.0 replaces these switches with command policies. Check that what they allowed is still what you want.";
-            List<string> vessels = new List<string>();
-            if (await context.ColumnExistsAsync("vessels", "auto_approve", token).ConfigureAwait(false))
-                vessels = await ReadSwitchedOnAsync(context, "SELECT name, auto_approve FROM vessels WHERE auto_approve IS NOT NULL ORDER BY name", token).ConfigureAwait(false);
-            if (vessels.Count > 0)
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, UpgradeFindingSeverityEnum.Warning, "vessels", "Auto-approve is on for " + Sample(vessels) + ". " + replacement, vessels.Count));
+            report.Findings.AddRange((await AutoApprovePlan.ReadAsync(context, token).ConfigureAwait(false)).Findings);
 
-            int threads = 0;
-            if (await context.ColumnExistsAsync("ask_threads", "auto_approve", token).ConfigureAwait(false))
-                threads = (await ReadSwitchedOnAsync(context, "SELECT id, auto_approve FROM ask_threads", token).ConfigureAwait(false)).Count;
-            if (threads > 0)
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, UpgradeFindingSeverityEnum.Warning, "Ask Armada threads", "Auto-approve is on for " + threads + " Ask Armada threads. " + replacement, threads));
+            report.Findings.AddRange((await ConversationAutoApprovePlan.ReadAsync(context, token).ConfigureAwait(false)).Findings);
 
-            List<string> captains = (await context.QueryAsync("SELECT name, runtime_options_json FROM captains WHERE LOWER(runtime_options_json) LIKE '%autoapprove%' ORDER BY name",
-                reader => AllowsAll(reader.GetString(1)) ? reader.GetString(0) : "", token).ConfigureAwait(false)).Where(name => name.Length > 0).ToList();
-            if (captains.Count > 0)
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, UpgradeFindingSeverityEnum.Warning, "captains", "Auto-approve is on in the options of " + Sample(captains) + ". " + replacement, captains.Count));
-            if (_Settings.Ask.CaptainAutoApprove)
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, UpgradeFindingSeverityEnum.Warning, "ask.captainAutoApprove", "The setting ask.captainAutoApprove is on. " + replacement));
+            if (_Settings.Permissions.TurnDefaultPolicy == CliPermissionPolicyEnum.Bypass)
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, UpgradeFindingSeverityEnum.Warning, "permissions.turnDefaultPolicy",
+                    "The turns of every conversation run commands without asking. The upgrade sets this when ask.captainAutoApprove was on. Set it to ApproveInArmada to be asked."));
         }
 
         private static async Task AddDefaultCredentialsAsync(SchemaStepContext context, UpgradeCheckReport report, CancellationToken token)
@@ -189,25 +177,6 @@ namespace Armada.Core.Services
             report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Backup, UpgradeFindingSeverityEnum.Blocker, "backup",
                 "No backup is confirmed. Back up the database (for example: " + MigrationBackupService.BuildDumpCommand(_Settings.Database, report.TargetSchemaVersion) + "), then set database.confirmedBackupForSchemaVersion or "
                 + MigrationBackupService.ConfirmBackupEnvVar + " to " + version + "."));
-        }
-
-        private static async Task<List<string>> ReadSwitchedOnAsync(SchemaStepContext context, string sql, CancellationToken token)
-        {
-            List<string> names = await context.QueryAsync(sql, reader => BlackBoxSqlDialect.ReadBool(reader.GetValue(1), false) ? reader.GetString(0) : "", token).ConfigureAwait(false);
-            return names.Where(name => name.Length > 0).ToList();
-        }
-
-        private static bool AllowsAll(string optionsJson)
-        {
-            try
-            {
-                Dictionary<string, JsonElement>? options = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(optionsJson);
-                return options != null && options.Any(o => String.Equals(o.Key, nameof(MuxCaptainOptions.AutoApprove), StringComparison.OrdinalIgnoreCase) && o.Value.ValueKind == JsonValueKind.True);
-            }
-            catch (JsonException)
-            {
-                return false;
-            }
         }
 
         private static string Sample(List<string> names)

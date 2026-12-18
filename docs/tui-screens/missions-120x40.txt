@@ -1,28 +1,28 @@
  Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
  File  Go  View  Actions  Ask  Help                                                                            F10 Menu
 +----------------------++----------------------------------------------------------------------------------------------+
-|  Dashboard           ||[Missions]  Voyages   Merge Queue                                                             |
-|  Ask Armada          |+----------------------------------------------------------------------------------------------+
+|  Dashboard           ||[Missions]  Voyages   Merge Queue   Black Box                                                 |
+|  Executives          |+----------------------------------------------------------------------------------------------+
 |- OPERATIONS          ||Missions  Individual work units assigned to captains                                          |
 |   Needs You          |+----------------------------------------------------------------------------------------------+
-|   Planning           ||[ + Mission n ]                                                         [auto 15s]  F5 Refresh|
-|   Dispatch           |+----------------------------------------------------------------------------------------------+
-|   Fleet Actions      ||Status: All Statuses   v  User: All users            v  Title: Search...                      |
-|>  Missions           ||Status text: Search...     Branch: Search...                                                  |
-|- DELIVERY            |#==============================================================================================#
-|   Delivery           |#[ ] Title                        Status           Priority Vessel  Captain  Voyage  Branch    #
-|- BUILD               |#[ ] Fix column widths            ~ InProgress          100 Alpha   claude-1 -       -         #
-|   Vessels            |#[ ] Broken                       x Failed              100 Alpha   -        -       -         #
-|   Captains           |#[ ] Update getting started guide + Complete            100 Alpha   -        -       -         #
+|   Dispatch           ||[ + Mission n ]                                                         [auto 15s]  F5 Refresh|
+|   Fleet Actions      |+----------------------------------------------------------------------------------------------+
+|>  Missions           ||Status: All Statuses   v  User: All users            v  Title: Search...                      |
+|   Activity           ||Status text: Search...     Branch: Search...                                                  |
+|- BUILD               |#==============================================================================================#
+|   Organization       |#[ ] Title                        Status           Priority Vessel  Captain  Voyage  Branch    #
+|   Vessels            |#[ ] Fix column widths            ~ InProgress          100 Alpha   claude-1 -       -         #
+|   Captains           |#[ ] Broken                       x Failed              100 Alpha   -        -       -         #
+|   Delivery           |#[ ] Update getting started guide + Complete            100 Alpha   -        -       -         #
 |- CONFIGURATION       |#[ ] Add retry to webhook sender  ! Review               50 Beta    -        -       -         #
 |   Configuration      |#                                                                                              #
-|- ACTIVITY            |#                                                                                              #
-|   Activity           |#                                                                                              #
-|   Jobs               |#                                                                                              #
 |- SYSTEM              |#                                                                                              #
-|   CLI Tool Permiss...|#                                                                                              #
 |   API Explorer       |#                                                                                              #
 |   Settings           |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
 |                      |#                                                                                              #
 |                      |#                                                                                              #
 |                      |#                                                                                              #

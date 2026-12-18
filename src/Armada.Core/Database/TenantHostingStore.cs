@@ -11,13 +11,13 @@ namespace Armada.Core.Database
     using Armada.Core.Models;
 
     /// <summary>
-    /// Reads and writes the hosted-platform columns and tables of migration 155 (the tenant state, tenant_entitlements,
+    /// Reads and writes the hosted-platform columns and tables of migrations 155 and 198 (the tenant state, tenant_entitlements,
     /// tenant_create_requests) on an open connection of either provider. <c>isoText</c> is true on SQLite, where
     /// timestamps are ISO 8601 text. Stateless and thread safe.
     /// </summary>
     internal static class TenantHostingStore
     {
-        private const string _EntitlementColumns = "tenant_id, plan_name, max_users, max_captains, max_harbors, max_vessels, max_concurrent_missions, retention_days, last_update_utc";
+        private const string _EntitlementColumns = "tenant_id, plan_name, max_users, max_captains, max_harbors, max_vessels, max_concurrent_missions, retention_days, last_update_utc, max_employees, max_executives";
 
         internal static async Task WriteStateAsync(DbConnection connection, DbTransaction? transaction, bool isoText, TenantMetadata tenant, CancellationToken token)
         {
@@ -61,6 +61,8 @@ namespace Armada.Core.Database
             entitlements.MaxConcurrentMissions = NullableInt(reader, 6);
             entitlements.RetentionDays = NullableInt(reader, 7);
             entitlements.LastUpdateUtc = ToDate(reader.GetValue(8)) ?? DateTime.UtcNow;
+            entitlements.MaxEmployees = NullableInt(reader, 9);
+            entitlements.MaxExecutives = NullableInt(reader, 10);
             return entitlements;
         }
 
@@ -68,10 +70,10 @@ namespace Armada.Core.Database
         {
             using DbCommand command = connection.CreateCommand();
             command.CommandText = "INSERT INTO " + HostedTenancySchema.EntitlementsTable + " (" + _EntitlementColumns + ") VALUES (@tenant_id, @plan_name, "
-                + "@max_users, @max_captains, @max_harbors, @max_vessels, @max_concurrent_missions, @retention_days, @last_update_utc) "
+                + "@max_users, @max_captains, @max_harbors, @max_vessels, @max_concurrent_missions, @retention_days, @last_update_utc, @max_employees, @max_executives) "
                 + "ON CONFLICT (tenant_id) DO UPDATE SET plan_name = @plan_name, max_users = @max_users, max_captains = @max_captains, "
                 + "max_harbors = @max_harbors, max_vessels = @max_vessels, max_concurrent_missions = @max_concurrent_missions, "
-                + "retention_days = @retention_days, last_update_utc = @last_update_utc;";
+                + "retention_days = @retention_days, last_update_utc = @last_update_utc, max_employees = @max_employees, max_executives = @max_executives;";
             CaptainTargetColumns.Add(command, "@tenant_id", entitlements.TenantId);
             CaptainTargetColumns.Add(command, "@plan_name", entitlements.PlanName);
             CaptainTargetColumns.Add(command, "@max_users", entitlements.MaxUsers);
@@ -80,6 +82,8 @@ namespace Armada.Core.Database
             CaptainTargetColumns.Add(command, "@max_vessels", entitlements.MaxVessels);
             CaptainTargetColumns.Add(command, "@max_concurrent_missions", entitlements.MaxConcurrentMissions);
             CaptainTargetColumns.Add(command, "@retention_days", entitlements.RetentionDays);
+            CaptainTargetColumns.Add(command, "@max_employees", entitlements.MaxEmployees);
+            CaptainTargetColumns.Add(command, "@max_executives", entitlements.MaxExecutives);
             CaptainTargetColumns.Add(command, "@last_update_utc", DateParameter(isoText, entitlements.LastUpdateUtc));
             await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }
@@ -91,61 +95,6 @@ namespace Armada.Core.Database
             command.CommandText = "DELETE FROM " + HostedTenancySchema.EntitlementsTable + " WHERE tenant_id = @tenant_id;";
             CaptainTargetColumns.Add(command, "@tenant_id", tenantId);
             await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
-        }
-
-        internal static async Task<TenantCreateRecord?> ReadCreateRecordAsync(DbConnection connection, string idempotencyKey, CancellationToken token)
-        {
-            using DbCommand command = connection.CreateCommand();
-            command.CommandText = "SELECT idempotency_key, request_hash, tenant_id, response_json, created_utc FROM " + HostedTenancySchema.CreateRequestsTable
-                + " WHERE idempotency_key = @key;";
-            CaptainTargetColumns.Add(command, "@key", idempotencyKey);
-            using DbDataReader reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
-            if (!await reader.ReadAsync(token).ConfigureAwait(false)) return null;
-            TenantCreateRecord record = new TenantCreateRecord();
-            record.IdempotencyKey = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? idempotencyKey;
-            record.RequestHash = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "";
-            record.TenantId = reader.IsDBNull(2) ? null : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture);
-            record.ResponseJson = reader.IsDBNull(3) ? null : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture);
-            record.CreatedUtc = ToDate(reader.GetValue(4)) ?? DateTime.UtcNow;
-            return record;
-        }
-
-        internal static async Task<bool> TryClaimCreateRecordAsync(DbConnection connection, bool isoText, TenantCreateRecord record, CancellationToken token)
-        {
-            using DbCommand command = connection.CreateCommand();
-            command.CommandText = "INSERT INTO " + HostedTenancySchema.CreateRequestsTable + " (idempotency_key, request_hash, tenant_id, response_json, created_utc) "
-                + "VALUES (@key, @hash, NULL, NULL, @created_utc) ON CONFLICT (idempotency_key) DO NOTHING;";
-            CaptainTargetColumns.Add(command, "@key", record.IdempotencyKey);
-            CaptainTargetColumns.Add(command, "@hash", record.RequestHash);
-            CaptainTargetColumns.Add(command, "@created_utc", DateParameter(isoText, record.CreatedUtc));
-            int rows = await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
-            return rows == 1;
-        }
-
-        internal static async Task CompleteCreateRecordAsync(DbConnection connection, string idempotencyKey, string tenantId, string responseJson, CancellationToken token)
-        {
-            using DbCommand command = connection.CreateCommand();
-            command.CommandText = "UPDATE " + HostedTenancySchema.CreateRequestsTable + " SET tenant_id = @tenant_id, response_json = @response_json WHERE idempotency_key = @key;";
-            CaptainTargetColumns.Add(command, "@tenant_id", tenantId);
-            CaptainTargetColumns.Add(command, "@response_json", responseJson);
-            CaptainTargetColumns.Add(command, "@key", idempotencyKey);
-            await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
-        }
-
-        internal static async Task ReleaseCreateRecordAsync(DbConnection connection, string idempotencyKey, CancellationToken token)
-        {
-            using DbCommand command = connection.CreateCommand();
-            command.CommandText = "DELETE FROM " + HostedTenancySchema.CreateRequestsTable + " WHERE idempotency_key = @key AND response_json IS NULL;";
-            CaptainTargetColumns.Add(command, "@key", idempotencyKey);
-            await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
-        }
-
-        internal static async Task<int> PruneCreateRecordsAsync(DbConnection connection, bool isoText, DateTime olderThanUtc, CancellationToken token)
-        {
-            using DbCommand command = connection.CreateCommand();
-            command.CommandText = "DELETE FROM " + HostedTenancySchema.CreateRequestsTable + " WHERE created_utc < @cutoff;";
-            CaptainTargetColumns.Add(command, "@cutoff", DateParameter(isoText, olderThanUtc));
-            return await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }
 
         /// <summary>

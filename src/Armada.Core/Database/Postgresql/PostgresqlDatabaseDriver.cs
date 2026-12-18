@@ -209,7 +209,7 @@ namespace Armada.Core.Database.Postgresql
             bool anyTenants = await Tenants.ExistsAnyAsync(token).ConfigureAwait(false);
             if (!anyTenants)
             {
-                _Logging.Info(_Header + "first boot detected, seeding default tenant, user, and credential");
+                _Logging.Info(_Header + "first boot detected, seeding the default tenant and its administrator");
 
                 TenantMetadata defaultTenant = new TenantMetadata();
                 defaultTenant.Id = Constants.DefaultTenantId;
@@ -218,30 +218,22 @@ namespace Armada.Core.Database.Postgresql
                 await Tenants.CreateAsync(defaultTenant, token).ConfigureAwait(false);
             }
 
-            // Ensure default user and credential exist (migration may have seeded tenant without user)
+            // Ensure the default user exists (migration may have seeded tenant without user)
             UserMaster? existingUser = await Users.ReadByIdAsync(Constants.DefaultUserId, token).ConfigureAwait(false);
             if (existingUser == null)
             {
-                _Logging.Info(_Header + "seeding default user and credential");
+                _Logging.Info(_Header + "seeding the default administrator");
 
                 UserMaster defaultUser = new UserMaster();
                 defaultUser.Id = Constants.DefaultUserId;
                 defaultUser.TenantId = Constants.DefaultTenantId;
                 defaultUser.Email = Constants.DefaultUserEmail;
-                defaultUser.PasswordSha256 = UserMaster.ComputePasswordHash(Constants.DefaultUserPassword);
+                // Nobody can sign in with this; the Admiral gives the account its first password (FirstCredentialService).
+                defaultUser.PasswordSha256 = UserMaster.PasswordNeverSet;
                 defaultUser.IsAdmin = true;
                 defaultUser.IsTenantAdmin = true;
                 defaultUser.IsProtected = true;
                 await Users.CreateAsync(defaultUser, token).ConfigureAwait(false);
-
-                Credential defaultCred = new Credential();
-                defaultCred.Id = Constants.DefaultCredentialId;
-                defaultCred.Name = Constants.DefaultCredentialName;
-                defaultCred.TenantId = Constants.DefaultTenantId;
-                defaultCred.UserId = Constants.DefaultUserId;
-                defaultCred.BearerToken = Constants.DefaultBearerToken;
-                defaultCred.IsProtected = true;
-                await Credentials.CreateAsync(defaultCred, token).ConfigureAwait(false);
 
                 _Logging.Info(_Header + "default data seeded successfully");
             }
@@ -335,7 +327,7 @@ namespace Armada.Core.Database.Postgresql
             return SchemaPlan.Extend(DatabaseTypeEnum.Postgresql, TableQueries.GetMigrations());
         }
 
-        private static async Task ExecuteMigrationAsync(NpgsqlConnection conn, NpgsqlTransaction tx, SchemaMigration migration, CancellationToken token)
+        private async Task ExecuteMigrationAsync(NpgsqlConnection conn, NpgsqlTransaction tx, SchemaMigration migration, CancellationToken token)
         {
             if (!String.IsNullOrEmpty(migration.AlreadyAppliedCheckSql))
             {
@@ -349,7 +341,7 @@ namespace Armada.Core.Database.Postgresql
                 }
             }
 
-            SchemaStepContext context = new SchemaStepContext(conn, tx, DatabaseTypeEnum.Postgresql);
+            SchemaStepContext context = new SchemaStepContext(conn, tx, DatabaseTypeEnum.Postgresql) { Secrets = Secrets };
             for (int i = 0; i < migration.Statements.Count; i++)
             {
                 if (await SchemaStepRunner.TryRunAsync(context, migration, i, token).ConfigureAwait(false)) continue;
@@ -385,11 +377,11 @@ namespace Armada.Core.Database.Postgresql
             VesselImportBatches = new VesselImportBatchMethods(this, _Settings, _Logging);
             VesselImportItems = new VesselImportItemMethods(this, _Settings, _Logging);
             VesselImportFleetRecommendations = new VesselImportFleetRecommendationMethods(this, _Settings, _Logging);
-            AskThreads = new AskThreadMethods(this, _Settings, _Logging);
-            AskMessages = new AskMessageMethods(this, _Settings, _Logging);
-            AskMessageToolCalls = new AskMessageToolCallMethods(this, _Settings, _Logging);
-            AskActionProposals = new AskActionProposalMethods(this, _Settings, _Logging);
-            AskTrackedWork = new AskTrackedWorkMethods(this, _Settings, _Logging);
+            Conversations = new ConversationMethods(this, _Settings, _Logging);
+            ConversationMessages = new ConversationMessageMethods(this, _Settings, _Logging);
+            ConversationToolCalls = new ConversationToolCallMethods(this, _Settings, _Logging);
+            Proposals = new ProposalMethods(this);
+            TrackedWork = new TrackedWorkMethods(this, _Settings, _Logging);
             CliPermissionRequests = new CliPermissionRequestMethods(this, _Settings, _Logging);
             CliPermissionRules = new CliPermissionRuleMethods(this, _Settings, _Logging);
             StageOutcomes = new StageOutcomeMethods(this, _Settings, _Logging);
@@ -399,7 +391,17 @@ namespace Armada.Core.Database.Postgresql
             BlackBoxLinks = new BlackBoxLinkMethods(this);
             BlackBoxNotes = new BlackBoxNoteMethods(this);
             RecoveryState = new RecoveryStateMethods(this);
+            Lineages = new LineageMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Freezes = new FreezeMethods(new PostgresqlBlackBoxSqlDialect(this));
+            DispatchTerms = new DispatchTermsMethods(new PostgresqlBlackBoxSqlDialect(this));
+            GuardEvents = new GuardEventMethods(new PostgresqlBlackBoxSqlDialect(this));
+            AuthorityItems = new AuthorityItemMethods(new PostgresqlBlackBoxSqlDialect(this));
+            CredentialApprovals = new CredentialApprovalMethods(new PostgresqlBlackBoxSqlDialect(this));
+            OfficeMembers = new OfficeMemberMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new PostgresqlBlackBoxSqlDialect(this));
+            AgentActs = new AgentActMethods(new PostgresqlBlackBoxSqlDialect(this));
+            AttentionEvents = new AttentionEventMethods(new PostgresqlBlackBoxSqlDialect(this));
+            IdempotencyKeys = new IdempotencyMethods(new PostgresqlBlackBoxSqlDialect(this));
             StageSubmissions = new StageSubmissionMethods(this);
             BlackBoxMigrations = new BlackBoxMigrationMethods(this);
             BlackBoxSuccesses = new BlackBoxSuccessMethods(this);
@@ -439,12 +441,19 @@ namespace Armada.Core.Database.Postgresql
             MergeEntries = new MergeEntryMethods(_DataSource);
             Tenants = new TenantMethods(this, _Settings, _Logging);
             Users = new UserMethods(this, _Settings, _Logging);
-            Credentials = new CredentialMethods(this, _Settings, _Logging);
+            Credentials = new CredentialMethods(this);
+            OneTimeCodes = new OneTimeCodeMethods(this);
+            Reveals = new RevealMethods(this);
+            AccountNotices = new AccountNoticeMethods(this);
+            InboxSnoozes = new InboxSnoozeMethods(this);
             PromptTemplates = new PromptTemplateMethods(this, _Settings, _Logging);
             Playbooks = new PlaybookMethods(this, _Settings, _Logging);
             Employees = new EmployeeMethods(this);
             EmployeeRevisions = new EmployeeRevisionMethods(this);
             UpgradeReports = new UpgradeReportMethods(new PostgresqlBlackBoxSqlDialect(this), DatabaseTypeEnum.Postgresql);
+            RunTokens = new RunTokenMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Turns = new TurnMethods(new PostgresqlBlackBoxSqlDialect(this));
+            EmployeeInbox = new EmployeeInboxMethods(new PostgresqlBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this);
             ProjectProfiles = new ProjectProfileMethods(this);

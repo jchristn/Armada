@@ -74,8 +74,7 @@ namespace Armada.Server.Routes
                 .WithSummary("List docks")
                 .WithDescription("Returns all docks (git worktrees) with optional filtering by vesselId.")
                 .WithParameter(OpenApiParameterMetadata.Query("vesselId", "Filter by vessel ID", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Dock>>("Paginated dock list"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Dock>>("Paginated dock list")));
 
             app.Post<EnumerationQuery>("/api/v1/docks/enumerate", async (ApiRequest req) =>
             {
@@ -100,8 +99,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate docks")
                 .WithDescription("Paginated enumeration of docks with optional filtering and sorting.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Dock>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Dock>>("One page")));
 
             app.Get("/api/v1/docks/{id}", async (ApiRequest req) =>
             {
@@ -126,8 +124,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns a single dock by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Dock>("Dock details"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/docks/{id}", async (ApiRequest req) =>
             {
@@ -165,8 +162,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Dock is actively in use"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Dock is actively in use")));
 
             app.Delete("/api/v1/docks/{id}/purge", async (ApiRequest req) =>
             {
@@ -197,8 +193,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Force purges a dock and its git worktree, even if a mission references it. This cannot be undone.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<DockOperationResult>("Purged dock"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/docks/{id}/repair", async (ApiRequest req) =>
             {
@@ -227,8 +222,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Runs git worktree repair on the dock's worktree to fix a corrupted or relocated registration. Non-destructive: no work is removed.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<DockOperationResult>("Repaired dock"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/docks/{id}/unstick", async (ApiRequest req) =>
             {
@@ -257,8 +251,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Releases any captain still holding the dock back to Idle and reclaims its worktree so it stops pinning capacity. Committed branch history is preserved.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<DockOperationResult>("Unstuck dock"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<DeleteMultipleRequest>("/api/v1/docks/delete/multiple", async (ApiRequest req) =>
             {
@@ -307,8 +300,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Permanently deletes multiple docks and their git worktrees from the database by ID (at most 1000 Ids; more is 400 CollectionLimitExceeded). Returns a summary of deleted and skipped entries. This cannot be undone.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeleteMultipleRequest>("List of dock IDs to delete"))
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
         }
     }
 }

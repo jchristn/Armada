@@ -36,6 +36,7 @@ namespace Test.Shared.Suites.Database
             return new TestSuiteDescriptor(_Suite, "Stored names of 1.8.0 (AG-1.9)", new List<TestCaseDescriptor>
             {
                 Case("columns_are_rewritten", "Every column that holds a renamed value is rewritten, a second run changes nothing, and other values stay", ColumnsAsync),
+                Case("push_category_is_rewritten", "A device that chose the proposals of Ask Armada keeps the choice under the new name, and a second run changes nothing", PushCategoryAsync),
                 Case("event_types_read_in_both_forms", "A filter on the new event type also finds the events stored under the old one", EventTypesAsync),
                 Case("payloads_read_in_both_forms", "Papercuts, stage checks, recovery verdicts, evaluation reports and black box records of 1.8.0 read under the new names", PayloadsAsync),
                 Case("settings_move_once", "The renamed settings keys and values are moved, the old file is kept as a copy, and a moved file is left alone", SettingsAsync)
@@ -72,6 +73,19 @@ namespace Test.Shared.Suites.Database
             await isolated.QueryStringsAsync("UPDATE missions SET captain_target_source = 'Mission'", ct);
             using (DatabaseDriver db = Driver(isolated, 903)) await db.InitializeAsync(ct);
             AssertEqual("Mission", (await isolated.QueryStringsAsync("SELECT captain_target_source FROM missions", ct)).Single(), "another value stays");
+        }
+
+        private static async Task PushCategoryAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("pushcategory", token: ct);
+            using (DatabaseDriver db = Driver(isolated)) await db.InitializeAsync(ct);
+            await InsertAsync(isolated, "push_devices", ct);
+            await isolated.QueryStringsAsync("UPDATE push_devices SET categories = '[\"AskProposal\",\"CliPermission\"]'", ct);
+            for (int run = 0; run < 2; run++)
+            {
+                using (DatabaseDriver db = Driver(isolated, 901 + run, new ConversationValuesDataStep())) await db.InitializeAsync(ct);
+                AssertEqual("[\"Proposal\",\"CliPermission\"]", (await isolated.QueryStringsAsync("SELECT categories FROM push_devices", ct)).Single(), "run " + run);
+            }
         }
 
         private static async Task EventTypesAsync(CancellationToken ct)
@@ -123,7 +137,7 @@ namespace Test.Shared.Suites.Database
             try
             {
                 string path = System.IO.Path.Combine(directory, "settings.json");
-                string old = "{\"maxEscalations\":4,\"escalateOnOpenEndpointBreaker\":true,\"stageOverrunAction\":\"RerouteThenEscalate\",\"push\":{\"categories\":[\"MissionEscalated\"]},\"modelAlerts\":{\"thresholds\":{\"overrides\":[{\"persona\":\"Judge\",\"escalationsInARow\":5}]}}}";
+                string old = "{\"maxEscalations\":4,\"escalateOnOpenEndpointBreaker\":true,\"stageOverrunAction\":\"RerouteThenEscalate\",\"push\":{\"categories\":[\"MissionEscalated\",\"AskProposal\"]},\"ask\":{\"historyTurns\":33,\"captainAutoApprove\":true},\"retention\":{\"askThreadArchiveAfterDays\":12,\"askThreadDeleteAfterDays\":34},\"modelAlerts\":{\"thresholds\":{\"overrides\":[{\"persona\":\"Judge\",\"escalationsInARow\":5}]}}}";
                 await System.IO.File.WriteAllTextAsync(path, old, ct);
                 ArmadaSettings settings = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
                 AssertEqual(4, settings.MaxTierUps);
@@ -131,10 +145,14 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(StageOverrunActionEnum.RerouteThenTierUp, settings.StageOverrunAction);
                 AssertEqual("Judge", settings.ModelAlerts.Thresholds.Overrides.Single().Employee);
                 AssertEqual((int?)5, settings.ModelAlerts.Thresholds.Overrides.Single().TierUpsInARow);
+                AssertEqual(33, settings.Executives.HistoryTurns);
+                AssertEqual(CliPermissionPolicyEnum.Bypass, settings.Permissions.TurnDefaultPolicy, "the captain switch of Ask became the default policy of a turn");
+                AssertEqual("12 34", settings.Retention.ConversationArchiveAfterDays + " " + settings.Retention.ConversationDeleteAfterDays);
+                AssertTrue(settings.Push.Categories.Contains(PushCategoryEnum.Proposal), "the push category");
                 string copy = System.IO.Directory.GetFiles(directory, "*" + ClearTextCopies.SettingsCopyMarker + "*").Single();
                 AssertEqual(old, await System.IO.File.ReadAllTextAsync(copy, ct), "the copy is the old file");
                 string moved = await System.IO.File.ReadAllTextAsync(path, ct);
-                foreach (string gone in new[] { "maxEscalations", "escalateOnOpen", "RerouteThenEscalate", "MissionEscalated", "\"persona\"", "escalationsInARow" }) AssertFalse(moved.Contains(gone, StringComparison.OrdinalIgnoreCase), gone + " is gone");
+                foreach (string gone in new[] { "maxEscalations", "escalateOnOpen", "RerouteThenEscalate", "MissionEscalated", "\"persona\"", "escalationsInARow", "\"ask\"", "askThread", "AskProposal" }) AssertFalse(moved.Contains(gone, StringComparison.OrdinalIgnoreCase), gone + " is gone");
                 await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
                 AssertEqual(1, System.IO.Directory.GetFiles(directory, "*" + ClearTextCopies.SettingsCopyMarker + "*").Length, "moved once");
             }
@@ -169,13 +187,13 @@ namespace Test.Shared.Suites.Database
             await isolated.QueryStringsAsync("INSERT INTO " + table + " (" + String.Join(", ", columns.Select(c => c.Split('|')[0])) + ") VALUES (" + String.Join(", ", values) + ")", ct);
         }
 
-        private static DatabaseDriver Driver(IsolatedTestDatabase isolated, int? version = null)
+        private static DatabaseDriver Driver(IsolatedTestDatabase isolated, int? version = null, ISchemaDataStep? step = null)
         {
             LoggingModule logging = new LoggingModule();
             logging.Settings.EnableConsole = false;
             DatabaseDriver driver = DatabaseDriverFactory.Create(isolated.Settings, logging);
             if (version.HasValue)
-                driver.SchemaPlan = new SchemaPlan(Array.Empty<SchemaRemoval>(), new[] { new SchemaMigrationDefinition(version.Value, "Test rename").DataStep(new EmployeeValuesDataStep()) });
+                driver.SchemaPlan = new SchemaPlan(Array.Empty<SchemaRemoval>(), new[] { new SchemaMigrationDefinition(version.Value, "Test rename").DataStep(step ?? new EmployeeValuesDataStep()) });
             return driver;
         }
 

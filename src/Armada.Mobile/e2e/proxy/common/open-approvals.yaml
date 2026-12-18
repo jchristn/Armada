@@ -1,4 +1,4 @@
-# Open Approvals on either layout: the bottom tab on phones, the sidebar entry on tablets.
+# Open Needs You on either layout: the bottom tab on phones, the sidebar entry on tablets.
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -7,7 +7,7 @@ appId: ${APP_ID}
         id: "sidebar"
     commands:
       - tapOn:
-          id: "sidebar-/approvals"
+          id: "sidebar-/inbox"
 - runFlow:
     when:
       notVisible:

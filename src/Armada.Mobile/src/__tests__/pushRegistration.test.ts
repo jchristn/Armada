@@ -1,4 +1,4 @@
-import { ApiError, NetworkError } from '@armada/client';
+import { ApiError, NetworkError } from 'armada-ai-client';
 import type { ServerSession } from '../api/serverSession';
 import { createPushApi, type PushApi } from '../push/pushApi';
 import {
@@ -108,12 +108,12 @@ describe('push registration lifecycle', () => {
     const { deps, api, store } = setup();
     await registerDevice(deps, 'prf_a', SESSION, 'usr_1');
     const old = store.data.get('prf_a')!;
-    store.data.set('prf_a', { ...old, categories: ['AskProposal'] });
+    store.data.set('prf_a', { ...old, categories: ['Proposal'] });
     const result = await reRegisterProfiles(deps, ['prf_a', 'prf_b'], async () => ({ session: SESSION, userId: 'usr_1' }), 'ExponentPushToken[two]');
     expect(result).toEqual({ prf_a: 'registered', prf_b: 'skipped' });
     const call = api.register.mock.calls[1][1];
     expect(call.expoPushToken).toBe('ExponentPushToken[two]');
-    expect(call.categories).toEqual(['AskProposal']);
+    expect(call.categories).toEqual(['Proposal']);
     expect(api.remove).toHaveBeenCalledWith(SESSION, old.deviceId);
     expect(store.data.get('prf_a')!.expoPushToken).toBe('ExponentPushToken[two]');
   });
@@ -239,7 +239,7 @@ describe('push registration lifecycle', () => {
 
   it('the secure store keeps records with real server ids (PrettyId bodies contain _ and -)', async () => {
     const { secureRegistrationStore } = jest.requireActual('../push/registrationStore') as typeof import('../push/registrationStore');
-    const record: PushRegistrationRecord = { deviceId: 'pdv_muyliuwq_Fg2p67toB2W', expoPushToken: 'ExponentPushToken[x]', userId: 'default', categories: ['AskProposal'], registeredUtc: 'now' };
+    const record: PushRegistrationRecord = { deviceId: 'pdv_muyliuwq_Fg2p67toB2W', expoPushToken: 'ExponentPushToken[x]', userId: 'default', categories: ['Proposal'], registeredUtc: 'now' };
     await secureRegistrationStore.write('prf_real', record);
     expect(await secureRegistrationStore.read('prf_real')).toEqual(record);
     await secureRegistrationStore.remove('prf_real');
@@ -275,11 +275,11 @@ describe('push API wire format', () => {
   }
 
   it('POSTs PascalCase fields with the Admiral token and the proxy header when present', async () => {
-    const { calls, api } = recorder(201, { Id: 'pdv_1', Platform: 'Ios', ExpoPushToken: 'ExponentPushToken[****abcd]', Categories: ['AskProposal'], Active: true });
+    const { calls, api } = recorder(201, { Id: 'pdv_1', Platform: 'Ios', ExpoPushToken: 'ExponentPushToken[****abcd]', Categories: ['Proposal'], Active: true });
     const session: ServerSession = { baseUrl: 'https://proxy.example', token: 'A1', headers: { 'X-Armada-Proxy-Session': 'P1' } };
     const result = await api.register(session, { platform: 'Android', expoPushToken: 'ExponentPushToken[x]', deviceName: 'Pixel', appVersion: '1.0.0', locale: 'de-DE', categories: null });
     expect(result.id).toBe('pdv_1');
-    expect(result.categories).toEqual(['AskProposal']);
+    expect(result.categories).toEqual(['Proposal']);
     expect(calls[0].url).toBe('https://proxy.example/api/v1/push/devices');
     expect(calls[0].init.method).toBe('POST');
     expect(calls[0].init.headers['X-Token']).toBe('A1');

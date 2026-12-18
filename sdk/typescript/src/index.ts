@@ -1,6 +1,6 @@
 /**
  * The TypeScript client of an Armada Admiral: every REST call, its types, paging and the event socket. The parts are
- * also entry points of their own (`@armada/client/paging`, `/socket`, `/contract`, `/types/models`, `/types/blackbox`,
+ * also entry points of their own (`armada-ai-client/paging`, `/socket`, `/contract`, `/types/models`, `/types/blackbox`,
  * `/types/reliability`, `/types/storage`).
  */
 export * from './api/client.ts';

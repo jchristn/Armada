@@ -114,7 +114,26 @@ namespace Armada.Core.Services
             await RecallAssignmentAsync(captain, tenantId, stopContext, token).ConfigureAwait(false);
         }
 
-        private async Task RecallAssignmentAsync(Captain captain, string? tenantId, OperatorStopContext stopContext, CancellationToken token)
+        /// <inheritdoc />
+        public async Task<bool> RecallMissionAsync(string missionId, OperatorStopContext stop, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
+            ArgumentNullException.ThrowIfNull(stop);
+            Mission? mission = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
+            if (mission == null || (mission.Status != MissionStatusEnum.Assigned && mission.Status != MissionStatusEnum.InProgress && mission.Status != MissionStatusEnum.Testing && mission.Status != MissionStatusEnum.Verifying)) return false;
+            Captain? captain = String.IsNullOrEmpty(mission.CaptainId) ? null : await _Database.Captains.ReadAsync(mission.CaptainId, token).ConfigureAwait(false);
+            if (captain == null)
+            {
+                await RecordOperatorStopAsync(new Captain(), mission, stop, token).ConfigureAwait(false);
+                return true;
+            }
+
+            await RecallAssignmentAsync(captain.ForMission(mission), null, stop, token, onlyMission: true).ConfigureAwait(false);
+            return true;
+        }
+
+        // With onlyMission the captain keeps its state and its other missions, and only the slot of this one is released.
+        private async Task RecallAssignmentAsync(Captain captain, string? tenantId, OperatorStopContext stopContext, CancellationToken token, bool onlyMission = false)
         {
             string captainId = captain.Id;
             _Logging.Info(_Header + "recalling captain " + captainId);
@@ -155,7 +174,7 @@ namespace Armada.Core.Services
             }
 
             // Update state
-            await _Database.Captains.UpdateStateAsync(captainId, CaptainStateEnum.Stopping, token).ConfigureAwait(false);
+            if (!onlyMission) await _Database.Captains.UpdateStateAsync(captainId, CaptainStateEnum.Stopping, token).ConfigureAwait(false);
 
             // An operator stop cancels the current mission (it is not a failure of the work), records who stopped it and
             // how, and preserves uncommitted work on the mission branch before the dock is reclaimed.
@@ -166,7 +185,8 @@ namespace Armada.Core.Services
                     : await _Database.Missions.ReadAsync(captain.Assignment!.Id!, token).ConfigureAwait(false);
                 if (currentMission != null &&
                     (currentMission.Status == MissionStatusEnum.InProgress ||
-                     currentMission.Status == MissionStatusEnum.Assigned || currentMission.Status == MissionStatusEnum.Verifying))
+                     currentMission.Status == MissionStatusEnum.Assigned || currentMission.Status == MissionStatusEnum.Verifying ||
+                     (onlyMission && currentMission.Status == MissionStatusEnum.Testing)))
                 {
                     await RecordOperatorStopAsync(captain, currentMission, stopContext, token).ConfigureAwait(false);
                 }
@@ -184,6 +204,12 @@ namespace Armada.Core.Services
                 {
                     _Logging.Warn(_Header + "error reclaiming dock " + captain.Assignment?.DockId + " for captain " + captainId + ": " + ex.ToString());
                 }
+            }
+
+            if (onlyMission)
+            {
+                await _Database.Captains.TryReleaseFromMissionAsync(captain.Id, captain.Assignment!.Id, token).ConfigureAwait(false);
+                return;
             }
 
             // Exclusive ownership is released by session id, never through a stale entity snapshot.

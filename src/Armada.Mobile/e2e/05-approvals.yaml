@@ -1,6 +1,6 @@
-# Signed in: the approvals center shows the deployment that scripts/mobile/run-e2e.sh seeded through the REST API
+# Signed in: Needs You shows the deployment that scripts/mobile/run-e2e.sh seeded through the REST API
 # (environment "production" requires approval; deployment "Release 2.3" waits for it). Approve it in place with the
-# dashboard's confirmation; the center is then empty and the Approvals badge clears.
+# dashboard's confirmation; the center is then empty and the Needs You badge clears.
 appId: ${APP_ID}
 name: 05-approvals
 ---
@@ -14,7 +14,7 @@ name: 05-approvals
 - extendedWaitUntil:
     visible: "Deploy to production: Release 2.3"
     timeout: 30000
-- assertVisible: "Waiting for your approval \\(1\\)"
+- assertVisible: "Waiting for your answer \\(1\\)"
 - takeScreenshot: approvals-pending
 - tapOn:
     id: "deployment-approve-.*"

@@ -26,6 +26,16 @@ namespace Armada.Server
         /// </summary>
         public DockHostResolver? DockHosts { get; set; } = null;
 
+        /// <summary>
+        /// Landings that wait for someone who may allow them.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
+        public HeldLandings HeldLandings
+        {
+            get => _HeldLandings;
+            set => _HeldLandings = value ?? throw new ArgumentNullException(nameof(HeldLandings));
+        }
+
         #endregion
 
         /// <summary>Optional executor override for local landing checks.</summary>
@@ -46,6 +56,8 @@ namespace Armada.Server
         private string _Header = "[MissionLanding] ";
         private LoggingModule _Logging;
         private DatabaseDriver _Database;
+        private readonly LandingHolds _LandingHolds;
+        private HeldLandings _HeldLandings;
         private ArmadaSettings _Settings;
         private IGitService _Git;
         private IMergeQueueService _MergeQueue;
@@ -89,8 +101,10 @@ namespace Armada.Server
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _LandingHolds = new LandingHolds(_Database, logging);
             Transitions = new MissionTransitions(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _HeldLandings = new HeldLandings(_Database, logging, _Settings);
             _Git = git ?? throw new ArgumentNullException(nameof(git));
             _MergeQueue = mergeQueue ?? throw new ArgumentNullException(nameof(mergeQueue));
             _TemplateService = templateService ?? throw new ArgumentNullException(nameof(templateService));
@@ -193,7 +207,7 @@ namespace Armada.Server
             }
 
             // Resolve landing mode: voyage > vessel > global > MergeAndPush
-            LandingModeEnum resolvedLandingMode = voyage?.LandingMode ?? vessel?.LandingMode ?? _Settings.LandingMode ?? LandingModeEnum.MergeAndPush;
+            LandingModeEnum resolvedLandingMode = EffectiveLanding.Configured(voyage, vessel, _Settings);
 
             // LocalMerge merges without pushing; MergeAndPush merges and then pushes the working directory
             bool effectivePr = resolvedLandingMode == LandingModeEnum.PullRequest;
@@ -242,13 +256,30 @@ namespace Armada.Server
                 Mission? owner = await _Database.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
                 if (owner == null || owner.Status != MissionStatusEnum.WorkProduced || owner.StartedUtc != mission.StartedUtc || owner.ProcessId != mission.ProcessId)
                     return;
+                // Work of an employee without the authority to land waits for someone who has it.
+                if (await HeldLandings.HoldAsync(owner).ConfigureAwait(false))
+                    return;
+                // A freeze lets the run submit its work and keeps the landing until the release.
+                if (!landingModeIsNone && await _LandingHolds.HoldAsync(owner).ConfigureAwait(false))
+                    return;
                 landingVersion = owner.LastUpdateUtc;
                 bool synchronizationFailed = false;
+
+                // The vessel's branch policy decides before any git runs, for every landing whoever asked for it.
+                string? policyRefusal = vessel == null ? null
+                    : ProtectedBranchPolicy.RefusalReason(vessel, dock.BranchName, vessel.DefaultBranch, resolvedLandingMode);
+                if (policyRefusal != null)
+                {
+                    synchronizationFailed = true;
+                    landingAttempted = true;
+                    landingFailureKind = MissionFailureKindEnum.Infra;
+                    landingFailureReason = "Landing refused by the vessel's branch policy: " + policyRefusal + " The work is kept on branch " + dock.BranchName + ".";
+                }
 
                 // Every landing step below runs git in the dock. A dock whose directory vanished is recreated from its
                 // branch on its own host; one that cannot be recreated fails as Infra naming the path and branch, instead
                 // of a process-start error being reported as a merge conflict.
-                if (!landingModeIsNone)
+                if (!synchronizationFailed && !landingModeIsNone)
                 {
                     string? dockProblem = await EnsureLandingDockAsync(mission, dock, landingFacts).ConfigureAwait(false);
                     if (dockProblem != null)
@@ -303,6 +334,15 @@ namespace Armada.Server
                                 Payload = System.Text.Json.JsonSerializer.Serialize(LandingTargetSynchronization.ToAdvancedPayload(synchronized, vessel.DefaultBranch))
                             }).ConfigureAwait(false);
                         }
+                    }
+                    catch (GitMergeConflictException ex) when (landingModeIsMergeQueue && syncFacts.LocalTargetTip == null)
+                    {
+                        // The target moved between this branch and its landing. The merge queue is the one owner of a
+                        // conflict in this mode: it finds the same one, and sends a plan slice back for rework or records
+                        // LandingFailed. Failing here instead lost the rework whenever an earlier slice landed first. The
+                        // merge was aborted, so the branch holds the stage's own commit. A conflict with commits that exist
+                        // only in the working directory is not the queue's to find and fails below.
+                        _Logging.Info(_Header + "mission " + mission.Id + " conflicts with the current " + vessel.DefaultBranch + "; leaving the conflict to the merge queue: " + ex.Message);
                     }
                     catch (Exception ex)
                     {

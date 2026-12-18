@@ -23,13 +23,13 @@ import {
   listVessels,
   enumerateFleetActionRuns,
   enumerateVoyageProgress,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 
 // Shared-table migration checks for detail pages and Home: each table renders through DataTable (column chooser,
 // identity columns locked) and keeps secondary values off a second line.
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   createCaptain: vi.fn(), getCaptain: vi.fn(), getCaptainTools: vi.fn(), getCaptainLog: vi.fn(), stopCaptain: vi.fn(),
   unquarantineCaptain: vi.fn(), recallCaptain: vi.fn(), getMission: vi.fn(), listMissionSummaries: vi.fn(),
   updateCaptain: vi.fn(), deleteCaptain: vi.fn(), setCaptainCliPermissionPolicy: vi.fn(),

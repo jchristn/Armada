@@ -41,6 +41,12 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(voyageMissions);
             List<Captain> captains = await database.Captains.EnumerateAsync(token).ConfigureAwait(false);
             await CaptainProfileTiers.ApplyAsync(database, captains, token).ConfigureAwait(false);
+            if (!String.IsNullOrEmpty(mission.AllowedCaptainSetId))
+            {
+                // The ladder never carries work to a captain that whoever dispatched it was not given.
+                List<string> allowed = await database.DispatchTerms.ReadSetAsync(mission.AllowedCaptainSetId, token).ConfigureAwait(false);
+                captains = captains.Where(c => c.Id == failedCaptainId || allowed.Contains(c.Id)).ToList();
+            }
             Captain? failed = failedCaptainId == null ? null : captains.FirstOrDefault(c => c.Id == failedCaptainId);
             List<Captain> eligible = captains.Where(c => c.Active && c.Id != failedCaptainId && c.TenantId == mission.TenantId
                 && (c.UserId == null || c.UserId == mission.UserId)

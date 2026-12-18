@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { FleetActionRun } from '@armada/client/types/models';
+import type { FleetActionRun } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import CodeStatusBadge from '../shared/CodeStatusBadge';
 import Markdown from '../shared/Markdown';

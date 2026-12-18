@@ -155,28 +155,28 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "ask_local_flag_and_turn_state", "Optimistic Ask messages use IsLocal; turn state and error text are typed", () =>
             {
-                AskMessage persisted = new AskMessage { Id = "local-but-persisted" };
+                ConversationMessage persisted = new ConversationMessage { Id = "local-but-persisted" };
                 AssertFalse(AskConversation.IsLocal(persisted), "id prefix alone is not local");
-                AskMessage optimistic = new AskMessage { Id = "amg_x", IsLocal = true };
+                ConversationMessage optimistic = new ConversationMessage { Id = "amg_x", IsLocal = true };
                 AssertTrue(AskConversation.IsLocal(optimistic), "flag decides");
                 AssertFalse(ArmadaJson.Serialize(optimistic).Contains("IsLocal"), "flag is not serialized");
 
-                AskEvent? failed = AskEventParser.Parse(ArmadaSocketMessage.Parse("{\"type\":\"ask.turn\",\"data\":{\"threadId\":\"ath_1\",\"turnId\":\"t1\",\"state\":\"failed\",\"errorText\":\"boom\"}}"));
+                AskEvent? failed = AskEventParser.Parse(ArmadaSocketMessage.Parse("{\"type\":\"turn.changed\",\"data\":{\"conversationId\":\"ath_1\",\"turnId\":\"t1\",\"state\":\"failed\",\"errorText\":\"boom\"}}"));
                 AssertNotNull(failed, "parsed");
-                AssertEqual(AskTurnStateEnum.Failed, failed!.State, "state");
+                AssertEqual(TurnPhaseEnum.Failed, failed!.State, "state");
                 AssertEqual("boom", failed.Error, "error text field");
 
-                AskEvent? tool = AskEventParser.Parse(ArmadaSocketMessage.Parse("{\"type\":\"ask.tool\",\"data\":{\"threadId\":\"ath_1\",\"turnId\":\"t1\",\"phase\":\"completed\",\"id\":\"c1\",\"name\":\"x\",\"ok\":false}}"));
+                AskEvent? tool = AskEventParser.Parse(ArmadaSocketMessage.Parse("{\"type\":\"conversation.tool\",\"data\":{\"conversationId\":\"ath_1\",\"turnId\":\"t1\",\"phase\":\"completed\",\"id\":\"c1\",\"name\":\"x\",\"ok\":false}}"));
                 AssertEqual<ToolCallPhaseEnum?>(ToolCallPhaseEnum.Completed, tool!.ToolPhase, "tool phase");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "quick_actions_union_by_token", "Quick actions read an array or a wrapper by JSON token type", () =>
             {
-                AskQuickActionList? bare = ArmadaJson.Deserialize<AskQuickActionList>("  \n [{\"Name\":\"dispatch\"}]");
+                ConversationActionList? bare = ArmadaJson.Deserialize<ConversationActionList>("  \n [{\"Name\":\"dispatch\"}]");
                 AssertEqual("dispatch", bare!.Actions.Single().Name, "array after whitespace");
-                AskQuickActionList? wrapped = ArmadaJson.Deserialize<AskQuickActionList>("{\"Objects\":[{\"Name\":\"status\"}]}");
+                ConversationActionList? wrapped = ArmadaJson.Deserialize<ConversationActionList>("{\"Objects\":[{\"Name\":\"status\"}]}");
                 AssertEqual("status", wrapped!.Actions.Single().Name, "wrapper");
-                AssertThrows<JsonException>(() => ArmadaJson.Deserialize<AskQuickActionList>("\"[not json]\""));
+                AssertThrows<JsonException>(() => ArmadaJson.Deserialize<ConversationActionList>("\"[not json]\""));
             }));
 
             cases.Add(TuiCase.Sync(Suite, "openapi_values_by_token", "OpenAPI type and example values are read by token type", () =>
@@ -242,13 +242,9 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "runtime_decisions_typed", "Runtime decisions use AgentRuntimeEnum", () =>
             {
-                AssertTrue(CaptainForm.SupportsAutoApprove(AgentRuntimeEnum.Mux), "mux");
-                AssertFalse(CaptainForm.SupportsAutoApprove(AgentRuntimeEnum.ApiEndpoint), "api endpoint");
-                AssertFalse(CaptainForm.SupportsAutoApprove(null), "none");
-                AssertNull(CaptainForm.RuntimeOptionsJson(AgentRuntimeEnum.Codex, new MuxCaptainOptions(), true), "no mux options for codex");
+                AssertNull(CaptainForm.RuntimeOptionsJson(AgentRuntimeEnum.Codex, new MuxCaptainOptions()), "no mux options for codex");
                 AssertTrue(AskController.InstructionsUrl(AgentRuntimeEnum.Mux).EndsWith("INSTRUCTIONS_FOR_MUX.md", StringComparison.Ordinal), "mux docs");
                 AssertTrue(AskController.InstructionsUrl(AgentRuntimeEnum.Pi).EndsWith("INSTRUCTIONS_FOR_PI.md", StringComparison.Ordinal), "pi docs");
-                AssertTrue(CaptainForm.SupportsAutoApprove(AgentRuntimeEnum.Pi), "pi");
                 AssertTrue(Array.IndexOf(CaptainForm.Runtimes, AgentRuntimeEnum.Pi) >= 0, "the captain form offers pi");
                 AssertEqual("pi", CaptainForm.RuntimeLabel(AgentRuntimeEnum.Pi));
                 AssertTrue(AskController.InstructionsUrl(null).EndsWith("MCP_API.md", StringComparison.Ordinal), "fallback docs");

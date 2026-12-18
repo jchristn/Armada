@@ -1,4 +1,4 @@
-import type { PageReply } from '@armada/client/types/models';
+import type { PageReply } from 'armada-ai-client/types/models';
 
 /** Pure helpers for endless-scroll lists over the server's paginated enumerate endpoints. */
 

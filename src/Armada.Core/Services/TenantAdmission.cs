@@ -47,8 +47,20 @@ namespace Armada.Core.Services
         internal async Task<MissionAssignmentBlocker?> EvaluateAsync(Mission mission, List<Captain> captains, CancellationToken token)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
-            if (String.IsNullOrEmpty(mission.TenantId)) return null;
-            CachedTenant cached = await ReadAsync(mission.TenantId!, token).ConfigureAwait(false);
+            return await EvaluateAsync(mission.TenantId, captains, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Why new work of a tenant must wait, or null when the tenant has room.
+        /// </summary>
+        /// <param name="tenantId">Tenant id, or null for work without one.</param>
+        /// <param name="captains">Every captain, with its running missions and turns.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The blocker, or null.</returns>
+        internal async Task<MissionAssignmentBlocker?> EvaluateAsync(string? tenantId, List<Captain> captains, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(tenantId)) return null;
+            CachedTenant cached = await ReadAsync(tenantId, token).ConfigureAwait(false);
             if (cached.Tenant == null) return null;
             if (!cached.Tenant.AllowsAccess)
             {
@@ -61,7 +73,7 @@ namespace Armada.Core.Services
             }
             int? limit = cached.Entitlements?.MaxConcurrentMissions;
             if (!limit.HasValue) return null;
-            int running = captains.Where(c => String.Equals(c.TenantId, mission.TenantId, StringComparison.Ordinal)).Sum(c => Math.Max(0, c.ActiveMissionCount));
+            int running = captains.Where(c => String.Equals(c.TenantId, tenantId, StringComparison.Ordinal)).Sum(c => Math.Max(0, c.ActiveMissionCount) + c.ActiveTurnCount);
             if (running < limit.Value) return null;
             return new MissionAssignmentBlocker
             {

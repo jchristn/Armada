@@ -15,7 +15,7 @@ namespace Armada.Server.Routes
 
     /// <summary>
     /// REST routes for CLI tool permissions: permission requests raised by CLI captains (list, read, decide), rules, and
-    /// the captain and Ask thread policy overrides. Every operation enforces the same rules as MCP and WebSocket through
+    /// the captain and conversation policy overrides. Every operation enforces the same rules as MCP and WebSocket through
     /// <see cref="CliPermissionService"/> and <see cref="CliPermissionAccess"/>.
     /// </summary>
     public class CliPermissionRoutes
@@ -64,7 +64,7 @@ namespace Armada.Server.Routes
                         ? new CliPermissionRequestEnumerateRequest()
                         : JsonSerializer.Deserialize<CliPermissionRequestEnumerateRequest>(body, _JsonOptions) ?? new CliPermissionRequestEnumerateRequest();
                     page.ApplyQuerystringOverrides(key => QueryValueReader.Read(req.Query, key));
-                    page.ThreadId = Blank(QueryValueReader.Read(req.Query, "threadId")) ?? page.ThreadId;
+                    page.ConversationId = Blank(QueryValueReader.Read(req.Query, "conversationId")) ?? page.ConversationId;
                     return await _Service.EnumerateAsync(ctx, page.ToFilter()).ConfigureAwait(false);
                 }
                 catch (JsonException ex)
@@ -80,11 +80,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("CliPermissions")
                 .WithSummary("Enumerate CLI permission requests")
-                .WithDescription("One page of the permission prompts CLI captains raised for their own tools, newest first, with the total. Admins see their tenant (global admins every tenant); other users see requests from their own missions and Ask conversations. Inputs are redacted. Each request carries canDecide and canRemember for the caller. The JSON body (CliPermissionRequestEnumerateRequest) or the querystring carries Status (Pending, Allowed, Denied, Expired, or Cancelled), MissionId, ThreadId, CaptainId, VesselId, MaxResults (1 to 1000, default 10), Skip and ContinuationToken.")
+                .WithDescription("One page of the permission prompts CLI captains raised for their own tools, newest first, with the total. Admins see their tenant (global admins every tenant); other users see requests from their own missions and conversations. Inputs are redacted. Each request carries canDecide and canRemember for the caller. The JSON body (CliPermissionRequestEnumerateRequest) or the querystring carries Status (Pending, Allowed, Denied, Expired, or Cancelled), MissionId, ConversationId, CaptainId, VesselId, MaxResults (1 to 1000, default 10), Skip and ContinuationToken.")
                 .WithRequestBody(OpenApiJson.BodyFor<CliPermissionRequestEnumerateRequest>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<CliPermissionRequest>>("One page"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/cli-permissions/requests/{id}", async (ApiRequest req) =>
             {
@@ -105,8 +104,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get a CLI permission request")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Request ID (cpr_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<CliPermissionRequest>("The request"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/cli-permissions/requests/{id}/decide", async (ApiRequest req) =>
             {
@@ -132,8 +130,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<CliPermissionRequest>("The decided request"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("No longer pending"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("No longer pending")));
 
             app.Post("/api/v1/cli-permissions/rules/enumerate", async (ApiRequest req) =>
             {
@@ -143,7 +140,7 @@ namespace Armada.Server.Routes
                 try
                 {
                     EnumerationQuery page = EnumerationRequestReader.Read(req, _JsonOptions);
-                    CliPermissionRuleQuery query = new CliPermissionRuleQuery { VesselId = Blank(page.VesselId), CaptainId = Blank(page.CaptainId) };
+                    CliPermissionRuleQuery query = new CliPermissionRuleQuery { VesselId = Blank(page.VesselId), CaptainId = Blank(page.CaptainId), EmployeeId = Blank(QueryValueReader.Read(req.Query, "employeeId")) };
                     query.CopyPagingFrom(page);
                     string? scope = Blank(QueryValueReader.Read(req.Query, "scope"));
                     if (scope != null)
@@ -161,10 +158,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("CliPermissions")
                 .WithSummary("Enumerate CLI permission rules")
-                .WithDescription("One page of the rules visible to the caller (the caller's tenant plus rules for every tenant; global admins see all), newest first, counted and cut in the database. Filters: vesselId and captainId (body or querystring) and scope (querystring: Global, Vessel, or Captain). Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
+                .WithDescription("One page of the rules visible to the caller (the caller's tenant plus rules for every tenant; global admins see all), newest first, counted and cut in the database. Filters: vesselId and captainId (body or querystring) and employeeId and scope (querystring: Global, Vessel, Captain, or Employee). Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<CliPermissionRule>>("One page"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<CliPermissionRule>>("One page")));
 
             app.Post("/api/v1/cli-permissions/rules", async (ApiRequest req) =>
             {
@@ -186,11 +182,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("CliPermissions")
                 .WithSummary("Create a CLI permission rule")
-                .WithDescription("Creates an allow or deny rule (admins). Pattern, Action, Scope (Global, Vessel, Captain), VesselId or CaptainId, Description; a global admin may set TenantId (omit for every tenant), a tenant admin's rules belong to their tenant. 400 for an invalid pattern.")
+                .WithDescription("Creates an allow or deny rule (admins). Pattern, Action, Scope (Global, Vessel, Captain, Employee), VesselId, CaptainId or EmployeeId, Description; a global admin may set TenantId (omit for every tenant), a tenant admin's rules belong to their tenant. 400 for an invalid pattern.")
                 .WithRequestBody(OpenApiJson.BodyFor<CliPermissionRule>("Rule", true))
                 .WithResponse(201, OpenApiJson.For<CliPermissionRule>("The created rule"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/cli-permissions/rules/{id}", async (ApiRequest req) =>
             {
@@ -211,8 +206,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Get a CLI permission rule")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Rule ID (cpl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<CliPermissionRule>("The rule"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/cli-permissions/rules/{id}", async (ApiRequest req) =>
             {
@@ -237,8 +231,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<CliPermissionRule>("Rule", true))
                 .WithResponse(200, OpenApiJson.For<CliPermissionRule>("The updated rule"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/cli-permissions/rules/{id}", async (ApiRequest req) =>
             {
@@ -261,8 +254,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Delete a CLI permission rule")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Rule ID (cpl_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.Create("Deleted"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/captains/{id}/cli-permission-policy", async (ApiRequest req) =>
             {
@@ -287,10 +279,9 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<CliPermissionPolicyUpdateRequest>("Policy", true))
                 .WithResponse(200, OpenApiJson.For<Captain>("The captain"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin of the captain's tenant"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
-            app.Put("/api/v1/ask/threads/{id}/cli-permission-policy", async (ApiRequest req) =>
+            app.Put("/api/v1/employees/{id}/cli-permission-policy", async (ApiRequest req) =>
             {
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                 ApiErrorResponse? denied = Deny(req, ctx, authz);
@@ -298,7 +289,7 @@ namespace Armada.Server.Routes
                 try
                 {
                     CliPermissionPolicyUpdateRequest body = ReadBody<CliPermissionPolicyUpdateRequest>(req);
-                    return await _Service.SetThreadPolicyAsync(ctx, req.Parameters["id"], body.Policy).ConfigureAwait(false);
+                    return await _Service.SetEmployeePolicyAsync(ctx, req.Parameters["id"], body.Policy).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -306,15 +297,14 @@ namespace Armada.Server.Routes
                 }
             },
             api => api
-                .WithTag("Ask")
-                .WithSummary("Set a thread's CLI tool permission policy")
-                .WithDescription("Sets (Refuse, ApproveInArmada, Bypass) or clears (null) the thread's CliPermissionPolicy override for its captain's turns. Only the thread owner; Bypass requires the owner to be a global admin or a tenant admin (403). Returns the thread with its resolved CliPermission.")
-                .WithParameter(OpenApiParameterMetadata.Path("id", "Thread ID (ath_ prefix)"))
+                .WithTag("Employees")
+                .WithSummary("Set an employee's CLI tool permission policy")
+                .WithDescription("Sets (Refuse, ApproveInArmada, Bypass) or clears (null) the employee's CliPermissionPolicy, which wins over the policy of the captain the employee runs on. Requires a global admin or a tenant admin of the employee's tenant. Bypass runs the CLI with its permission-bypass flag. Saving the employee keeps the stored policy.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Employee ID (emp_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<CliPermissionPolicyUpdateRequest>("Policy", true))
-                .WithResponse(200, OpenApiJson.For<AskThread>("The thread"))
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Bypass requires an admin"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<Employee>("The employee"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin of the employee's tenant"))
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         #endregion

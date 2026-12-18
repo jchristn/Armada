@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { baseTitle, branchLabel, countRunning, stageLabel, treeIsInformative, treeRows } from './missionTree';
-import type { MissionSummary, MissionTreeNode } from '@armada/client/types/models';
+import type { MissionSummary, MissionTreeNode } from 'armada-ai-client/types/models';
 
 const m = (id: string, title: string, status: string, extra: Partial<MissionSummary> = {}) => ({ id, title, status, parentMissionId: null, employee: null, ...extra }) as MissionSummary;
 const n = (mission: MissionSummary, stages: MissionSummary[] = [], children: MissionTreeNode[] = []): MissionTreeNode => ({ mission, stages, children });

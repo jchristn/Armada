@@ -8,20 +8,19 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
-    using Armada.Core.Settings;
 
     /// <summary>
-    /// Service for authenticating API requests via bearer tokens, session tokens, or API keys.
+    /// Authenticates a request by the credential it carries: a stored one, found by its hash, or the token of a captain's run.
     /// </summary>
     public class AuthenticationService : IAuthenticationService
     {
         #region Private-Members
 
+        private static readonly TimeSpan _LastUsedResolution = TimeSpan.FromMinutes(5);
         private readonly string _Header = "[AuthenticationService] ";
         private readonly DatabaseDriver _Database;
-        private readonly ISessionTokenService _SessionTokenService;
-        private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
+        private readonly RunTokenService? _RunTokens;
 
         #endregion
 
@@ -31,19 +30,16 @@ namespace Armada.Core.Services
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database driver.</param>
-        /// <param name="sessionTokenService">Session token service.</param>
-        /// <param name="settings">Application settings.</param>
         /// <param name="logging">Logging module.</param>
+        /// <param name="runTokens">Run token service, or null to accept no run token.</param>
         public AuthenticationService(
             DatabaseDriver database,
-            ISessionTokenService sessionTokenService,
-            ArmadaSettings settings,
-            LoggingModule logging)
+            LoggingModule logging,
+            RunTokenService? runTokens = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
-            _SessionTokenService = sessionTokenService ?? throw new ArgumentNullException(nameof(sessionTokenService));
-            _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _RunTokens = runTokens;
         }
 
         #endregion
@@ -54,77 +50,33 @@ namespace Armada.Core.Services
         public async Task<AuthContext> AuthenticateAsync(
             string? authorizationHeader,
             string? sessionTokenHeader,
-            string? apiKeyHeader,
             CancellationToken token = default)
         {
-            // 0. An Ask thread-scoped session token always wins. It marks the request as a thread call that the
-            // approval gate turns into proposals, so another credential on the same request (for example the user's
-            // own bearer token sent by a CLI's global config) must not be able to bypass the gate. A thread token
-            // combined with a credential for a different identity is refused outright.
-            if (!string.IsNullOrEmpty(sessionTokenHeader))
-            {
-                AuthContext? threadCtx = await AuthenticateBySessionTokenAsync(sessionTokenHeader, token).ConfigureAwait(false);
-                if (threadCtx != null && !string.IsNullOrEmpty(threadCtx.AskThreadId))
-                {
-                    AuthContext? other = null;
-                    if (!string.IsNullOrEmpty(authorizationHeader) && authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string otherBearer = authorizationHeader.Substring(7).Trim();
-                        if (!string.IsNullOrEmpty(otherBearer)) other = await AuthenticateByBearerTokenAsync(otherBearer, token).ConfigureAwait(false);
-                        if (other == null) return new AuthContext();
-                    }
+            // 0. A run token decides alone, whichever header carries it and whatever else the request carries. A CLI may
+            // send its user's own credential from a global config beside the token Armada gave the run; that credential must
+            // not lend the run more than it has, and it must not take over once the run is over.
+            List<string> runTokens = PresentedRunTokens(authorizationHeader, sessionTokenHeader);
+            if (runTokens.Count > 0) return await AuthenticateByRunTokenAsync(runTokens, token).ConfigureAwait(false);
 
-                    if (other == null && !string.IsNullOrEmpty(apiKeyHeader)) return new AuthContext();
-
-                    if (other != null
-                        && (!string.Equals(other.TenantId, threadCtx.TenantId, StringComparison.Ordinal)
-                            || !string.Equals(other.UserId, threadCtx.UserId, StringComparison.Ordinal)))
-                    {
-                        return new AuthContext();
-                    }
-
-                    return threadCtx;
-                }
-            }
-
-            // 1. Check Bearer token (canonical auth path)
+            // 1. Authorization: Bearer (canonical auth path)
             if (!string.IsNullOrEmpty(authorizationHeader) && authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
             {
                 string bearerToken = authorizationHeader.Substring(7).Trim();
                 if (!string.IsNullOrEmpty(bearerToken))
                 {
-                    AuthContext? bearerCtx = await AuthenticateByBearerTokenAsync(bearerToken, token).ConfigureAwait(false);
+                    AuthContext? bearerCtx = await AuthenticateByCredentialAsync(bearerToken, token).ConfigureAwait(false);
                     if (bearerCtx != null) return bearerCtx;
                 }
             }
 
-            // 2. Check session token (X-Token)
+            // 2. X-Token: a session or another stored credential.
             if (!string.IsNullOrEmpty(sessionTokenHeader))
             {
-                AuthContext? sessionCtx = await AuthenticateBySessionTokenAsync(sessionTokenHeader, token).ConfigureAwait(false);
-                if (sessionCtx != null) return sessionCtx;
+                AuthContext? tokenCtx = await AuthenticateByCredentialAsync(sessionTokenHeader.Trim(), token).ConfigureAwait(false);
+                if (tokenCtx != null) return tokenCtx;
             }
 
-            // 3. Check API key (X-Api-Key, deprecated but supported)
-            // Hosted mode (2.0.0) never accepts the API key, even one set after startup.
-            if (!string.IsNullOrEmpty(apiKeyHeader) && !string.IsNullOrEmpty(_Settings.ApiKey) && !_Settings.HostedMode)
-            {
-                if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-                    System.Text.Encoding.UTF8.GetBytes(apiKeyHeader),
-                    System.Text.Encoding.UTF8.GetBytes(_Settings.ApiKey)))
-                {
-                    return AuthContext.Authenticated(
-                        Constants.SystemTenantId,
-                        Constants.SystemUserId,
-                        true,
-                        true,
-                        "ApiKey",
-                        null,
-                        "API Key");
-                }
-            }
-
-            // 4. Unauthenticated
+            // 3. Unauthenticated
             return new AuthContext();
         }
 
@@ -143,7 +95,7 @@ namespace Armada.Core.Services
 
             try
             {
-                // The synthetic system identity backs the local API key only; it never accepts password login.
+                // The system identity is for the Admiral's own work; it never accepts password login.
                 if (String.Equals(tenantId, Constants.SystemTenantId, StringComparison.Ordinal)) return new AuthContext();
 
                 UserMaster? user = await _Database.Users.ReadByEmailAsync(tenantId, email, token).ConfigureAwait(false);
@@ -187,7 +139,7 @@ namespace Armada.Core.Services
                     "Credentials",
                     null,
                     user.Email);
-                credentialsCtx.PasswordChangeRequired = user.UsesDefaultPassword();
+                credentialsCtx.PasswordChangeRequired = !user.HasPassword();
                 return credentialsCtx;
             }
             catch (Exception ex)
@@ -201,96 +153,82 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private async Task<AuthContext?> AuthenticateByBearerTokenAsync(string bearerToken, CancellationToken token)
+        private static List<string> PresentedRunTokens(string? authorizationHeader, string? sessionTokenHeader)
+        {
+            string? bearer = authorizationHeader?.Trim();
+            if (bearer != null && bearer.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) bearer = bearer.Substring(7).Trim();
+            List<string> presented = new List<string>();
+            foreach (string? value in new[] { sessionTokenHeader?.Trim(), bearer })
+                if (RunTokenService.IsRunToken(value) && !presented.Contains(value!)) presented.Add(value!);
+            return presented;
+        }
+
+        private async Task<AuthContext> AuthenticateByRunTokenAsync(List<string> presented, CancellationToken token)
+        {
+            // Two different run tokens name two runs; nothing says which one is calling.
+            if (_RunTokens == null || presented.Count > 1) return new AuthContext();
+            try
+            {
+                RunTokenResolution resolution = await _RunTokens.ResolveAsync(presented[0], token).ConfigureAwait(false);
+                return resolution.Caller ?? new AuthContext { RefusalCode = resolution.Code, RefusalMessage = resolution.Message };
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "run token authentication failed: " + ex.ToString());
+                return new AuthContext();
+            }
+        }
+
+        private async Task<AuthContext?> AuthenticateByCredentialAsync(string value, CancellationToken token)
         {
             try
             {
-                Credential? credential = await _Database.Credentials.ReadByBearerTokenAsync(bearerToken, token).ConfigureAwait(false);
-                if (credential == null || !credential.Active) return null;
+                if (value.Length == 0) return null;
+                Credential? credential = await _Database.Credentials.ReadByBearerTokenAsync(value, token).ConfigureAwait(false);
+                DateTime now = DateTime.UtcNow;
+                if (credential == null || !credential.IsUsable(now)) return null;
 
                 UserMaster? user = await _Database.Users.ReadByIdAsync(credential.UserId, token).ConfigureAwait(false);
                 if (user == null || !user.Active) return null;
 
-                // The seeded default bearer token is disabled once its owner has changed the default password.
-                if (IsSeededDefaultToken(credential) && !user.UsesDefaultPassword())
-                {
-                    _Logging.Debug(_Header + "rejected the seeded default bearer token: the default password has been changed");
-                    return null;
-                }
-
                 TenantMetadata? tenant = await _Database.Tenants.ReadAsync(credential.TenantId, token).ConfigureAwait(false);
                 if (tenant == null || !tenant.AllowsAccess) return null;
 
-                return AuthContext.Authenticated(
-                    credential.TenantId,
-                    credential.UserId,
-                    user.IsAdmin,
-                    user.IsAdmin || user.IsTenantAdmin,
-                    "Bearer",
-                    credential.Id,
-                    !string.IsNullOrEmpty(credential.Name) ? credential.Name : user.Email);
-            }
-            catch (Exception ex)
-            {
-                _Logging.Warn(_Header + "bearer token authentication failed: " + ex.ToString());
-                return null;
-            }
-        }
-
-        private async Task<AuthContext?> AuthenticateBySessionTokenAsync(string encryptedToken, CancellationToken token)
-        {
-            try
-            {
-                AuthContext? ctx = _SessionTokenService.ValidateToken(encryptedToken);
-                if (ctx == null) return null;
-
-                // Verify user is still active
-                UserMaster? user = await _Database.Users.ReadByIdAsync(ctx.UserId!, token).ConfigureAwait(false);
-                if (user == null || !user.Active) return null;
-
-                // Verify tenant is still active
-                TenantMetadata? tenant = await _Database.Tenants.ReadAsync(ctx.TenantId!, token).ConfigureAwait(false);
-                if (tenant == null || !tenant.AllowsAccess) return null;
-
-                // A mission-scoped token lives only as long as its mission is assigned to or running on the captain it
-                // was minted for; once the mission ends or is reassigned the token stops working, even before it expires.
-                if (!string.IsNullOrEmpty(ctx.MissionId))
+                if (credential.LastUsedUtc == null || now - credential.LastUsedUtc.Value > _LastUsedResolution)
                 {
-                    Mission? mission = await _Database.Missions.ReadAsync(ctx.TenantId!, ctx.MissionId!, token).ConfigureAwait(false);
-                    if (mission == null) return null;
-                    if (mission.Status != MissionStatusEnum.Assigned && mission.Status != MissionStatusEnum.InProgress) return null;
-                    if (!string.Equals(mission.CaptainId, ctx.MissionCaptainId, StringComparison.Ordinal)) return null;
-                    if (!string.Equals(mission.UserId, ctx.UserId, StringComparison.Ordinal)) return null;
+                    try
+                    {
+                        await _Database.Credentials.TouchAsync(credential.Id, now, token).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (!(ex is OperationCanceledException))
+                    {
+                        _Logging.Debug(_Header + "could not record the use of credential " + credential.Id + ": " + ex.Message);
+                    }
                 }
 
-                ctx.IsAdmin = user.IsAdmin;
-                ctx.IsTenantAdmin = user.IsAdmin || user.IsTenantAdmin;
-
-                // A mission captain is confined to the mission's tenant: an owner who is a global admin (for example the
-                // API key's system identity) yields a tenant admin of that tenant, never a global admin.
-                if (!string.IsNullOrEmpty(ctx.MissionId)) ctx.IsAdmin = false;
-                ctx.PrincipalDisplay = user.Email;
-                ctx.PasswordChangeRequired = user.UsesDefaultPassword();
+                // A Harbor credential stands for one machine, so it never carries its owner's administrator rights.
+                bool machine = credential.Kind == CredentialKindEnum.Harbor;
+                bool session = credential.Kind == CredentialKindEnum.Session;
+                AuthContext ctx = AuthContext.Authenticated(
+                    credential.TenantId,
+                    credential.UserId,
+                    user.IsAdmin && !machine,
+                    (user.IsAdmin || user.IsTenantAdmin) && !machine,
+                    session ? "Session" : "Bearer",
+                    credential.Id,
+                    !session && !string.IsNullOrEmpty(credential.Name) ? credential.Name : user.Email);
+                ctx.CredentialKind = credential.Kind;
+                ctx.CredentialScope = credential.Scope;
+                ctx.CredentialClient = session ? credential.Client ?? CredentialClientEnum.Unknown : null;
+                ctx.CredentialExpiresUtc = credential.ExpiresUtc;
+                ctx.PasswordChangeRequired = session && !user.HasPassword();
                 return ctx;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!(ex is OperationCanceledException))
             {
-                _Logging.Warn(_Header + "session token authentication failed: " + ex.ToString());
+                _Logging.Warn(_Header + "credential lookup failed: " + ex.ToString());
                 return null;
             }
-        }
-
-
-        /// <summary>
-        /// Whether a credential is the seeded default credential still carrying the well-known token.
-        /// </summary>
-        /// <param name="credential">Credential.</param>
-        /// <returns>True for the seeded default token.</returns>
-        public static bool IsSeededDefaultToken(Credential credential)
-        {
-            if (credential == null) return false;
-            return String.Equals(credential.Id, Constants.DefaultCredentialId, StringComparison.Ordinal)
-                && String.Equals(credential.BearerToken, Constants.DefaultBearerToken, StringComparison.Ordinal);
         }
 
         #endregion

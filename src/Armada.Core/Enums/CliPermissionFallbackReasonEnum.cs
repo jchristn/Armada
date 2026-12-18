@@ -16,7 +16,7 @@ namespace Armada.Core.Enums
         RuntimeUnsupported,
 
         /// <summary>
-        /// The launch has no mission- or thread-scoped MCP token, so the captain cannot reach Armada's permission prompt tool.
+        /// The launch has no run token, so the captain cannot reach Armada's permission prompt tool.
         /// </summary>
         [EnumMember(Value = "NoSessionToken")]
         NoSessionToken,

@@ -193,7 +193,7 @@ export async function run(): Promise<void> {
     const latest = await api.ask.latestConversationId();
     if (latest) {
       await api.ask.openConversation(latest);
-      await waitFor(() => api.ask.shown.threadId === latest && api.ask.shown.messages > 0, 15000, 'the Ask conversation to load');
+      await waitFor(() => api.ask.shown.conversationId === latest && api.ask.shown.messages > 0, 15000, 'the Ask conversation to load');
       log(`ask: conversation ${latest} with ${api.ask.shown.messages} messages`);
       const shots = process.env.ARMADA_VSCODE_SCREENSHOT_DIR;
       if (shots) await capture(shots, 'armada-ask');

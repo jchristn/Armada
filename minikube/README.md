@@ -75,7 +75,7 @@ The Admiral runs in hosted mode, so missions run only on Harbors. In the Harbor 
 | Harbor setting | Value |
 |---|---|
 | `ServerLinkUrl` | `ws://admiral.armada.test/v1.0/harbor/connect` |
-| `AccessKey` | a bearer token of the user whose missions the Harbor runs (Server > Credentials) |
+| `AccessKey` | the credential from `armada token create --kind harbor --harbor <HarborId>`, created by the user whose missions the Harbor runs |
 
 The Admiral tells the Harbor to give captains `http://mcp.armada.test/mcp` as the MCP URL (the overlay sets
 `ARMADA_MCP_PUBLIC_URL`), which works because the hosts-file line is on the same machine.

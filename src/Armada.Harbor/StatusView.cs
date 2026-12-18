@@ -249,9 +249,7 @@ namespace Armada.Harbor
                     catch (ArmadaApiException ex)
                     {
                         string reason = ex.StatusCode == 401 || ex.StatusCode == 403
-                            ? (_Session.IsAdmiralLocal
-                                ? "Not authorized: this Admiral's settings.json has no API key Harbor can use; set an access key in Settings > General."
-                                : "Not authorized: set an access key (an Armada credential) in Settings > General.")
+                            ? "Not authorized: set this Harbor's credential as the access key in Settings > General (armada token create --kind harbor --harbor <id>)."
                             : ex.Message;
                         _CaptainsValue.Text = reason;
                         _MissionsValue.Text = "-";

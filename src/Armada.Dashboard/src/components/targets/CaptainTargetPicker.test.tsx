@@ -2,12 +2,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import CaptainTargetPicker from './CaptainTargetPicker';
-import { ApiError, previewCaptainTargetSelection } from '@armada/client';
+import { ApiError, previewCaptainTargetSelection } from 'armada-ai-client';
 import { STRICT_TOOLTIP, emptyTargetDraft, type CaptainTargetDraft } from '../../lib/captainTarget';
-import type { Captain, CaptainSelectionPreview, RuntimeLogin } from '@armada/client/types/models';
+import type { Captain, CaptainSelectionPreview, RuntimeLogin } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@armada/client')>()),
+vi.mock('armada-ai-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('armada-ai-client')>()),
   listCaptains: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
   listRuntimeLogins: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
   listHarbors: vi.fn(async () => [{ id: 'hbr_1', name: 'studio-mac' }]),

@@ -84,6 +84,7 @@ namespace Armada.Core.Services
             if (loginIds == null) throw new ArgumentNullException(nameof(loginIds));
             Dictionary<string, RuntimeLoginRoutingFact> facts = new Dictionary<string, RuntimeLoginRoutingFact>(StringComparer.Ordinal);
             DateTime now = DateTime.UtcNow;
+            Dictionary<string, int> turns = await _Database.Turns.CountRunningByCaptainAsync(token).ConfigureAwait(false);
             foreach (string loginId in loginIds.Where(id => !String.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal))
             {
                 token.ThrowIfCancellationRequested();
@@ -104,7 +105,7 @@ namespace Armada.Core.Services
                     Status = login.Status,
                     Active = login.Active,
                     MaxConcurrentMissions = login.MaxConcurrentMissions,
-                    ActiveMissionCount = captains.Sum(c => Math.Max(c.ActiveMissionCount, c.ActiveMissionIds.Count)),
+                    ActiveMissionCount = captains.Sum(c => Math.Max(c.ActiveMissionCount, c.ActiveMissionIds.Count) + (turns.TryGetValue(c.Id, out int running) ? running : 0)),
                     IsApiKey = login.Mode == RuntimeLoginModeEnum.ApiKey,
                     HarborId = login.HarborId
                 };

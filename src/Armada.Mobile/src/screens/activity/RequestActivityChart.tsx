@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { RequestHistorySummaryResult } from '@armada/client/types/models';
+import type { RequestHistorySummaryResult } from 'armada-ai-client/types/models';
 import { normalizeSummaryBuckets, type ActivityRangeId } from '@dashboard/lib/requestHistory';
 import { AppText } from '../../components/ui/AppText';
 import { useLocale } from '../../i18n/LocaleContext';

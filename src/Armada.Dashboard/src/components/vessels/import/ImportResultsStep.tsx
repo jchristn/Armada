@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { VesselImportBatch, VesselImportItem, VesselImportOutcome } from '@armada/client/types/models';
+import type { VesselImportBatch, VesselImportItem, VesselImportOutcome } from 'armada-ai-client/types/models';
 import { useLocale } from '../../../context/LocaleContext';
 import CodeStatusBadge from '../../shared/CodeStatusBadge';
 import DataTable from '../../shared/DataTable';

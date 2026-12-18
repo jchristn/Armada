@@ -2,7 +2,7 @@ import type {
   Captain,
   FleetRecommendationApplyRequest,
   VesselImportFleetRecommendation,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 /**
  * Pure logic of the vessel import wizard, shared by the dashboard (components/vessels/import) and the mobile app:

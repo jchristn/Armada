@@ -3,6 +3,7 @@ namespace Armada.Tui.Services
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
 
     /// <summary>

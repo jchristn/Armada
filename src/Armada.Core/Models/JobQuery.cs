@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using System.Text;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Services;
 
@@ -15,6 +16,9 @@ namespace Armada.Core.Models
     {
         // Server-only inbox policy; callers cannot opt into or override this through JSON.
         internal bool NeedsAttentionOnly { get; set; }
+
+        /// <summary>Server-set filter: job ids to leave out, applied before counting.</summary>
+        internal IReadOnlyCollection<string>? ExcludeIds { get; set; } = null;
 
         #region Public-Members
 
@@ -145,6 +149,9 @@ namespace Armada.Core.Models
                 clauses.Add("kind = @kind");
                 parameters.Add(new KeyValuePair<string, object>("@kind", Kind.Value.ToString()));
             }
+            List<KeyValuePair<string, object>> bound = parameters;
+            string? excluded = ExcludedIds.Condition("id", ExcludeIds, (name, value) => bound.Add(new KeyValuePair<string, object>(name, value)));
+            if (excluded != null) clauses.Add(excluded);
             if (NeedsAttentionOnly)
             {
                 clauses.Add("status = 'Failed'");

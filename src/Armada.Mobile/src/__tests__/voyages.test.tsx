@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import * as client from '@armada/client';
-import type { Mission, PageParams, Voyage } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { Mission, PageParams, Voyage } from 'armada-ai-client/types/models';
 import { VoyageCreateScreen } from '../screens/operations/VoyageCreateScreen';
 import { VoyageDetail, prefillQuery } from '../screens/operations/VoyageDetail';
 import { VoyagesList } from '../screens/operations/VoyagesList';
@@ -10,7 +10,7 @@ import { page } from '../test/operationsClient';
 import { mockRouter } from '../test/routerMock';
 import { renderScreen } from '../test/screen';
 
-jest.mock('@armada/client', () => ({
+jest.mock('armada-ai-client', () => ({
   ...require('../test/operationsClient').operationsClientMockFactory(),
   listPlaybooks: jest.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
 }));

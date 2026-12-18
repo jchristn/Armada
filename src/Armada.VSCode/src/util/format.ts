@@ -1,4 +1,4 @@
-import type { BlackBoxDirectoryCount, BlackBoxEntrySummary } from '@armada/client/types/blackbox';
+import type { BlackBoxDirectoryCount, BlackBoxEntrySummary } from 'armada-ai-client/types/blackbox';
 
 /** Short relative age ("just now", "5m", "3h", "2d") of an ISO timestamp, relative to now. */
 export function formatAge(iso: string | null | undefined, now: Date = new Date()): string {

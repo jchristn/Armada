@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { createFleetAction, listPipelines, updateFleetAction } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { createFleetAction, listPipelines, updateFleetAction } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { DutySelect, EmployeeSelect } from '../employees/EmployeeSelect';
 import { listWorkingEmployees } from '../../lib/employees';
-import type { FleetAction, FleetActionKind, FleetActionUpsertRequest, MissionMode, Employee, Pipeline } from '@armada/client/types/models';
+import type { FleetAction, FleetActionKind, FleetActionUpsertRequest, MissionMode, Employee, Pipeline } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import DialogShell from '../shared/DialogShell';
 import TemplateVariableHelp from './TemplateVariableHelp';

@@ -159,9 +159,10 @@ namespace Armada.Server
         public RepositoryHealthSettings? RepositoryHealth { get; set; }
 
         /// <summary>
-        /// Optional retention settings update (AskThreadArchiveAfterDays, AskThreadDeleteAfterDays, JobRetentionDays,
-        /// ImportBatchRetentionDays). When supplied, replaces the full retention object; omitted fields take their
-        /// defaults and out-of-range values are clamped to 0..3650 (0 means never). Applied live.
+        /// Optional retention settings update (ConversationArchiveAfterDays, ConversationDeleteAfterDays, JobRetentionDays,
+        /// ImportBatchRetentionDays, CliPermissionRequestRetentionDays, AgentAuditRetentionDays). When supplied, replaces the
+        /// full retention object; omitted fields take their defaults, except that an omitted AgentAuditRetentionDays stays as
+        /// it is. Out-of-range values are clamped to 0..3650 (0 means never; AgentAuditRetentionDays is at least 1). Applied live.
         /// </summary>
         public RetentionSettings? Retention { get; set; }
 
@@ -175,19 +176,19 @@ namespace Armada.Server
         public BlackBoxSettings? BlackBox { get; set; }
 
         /// <summary>
-        /// Optional CLI tool permission settings update (AskDefaultPolicy, MissionDefaultPolicy, AllowOwnerApproval,
-        /// PromptTimeoutSeconds). When supplied, replaces the full permissions object; omitted fields take their defaults
-        /// and PromptTimeoutSeconds is clamped to 10..3600. Applied live to the next launch.
+        /// Optional CLI tool permission settings update (TurnDefaultPolicy, MissionDefaultPolicy, AllowOwnerApproval,
+        /// PromptParkSeconds). When supplied, replaces the full permissions object; omitted fields take their defaults
+        /// and PromptParkSeconds is clamped to 10..3600. Applied live to the next launch.
         /// </summary>
         public CliPermissionSettings? Permissions { get; set; }
 
         /// <summary>
-        /// Optional Ask Armada settings update (HistoryTurns, ProposalExpiryMinutes, TrackerIntervalSeconds,
-        /// NarrateMilestones, ReportResultsOnCompletion, CaptainAutoApprove, NarrationTimeoutSeconds, TurnTimeoutMinutes).
+        /// Optional Ask Armada settings update (HistoryTurns, TrackerIntervalSeconds,
+        /// NarrateMilestones, ReportResultsOnCompletion, NarrationTimeoutSeconds, TurnTimeoutMinutes).
         /// When supplied, replaces the full ask object; omitted fields take their defaults and out-of-range values are
         /// clamped. Applied live.
         /// </summary>
-        public AskSettings? Ask { get; set; }
+        public ExecutiveSettings? Executives { get; set; }
 
         /// <summary>
         /// Optional push notification settings update (Enabled, ExpoAccessToken, Categories, MaxPerUserPerMinute,

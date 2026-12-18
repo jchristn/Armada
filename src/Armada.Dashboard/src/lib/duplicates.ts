@@ -19,7 +19,7 @@ import type {
   WorkflowEnvironmentProfile,
   WorkflowInputReference,
   WorkflowProfile,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 export function duplicateDisplayName(name: string): string {
   const trimmed = name.trim();

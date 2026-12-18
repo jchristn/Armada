@@ -2,7 +2,7 @@ import type { PushCategory } from './types';
 
 /** Settings label and description of each push category (English source strings for t()). */
 export const CATEGORY_TEXT: Record<PushCategory, { label: string; description: string }> = {
-  AskProposal: { label: 'Ask Armada proposals', description: 'An action Ask Armada proposed is waiting for your approval' },
+  Proposal: { label: 'Employees that ask for approval', description: 'An employee wants to do something and waits for your approval' },
   CliPermission: { label: 'CLI permission requests', description: 'A captain is asking to use a tool' },
   MissionReview: { label: 'Mission reviews', description: 'A mission is waiting for review' },
   DeploymentApproval: { label: 'Deployment approvals', description: 'A deployment is waiting for approval' },

@@ -102,8 +102,8 @@ namespace Armada.Core.Harbor
         public HarborInferenceEndpoint? InferenceEndpoint { get; set; } = null;
 
         /// <summary>
-        /// Whether the CLI runtime runs with its auto-approve or permission-bypass flag, resolved on the Admiral from
-        /// the captain setting and any vessel override. Null (an older Admiral) keeps the runtime default (on).
+        /// Whether the CLI runtime runs with its auto-approve or permission-bypass flag, which follows from
+        /// the policy the Admiral resolved. Null (an older Admiral) keeps the runtime default (on).
         /// </summary>
         public bool? AutoApprove { get; set; } = null;
 
@@ -120,7 +120,7 @@ namespace Armada.Core.Harbor
         public Armada.Core.Enums.ReasoningEffortEnum? ReasoningEffort { get; set; } = null;
 
         /// <summary>
-        /// Mission-scoped MCP session token for the captain's Armada MCP connection (sent as X-Token to the MCP URL the
+        /// Run token for the captain's Armada MCP connection (sent as X-Token to the MCP URL the
         /// Admiral advertised in the handshake), or null when none was minted. Valid only while the mission runs.
         /// </summary>
         public string? McpSessionToken { get; set; } = null;
@@ -133,7 +133,7 @@ namespace Armada.Core.Harbor
         public Armada.Core.Enums.CliPermissionPolicyEnum? CliPermissionPolicy { get; set; } = null;
 
         /// <summary>
-        /// Seconds Armada waits for a decision on a permission prompt (Permissions.PromptTimeoutSeconds), so the CLI's
+        /// Seconds Armada waits for a decision on a permission prompt (Permissions.PromptParkSeconds), so the CLI's
         /// own wait can be set above it. Null uses 600.
         /// </summary>
         public int? PermissionPromptTimeoutSeconds { get; set; } = null;
@@ -180,7 +180,7 @@ namespace Armada.Core.Harbor
         public bool StructuredProgress { get; set; } = false;
 
         /// <summary>
-        /// What the launch is about (mission title, vessel, voyage, captain, stage, branch, or the Ask conversation and
+        /// What the launch is about (mission title, vessel, voyage, captain, stage, branch, or the conversation and
         /// question), for the Harbor's Running now list. Informational and optional; null from an Admiral that predates it.
         /// </summary>
         public HarborLaunchDisplay? Display { get; set; } = null;
@@ -205,6 +205,23 @@ namespace Armada.Core.Harbor
         /// The revision of the employee the job was started with; informational. Null when none is known.
         /// </summary>
         public string? RevisionId { get; set; } = null;
+
+        /// <summary>
+        /// The lineage (lin_ prefix) the job belongs to: everything one cause set off. Informational; null when the work has
+        /// none.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// The executive (emp_ prefix) whose organization the job works for; informational. Null when a person started the
+        /// work directly.
+        /// </summary>
+        public string? ExecutiveId { get; set; } = null;
+
+        /// <summary>
+        /// The executive's name, shown in the Harbor's job list. Null when a person started the work directly.
+        /// </summary>
+        public string? ExecutiveName { get; set; } = null;
 
         /// <summary>
         /// The runtime login (rlg_ prefix) the captain runs as on this Harbor, or null to use the Harbor user's default login

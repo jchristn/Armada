@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { VesselImportBatch, VesselImportItem, VesselImportOutcome } from '@armada/client/types/models';
+import type { VesselImportBatch, VesselImportItem, VesselImportOutcome } from 'armada-ai-client/types/models';
 import { OUTCOMES, OUTCOME_META, batchStatusBadge, outcomeBadge, outcomeReasonLabel } from '@dashboard/lib/vesselImportLabels';
 import { AppText, Banner, Button, StatusBadge } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';

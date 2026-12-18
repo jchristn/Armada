@@ -5,13 +5,13 @@ import {
   applyFleetRecommendations,
   cancelJob,
   categorizeVesselImport,
-} from '@armada/client';
+} from 'armada-ai-client';
 import type {
   FleetRecommendationApplyResult,
   VesselImportBatch,
   VesselImportFleetRecommendation,
   VesselImportItem,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { useLocale } from '../../../context/LocaleContext';
 import { useNotifications } from '../../../context/NotificationContext';
 import CodeStatusBadge from '../../shared/CodeStatusBadge';

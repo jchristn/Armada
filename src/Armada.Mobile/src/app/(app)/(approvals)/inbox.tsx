@@ -1,14 +1,15 @@
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useLocale } from '../../../i18n/LocaleContext';
 import { NeedsYouScreen } from '../../../screens/NeedsYouScreen';
 
-/** /inbox: the dashboard's Needs You page (the same approvals center as the Approvals tab root). */
+/** /inbox: Needs You, the root of its tab. `?show=` filters by what an item wants, `?executive=` by who asks. */
 export default function InboxRoute() {
   const { t } = useLocale();
+  const { show, executive } = useLocalSearchParams<{ show?: string; executive?: string }>();
   return (
     <>
       <Stack.Screen options={{ title: t('Needs You') }} />
-      <NeedsYouScreen testID="inbox" />
+      <NeedsYouScreen initialShow={show === 'decisions' || show === 'problems' ? show : 'all'} initialExecutiveId={executive || null} />
     </>
   );
 }

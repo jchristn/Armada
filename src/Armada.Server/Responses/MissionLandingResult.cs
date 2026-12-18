@@ -8,7 +8,7 @@ namespace Armada.Server.Responses
     public class MissionLandingResult
     {
         /// <summary>
-        /// Always landed.
+        /// landed, pull_request_open when the pull request waits to be merged, or queued when the merge queue lands the work.
         /// </summary>
         public string Status { get; set; } = "";
 

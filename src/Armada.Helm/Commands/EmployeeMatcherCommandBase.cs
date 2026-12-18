@@ -44,7 +44,7 @@ namespace Armada.Helm.Commands
                 {
                     if (captains == null)
                     {
-                        EnumerationResult<Captain>? page = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains?maxResults=1000").ConfigureAwait(false);
+                        EnumerationResult<Captain>? page = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
                         captains = page?.Objects ?? new List<Captain>();
                     }
 

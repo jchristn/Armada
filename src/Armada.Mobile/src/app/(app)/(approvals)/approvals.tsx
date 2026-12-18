@@ -1,14 +1,6 @@
-import { Stack } from 'expo-router';
-import { useLocale } from '../../../i18n/LocaleContext';
-import { NeedsYouScreen } from '../../../screens/NeedsYouScreen';
+import { Redirect, type Href } from 'expo-router';
 
-/** The Approvals tab root: the approvals center (the dashboard's Needs You inbox with decisions in place). */
+/** /approvals: the old address of Needs You, showing only what waits for an answer. */
 export default function ApprovalsRoute() {
-  const { t } = useLocale();
-  return (
-    <>
-      <Stack.Screen options={{ title: t('Approvals') }} />
-      <NeedsYouScreen testID="approvals" />
-    </>
-  );
+  return <Redirect href={'/inbox?show=decisions' as Href} />;
 }

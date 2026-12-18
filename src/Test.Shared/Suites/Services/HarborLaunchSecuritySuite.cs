@@ -82,6 +82,22 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(attackerReceived.Contains(nameof(HarborLaunchRequest)), "launch never reached the refused link");
             }));
 
+            cases.Add(CaseAsync("nobodys_harbor_takes_an_administrators_credential", "A Harbor that 1.x registered without an owner, or for the API key, links with a global administrator's credential and keeps its tenant", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, Logging()), Logging(), null);
+                UserMaster plain = await testDb.Driver.Users.CreateAsync(new UserMaster(Armada.Core.Constants.DefaultTenantId, "harbor-plain@example.com", "password")).ConfigureAwait(false);
+                foreach (string?[] old in new string?[][] { new string?[] { "hbr_nobody", null, null }, new string?[] { "hbr_key", Armada.Core.Constants.SystemTenantId, Armada.Core.Constants.SystemUserId } })
+                {
+                    await testDb.Driver.Harbors.CreateAsync(new Harbor { Id = old[0]!, Name = old[0]!, TenantId = old[1], UserId = old[2] }).ConfigureAwait(false);
+                    AssertFalse((await manager.OnHandshakeAsync(Handshake(old[0]!), plain.TenantId, plain.Id, NoopSend).ConfigureAwait(false)).Accepted, "another user: " + old[0]);
+                    AssertTrue((await manager.OnHandshakeAsync(Handshake(old[0]!), Armada.Core.Constants.DefaultTenantId, Armada.Core.Constants.DefaultUserId, NoopSend).ConfigureAwait(false)).Accepted, "a global administrator: " + old[0]);
+                    Harbor stored = (await testDb.Driver.Harbors.ReadAsync(old[0]!).ConfigureAwait(false))!;
+                    AssertEqual(old[1], stored.TenantId, "its captains still find it");
+                    AssertEqual(old[2], stored.UserId, "the registration is unchanged");
+                }
+            }));
+
             cases.Add(CaseAsync("delegated_launch_carries_auto_approve", "A delegated launch carries the captain's effective auto-approve decision", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

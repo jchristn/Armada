@@ -40,7 +40,6 @@ _WIRE_NAMES = camel_names(
     "BranchCleanupPolicy",
     "MaxParallelVoyages",
     "MaxParallelMissionsPerVoyage",
-    "AutoApprove",
     "RequirePassingChecksToLand",
     "ProtectedBranchPatterns",
     "SecretScanEnabled",
@@ -97,7 +96,6 @@ class VesselInput:
         branch_cleanup_policy (BranchCleanupPolicyEnum | None | Unset):
         max_parallel_voyages (int | Unset):
         max_parallel_missions_per_voyage (int | Unset):
-        auto_approve (bool | None | Unset):
         require_passing_checks_to_land (bool | Unset):
         protected_branch_patterns (list[str] | Unset):
         secret_scan_enabled (bool | Unset):
@@ -149,7 +147,6 @@ class VesselInput:
     branch_cleanup_policy: BranchCleanupPolicyEnum | None | Unset = UNSET
     max_parallel_voyages: int | Unset = UNSET
     max_parallel_missions_per_voyage: int | Unset = UNSET
-    auto_approve: bool | None | Unset = UNSET
     require_passing_checks_to_land: bool | Unset = UNSET
     protected_branch_patterns: list[str] | Unset = UNSET
     secret_scan_enabled: bool | Unset = UNSET
@@ -284,12 +281,6 @@ class VesselInput:
         max_parallel_voyages = self.max_parallel_voyages
 
         max_parallel_missions_per_voyage = self.max_parallel_missions_per_voyage
-
-        auto_approve: bool | None | Unset
-        if isinstance(self.auto_approve, Unset):
-            auto_approve = UNSET
-        else:
-            auto_approve = self.auto_approve
 
         require_passing_checks_to_land = self.require_passing_checks_to_land
 
@@ -440,8 +431,6 @@ class VesselInput:
             field_dict["MaxParallelVoyages"] = max_parallel_voyages
         if max_parallel_missions_per_voyage is not UNSET:
             field_dict["MaxParallelMissionsPerVoyage"] = max_parallel_missions_per_voyage
-        if auto_approve is not UNSET:
-            field_dict["AutoApprove"] = auto_approve
         if require_passing_checks_to_land is not UNSET:
             field_dict["RequirePassingChecksToLand"] = require_passing_checks_to_land
         if protected_branch_patterns is not UNSET:
@@ -662,15 +651,6 @@ class VesselInput:
 
         max_parallel_missions_per_voyage = d.pop("MaxParallelMissionsPerVoyage", UNSET)
 
-        def _parse_auto_approve(data: object) -> bool | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(bool | None | Unset, data)
-
-        auto_approve = _parse_auto_approve(d.pop("AutoApprove", UNSET))
-
         require_passing_checks_to_land = d.pop("RequirePassingChecksToLand", UNSET)
 
         protected_branch_patterns = cast(list[str], d.pop("ProtectedBranchPatterns", UNSET))
@@ -827,7 +807,6 @@ class VesselInput:
             branch_cleanup_policy=branch_cleanup_policy,
             max_parallel_voyages=max_parallel_voyages,
             max_parallel_missions_per_voyage=max_parallel_missions_per_voyage,
-            auto_approve=auto_approve,
             require_passing_checks_to_land=require_passing_checks_to_land,
             protected_branch_patterns=protected_branch_patterns,
             secret_scan_enabled=secret_scan_enabled,

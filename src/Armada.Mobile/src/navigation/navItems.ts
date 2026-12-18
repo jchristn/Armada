@@ -1,10 +1,10 @@
-import { askArmadaModelItem, dashboardModelItem, navModelSections, type NavModelSection } from '@dashboard/lib/navModel';
+import { dashboardModelItem, navModelSections, type NavModelSection } from '@dashboard/lib/navModel';
 import type { IconName } from '../components/ui/Icon';
 import type { TabKey } from './routeTypes';
 
 /**
  * The mobile navigation, built from the dashboard's shared nav model (lib/navModel.ts) so both clients list the
- * same destinations in the same groups: Ask, Approvals, Notifications, then OPERATIONS (with Activity), BUILD (with
+ * same destinations in the same groups: Executives, Needs You, Notifications, then OPERATIONS (with Activity), BUILD (with
  * Delivery), CONFIGURATION, SYSTEM. Phones split the sections over the Work and More tabs; tablets show them all in
  * the sidebar. Jobs, Planning, Storage, and CLI Tool Permissions are hub tabs (Activity, Dispatch, Settings), not
  * nav items.
@@ -56,11 +56,14 @@ export function appPathFor(dashboardPath: string): string {
   return dashboardPath === '/' ? '/home' : dashboardPath;
 }
 
+const NEEDS_YOU_PATH = '/inbox';
+
 function fromSection(section: NavModelSection): MobileNavSection {
   return {
     key: section.key,
     label: section.label,
-    items: section.items.filter((item) => !item.hidden).map((item) => ({
+    // Needs You is its own tab (and the first item of the sidebar), so the sections do not list it again.
+    items: section.items.filter((item) => !item.hidden && item.to !== NEEDS_YOU_PATH).map((item) => ({
       key: item.to,
       to: appPathFor(item.to),
       label: item.label,
@@ -70,8 +73,8 @@ function fromSection(section: NavModelSection): MobileNavSection {
   };
 }
 
-export const ASK_ITEM: MobileNavItem = { key: 'ask', to: askArmadaModelItem.to, label: askArmadaModelItem.label, icon: iconFor(askArmadaModelItem.icon), tooltip: askArmadaModelItem.tooltip };
-export const APPROVALS_ITEM: MobileNavItem = { key: 'approvals', to: '/approvals', label: 'Approvals', icon: 'checkmark-done-circle-outline' };
+export const EXECUTIVES_ITEM: MobileNavItem = { key: 'executives', to: '/executives', label: 'Executives', icon: 'chatbubbles-outline', tooltip: 'Talk to the agents that answer, plan and send out work for you' };
+export const NEEDS_YOU_ITEM: MobileNavItem = { key: 'inbox', to: NEEDS_YOU_PATH, label: 'Needs You', icon: 'checkmark-done-circle-outline', tooltip: 'Reviews, failures, and stalls awaiting your attention' };
 export const NOTIFICATIONS_ITEM: MobileNavItem = { key: 'notifications', to: '/notification-center', label: 'Notifications', icon: 'notifications-outline' };
 export const HOME_ITEM: MobileNavItem = { key: 'home', to: appPathFor(dashboardModelItem.to), label: dashboardModelItem.label, icon: iconFor(dashboardModelItem.icon), tooltip: dashboardModelItem.tooltip };
 export const PREFERENCES_ITEM: MobileNavItem = { key: 'preferences', to: '/preferences', label: 'Preferences', icon: 'color-palette-outline' };
@@ -94,11 +97,12 @@ export function sectionsForTab(tab: TabKey): MobileNavSection[] {
 
 /** Every item reachable from the navigation (for the tablet sidebar and tests). */
 export function allNavItems(): MobileNavItem[] {
-  return [ASK_ITEM, APPROVALS_ITEM, NOTIFICATIONS_ITEM, HOME_ITEM, ...NAV_SECTIONS.flatMap((s) => s.items), PREFERENCES_ITEM, PROFILES_ITEM];
+  return [EXECUTIVES_ITEM, NEEDS_YOU_ITEM, NOTIFICATIONS_ITEM, HOME_ITEM, ...NAV_SECTIONS.flatMap((s) => s.items), PREFERENCES_ITEM, PROFILES_ITEM];
 }
 
 /** The nav item to highlight for a path: the longest item path that equals or prefixes it. */
 export function activeNavKey(pathname: string, items: MobileNavItem[] = allNavItems()): string | null {
+  if (pathname.startsWith('/conversations/')) return EXECUTIVES_ITEM.key;
   let best: MobileNavItem | null = null;
   for (const item of items) {
     if (pathname === item.to || pathname.startsWith(item.to + '/')) {

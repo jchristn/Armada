@@ -1,0 +1,259 @@
+{
+  "title": "Armada Guards and Freezes",
+  "uid": "armada-guards",
+  "tags": [
+    "armada",
+    "guards"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "links": [
+    {
+      "title": "Armada Attention and Escalations",
+      "type": "link",
+      "url": "/d/armada-attention"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Lineages frozen by a guard",
+      "description": "Lineages that a guard holds until a person releases them. An alert fires when one is held for more than an hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "max(armada_guards_frozen_lineages)",
+          "refId": "A",
+          "legendFormat": "frozen"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Freezes in force",
+      "description": "Active freezes by what they hold and who placed them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 18,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "max by (scope,origin) (armada_freezes_active) > 0",
+          "refId": "A",
+          "legendFormat": "{{scope}} by {{origin}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Guard trips",
+      "description": "Guards that tripped per hour. Refused stopped one act. Frozen stopped a lineage or an organization.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (guard,action) (increase(armada_guards_trips_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{guard}} {{action}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Freezes placed",
+      "description": "Freezes placed per hour, by scope and origin.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (scope,origin) (increase(armada_freezes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{scope}} by {{origin}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Time to release",
+      "description": "Median and 95th percentile of the time from a guard's freeze to its release.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(armada_guards_release_duration_seconds_bucket[6h])))",
+          "refId": "A",
+          "legendFormat": "median"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(armada_guards_release_duration_seconds_bucket[6h])))",
+          "refId": "B",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Open lineages",
+      "description": "Lineages that are not closed, by what started them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "max by (root) (armada_lineages_open)",
+          "refId": "A",
+          "legendFormat": "{{root}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Lineages closed",
+      "description": "Lineages closed per hour. Finished means that the work ended by itself.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (root,outcome) (increase(armada_lineages_closed_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{root}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Work per lineage",
+      "description": "95th percentile of turns and missions in a closed lineage, and of its highest hop. Growth here comes before guard trips.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,root) (rate(armada_lineages_work_items_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "work {{root}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,root) (rate(armada_lineages_hops_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "hops {{root}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Length of a lineage",
+      "description": "Median and 95th percentile of the time from the start of a lineage to its last work.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le,root) (rate(armada_lineages_duration_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "median {{root}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,root) (rate(armada_lineages_duration_seconds_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "p95 {{root}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

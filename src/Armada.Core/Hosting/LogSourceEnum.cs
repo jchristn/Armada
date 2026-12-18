@@ -17,7 +17,7 @@ namespace Armada.Core.Hosting
         Harbor,
 
         /// <summary>
-        /// The output of jobs (missions, Ask turns, and other captain launches) run on this machine.
+        /// The output of jobs (missions, conversation turns, and other captain launches) run on this machine.
         /// </summary>
         [EnumMember(Value = "HarborJobs")]
         HarborJobs,

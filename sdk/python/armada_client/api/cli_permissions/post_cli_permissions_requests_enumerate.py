@@ -12,12 +12,41 @@ from ...types import UNSET, Unset
 def _get_kwargs(
     *,
     body: CliPermissionRequestEnumerateRequest | Unset = UNSET,
+    max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
+    status: str | Unset = UNSET,
+    mission_id: str | Unset = UNSET,
+    captain_id: str | Unset = UNSET,
+    vessel_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+
+    params: dict[str, Any] = {}
+
+    params["maxResults"] = max_results
+
+    params["skip"] = skip
+
+    params["continuationToken"] = continuation_token
+
+    params["conversationId"] = conversation_id
+
+    params["status"] = status
+
+    params["missionId"] = mission_id
+
+    params["captainId"] = captain_id
+
+    params["vesselId"] = vessel_id
+
+    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
     _kwargs: dict[str, Any] = {
         "method": "post",
         "url": "/api/v1/cli-permissions/requests/enumerate",
+        "params": params,
     }
 
     if not isinstance(body, Unset):
@@ -42,17 +71,35 @@ def sync(
     *,
     client: ArmadaClient,
     body: CliPermissionRequestEnumerateRequest | Unset = UNSET,
+    max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
+    status: str | Unset = UNSET,
+    mission_id: str | Unset = UNSET,
+    captain_id: str | Unset = UNSET,
+    vessel_id: str | Unset = UNSET,
 ) -> EnumerationResultOfCliPermissionRequest:
     """Enumerate CLI permission requests
 
      One page of the permission prompts CLI captains raised for their own tools, newest first, with the
     total. Admins see their tenant (global admins every tenant); other users see requests from their own
-    missions and Ask conversations. Inputs are redacted. Each request carries canDecide and canRemember
-    for the caller. The JSON body (CliPermissionRequestEnumerateRequest) or the querystring carries
-    Status (Pending, Allowed, Denied, Expired, or Cancelled), MissionId, ThreadId, CaptainId, VesselId,
+    missions and conversations. Inputs are redacted. Each request carries canDecide and canRemember for
+    the caller. The JSON body (CliPermissionRequestEnumerateRequest) or the querystring carries Status
+    (Pending, Allowed, Denied, Expired, or Cancelled), MissionId, ConversationId, CaptainId, VesselId,
     MaxResults (1 to 1000, default 10), Skip and ContinuationToken.
 
     Args:
+        max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
+        skip (int | Unset): Records to pass over from the start of the list (default 0). Not with
+            continuationToken
+        continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
+            after it. Keep every filter and the order the same
+        conversation_id (str | Unset): Filter: conversationId
+        status (str | Unset): Filter: status
+        mission_id (str | Unset): Filter: missionId
+        captain_id (str | Unset): Filter: captainId
+        vessel_id (str | Unset): Filter: vesselId
         body (CliPermissionRequestEnumerateRequest | Unset):
 
     """
@@ -60,6 +107,14 @@ def sync(
     return client.call(
         _get_kwargs(
             body=body,
+            max_results=max_results,
+            skip=skip,
+            continuation_token=continuation_token,
+            conversation_id=conversation_id,
+            status=status,
+            mission_id=mission_id,
+            captain_id=captain_id,
+            vessel_id=vessel_id,
         ),
         _parse_response,
     )
@@ -69,17 +124,35 @@ async def asyncio(
     *,
     client: ArmadaClient,
     body: CliPermissionRequestEnumerateRequest | Unset = UNSET,
+    max_results: int | Unset = UNSET,
+    skip: int | Unset = UNSET,
+    continuation_token: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
+    status: str | Unset = UNSET,
+    mission_id: str | Unset = UNSET,
+    captain_id: str | Unset = UNSET,
+    vessel_id: str | Unset = UNSET,
 ) -> EnumerationResultOfCliPermissionRequest:
     """Enumerate CLI permission requests
 
      One page of the permission prompts CLI captains raised for their own tools, newest first, with the
     total. Admins see their tenant (global admins every tenant); other users see requests from their own
-    missions and Ask conversations. Inputs are redacted. Each request carries canDecide and canRemember
-    for the caller. The JSON body (CliPermissionRequestEnumerateRequest) or the querystring carries
-    Status (Pending, Allowed, Denied, Expired, or Cancelled), MissionId, ThreadId, CaptainId, VesselId,
+    missions and conversations. Inputs are redacted. Each request carries canDecide and canRemember for
+    the caller. The JSON body (CliPermissionRequestEnumerateRequest) or the querystring carries Status
+    (Pending, Allowed, Denied, Expired, or Cancelled), MissionId, ConversationId, CaptainId, VesselId,
     MaxResults (1 to 1000, default 10), Skip and ContinuationToken.
 
     Args:
+        max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
+        skip (int | Unset): Records to pass over from the start of the list (default 0). Not with
+            continuationToken
+        continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
+            after it. Keep every filter and the order the same
+        conversation_id (str | Unset): Filter: conversationId
+        status (str | Unset): Filter: status
+        mission_id (str | Unset): Filter: missionId
+        captain_id (str | Unset): Filter: captainId
+        vessel_id (str | Unset): Filter: vesselId
         body (CliPermissionRequestEnumerateRequest | Unset):
 
     """
@@ -87,6 +160,14 @@ async def asyncio(
     return await client.call_async(
         _get_kwargs(
             body=body,
+            max_results=max_results,
+            skip=skip,
+            continuation_token=continuation_token,
+            conversation_id=conversation_id,
+            status=status,
+            mission_id=mission_id,
+            captain_id=captain_id,
+            vessel_id=vessel_id,
         ),
         _parse_response,
     )

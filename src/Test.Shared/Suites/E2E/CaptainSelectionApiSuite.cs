@@ -94,7 +94,7 @@ namespace Test.Shared.Suites.E2E
                     using (HttpResponseMessage response = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { UsageSelection = policy, ExpectedUsageSelectionRevision = initial.Revision }), token).ConfigureAwait(false))
                         AssertStatusCode(HttpStatusCode.OK, response);
                     using HttpClient mcp = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:" + server.Settings.McpPort) };
-                    mcp.DefaultRequestHeaders.Add("X-Api-Key", server.Settings.ApiKey);
+                    mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + server.AdminToken);
                     string configuration = await McpTestCalls.CallToolAsync(mcp, "get_usage_selection_settings", new { }).ConfigureAwait(false);
                     AssertContains("MostUsedAllowance", configuration);
                     AssertContains("MostRemainingAllowance", configuration);

@@ -4,7 +4,7 @@ namespace Test.Shared.Suites.Services
     using Test.Shared.Infrastructure;
 
     /// <summary>
-    /// The ask.turn event payload (threadId, turnId, state, messageId, error), read back from the recorded object.
+    /// The turn.changed event payload (conversationId, turnId, state, messageId, error), read back from the recorded object.
     /// </summary>
     public class AskTurnEventPayload
     {
@@ -13,7 +13,7 @@ namespace Test.Shared.Suites.Services
         /// <summary>
         /// Thread id.
         /// </summary>
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// Turn id.

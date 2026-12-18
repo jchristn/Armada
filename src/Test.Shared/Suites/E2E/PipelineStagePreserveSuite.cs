@@ -76,7 +76,7 @@ namespace Test.Shared.Suites.E2E
                 default:
                 {
                     Uri rest = new Uri(fx.BaseUrl);
-                    using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey }).ConfigureAwait(false);
+                    using WebSocketTestClient ws = await WebSocketTestClient.ConnectAsync(rest.Port, null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false);
                     await ws.SendAsync(new { Route = "command", action = "update_pipeline", id = name, data = new { Stages = new object[] { new { Order = 1, EmployeeName = "Worker" }, new { Order = 2, EmployeeName = "Judge" } } } }).ConfigureAwait(false);
                     string? reply = await ws.WaitForAsync(m => m.Contains("\"update_pipeline\"") && (m.Contains("command.result") || m.Contains("command.error"))).ConfigureAwait(false);
                     AssertNotNull(reply, "WebSocket reply");

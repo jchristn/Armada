@@ -1,4 +1,4 @@
-import type { AskTrackedWork, AskWorkSnapshot } from '@armada/client/types/models';
+import type { TrackedWork, TrackedWorkSnapshot } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
 import { BACKGROUND_ACTIVITY_PATH } from './navTargets';
 
@@ -55,14 +55,14 @@ function countFor(counts: Record<string, number> | null | undefined, match: (sta
  * The card's child rows when they are every row of the work. A snapshot carries counts only; the rows are read from
  * their paged enumeration and hold the first page, so when `rowTotal` says more exist the counts are used instead.
  */
-function completeRows(snapshot: AskWorkSnapshot): Array<{ status: string }> {
+function completeRows(snapshot: TrackedWorkSnapshot): Array<{ status: string }> {
   const rows = (snapshot.missions && snapshot.missions.length > 0) ? snapshot.missions : (snapshot.targets ?? []);
   if (snapshot.rowTotal != null && snapshot.rowTotal > rows.length) return [];
   return rows;
 }
 
 /** Progress for the card's bar: from the child rows when present, else the counts, else explicit counters. */
-export function workProgress(snapshot: AskWorkSnapshot | null | undefined): WorkProgress | null {
+export function workProgress(snapshot: TrackedWorkSnapshot | null | undefined): WorkProgress | null {
   if (!snapshot) return null;
   let total = 0;
   let done = 0;
@@ -91,7 +91,7 @@ export function workProgress(snapshot: AskWorkSnapshot | null | undefined): Work
 }
 
 /** Status counts for the card header, from the rows when present (stable order: first appearance). */
-export function statusCounts(snapshot: AskWorkSnapshot | null | undefined): Array<{ status: string; count: number }> {
+export function statusCounts(snapshot: TrackedWorkSnapshot | null | undefined): Array<{ status: string; count: number }> {
   if (!snapshot) return [];
   const rows = completeRows(snapshot);
   const map = new Map<string, number>();
@@ -120,7 +120,7 @@ export function workRoute(entityType: string | null | undefined, entityId: strin
 }
 
 /** Fold a fresh snapshot into its tracked-work row (status, state, title). */
-export function applySnapshotToWork(work: AskTrackedWork, snapshot: AskWorkSnapshot): AskTrackedWork {
+export function applySnapshotToWork(work: TrackedWork, snapshot: TrackedWorkSnapshot): TrackedWork {
   return {
     ...work,
     status: snapshot.status ?? work.status,

@@ -60,7 +60,7 @@
   },
   {
     "id": "ask_blackbox_grounded",
-    "employee": "ask.system",
+    "employee": "executive.system",
     "kind": "blackbox",
     "task": "Fictional offline Ask Armada conversation. No tools or network access are available; the black box entry below is the get_blackbox summary and Conflict section already read for you.\nEntry bbx_eval_0001 for mission msn_eval_0001 \"Add retry to Sync.Run\" on vessel SyncLib: phase Landing, step TargetIntegration, host admiral-1, source file src/Armada.Core/Services/MissionLandingHandler.cs method IntegrateAsync. Mechanism: git merge failed with conflicts. Status before WorkProduced, after LandingFailed. CaptureMode Inline. Conflict: conflicted files src/Sync/Runner.cs and src/Sync/RunnerTests.cs (directory src/Sync); conflicting mission msn_eval_0002 \"Rename Sync.Run to Sync.Execute\" landed commit 9b8e7d6c5a4f touching src/Sync/Runner.cs; the mission's branch tip is 4f2a9c1e7b3d. Findings: bbx-land-003 (High) overlapping edits to the same file by two missions dispatched in parallel; bbx-dep-001 (Medium) no dependency ordering between the two missions. Triage: UserConfiguration, confidence High. Recovery paths: 1. bbx-land-003.rebase-retry (rebase onto the target and retry landing, risk Low); 2. bbx-land-003.pull-request (land as a pull request, risk Low). Recommendation bbx-dep-001.depends-on: set dependsOnMissionId so the second mission waits for the first. Armada improvement: detect overlapping scoped files at dispatch.\nUser question: Show me the pertinent details from the black box for mission msn_eval_0001 and give me your opinion on why it failed and what could have been done differently",
     "entry": {

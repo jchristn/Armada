@@ -31,6 +31,18 @@ namespace Armada.Core.Enums
         /// Vessels (MaxVessels).
         /// </summary>
         [EnumMember(Value = "Vessels")]
-        Vessels
+        Vessels,
+
+        /// <summary>
+        /// Employees, executives among them. Built-in and retired employees do not count.
+        /// </summary>
+        [EnumMember(Value = "Employees")]
+        Employees,
+
+        /// <summary>
+        /// Executives. Built-in and retired ones do not count.
+        /// </summary>
+        [EnumMember(Value = "Executives")]
+        Executives
     }
 }

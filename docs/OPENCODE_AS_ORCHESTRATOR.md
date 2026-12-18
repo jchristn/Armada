@@ -11,12 +11,13 @@ Connect [OpenCode](https://opencode.ai) to Armada's MCP server and use natural l
 ## Setup
 
 ```bash
+armada login          # once, with the Admiral running (armada server start)
 armada mcp install
 ```
 
-`armada mcp install` wires up Claude Code, Codex, Gemini CLI, and Cursor, plus Mux and OpenCode when they are present. OpenCode counts as present when `~/.config/opencode` exists or `opencode` is on PATH. The command writes a remote MCP server entry (`{ "type": "remote", "url": "http://localhost:7891/mcp", "enabled": true }`) under the `mcp` block of `~/.config/opencode/opencode.jsonc` if that file exists, otherwise `~/.config/opencode/opencode.json` (the same path on every OS). It asks before each change; pass `--yes` to accept them all, or `--dry-run` to preview without writing.
+`armada mcp install` wires up Claude Code, Codex, Gemini CLI, and Cursor, plus Mux, OpenCode, pi and Antigravity when they are present. OpenCode counts as present when `~/.config/opencode` exists or `opencode` is on PATH. The command writes a remote MCP server entry (`"type": "remote"`, with your harness token in `headers`) under the `mcp` block of `~/.config/opencode/opencode.jsonc` if that file exists, otherwise `~/.config/opencode/opencode.json` (the same path on every OS). It asks before each change; pass `--yes` to accept them all, or `--dry-run` to preview without writing.
 
-To configure OpenCode yourself instead, run `opencode mcp add` and register a remote server named `armada` with URL `http://localhost:7891/mcp`, or add the server to the config by hand:
+To configure OpenCode yourself instead, add the server to the config by hand:
 
 ```json
 {
@@ -25,6 +26,7 @@ To configure OpenCode yourself instead, run `opencode mcp add` and register a re
     "armada": {
       "type": "remote",
       "url": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" },
       "enabled": true
     }
   }
@@ -49,11 +51,21 @@ With the config loaded, OpenCode can call all of Armada's `armada` MCP tools (`s
 
 ## Default Permission Mode
 
-Armada runs OpenCode captains headless with `opencode run --auto` by default, so permissions that are not explicitly denied are auto-approved without prompts. Keep destructive operations inside the worktree. To run a captain without it, untick **Auto-approve agent tool use** when editing the captain in the dashboard (or pass `autoApprove: false` to the `create_captain` / `update_captain` MCP tools); the captain then runs without `--auto`.
+Armada runs OpenCode captains headless with `opencode run --auto` by default, so permissions that are not explicitly denied are auto-approved without prompts. Keep destructive operations inside the worktree. To run a captain without it, set its **CLI tool permissions** to Refuse in the dashboard (or call the MCP tool `set_captain_cli_permission_policy` with `Refuse`; `set_employee_cli_permission_policy` does the same for one employee); the captain then runs without `--auto`.
 
 ## Authentication
 
-The Admiral accepts MCP calls without a credential only while it listens on a loopback hostname (`rest.hostname` is `localhost`, `::1`, or a `127.x.x.x` address), the caller connects from the same machine, and `Mcp.AllowUnauthenticatedLoopback` is true (the default). Those calls act as the default tenant's tenant admin. If the Admiral is bound to any other hostname, or the setting is false, every MCP call must carry a credential: `Authorization: Bearer <token>`, `X-Token`, or `X-Api-Key`. OpenCode sends one through a `headers` object on the remote entry.
+Every MCP call needs a token. `armada mcp install` makes a **harness token** for the person who is signed in, asks for the
+password once, and writes it into the entry in the OpenCode configuration. The token acts with your
+permissions on the MCP endpoint and nowhere else: REST and the WebSocket refuse it. It is also refused the acts that only a
+person may do, such as approving a deployment (`PersonOnly`), unless you lend it that kind of approval with
+`PUT /api/v1/credentials/{id}/approvals`. `armada token list` shows it. `armada mcp remove` takes the entries out and revokes
+it; `armada token revoke <id>` revokes it alone. An entry that a 1.x version installed has no harness token and stops
+working with 2.0.0: run `armada mcp install` again.
+
+For an entry that you write yourself, make a token with `armada token create --kind harness --name <name>` and use it as
+`<token>` below. The stdio bridge takes it from the environment variable `ARMADA_TOKEN` when `armada mcp install` has not
+stored one.
 
 `armada mcp install` writes the MCP URL with the host the listener is bound with (for example `http://127.0.0.1:7891/mcp` when `rest.hostname` is `127.0.0.1`), because the listener answers only that host; the examples below use the default `localhost`.
 
@@ -123,7 +135,7 @@ For the full tool reference and decision-making guidance, see [`INSTRUCTIONS_FOR
 
 ## Appendix: Manual Configuration
 
-**HTTP transport (recommended)** -- the Admiral serves MCP over Streamable HTTP at `http://localhost:7891/mcp` (MCP port 7891; REST is on 7890). Add it with `opencode mcp add`, or write the `mcp` block directly:
+**HTTP transport (recommended)** -- the Admiral serves MCP over Streamable HTTP at `http://localhost:7891/mcp` (MCP port 7891; REST is on 7890). Write the `mcp` block directly, because the entry needs the header:
 
 ```json
 {
@@ -131,13 +143,14 @@ For the full tool reference and decision-making guidance, see [`INSTRUCTIONS_FOR
     "armada": {
       "type": "remote",
       "url": "http://localhost:7891/mcp",
+      "headers": { "Authorization": "Bearer <token>" },
       "enabled": true
     }
   }
 }
 ```
 
-**Stdio transport (fallback)** -- OpenCode launches Armada as a subprocess instead of connecting over HTTP. The stdio bridge opens the local Armada database directly, so the MCP connection needs no HTTP listener and no credential. It works only on the Admiral host, missions still run only while the Admiral server is running, and it lists the same tools as the HTTP MCP server, but `stop_server` and the fleet action tools (`create_fleet_action`, `update_fleet_action`, `delete_fleet_action`, `run_fleet_action`, `fleet_action_run_status`, `cancel_fleet_action_run`) need the Admiral process and answer an `Unavailable` error over stdio; use the HTTP endpoint for them.
+**Stdio transport (fallback)** -- OpenCode launches Armada as a subprocess instead of connecting over HTTP. The stdio bridge passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both.
 
 ```json
 {

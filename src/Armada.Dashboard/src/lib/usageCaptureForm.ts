@@ -1,4 +1,4 @@
-import type { Captain, UsageCaptureMode } from '@armada/client/types/models';
+import type { Captain, UsageCaptureMode } from 'armada-ai-client/types/models';
 
 export interface UsageCaptureFormState {
   enabled: boolean | null;

@@ -172,7 +172,7 @@ namespace Test.Shared.Suites.E2E
 
             // The same caller on both surfaces, so both see the same tenant.
             using HttpClient tools = new HttpClient { BaseAddress = fixture.McpClient.BaseAddress };
-            tools.DefaultRequestHeaders.Add("X-Api-Key", fixture.ApiKey);
+            tools.DefaultRequestHeaders.Add("Authorization", "Bearer " + fixture.AdminToken);
 
             // The word the removal notice gives for persona works on a mission body too.
             Mission rest = await SendMissionAsync(client, HttpMethod.Post, "/api/v1/missions", new { Title = "rest " + suffix, Description = "d", employee = "Worker" }, token).ConfigureAwait(false);

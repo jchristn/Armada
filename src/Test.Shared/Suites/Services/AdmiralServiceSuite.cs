@@ -436,64 +436,6 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("recall_all_with_context_records_stop_all", "RecallAllAsync records stop_all on every interrupted mission", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    StubGitService git = new StubGitService();
-                    AdmiralService service = CreateAdmiralService(CreateLogging(), db, CreateSettings(), git);
-
-                    List<string> missionIds = new List<string>();
-                    for (int i = 0; i < 2; i++)
-                    {
-                        Mission mission = await db.Missions.CreateAsync(new Mission("stop-all " + i) { Status = MissionStatusEnum.InProgress });
-                        missionIds.Add(mission.Id);
-                        await CaptainAssignmentFixture.CreateAsync(db, new Captain("stop-all-" + i) { State = CaptainStateEnum.Working, Assignment = new Mission { Id = mission.Id }});
-                    }
-
-                    await service.RecallAllAsync(new OperatorStopContext(OperatorStopContext.SourceRestStopAll, "usr_admin"));
-
-                    foreach (string id in missionIds)
-                    {
-                        Mission? result = await db.Missions.ReadAsync(id);
-                        AssertEqual(MissionStatusEnum.Cancelled, result!.Status);
-                        AssertContains("(usr_admin) via stop_all (REST)", result.FailureReason ?? "");
-                    }
-                }
-            }));
-
-            cases.Add(CaseAsync("recall_all_async_recalls_all_working_captains", "RecallAllAsync RecallsAllWorkingCaptains", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    StubGitService git = new StubGitService();
-                    AdmiralService service = CreateAdmiralService(CreateLogging(), db, CreateSettings(), git);
-
-                    Captain c1 = new Captain("worker-1");
-                    c1.State = CaptainStateEnum.Working;
-                    Captain c2 = new Captain("worker-2");
-                    c2.State = CaptainStateEnum.Working;
-                    Captain c3 = new Captain("idle-1");
-                    c3.State = CaptainStateEnum.Idle;
-
-                    await CaptainAssignmentFixture.CreateAsync(db, c1);
-                    await CaptainAssignmentFixture.CreateAsync(db, c2);
-                    await CaptainAssignmentFixture.CreateAsync(db, c3);
-
-                    await service.RecallAllAsync();
-
-                    Captain? r1 = await db.Captains.ReadAsync(c1.Id);
-                    Captain? r2 = await db.Captains.ReadAsync(c2.Id);
-                    Captain? r3 = await db.Captains.ReadAsync(c3.Id);
-
-                    AssertEqual(CaptainStateEnum.Idle, r1!.State);
-                    AssertEqual(CaptainStateEnum.Idle, r2!.State);
-                    AssertEqual(CaptainStateEnum.Idle, r3!.State);
-                }
-            }));
-
             cases.Add(CaseAsync("handle_process_exit_async_stalls_captain_on_non_retryable_runtime_failure", "HandleProcessExitAsync stalls captain on non-retryable runtime failure", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

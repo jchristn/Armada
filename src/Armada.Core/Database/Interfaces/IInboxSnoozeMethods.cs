@@ -1,0 +1,51 @@
+namespace Armada.Core.Database.Interfaces
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// Database operations for the inbox items people put off.
+    /// </summary>
+    public interface IInboxSnoozeMethods
+    {
+        /// <summary>
+        /// Put an item off, or change until when.
+        /// </summary>
+        /// <param name="snooze">Person, item and time.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when snooze is null.</exception>
+        Task SetAsync(InboxSnooze snooze, CancellationToken token = default);
+
+        /// <summary>
+        /// Bring an item back.
+        /// </summary>
+        /// <param name="userId">Person.</param>
+        /// <param name="entityId">Id of the item.</param>
+        /// <param name="kind">Kind of the item.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it was put off.</returns>
+        Task<bool> DeleteAsync(string userId, string entityId, string kind, CancellationToken token = default);
+
+        /// <summary>
+        /// What a person put off and is still away.
+        /// </summary>
+        /// <param name="userId">Person.</param>
+        /// <param name="kind">Kind.</param>
+        /// <param name="nowUtc">The present time.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The ids, at most 1000.</returns>
+        Task<HashSet<string>> ReadActiveIdsAsync(string userId, string kind, DateTime nowUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Delete the rows whose time has passed.
+        /// </summary>
+        /// <param name="nowUtc">The present time.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many were deleted.</returns>
+        Task<int> DeletePastAsync(DateTime nowUtc, CancellationToken token = default);
+    }
+}

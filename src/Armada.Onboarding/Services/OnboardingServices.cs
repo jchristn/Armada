@@ -44,6 +44,9 @@ namespace Armada.Onboarding.Services
         /// <summary>Bearer tokens.</summary>
         public CredentialService Credentials { get; }
 
+        /// <summary>Executives.</summary>
+        public ExecutiveService Executives { get; }
+
         /// <summary>Billing.</summary>
         public BillingService Billing { get; }
 
@@ -91,12 +94,13 @@ namespace Armada.Onboarding.Services
             States = new AccountStateService(context);
             Users = new TenantUserService(context, Sessions);
             Credentials = new CredentialService(context, Sessions);
+            Executives = new ExecutiveService(context, Sessions);
             Billing = new BillingService(context, Plans, States);
             Data = new DataService(context, Sessions, Accounts, States);
             Support = new SupportService(context, Sessions);
             Staff = new StaffService(context, Billing, States);
             Harbor = new HarborDownloadService(context.Settings, context.Time, context.Logging, githubHandler);
-            Jobs = new JobRunner(context, Provisioning, Data, Billing);
+            Jobs = new JobRunner(context, Provisioning, Data, Billing, new AccountNoticeService(context));
         }
 
         #endregion

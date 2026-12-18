@@ -54,6 +54,8 @@ namespace Armada.Server.WebSocket
             // Status and server
             list.Add(Call("Status and server", "status", "GET", "/status"));
             list.Add(Call("Status and server", "get_doctor", "GET", "/doctor"));
+            list.Add(Call("Status and server", "get_upgrade_report", "GET", "/upgrade-report"));
+            list.Add(Call("Status and server", "mark_upgrade_report_seen", "POST", "/upgrade-report/seen"));
             list.Add(Call("Status and server", "stop_server", "POST", "/server/stop"));
             list.Add(Call("Status and server", "restart_server", "POST", "/server/restart"));
             list.Add(Call("Status and server", "rebuild_server", "POST", "/server/rebuild"));
@@ -91,6 +93,18 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Tenants, users and credentials", "create_credential", "POST", "/credentials"));
             list.Add(Call("Tenants, users and credentials", "update_credential", "PUT", "/credentials/{id}"));
             list.Add(Call("Tenants, users and credentials", "delete_credential", "DELETE", "/credentials/{id}"));
+            list.Add(Call("Tenants, users and credentials", "get_credential_approvals", "GET", "/credentials/{id}/approvals"));
+            list.Add(Call("Tenants, users and credentials", "update_credential_approvals", "PUT", "/credentials/{id}/approvals"));
+            list.Add(Call("Tenants, users and credentials", "create_harbor_credential", "POST", "/credentials/harbor"));
+            list.Add(Call("Tenants, users and credentials", "create_harness_credential", "POST", "/credentials/harness"));
+            list.Add(Call("Tenants, users and credentials", "create_provisioning_credential", "POST", "/credentials/provisioning"));
+            list.Add(Call("Tenants, users and credentials", "create_enrollment_code", "POST", "/credentials/enrollment-codes"));
+            list.Add(Call("Tenants, users and credentials", "rotate_credential", "POST", "/credentials/{id}/rotate"));
+            list.Add(Call("Tenants, users and credentials", "rotate_credentials_issued_before_upgrade", "POST", "/credentials/rotate-issued-before-upgrade"));
+            list.Add(Call("Tenants, users and credentials", "reveal_credential", "POST", "/credentials/{id}/reveal"));
+            list.Add(List("Tenants, users and credentials", "list_reveals", "/reveals/enumerate"));
+            list.Add(List("Tenants, users and credentials", "list_account_notices", "/account-notices/enumerate"));
+            list.Add(Call("Tenants, users and credentials", "mark_account_notice_sent", "POST", "/account-notices/{id}/sent"));
 
             // Fleets
             list.Add(List("Fleets", "list_fleets", "/fleets/enumerate"));
@@ -208,7 +222,6 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Captains", "delete_captain", "DELETE", "/captains/{id}"));
             list.Add(Call("Captains", "delete_captains", "POST", "/captains/delete/multiple"));
             list.Add(Call("Captains", "stop_captain", "POST", "/captains/{id}/stop").IdFrom("captainId"));
-            list.Add(Call("Captains", "stop_all", "POST", "/captains/stop-all"));
             list.Add(Call("Captains", "release_captain", "POST", "/captains/{id}/unquarantine"));
             list.Add(Call("Captains", "chat_with_captain", "POST", "/captains/{id}/chat"));
             list.Add(Call("Captains", "get_captain_log", "GET", "/captains/{id}/log").QueryFrom("lines", "offset"));
@@ -222,6 +235,10 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Captains", "list_installed_runtimes", "GET", "/runtimes/installed"));
             list.Add(List("Captains", "list_mux_endpoints", "/runtimes/mux/endpoints/enumerate"));
             list.Add(Call("Captains", "get_mux_endpoint", "GET", "/runtimes/mux/endpoints/{name}"));
+
+            // Audit
+            list.Add(List("Audit", "list_agent_acts", "/audit/agents/enumerate"));
+            list.Add(Call("Audit", "get_agent_act", "GET", "/audit/agents/{id}"));
 
             // Captain selection
             list.Add(Call("Captain selection", "preview_captain_selection", "POST", "/captain-selection/preview"));
@@ -287,8 +304,46 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Merge queue", "purge_merge_entry", "DELETE", "/merge-queue/{id}/purge"));
             list.Add(Call("Merge queue", "purge_merge_entries", "POST", "/merge-queue/purge"));
 
+            // Executives and conversations
+            list.Add(List("Executives and conversations", "list_executives", "/executives/enumerate"));
+            list.Add(Call("Executives and conversations", "get_executive", "GET", "/executives/{id}"));
+            list.Add(Call("Executives and conversations", "list_executive_templates", "GET", "/executives/templates"));
+            list.Add(Call("Executives and conversations", "preview_executive", "POST", "/executives/preview"));
+            list.Add(Call("Executives and conversations", "create_executive", "POST", "/executives"));
+            list.Add(Call("Executives and conversations", "update_executive", "PUT", "/executives/{id}"));
+            list.Add(Call("Executives and conversations", "retire_executive", "DELETE", "/executives/{id}"));
+            list.Add(List("Executives and conversations", "list_office_members", "/executives/{id}/members/enumerate"));
+            list.Add(Call("Executives and conversations", "set_office_member", "PUT", "/executives/{id}/members/{userId}"));
+            list.Add(Call("Executives and conversations", "remove_office_member", "DELETE", "/executives/{id}/members/{userId}"));
+            list.Add(List("Executives and conversations", "list_conversations", "/conversations/enumerate"));
+            list.Add(Call("Executives and conversations", "get_conversation", "GET", "/conversations/{id}"));
+            list.Add(Call("Executives and conversations", "create_conversation", "POST", "/conversations"));
+            list.Add(Call("Executives and conversations", "update_conversation", "PUT", "/conversations/{id}"));
+            list.Add(Call("Executives and conversations", "delete_conversation", "DELETE", "/conversations/{id}"));
+            list.Add(Call("Executives and conversations", "delete_conversations", "POST", "/conversations/delete/multiple"));
+            list.Add(List("Executives and conversations", "list_conversation_messages", "/conversations/{id}/messages/enumerate"));
+            list.Add(Call("Executives and conversations", "send_conversation_message", "POST", "/conversations/{id}/messages"));
+            list.Add(List("Executives and conversations", "list_conversation_tool_calls", "/conversations/{id}/tool-calls/enumerate"));
+            list.Add(Call("Executives and conversations", "cancel_turn", "POST", "/conversations/{id}/cancel"));
+            list.Add(Call("Executives and conversations", "summarize_conversation", "POST", "/conversations/{id}/summarize"));
+            list.Add(Call("Executives and conversations", "mark_conversation_read", "POST", "/conversations/{id}/read"));
+            list.Add(Call("Executives and conversations", "mark_conversation_unread", "POST", "/conversations/{id}/unread"));
+            list.Add(Call("Executives and conversations", "list_conversation_actions", "GET", "/conversations/actions"));
+            list.Add(Call("Executives and conversations", "run_conversation_action", "POST", "/conversations/{id}/actions"));
+            list.Add(List("Executives and conversations", "list_proposals", "/conversations/{id}/proposals/enumerate"));
+            list.Add(Call("Executives and conversations", "approve_proposal", "POST", "/conversations/{id}/proposals/{pid}/approve"));
+            list.Add(Call("Executives and conversations", "reject_proposal", "POST", "/conversations/{id}/proposals/{pid}/reject"));
+            list.Add(Call("Inbox", "get_inbox_item", "GET", "/inbox/{id}"));
+            list.Add(Call("Inbox", "answer_inbox_item", "POST", "/inbox/{id}/answer"));
+            list.Add(Call("Inbox", "snooze_inbox_item", "POST", "/inbox/{id}/snooze"));
+            list.Add(List("Executives and conversations", "list_conversation_work", "/conversations/{id}/work/enumerate"));
+            list.Add(Call("Executives and conversations", "get_conversation_work", "GET", "/conversations/{id}/work/{workId}"));
+            list.Add(List("Executives and conversations", "list_conversation_work_missions", "/conversations/{id}/work/{workId}/missions/enumerate"));
+            list.Add(List("Executives and conversations", "list_conversation_work_targets", "/conversations/{id}/work/{workId}/targets/enumerate"));
+
             // Employees and the organization
             list.Add(Call("Employees and the organization", "get_employee", "GET", "/employees/{id}"));
+            list.Add(Call("Employees and the organization", "set_employee_cli_permission_policy", "PUT", "/employees/{id}/cli-permission-policy"));
             list.Add(Call("Employees and the organization", "get_employee_by_name", "GET", "/employees/by-name/{name}"));
             list.Add(Call("Employees and the organization", "create_employee", "POST", "/employees"));
             list.Add(Call("Employees and the organization", "update_employee", "PUT", "/employees/{id}"));
@@ -296,8 +351,20 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Employees and the organization", "get_employee_duties", "GET", "/employees/{id}/duties"));
             list.Add(Call("Employees and the organization", "get_employee_revision", "GET", "/employees/{id}/revisions/{number}"));
             list.Add(Call("Employees and the organization", "rollback_employee", "POST", "/employees/{id}/revisions/{number}/rollback"));
+            list.Add(List("Employees and the organization", "list_authority", "/employees/{id}/authority/enumerate"));
+            list.Add(Call("Employees and the organization", "grant_authority", "POST", "/employees/{id}/authority"));
+            list.Add(Call("Employees and the organization", "revoke_authority", "DELETE", "/employees/{id}/authority/{itemId}"));
+            list.Add(Call("Employees and the organization", "preview_authority", "POST", "/employees/{id}/authority/preview"));
             list.Add(Call("Employees and the organization", "get_organization_tree", "GET", "/organization/tree").Or(new WebSocketCommandRoute(Constants.EmployeeIdPrefix, "employeeId", _Api + "/organization/tree/{id}")));
             list.Add(Call("Employees and the organization", "preview_employee_priorities", "POST", "/captain-selection/employee-priorities/preview"));
+
+            // Lineages and freezes
+            list.Add(Call("Lineages and freezes", "get_lineage", "GET", "/lineages/{id}"));
+            list.Add(Call("Lineages and freezes", "close_lineage", "POST", "/lineages/{id}/close"));
+            list.Add(Call("Lineages and freezes", "freeze", "POST", "/freezes"));
+            list.Add(Call("Lineages and freezes", "preview_freeze", "POST", "/freezes/preview"));
+            list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));
+            list.Add(Call("Lineages and freezes", "unfreeze", "POST", "/freezes/{id}/release"));
 
             // Prompt templates and pipelines
             list.Add(List("Prompt templates and pipelines", "list_prompt_templates", "/prompt-templates/enumerate"));
@@ -573,6 +640,14 @@ namespace Armada.Server.WebSocket
                 Type("memories", "/memories/enumerate", "memory"),
                 Type("employees", "/employees/enumerate", "employee"),
                 Type("employee_revisions", "/employees/{id}/revisions/enumerate", "employee_revision"),
+                Type("executives", "/executives/enumerate", "executive"),
+                Type("conversations", "/conversations/enumerate", "conversation"),
+                Type("conversation_messages", "/conversations/{id}/messages/enumerate", "conversation_message"),
+                Type("conversation_tool_calls", "/conversations/{id}/tool-calls/enumerate", "conversation_tool_call"),
+                Type("proposals", "/conversations/{id}/proposals/enumerate", "proposal"),
+                Type("lineages", "/lineages/enumerate", "lineage"),
+                Type("freezes", "/freezes/enumerate", "freeze"),
+                Type("agent_audit", "/audit/agents/enumerate"),
                 Type("prompt_templates", "/prompt-templates/enumerate", "prompt_template", "templates", "template"),
                 Type("pipelines", "/pipelines/enumerate", "pipeline"),
                 Type("playbooks", "/playbooks/enumerate", "playbook"),
@@ -586,6 +661,7 @@ namespace Armada.Server.WebSocket
                 Type("fleet_action_run_target", "/fleet-action-runs/{id}/targets/enumerate", "fleet_action_run_targets"),
                 Type("captain_selection_decision", "/missions/{id}/captain-selection/history/enumerate", "captain_selection_decisions"),
                 Type("captain_selection_candidate", "/captain-selection-decisions/{id}/candidates/enumerate", "captain_selection_candidates"),
+                Type("reveals", "/reveals/enumerate", "reveal"),
                 Type("blackbox", "/blackbox/enumerate", "black_box", "blackbox_entries")
             };
         }
@@ -602,12 +678,16 @@ namespace Armada.Server.WebSocket
                 new WebSocketRouteException("POST /api/v1/onboarding", "Sign-in: it creates the first credential of a person and takes a password"),
                 new WebSocketRouteException("POST /api/v1/tenants/lookup", "Sign-in: it is asked before there is a credential"),
                 new WebSocketRouteException("PUT /api/v1/account/password", "Sign-in: a password stays off the socket"),
+                new WebSocketRouteException("POST /api/v1/account/elevate", "Sign-in: a password stays off the socket. A command carries the elevation"),
+                new WebSocketRouteException("DELETE /api/v1/account/session", "Sign-in: signing out ends the credential the socket is open with"),
+                new WebSocketRouteException("POST /api/v1/credentials/enroll", "Sign-in: it is asked before there is a credential"),
                 new WebSocketRouteException("POST /api/v1/users/verify-password", "Sign-in: a password stays off the socket"),
                 new WebSocketRouteException("GET /api/v1/backup", "Download: it returns an archive. The command backup writes one on the Admiral's host"),
                 new WebSocketRouteException("POST /api/v1/restore", "Upload: it takes an archive. The command restore reads one on the Admiral's host"),
                 new WebSocketRouteException("GET /api/v1/blackbox/{id}/download", "Download: it returns an archive"),
                 new WebSocketRouteException("GET /api/v1/blackbox/{id}/objects/{name}", "Download: it returns the bytes of a stored object"),
                 new WebSocketRouteException("GET /api/v1/tenants/{id}/exports/{exportId}/download", "Download: it returns an archive"),
+                new WebSocketRouteException("GET /api/v1/audit/agents/export", "Download: it returns a CSV file. The command list_agent_acts pages through the same rows"),
                 new WebSocketRouteException("GET /api/v1/status/health", "Health probe, for a caller with no credential"),
                 new WebSocketRouteException("GET /openapi.json", "The OpenAPI document"),
                 new WebSocketRouteException("GET /swagger", "The viewer of the OpenAPI document")

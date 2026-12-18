@@ -3,7 +3,7 @@
  * DetailPage data (detailHtml.ts renders it). Pure, for tests.
  */
 
-import type { Captain, CaptainSelectionDecisionView, MergeEntry, Mission, MissionAttempt, MissionAttemptHistory, MissionSummary, VoyageProgress } from '@armada/client/types/models';
+import type { Captain, CaptainSelectionDecisionView, MergeEntry, Mission, MissionAttempt, MissionAttemptHistory, MissionSummary, VoyageProgress } from 'armada-ai-client/types/models';
 import { selectionBandText, selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { t, tf } from '../../i18n';
 import { describeTarget, isLoginReason, loginKey, STRATEGY_TEXT, TARGET_SOURCE_TEXT } from './captainTargets';
@@ -17,7 +17,7 @@ import { elapsed, humanize } from './presentation';
 export function statusTone(status: string): Tone {
   if (['Complete', 'Landed', 'Passed'].includes(status)) return 'ok';
   if (['Failed', 'LandingFailed', 'Quarantined'].includes(status)) return 'error';
-  if (['Review', 'Blocked', 'Stalled', 'Stopping', 'Frozen'].includes(status)) return 'warn';
+  if (['Review', 'WaitingForApproval', 'Blocked', 'Stalled', 'Stopping', 'Frozen'].includes(status)) return 'warn';
   if (['Cancelled', 'Idle', 'Pending', 'Queued', 'Open', 'Retired'].includes(status)) return 'muted';
   return 'info';
 }

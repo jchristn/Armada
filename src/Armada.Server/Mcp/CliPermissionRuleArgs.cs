@@ -36,6 +36,11 @@ namespace Armada.Server.Mcp
         public string? CaptainId { get; set; } = null;
 
         /// <summary>
+        /// Employee for an Employee rule (create only).
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
         /// Tenant for a Global rule created by a global admin; omit for every tenant (create only).
         /// </summary>
         public string? TenantId { get; set; } = null;

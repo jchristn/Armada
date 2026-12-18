@@ -76,8 +76,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("effort", "Optional effort filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("targetVersion", "Optional target-version filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional free-text search", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated objectives"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated objectives")));
 
             app.Post("/api/v1/objectives/enumerate", async (ApiRequest req) =>
             {
@@ -92,8 +91,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate objectives")
                 .WithDescription("One page of objectives, paged in the database (most recently updated first, id as the tie-break; maxResults 1 to 1000, default 50), from a JSON body and optional querystring overrides.")
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveQuery>("Objective query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated objectives"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated objectives")));
 
             app.Post("/api/v1/objectives/reorder", async (ApiRequest req) =>
             {
@@ -117,8 +115,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Applies 1 to 1000 explicit backlog rank updates (more is 400 CollectionLimitExceeded). Returns the number updated and each objective id with its new rank, ordered by rank.")
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveReorderRequest>("Objective reorder request", true))
                 .WithResponse(200, OpenApiJson.For<ObjectiveReorderResult>("Updated count and applied ranks"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/objectives/{id}", async (ApiRequest req) =>
             {
@@ -139,8 +136,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one objective or intake-style record by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective ID (obj_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Objective>("Objective"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/objectives", async (ApiRequest req) =>
             {
@@ -165,8 +161,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create an objective")
                 .WithDescription("Creates an internal-first objective or intake record with linked repositories, planning, releases, deployments, and incidents.")
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveUpsertRequest>("Objective create request", true))
-                .WithResponse(201, OpenApiJson.For<Objective>("Created objective"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<Objective>("Created objective")));
 
             app.Post("/api/v1/objectives/import/github", async (ApiRequest req) =>
             {
@@ -192,8 +187,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Imports or refreshes an objective from a GitHub issue or pull request using the vessel repository URL and resolved GitHub token.")
                 .WithRequestBody(OpenApiJson.BodyFor<GitHubObjectiveImportRequest>("GitHub objective import request", true))
                 .WithResponse(200, OpenApiJson.For<Objective>("Updated objective"))
-                .WithResponse(201, OpenApiJson.For<Objective>("Created objective"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<Objective>("Created objective")));
 
             app.Put("/api/v1/objectives/{id}", async (ApiRequest req) =>
             {
@@ -218,8 +212,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective ID (obj_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveUpsertRequest>("Objective update request", true))
                 .WithResponse(200, OpenApiJson.For<Objective>("Updated objective"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/objectives/{id}", async (ApiRequest req) =>
             {
@@ -242,8 +235,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one objective and its snapshot chain.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Objective ID (obj_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/backlog", async (ApiRequest req) =>
             {
@@ -277,8 +269,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("effort", "Optional effort filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("targetVersion", "Optional target-version filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional free-text search", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated backlog items"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated backlog items")));
 
             app.Post("/api/v1/backlog/enumerate", async (ApiRequest req) =>
             {
@@ -293,8 +284,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate backlog items")
                 .WithDescription("One page of backlog items, paged in the database (most recently updated first, id as the tie-break; maxResults 1 to 1000, default 50), from a JSON body and optional querystring overrides.")
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveQuery>("Backlog query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated backlog items"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Objective>>("Paginated backlog items")));
 
             app.Post("/api/v1/backlog/reorder", async (ApiRequest req) =>
             {
@@ -318,8 +308,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Applies 1 to 1000 explicit backlog rank updates using backlog terminology (more is 400 CollectionLimitExceeded). Returns the number updated and each item id with its new rank, ordered by rank.")
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveReorderRequest>("Backlog reorder request", true))
                 .WithResponse(200, OpenApiJson.For<ObjectiveReorderResult>("Updated count and applied ranks"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Get("/api/v1/backlog/{id}", async (ApiRequest req) =>
             {
@@ -340,8 +329,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one backlog item by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Backlog item ID (obj_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Objective>("Backlog item"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/backlog", async (ApiRequest req) =>
             {
@@ -366,8 +354,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create a backlog item")
                 .WithDescription("Creates a backlog item using the user-facing backlog terminology.")
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveUpsertRequest>("Backlog create request", true))
-                .WithResponse(201, OpenApiJson.For<Objective>("Created backlog item"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<Objective>("Created backlog item")));
 
             app.Put("/api/v1/backlog/{id}", async (ApiRequest req) =>
             {
@@ -392,8 +379,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Backlog item ID (obj_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<ObjectiveUpsertRequest>("Backlog update request", true))
                 .WithResponse(200, OpenApiJson.For<Objective>("Updated backlog item"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/backlog/{id}", async (ApiRequest req) =>
             {
@@ -416,8 +402,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one backlog item and its snapshot chain.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Backlog item ID (obj_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static ObjectiveQuery BuildQueryFromRequest(ApiRequest req)

@@ -5,6 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -48,6 +49,7 @@ namespace Armada.Core.Services
         private readonly DatabaseDriver _Database;
         private readonly OrganizationTreeService _Tree;
         private readonly CaptainReferenceValidator _References;
+        private readonly SemaphoreSlim _HireLock = new SemaphoreSlim(1, 1);
         private int _MaxWriteAttempts = 20;
         private const int _TemplatePageSize = 200;
 
@@ -181,7 +183,14 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentNullException">Thrown when caller or employee is null.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when the name is taken in the tenant.</exception>
         /// <exception cref="CollectionLimitExceededException">Thrown when a list is too long.</exception>
-        public async Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, EmployeeChangeNote? note = null, CancellationToken token = default)
+        /// <exception cref="TenantLimitExceededException">Thrown when the tenant has as many employees, or executives, as it may.</exception>
+        public Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, EmployeeChangeNote? note = null, CancellationToken token = default)
+        {
+            return CreateAsync(caller, employee, note, null, token);
+        }
+
+        // With authority, even an empty list, the employee gets an office. ExecutiveCreationService checks who may do that.
+        internal async Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, EmployeeChangeNote? note, List<AuthorityItem>? office, CancellationToken token)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (employee == null) throw new ArgumentNullException(nameof(employee));
@@ -194,13 +203,13 @@ namespace Armada.Core.Services
             employee.CreatedByUserId = caller.UserId;
             employee.CreatedByEmployeeId = null;
             employee.IsBuiltIn = false;
-            employee.HasOffice = false;
+            employee.HasOffice = office != null;
             employee.Exposure = EmployeeExposureEnum.None;
             employee.RuntimeKind = EmployeeRuntimeKindEnum.Local;
             refused = await PlaceAsync(caller, employee, employee.ParentEmployeeId, employee.OwnerUserId, token).ConfigureAwait(false)
                 ?? await CheckDefaultCaptainAsync(caller, employee, token).ConfigureAwait(false);
             if (refused != null) return refused;
-            return await StoreNewAsync(employee, text => NewRevision(caller, employee, note, text), token).ConfigureAwait(false);
+            return await StoreNewAsync(employee, text => NewRevision(caller, employee, note, text), office, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -220,7 +229,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(employee.TenantId)) throw new ArgumentNullException(nameof(employee), "The employee has no tenant id.");
             employee.IsBuiltIn = true;
             if (employee.Duties.Count == 0) employee.Duties.Add(DutyEnum.General);
-            return StoreNewAsync(employee, text => new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Upgrade, text) { Reason = reason }, token);
+            return StoreNewAsync(employee, text => new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Upgrade, text) { Reason = reason }, null, token);
         }
 
         /// <summary>
@@ -234,6 +243,7 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The result.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller or update is null.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the change names another owner or manager for an executive and the caller is not a signed-in person.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when the name is taken in the tenant.</exception>
         /// <exception cref="CollectionLimitExceededException">Thrown when a list is too long.</exception>
         public Task<EmployeeWriteResult> UpdateAsync(AuthContext caller, string id, EmployeeUpdateRequest update, EmployeeChangeNote? note = null, CancellationToken token = default)
@@ -243,8 +253,14 @@ namespace Armada.Core.Services
             CollectionBounds.Validate(update);
             return WriteAsync(caller, id, async employee =>
             {
+                string? owner = employee.OwnerUserId;
+                string? manager = employee.ParentEmployeeId;
                 EmployeeWriteResult? refused = await ApplyAsync(caller, employee, update, token).ConfigureAwait(false);
                 if (refused != null) return refused;
+
+                // Moving an executive changes whom it answers to, so a person does it however the change is written.
+                bool moved = !String.Equals(owner, employee.OwnerUserId, StringComparison.Ordinal) || !String.Equals(manager, employee.ParentEmployeeId, StringComparison.Ordinal);
+                if (employee.HasOffice && moved) PersonProof.Require(caller, "change whom an executive answers to");
                 EmployeeRevision revision = NewRevision(caller, employee, note, await TemplateTextAsync(employee, token).ConfigureAwait(false));
                 return EmployeeWriteResult.Success(employee, revision);
             }, EmployeeChangeKindEnum.Updated, token);
@@ -462,7 +478,7 @@ namespace Armada.Core.Services
             return Conflict(id);
         }
 
-        private async Task<EmployeeWriteResult> StoreNewAsync(Employee employee, Func<string?, EmployeeRevision> newRevision, CancellationToken token)
+        private async Task<EmployeeWriteResult> StoreNewAsync(Employee employee, Func<string?, EmployeeRevision> newRevision, List<AuthorityItem>? authority, CancellationToken token)
         {
             employee.Status = EmployeeStatusEnum.Active;
             employee.ChangeNumber = 0;
@@ -470,13 +486,25 @@ namespace Armada.Core.Services
             if (refused != null) return refused;
             await DuplicateEntityGuard.EnsureEmployeeNameAvailableAsync(_Database, employee, token).ConfigureAwait(false);
             EmployeeRevision revision = newRevision(await TemplateTextAsync(employee, token).ConfigureAwait(false));
+            // Counting and creating are one step, so that two hires at once cannot both take the last place.
+            await _HireLock.WaitAsync(token).ConfigureAwait(false);
             try
             {
-                await _Database.Employees.CreateAsync(employee, revision, _Tree.MaxDepth, token).ConfigureAwait(false);
+                if (!employee.IsBuiltIn)
+                {
+                    await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, employee.TenantId, TenantLimitKindEnum.Employees, token).ConfigureAwait(false);
+                    if (employee.HasOffice) await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, employee.TenantId, TenantLimitKindEnum.Executives, token).ConfigureAwait(false);
+                }
+
+                await _Database.Employees.CreateAsync(employee, revision, authority ?? new List<AuthorityItem>(), _Tree.MaxDepth, token).ConfigureAwait(false);
             }
             catch (OrganizationTreeException ex)
             {
                 return TreeRefused(ex);
+            }
+            finally
+            {
+                _HireLock.Release();
             }
 
             return Stored(EmployeeWriteResult.Success(employee, revision), EmployeeChangeKindEnum.Created);
@@ -525,6 +553,7 @@ namespace Armada.Core.Services
             if (update.PriorityAvailability.HasValue) employee.PriorityAvailability = update.PriorityAvailability.Value;
             if (update.PriorityExhaustion.HasValue) employee.PriorityExhaustion = update.PriorityExhaustion.Value;
             if (update.OverrunAction.HasValue || update.OverrunActionPresent) employee.OverrunAction = update.OverrunAction;
+            if (update.TurnSettings != null || update.TurnSettingsPresent) employee.TurnSettings = ExecutiveTurnSettings.CopyOf(update.TurnSettings);
             try
             {
                 if (update.FirstResponseTimeoutMs.HasValue || update.FirstResponseTimeoutMsPresent) employee.FirstResponseTimeoutMs = update.FirstResponseTimeoutMs;
@@ -596,6 +625,8 @@ namespace Armada.Core.Services
             if (!Enum.IsDefined(employee.Scope)) return Invalid("Scope is invalid");
             if (employee.OverrunAction.HasValue && !Enum.IsDefined(employee.OverrunAction.Value)) return Invalid("OverrunAction is invalid");
             if (employee.Shared && employee.Scope != ScopeEnum.TenantWide) return Invalid("A shared employee must be tenant-wide");
+            string? turnError = employee.TurnSettings?.Validate();
+            if (turnError != null) return Invalid(turnError);
             string? routingError = EmployeeCaptainPrioritySelector.Validate(employee);
             return routingError == null ? null : Invalid(routingError);
         }
@@ -632,8 +663,8 @@ namespace Armada.Core.Services
             CollectionLimits.RequireConfigItems(note?.Evidence, "Evidence");
             if (employee.Duties.Count == 0) employee.Duties.Add(DutyEnum.General);
 
-            // In an Ask conversation the agent writes and the person directs. Everywhere else a person wrote it.
-            bool directed = !String.IsNullOrEmpty(caller.AskThreadId);
+            // In a conversation the agent writes and the person directs. Everywhere else a person wrote it.
+            bool directed = !String.IsNullOrEmpty(caller.ConversationId);
             return new EmployeeRevision(employee, directed ? EmployeeRevisionOriginEnum.PersonDirected : EmployeeRevisionOriginEnum.Person, templateText)
             {
                 AuthorUserId = directed ? null : caller.UserId,

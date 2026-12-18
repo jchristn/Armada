@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
-import type { MissionAttempt, MissionAttemptHistory, MissionSummary } from '@armada/client/types/models';
+import type { MissionAttempt, MissionAttemptHistory, MissionSummary } from 'armada-ai-client/types/models';
 import { nativeCommandForRoute } from '../../src/surfaces/blackbox/entryView';
 import { isDetailMessage, renderDetailHtml } from '../../src/surfaces/ops/detailHtml';
 import { attemptRow, dispositionTone, missionPage, statusTone, voyagePage } from '../../src/surfaces/ops/detailPages';
@@ -30,7 +30,7 @@ function page(objects: unknown[]): Record<string, unknown> {
 }
 
 function admiral(): MockFetch {
-  useAdmiral('http://127.0.0.1:7890', { secret: 'ak', header: 'X-Api-Key' });
+  useAdmiral('http://127.0.0.1:7890', { secret: 'tok', header: 'Bearer' });
   return new MockFetch().install()
     .on('GET', '/api/v1/missions/summaries', { json: page([summary('msn_a', 'InProgress'), summary('msn_b', 'Review'), summary('msn_c', 'Pending'), summary('msn_d', 'Failed', { lastUpdateUtc: '2026-11-20T10:00:00Z' }), summary('msn_e', 'Complete')]) })
     .on('POST', '/api/v1/inbox/enumerate', { json: page([{ Kind: 'review', Severity: 'Warning', Title: 'Review Mission msn_b', Detail: 'waiting', EntityType: 'mission', EntityId: 'msn_b', Href: '/dashboard/missions/msn_b' }]) })
@@ -47,6 +47,8 @@ describe('ops store', () => {
     assert.deepStrictEqual(domainsForEvent('captain.state_changed'), ['captains', 'inbox']);
     assert.deepStrictEqual(domainsForEvent('merge_queue.updated'), ['merge', 'missions']);
     assert.deepStrictEqual(domainsForEvent('cli-permission.requested'), ['inbox']);
+    assert.deepStrictEqual(domainsForEvent('freeze.placed'), ['freezes', 'inbox']);
+    assert.deepStrictEqual(domainsForEvent('proposal.changed'), ['inbox']);
     assert.deepStrictEqual(domainsForEvent('status.snapshot'), []);
   });
 
@@ -99,6 +101,9 @@ describe('ops trees', () => {
     const recent = tree.getTreeItem(roots[3]) as unknown as { collapsibleState: TreeItemCollapsibleState };
     assert.strictEqual(recent.collapsibleState, TreeItemCollapsibleState.Collapsed, 'finished work starts collapsed');
     assert.deepStrictEqual(tree.badge(), { value: 1, tooltip: '1 active mission' });
+    store.missionTotal = 120;
+    const last = tree.getChildren().at(-1);
+    assert.ok(last?.kind === 'message' && last.label === `Showing ${store.missions.length} of 120`, 'a tree built from the newest missions says so');
     tree.dispose();
   });
 
@@ -110,7 +115,9 @@ describe('ops trees', () => {
     const live = new OpsStore({ isConnected: () => true });
     const needs = new NeedsYouTreeProvider(live, () => NOW);
     await live.refresh('inbox');
-    const [first] = needs.getChildren();
+    const [group] = needs.getChildren();
+    assert.ok(group.kind === 'group' && group.label === 'Waiting for your answer (1)', 'a review waits for an answer');
+    const [first] = needs.getChildren(group);
     const item = needs.getTreeItem(first) as unknown as { label: string; contextValue: string };
     assert.strictEqual(item.label, 'Review Mission msn_b');
     assert.match(item.contextValue, /armadaInbox\.review/);

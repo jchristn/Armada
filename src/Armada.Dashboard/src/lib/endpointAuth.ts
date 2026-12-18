@@ -1,4 +1,4 @@
-import type { ModelEndpoint, ModelEndpointAuthType, ModelEndpointHeader, ModelProvider } from '@armada/client/types/models';
+import type { ModelEndpoint, ModelEndpointAuthType, ModelEndpointHeader, ModelProvider } from 'armada-ai-client/types/models';
 
 /**
  * Model endpoint authentication: which auth types a provider accepts, what the form calls the secret, exactly what

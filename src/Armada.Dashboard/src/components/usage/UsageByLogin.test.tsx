@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AccountLimitsTable from './AccountLimitsTable';
 import CaptainUsageCell from './CaptainUsageCell';
 import { loginsOfCaptains, loginsOfUsage } from './useCaptainLogins';
-import { getUsageLatest, listRuntimeLoginCaptains, listRuntimeLogins } from '@armada/client';
-import type { Captain, EnumerationResult, RuntimeLogin, UsageSnapshotView } from '@armada/client/types/models';
+import { getUsageLatest, listRuntimeLoginCaptains, listRuntimeLogins } from 'armada-ai-client';
+import type { Captain, EnumerationResult, RuntimeLogin, UsageSnapshotView } from 'armada-ai-client/types/models';
 
-vi.mock('@armada/client', () => ({ getUsageLatest: vi.fn(), listRuntimeLogins: vi.fn(), listRuntimeLoginCaptains: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getUsageLatest: vi.fn(), listRuntimeLogins: vi.fn(), listRuntimeLoginCaptains: vi.fn() }));
 vi.mock('../../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../../i18n/runtime');
   const value = {

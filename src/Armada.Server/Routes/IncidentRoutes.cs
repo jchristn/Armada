@@ -66,8 +66,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Optional status filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("severity", "Optional severity filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional free-text search", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Incident>>("Paginated incidents"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Incident>>("Paginated incidents")));
 
             app.Post("/api/v1/incidents/enumerate", async (ApiRequest req) =>
             {
@@ -82,8 +81,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate incidents")
                 .WithDescription("Paginated incident enumeration using a JSON body and optional querystring overrides.")
                 .WithRequestBody(OpenApiJson.BodyFor<IncidentQuery>("Incident query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Incident>>("Paginated incidents"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Incident>>("Paginated incidents")));
 
             app.Get("/api/v1/incidents/{id}", async (ApiRequest req) =>
             {
@@ -104,8 +102,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one incident by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Incident ID (inc_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Incident>("Incident"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/incidents", async (ApiRequest req) =>
             {
@@ -133,8 +130,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create an incident")
                 .WithDescription("Creates an operational incident tied to current delivery entities.")
                 .WithRequestBody(OpenApiJson.BodyFor<IncidentUpsertRequest>("Incident create request", true))
-                .WithResponse(201, OpenApiJson.For<Incident>("Created incident"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<Incident>("Created incident")));
 
             app.Put("/api/v1/incidents/{id}", async (ApiRequest req) =>
             {
@@ -163,8 +159,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Incident ID (inc_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<IncidentUpsertRequest>("Incident update request", true))
                 .WithResponse(200, OpenApiJson.For<Incident>("Updated incident"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/incidents/{id}", async (ApiRequest req) =>
             {
@@ -188,8 +183,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one incident and its snapshots.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Incident ID (inc_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private static IncidentQuery BuildQueryFromRequest(ApiRequest req)

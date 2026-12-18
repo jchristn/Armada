@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listCaptains, listHarbors, listRuntimeLogins } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { listCaptains, listHarbors, listRuntimeLogins } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, Harbor, RuntimeLogin } from '@armada/client/types/models';
+import type { Captain, Harbor, RuntimeLogin } from 'armada-ai-client/types/models';
 import {
   CAPTAIN_TARGET_MODE_HINT, CAPTAIN_TARGET_MODE_TEXT, CAPTAIN_TARGET_MODES, STRICT_TOOLTIP, changeTargetMode, targetDraftError,
   type CaptainTargetDraft, type CaptainTargetMode,

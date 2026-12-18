@@ -1,10 +1,11 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteCaptain, getStageSpeed, getUsageLatest, listCaptains } from '@armada/client';
+import { deleteCaptain, getStageSpeed, getUsageLatest, listCaptains } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import { slowCaptainMap } from '@dashboard/lib/stageSpeed';
 import { canCaptainStartPlanning } from '@dashboard/lib/captains';
-import type { Captain } from '@armada/client/types/models';
+import type { Captain } from 'armada-ai-client/types/models';
 import { ListPane } from '../../build/ListPane';
 import { MasterDetail, useSelection } from '../../build/MasterDetail';
 import { useLiveResource } from '../../build/useLiveResource';
@@ -88,7 +89,7 @@ export function CaptainsTab() {
   const selection = useSelection(useCallback((id: string) => `/captains/${id}`, []));
 
   const resource = useLiveResource(
-    async () => (await listCaptains({ maxResults: 9999, filters: userScope ? { userId: userScope } : undefined })).objects ?? [],
+    async () => (await listAll(listCaptains, { filters: userScope ? { userId: userScope } : undefined })).objects ?? [],
     [userScope],
     { live: ['captain.'] },
   );

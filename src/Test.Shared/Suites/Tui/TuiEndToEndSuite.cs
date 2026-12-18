@@ -9,7 +9,7 @@ namespace Test.Shared.Suites.Tui
 
     /// <summary>
     /// End-to-end: the TUI against a live in-process server (<see cref="E2EServerFixture"/>), signing in through the
-    /// login screen's API key path, then the live header (health, WebSocket), the i18n catalog, and navigation.
+    /// login screen's token path, then the live header (health, WebSocket), the i18n catalog, and navigation.
     /// </summary>
     public sealed class TuiEndToEndSuite : IArmadaTestSuite
     {
@@ -20,7 +20,7 @@ namespace Test.Shared.Suites.Tui
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(TuiCase.Async(Suite, "api_key_login_live", "Sign in with an API key on the login screen against a live server", async () =>
+            cases.Add(TuiCase.Async(Suite, "api_key_login_live", "Sign in with a token on the login screen against a live server", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 using (TuiTestHost host = new TuiTestHost(120, 40, null, fx.BaseUrl, o => { o.Live = true; o.StartRoute = "/missions"; }))
@@ -28,7 +28,7 @@ namespace Test.Shared.Suites.Tui
                     host.Start();
                     AssertFalse(host.Tui.Context.Session.IsSignedIn, "starts signed out");
                     AssertTrue(host.Tui.Context.Loc.Catalog != null, "catalog loaded from the server");
-                    host.Press("f2").Paste(fx.ApiKey).Press("enter");
+                    host.Press("f2").Paste(fx.AdminToken).Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Session.IsSignedIn && host.Tui.Shell.Screen != null, 15000), "signed in");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Events.IsLive, 15000), "websocket live");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Status.HealthChecked, 15000), "health polled");
@@ -59,13 +59,10 @@ namespace Test.Shared.Suites.Tui
                         host.Tui.Shell.Login.SubmitTenant();
                     }
 
-                    AssertEqual("password", host.Tui.Shell.Login.Password.Value, "localhost prefill: password");
-                    host.Press("enter");
-
-                    // The seeded admin still has the default password: the TUI signs in anyway and warns in the header.
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Session.IsSignedIn, 10000), "signed in with the default password");
+                    AssertEqual("", host.Tui.Shell.Login.Password.Value, "no password is known in advance");
+                    host.Type(TestAdmin.Password).Press("enter");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Session.IsSignedIn, 10000), "signed in");
                     AssertEqual("admin@armada", host.Tui.Context.Session.Identity!.User!.Email, "identity");
-                    AssertTrue(host.WaitForText("Default credentials are in use."), "header warning");
                     await host.Tui.Context.Session.SignOutAsync();
                     AssertTrue(host.PumpUntil(() => host.Tui.Shell.Login.Step == Armada.Tui.Screens.LoginStepEnum.Email, 5000), "sign out returns to email");
                 }

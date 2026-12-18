@@ -1,5 +1,5 @@
 import { askCaptainAccess, instructionsDocUrl } from './askCaptain';
-import type { CaptainToolAccessResult } from '@armada/client/types/models';
+import type { CaptainToolAccessResult } from 'armada-ai-client/types/models';
 
 describe('askCaptain', () => {
   it('links the pi setup instructions for a pi captain', () => {

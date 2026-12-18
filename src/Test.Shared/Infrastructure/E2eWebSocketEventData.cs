@@ -1,7 +1,7 @@
 namespace Test.Shared.Infrastructure
 {
     /// <summary>
-    /// Identifier fields of a /ws event payload (entity change events and Ask Armada thread events).
+    /// Identifier fields of a /ws event payload (entity change events and conversation events).
     /// </summary>
     public class E2eWebSocketEventData
     {
@@ -18,22 +18,22 @@ namespace Test.Shared.Infrastructure
         public string? Status { get; set; } = null;
 
         /// <summary>
-        /// Ask thread id (ask.* events).
+        /// Conversation id (ask.* events).
         /// </summary>
-        public string? ThreadId { get; set; } = null;
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
-        /// Tracked work id (ask.work).
+        /// Tracked work id (conversation.work).
         /// </summary>
         public string? TrackedWorkId { get; set; } = null;
 
         /// <summary>
-        /// Proposal (ask.proposal).
+        /// Proposal (proposal.changed).
         /// </summary>
         public E2eWebSocketEntityRef? Proposal { get; set; } = null;
 
         /// <summary>
-        /// Thread (ask.thread).
+        /// Thread (conversation.changed).
         /// </summary>
         public E2eWebSocketEntityRef? Thread { get; set; } = null;
 

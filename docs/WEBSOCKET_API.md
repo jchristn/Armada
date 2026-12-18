@@ -51,6 +51,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [voyage.blockers_changed](#voyageblockers_changed)
   - [captain.changed](#captainchanged)
   - [employee.changed](#employeechanged)
+  - [lineage.changed and freeze.changed](#lineagechanged-and-freezechanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
@@ -67,7 +68,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [incident.changed](#incidentchanged)
   - [runbook-execution.changed](#runbook-executionchanged)
   - [approval-needed](#approval-needed)
-  - [Ask Armada thread events](#ask-armada-thread-events)
+  - [Conversation events](#conversation-events)
   - [CLI permission events](#cli-permission-events)
   - [Planning session events](#planning-session-events)
   - [Black box events](#black-box-events)
@@ -105,10 +106,10 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
 Every `/ws` upgrade must be authenticated; an upgrade without a valid credential is refused with HTTP `401` before the
 handshake completes. The server accepts the same credentials as the REST API, in this order:
 
-1. REST headers on the upgrade request: `Authorization: Bearer <credential token>`, `X-Token: <session token>`, or
-   `X-Api-Key: <api key>` (non-browser clients).
-2. The `token` query parameter: `ws://localhost:7890/ws?token=<token>`. The value may be a session token (what the
-   dashboard holds after login), a bearer credential token, or the API key. Percent-encode it (session tokens contain
+1. REST headers on the upgrade request: `Authorization: Bearer <personal token>` or `X-Token: <session>` (non-browser
+   clients).
+2. The `token` query parameter: `ws://localhost:7890/ws?token=<token>`. The value may be a session (what the
+   dashboard holds after login) or a personal token. Percent-encode it (session tokens contain
    `+`, `/`, and `=`). **This is the recommended form for browsers.**
 3. The `Sec-WebSocket-Protocol` header: one protocol entry of the form `armada-token.<base64url(token)>` (an `armada`
    marker entry is ignored; any other entry is also tried as a raw token). Note that the Admiral's WebSocket server
@@ -117,8 +118,13 @@ handshake completes. The server accepts the same credentials as the REST API, in
    clients accept the protocol form, and `ArmadaSocket` uses it. The query parameter is never logged and never recorded
    in the request history.
 
-Scoped session tokens minted for a captain's MCP connection (thread-scoped Ask Armada tokens and mission-scoped tokens)
-are refused on `/ws` and on REST; they are accepted only by the MCP server.
+The run tokens of missions and conversation turns
+are refused on `/ws` and on REST; they are accepted only by the MCP server. So are harness, Harbor and
+provisioning credentials.
+
+The credential is looked up again for every command, so a session that ended or a token that was disabled stops the
+socket. A command that needs [elevation](REST_API.md#elevation) carries it in an `elevation` field beside `data`; it
+counts for that command only.
 
 Each socket keeps the identity that authenticated it (tenant, user, admin flags) and receives only what that identity is
 entitled to:
@@ -126,10 +132,10 @@ entitled to:
 | Event family | Delivered to |
 |---|---|
 | Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
-| Other entity changes (`objective.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, planning and objective-refinement session events, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
+| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, planning and objective-refinement session events, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
-| Ask Armada events (`ask.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
-| CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the Ask thread or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
+| Ask Armada events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
+| CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the conversation or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
 
 A command (`Route: "command"`) may do what its caller may do over REST (see [command](#command)).
 
@@ -261,7 +267,7 @@ A global administrator may add `"AllTenants": true` to receive entity events of 
 
 **Server responds with:** a [`status.snapshot`](#statussnapshot) message.
 
-The client receives all broadcast events it is entitled to ([`mission.changed`](#missionchanged), [`voyage.changed`](#voyagechanged), [`captain.changed`](#captainchanged), [`objective.changed`](#objectivechanged), [`objective-refinement-session.changed`](#objective-refinement-sessionchanged), [`objective-refinement-session.message.created`](#objective-refinement-sessionmessagecreated), [`objective-refinement-session.message.updated`](#objective-refinement-sessionmessageupdated), [`objective-refinement-session.summary.created`](#objective-refinement-sessionsummarycreated), [`objective-refinement-session.applied`](#objective-refinement-sessionapplied), [`objective-refinement-session.deleted`](#objective-refinement-sessiondeleted), [`check-run.changed`](#check-runchanged), [`deployment.changed`](#deploymentchanged), [`deployment.progress`](#deploymentprogress), [`environment.health`](#environmenthealth), [`incident.changed`](#incidentchanged), [`runbook-execution.changed`](#runbook-executionchanged), [`approval-needed`](#approval-needed), [planning session events](#planning-session-events), [black box events](#black-box-events), and [generic events](#generic-events)) as they occur. [Ask Armada thread events](#ask-armada-thread-events) go only to the thread owner's sockets.
+The client receives all broadcast events it is entitled to ([`mission.changed`](#missionchanged), [`voyage.changed`](#voyagechanged), [`captain.changed`](#captainchanged), [`objective.changed`](#objectivechanged), [`objective-refinement-session.changed`](#objective-refinement-sessionchanged), [`objective-refinement-session.message.created`](#objective-refinement-sessionmessagecreated), [`objective-refinement-session.message.updated`](#objective-refinement-sessionmessageupdated), [`objective-refinement-session.summary.created`](#objective-refinement-sessionsummarycreated), [`objective-refinement-session.applied`](#objective-refinement-sessionapplied), [`objective-refinement-session.deleted`](#objective-refinement-sessiondeleted), [`check-run.changed`](#check-runchanged), [`deployment.changed`](#deploymentchanged), [`deployment.progress`](#deploymentprogress), [`environment.health`](#environmenthealth), [`incident.changed`](#incidentchanged), [`runbook-execution.changed`](#runbook-executionchanged), [`approval-needed`](#approval-needed), [planning session events](#planning-session-events), [black box events](#black-box-events), and [generic events](#generic-events)) as they occur. [Conversation events](#conversation-events) go only to the thread owner's sockets.
 
 ---
 
@@ -716,6 +722,70 @@ a client that shows the tree reads it again.
 
 ---
 
+### lineage.changed and freeze.changed
+
+Broadcast (2.0.0) to the sockets of the tenant when a lineage opens, is frozen, is released or closes, and when a freeze is
+placed or released. A freeze of the server belongs to no tenant, so only global admins receive it. The payloads carry ids and
+the state only: read the record again for the rest.
+
+```json
+{ "type": "lineage.changed", "data": { "id": "lin_abc123", "rootLineageId": "lin_abc123", "state": "Frozen" }, "timestamp": "2026-12-17T09:00:00Z" }
+{ "type": "freeze.changed", "data": { "id": "frz_abc123", "scope": "Lineage", "scopeId": "lin_abc123", "state": "Active" }, "timestamp": "2026-12-17T09:00:00Z" }
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `data.id` | string | The lineage or freeze |
+| `data.rootLineageId` | string | First lineage of the chain (`lineage.changed`) |
+| `data.scope`, `data.scopeId` | string, string? | What the freeze holds (`freeze.changed`) |
+| `data.state` | string | `Open`, `Frozen` or `Closed` for a lineage; `Active` or `Released` for a freeze |
+
+The `freeze` and `unfreeze` commands run as their routes, so the rules of
+[FREEZES.md](FREEZES.md#who-may-freeze-and-release) decide who may place and release a freeze, and a refusal carries the same
+status and message as on REST. A member of an executive's office may freeze it; releasing takes an approver of the office, a
+tenant admin, or for a freeze of the server a global admin.
+
+---
+
+### credential.revealed
+
+Broadcast (2.0.0) when somebody showed the value of a token again ([OPERATIONS.md](OPERATIONS.md#who-can-show-a-token-again)).
+It goes to the admins of the token's tenant, the token's owner and the global admins. The value is never in it.
+
+```json
+{
+  "type": "credential.revealed",
+  "data": {
+    "revealId": "rvl_abc123",
+    "credentialId": "crd_abc123",
+    "ownerUserId": "usr_abc123",
+    "revealedByUserId": "usr_def456",
+    "reason": "CI lost its token after the runner was rebuilt",
+    "createdUtc": "2026-12-17T09:00:00Z"
+  },
+  "timestamp": "2026-12-17T09:00:00Z"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `data.revealId` | string | The stored reveal, listed by `GET /api/v1/reveals` |
+| `data.credentialId`, `data.ownerUserId` | string | The token and its owner |
+| `data.revealedByUserId`, `data.reason` | string | Who showed it and why |
+| `data.createdUtc` | string | When |
+
+---
+
+### account.changed_from_outside
+
+Broadcast (2.0.0) when somebody outside a tenant, such as a global admin or the sign-up service, added an administrator to
+the tenant, made someone an administrator, set an administrator's password, turned an administrator's account on again or
+changed its address. It goes to the admins of the tenant, the person whose account it is and the global admins. `data` is
+the recorded event (`eventType` `account.changed_from_outside`, `entityType` `user`, `entityId` the account, a readable
+`message`). While `access.outsideChangeHoldHours` runs, that account can neither reveal a token nor lend an approval.
+
+---
+
 ### login.changed
 
 Broadcast (1.6.0) when a runtime login is created, updated, verified, renewed, bound to or unbound from a captain, or
@@ -1164,29 +1234,31 @@ Broadcast when a mission enters review and awaits an explicit approve or deny de
 
 ---
 
-### Ask Armada thread events
+### Conversation events
 
-Sent only to the sockets of the thread's owner. Every payload carries `threadId`. Field names are camelCase.
+Sent only to the sockets of the person who started the conversation, except `proposal.changed`, which also goes to the people who
+may read a shared conversation. Every payload carries `conversationId`. Field names are camelCase.
 
 | Type | Payload | When |
 |---|---|---|
-| `ask.turn` | `{ threadId, turnId, state, messageId, error? }` | `state` is `started`, then `completed`, `failed`, or `cancelled` (`messageId` is the persisted reply or error message, null when cancelled) |
-| `ask.chunk` | `{ threadId, turnId, delta }` | Streamed reply text of a running turn |
-| `ask.thinking` | `{ threadId, turnId, delta }` | Streamed reasoning (when `ShowThinking`) |
-| `ask.tool` | `{ threadId, turnId, phase, id, name, arguments, ok, elapsedMs, result, permissionDenied }` | A tool call started (`phase: "started"`) or completed (`"completed"`). `permissionDenied` is `true` when the CLI refused the call because the turn's CLI tool permission policy did not grant it (Claude Code reports this in its result event, so a second `completed` event for an already completed call can arrive at the end of the turn); null otherwise |
-| `ask.message` | `{ threadId, message }` | Any persisted message (user, reply, proposal card, action result, work update, summary, error, CLI permission card) with `toolCallCount` (read the calls with `POST /api/v1/ask/threads/{id}/messages/{messageId}/tool-calls/enumerate`), and `proposal`, `trackedWork`, and `cliPermissionRequest` embedded, and a captain reply's turn telemetry in `metrics` (see `AskMessage` in REST_API.md); also re-sent for a confirm card when its proposal is decided and for a CLI permission card when its request is decided, expires, or is cancelled |
-| `ask.proposal` | `{ threadId, proposal }` | A proposal was created or changed status (`expiresUtc` set while pending) |
-| `ask.work` | `{ threadId, trackedWorkId, snapshot, trackedWork }` | The snapshot of tracked work changed: counts with `missionCount` and `targetCount`, no rows (see `AskWorkSnapshot` in REST_API.md; rows are paged with `.../work/{workId}/missions/enumerate` and `.../targets/enumerate`) |
-| `ask.thread` | `{ threadId, thread }` | Title, counters (`messageCount`, `unreadCount`), `activeWorkCount`, or `activeTurnId` changed |
+| `turn.changed` | `{ conversationId, turnId, state, messageId, error? }` | `state` is `started`, then `completed`, `failed`, or `cancelled` (`messageId` is the persisted reply or error message, null when cancelled) |
+| `employee.inbox.changed` | `{ employeeId, conversationId, queuedMessageIds, waitReason, waitDetail }` | What waits for an executive in a conversation changed, or the reason its turn cannot start did. `queuedMessageIds` is the whole queue, oldest first; the last two are null once the turn runs |
+| `conversation.chunk` | `{ conversationId, turnId, delta }` | Streamed reply text of a running turn |
+| `conversation.thinking` | `{ conversationId, turnId, delta }` | Streamed reasoning (when `ShowThinking`) |
+| `conversation.tool` | `{ conversationId, turnId, phase, id, name, arguments, ok, elapsedMs, result, permissionDenied }` | A tool call started (`phase: "started"`) or completed (`"completed"`). `permissionDenied` is `true` when the CLI refused the call because the turn's CLI tool permission policy did not grant it (Claude Code reports this in its result event, so a second `completed` event for an already completed call can arrive at the end of the turn); null otherwise |
+| `conversation.message` | `{ conversationId, message }` | Any persisted message (user, reply, proposal card, action result, work update, summary, error, CLI permission card) with `toolCallCount` (read the calls with `POST /api/v1/conversations/{id}/tool-calls/enumerate`), and `proposal`, `trackedWork`, and `cliPermissionRequest` embedded, and a captain reply's turn telemetry in `metrics` (see `ConversationMessage` in REST_API.md); also re-sent for a confirm card when its proposal is decided and for a CLI permission card when its request is decided, expires, or is cancelled |
+| `proposal.changed` | `{ conversationId, proposal }` | A proposal was created or changed status (`expiresUtc` set while pending) |
+| `conversation.work` | `{ conversationId, trackedWorkId, snapshot, trackedWork }` | The snapshot of tracked work changed: counts with `missionCount` and `targetCount`, no rows (see `TrackedWorkSnapshot` in REST_API.md; rows are paged with `.../work/{workId}/missions/enumerate` and `.../targets/enumerate`) |
+| `conversation.changed` | `{ conversationId, conversation }` | Title, counters (`messageCount`, `unreadCount`), `activeWorkCount`, or `activeTurnId` changed |
 
-The direct captain chat endpoint (`POST /api/v1/captains/{id}/chat` with a `TurnId`) also streams `ask.chunk`,
-`ask.thinking`, and `ask.tool` (without `threadId`) to the caller's own sockets only.
+The direct captain chat endpoint (`POST /api/v1/captains/{id}/chat` with a `TurnId`) also streams `conversation.chunk`,
+`conversation.thinking`, and `conversation.tool` (without `conversationId`) to the caller's own sockets only.
 
 ```json
 {
-  "type": "ask.proposal",
+  "type": "proposal.changed",
   "data": {
-    "threadId": "ath_muu5...",
+    "conversationId": "ath_muu5...",
     "proposal": { "id": "aap_muu5...", "toolName": "dispatch", "status": "Pending", "summaryText": "Dispatch voyage \"Fix flaky test\" to vessel vsl_... with 1 mission(s)", "expiresUtc": "2026-10-04T19:00:00Z" }
   },
   "timestamp": "2026-10-04T18:00:00.000Z"
@@ -1216,7 +1288,7 @@ the receiving socket's identity (`canDecide` is false once the request is no lon
   "data": {
     "requestId": "cpr_muu5...",
     "status": "Pending",
-    "request": { "id": "cpr_muu5...", "toolName": "Bash", "summaryText": "npm test", "suggestedRule": "Bash(npm test:*)", "captainId": "cpt_...", "threadId": "ath_...", "status": "Pending", "expiresUtc": "2026-10-05T12:10:00Z", "canDecide": true, "canRemember": true }
+    "request": { "id": "cpr_muu5...", "toolName": "Bash", "summaryText": "npm test", "suggestedRule": "Bash(npm test:*)", "captainId": "cpt_...", "conversationId": "ath_...", "status": "Pending", "expiresUtc": "2026-10-05T12:10:00Z", "canDecide": true, "canRemember": true }
   },
   "timestamp": "2026-10-05T12:00:00.000Z"
 }
@@ -1534,7 +1606,7 @@ that belongs to something. The types are those of MCP's `enumerate`; a hyphen re
 
 `backup` writes a backup of the database and settings to `outputPath` on the Admiral's host (default: the backups folder of the
 data directory), and `restore` reads one from `filePath`. They have no route, because REST sends and takes the archive itself.
-They need a global administrator signed in with a session; the installation's API key counts as one in 2.0.
+They need a global administrator signed in with a session. A token is refused.
 
 ```json
 { "Route": "command", "action": "backup", "outputPath": "/backups/armada.zip" }
@@ -1546,7 +1618,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-426 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+487 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1567,6 +1639,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 |---|---|---|---|---|
 | `status` | `GET /api/v1/status` |  |  | Authenticated |
 | `get_doctor` | `GET /api/v1/doctor` |  |  | Authenticated |
+| `get_upgrade_report` | `GET /api/v1/upgrade-report` |  |  | Authenticated |
+| `mark_upgrade_report_seen` | `POST /api/v1/upgrade-report/seen` |  | `UpgradeReportSeenRequest` | Authenticated |
 | `stop_server` | `POST /api/v1/server/stop` |  |  | AdminOnly |
 | `restart_server` | `POST /api/v1/server/restart` |  |  | AdminOnly |
 | `rebuild_server` | `POST /api/v1/server/rebuild` |  | `ServerRebuildRequest` | AdminOnly |
@@ -1604,9 +1678,21 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `delete_user` | `DELETE /api/v1/users/{id}` | `id` |  | Authenticated |
 | `list_credentials` | `POST /api/v1/credentials/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_credential` | `GET /api/v1/credentials/{id}` | `id` |  | Authenticated |
-| `create_credential` | `POST /api/v1/credentials` |  | `Credential` | Authenticated |
+| `create_credential` | `POST /api/v1/credentials` |  | `CredentialIssueRequest` | Authenticated |
 | `update_credential` | `PUT /api/v1/credentials/{id}` | `id` | `Credential` | Authenticated |
 | `delete_credential` | `DELETE /api/v1/credentials/{id}` | `id` |  | Authenticated |
+| `get_credential_approvals` | `GET /api/v1/credentials/{id}/approvals` | `id` |  | Authenticated |
+| `update_credential_approvals` | `PUT /api/v1/credentials/{id}/approvals` | `id` | `LentApprovals` | Authenticated |
+| `create_harbor_credential` | `POST /api/v1/credentials/harbor` |  | `CredentialIssueRequest` | Authenticated |
+| `create_harness_credential` | `POST /api/v1/credentials/harness` |  | `CredentialIssueRequest` | Authenticated |
+| `create_provisioning_credential` | `POST /api/v1/credentials/provisioning` |  | `CredentialIssueRequest` | AdminOnly |
+| `create_enrollment_code` | `POST /api/v1/credentials/enrollment-codes` |  | `CredentialIssueRequest` | Authenticated |
+| `rotate_credential` | `POST /api/v1/credentials/{id}/rotate` | `id` |  | Authenticated |
+| `rotate_credentials_issued_before_upgrade` | `POST /api/v1/credentials/rotate-issued-before-upgrade` |  |  | TenantAdmin |
+| `reveal_credential` | `POST /api/v1/credentials/{id}/reveal` | `id` | `RevealRequest` | TenantAdmin |
+| `list_reveals` | `POST /api/v1/reveals/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `list_account_notices` | `POST /api/v1/account-notices/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `mark_account_notice_sent` | `POST /api/v1/account-notices/{id}/sent` | `id` |  | AdminOnly |
 
 ### Fleets
 
@@ -1748,7 +1834,6 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `delete_captain` | `DELETE /api/v1/captains/{id}` | `id` |  | TenantAdmin |
 | `delete_captains` | `POST /api/v1/captains/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
 | `stop_captain` | `POST /api/v1/captains/{id}/stop` | `id` or `captainId` |  | TenantAdmin |
-| `stop_all` | `POST /api/v1/captains/stop-all` |  |  | TenantAdmin |
 | `release_captain` | `POST /api/v1/captains/{id}/unquarantine` | `id` |  | TenantAdmin |
 | `chat_with_captain` | `POST /api/v1/captains/{id}/chat` | `id` | `CaptainChatRequest` | TenantAdmin |
 | `get_captain_log` | `GET /api/v1/captains/{id}/log` | `id`, `lines`, `offset` |  | Authenticated |
@@ -1762,6 +1847,13 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_installed_runtimes` | `GET /api/v1/runtimes/installed` |  |  | Authenticated |
 | `list_mux_endpoints` | `POST /api/v1/runtimes/mux/endpoints/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_mux_endpoint` | `GET /api/v1/runtimes/mux/endpoints/{name}` | `id` |  | Authenticated |
+
+### Audit
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_agent_acts` | `POST /api/v1/audit/agents/enumerate` |  | `AgentActQuery` | Authenticated |
+| `get_agent_act` | `GET /api/v1/audit/agents/{id}` | `id` |  | Authenticated |
 
 ### Captain selection
 
@@ -1845,11 +1937,57 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `purge_merge_entry` | `DELETE /api/v1/merge-queue/{id}/purge` | `id` |  | TenantAdmin |
 | `purge_merge_entries` | `POST /api/v1/merge-queue/purge` |  | `PurgeMergeEntriesRequest` | TenantAdmin |
 
+### Executives and conversations
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_executives` | `POST /api/v1/executives/enumerate` |  | `EmployeeEnumerateRequest` | Authenticated |
+| `get_executive` | `GET /api/v1/executives/{id}` | `id` |  | Authenticated |
+| `list_executive_templates` | `GET /api/v1/executives/templates` |  |  | Authenticated |
+| `preview_executive` | `POST /api/v1/executives/preview` |  | `ExecutiveCreateRequest` | Authenticated |
+| `create_executive` | `POST /api/v1/executives` |  | `ExecutiveCreateRequest` | Authenticated |
+| `update_executive` | `PUT /api/v1/executives/{id}` | `id` | `EmployeeUpdateRequest` | Authenticated |
+| `retire_executive` | `DELETE /api/v1/executives/{id}` | `id` |  | Authenticated |
+| `list_office_members` | `POST /api/v1/executives/{id}/members/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `set_office_member` | `PUT /api/v1/executives/{id}/members/{userId}` | `id`, `path.userId` | `OfficeMemberRequest` | Authenticated |
+| `remove_office_member` | `DELETE /api/v1/executives/{id}/members/{userId}` | `id`, `path.userId` |  | Authenticated |
+| `list_conversations` | `POST /api/v1/conversations/enumerate` |  | `ConversationEnumerateRequest` | Authenticated |
+| `get_conversation` | `GET /api/v1/conversations/{id}` | `id` |  | Authenticated |
+| `create_conversation` | `POST /api/v1/conversations` |  | `ConversationCreateRequest` | Authenticated |
+| `update_conversation` | `PUT /api/v1/conversations/{id}` | `id` | `ConversationUpdateRequest` | Authenticated |
+| `delete_conversation` | `DELETE /api/v1/conversations/{id}` | `id` |  | Authenticated |
+| `delete_conversations` | `POST /api/v1/conversations/delete/multiple` |  | `DeleteMultipleRequest` | Authenticated |
+| `list_conversation_messages` | `POST /api/v1/conversations/{id}/messages/enumerate` | `id` | `ConversationMessageEnumerateRequest` | Authenticated |
+| `send_conversation_message` | `POST /api/v1/conversations/{id}/messages` | `id` | `ConversationMessageSendRequest` | Authenticated |
+| `list_conversation_tool_calls` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` | `ConversationToolCallQuery` | Authenticated |
+| `cancel_turn` | `POST /api/v1/conversations/{id}/cancel` | `id` |  | Authenticated |
+| `summarize_conversation` | `POST /api/v1/conversations/{id}/summarize` | `id` |  | Authenticated |
+| `mark_conversation_read` | `POST /api/v1/conversations/{id}/read` | `id` |  | Authenticated |
+| `mark_conversation_unread` | `POST /api/v1/conversations/{id}/unread` | `id` |  | Authenticated |
+| `list_conversation_actions` | `GET /api/v1/conversations/actions` |  |  | Authenticated |
+| `run_conversation_action` | `POST /api/v1/conversations/{id}/actions` | `id` | `ConversationActionRequest` | Authenticated |
+| `list_proposals` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `approve_proposal` | `POST /api/v1/conversations/{id}/proposals/{pid}/approve` | `id`, `path.pid` | `ProposalAnswerRequest` | Authenticated |
+| `reject_proposal` | `POST /api/v1/conversations/{id}/proposals/{pid}/reject` | `id`, `path.pid` | `ProposalAnswerRequest` | Authenticated |
+| `list_conversation_work` | `POST /api/v1/conversations/{id}/work/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `get_conversation_work` | `GET /api/v1/conversations/{id}/work/{workId}` | `id`, `path.workId` |  | Authenticated |
+| `list_conversation_work_missions` | `POST /api/v1/conversations/{id}/work/{workId}/missions/enumerate` | `id`, `path.workId` | `EnumerationQuery` | Authenticated |
+| `list_conversation_work_targets` | `POST /api/v1/conversations/{id}/work/{workId}/targets/enumerate` | `id`, `path.workId` | `EnumerationQuery` | Authenticated |
+
+### Inbox
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_inbox_item` | `GET /api/v1/inbox/{id}` | `id` |  | Authenticated |
+| `answer_inbox_item` | `POST /api/v1/inbox/{id}/answer` | `id` | `InboxAnswerRequest` | Authenticated |
+| `snooze_inbox_item` | `POST /api/v1/inbox/{id}/snooze` | `id` | `InboxSnoozeRequest` | Authenticated |
+
 ### Employees and the organization
 
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
 | `get_employee` | `GET /api/v1/employees/{id}` | `id` |  | Authenticated |
+| `set_employee_cli_permission_policy` | `PUT /api/v1/employees/{id}/cli-permission-policy` | `id` | `CliPermissionPolicyUpdateRequest` | TenantAdmin |
 | `get_employee_by_name` | `GET /api/v1/employees/by-name/{name}` | `id` |  | Authenticated |
 | `create_employee` | `POST /api/v1/employees` |  | `EmployeeCreateRequest` | Authenticated |
 | `update_employee` | `PUT /api/v1/employees/{id}` | `id` | `EmployeeUpdateRequest` | Authenticated |
@@ -1857,8 +1995,23 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_employee_duties` | `GET /api/v1/employees/{id}/duties` | `id` |  | Authenticated |
 | `get_employee_revision` | `GET /api/v1/employees/{id}/revisions/{number}` | `id`, `path.number` |  | Authenticated |
 | `rollback_employee` | `POST /api/v1/employees/{id}/revisions/{number}/rollback` | `id`, `path.number` | `EmployeeChangeNote` | Authenticated |
+| `list_authority` | `POST /api/v1/employees/{id}/authority/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `grant_authority` | `POST /api/v1/employees/{id}/authority` | `id` | `AuthorityGrantRequest` | Authenticated |
+| `revoke_authority` | `DELETE /api/v1/employees/{id}/authority/{itemId}` | `id`, `path.itemId` |  | Authenticated |
+| `preview_authority` | `POST /api/v1/employees/{id}/authority/preview` | `id` | `AuthorityPreviewRequest` | Authenticated |
 | `get_organization_tree` | `GET /api/v1/organization/tree`; `GET /api/v1/organization/tree/{id}` for an id that starts with `emp_` | `id` (optional) or `data.employeeId` |  | Authenticated |
 | `preview_employee_priorities` | `POST /api/v1/captain-selection/employee-priorities/preview` |  | `EmployeePriorityPreviewRequest` | Authenticated |
+
+### Lineages and freezes
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_lineage` | `GET /api/v1/lineages/{id}` | `id` |  | Authenticated |
+| `close_lineage` | `POST /api/v1/lineages/{id}/close` | `id` |  | Authenticated |
+| `freeze` | `POST /api/v1/freezes` |  | `FreezeRequest` | Authenticated |
+| `preview_freeze` | `POST /api/v1/freezes/preview` |  | `FreezeRequest` | Authenticated |
+| `get_freeze` | `GET /api/v1/freezes/{id}` | `id` |  | Authenticated |
+| `unfreeze` | `POST /api/v1/freezes/{id}/release` | `id` | `FreezeReleaseRequest` | Authenticated |
 
 ### Prompt templates and pipelines
 
@@ -2169,6 +2322,14 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `memories` | `memory` | `POST /api/v1/memories/enumerate` |  |
 | `employees` | `employee` | `POST /api/v1/employees/enumerate` |  |
 | `employee_revisions` | `employee_revision` | `POST /api/v1/employees/{id}/revisions/enumerate` | `id` |
+| `executives` | `executive` | `POST /api/v1/executives/enumerate` |  |
+| `conversations` | `conversation` | `POST /api/v1/conversations/enumerate` |  |
+| `conversation_messages` | `conversation_message` | `POST /api/v1/conversations/{id}/messages/enumerate` | `id` |
+| `conversation_tool_calls` | `conversation_tool_call` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` |
+| `proposals` | `proposal` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` |
+| `lineages` | `lineage` | `POST /api/v1/lineages/enumerate` |  |
+| `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
+| `agent_audit` |  | `POST /api/v1/audit/agents/enumerate` |  |
 | `prompt_templates` | `prompt_template`, `templates`, `template` | `POST /api/v1/prompt-templates/enumerate` |  |
 | `pipelines` | `pipeline` | `POST /api/v1/pipelines/enumerate` |  |
 | `playbooks` | `playbook` | `POST /api/v1/playbooks/enumerate` |  |
@@ -2182,6 +2343,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `fleet_action_run_target` | `fleet_action_run_targets` | `POST /api/v1/fleet-action-runs/{id}/targets/enumerate` | `id` |
 | `captain_selection_decision` | `captain_selection_decisions` | `POST /api/v1/missions/{id}/captain-selection/history/enumerate` | `id` |
 | `captain_selection_candidate` | `captain_selection_candidates` | `POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate` | `id` |
+| `reveals` | `reveal` | `POST /api/v1/reveals/enumerate` |  |
 | `blackbox` | `black_box`, `blackbox_entries` | `POST /api/v1/blackbox/enumerate` |  |
 
 ### Routes with no command
@@ -2192,12 +2354,16 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `POST /api/v1/onboarding` | Sign-in: it creates the first credential of a person and takes a password |
 | `POST /api/v1/tenants/lookup` | Sign-in: it is asked before there is a credential |
 | `PUT /api/v1/account/password` | Sign-in: a password stays off the socket |
+| `POST /api/v1/account/elevate` | Sign-in: a password stays off the socket. A command carries the elevation |
+| `DELETE /api/v1/account/session` | Sign-in: signing out ends the credential the socket is open with |
+| `POST /api/v1/credentials/enroll` | Sign-in: it is asked before there is a credential |
 | `POST /api/v1/users/verify-password` | Sign-in: a password stays off the socket |
 | `GET /api/v1/backup` | Download: it returns an archive. The command backup writes one on the Admiral's host |
 | `POST /api/v1/restore` | Upload: it takes an archive. The command restore reads one on the Admiral's host |
 | `GET /api/v1/blackbox/{id}/download` | Download: it returns an archive |
 | `GET /api/v1/blackbox/{id}/objects/{name}` | Download: it returns the bytes of a stored object |
 | `GET /api/v1/tenants/{id}/exports/{exportId}/download` | Download: it returns an archive |
+| `GET /api/v1/audit/agents/export` | Download: it returns a CSV file. The command list_agent_acts pages through the same rows |
 | `GET /api/v1/status/health` | Health probe, for a caller with no credential |
 | `GET /openapi.json` | The OpenAPI document |
 | `GET /swagger` | The viewer of the OpenAPI document |
@@ -2678,7 +2844,7 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 ## Client Examples
 
 Every example authenticates with a token (see [Authentication](#authentication)); `ARMADA_TOKEN` stands for a bearer
-credential token, a session token from `POST /api/v1/authenticate`, or the API key. A command may do what its caller
+credential token or a session token from `POST /api/v1/authenticate`. A command may do what its caller
 may do over REST.
 
 ### JavaScript

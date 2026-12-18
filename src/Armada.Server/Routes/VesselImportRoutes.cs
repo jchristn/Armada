@@ -114,8 +114,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<VesselBrowseResult>("Directory listing"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin, or the path is outside the allowed roots"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<VesselDiscoveryRequest>("/api/v1/vessels/import/discover", async (ApiRequest req) =>
             {
@@ -157,8 +156,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<VesselImportDiscoverResponse>("Batch and candidates"))
                 .WithResponse(202, OpenApiJson.For<VesselImportDiscoverResponse>("Background discovery accepted"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin, or a path is outside the allowed roots"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin, or a path is outside the allowed roots")));
 
             app.Post<VesselImportRequest>("/api/v1/vessels/import", async (ApiRequest req) =>
             {
@@ -202,8 +200,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Batch is already being imported"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Batch is already being imported")));
 
             app.Post<EnumerationQuery>("/api/v1/vessels/import/batches/enumerate", async (ApiRequest req) =>
             {
@@ -223,8 +220,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate import batches")
                 .WithDescription("Paged import history for the caller's tenant, newest first by default. Honors maxResults, skip, continuationToken, order, createdAfter, createdBefore, and status.")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselImportBatch>>("Page of batches"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<VesselImportBatch>>("Page of batches")));
 
             app.Get("/api/v1/vessels/import/batches/{id}", async (ApiRequest req) =>
             {
@@ -243,8 +239,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns an import batch with all of its items, rebuilt discovery hints, and the fleet recommendations of its latest categorization run. A batch from another tenant returns 404.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Batch ID (vib_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<VesselImportBatchDetail>("Batch with items"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/vessels/import/categorization/default-prompt", async (ApiRequest req) =>
             {
@@ -265,8 +260,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns the import.fleet_categorization prompt template text (editable under Configuration > Prompts) that pre-fills the categorization instructions, plus the run time limit. Requires TenantAdmin.")
                 .WithResponse(200, OpenApiJson.For<FleetCategorizationDefaultPrompt>("Default prompt"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithSecurity("ApiKey"));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
             app.Post<VesselImportCategorizationRequest>("/api/v1/vessels/import/batches/{id}/categorize", async (ApiRequest req) =>
             {
@@ -306,8 +300,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Import not finished, or categorization already running"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Import not finished, or categorization already running")));
 
             app.Post<FleetRecommendationApplyRequest>("/api/v1/vessels/import/batches/{id}/fleet-recommendations/apply", async (ApiRequest req) =>
             {
@@ -348,8 +341,7 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not a tenant admin"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Discovery, import, or categorization still running"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Discovery, import, or categorization still running")));
         }
 
         /// <summary>

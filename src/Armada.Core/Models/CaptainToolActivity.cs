@@ -4,7 +4,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// One tool-activity event observed while a captain turn runs (a call starting or completing). Streamed to the
-    /// dashboard as <c>ask.tool</c> and folded into the persisted tool calls of the assistant message.
+    /// dashboard as <c>conversation.tool</c> and folded into the persisted tool calls of the assistant message.
     /// </summary>
     public class CaptainToolActivity
     {

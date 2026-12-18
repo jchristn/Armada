@@ -2,7 +2,7 @@
 
 Go from zero to three AI agents working in parallel in under five minutes.
 
-> **Security Note:** Armada runs AI agent captains with permission-bypassing flags enabled by default (e.g. `--dangerously-skip-permissions` for Claude Code, `--approval-mode yolo` for Gemini, `--force` for Cursor; Codex runs non-interactively in its `workspace-write` sandbox). Agents can read, write, and execute code without user confirmation. Be aware of this before proceeding; each captain's **Auto-approve agent tool use** switch (`autoApprove`) turns the flags off.
+> **Security Note:** Armada runs AI agent captains with permission-bypassing flags enabled by default (e.g. `--dangerously-skip-permissions` for Claude Code, `--approval-mode yolo` for Gemini, `--force` for Cursor; Codex runs non-interactively in its `workspace-write` sandbox). Agents can read, write, and execute code without user confirmation. Be aware of this before proceeding; the **CLI tool permissions** policy of a captain or an employee turns the flags off (`Refuse`, or `Approve in Armada` to be asked).
 
 ## Install
 
@@ -30,14 +30,6 @@ macOS: `./scripts/macos/install.sh`
 Windows: `scripts\windows\install.bat`
 
 Those scripts build the solution, deploy dashboard assets, and install `Armada.Helm` as a global tool from the repo.
-
-## Connect Claude Code
-
-```bash
-armada mcp install
-```
-
-This configures Armada MCP for Claude Code, Codex, Gemini, and Cursor (plus Mux, OpenCode, and pi when they are installed), and installs the Claude Code orchestrator agent. Use `armada mcp remove` to remove those entries later.
 
 ## Start the server
 
@@ -70,33 +62,36 @@ Repo-relative deployment script paths:
 - macOS: `scripts/macos/install-startup.sh`, `scripts/macos/update-startup.sh`, `scripts/macos/healthcheck-server.sh`
 - Windows: `scripts/windows/install-startup.bat`, `scripts/windows/update-startup.bat`, `scripts/windows/healthcheck-server.bat`
 
-## First mission with the setup wizard
+## Connect Claude Code
 
-The fastest way to see Armada land real work is the setup wizard in the dashboard. It opens on its own the first
-time you sign in to an empty Armada (and later from Dashboard, Setup Wizard).
+```bash
+armada login          # once
+armada mcp install    # asks for your password once
+```
 
-1. Open `http://localhost:7890/dashboard` and sign in with `admin@armada` / `password`. The first sign-in with the
-   default password asks you to choose a new one (8+ characters); doing so also disables the `default` bearer token.
-2. **Objective:** select Start Setup.
+This configures Armada MCP for Claude Code, Codex, Gemini, and Cursor (plus Mux, OpenCode, pi and Antigravity when they are installed), and installs the Claude Code orchestrator agent. The entries use a harness token that Armada makes for you: it has your permissions on the MCP endpoint and works nowhere else. Use `armada mcp remove` to remove the entries and revoke the token later.
+
+## Your first answer with the setup wizard
+
+The setup wizard takes you from an empty Armada to an answer about your own repository. It opens on its own the first
+time you sign in to an empty Armada (and later from Dashboard, Setup Wizard). You can close it at any step: what you
+created stays.
+
+1. Open `http://localhost:7890/dashboard` and sign in as `admin@armada` with the password that the Admiral printed at its
+   first start. Until you have signed in it is also in `first-sign-in.txt` in the data directory (`~/.armada`).
+2. **Start:** select Start Setup.
 3. **Fleet:** keep "Armada Starter Fleet" and select Create Fleet.
-4. **Vessel:** enter a name, the repository (a clone URL or a local path such as `~/code/hello`), and, to have
-   finished work merged for you, the path of your local checkout as Working Directory with Landing Mode set to
-   Local Merge. Local Merge merges into that checkout and pushes it to its `origin` remote, so the checkout needs
-   one. Leave Landing Mode on None if you would rather review the branch yourself; the mission then stops at
-   WorkProduced with its branch kept for you. Select Register Vessel.
-5. **Captain:** the runtime defaults to Claude Code. Pick another runtime if that is the CLI you have installed and
-   signed in. Leave "How many missions should run at once?" at 1 for this first mission, then select Create Captain.
-6. **Dispatch:** the default mission only inspects the repository. For a first landed change, replace it with
-   something small, for example "Append the line 'Armada was here.' to README.md and commit the change." Select
-   Dispatch Mission.
-7. **Handoff:** the status updates on its own every few seconds. With Local Merge it reaches Complete once the
-   commit is merged into your checkout. Open Mission shows the diff and the captain's log.
+4. **Vessel:** enter a name and the repository (a clone URL or a local path such as `~/code/hello`). Leave Landing Mode
+   on None to review finished work yourself, or choose Local Merge and give the path of your checkout as Working
+   Directory. Select Register Vessel.
+5. **Captain:** choose the agent you have installed and signed in to, then select Create Captain. It must be one that can
+   ask you before it acts: Antigravity and Custom captains can work on missions but cannot answer you here.
+6. **First Answer:** keep the suggested question or write your own, and select Ask. Your executive reads the repository
+   and answers, which can take a minute or two. You do not have to wait: the answer stays in the conversation. If there
+   is no answer, the wizard says why and lets you try again or choose another captain.
 
-Measured on macOS (2026-10-04) from a fresh data directory with Claude Code 2.1.289 and a one-commit repository:
-the server was serving the dashboard 2 seconds after start, the wizard took about 3 seconds of clicking when driven
-by a script (budget one to two minutes by hand to read and type), and the mission went from dispatch to Complete in
-about 15 seconds. Installing the .NET SDK and the agent CLI and signing in to the CLI are not included; with those
-done, the whole path fits comfortably in ten minutes.
+Select Keep Talking to ask for a first change, for example "Add the line 'Armada was here.' to README.md". Prepare
+Repository opens the checklist that gets the repository ready for more work.
 
 ---
 
@@ -334,7 +329,10 @@ armada tui                     Terminal UI
 armada mission  list|create|show|attempts|cancel|restart|retry
 armada voyage   list|create|show|cancel|retry
 armada vessel   list|add|import|remove
-armada captain  list|add|update|stop|stop-all|remove
+armada captain  list|add|update|stop|remove
+armada freeze   tenant|server|employee|subtree|lineage|list
+armada unfreeze <freeze>
+armada lineage  list|show
 armada fleet    list|add|remove
 armada action   list|run|status|cancel
 armada playbook list|add|show|remove
@@ -380,7 +378,7 @@ ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-password' docker compose up -d
 
 This starts the Armada server on port 7890 (REST and the built-in dashboard; MCP on 7891), a standalone React dashboard container on port 3000, and the bundled observability stack. Open `http://localhost:7890/dashboard` or `http://localhost:3000` in your browser.
 
-Set `ARMADA_INITIAL_ADMIN_PASSWORD` (8+ characters, not `password`) before `docker compose up`, in your shell or in a `.env` file next to `compose.yaml`: the Admiral listens on all interfaces in the container and refuses to start while the default password is in use. Sign in with `admin@armada` and that password; the `default` bearer token is disabled. Create a credential for scripts under Server > Credentials (the token is shown once).
+Set `ARMADA_INITIAL_ADMIN_PASSWORD` (8+ characters) before `docker compose up`, in your shell or in a `.env` file next to `compose.yaml`, and sign in as `admin@armada` with it. Create a token for scripts with `armada token create` or under Server > Credentials (the token is shown once).
 
 Data is persisted in `docker/armada/db/`. To stop: `docker compose down`. To reset all data: run `docker/armada/factory/reset.sh` (or `reset.bat` on Windows).
 
@@ -390,15 +388,17 @@ See [docs/DOCKER.md](docs/DOCKER.md) for full Docker details including volume la
 
 ## Authentication
 
-All REST API endpoints except the health check (`GET /api/v1/status/health`) require authentication. Until the default admin password is changed, the default bearer token (`default`) provides backward-compatible access:
+All REST API endpoints except the health check (`GET /api/v1/status/health`) need a credential. People sign in, and programs use a token:
 
 ```bash
-curl -H "Authorization: Bearer default" http://localhost:7890/api/v1/status
+armada login                                   # admin@armada and your password
+armada token create --name my-script           # asks for the password again, shows the token once
+curl -H "Authorization: Bearer <token>" http://localhost:7890/api/v1/status
 ```
 
-The dashboard login screen accepts the default email (`admin@armada`) and password (`password`); the first sign-in asks for a new password (`PUT /api/v1/account/password`), which also disables the `default` bearer token. After login, the dashboard uses encrypted session tokens automatically. While default credentials are in use the Admiral only listens on localhost (see [SECURITY.md](SECURITY.md)).
+No password or token is known in advance. The first administrator's password is generated and shown once at the first start, or comes from `ARMADA_INITIAL_ADMIN_PASSWORD`. See [SECURITY.md](SECURITY.md).
 
-Creating a tenant through the admin UI/API also seeds a protected `admin@armada` user and default credential for that tenant.
+Creating a tenant also creates a protected `admin@armada` user for it. Its password is the one you give, or a generated one that the answer shows once. The tenant starts without a token.
 
 `IsAdmin` is the global admin flag. `IsTenantAdmin` is the tenant-scoped admin flag. Tenant-created seeded admins are created with `IsAdmin = false` and `IsTenantAdmin = true`.
 

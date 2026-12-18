@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { AskActionProposal, AskMessage, AskTrackedWork, AskWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from '@armada/client/types/models';
+import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import Markdown from '../shared/Markdown';
 import ChatToolChips from '../shared/ChatToolChips';
@@ -15,22 +15,24 @@ export interface AskMessageListHandle {
 }
 
 interface AskMessageListProps {
-  messages: AskMessage[];
-  proposals: Record<string, AskActionProposal>;
-  trackedWork: AskTrackedWork[];
-  snapshots: Record<string, AskWorkSnapshot>;
+  messages: ConversationMessage[];
+  proposals: Record<string, Proposal>;
+  trackedWork: TrackedWork[];
+  snapshots: Record<string, TrackedWorkSnapshot>;
   hasMore: boolean;
   loadingOlder: boolean;
   onLoadOlder: () => void;
   streaming: StreamingTurn | null;
   turnActive: boolean;
+  /** Messages that wait for the next answer. */
+  queuedMessageIds?: string[];
+  /** Why the turn cannot start yet, or null. */
+  waitDetail?: string | null;
   /** Rotating "waiting" message while the captain has not produced text yet. */
   waitingText: string;
   captainName: string | null;
   captainNames: Record<string, string>;
-  busyProposalId: string | null;
-  onApprove: (proposal: AskActionProposal) => void;
-  onReject: (proposal: AskActionProposal) => void;
+  onProposalDecided: (proposal: Proposal | null) => void;
   highlightedWorkId: string | null;
   emptyState: ReactNode;
   turnError: string | null;
@@ -51,8 +53,8 @@ const LOAD_OLDER_THRESHOLD_PX = 80;
 const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(function AskMessageList(props, ref) {
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
-    captainName, captainNames, busyProposalId, onApprove, onReject, highlightedWorkId, emptyState, turnError,
-    cliPermissions, onCliDecided, cliResolution,
+    captainName, captainNames, onProposalDecided, highlightedWorkId, emptyState, turnError,
+    cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail,
   } = props;
   const { t } = useLocale();
   const deniedNote = permissionDeniedExplanation(t, cliResolution);
@@ -144,7 +146,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
     onLoadOlder();
   }
 
-  function cardFor(message: AskMessage): ReactNode {
+  function cardFor(message: ConversationMessage): ReactNode {
     const workId = message.trackedWorkId ?? message.trackedWork?.id ?? null;
     if (!workId || hosts[workId] !== message.id) return null;
     const work = workById.get(workId) ?? message.trackedWork ?? null;
@@ -175,11 +177,10 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
             <AskMessageView
               key={message.id}
               message={message}
+              queued={!!queuedMessageIds?.includes(message.id)}
               proposal={proposal}
               captainName={(message.captainId && captainNames[message.captainId]) || captainName}
-              proposalBusy={!!proposal && busyProposalId === proposal.id}
-              onApprove={onApprove}
-              onReject={onReject}
+              onProposalDecided={onProposalDecided}
               workCard={card}
               cliRequest={message.kind === 'CliPermission' ? cliRequestForMessage(cliState, message) : null}
               onCliDecided={onCliDecided}
@@ -214,7 +215,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
         </article>
       )}
 
-      {showWaiting && <div key={waitingText} className="text-dim ask-thinking ask-waiting" role="status">{waitingText || t('Thinking...')}</div>}
+      {showWaiting && <div key={waitingText} className="text-dim ask-thinking ask-waiting" role="status">{waitDetail || waitingText || t('Thinking...')}</div>}
       {turnError && !turnActive && (
         <div className="ask-msg ask-msg-error" role="alert">
           <div className="ask-msg-error-text">{t('The captain turn failed: {{reason}}', { reason: turnError })}</div>

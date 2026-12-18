@@ -4,6 +4,7 @@ namespace Armada.Harbor
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Hosting;
     using Avalonia;
     using Avalonia.Automation;
@@ -29,6 +30,7 @@ namespace Armada.Harbor
         private readonly CopyableIdText _UserId = new CopyableIdText(null, "User ID", true);
         private readonly TextBox _AccessKey = new TextBox { PasswordChar = '\u2022', PlaceholderText = "None: no sign-in (same-computer Admiral only)" };
         private readonly TextBox _Secret = new TextBox { PasswordChar = '\u2022', PlaceholderText = "None" };
+        private readonly Button _Pair;
         private readonly CheckBox _ShowSecrets = new CheckBox { Content = "Show" };
         private readonly TextBox _Capabilities = new TextBox { PlaceholderText = "git" };
         private readonly NumericUpDown _Heartbeat = new NumericUpDown { Minimum = 0, Maximum = 600000, Increment = 1000, FormatString = "0", MinWidth = 180, HorizontalAlignment = HorizontalAlignment.Left };
@@ -75,9 +77,12 @@ namespace Armada.Harbor
                 _AccessKey.PasswordChar = mask;
                 _Secret.PasswordChar = mask;
             };
-            AddField(connection, "Access key", keyRow, "An Armada credential. Needed when the Admiral is on another computer or requires sign-in.");
+            _Pair = HarborUi.Button("Pair This Harbor...", () => _ = PairAsync(), "Sign in to the Admiral and let it give this Harbor its own credential");
+            _Pair.HorizontalAlignment = HorizontalAlignment.Left;
+            AddField(connection, "Pair", _Pair, "Sign in once with your Armada account. The Admiral creates a credential for this Harbor only, and Harbor keeps that instead of your session.");
+            AddField(connection, "Access key", keyRow, "This Harbor's own credential. Pairing fills it in. Or create one with: armada token create --kind harbor --harbor <this Harbor's ID>. Needed when the Admiral is on another computer or requires sign-in.");
             AddField(connection, "Secret", _Secret, null, "The secret that goes with the access key, if your credential has one. Leave it empty for a bearer token. Stored on this computer only.");
-            AddField(connection, "Tenant ID", _TenantId, "Tenant to register under. The access key decides the tenant unless it belongs to a global admin.");
+            AddField(connection, "Tenant ID", _TenantId, "Tenant to register under. The access key decides the tenant.");
             AddField(connection, "User ID", _UserId, "For information only; the Admiral takes the owner from the access key.");
 
             Grid work = Form();
@@ -230,6 +235,50 @@ namespace Armada.Harbor
 
             Load(_Session.Settings);
             SetMessage("Saved." + (wasLinked ? " The link reconnects if a link setting changed." : ""), false);
+        }
+
+        private async Task PairAsync()
+        {
+            // Pairing talks to the address on this page, so what is on the page is saved first.
+            if (!_Session.ApplySettings(Read(), out List<string> errors))
+            {
+                SetMessage(String.Join("\n", errors), true);
+                return;
+            }
+
+            _Pair.IsEnabled = false;
+            try
+            {
+                Window? owner = TopLevel.GetTopLevel(this) as Window;
+                if (!await HarborSignInDialog.EnsureAsync(owner, _Session.Person).ConfigureAwait(true))
+                {
+                    SetMessage("Not paired: nobody signed in.", true);
+                    return;
+                }
+
+                HarborPairing pairing = await _Session.Person.PairAsync(_Session.Settings.HarborId, _Session.Settings.Name).ConfigureAwait(true);
+                if (pairing.AccessKey == null)
+                {
+                    SetMessage("Not paired. " + pairing.Problem, true);
+                    return;
+                }
+
+                HarborAppSettings paired = _Session.Settings.Clone();
+                paired.AccessKey = pairing.AccessKey;
+                paired.Secret = String.Empty;
+                if (!_Session.ApplySettings(paired, out errors))
+                {
+                    SetMessage("Not paired. " + String.Join("\n", errors), true);
+                    return;
+                }
+
+                Load(_Session.Settings);
+                SetMessage("Paired. This Harbor now connects with its own credential" + (_Session.Window.IsLinkRunning ? "." : ". Choose Connect in the main window."), false);
+            }
+            finally
+            {
+                _Pair.IsEnabled = true;
+            }
         }
 
         private async Task RestorePreviousAsync()

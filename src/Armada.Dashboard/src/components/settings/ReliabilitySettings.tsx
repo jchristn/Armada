@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { updateSettings } from '@armada/client';
+import { updateSettings } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
 
 /** Outcome-data routing (RS-8.5, RS-8.6) as the settings API returns it. */

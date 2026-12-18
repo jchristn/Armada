@@ -253,7 +253,8 @@ namespace Armada.Runtimes.Tools
             startInfo.RedirectStandardError = true;
             startInfo.UseShellExecute = false;
             startInfo.CreateNoWindow = true;
-            startInfo.Environment.Remove(DefaultCredentialService.InitialAdminPasswordEnvironmentVariable);
+            startInfo.Environment.Remove(FirstCredentialService.InitialAdminPasswordEnvironmentVariable);
+            startInfo.Environment.Remove(FirstCredentialService.EnrollmentCodeEnvironmentVariable);
 
             if (argv != null && argv.Count > 0)
             {

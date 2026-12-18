@@ -15,7 +15,7 @@ from ..wire import camel_names, utc_text
 T = TypeVar("T", bound="CliPermissionRequestEnumerateRequest")
 
 _WIRE_NAMES = camel_names(
-    "ThreadId",
+    "ConversationId",
     "Order",
     "CreatedAfter",
     "CreatedBefore",
@@ -25,6 +25,7 @@ _WIRE_NAMES = camel_names(
     "FleetId",
     "VesselId",
     "CaptainId",
+    "Employee",
     "VoyageId",
     "MissionId",
     "EventType",
@@ -48,7 +49,7 @@ _WIRE_NAMES = camel_names(
 class CliPermissionRequestEnumerateRequest:
     """
     Attributes:
-        thread_id (None | str | Unset):
+        conversation_id (None | str | Unset):
         order (EnumerationOrderEnum | Unset):
         created_after (datetime.datetime | None | Unset):
         created_before (datetime.datetime | None | Unset):
@@ -58,6 +59,7 @@ class CliPermissionRequestEnumerateRequest:
         fleet_id (None | str | Unset):
         vessel_id (None | str | Unset):
         captain_id (None | str | Unset):
+        employee (None | str | Unset):
         voyage_id (None | str | Unset):
         mission_id (None | str | Unset):
         event_type (None | str | Unset):
@@ -76,7 +78,7 @@ class CliPermissionRequestEnumerateRequest:
         continuation_token (None | str | Unset):
     """
 
-    thread_id: None | str | Unset = UNSET
+    conversation_id: None | str | Unset = UNSET
     order: EnumerationOrderEnum | Unset = UNSET
     created_after: datetime.datetime | None | Unset = UNSET
     created_before: datetime.datetime | None | Unset = UNSET
@@ -86,6 +88,7 @@ class CliPermissionRequestEnumerateRequest:
     fleet_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     captain_id: None | str | Unset = UNSET
+    employee: None | str | Unset = UNSET
     voyage_id: None | str | Unset = UNSET
     mission_id: None | str | Unset = UNSET
     event_type: None | str | Unset = UNSET
@@ -105,11 +108,11 @@ class CliPermissionRequestEnumerateRequest:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        thread_id: None | str | Unset
-        if isinstance(self.thread_id, Unset):
-            thread_id = UNSET
+        conversation_id: None | str | Unset
+        if isinstance(self.conversation_id, Unset):
+            conversation_id = UNSET
         else:
-            thread_id = self.thread_id
+            conversation_id = self.conversation_id
 
         order: str | Unset = UNSET
         if not isinstance(self.order, Unset):
@@ -170,6 +173,12 @@ class CliPermissionRequestEnumerateRequest:
             captain_id = UNSET
         else:
             captain_id = self.captain_id
+
+        employee: None | str | Unset
+        if isinstance(self.employee, Unset):
+            employee = UNSET
+        else:
+            employee = self.employee
 
         voyage_id: None | str | Unset
         if isinstance(self.voyage_id, Unset):
@@ -272,8 +281,8 @@ class CliPermissionRequestEnumerateRequest:
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if thread_id is not UNSET:
-            field_dict["ThreadId"] = thread_id
+        if conversation_id is not UNSET:
+            field_dict["ConversationId"] = conversation_id
         if order is not UNSET:
             field_dict["Order"] = order
         if created_after is not UNSET:
@@ -292,6 +301,8 @@ class CliPermissionRequestEnumerateRequest:
             field_dict["VesselId"] = vessel_id
         if captain_id is not UNSET:
             field_dict["CaptainId"] = captain_id
+        if employee is not UNSET:
+            field_dict["Employee"] = employee
         if voyage_id is not UNSET:
             field_dict["VoyageId"] = voyage_id
         if mission_id is not UNSET:
@@ -331,14 +342,14 @@ class CliPermissionRequestEnumerateRequest:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
 
-        def _parse_thread_id(data: object) -> None | str | Unset:
+        def _parse_conversation_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(None | str | Unset, data)
 
-        thread_id = _parse_thread_id(d.pop("ThreadId", UNSET))
+        conversation_id = _parse_conversation_id(d.pop("ConversationId", UNSET))
 
         _order = d.pop("Order", UNSET)
         order: EnumerationOrderEnum | Unset
@@ -450,6 +461,15 @@ class CliPermissionRequestEnumerateRequest:
             return cast(None | str | Unset, data)
 
         captain_id = _parse_captain_id(d.pop("CaptainId", UNSET))
+
+        def _parse_employee(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee = _parse_employee(d.pop("Employee", UNSET))
 
         def _parse_voyage_id(data: object) -> None | str | Unset:
             if data is None:
@@ -604,7 +624,7 @@ class CliPermissionRequestEnumerateRequest:
         continuation_token = _parse_continuation_token(d.pop("ContinuationToken", UNSET))
 
         cli_permission_request_enumerate_request = cls(
-            thread_id=thread_id,
+            conversation_id=conversation_id,
             order=order,
             created_after=created_after,
             created_before=created_before,
@@ -614,6 +634,7 @@ class CliPermissionRequestEnumerateRequest:
             fleet_id=fleet_id,
             vessel_id=vessel_id,
             captain_id=captain_id,
+            employee=employee,
             voyage_id=voyage_id,
             mission_id=mission_id,
             event_type=event_type,

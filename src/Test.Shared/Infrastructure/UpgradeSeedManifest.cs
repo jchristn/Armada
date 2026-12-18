@@ -297,5 +297,15 @@ namespace Test.Shared.Infrastructure
         /// Tenant of the seeded captain and usage snapshot.
         /// </summary>
         public string CaptainTenantId { get; set; } = "";
+
+        /// <summary>
+        /// Name of the persona seeded in both ten_system and default.
+        /// </summary>
+        public string TwinPersonaName { get; set; } = "";
+
+        /// <summary>
+        /// Name of the pipeline seeded in both ten_system and default.
+        /// </summary>
+        public string TwinPipelineName { get; set; } = "";
     }
 }

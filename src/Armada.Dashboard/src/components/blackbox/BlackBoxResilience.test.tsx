@@ -10,13 +10,13 @@ import {
   listBlackBoxObjects,
   listMissionBlackBoxEntries,
   listVessels,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { BlackBoxEntry, BlackBoxResilienceGap } from '@armada/client/types/blackbox';
+import type { BlackBoxEntry, BlackBoxResilienceGap } from 'armada-ai-client/types/blackbox';
 import { findArmadaVessel, proposedChangeBrief, topProposedChange } from '../../lib/blackboxResilience';
 import { blackBoxAttemptsFixture, blackBoxEntryFixture, blackBoxResilienceFixture, page } from '../../test/fixtures/blackbox';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   addBlackBoxNote: vi.fn(),
   applyBlackBoxRecommendation: vi.fn(),
   downloadBlackBox: vi.fn(),
@@ -83,7 +83,7 @@ function renderPanel() {
     <MemoryRouter initialEntries={['/missions/msn_1']}>
       <Routes>
         <Route path="/missions/:id" element={<BlackBoxPanel missionId="msn_1" />} />
-        <Route path="/ask" element={<WhereAmI />} />
+        <Route path="/executives" element={<WhereAmI />} />
         <Route path="/dispatch" element={<WhereAmI />} />
       </Routes>
     </MemoryRouter>,
@@ -161,13 +161,13 @@ describe('Armada resilience section', () => {
     expect(state.prompt).toContain('Restore the worktree.');
   });
 
-  it('falls back to Ask Armada when there is no Armada vessel', async () => {
+  it('falls back to an executive when there is no Armada vessel', async () => {
     vi.mocked(getMissionBlackBox).mockResolvedValue(inScopeEntry(true));
     vi.mocked(listVessels).mockResolvedValue(page([{ id: 'vsl_app', name: 'api-server', repoUrl: 'https://github.com/o/api' }]) as never);
     renderPanel();
     fireEvent.click(await screen.findByTestId('blackbox-draft-armada-fix'));
     const where = await screen.findByTestId('where');
-    expect(where.textContent).toMatch(/^\/ask\?prompt=/);
+    expect(where.textContent).toMatch(/^\/executives\?prompt=/);
     expect(decodeURIComponent(where.textContent!)).toContain('Draft an Armada fix mission for black box entry bbx_2');
     expect(decodeURIComponent(where.textContent!)).toContain('Recreate a missing dock worktree');
   });

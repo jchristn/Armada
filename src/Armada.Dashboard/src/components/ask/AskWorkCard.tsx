@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { AskMissionSnapshot, AskTargetSnapshot, AskTrackedWork, AskWorkSnapshot } from '@armada/client/types/models';
+import type { TrackedWorkMissionSnapshot, TrackedWorkTargetSnapshot, TrackedWork, TrackedWorkSnapshot } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import StatusBadge from '../shared/StatusBadge';
 import { entityTypeLabel, isFailedChildStatus, isWorkActive, statusCounts, workProgress, workRoute } from '../../lib/askWork';
@@ -12,13 +12,13 @@ export function useEntityTypeLabel(): (entityType: string | null | undefined) =>
 }
 
 interface AskWorkCardProps {
-  work: AskTrackedWork | null;
-  snapshot: AskWorkSnapshot | null;
+  work: TrackedWork | null;
+  snapshot: TrackedWorkSnapshot | null;
   /** Visually emphasize the card briefly after the work strip scrolls to it. */
   highlighted?: boolean;
 }
 
-function MissionRow({ mission }: { mission: AskMissionSnapshot }) {
+function MissionRow({ mission }: { mission: TrackedWorkMissionSnapshot }) {
   const { t } = useLocale();
   const failed = isFailedChildStatus(mission.status);
   return (
@@ -90,7 +90,7 @@ function MissionRow({ mission }: { mission: AskMissionSnapshot }) {
   );
 }
 
-function TargetRow({ target }: { target: AskTargetSnapshot }) {
+function TargetRow({ target }: { target: TrackedWorkTargetSnapshot }) {
   const { t } = useLocale();
   const failed = isFailedChildStatus(target.status);
   return (
@@ -119,7 +119,7 @@ function TargetRow({ target }: { target: AskTargetSnapshot }) {
 /**
  * The live card for one tracked item (voyage, mission, fleet action run, job, import batch): status, a progress
  * bar, counts by status, and per-mission / per-target rows linking to the normal detail pages. Updated in place
- * from `ask.work` events. A black box entry shows its summary, conflicts, recovery paths and follow-ups instead.
+ * from `conversation.work` events. A black box entry shows its summary, conflicts, recovery paths and follow-ups instead.
  */
 export default function AskWorkCard({ work, snapshot, highlighted }: AskWorkCardProps) {
   const { t, formatRelativeTime } = useLocale();

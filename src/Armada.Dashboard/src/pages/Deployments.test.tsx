@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Deployments from './Deployments';
-import { listDeployments, listEnvironments, listReleases, listVessels, listWorkflowProfiles } from '@armada/client';
+import { listDeployments, listEnvironments, listReleases, listVessels, listWorkflowProfiles } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   createDeployment: vi.fn(),
   deleteDeployment: vi.fn(),
   listDeployments: vi.fn(),

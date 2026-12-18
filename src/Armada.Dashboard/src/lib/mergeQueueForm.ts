@@ -1,4 +1,4 @@
-import type { MergeEntry } from '@armada/client/types/models';
+import type { MergeEntry } from 'armada-ai-client/types/models';
 
 /** The Enqueue Merge form. */
 export interface EnqueueMergeForm {

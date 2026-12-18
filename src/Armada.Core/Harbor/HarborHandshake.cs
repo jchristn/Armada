@@ -69,6 +69,12 @@ namespace Armada.Core.Harbor
         /// </summary>
         public string? JobOutboxEpoch { get; set; } = null;
 
+        /// <summary>
+        /// The computer and account the Harbor runs under, or null from a Harbor that predates the field. The Admiral works
+        /// out the containment level from it (docs/CONTAINMENT.md).
+        /// </summary>
+        public HostIdentity? Host { get; set; } = null;
+
         #endregion
     }
 }

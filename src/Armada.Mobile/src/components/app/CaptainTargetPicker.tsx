@@ -1,8 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { listCaptains, listHarbors, listRuntimeLogins } from '@armada/client';
-import { listAll } from '@armada/client/paging';
+import { listCaptains, listHarbors, listRuntimeLogins } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import {
   CAPTAIN_TARGET_MODE_HINT, CAPTAIN_TARGET_MODE_TEXT, CAPTAIN_TARGET_MODES, STRICT_TOOLTIP, changeTargetMode, targetDraftError,
   type CaptainTargetDraft, type CaptainTargetMode,
@@ -10,7 +10,7 @@ import {
 import { summarizePreview } from '@dashboard/lib/captainTargetPreview';
 import { HARNESS_RUNTIMES, LOGIN_STATUS_TEXT, captainLoginText, loginHostLabel, loginIdentity, runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { useCaptainTargetPreview } from '@dashboard/lib/useCaptainTargetPreview';
-import type { Captain, Harbor, RuntimeLogin } from '@armada/client/types/models';
+import type { Captain, Harbor, RuntimeLogin } from 'armada-ai-client/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
 import { targetBlockAdvice, type CaptainSelectionPreviewWithCounts } from '../../screens/captains/logins/loginsMobile';
 import { useTheme } from '../../theme/ThemeContext';

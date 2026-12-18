@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import CaptainPicker from './CaptainPicker';
 import CaptainTierBadge from './CaptainTierBadge';
 import FallbackTierSelect from './FallbackTierSelect';
-import type { Captain } from '@armada/client/types/models';
+import type { Captain } from 'armada-ai-client/types/models';
 
 vi.mock('../../context/LocaleContext', () => ({
   useLocale: () => ({ t: (text: string, vars?: Record<string, string | number>) => (vars ? text.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k])) : text) }),

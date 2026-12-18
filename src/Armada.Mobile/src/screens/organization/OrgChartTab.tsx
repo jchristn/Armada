@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getOrganizationTree } from '@armada/client';
-import { fetchAllPages } from '@armada/client/paging';
+import { getOrganizationTree } from 'armada-ai-client';
+import { fetchAllPages } from 'armada-ai-client/paging';
 import { MasterDetail, useSelection } from '../../components/resource/Hub';
 import { ResourceList } from '../../components/resource/ResourceList';
 import { ResourceRow } from '../../components/resource/ResourceRow';

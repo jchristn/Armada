@@ -1,5 +1,5 @@
 /*
- * The Conversations view: Ask Armada's conversation list, as on the dashboard's Ask page. Pinned conversations come
+ * The Conversations view: your conversations with executives, as on the dashboard's executive page. Pinned conversations come
  * first, then the most recent; each row shows its unread count and age, its summary on hover, and the one open in the
  * chat is marked. Rows open in the chat on click; their menus rename, pin, archive, mark read or unread, summarize
  * and delete (several at once with multi-select). The title bar starts a new conversation, searches, and shows or
@@ -8,14 +8,15 @@
 
 import * as vscode from 'vscode';
 import {
-  deleteAskThreads,
-  enumerateAskThreads,
-  markAskThreadRead,
-  markAskThreadUnread,
-  summarizeAskThread,
-  updateAskThread,
-} from '@armada/client';
-import type { AskThread } from '@armada/client/types/models';
+  deleteConversations,
+  enumerateConversations,
+  markConversationRead,
+  markConversationUnread,
+  summarizeConversation,
+  updateConversation,
+} from 'armada-ai-client';
+import type { Conversation } from 'armada-ai-client/types/models';
+import { t } from '../../i18n';
 import { formatAge } from '../../util/format';
 
 /** View id (package.json contributes.views.armada). */
@@ -26,16 +27,16 @@ const PAGE_SIZE = 100;
 
 /** What the view needs from the chat. */
 export interface ConversationsChat {
-  readonly threadId: string | null;
+  readonly conversationId: string | null;
   readonly onDidChangeThread: vscode.Event<string | null>;
-  openConversation(threadId: string): Promise<void>;
+  openConversation(conversationId: string): Promise<void>;
   newConversation(): Promise<void>;
-  threadUpdated(thread: AskThread): void;
+  threadUpdated(thread: Conversation): void;
   threadsDeleted(ids: string[]): Promise<void>;
 }
 
 /** The tree item for a conversation (pure, for tests). */
-export function conversationItem(thread: AskThread, openId: string | null, now: Date = new Date()): vscode.TreeItem {
+export function conversationItem(thread: Conversation, openId: string | null, now: Date = new Date()): vscode.TreeItem {
   const item = new vscode.TreeItem(thread.title || 'Conversation', vscode.TreeItemCollapsibleState.None);
   item.id = `conversation:${thread.id}`;
   const open = thread.id === openId;
@@ -62,12 +63,12 @@ function escapeMarkdown(text: string): string {
 }
 
 /** The Conversations tree. */
-export class ConversationsTreeProvider implements vscode.TreeDataProvider<AskThread>, vscode.Disposable {
+export class ConversationsTreeProvider implements vscode.TreeDataProvider<Conversation>, vscode.Disposable {
   private readonly _Chat: ConversationsChat;
   private readonly _IsConnected: () => boolean;
-  private readonly _OnDidChange = new vscode.EventEmitter<AskThread | undefined>();
+  private readonly _OnDidChange = new vscode.EventEmitter<Conversation | undefined>();
   private readonly _Subscriptions: vscode.Disposable[] = [];
-  private _Threads: AskThread[] = [];
+  private _Threads: Conversation[] = [];
   private _HasMore = false;
   private _Loading: Promise<void> | undefined;
   private _Loaded = false;
@@ -75,7 +76,7 @@ export class ConversationsTreeProvider implements vscode.TreeDataProvider<AskThr
   private _Search = '';
   private _IncludeArchived = false;
 
-  public readonly onDidChangeTreeData: vscode.Event<AskThread | undefined> = this._OnDidChange.event;
+  public readonly onDidChangeTreeData: vscode.Event<Conversation | undefined> = this._OnDidChange.event;
 
   /**
    * @throws Error when chat is missing.
@@ -108,7 +109,7 @@ export class ConversationsTreeProvider implements vscode.TreeDataProvider<AskThr
   }
 
   /** The listed conversations. */
-  public get threads(): AskThread[] {
+  public get threads(): Conversation[] {
     return this._Threads;
   }
 
@@ -135,7 +136,7 @@ export class ConversationsTreeProvider implements vscode.TreeDataProvider<AskThr
     if (this._Loading) return this._Loading;
     this._Loading = (async () => {
       try {
-        const page = await enumerateAskThreads({ maxResults: PAGE_SIZE, search: this._Search || undefined, includeArchived: this._IncludeArchived });
+        const page = await enumerateConversations({ maxResults: PAGE_SIZE, search: this._Search || undefined, includeArchived: this._IncludeArchived });
         this._Threads = page.objects ?? [];
         this._HasMore = (page.totalRecords ?? this._Threads.length) > this._Threads.length;
         this._Error = undefined;
@@ -151,7 +152,7 @@ export class ConversationsTreeProvider implements vscode.TreeDataProvider<AskThr
   }
 
   /** Replaces one conversation in the list (a live ask.thread event or an edit made here). */
-  public upsert(thread: AskThread): void {
+  public upsert(thread: Conversation): void {
     const index = this._Threads.findIndex((t) => t.id === thread.id);
     const hidden = thread.archived && !this._IncludeArchived;
     if (index < 0) {
@@ -169,14 +170,14 @@ export class ConversationsTreeProvider implements vscode.TreeDataProvider<AskThr
     this._OnDidChange.fire(undefined);
   }
 
-  public getChildren(element?: AskThread): AskThread[] {
+  public getChildren(element?: Conversation): Conversation[] {
     if (element || !this._IsConnected()) return [];
     if (!this._Loaded) void this.reload();
     return this._Threads;
   }
 
-  public getTreeItem(thread: AskThread): vscode.TreeItem {
-    return conversationItem(thread, this._Chat.threadId);
+  public getTreeItem(thread: Conversation): vscode.TreeItem {
+    return conversationItem(thread, this._Chat.conversationId);
   }
 
   public dispose(): void {
@@ -186,7 +187,7 @@ export class ConversationsTreeProvider implements vscode.TreeDataProvider<AskThr
 }
 
 /** The view, its title-bar state and the conversation commands. */
-export function registerConversations(chat: ConversationsChat, isConnected: () => boolean, onConnectionChange: vscode.Event<unknown>, onThreadEvent: (listener: (thread: AskThread | null, threadId: string) => void) => vscode.Disposable): vscode.Disposable[] {
+export function registerConversations(chat: ConversationsChat, isConnected: () => boolean, onConnectionChange: vscode.Event<unknown>, onThreadEvent: (listener: (thread: Conversation | null, conversationId: string) => void) => vscode.Disposable): vscode.Disposable[] {
   const tree = new ConversationsTreeProvider(chat, isConnected);
   const view = vscode.window.createTreeView(CONVERSATIONS_VIEW_ID, { treeDataProvider: tree, canSelectMany: true });
   const updateView = (): void => {
@@ -201,9 +202,9 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
   updateView();
 
   // The selected rows when a menu command runs on a multi-selection, else the row it ran on.
-  const targets = (item: unknown, selected: unknown): AskThread[] => {
-    if (Array.isArray(selected) && selected.length) return selected as AskThread[];
-    if (item && typeof item === 'object' && typeof (item as AskThread).id === 'string') return [item as AskThread];
+  const targets = (item: unknown, selected: unknown): Conversation[] => {
+    if (Array.isArray(selected) && selected.length) return selected as Conversation[];
+    if (item && typeof item === 'object' && typeof (item as Conversation).id === 'string') return [item as Conversation];
     return view.selection.length ? [...view.selection] : [];
   };
   const run = async (label: string, work: () => Promise<void>): Promise<void> => {
@@ -213,8 +214,8 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
       void vscode.window.showErrorMessage(`Armada: ${label} failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
-  const update = async (thread: AskThread, patch: Parameters<typeof updateAskThread>[1]): Promise<void> => {
-    const updated = { ...thread, ...patch, ...(await updateAskThread(thread.id, patch)) } as AskThread;
+  const update = async (thread: Conversation, patch: Parameters<typeof updateConversation>[1]): Promise<void> => {
+    const updated = { ...thread, ...patch, ...(await updateConversation(thread.id, patch)) } as Conversation;
     tree.upsert(updated);
     chat.threadUpdated(updated);
   };
@@ -223,7 +224,7 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
   };
 
   register('armada.conversations.open', async (arg) => {
-    const id = typeof arg === 'string' ? arg : (arg as AskThread | undefined)?.id;
+    const id = typeof arg === 'string' ? arg : (arg as Conversation | undefined)?.id;
     if (!id) return;
     await chat.openConversation(id);
     const thread = tree.threads.find((t) => t.id === id);
@@ -232,7 +233,7 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
   register('armada.conversations.new', () => chat.newConversation());
   register('armada.conversations.refresh', () => tree.reload());
   register('armada.conversations.search', async () => {
-    const search = await vscode.window.showInputBox({ title: 'Ask Armada: search conversations', prompt: 'Titles, summaries and messages (empty lists every conversation)', value: tree.search });
+    const search = await vscode.window.showInputBox({ title: t('Search conversations'), prompt: 'Titles, summaries and messages (empty lists every conversation)', value: tree.search });
     if (search !== undefined) await tree.setSearch(search);
   });
   register('armada.conversations.clearSearch', () => tree.setSearch(''));
@@ -249,24 +250,24 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
     ['armada.conversations.unpin', 'Unpin', { pinned: false }],
     ['armada.conversations.archive', 'Archive', { archived: true }],
     ['armada.conversations.unarchive', 'Unarchive', { archived: false }],
-  ] as Array<[string, string, Parameters<typeof updateAskThread>[1]]>) {
+  ] as Array<[string, string, Parameters<typeof updateConversation>[1]]>) {
     register(id, (item, selected) => run(label, async () => {
       for (const thread of targets(item, selected)) await update(thread, patch);
     }));
   }
   register('armada.conversations.markRead', (item, selected) => run('Mark read', async () => {
     for (const thread of targets(item, selected)) {
-      await markAskThreadRead(thread.id);
+      await markConversationRead(thread.id);
       tree.upsert({ ...thread, unreadCount: 0 });
     }
   }));
   register('armada.conversations.markUnread', (item, selected) => run('Mark unread', async () => {
-    for (const thread of targets(item, selected)) tree.upsert({ ...thread, ...(await markAskThreadUnread(thread.id)) });
+    for (const thread of targets(item, selected)) tree.upsert({ ...thread, ...(await markConversationUnread(thread.id)) });
   }));
   register('armada.conversations.summarize', (item) => run('Summarize', async () => {
     const thread = targets(item, undefined)[0];
     if (!thread) return;
-    await summarizeAskThread(thread.id);
+    await summarizeConversation(thread.id);
     void vscode.window.showInformationMessage(`Armada: summarizing "${thread.title || 'Conversation'}". The summary shows when you hover over it in Conversations.`);
   }));
   register('armada.conversations.delete', (item, selected) => run('Delete', async () => {
@@ -275,7 +276,7 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
     const what = threads.length === 1 ? `the conversation "${threads[0].title || 'Conversation'}"` : `${threads.length} conversations`;
     if ((await vscode.window.showWarningMessage(`Delete ${what}? This cannot be undone.`, { modal: true }, 'Delete')) !== 'Delete') return;
     const ids = threads.map((t) => t.id);
-    await deleteAskThreads(ids);
+    await deleteConversations(ids);
     tree.remove(ids);
     await chat.threadsDeleted(ids);
   }));

@@ -1,6 +1,8 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
+    using System.Text.Json.Serialization;
     using Armada.Core.Enums;
 
     /// <summary>
@@ -12,6 +14,12 @@ namespace Armada.Core.Models
         /// Tenant scope or filter.
         /// </summary>
         public string? TenantId { get; set; } = null;
+
+        /// <summary>
+        /// Server-set filter: ids to leave out, applied before counting. Never read from a request.
+        /// </summary>
+        [JsonIgnore]
+        internal IReadOnlyCollection<string>? ExcludeIds { get; set; } = null;
 
         /// <summary>
         /// User scope or filter.

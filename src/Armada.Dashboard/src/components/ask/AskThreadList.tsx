@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { AskThread } from '@armada/client/types/models';
+import type { Conversation } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import ActionMenu, { type ActionMenuItem } from '../shared/ActionMenu';
 import { isThreadReplying, isThreadWorking, type ThreadActivityMap } from '../../lib/askThreads';
 
 export interface AskThreadListProps {
-  threads: AskThread[];
+  threads: Conversation[];
   selectedId: string | null;
   activity: ThreadActivityMap;
   loading: boolean;
@@ -14,23 +14,26 @@ export interface AskThreadListProps {
   onSearchChange: (value: string) => void;
   includeArchived: boolean;
   onIncludeArchivedChange: (value: boolean) => void;
+  /** Lists what other people shared in this office, instead of the person's own conversations. */
+  sharedList: boolean;
+  onSharedListChange: (value: boolean) => void;
   hasMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
   onRefresh?: () => void;
-  onSelect: (thread: AskThread) => void;
+  onSelect: (thread: Conversation) => void;
   onNew: () => void;
-  onRename: (thread: AskThread, title: string) => void;
-  onTogglePin: (thread: AskThread) => void;
-  onSummarize: (thread: AskThread) => void;
-  onToggleArchive: (thread: AskThread) => void;
-  onMarkRead: (thread: AskThread) => void;
-  onMarkUnread: (thread: AskThread) => void;
-  onDelete: (thread: AskThread) => void;
+  onRename: (thread: Conversation, title: string) => void;
+  onTogglePin: (thread: Conversation) => void;
+  onSummarize: (thread: Conversation) => void;
+  onToggleArchive: (thread: Conversation) => void;
+  onMarkRead: (thread: Conversation) => void;
+  onMarkUnread: (thread: Conversation) => void;
+  onDelete: (thread: Conversation) => void;
   /** IDs of the conversations ticked for a bulk delete (kept by the page). */
   selectedIds: string[];
-  onToggleSelected: (thread: AskThread, selected: boolean) => void;
-  onSelectAll: (threads: AskThread[]) => void;
+  onToggleSelected: (thread: Conversation, selected: boolean) => void;
+  onSelectAll: (threads: Conversation[]) => void;
   onClearSelection: () => void;
   onDeleteSelected: () => void;
   /** Shown in the drawer on narrow screens. */
@@ -45,7 +48,7 @@ export interface AskThreadListProps {
  */
 export default function AskThreadList(props: AskThreadListProps) {
   const {
-    threads, selectedId, activity, loading, error, search, onSearchChange, includeArchived, onIncludeArchivedChange,
+    threads, selectedId, activity, loading, error, search, onSearchChange, includeArchived, onIncludeArchivedChange, sharedList, onSharedListChange,
     hasMore, onLoadMore, onRetry, onRefresh, onSelect, onNew, onRename, onTogglePin, onSummarize, onToggleArchive, onMarkRead, onMarkUnread, onDelete, onClose,
     selectedIds, onToggleSelected, onSelectAll, onClearSelection, onDeleteSelected,
   } = props;
@@ -67,12 +70,12 @@ export default function AskThreadList(props: AskThreadListProps) {
     if (renamingId) renameRef.current?.select();
   }, [renamingId]);
 
-  function startRename(thread: AskThread) {
+  function startRename(thread: Conversation) {
     setRenamingId(thread.id);
     setRenameValue(thread.title || '');
   }
 
-  function commitRename(thread: AskThread) {
+  function commitRename(thread: Conversation) {
     const value = renameValue.trim();
     setRenamingId(null);
     if (value && value !== thread.title) onRename(thread, value);
@@ -92,7 +95,7 @@ export default function AskThreadList(props: AskThreadListProps) {
     rows[next].focus();
   }
 
-  function menuItems(thread: AskThread): ActionMenuItem[] {
+  function menuItems(thread: Conversation): ActionMenuItem[] {
     return [
       { label: 'Rename', onClick: () => startRename(thread) },
       thread.pinned
@@ -150,7 +153,11 @@ export default function AskThreadList(props: AskThreadListProps) {
           <input type="checkbox" title={t('Also list archived conversations. Archiving hides a conversation without deleting it; old inactive ones are archived automatically.')} checked={includeArchived} onChange={(e) => onIncludeArchivedChange(e.target.checked)} />
           {t('Show archived')}
         </label>
-        {threads.length > 0 && (
+        <label className="ask-threads-archived" title={t('List the conversations that other people of this office share with you, instead of your own.')}>
+          <input type="checkbox" checked={sharedList} onChange={(e) => onSharedListChange(e.target.checked)} />
+          {t('Shared with me')}
+        </label>
+        {threads.length > 0 && !sharedList && (
           <div className="ask-threads-bulk">
             <label className="ask-threads-select-all" title={t('Select all')}>
               <input
@@ -192,7 +199,7 @@ export default function AskThreadList(props: AskThreadListProps) {
 
       {!error && !loading && threads.length === 0 && (
         <p className="ask-threads-empty text-dim">
-          {search.trim() ? t('No conversations match your search.') : t('No conversations yet. Start one to ask a question or kick off work.')}
+          {search.trim() ? t('No conversations match your search.') : sharedList ? t('Nobody in this office shares a conversation with you.') : t('No conversations yet. Start one to ask a question or kick off work.')}
         </p>
       )}
 
@@ -205,7 +212,7 @@ export default function AskThreadList(props: AskThreadListProps) {
           const title = thread.title || t('New conversation');
           return (
             <li key={thread.id} className={`ask-thread-item${selected ? ' is-selected' : ''}${unread > 0 ? ' is-unread' : ''}`}>
-              <label className="ask-thread-select" onClick={(e) => e.stopPropagation()}>
+              {!sharedList && <label className="ask-thread-select" onClick={(e) => e.stopPropagation()}>
                 <input
                   type="checkbox"
                   checked={selectedIds.includes(thread.id)}
@@ -213,7 +220,7 @@ export default function AskThreadList(props: AskThreadListProps) {
                   onClick={(e) => e.stopPropagation()}
                   onChange={(e) => onToggleSelected(thread, e.target.checked)}
                 />
-              </label>
+              </label>}
               {renamingId === thread.id ? (
                 <form className="ask-thread-rename" onSubmit={(e) => { e.preventDefault(); commitRename(thread); }}>
                   <input
@@ -253,6 +260,7 @@ export default function AskThreadList(props: AskThreadListProps) {
                       </span>
                     )}
                     {!working && replying && <span className="ask-thread-working" title={t('The captain is writing a reply in this conversation.')}>{t('Replying...')}</span>}
+                    {thread.shared && !sharedList && <span className="ask-thread-archived-tag" title={t('The people of this office can read it.')}>{t('Shared')}</span>}
                     {thread.archived && <span className="ask-thread-archived-tag" title={t('Archived: hidden from the list unless Show archived is on. Unarchive it from its menu.')}>{t('Archived')}</span>}
                     <span className="ask-thread-time">
                       {thread.lastMessageUtc ? formatRelativeTime(thread.lastMessageUtc) : ''}
@@ -260,7 +268,7 @@ export default function AskThreadList(props: AskThreadListProps) {
                   </span>
                 </button>
               )}
-              <ActionMenu id={`ask-thread-${thread.id}`} items={menuItems(thread)} triggerLabel={t('Actions for {{title}}', { title })} />
+              {!sharedList && <ActionMenu id={`ask-thread-${thread.id}`} items={menuItems(thread)} triggerLabel={t('Actions for {{title}}', { title })} />}
             </li>
           );
         })}

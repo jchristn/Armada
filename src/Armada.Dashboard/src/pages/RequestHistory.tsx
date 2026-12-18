@@ -8,14 +8,14 @@ import {
   getRequestHistoryEntry,
   getRequestHistorySummary,
   listRequestHistory,
-} from '@armada/client';
-import { pageCount } from '@armada/client/paging';
+} from 'armada-ai-client';
+import { pageCount } from 'armada-ai-client/paging';
 import type {
   RequestHistoryEntry,
   RequestHistoryQuery,
   RequestHistoryRecord,
   RequestHistorySummaryResult,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { deleteMatchingRequestHistoryTitle } from '../lib/deleteProgress';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';

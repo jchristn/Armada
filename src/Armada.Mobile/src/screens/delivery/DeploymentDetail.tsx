@@ -3,10 +3,13 @@ import { useState } from 'react';
 import {
   approveDeployment, createDeployment, deleteDeployment, denyDeployment, getDeployment, listRunbookExecutions, rollbackDeployment,
   syncGitHubActions, updateDeployment, verifyDeployment,
-} from '@armada/client';
-import type { Deployment, RunbookExecution } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Deployment, RunbookExecution } from 'armada-ai-client/types/models';
 import { deploymentApprovalLabel } from '@dashboard/lib/deploymentApprovalLabel';
+import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { useAuth } from '../../auth/AuthContext';
+import { DecisionStatus } from '../../components/approvals/DecisionStatus';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet } from '../../components/resource/FormSheet';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
@@ -15,9 +18,10 @@ import { AppText } from '../../components/ui/AppText';
 import { Button } from '../../components/ui/Button';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useLocale } from '../../i18n/LocaleContext';
+import { useApprovals } from '../../notifications/ApprovalsContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { param, prefillQuery } from '../../resource/links';
-import { ALL, useNameMap, useVessels } from '../../resource/lookups';
+import { useNameMap, useVessels } from '../../resource/lookups';
 import { statusBadge } from '../../resource/status';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { useEnvironments, useReleases, useWorkflowProfiles } from './deliveryLookups';
@@ -47,6 +51,7 @@ export function DeploymentDetailView({ id, embedded, onDeleted, onChanged }: Dep
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const { isAdmin, isTenantAdmin } = useAuth();
   const { pushToast } = useNotifications();
+  const { decide, decisionFor } = useApprovals();
   const router = useRouter();
   const canManage = isAdmin || isTenantAdmin;
   const vessels = useVessels();
@@ -63,7 +68,7 @@ export function DeploymentDetailView({ id, embedded, onDeleted, onChanged }: Dep
   const { data, loading, refreshing, error, reload, refresh, setData } = useLoad<DeploymentData>(async () => {
     const [deployment, executions] = await Promise.all([
       getDeployment(id),
-      listRunbookExecutions({ ...ALL, deploymentId: id }).then((r) => r.objects ?? []).catch(() => [] as RunbookExecution[]),
+      listAll(listRunbookExecutions, { deploymentId: id }).then((r) => r.objects ?? []).catch(() => [] as RunbookExecution[]),
     ]);
     return { deployment, executions };
   }, [id], { live: ['deployment.', 'runbook-execution.', 'check-run.'], fallbackError: t('Failed to load deployment.') });
@@ -95,12 +100,19 @@ export function DeploymentDetailView({ id, embedded, onDeleted, onChanged }: Dep
       confirmLabel: labels[action],
       danger: action === 'deny' || action === 'rollback',
       onConfirm: async () => {
+        if (action === 'approve' || action === 'deny') {
+          const updated = await decide({
+            kind: INBOX_KINDS.deploymentApproval, itemId: d.id, title: approvalLabel, path: `/deployments/${encodeURIComponent(d.id)}`,
+            done: action === 'approve' ? t('Approved "{{title}}".', { title: approvalLabel }) : t('Denied "{{title}}".', { title: approvalLabel }),
+            send: () => (action === 'approve' ? approveDeployment(d.id) : denyDeployment(d.id)),
+          });
+          if (updated) setDeployment(updated);
+          else void reload();
+          onChanged?.();
+          return;
+        }
         try {
-          let updated: Deployment;
-          if (action === 'approve') updated = await approveDeployment(d.id);
-          else if (action === 'deny') updated = await denyDeployment(d.id);
-          else if (action === 'verify') updated = await verifyDeployment(d.id);
-          else updated = await rollbackDeployment(d.id);
+          const updated = action === 'verify' ? await verifyDeployment(d.id) : await rollbackDeployment(d.id);
           setDeployment(updated);
           pushToast('success', t('Deployment "{{title}}" updated.', { title: updated.title }));
           onChanged?.();
@@ -185,6 +197,7 @@ export function DeploymentDetailView({ id, embedded, onDeleted, onChanged }: Dep
           </>
         )}
       />
+      <DecisionStatus decision={decisionFor(INBOX_KINDS.deploymentApproval, d.id)} />
       <ActionBar>
         {canManage && d.status === 'PendingApproval' ? (
           <>

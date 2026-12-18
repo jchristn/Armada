@@ -40,18 +40,28 @@ namespace Test.Shared.Suites.Client
                     Owner = new TenantOwnerRequest { Email = email, FirstName = "Con", LastName = "Tract", Password = "Contract-Pass-1234" },
                     CreateCredential = true
                 };
-                TenantCreateResult created = (await c.Tenants.CreateAsync(request, "contract-" + suffix))!;
-                TenantCreateResult replay = (await c.Tenants.CreateAsync(request, "contract-" + suffix))!;
+                using ArmadaClient bearer = new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { BearerToken = fx.AdminToken });
+                ArmadaApiException refused = await ClientContract.ExpectErrorAsync(() => bearer.Tenants.CreateAsync(request, "contract-" + suffix), "a token makes no token", 403, 403);
+                AssertEqual(Armada.Core.Models.ActRefusal.PersonOnly, refused.Code);
+                using ArmadaClient person = new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { Token = fx.Admin.Session, Elevation = fx.Admin.Elevation });
+                TenantCreateResult created = (await person.Tenants.CreateAsync(request, "contract-" + suffix))!;
+                TenantCreateResult replay = (await person.Tenants.CreateAsync(request, "contract-" + suffix))!;
                 AssertEqual(created.Id, replay.Id, "idempotent replay");
                 AssertNotNull(created.Credential, "credential");
 
-                TenantEntitlements set = (await c.Tenants.SetEntitlementsAsync(created.Id, new TenantEntitlements { PlanName = "Contract", MaxUsers = 5 }))!;
-                AssertEqual(5, set.MaxUsers);
+                TenantEntitlements set = (await c.Tenants.SetEntitlementsAsync(created.Id, new TenantEntitlements { PlanName = "Contract", MaxUsers = 5, MaxEmployees = 6, MaxExecutives = 7 }))!;
+                AssertTrue(set.MaxUsers == 5 && set.MaxEmployees == 6 && set.MaxExecutives == 7, "limits");
                 TenantEntitlements read = (await c.Tenants.GetEntitlementsAsync(created.Id))!;
                 AssertEqual("Contract", read.PlanName);
 
                 TenantUsageSummary usage = (await c.Tenants.GetUsageAsync(created.Id, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddMinutes(1)))!;
                 AssertEqual(1L, usage.Users, "owner counted");
+
+                AccountNotice notice = await fx.Server.Database.AccountNotices.CreateAsync(new AccountNotice { TenantId = created.Id, UserId = created.OwnerUserId!, Email = email, Recipients = new List<string> { email } });
+                AssertTrue((await c.Users.ListAccountNoticesAsync(true))!.Objects.Any(n => n.Id == notice.Id), "unsent");
+                AssertNotNull((await c.Users.MarkAccountNoticeSentAsync(notice.Id))!.SentUtc, "marked");
+                AssertFalse((await c.Users.ListAccountNoticesAsync(true))!.Objects.Any(n => n.Id == notice.Id), "no longer unsent");
+                AssertTrue((await c.Users.EnumerateAccountNoticesAsync())!.Objects.Any(n => n.Id == notice.Id), "kept");
 
                 TenantExport export = (await c.Tenants.StartExportAsync(created.Id))!;
                 MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromSeconds(30));

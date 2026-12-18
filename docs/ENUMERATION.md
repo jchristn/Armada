@@ -29,7 +29,7 @@ Give `MaxResults`, then the `ContinuationToken` of the last result to read on. U
 `MaxResults` has a default and bounds for each list: normally 10 (`CollectionLimits.DefaultPageSize`), minimum 1,
 maximum 1000. A value outside the range is normalized to the nearest
 bound, on REST, MCP, the WebSocket and the CLI alike, and the result shows the size used. The maximum is stated once, as
-`CollectionLimits.MaxPageSize`; the lists with a lower one are usage snapshots, gate reports and Ask threads (100), Ask
+`CollectionLimits.MaxPageSize`; the lists with a lower one are usage snapshots, gate reports and conversations (100), Ask
 messages (200), the targets of one fleet action (500), black box resilience gaps (50) and pages read from GitHub (100). A
 querystring number that is not a whole number is refused with `PagingValueInvalid`. `Skip` below 0
 becomes 0. A page past the end returns an empty `Objects` with accurate totals.
@@ -147,9 +147,9 @@ errors) and `E2E.CollectionSurface` pass.
 | REST `GET /api/v1/missions/{id}`: `PlaybookSnapshots`, `AssignmentBlocker.BlockingMissionIds`, `.Captains` | Snapshots limited (one per selected playbook, at most 256); blocker lists the first 25 with `BlockingMissionCount` and `CaptainCount` | `MissionAssignmentBlocker.SetBlockingMissions`, `E2E.WorkBounds/dispatch_limits` |
 | REST `GET /api/v1/missions/{id}/github/pull-request`: reviewers, labels, reviews, comments, checks | Counts on the detail (`ReviewCount`, `CommentCount`, `CheckCount`); reviewers and labels at most 100 with counts; `POST .../github/pull-request/{reviews,comments,checks}/enumerate` page GitHub with `per_page`/`page` | `E2E.GitHubIntegration/github_pull_request_lists_page_from_github` |
 | REST `POST /api/v1/releases/{id}/github/pull-requests/enumerate`: page plus nested PR lists | Paged from the release's links (at most 1000), only the page is read from GitHub; nested lists as above | `GitHubIntegrationService.EnumerateReleasePullRequestsAsync` |
-| REST `GET /api/v1/ask/threads/{id}`, MCP `get_ask_thread`: tracked work, proposals, tool calls, snapshot rows | Extracted: `TrackedWorkCount`, `PendingProposalCount`, `PendingCliPermissionCount`, `ToolCallCount`; `POST .../work/enumerate`, `.../proposals/enumerate`, `.../turn/tool-calls/enumerate`; MCP `list_ask_work`, `list_ask_proposals`, `list_ask_tool_calls` | `Database.BoundedCollections/ask_tracked_work_pages`, `/ask_proposal_pages`, `E2E.BoundedAskPlanning/ask_collections_paged_and_owner_scoped` |
-| REST `GET /api/v1/ask/threads/{id}/work/{workId}`, MCP `get_ask_work`: `Missions`, `Targets` | Extracted: `MissionCount`, `TargetCount`; `POST .../work/{workId}/missions/enumerate`, `.../targets/enumerate`; MCP `list_ask_work_missions`, `list_ask_work_targets` | `E2E.BoundedAskPlanning/ask_collections_paged_and_owner_scoped` |
-| REST `POST /api/v1/ask/threads/{id}/messages/enumerate`, MCP `list_ask_messages`, MCP `send_ask_message`: nested tool calls and snapshots | Extracted: `ToolCallCount`; `POST .../messages/{messageId}/tool-calls/enumerate`; snapshots carry counts only | `Database.BoundedCollections/ask_tool_call_pages_and_counts` |
+| REST `GET /api/v1/conversations/{id}`, MCP `get_conversation`: tracked work, proposals, tool calls, snapshot rows | Extracted: `TrackedWorkCount`, `PendingProposalCount`, `PendingCliPermissionCount`, `ToolCallCount`; `POST .../work/enumerate`, `.../proposals/enumerate`, `.../tool-calls/enumerate`; MCP `enumerate` with `proposals` and `conversation_tool_calls` | `Database.BoundedCollections/ask_tracked_work_pages`, `/ask_proposal_pages`, `E2E.BoundedAskPlanning/ask_collections_paged_and_owner_scoped` |
+| REST `GET /api/v1/conversations/{id}/work/{workId}`: `Missions`, `Targets` | Extracted: `MissionCount`, `TargetCount`; `POST .../work/{workId}/missions/enumerate`, `.../targets/enumerate` | `E2E.BoundedAskPlanning/ask_collections_paged_and_owner_scoped` |
+| REST `POST /api/v1/conversations/{id}/messages/enumerate`, MCP `enumerate` (`conversation_messages`), MCP `send_conversation_message`: nested tool calls and snapshots | Extracted: `ToolCallCount`; `POST .../tool-calls/enumerate`; snapshots carry counts only | `Database.BoundedCollections/ask_tool_call_pages_and_counts` |
 | Planning-session transcripts (9 items: REST create, read, messages, stop, stop-turn; MCP create and get) | Extracted: `MessageCount`; `POST /api/v1/planning-sessions/{id}/messages/enumerate`, MCP `list_backlog_planning_session_messages` | `E2E.BoundedAskPlanning/planning_and_refinement_transcripts_paged` |
 | Refinement-session transcripts (10 items: REST create (two prefixes), read, messages, stop; MCP create, get, send, stop) | Extracted: `MessageCount`; `POST /api/v1/objective-refinement-sessions/{id}/messages/enumerate`, MCP `list_backlog_refinement_session_messages` | `Database.BoundedCollections/refinement_sessions_and_transcript_pages`, `E2E.BoundedAskPlanning` |
 | REST `GET` and `POST /api/v1/vessels/{id}/cleanup`: `Resources`, `Results`, `Keys` | Extracted: `ResourceCount`; `GET /api/v1/vessels/{id}/cleanup/resources` and `POST .../enumerate`; `Keys` limited to 1000; docks read in bounded pages | `Services.VesselCleanup/resources_page_with_exact_totals`, `/cleanup_rejects_too_many_keys` |
@@ -173,7 +173,7 @@ errors) and `E2E.CollectionSurface` pass.
 | Bulk delete of captains | Limited (1000) | `E2E.ConfigBoundsApi/captains_bulk_delete_rejects_over_limit` |
 | Bulk delete of workflow profiles | Limited (1000) | `E2E.ConfigCatalogBounds/workflow_profile_bulk_delete_limited` |
 | Bulk delete of request history | Limited (1000) | `E2E.DeliveryBounds` |
-| Ask threads bulk delete (`DeletedIds`, `Skipped`; MCP `delete_ask_threads`) | Limited (1000) | `E2E.BoundedAskPlanning/ask_bulk_delete_limit` |
+| Conversations bulk delete (`DeletedIds`, `Skipped`) | Limited (1000) | `E2E.BoundedAskPlanning/ask_bulk_delete_limit` |
 | Merge queue purge (`Skipped`; MCP `purge_merge_entries`) | Limited (1000) in `MergeQueueService.DeleteMultipleAsync` | `E2E.MergeQueue/purge_over_request_limit_rejected` |
 | Objective and backlog reorder (REST and MCP, 4 items) | Limited (1000 items); response is `ObjectiveReorderResult` (counts and applied ranks), not the objectives | `E2E.BoundedAskPlanning/objective_and_memory_list_limits` |
 | Refinement summarize and apply (REST and MCP, 4 items): `AcceptanceCriteria`, `NonGoals`, `RolloutConstraints` | Limited to 256, validated before the summary is broadcast and on apply | `ObjectiveRefinementCoordinator`, `ObjectiveService` |
@@ -237,7 +237,7 @@ internal services); reads return only what writes allowed.
 
 | Surface | Change | Evidence |
 |---|---|---|
-| REST `POST /api/v1/inbox/enumerate`, MCP `enumerate inbox` | Missions, merge entries and deployments paged and counted in SQL in a fixed kind order; transient kinds (stalled captains, Ask proposals, CLI requests, capped at 1000) merged in | `Database.WorkBounds/inbox_pages_at_source` |
+| REST `POST /api/v1/inbox/enumerate`, MCP `enumerate inbox` | Missions, merge entries and deployments paged and counted in SQL in a fixed kind order; transient kinds (stalled captains, proposals, CLI requests, capped at 1000) merged in | `Database.WorkBounds/inbox_pages_at_source` |
 | REST `POST /api/v1/cli-permissions/rules/enumerate`, MCP `enumerate cli_permission_rules` | Paged in SQL | `Database.ScopedPaging/cli_rules_page_in_the_database` |
 | REST `POST /api/v1/push/devices/enumerate` | Paged in SQL | `Database.DeliveryEnumeration/push_devices_page_oldest_first` |
 | REST `GET`/`POST /api/v1/harbors/{id}/jobs(/enumerate)`, MCP `list_harbor_jobs` | Paged in SQL | `Database.ScopedPaging/harbor_jobs_page_in_the_database` |

@@ -71,8 +71,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("fromUtc", "Optional lower-bound UTC timestamp", false))
                 .WithParameter(OpenApiParameterMetadata.Query("toUtc", "Optional upper-bound UTC timestamp", false))
                 .WithParameter(OpenApiParameterMetadata.Query("excludeReadRequests", "Optional flag that leaves out request-history entries for GET, HEAD, and OPTIONS requests", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<HistoricalTimelineEntry>>("Historical timeline entries"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<HistoricalTimelineEntry>>("Historical timeline entries")));
 
             app.Post("/api/v1/history/enumerate", async (ApiRequest req) =>
             {
@@ -90,8 +89,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate historical timeline entries")
                 .WithDescription("One page of the unified cross-entity timeline using a JSON body (HistoricalTimelineQuery: the standard EnumerationQuery paging and Order plus the timeline filters) and optional querystring overrides. MaxResults is 1 to 1000 (default 50); TotalRecords counts every matching entry; ordering is by occurrence time with a stable tie-break, so consecutive pages never overlap.")
                 .WithRequestBody(OpenApiJson.BodyFor<HistoricalTimelineQuery>("Historical timeline query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<HistoricalTimelineEntry>>("Historical timeline entries"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<HistoricalTimelineEntry>>("Historical timeline entries")));
         }
 
         private static HistoricalTimelineQuery BuildQueryFromRequest(ApiRequest req)

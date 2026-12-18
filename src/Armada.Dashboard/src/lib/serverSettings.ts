@@ -1,5 +1,5 @@
-import type { RebuildStatus } from '@armada/client';
-import type { AskSettingsData, CliPermissionSettingsData, FleetActionSettingsData, RetentionSettingsData, VesselImportSettingsData } from '@armada/client/types/models';
+import type { RebuildStatus } from 'armada-ai-client';
+import type { ExecutiveSettingsData, CliPermissionSettingsData, FleetActionSettingsData, RetentionSettingsData, VesselImportSettingsData } from 'armada-ai-client/types/models';
 import { DEFAULT_GLOBAL_LANDING_MODE } from './vesselForm';
 
 /**
@@ -92,15 +92,15 @@ export interface ServerSettings {
   fleetActions?: FleetActionSettingsData;
   retention?: RetentionSettingsData;
   /** Runtime login verification, renewal, identity display and launch settings (1.6.0). */
-  runtimeLogins?: import('@armada/client/types/models').RuntimeLoginSettings;
-  storage?: import('@armada/client/types/storage').StorageSettings;
+  runtimeLogins?: import('armada-ai-client/types/models').RuntimeLoginSettings;
+  storage?: import('armada-ai-client/types/storage').StorageSettings;
   permissions?: CliPermissionSettingsData;
   /** Absent on servers older than the Ask settings group. */
-  ask?: AskSettingsData;
+  executives?: ExecutiveSettingsData;
   /** Mission and voyage black box (storage target and retention); storage secrets read back masked. */
-  blackBox?: import('@armada/client/types/blackbox').BlackBoxSettingsData;
+  blackBox?: import('armada-ai-client/types/blackbox').BlackBoxSettingsData;
   /** Optional Weathertop rate cards for API-equivalent cost on the Usage tab. Absent on older servers. */
-  weathertop?: import('@armada/client/types/models').WeathertopSettingsData;
+  weathertop?: import('armada-ai-client/types/models').WeathertopSettingsData;
 }
 
 /** English tooltip of the Require Harbor for Launch setting (translate with t()). */
@@ -196,31 +196,25 @@ export function isKnownHealthStatus(status: string | null | undefined): boolean 
   return ['healthy', 'degraded', 'unhealthy', 'error', 'unknown'].includes((status || '').toLowerCase());
 }
 
-/** The MCP JSON-RPC URL: the health-reported MCP port, then the configured one, then 7891. */
+/** The MCP URL: the health-reported MCP port, then the configured one, then 7891. */
 export function getMcpRpcUrl(healthMcpPort: number | null | undefined, settingsMcpPort: number | null | undefined): string {
   const port = healthMcpPort || settingsMcpPort || 7891;
-  return `http://localhost:${port}/rpc`;
+  return `http://localhost:${port}/mcp`;
 }
 
 /** HTTP MCP client configuration for one client. Codex is a TOML table; the other clients stay JSON. */
-export function getMcpConfigHttp(client: McpClientKey, rpcUrl: string): string {
+export function getMcpConfigHttp(client: McpClientKey, mcpUrl: string): string {
+  const headers = { Authorization: 'Bearer <harness token>' };
   switch (client) {
     case 'codex':
-      return '[mcp_servers.armada]\nurl = "' + codexMcpHttpUrl(rpcUrl) + '"\n';
+      return '[mcp_servers.armada]\nurl = "' + mcpUrl + '"\nbearer_token_env_var = "ARMADA_TOKEN"\n';
     case 'claude':
-      return JSON.stringify({ mcpServers: { armada: { type: 'http', url: rpcUrl } } }, null, 2);
+      return JSON.stringify({ mcpServers: { armada: { type: 'http', url: mcpUrl, headers } } }, null, 2);
     case 'gemini':
-      return JSON.stringify({ mcpServers: { armada: { httpUrl: rpcUrl } } }, null, 2);
+      return JSON.stringify({ mcpServers: { armada: { httpUrl: mcpUrl, headers } } }, null, 2);
     case 'cursor':
-      return JSON.stringify({ mcpServers: { armada: { url: rpcUrl } } }, null, 2);
+      return JSON.stringify({ mcpServers: { armada: { url: mcpUrl, headers } } }, null, 2);
   }
-}
-
-/** Codex HTTP url: the port already chosen for the JSON-RPC url, on localhost, with path /mcp. */
-function codexMcpHttpUrl(rpcUrl: string): string {
-  const parsed = new URL(rpcUrl);
-  const port = parsed.port.length > 0 ? parsed.port : '7891';
-  return 'http://localhost:' + port + '/mcp';
 }
 
 /** STDIO MCP client configuration (or command) for one client. */

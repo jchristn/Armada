@@ -160,15 +160,17 @@ The proxy relays the real dashboard transport, but it still blocks selected loca
 Always blocked (any method):
 
 - shutdown (`/api/v1/status/shutdown`, `/api/v1/server/stop`)
+- restart, rebuild and rollback of the server (`/api/v1/server/restart`, `/api/v1/server/rebuild`, `/api/v1/server/rollback`; from 2.0.0)
 - factory reset (`/api/v1/status/factory-reset`, `/api/v1/server/reset`)
 - restore (`/api/v1/restore`)
+- changing your own password (`/api/v1/account/password`; from 2.0.0)
 
-Write-blocked administrative families (only `GET` and `HEAD` pass):
+Write-blocked administrative families (only `GET`, `HEAD` and lists read with `POST .../enumerate` pass):
 
 - settings writes (`/api/v1/settings...`)
 - tenant writes (`/api/v1/tenants...`, except the login-time `POST /api/v1/tenants/lookup`)
 - user writes (`/api/v1/users...`)
-- credential writes (`/api/v1/credentials...`)
+- credential writes (`/api/v1/credentials...`), showing a token again and lending one included
 
 If the dashboard reaches one of those routes through the proxy, the user gets an explicit `403` policy-denied response
 instead of a proxy-specific substitute workflow. Only canonical paths under `/api/v1/*` are relayed at all.
@@ -201,7 +203,7 @@ That is expected for local-only administration routes. Use a direct Armada dashb
 
 - settings writes
 - restore
-- shutdown
+- shutdown, restart, rebuild and rollback of the server
 - factory reset
 - tenant, user, and credential administration
 

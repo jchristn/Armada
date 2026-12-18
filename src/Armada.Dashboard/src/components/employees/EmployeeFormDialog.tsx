@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { apiErrorMessage, createEmployee, listCaptains, listPromptTemplates, updateEmployee } from '@armada/client';
-import { listAll } from '@armada/client/paging';
-import type { Captain, Employee } from '@armada/client/types/models';
+import { apiErrorMessage, createEmployee, listCaptains, listPromptTemplates, updateEmployee } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Captain, Employee } from 'armada-ai-client/types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { DUTY_EXPLANATION } from '../../lib/duties';

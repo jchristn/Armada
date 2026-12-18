@@ -1,12 +1,12 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { getCaptain, getMission, listMissionSummaries, setCaptainCliPermissionPolicy } from '@armada/client';
+import { getCaptain, getMission, listMissionSummaries, setCaptainCliPermissionPolicy } from 'armada-ai-client';
 import { captainDetailActions } from '@dashboard/lib/captainForm';
 import { canCaptainStartPlanning } from '@dashboard/lib/captains';
 import { isMuxRuntime, parseMuxCaptainOptions } from '@dashboard/lib/mux';
 import { captainLoginText, isHarnessRuntime, loginBlocksCaptains } from '@dashboard/lib/runtimeLogins';
-import type { Captain, CliPermissionPolicy, Mission, MissionSummary } from '@armada/client/types/models';
+import type { Captain, CliPermissionPolicy, Mission, MissionSummary } from 'armada-ai-client/types/models';
 import { ActionRow, InfoRow, useActionRunner } from '../../build/fields';
 import { useLiveResource } from '../../build/useLiveResource';
 import { useAuth } from '../../auth/AuthContext';
@@ -34,6 +34,8 @@ interface CaptainDetailData {
   captain: Captain;
   currentMission: Mission | null;
   missions: MissionSummary[];
+  /** Missions the captain has in all; the screen lists the newest. */
+  missionTotal: number;
 }
 
 async function loadDetail(id: string): Promise<CaptainDetailData> {
@@ -43,11 +45,13 @@ async function loadDetail(id: string): Promise<CaptainDetailData> {
     try { currentMission = await getMission(captain.activeMissionIds[0]); } catch { currentMission = null; }
   }
   let missions: MissionSummary[] = [];
+  let missionTotal = 0;
   try {
     const result = await listMissionSummaries({ maxResults: 100, filters: { captainId: id } });
     missions = result.objects || [];
+    missionTotal = result.totalRecords ?? missions.length;
   } catch { missions = []; }
-  return { captain, currentMission, missions };
+  return { captain, currentMission, missions, missionTotal };
 }
 
 export interface CaptainDetailScreenProps {
@@ -95,7 +99,7 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
     );
   }
 
-  const { captain, currentMission, missions } = data;
+  const { captain, currentMission, missions, missionTotal } = data;
   const lifecycle = captainDetailActions(captain.state);
   const mux = isMuxRuntime(captain.runtime) ? parseMuxCaptainOptions(captain.runtimeOptionsJson) : null;
 
@@ -186,7 +190,7 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
                 onChange={(policy) => void changePolicy(policy)}
                 allowBypass={canManageCliPolicy}
                 disabled={!canManageCliPolicy || runner.busy === 'policy'}
-                hint={captain.cliPermissionPolicy ? null : `${t('Inherit (auto-approve option, then server default)')}${canManageCliPolicy ? '' : ` ${t('Only admins can change this.')}`}`}
+                hint={captain.cliPermissionPolicy ? null : `${t('Inherit (server default)')}${canManageCliPolicy ? '' : ` ${t('Only admins can change this.')}`}`}
                 testID="captain-cli-policy"
               />
             </View>
@@ -239,7 +243,7 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
           <AppText variant="subheading" muted accessibilityRole="header" style={styles.sectionTitle}>{t('Captain Log')}</AppText>
           <CaptainLogView captainId={captain.id} />
 
-          <Section title={t('Recent Missions')}>
+          <Section title={t('Recent Missions')} footer={missionTotal > missions.length ? t('Showing {{shown}} of {{total}}', { shown: missions.length, total: missionTotal }) : undefined}>
             {missions.length === 0 ? <ListRow title={t('No missions yet')} /> : missions.map((m) => (
               <ListRow
                 key={m.id}

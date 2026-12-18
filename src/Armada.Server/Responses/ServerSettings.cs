@@ -310,7 +310,7 @@ namespace Armada.Server.Responses
         public RepositoryHealthSettings RepositoryHealth { get; set; } = new RepositoryHealthSettings();
 
         /// <summary>
-        /// Retention for Ask threads, finished background jobs, and finished import batches, pruned on the health-check loop's slow cadence.
+        /// Retention for conversations, finished background jobs, and finished import batches, pruned on the health-check loop's slow cadence.
         /// </summary>
         public RetentionSettings Retention { get; set; } = new RetentionSettings();
 
@@ -325,14 +325,14 @@ namespace Armada.Server.Responses
         public BlackBoxSettings BlackBox { get; set; } = new BlackBoxSettings();
 
         /// <summary>
-        /// CLI tool permission settings (server default policies for Ask turns and missions, owner approval, prompt timeout).
+        /// CLI tool permission settings (server default policies for conversation turns and missions, owner approval, prompt timeout).
         /// </summary>
         public CliPermissionSettings Permissions { get; set; } = new CliPermissionSettings();
 
         /// <summary>
-        /// Ask Armada thread settings (history window, proposal expiry, work tracker interval, milestone narration, turn timeout).
+        /// Conversation settings (history window, proposal expiry, work tracker interval, milestone narration, turn timeout).
         /// </summary>
-        public AskSettings Ask { get; set; } = new AskSettings();
+        public ExecutiveSettings Executives { get; set; } = new ExecutiveSettings();
 
         /// <summary>
         /// Push notification settings for the mobile apps (enabled, optional Expo access token, default categories, per-user rate limit, dedupe window).

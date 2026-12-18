@@ -1,4 +1,4 @@
-import type { InboxItem } from '@armada/client/types/models';
+import type { InboxItem } from 'armada-ai-client/types/models';
 
 /**
  * The "Needs You" attention count shared by the dashboard sidebar badge and the mobile Approvals badge: the

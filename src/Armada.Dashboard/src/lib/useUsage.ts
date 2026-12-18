@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, captureCaptainUsage, getUsageLatest } from '@armada/client';
-import { readPages } from '@armada/client/paging';
+import { ApiError, captureCaptainUsage, getUsageLatest } from 'armada-ai-client';
+import { readPages } from 'armada-ai-client/paging';
 import { useUsageRevision } from '../context/WebSocketContext';
-import type { UsageCaptureReceipt, UsageSnapshotView } from '@armada/client/types/models';
+import type { UsageCaptureReceipt, UsageSnapshotView } from 'armada-ai-client/types/models';
 import { USAGE_LATEST_BATCH_LIMIT, chunkIds } from './usage';
 
 /** Most account pages one batch follows before reporting truncation instead of fanning out further. */

@@ -63,8 +63,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("status", "Optional deployment status filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("verificationStatus", "Optional verification-status filter", false))
                 .WithParameter(OpenApiParameterMetadata.Query("search", "Optional free-text search", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Deployment>>("Paginated deployment records"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Deployment>>("Paginated deployment records")));
 
             app.Post("/api/v1/deployments/enumerate", async (ApiRequest req) =>
             {
@@ -81,8 +80,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Enumerate deployments")
                 .WithDescription("Paginated deployment enumeration using a JSON body and optional querystring overrides.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeploymentQuery>("Deployment query", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Deployment>>("Paginated deployment records"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Deployment>>("Paginated deployment records")));
 
             app.Post("/api/v1/deployments", async (ApiRequest req) =>
             {
@@ -111,8 +109,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Create a deployment")
                 .WithDescription("Creates a deployment record and executes it immediately when approval is not required.")
                 .WithRequestBody(OpenApiJson.BodyFor<DeploymentUpsertRequest>("Deployment create request", true))
-                .WithResponse(201, OpenApiJson.For<Deployment>("Created deployment"))
-                .WithSecurity("ApiKey"));
+                .WithResponse(201, OpenApiJson.For<Deployment>("Created deployment")));
 
             app.Get("/api/v1/deployments/{id}", async (ApiRequest req) =>
             {
@@ -134,8 +131,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one deployment by ID.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Deployment ID (dpl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Deployment>("Deployment"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put("/api/v1/deployments/{id}", async (ApiRequest req) =>
             {
@@ -165,8 +161,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Deployment ID (dpl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<DeploymentUpsertRequest>("Deployment update request", true))
                 .WithResponse(200, OpenApiJson.For<Deployment>("Updated deployment"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/deployments/{id}/approve", async (ApiRequest req) =>
             {
@@ -179,8 +174,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Deployment ID (dpl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<DeploymentApprovalBody>("Optional approval comment", false))
                 .WithResponse(200, OpenApiJson.For<Deployment>("Approved deployment"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/deployments/{id}/deny", async (ApiRequest req) =>
             {
@@ -193,8 +187,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Deployment ID (dpl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<DeploymentApprovalBody>("Optional denial comment", false))
                 .WithResponse(200, OpenApiJson.For<Deployment>("Denied deployment"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/deployments/{id}/verify", async (ApiRequest req) =>
             {
@@ -216,8 +209,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Re-runs smoke, health, and deployment-verification steps for an existing deployment.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Deployment ID (dpl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Deployment>("Verified deployment"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/deployments/{id}/rollback", async (ApiRequest req) =>
             {
@@ -239,8 +231,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Runs the configured rollback flow for an existing deployment.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Deployment ID (dpl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Deployment>("Rolled-back deployment"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/deployments/{id}", async (ApiRequest req) =>
             {
@@ -264,8 +255,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Deletes one deployment record within the caller scope.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Deployment ID (dpl_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private async Task<object?> HandleCommentedActionAsync(

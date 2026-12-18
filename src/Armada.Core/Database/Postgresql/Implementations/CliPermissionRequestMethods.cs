@@ -22,9 +22,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
         #region Private-Members
 
         private static readonly string _Insert = @"INSERT INTO cli_permission_requests
-            (id, tenant_id, user_id, captain_id, mission_id, voyage_id, vessel_id, thread_id, message_id, runtime, tool_name, input_text, summary_text, suggested_rule, status, decision_source, rule_id, decided_by_user_id, decision_message, expires_utc, decided_utc, created_utc, last_update_utc, timeout_decision)
+            (id, tenant_id, user_id, captain_id, mission_id, voyage_id, vessel_id, conversation_id, message_id, runtime, tool_name, input_text, summary_text, suggested_rule, status, decision_source, rule_id, decided_by_user_id, decision_message, expires_utc, decided_utc, created_utc, last_update_utc, timeout_decision, employee_id, executive_id, input_key, parked_utc, applied_utc)
             VALUES
-            (@id, @tenant_id, @user_id, @captain_id, @mission_id, @voyage_id, @vessel_id, @thread_id, @message_id, @runtime, @tool_name, @input_text, @summary_text, @suggested_rule, @status, @decision_source, @rule_id, @decided_by_user_id, @decision_message, @expires_utc, @decided_utc, @created_utc, @last_update_utc, @timeout_decision);";
+            (@id, @tenant_id, @user_id, @captain_id, @mission_id, @voyage_id, @vessel_id, @conversation_id, @message_id, @runtime, @tool_name, @input_text, @summary_text, @suggested_rule, @status, @decision_source, @rule_id, @decided_by_user_id, @decision_message, @expires_utc, @decided_utc, @created_utc, @last_update_utc, @timeout_decision, @employee_id, @executive_id, @input_key, @parked_utc, @applied_utc);";
 
         private readonly string _ConnectionString;
         private readonly SemaphoreSlim? _WriteLock;
@@ -70,7 +70,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         {
             if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
             List<CliPermissionRequest> rows = await PostgresqlCommandHelper.QueryAsync(_ConnectionString,
-                "SELECT * FROM cli_permission_requests WHERE id = @id;",
+                CliPermissionApproverSql.Select + " WHERE id = @id;",
                 cmd => PostgresqlCommandHelper.Add(cmd, "@id", id), FromReader, token).ConfigureAwait(false);
             return rows.FirstOrDefault();
         }
@@ -123,12 +123,12 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<List<CliPermissionRequest>> EnumerateAsync(CliPermissionRequestQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            StringBuilder sql = new StringBuilder("SELECT * FROM cli_permission_requests WHERE 1 = 1");
+            StringBuilder sql = new StringBuilder(CliPermissionApproverSql.Select + " WHERE 1 = 1");
             if (query.TenantId != null) sql.Append(" AND tenant_id = @tenant_id");
-            if (query.UserId != null) sql.Append(" AND user_id = @user_id");
+            if (query.UserId != null) sql.Append(" AND " + CliPermissionApproverSql.VisibleToUser);
             if (query.Status.HasValue) sql.Append(" AND status = @status");
             if (query.MissionId != null) sql.Append(" AND mission_id = @mission_id");
-            if (query.ThreadId != null) sql.Append(" AND thread_id = @thread_id");
+            if (query.ConversationId != null) sql.Append(" AND conversation_id = @conversation_id");
             if (query.CaptainId != null) sql.Append(" AND captain_id = @captain_id");
             if (query.VesselId != null) sql.Append(" AND vessel_id = @vessel_id");
             sql.Append(" ORDER BY created_utc DESC, id DESC LIMIT " + query.Limit + ";");
@@ -139,7 +139,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 if (query.UserId != null) PostgresqlCommandHelper.Add(cmd, "@user_id", query.UserId);
                 if (query.Status.HasValue) PostgresqlCommandHelper.Add(cmd, "@status", query.Status.Value.ToString());
                 if (query.MissionId != null) PostgresqlCommandHelper.Add(cmd, "@mission_id", query.MissionId);
-                if (query.ThreadId != null) PostgresqlCommandHelper.Add(cmd, "@thread_id", query.ThreadId);
+                if (query.ConversationId != null) PostgresqlCommandHelper.Add(cmd, "@conversation_id", query.ConversationId);
                 if (query.CaptainId != null) PostgresqlCommandHelper.Add(cmd, "@captain_id", query.CaptainId);
                 if (query.VesselId != null) PostgresqlCommandHelper.Add(cmd, "@vessel_id", query.VesselId);
             }, FromReader, token).ConfigureAwait(false);
@@ -151,10 +151,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
             if (query == null) throw new ArgumentNullException(nameof(query));
             StringBuilder where = new StringBuilder(" WHERE 1 = 1");
             if (query.TenantId != null) where.Append(" AND tenant_id = @tenant_id");
-            if (query.UserId != null) where.Append(" AND user_id = @user_id");
+            if (query.UserId != null) where.Append(" AND " + CliPermissionApproverSql.VisibleToUser);
             if (query.Status.HasValue) where.Append(" AND status = @status");
             if (query.MissionId != null) where.Append(" AND mission_id = @mission_id");
-            if (query.ThreadId != null) where.Append(" AND thread_id = @thread_id");
+            if (query.ConversationId != null) where.Append(" AND conversation_id = @conversation_id");
             if (query.CaptainId != null) where.Append(" AND captain_id = @captain_id");
             if (query.VesselId != null) where.Append(" AND vessel_id = @vessel_id");
             Action<NpgsqlCommand> bind = cmd =>
@@ -163,7 +163,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 if (query.UserId != null) PostgresqlCommandHelper.Add(cmd, "@user_id", query.UserId);
                 if (query.Status.HasValue) PostgresqlCommandHelper.Add(cmd, "@status", query.Status.Value.ToString());
                 if (query.MissionId != null) PostgresqlCommandHelper.Add(cmd, "@mission_id", query.MissionId);
-                if (query.ThreadId != null) PostgresqlCommandHelper.Add(cmd, "@thread_id", query.ThreadId);
+                if (query.ConversationId != null) PostgresqlCommandHelper.Add(cmd, "@conversation_id", query.ConversationId);
                 if (query.CaptainId != null) PostgresqlCommandHelper.Add(cmd, "@captain_id", query.CaptainId);
                 if (query.VesselId != null) PostgresqlCommandHelper.Add(cmd, "@vessel_id", query.VesselId);
             };
@@ -173,11 +173,40 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM cli_permission_requests" + where + ";", bind, token).ConfigureAwait(false);
                 List<CliPermissionRequest> rows = await PostgresqlCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM cli_permission_requests" + where + " ORDER BY created_utc DESC, id DESC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
+                    CliPermissionApproverSql.Select + where + " ORDER BY created_utc DESC, id DESC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
                 return EnumerationResult<CliPermissionRequest>.Create(query, rows, total);
             }
+        }
+
+        /// <inheritdoc />
+        public Task<bool> TryParkAsync(string id, CancellationToken token = default)
+        {
+            return TouchAsync(id, "parked_utc = @now", "status = 'Pending' AND parked_utc IS NULL", token);
+        }
+
+        /// <inheritdoc />
+        public Task<bool> TryApplyAsync(string id, CancellationToken token = default)
+        {
+            return TouchAsync(id, "applied_utc = @now", "status <> 'Pending' AND applied_utc IS NULL", token);
+        }
+
+        /// <inheritdoc />
+        public async Task<CliPermissionRequest?> ReadParkedDecisionAsync(string? missionId, string? threadId, string inputKey, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(inputKey)) throw new ArgumentNullException(nameof(inputKey));
+            if (String.IsNullOrEmpty(missionId) && String.IsNullOrEmpty(threadId)) return null;
+            string run = String.IsNullOrEmpty(missionId) ? "conversation_id" : "mission_id";
+            List<CliPermissionRequest> rows = await PostgresqlCommandHelper.QueryAsync(_ConnectionString,
+                CliPermissionApproverSql.Select + " WHERE " + run + " = @run_id AND input_key = @input_key AND parked_utc IS NOT NULL AND decision_source = 'Approver' "
+                    + "AND (status = 'Denied' OR (status = 'Allowed' AND applied_utc IS NULL)) ORDER BY decided_utc DESC, id DESC LIMIT 1;",
+                cmd =>
+                {
+                    PostgresqlCommandHelper.Add(cmd, "@run_id", String.IsNullOrEmpty(missionId) ? threadId : missionId);
+                    PostgresqlCommandHelper.Add(cmd, "@input_key", inputKey);
+                }, FromReader, token).ConfigureAwait(false);
+            return rows.FirstOrDefault();
         }
 
         /// <inheritdoc />
@@ -201,6 +230,21 @@ namespace Armada.Core.Database.Postgresql.Implementations
 
         #region Private-Methods
 
+        private async Task<bool> TouchAsync(string id, string assignment, string condition, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            int updated = 0;
+            await PostgresqlCommandHelper.WriteAsync(_ConnectionString, _WriteLock, async (NpgsqlConnection conn, NpgsqlTransaction tx) =>
+            {
+                updated = await PostgresqlCommandHelper.ExecuteAsync(conn, tx, "UPDATE cli_permission_requests SET " + assignment + ", last_update_utc = @now WHERE id = @id AND " + condition + ";", cmd =>
+                {
+                    PostgresqlCommandHelper.AddDate(cmd, "@now", DateTime.UtcNow);
+                    PostgresqlCommandHelper.Add(cmd, "@id", id);
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return updated == 1;
+        }
+
         private static void Bind(NpgsqlCommand cmd, CliPermissionRequest request)
         {
             PostgresqlCommandHelper.Add(cmd, "@id", request.Id);
@@ -210,11 +254,16 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.Add(cmd, "@mission_id", request.MissionId);
             PostgresqlCommandHelper.Add(cmd, "@voyage_id", request.VoyageId);
             PostgresqlCommandHelper.Add(cmd, "@vessel_id", request.VesselId);
-            PostgresqlCommandHelper.Add(cmd, "@thread_id", request.ThreadId);
+            PostgresqlCommandHelper.Add(cmd, "@conversation_id", request.ConversationId);
             PostgresqlCommandHelper.Add(cmd, "@message_id", request.MessageId);
             PostgresqlCommandHelper.Add(cmd, "@runtime", request.Runtime.ToString());
             PostgresqlCommandHelper.Add(cmd, "@tool_name", request.ToolName);
-            PostgresqlCommandHelper.Add(cmd, "@timeout_decision", request.TimeoutDecision.ToString());
+            PostgresqlCommandHelper.Add(cmd, "@timeout_decision", (request.TimeoutDecision ?? ApprovalTimeoutDecisionEnum.Deny).ToString());
+            PostgresqlCommandHelper.Add(cmd, "@employee_id", request.EmployeeId);
+            PostgresqlCommandHelper.Add(cmd, "@executive_id", request.ExecutiveId);
+            PostgresqlCommandHelper.Add(cmd, "@input_key", request.InputKey);
+            PostgresqlCommandHelper.AddDate(cmd, "@parked_utc", request.ParkedUtc);
+            PostgresqlCommandHelper.AddDate(cmd, "@applied_utc", request.AppliedUtc);
             PostgresqlCommandHelper.Add(cmd, "@input_text", request.InputText);
             PostgresqlCommandHelper.Add(cmd, "@summary_text", request.SummaryText);
             PostgresqlCommandHelper.Add(cmd, "@suggested_rule", request.SuggestedRule);
@@ -233,14 +282,22 @@ namespace Armada.Core.Database.Postgresql.Implementations
         {
             CliPermissionRequest request = new CliPermissionRequest();
             request.Id = reader["id"].ToString()!;
-            request.TimeoutDecision = PostgresqlCommandHelper.ReadEnum(reader["timeout_decision"], ApprovalTimeoutDecisionEnum.Deny);
+            // A stored Deny means no answer of its own: the request is parked.
+            if (PostgresqlCommandHelper.ReadEnum(reader["timeout_decision"], ApprovalTimeoutDecisionEnum.Deny) == ApprovalTimeoutDecisionEnum.Approve) request.TimeoutDecision = ApprovalTimeoutDecisionEnum.Approve;
+            request.EmployeeId = PostgresqlCommandHelper.ReadString(reader["employee_id"]);
+            request.ExecutiveId = PostgresqlCommandHelper.ReadString(reader["executive_id"]);
+            request.InputKey = PostgresqlCommandHelper.ReadString(reader["input_key"]);
+            request.ParkedUtc = PostgresqlCommandHelper.ReadNullableDate(reader["parked_utc"]);
+            request.AppliedUtc = PostgresqlCommandHelper.ReadNullableDate(reader["applied_utc"]);
+            string? approver = PostgresqlCommandHelper.ReadString(reader["approver_user_id"]);
+            if (approver != null) request.ApproverUserIds.Add(approver);
             request.TenantId = PostgresqlCommandHelper.ReadString(reader["tenant_id"]);
             request.UserId = PostgresqlCommandHelper.ReadString(reader["user_id"]);
             request.CaptainId = PostgresqlCommandHelper.ReadString(reader["captain_id"]);
             request.MissionId = PostgresqlCommandHelper.ReadString(reader["mission_id"]);
             request.VoyageId = PostgresqlCommandHelper.ReadString(reader["voyage_id"]);
             request.VesselId = PostgresqlCommandHelper.ReadString(reader["vessel_id"]);
-            request.ThreadId = PostgresqlCommandHelper.ReadString(reader["thread_id"]);
+            request.ConversationId = PostgresqlCommandHelper.ReadString(reader["conversation_id"]);
             request.MessageId = PostgresqlCommandHelper.ReadString(reader["message_id"]);
             request.Runtime = PostgresqlCommandHelper.ReadEnum(reader["runtime"], AgentRuntimeEnum.ClaudeCode);
             request.ToolName = reader["tool_name"]?.ToString() ?? String.Empty;

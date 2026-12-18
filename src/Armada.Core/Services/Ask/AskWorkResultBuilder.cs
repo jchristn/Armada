@@ -81,7 +81,7 @@ namespace Armada.Core.Services.Ask
         /// <param name="token">Cancellation token.</param>
         /// <returns>The result.</returns>
         /// <exception cref="ArgumentNullException">Thrown when work or snapshot is null.</exception>
-        public async Task<AskWorkResult> BuildAsync(AskTrackedWork work, AskWorkSnapshot snapshot, CancellationToken token = default)
+        public async Task<AskWorkResult> BuildAsync(TrackedWork work, TrackedWorkSnapshot snapshot, CancellationToken token = default)
         {
             if (work == null) throw new ArgumentNullException(nameof(work));
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
@@ -92,7 +92,7 @@ namespace Armada.Core.Services.Ask
             result.ElapsedMs = Elapsed(work, snapshot);
 
             Dictionary<string, string?> vesselNames = new Dictionary<string, string?>(StringComparer.Ordinal);
-            foreach (AskWorkMissionSnapshot row in snapshot.Missions.Take(_MaxMissions))
+            foreach (TrackedWorkMissionSnapshot row in snapshot.Missions.Take(_MaxMissions))
             {
                 token.ThrowIfCancellationRequested();
                 Mission? mission = await _Database.Missions.ReadAsync(tenantId, row.Id, token).ConfigureAwait(false);
@@ -212,7 +212,7 @@ namespace Armada.Core.Services.Ask
 
         #region Private-Methods
 
-        private static long? Elapsed(AskTrackedWork work, AskWorkSnapshot snapshot)
+        private static long? Elapsed(TrackedWork work, TrackedWorkSnapshot snapshot)
         {
             DateTime? start = snapshot.StartedUtc;
             if (!start.HasValue)

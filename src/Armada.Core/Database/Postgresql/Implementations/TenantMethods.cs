@@ -344,52 +344,6 @@ namespace Armada.Core.Database.Postgresql.Implementations
         }
 
         /// <inheritdoc />
-        public async Task<TenantCreateRecord?> ReadCreateRecordAsync(string idempotencyKey, CancellationToken token = default)
-        {
-            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
-            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                return await TenantHostingStore.ReadCreateRecordAsync(conn, idempotencyKey, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
-        public async Task<bool> TryClaimCreateRecordAsync(TenantCreateRecord record, CancellationToken token = default)
-        {
-            if (record == null) throw new ArgumentNullException(nameof(record));
-            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                return await TenantHostingStore.TryClaimCreateRecordAsync(conn, false, record, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
-        public async Task CompleteCreateRecordAsync(string idempotencyKey, string tenantId, string responseJson, CancellationToken token = default)
-        {
-            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
-            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
-            if (responseJson == null) throw new ArgumentNullException(nameof(responseJson));
-            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                await TenantHostingStore.CompleteCreateRecordAsync(conn, idempotencyKey, tenantId, responseJson, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
-        public async Task ReleaseCreateRecordAsync(string idempotencyKey, CancellationToken token = default)
-        {
-            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
-            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                await TenantHostingStore.ReleaseCreateRecordAsync(conn, idempotencyKey, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
         public async Task<long> CountRowsAsync(string tenantId, string table, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
@@ -421,16 +375,6 @@ namespace Armada.Core.Database.Postgresql.Implementations
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 return await TenantHostingStore.PurgeRowsAsync(conn, false, tenantId, token).ConfigureAwait(false);
-            }
-        }
-
-        /// <inheritdoc />
-        public async Task<int> PruneCreateRecordsAsync(DateTime olderThanUtc, CancellationToken token = default)
-        {
-            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
-            {
-                await conn.OpenAsync(token).ConfigureAwait(false);
-                return await TenantHostingStore.PruneCreateRecordsAsync(conn, false, olderThanUtc, token).ConfigureAwait(false);
             }
         }
 

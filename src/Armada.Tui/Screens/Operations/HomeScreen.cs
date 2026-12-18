@@ -12,6 +12,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Core.Models;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
@@ -23,7 +24,7 @@ namespace Armada.Tui.Screens.Operations
 
     /// <summary>
     /// Home (W3.1, <c>/</c>), the dashboard's System Status page as a scrolling page of sections: header actions
-    /// (Setup Wizard, Dispatch, New Voyage), the Ask band (Ask Armada, Needs You, Dispatch, Diagnostics), alert banners
+    /// (Setup Wizard, Dispatch, New Voyage), the executive band (Executives, Needs You, Dispatch, Diagnostics), alert banners
     /// (stalled captains, failed missions, failed landings, pending work with idle captains, pending work with no
     /// captains) with View, KPI tiles (captains, active voyages with memory-pressure deferrals, missions by status,
     /// active fleet action runs), tenant-admin shortcuts (Import repositories, Run fleet action), vessel health tiles,
@@ -187,7 +188,7 @@ namespace Armada.Tui.Screens.Operations
                 List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>>();
                 hints.Add(new KeyValuePair<string, string>("Tab", "Next section"));
                 hints.Add(new KeyValuePair<string, string>("D", "Dispatch"));
-                hints.Add(new KeyValuePair<string, string>("a", "Ask Armada"));
+                hints.Add(new KeyValuePair<string, string>("a", "Executives"));
                 hints.Add(new KeyValuePair<string, string>("i", "Needs You"));
                 return hints;
             }
@@ -224,7 +225,7 @@ namespace Armada.Tui.Screens.Operations
             _Actions.Add(new OpsScreenAction("setup", "Setup Wizard", () => Context.Navigate("/setup"), "w"));
             _Actions.Add(new OpsScreenAction("dispatch", "+ Dispatch", () => Context.Navigate("/dispatch"), "D"));
             _Actions.Add(new OpsScreenAction("voyage", "+ Voyage", () => Context.Navigate("/voyages/create"), "V"));
-            _Actions.Add(new OpsScreenAction("ask", "Ask Armada", () => Context.Navigate("/ask"), "a"));
+            _Actions.Add(new OpsScreenAction("ask", "Executives", () => Context.Navigate(TabLinks.ExecutivesPath), "a"));
             _Actions.Add(new OpsScreenAction("inbox", "Needs You", () => Context.Navigate("/inbox"), "i"));
             _Actions.Add(new OpsScreenAction("diagnostics", "Diagnostics", () => Context.Navigate("/server?tab=diagnostics"), "G"));
             _Actions.Add(new OpsScreenAction("import", "Import repositories", () => Context.Navigate("/vessels/import"), "I", () => IsTenantAdmin));
@@ -234,7 +235,7 @@ namespace Armada.Tui.Screens.Operations
             HeaderButtons.Add(Btn("Setup Wizard", "w", () => RunAction("setup")));
             HeaderButtons.Add(Btn("+ Dispatch", "D", () => RunAction("dispatch")));
             HeaderButtons.Add(Btn("+ Voyage", "V", () => RunAction("voyage")));
-            AskButtons.Add(Btn("Ask Armada ->", "a", () => RunAction("ask")));
+            AskButtons.Add(Btn("Executives ->", "a", () => RunAction("ask")));
             AskButtons.Add(Btn("Needs You", "i", () => RunAction("inbox")));
             AskButtons.Add(Btn("Dispatch", null, () => RunAction("dispatch")));
             AskButtons.Add(Btn("Diagnostics", "G", () => RunAction("diagnostics")));
@@ -810,7 +811,7 @@ namespace Armada.Tui.Screens.Operations
             y = st.Content(1);
             blocks.Add(HomeBlock.Drawn(y, 1, s =>
             {
-                int x = SurfaceText.Draw(s, 0, 0, Tr("Ask Armada"), Theme.Accent.WithAttribute(CellAttributes.Bold, true), width);
+                int x = SurfaceText.Draw(s, 0, 0, Tr("Executives"), Theme.Accent.WithAttribute(CellAttributes.Bold, true), width);
                 SurfaceText.Draw(s, x + 2, 0, Tr("Ask about fleet state in plain language and dispatch work straight from the conversation."), Theme.Muted, width - x - 2);
             }));
             int askTop = y;
@@ -943,7 +944,7 @@ namespace Armada.Tui.Screens.Operations
         {
             Confirm("Delete Mission", Tr("Delete this mission?"), () =>
             {
-                Run((c, t) => c.Missions.DeleteAsync(m.Id, t), LoadAll, null, ex => ShowMessage(Tr("Failed to delete mission.")));
+                Run((c, t) => c.Missions.DeleteAsync(m.Id, t), LoadAll, null, ex => ShowMessage(FailureText.Of(Context.Loc, "Failed to delete mission.", ex)));
             }, "Delete");
         }
 

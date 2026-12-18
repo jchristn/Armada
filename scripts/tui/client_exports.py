@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared parser for the TypeScript client, sdk/typescript/src/api/client.ts (@armada/client).
+"""Shared parser for the TypeScript client, sdk/typescript/src/api/client.ts (armada-ai-client).
 
 Lists every exported server-calling function with its parameter list, verb, path template, generic type, and the
 section ("area") header it lives under. Used by generate-client-methods.py and generate-parity-manifest.py.
@@ -14,6 +14,7 @@ CLIENT_TS = os.path.join(ROOT, "sdk", "typescript", "src", "api", "client.ts")
 NON_SERVER_EXPORTS = {
     "ApiError", "apiErrorCode", "apiErrorMessage", "isApiStatus", "setAuthToken", "setOnUnauthorized", "camelizeKeys", "encodeBrowsePath",
     "configureClient", "getClientBaseUrl", "BULK_DELETE_CHUNK", "CLEANUP_KEY_CHUNK", "MAX_WORKSPACE_PAGES", "deleteInChunks", "resetContractCheck",
+    "ELEVATION_HEADER", "ELEVATION_REQUIRED_CODE", "PERSON_ONLY_CODE", "clearElevation", "sendElevated",
 }
 
 
@@ -34,7 +35,7 @@ def split_statements(src):
         m_area = re.match(r"^// =+ (.+?) =+\s*$", line)
         if m_area:
             area = m_area.group(1).strip()
-        m_area2 = re.match(r"^// (Background jobs|Project profiles|Skills directory|Harbors.*|Model endpoints.*|Ask Armada|Needs-you inbox|Workspace terminal|Workspace diff.*)$", line)
+        m_area2 = re.match(r"^// (Background jobs|Project profiles|Skills directory|Harbors.*|Model endpoints.*|Captain chat|Needs-you inbox|Workspace terminal|Workspace diff.*)$", line)
         if m_area2:
             area = m_area2.group(1).strip()
         if line.startswith("// Vessel Import"):

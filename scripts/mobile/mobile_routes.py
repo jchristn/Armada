@@ -5,7 +5,7 @@ Shared by generate-parity-manifest.py (the parity manifest) and generate-route-s
 files and src/navigation/dashboardRoutes.generated.ts). Each dashboard route becomes one or more mobile routes:
 
   - the same URL path, so a dashboard link or an armada:// deep link opens the same item, except "/" (the
-    dashboard Home), which is /home on mobile because the app opens into Ask Armada;
+    dashboard Home), which is /home on mobile because the app opens into the executives;
   - an Expo Router file under src/Armada.Mobile/src/app/(app)/(<tab>)/..., where <tab> is the bottom tab whose
     stack hosts it (ask, approvals, work, more), chosen from the dashboard's own nav sections (lib/navModel.ts);
   - the workstream of archive/MOBILE_APP_PLAN.md that implements it.
@@ -25,7 +25,7 @@ TABS_DIR = os.path.join(APP_DIR, "(app)")
 # Workstream (archive/MOBILE_APP_PLAN.md, or the item of AGENTS_PLAN.md) per first path segment of a dashboard route.
 WORKSTREAMS = {
     "": "W2.1",
-    "ask": "W1.1", "inbox": "W1.3",
+    "ask": "AG-2.40", "inbox": "W1.3",
     "missions": "W2.2", "voyages": "W2.3", "blackbox": "W2.2",
     "dispatch": "W2.4", "merge-queue": "W2.4", "docks": "W2.4", "signals": "W2.4", "events": "W2.4",
     "vessels": "W3.1", "workspace": "W3.1",
@@ -35,6 +35,7 @@ WORKSTREAMS = {
     "incidents": "W4.1", "runbooks": "W4.1",
     "configuration": "W4.2", "pipelines": "W4.2", "prompt-templates": "W4.2",
     "playbooks": "W4.2", "workflow-profiles": "W4.2", "project-profiles": "W4.2", "skills": "W4.2",
+    "executives": "AG-2.40", "conversations": "AG-2.40", "lineages": "AG-2.40",
     "organization": "AG-1.30", "employees": "AG-1.30", "personas": "AG-1.30",
     "activity": "W4.3", "requests": "W4.3",
     "api-explorer": "W4.4", "server": "W4.4",
@@ -51,12 +52,13 @@ SECTION_TABS = {
     "configuration": "more", "system": "more",
 }
 
-# Checked before the nav sections (Needs You lives in OPERATIONS on the dashboard, but in Approvals on mobile).
-TAB_OVERRIDES = {"/battery": "work", "/model-profiles": "work", "/ask": "ask", "/inbox": "approvals", "/": "work"}
+# Checked before the nav sections (Needs You lives in OPERATIONS on the dashboard, but has its own tab on mobile).
+# The stacks keep their first names: (ask) holds the executives, (approvals) Needs You.
+TAB_OVERRIDES = {"/battery": "work", "/model-profiles": "work", "/ask": "ask", "/executives": "ask", "/conversations": "ask", "/lineages": "work", "/inbox": "approvals", "/": "work"}
 
 # Mobile-only routes (status "extension" in the manifest): pattern -> (tab, file, note).
 EXTENSION_ROUTES = {
-    "/approvals": ("approvals", "approvals.tsx", "Approvals tab root: the Needs You count and approvals center entry (TUI has the same route)"),
+    "/approvals": ("approvals", "approvals.tsx", "The address the approvals center had before 2.0.0; it opens Needs You with the decisions (the TUI has the same redirect)"),
     "/more": ("more", "more.tsx", "More tab root: CONFIGURATION, SYSTEM, and app settings (phone navigation)"),
     "/preferences": ("more", "preferences.tsx", "App preferences: theme, language, push notifications for the connected server (device settings, not server settings)"),
     "/profiles": ("more", "profiles.tsx", "Server profiles: saved Admirals, one active (TUI-style connections)"),
@@ -111,7 +113,7 @@ def app_patterns(pattern):
 
 
 TITLE_OVERRIDES = {
-    "/ask/:threadId": "Ask Armada", "/api-explorer/:operationId": "API Explorer", "/planning/:id": "Planning Session",
+    "/executives/new": "New Executive", "/conversations/:conversationId": "Conversation", "/api-explorer/:operationId": "API Explorer", "/planning/:id": "Planning Session",
     "/voyages/create": "Create Voyage", "/releases/new": "New Release", "/prompt-templates/create": "New Prompt Template",
     "/vessels/import": "Import Vessels", "/vessels/health": "Vessel Health", "/vessels/:id/onboarding": "Vessel Onboarding",
     "/vessels/:id/history": "View History", "/merge-queue/:id": "Merge Queue Entry", "/fleet-actions/runs/:id": "Fleet Action Run",

@@ -584,11 +584,14 @@ namespace Armada.Core.Services
                         : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
                     Voyage? landingVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null
                         : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
-                    if ((landingVoyage?.LandingMode ?? landingVessel?.LandingMode ?? _Settings.LandingMode ?? LandingModeEnum.MergeAndPush) == LandingModeEnum.MergeQueue)
+                    Mission landed = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false) ?? mission;
+                    if (EffectiveLanding.For(landed, landingVoyage, landingVessel, _Settings) == LandingModeEnum.MergeQueue)
                     {
                         EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(
                             new EnumerationQuery { MissionId = mission.Id, MaxResults = 1 }, token).ConfigureAwait(false);
-                        if (entries.Objects.Count == 0)
+                        // A landing the handler itself settled (LandingFailed with its own reason) has no entry by design.
+                        Mission? handedOff = entries.Objects.Count > 0 ? null : await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+                        if (handedOff?.Status == MissionStatusEnum.WorkProduced)
                             throw new MergeQueueEntryNotFoundException(mission.Id);
                     }
                 }

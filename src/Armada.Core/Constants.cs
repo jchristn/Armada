@@ -312,9 +312,9 @@ namespace Armada.Core
         public static readonly string VesselHealthOverrideIdPrefix = "vho_";
 
         /// <summary>
-        /// ID prefix for Ask Armada conversation threads.
+        /// ID prefix for conversations.
         /// </summary>
-        public static readonly string AskThreadIdPrefix = "ath_";
+        public static readonly string ConversationIdPrefix = "ath_";
 
         /// <summary>
         /// ID prefix for CLI permission requests (a CLI captain's permission prompt routed to Armada).
@@ -388,22 +388,22 @@ namespace Armada.Core
         public static readonly string PushDeviceIdPrefix = "pdv_";
 
         /// <summary>
-        /// ID prefix for Ask Armada thread messages.
+        /// ID prefix for conversation messages.
         /// </summary>
-        public static readonly string AskMessageIdPrefix = "amg_";
+        public static readonly string ConversationMessageIdPrefix = "amg_";
 
         /// <summary>
-        /// ID prefix for tool calls recorded on Ask Armada messages.
+        /// ID prefix for tool calls recorded on conversation messages.
         /// </summary>
         public static readonly string AskToolCallIdPrefix = "atc_";
 
         /// <summary>
-        /// ID prefix for Ask Armada action proposals.
+        /// ID prefix for proposals.
         /// </summary>
         public static readonly string AskActionProposalIdPrefix = "aap_";
 
         /// <summary>
-        /// ID prefix for work tracked by Ask Armada threads.
+        /// ID prefix for work tracked by conversations.
         /// </summary>
         public static readonly string AskTrackedWorkIdPrefix = "atw_";
 
@@ -499,6 +499,11 @@ namespace Armada.Core
         /// Mission ID prefix.
         /// </summary>
         public static readonly string MissionIdPrefix = "msn_";
+
+        /// <summary>
+        /// Merge entry ID prefix.
+        /// </summary>
+        public static readonly string MergeEntryIdPrefix = "mrg_";
 
         /// <summary>
         /// Voyage ID prefix.
@@ -733,6 +738,21 @@ namespace Armada.Core
         public static readonly string CredentialIdPrefix = "crd_";
 
         /// <summary>
+        /// One-time code ID prefix (2.0.0).
+        /// </summary>
+        public static readonly string OneTimeCodeIdPrefix = "otc_";
+
+        /// <summary>
+        /// Reveal record ID prefix (2.0.0).
+        /// </summary>
+        public static readonly string RevealIdPrefix = "rvl_";
+
+        /// <summary>
+        /// Account notice ID prefix (2.0.0).
+        /// </summary>
+        public static readonly string AccountNoticeIdPrefix = "acn_";
+
+        /// <summary>
         /// Tenant data export ID prefix (2.0.0).
         /// </summary>
         public static readonly string TenantExportIdPrefix = "tex_";
@@ -743,6 +763,11 @@ namespace Armada.Core
         public static readonly string EmployeeIdPrefix = "emp_";
 
         /// <summary>
+        /// ID prefix for authority items of employees.
+        /// </summary>
+        public static readonly string AuthorityItemIdPrefix = "aui_";
+
+        /// <summary>
         /// ID prefix for employee revision records.
         /// </summary>
         public static readonly string EmployeeRevisionIdPrefix = "erv_";
@@ -751,6 +776,66 @@ namespace Armada.Core
         /// ID prefix for upgrade report records.
         /// </summary>
         public static readonly string UpgradeReportIdPrefix = "upr_";
+
+        /// <summary>
+        /// ID prefix for run tokens.
+        /// </summary>
+        public static readonly string RunTokenIdPrefix = "rtk_";
+
+        /// <summary>
+        /// ID prefix for turns.
+        /// </summary>
+        public static readonly string TurnIdPrefix = "trn_";
+
+        /// <summary>
+        /// ID prefix for items in the inbox of an employee.
+        /// </summary>
+        public static readonly string EmployeeInboxItemIdPrefix = "eib_";
+
+        /// <summary>
+        /// ID prefix for lineage records.
+        /// </summary>
+        public static readonly string LineageIdPrefix = "lin_";
+
+        /// <summary>
+        /// ID prefix for freeze records.
+        /// </summary>
+        public static readonly string FreezeIdPrefix = "frz_";
+
+        /// <summary>
+        /// ID prefix for sets of allowed captains.
+        /// </summary>
+        public static readonly string AllowedCaptainSetIdPrefix = "acs_";
+
+        /// <summary>
+        /// ID prefix for guard event records.
+        /// </summary>
+        public static readonly string GuardEventIdPrefix = "gev_";
+
+        /// <summary>
+        /// ID prefix for rows of the agent audit.
+        /// </summary>
+        public static readonly string AgentActIdPrefix = "aga_";
+
+        /// <summary>
+        /// ID prefix for rows of the attention ledger.
+        /// </summary>
+        public static readonly string AttentionEventIdPrefix = "ate_";
+
+        /// <summary>
+        /// Request header that names a creating call, so that a repeat does nothing twice.
+        /// </summary>
+        public const string IdempotencyKeyHeader = "Idempotency-Key";
+
+        /// <summary>
+        /// Response header, "true" when the answer is the one of an earlier call with the same key.
+        /// </summary>
+        public const string IdempotencyReplayedHeader = "Idempotency-Replayed";
+
+        /// <summary>
+        /// MCP argument that names a creating call.
+        /// </summary>
+        public const string IdempotencyKeyArgument = "idempotencyKey";
 
         /// <summary>
         /// Header name for session tokens.
@@ -818,6 +903,12 @@ namespace Armada.Core
         /// Session token lifetime in hours.
         /// </summary>
         public static readonly int SessionTokenLifetimeHours = 24;
+
+        /// <summary>
+        /// Lifetime in days of the session armada login and the terminal UI keep in the credential store (2.0.0). It answers
+        /// ordinary calls only: an act a person does themselves needs their password again.
+        /// </summary>
+        public static readonly int StoredSessionLifetimeDays = 30;
 
         /// <summary>
         /// System tenant identifier for synthetic admin identity.

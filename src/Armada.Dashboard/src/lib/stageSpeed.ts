@@ -1,4 +1,4 @@
-import type { CaptainStageSpeed, StageDurationObservation, StageSpeedReport } from '@armada/client/types/models';
+import type { CaptainStageSpeed, StageDurationObservation, StageSpeedReport } from 'armada-ai-client/types/models';
 
 /**
  * Observed stage speed (R17-5.17, R17-5.20): a duration in the same words the Admiral uses in its routing explanations

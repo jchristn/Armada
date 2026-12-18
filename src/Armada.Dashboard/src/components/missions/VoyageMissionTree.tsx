@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getVoyageTree } from '@armada/client';
-import type { MissionTreeNode, VoyageTree } from '@armada/client/types/models';
+import { getVoyageTree } from 'armada-ai-client';
+import type { MissionTreeNode, VoyageTree } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { baseTitle, countRunning, hasPipeline, orderedNodes as ordered, stageLabel, treeIsInformative } from '../../lib/missionTree';

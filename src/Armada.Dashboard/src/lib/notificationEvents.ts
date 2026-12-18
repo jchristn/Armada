@@ -1,4 +1,4 @@
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { deploymentApprovalLabel, type Translate } from './deploymentApprovalLabel';
 import { entityStatusSeverity, type NotificationEntityKind, type Severity } from './notificationSeverity';
 

@@ -10,6 +10,7 @@ namespace Armada.Tui
     using Armada.Tui.Routing;
     using Armada.Tui.Screens;
     using Armada.Tui.Services;
+    using Armada.Core.Security;
     using Armada.Tui.Services.Credentials;
     using Armada.Tui.Shell;
     using Armada.Tui.Theming;
@@ -49,7 +50,7 @@ namespace Armada.Tui
         public TuiStartOptions Options { get; }
 
         /// <summary>
-        /// The Ask Armada session.
+        /// The session with the executives.
         /// </summary>
         public Armada.Tui.Ask.AskController Ask { get; }
 
@@ -131,12 +132,13 @@ namespace Armada.Tui
             theme.Apply(prefs.Current.Theme);
             string locale = loc.SetLocale(prefs.Current.Locale ?? CultureInfo.CurrentUICulture.Name);
             session.Client.Options.AcceptLanguage = locale;
+            session.AskPassword = new PasswordPrompt(Context).AskAsync;
 
             Ask = new Armada.Tui.Ask.AskController(Context);
             Context.AttachAsk(Ask);
             ApprovalSources = new Armada.Tui.Approvals.ApprovalSources(Context);
             Screens.Register("AskScreen", (m, c) => new Armada.Tui.Screens.Ask.AskScreen(m, c));
-            Screens.Register("ApprovalsScreen", (m, c) => new Armada.Tui.Approvals.ApprovalsScreen(m, c));
+            Screens.Register("ExecutiveCreateScreen", (m, c) => new Armada.Tui.Screens.Organization.ExecutiveCreateScreen(m, c));
             Armada.Tui.Screens.DeliveryConfigScreens.Register(Screens);
             Armada.Tui.Screens.Operations.OperationsScreens.Register(Screens);
             Armada.Tui.Screens.Build.BuildScreens.Register(Screens);
@@ -266,6 +268,16 @@ namespace Armada.Tui
 
         #region Private-Methods
 
+        /// <summary>
+        /// The route open when the app was closed. One that no longer exists opens Home.
+        /// </summary>
+        private string LastRoute()
+        {
+            string? last = Context.Prefs.Current.LastRoute;
+            if (String.IsNullOrWhiteSpace(last)) return TabLinks.ExecutivesPath;
+            return ReferenceEquals(Router.Resolve(last).Route, RouteTable.NotFound) ? "/" : last;
+        }
+
         private static ServerProfile ResolveProfile(PreferencesService prefs, TuiStartOptions options)
         {
             string? url = options.ServerUrl ?? Environment.GetEnvironmentVariable(TuiPaths.ServerUrlEnvironmentVariable);
@@ -368,10 +380,12 @@ namespace Armada.Tui
                 // the toast's Open goes to its mission, conversation, or captain.
                 if (item.Kind == ApprovalKindEnum.CliPermission)
                 {
-                    string route = item.Route ?? "/approvals";
+                    string route = item.Route ?? TabLinks.DecisionsPath;
                     Context.Notifications.Toast(NotificationSeverityEnum.Warning, Context.Loc.T("Permission needed") + ": " + item.Title + (String.IsNullOrEmpty(item.Detail) ? "" : " - " + item.Detail), "Open", () => Context.Navigate(route), route);
                 }
             };
+
+            Context.Events.Subscribe(ArmadaEventTypes.FreezeChanged, message => Context.Status.RefreshFreezes());
 
             // The Admiral was replaced by another major while the app runs: say which side to update.
             Context.Events.ContractMismatch += (s, mismatch) => Context.Notifications.Attention(mismatch.Message);
@@ -390,7 +404,7 @@ namespace Armada.Tui
 
                 Context.Router.Reset();
                 Shell.Login.Notice = null;
-                Context.Router.Navigate(Options.StartRoute ?? Context.Prefs.Current.LastRoute ?? "/ask");
+                Context.Router.Navigate(Options.StartRoute ?? LastRoute());
                 Shell.FocusPane("main");
             };
             Context.Session.SignedOut += (s, reason) =>

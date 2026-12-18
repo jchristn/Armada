@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Employee } from '@armada/client/types/models';
+import type { Employee } from 'armada-ai-client/types/models';
 import { seedStepAssignments, captainAssignmentOverrides, buildDispatchVoyageRequest } from './dispatchRequest';
 
 it('sends a read-only mode on every mission and omits the Implementation default', () => {

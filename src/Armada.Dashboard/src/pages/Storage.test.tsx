@@ -1,15 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Storage from './Storage';
-import { getStorage, listAllStorageHosts, refreshStorage } from '@armada/client';
+import { getStorage, listAllStorageHosts, refreshStorage } from 'armada-ai-client';
 import { storageMessages } from '../i18n/storageMessages';
-import type { StorageHostReport, StorageSnapshot } from '@armada/client/types/storage';
+import type { StorageHostReport, StorageSnapshot } from 'armada-ai-client/types/storage';
 
 const auth = { isAdmin: true };
 const translate = (key: string, args?: Record<string, unknown>) => Object.entries(args ?? {}).reduce((v, [k, value]) => v.split(`{{${k}}}`).join(String(value)), storageMessages[key] ?? key);
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => ({ t: translate, locale: 'en', formatDateTime: (v: string) => v }) }));
-vi.mock('@armada/client', () => ({ getStorage: vi.fn(), refreshStorage: vi.fn(), listAllStorageHosts: vi.fn() }));
+vi.mock('armada-ai-client', () => ({ getStorage: vi.fn(), refreshStorage: vi.fn(), listAllStorageHosts: vi.fn() }));
 const fixture = (): StorageSnapshot => ({
   measuredUtc: '2026-10-16T12:00:00Z', collecting: false, lastError: null, intervalSeconds: 300, historyCapacity: 288,
   database: { provider: 'Sqlite', status: 'Complete', measuredUtc: '2026-10-16T12:00:00Z', allocatedBytes: 4096, unusedBytes: 0, warnings: [], tables: [

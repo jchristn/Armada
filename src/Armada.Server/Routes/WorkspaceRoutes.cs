@@ -96,8 +96,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("path", "Optional repository-relative directory path", false))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<WorkspaceTreeResult>("Workspace directory listing"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/workspace/vessels/{vesselId}/diff", async (ApiRequest req) =>
             {
@@ -128,8 +127,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Query("path", "Optional repository-relative path to scope the diff", false))
                 .WithResponse(200, OpenApiJson.For<WorkspaceDiffResult>("Working-tree diff"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/workspace/vessels/{vesselId}/file", async (ApiRequest req) =>
             {
@@ -167,8 +165,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("path", "Repository-relative file path", true))
                 .WithResponse(200, OpenApiJson.For<WorkspaceFileResponse>("Workspace file"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Put<WorkspaceSaveRequest>("/api/v1/workspace/vessels/{vesselId}/file", async (ApiRequest req) =>
             {
@@ -201,8 +198,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<WorkspaceSaveRequest>("Workspace save request", true))
                 .WithResponse(200, OpenApiJson.For<WorkspaceSaveResult>("Save result"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<WorkspaceExecRequest>("/api/v1/workspace/vessels/{vesselId}/exec", async (ApiRequest req) =>
             {
@@ -254,8 +250,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<WorkspaceExecRequest>("Command to run", true))
                 .WithResponse(200, OpenApiJson.For<WorkspaceExecResult>("Command result"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/workspace/vessels/{vesselId}/open-terminal", async (ApiRequest req) =>
             {
@@ -289,8 +284,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Opens a terminal window at the vessel's checkout on the computer that holds it: the Harbor's desktop (its owner or an admin of its tenant; the Harbor must advertise open-terminal), or the Admiral's desktop when the request comes from the Admiral's own computer (admins). Returns opened=false with the path and a message when it cannot, for example when the Harbor is offline or older, or the Admiral runs in a container.")
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<WorkspaceOpenTerminalResult>("Whether a terminal opened, where, and why not"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<WorkspaceCreateDirectoryRequest>("/api/v1/workspace/vessels/{vesselId}/directory", async (ApiRequest req) =>
             {
@@ -324,8 +318,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<WorkspaceCreateDirectoryRequest>("Workspace directory request", true))
                 .WithResponse(201, OpenApiJson.For<WorkspaceOperationResult>("Directory created"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<WorkspaceRenameRequest>("/api/v1/workspace/vessels/{vesselId}/rename", async (ApiRequest req) =>
             {
@@ -358,8 +351,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<WorkspaceRenameRequest>("Workspace rename request", true))
                 .WithResponse(200, OpenApiJson.For<WorkspaceOperationResult>("Rename result"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/workspace/vessels/{vesselId}/entry", async (ApiRequest req) =>
             {
@@ -397,8 +389,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("path", "Repository-relative file or directory path", true))
                 .WithResponse(200, OpenApiJson.For<WorkspaceOperationResult>("Delete result"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/workspace/vessels/{vesselId}/search", async (ApiRequest req) =>
             {
@@ -444,8 +435,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("maxResults", "Maximum number of matches to return", false))
                 .WithResponse(200, OpenApiJson.For<WorkspaceSearchResult>("Workspace search results"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/workspace/vessels/{vesselId}/changes", async (ApiRequest req) =>
             {
@@ -477,8 +467,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<WorkspaceChangesResult>("Workspace change summary"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/workspace/vessels/{vesselId}/status", async (ApiRequest req) =>
             {
@@ -511,8 +500,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns high-level workspace status, git branch state, and the number of active missions (ActiveMissionCount). The active missions and their scoped files are paged with GET /api/v1/workspace/vessels/{vesselId}/active-missions.")
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<WorkspaceStatusResult>("Workspace status"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Get("/api/v1/workspace/vessels/{vesselId}/active-missions", async (ApiRequest req) =>
             {
@@ -537,8 +525,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<WorkspaceActiveMission>>("Active missions"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/workspace/vessels/{vesselId}/active-missions/enumerate", async (ApiRequest req) =>
             {
@@ -573,8 +560,7 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging query", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<WorkspaceActiveMission>>("Active missions"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithSecurity("ApiKey"));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         /// <summary>

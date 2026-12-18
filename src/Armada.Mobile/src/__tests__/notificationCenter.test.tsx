@@ -7,7 +7,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { socketFactory } from '../test/fakeSocket';
 import { AppProviders } from '../test/render';
 
-jest.mock('@armada/client', () => require('../test/mockClient').clientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/mockClient').clientMockFactory());
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), dismissTo: jest.fn() }) }));
 
 let notif: NotificationState | null = null;

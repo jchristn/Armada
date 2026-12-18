@@ -1,11 +1,13 @@
 namespace Armada.Client
 {
     using System;
+    using System.Threading;
+    using System.Threading.Tasks;
 
     /// <summary>
     /// Connection settings for an <see cref="ArmadaClient"/>: the Admiral base URL, request timeout, and the
     /// credential to present. Exactly one credential is normally set; when several are set they are all sent and the
-    /// server uses the first it recognizes (Authorization, then X-Token, then X-Api-Key).
+    /// server uses the first it recognizes (Authorization, then X-Token).
     /// Not thread-safe for concurrent mutation; set values before issuing requests or use
     /// <see cref="ArmadaClient.SetToken"/> to swap the session token at runtime.
     /// </summary>
@@ -37,8 +39,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// Session token sent as the <c>X-Token</c> header (what the dashboard sends). The server also accepts an API
-        /// key in this header. Null sends no token.
+        /// Session token sent as the <c>X-Token</c> header (what the dashboard sends). Null sends no token.
         /// </summary>
         public string? Token { get; set; } = null;
 
@@ -48,15 +49,23 @@ namespace Armada.Client
         public string? BearerToken { get; set; } = null;
 
         /// <summary>
-        /// API key sent as the <c>X-Api-Key</c> header. Null sends no API key header.
+        /// Elevation of the session, sent as the <c>X-Armada-Elevation</c> header (from
+        /// <see cref="AuthClient.ElevateAsync"/>). Keep it in memory only. Null sends none.
         /// </summary>
-        public string? ApiKey { get; set; } = null;
+        public string? Elevation { get; set; } = null;
+
+        /// <summary>
+        /// Asks the person for the password when the server answers that an act needs an elevation. The client then elevates the
+        /// session, keeps the elevation in <see cref="Elevation"/> and sends the request again, once. A null answer gives up,
+        /// and the call throws the server's refusal. Null (the default) never asks.
+        /// </summary>
+        public Func<CancellationToken, Task<string?>>? AskPassword { get; set; } = null;
 
         /// <summary>
         /// Armada.Proxy session token (the <c>token</c> returned by <c>POST /proxy-api/v1/auth/login</c>), sent as the
         /// <c>X-Armada-Proxy-Session</c> header when <see cref="BaseUrl"/> points at an Armada.Proxy. The proxy consumes
-        /// it and never relays it; the Admiral credential (<see cref="Token"/>, <see cref="BearerToken"/>, or
-        /// <see cref="ApiKey"/>) is relayed to the selected deployment. Null sends no proxy header.
+        /// it and never relays it; the Admiral credential (<see cref="Token"/> or
+        /// <see cref="BearerToken"/>) is relayed to the selected deployment. Null sends no proxy header.
         /// </summary>
         public string? ProxySessionToken { get; set; } = null;
 

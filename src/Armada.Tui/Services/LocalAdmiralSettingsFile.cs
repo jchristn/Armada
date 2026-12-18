@@ -12,11 +12,6 @@ namespace Armada.Tui.Services
         /// </summary>
         public int? AdmiralPort { get; set; } = null;
 
-        /// <summary>
-        /// Admin API key, or null when absent.
-        /// </summary>
-        public string? ApiKey { get; set; } = null;
-
         #endregion
     }
 }

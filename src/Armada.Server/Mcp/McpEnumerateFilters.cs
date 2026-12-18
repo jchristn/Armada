@@ -1,0 +1,166 @@
+namespace Armada.Server.Mcp
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Text.Json;
+    using System.Text.Json.Nodes;
+    using Armada.Core.ApiSurface;
+
+    /// <summary>
+    /// The arguments each entity type of the MCP <c>enumerate</c> tool reads, besides entityType and paging (AG-2.33). The
+    /// tool's schema lists the union; a call that sends an argument its entity type does not read is refused with
+    /// <see cref="UnknownFilterNotice.UnknownFilterCode"/>, as the list route of the same type refuses it.
+    /// </summary>
+    public static class McpEnumerateFilters
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Arguments every entity type takes.
+        /// </summary>
+        public static IReadOnlyList<string> Common { get; } = new string[] { "entityType", "maxResults", "skip", "continuationToken" };
+
+        /// <summary>
+        /// Each entity type by its name, with the other names it is called by and the arguments it reads.
+        /// </summary>
+        public static IReadOnlyList<McpEnumerateFilterSet> Types { get; } = Build();
+
+        #endregion
+
+        #region Private-Members
+
+        private static readonly Dictionary<string, McpEnumerateFilterSet> _ByName = Index();
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The declaration of an entity type, by any of its names.
+        /// </summary>
+        /// <param name="entityType">Name, any case.</param>
+        /// <returns>The declaration, or null for a type the tool does not have.</returns>
+        public static McpEnumerateFilterSet? Find(string? entityType)
+        {
+            if (String.IsNullOrWhiteSpace(entityType)) return null;
+            return _ByName.TryGetValue(entityType.Trim(), out McpEnumerateFilterSet? set) ? set : null;
+        }
+
+        /// <summary>
+        /// The refusal of a call that sends an argument its entity type does not read, or null. A null value counts as not
+        /// sent.
+        /// </summary>
+        /// <param name="entityType">Entity type as sent.</param>
+        /// <param name="args">Arguments.</param>
+        /// <returns>Notice, or null.</returns>
+        public static UnknownFilterNotice? Check(string? entityType, JsonElement? args)
+        {
+            McpEnumerateFilterSet? set = Find(entityType);
+            if (set == null || args == null || args.Value.ValueKind != JsonValueKind.Object) return null;
+            JsonObject? members = JsonSerializer.Deserialize<JsonObject>(args.Value);
+            if (members == null) return null;
+            List<string> declared = Common.Skip(1).Concat(set.Filters).ToList();
+            foreach (KeyValuePair<string, JsonNode?> member in members)
+            {
+                if (member.Value == null || Common.Contains(member.Key, StringComparer.OrdinalIgnoreCase)) continue;
+                if (set.Filters.Contains(member.Key, StringComparer.OrdinalIgnoreCase)) continue;
+                return ListFilterCheck.Notice("enumerate " + set.Name, member.Key, "arguments", declared);
+            }
+
+            return null;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static List<McpEnumerateFilterSet> Build()
+        {
+            string[] dates = new string[] { "order", "createdAfter", "createdBefore" };
+            return new List<McpEnumerateFilterSet>
+            {
+                Type("captain_selection_decision", Names("missionId", "status", "createdAfter", "createdBefore")),
+                Type("captain_selection_candidate", Names("decisionId", "tenantId")),
+                Type("objectives", Names("vesselId", "voyageId", "missionId", "search", "status"), "objective", "backlog", "backlog_item", "backlog-item", "backlog_items", "backlog-items"),
+                Type("jobs", Names(), "job"),
+                Type("model_endpoints", dates, "model-endpoints", "model_endpoint", "endpoints"),
+                Type("inbox", Names()),
+                Type("cli_permission_rules", Names("vesselId", "captainId", "employeeId"), "cli-permission-rules"),
+                Type("cli_permission_requests", Names("status", "missionId", "conversationId", "captainId", "vesselId"), "cli-permission-requests"),
+                Type("conversations", Names("search", "employeeId", "vesselId", "objectiveId", "sharedWithMe", "includeArchived"), "conversation"),
+                Type("conversation_messages", Names("conversationId", "beforeSequence"), "conversation_message"),
+                Type("conversation_tool_calls", Names("conversationId", "messageId", "turnId", "order"), "conversation_tool_call"),
+                Type("proposals", Names("conversationId", "status", "order"), "proposal"),
+                Type("harbors", dates, "harbor"),
+                Type("vessel_health", Names("fleetId", "search", "status"), "vessel-health", "health"),
+                Type("fleets", dates, "fleet"),
+                Type("vessels", Names(dates, "fleetId", "includeContext"), "vessel"),
+                Type("runtime_logins", Names(dates, "status", "runtime", "harborId", "name", "active", "includeNotes", "includeUsage", "sortBy"), "runtime-logins", "runtime_login", "logins"),
+                Type("captains", Names(dates, "status", "loginId", "maxConcurrency"), "captain"),
+                Type("missions", Names(dates, "status", "vesselId", "captainId", "voyageId", "missionId", "employee", "parentMissionId", "rootsOnly", "waitingGate", "includeDescription"), "mission"),
+                Type("voyages", Names(dates, "status", "includeDescription"), "voyage"),
+                Type("docks", Names(dates, "vesselId", "captainId"), "dock"),
+                Type("signals", Names(dates, "signalType", "toCaptainId", "unreadOnly", "includeMessage"), "signal"),
+                Type("events", Names(dates, "eventType", "captainId", "missionId", "vesselId", "voyageId", "includePayload"), "event"),
+                Type("releases", Names("createdAfter", "createdBefore", "search", "vesselId", "status"), "release"),
+                Type("deployments", Names("createdAfter", "createdBefore", "search", "vesselId", "missionId", "voyageId", "status"), "deployment"),
+                Type("incidents", Names("search", "vesselId", "missionId", "voyageId"), "incident"),
+                Type("runbooks", Names("search"), "runbook"),
+                Type("runbook_executions", Names("search"), "runbook-executions", "runbookexecution"),
+                Type("merge_queue", Names(dates, "status", "vesselId", "missionId", "includeTestOutput"), "merge-queue", "mergequeue", "merge_entries"),
+                Type("employees", Names(dates, "status", "parentEmployeeId", "duty"), "employee"),
+                Type("executives", Names(dates, "status", "parentEmployeeId", "duty"), "executive"),
+                Type("agent_audit", Names(dates, "employeeId", "missionId", "status")),
+                Type("employee_revisions", Names(dates, "employeeId"), "employee_revision"),
+                Type("lineages", Names(dates, "status", "rootKind", "rootEmployeeId", "rootLineageId"), "lineage"),
+                Type("freezes", Names(dates, "status", "scope", "scopeId", "placedBy"), "freeze"),
+                Type("memories", Names(dates, "search", "vesselId", "voyageId", "missionId"), "memory"),
+                Type("prompt_templates", Names(dates, "includeDescription"), "prompt_template", "templates", "template"),
+                Type("pipelines", dates, "pipeline"),
+                Type("playbooks", Names(dates, "includeDescription"), "playbook"),
+                Type("workflow_profiles", Names(), "workflow_profile", "workflowprofiles"),
+                Type("project_profiles", Names(), "project_profile", "projectprofiles"),
+                Type("skills", Names(), "skill"),
+                Type("check_runs", Names(), "check_run", "checkruns"),
+                Type("vessel_import_batch", Names(dates, "status"), "vessel_import_batches", "vessel-import-batch", "import_batches"),
+                Type("fleet_action", Names(dates, "includeInactive"), "fleet_actions", "fleet-action", "fleet-actions"),
+                Type("fleet_action_run", Names(dates, "status"), "fleet_action_runs", "fleet-action-run", "fleet-action-runs"),
+                Type("fleet_action_run_target", Names("runId", "status", "includeOutput"), "fleet_action_run_targets", "fleet-action-run-target", "fleet-action-run-targets"),
+                Type("blackbox", Names(dates, "status", "search", "fleetId", "vesselId", "voyageId", "missionId", "captainId"), "black_box", "blackbox_entries", "blackbox-entries"),
+                Type("reveals", dates, "reveal")
+            };
+        }
+
+        private static string[] Names(params object[] items)
+        {
+            List<string> names = new List<string>();
+            foreach (object item in items)
+            {
+                if (item is string text) names.Add(text);
+                else if (item is IEnumerable<string> many) names.AddRange(many);
+            }
+
+            return names.ToArray();
+        }
+
+        private static McpEnumerateFilterSet Type(string name, string[] filters, params string[] aliases)
+        {
+            return new McpEnumerateFilterSet(name, aliases, filters);
+        }
+
+        private static Dictionary<string, McpEnumerateFilterSet> Index()
+        {
+            Dictionary<string, McpEnumerateFilterSet> index = new Dictionary<string, McpEnumerateFilterSet>(StringComparer.OrdinalIgnoreCase);
+            foreach (McpEnumerateFilterSet set in Types)
+            {
+                index.Add(set.Name, set);
+                foreach (string alias in set.Aliases) index.Add(alias, set);
+            }
+
+            return index;
+        }
+
+        #endregion
+    }
+}

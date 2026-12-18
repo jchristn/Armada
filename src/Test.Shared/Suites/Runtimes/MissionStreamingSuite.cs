@@ -408,7 +408,7 @@ namespace Test.Shared.Suites.Runtimes
                         CaptainModel = "claude-sonnet-4",
                         Stage = "Implement",
                         BranchName = "armada/msn_d",
-                        AskThreadId = "ath_x",
+                        ConversationId = "ath_x",
                         AskQuestion = "What MCP tools do you have?"
                     }
                 };
@@ -430,7 +430,7 @@ namespace Test.Shared.Suites.Runtimes
                 AssertEqual("claude-sonnet-4", d.CaptainModel);
                 AssertEqual("Implement", d.Stage);
                 AssertEqual("armada/msn_d", d.BranchName);
-                AssertEqual("ath_x", d.AskThreadId);
+                AssertEqual("ath_x", d.ConversationId);
                 AssertEqual("What MCP tools do you have?", d.AskQuestion);
 
                 string bare = HarborProtocol.Serialize(new HarborLaunchRequest { JobId = "job-e", Runtime = "Codex" });
@@ -536,7 +536,7 @@ namespace Test.Shared.Suites.Runtimes
                     Runtime = "Codex",
                     StartedUtc = started,
                     Model = "gpt-5",
-                    Display = new HarborLaunchDisplay { AskThreadId = "ath_k3", AskQuestion = "What MCP tools do you have for Armada?", CaptainName = "grace" }
+                    Display = new HarborLaunchDisplay { ConversationId = "ath_k3", AskQuestion = "What MCP tools do you have for Armada?", CaptainName = "grace" }
                 };
 
                 HarborRunningJobView row = HarborRunningJobView.From(job, started.AddSeconds(41), "https://armada.example.com/dashboard");

@@ -35,7 +35,7 @@ namespace Test.Shared.Suites.Tui
                 }
 
                 AskFixtures fx = Fixtures();
-                using (TuiTestHost host = TuiCase.SignedIn(Width, Height, "/ask/ath_1", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(Width, Height, "/conversations/ath_1", fx.Stub))
                 {
                     host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count >= 3, 5000);
                     host.Pump();
@@ -55,7 +55,7 @@ namespace Test.Shared.Suites.Tui
                     frames["missions"] = host.Screen();
                 }
 
-                using (TuiTestHost host = TuiCase.SignedIn(Width, Height, "/approvals", fx.Stub))
+                using (TuiTestHost host = TuiCase.SignedIn(Width, Height, "/inbox?tier=decision", fx.Stub))
                 {
                     host.Tui.ApprovalSources.SyncInbox();
                     host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
@@ -93,12 +93,12 @@ namespace Test.Shared.Suites.Tui
         internal static AskFixtures Fixtures()
         {
             AskFixtures fx = new AskFixtures();
-            AskMessage user = AskFixtures.Message("amg_1", "ath_1", 1, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "What is left before we cut the 1.0 release?");
-            AskMessage reply = AskFixtures.Message("amg_2", "ath_1", 2, AskMessageRoleEnum.Assistant, AskMessageKindEnum.Text,
+            ConversationMessage user = AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "What is left before we cut the 1.0 release?");
+            ConversationMessage reply = AskFixtures.Message("amg_2", "ath_1", 2, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text,
                 "Two things are open:\n\n1. **Fix column widths** is in progress on DemoRepo.\n2. **Broken** failed its tests; I can restart it.\n\nWant me to dispatch a voyage for the remaining docs work?");
             reply.CaptainId = "cpt_1";
             reply.DurationMs = 3800;
-            AskMessage ask = AskFixtures.Message("amg_3", "ath_1", 3, AskMessageRoleEnum.User, AskMessageKindEnum.Text, "Yes, one mission for the README.");
+            ConversationMessage ask = AskFixtures.Message("amg_3", "ath_1", 3, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "Yes, one mission for the README.");
             fx.AddThread(AskFixtures.Thread("ath_1", "Release checklist"), user, reply, ask);
             fx.AddThread(AskFixtures.Thread("ath_2", "Flaky CI on main"));
             fx.AddThread(AskFixtures.Thread("ath_3", "Dependency bumps"));

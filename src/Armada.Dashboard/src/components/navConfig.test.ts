@@ -9,18 +9,18 @@ describe('navConfig', () => {
   const commands = flattenNavCommands();
   const allTargets = commands.map((c) => c.to);
 
-  it('leads with Dashboard then a standalone Ask Armada', () => {
+  it('leads with Dashboard then a standalone Executives', () => {
     expect(dashboardItem.to).toBe('/');
-    expect(askArmadaItem.to).toBe('/ask');
+    expect(askArmadaItem.to).toBe('/executives');
     expect(commands[0].to).toBe('/');
-    expect(commands[1].to).toBe('/ask');
-    // Ask Armada must be standalone (section === ''), not nested in a group.
+    expect(commands[1].to).toBe('/executives');
+    // Executives must be standalone (section === ''), not nested in a group.
     expect(commands[1].section).toBe('');
   });
 
   it('exposes exactly the consolidated destinations', () => {
     const present = [
-      '/', '/ask', '/inbox', '/dispatch', '/missions',
+      '/', '/executives', '/inbox', '/dispatch', '/missions',
       '/delivery', '/fleet-actions', '/organization', '/vessels', '/captains', '/configuration', '/activity',
       '/api-explorer', '/server',
     ];
@@ -58,10 +58,13 @@ describe('navConfig', () => {
   });
 
   it('keeps the folded pages searchable in the command palette, pointing at their new tabs', () => {
-    expect(commands.slice(-6)).toEqual([
+    expect(commands.slice(-9)).toEqual([
       { to: '/dispatch?tab=planning', label: 'Planning', section: 'OPERATIONS' },
       { to: '/missions?tab=blackbox', label: 'Black Box', section: 'OPERATIONS' },
       { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM' },
+      { to: '/activity?source=agent-acts', label: 'Agent Acts', section: 'OPERATIONS' },
+      { to: '/server?tab=access', label: 'Access', section: 'SYSTEM' },
+      { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM' },
       { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM' },
       { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD' },
       { to: '/evaluations', label: 'Evaluations', section: 'BUILD' },

@@ -46,7 +46,10 @@ def sync(
     client: ArmadaClient,
     body: CredentialInput,
 ) -> Credential:
-    """Update credential (admin only)
+    """Update credential
+
+     Changes the name, the expiry and whether the credential works. Enabling it again or letting it last
+    longer needs an elevated session.
 
     Args:
         id (str): Credential ID (crd_ prefix)
@@ -69,7 +72,10 @@ async def asyncio(
     client: ArmadaClient,
     body: CredentialInput,
 ) -> Credential:
-    """Update credential (admin only)
+    """Update credential
+
+     Changes the name, the expiry and whether the credential works. Enabling it again or letting it last
+    longer needs an elevated session.
 
     Args:
         id (str): Credential ID (crd_ prefix)

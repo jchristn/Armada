@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from '@armada/client';
-import type { CheckRun, Vessel, WebSocketMessage, WorkflowProfile } from '@armada/client/types/models';
+import { deleteCheckRun, getCheckRun, getVessel, getWorkflowProfile, listCheckRuns, retryCheckRun } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { CheckRun, Vessel, WebSocketMessage, WorkflowProfile } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -85,8 +86,7 @@ export default function CheckRunDetail() {
           nextRun.vesselId ? getVessel(nextRun.vesselId).catch(() => null) : Promise.resolve(null),
           nextRun.workflowProfileId ? getWorkflowProfile(nextRun.workflowProfileId).catch(() => null) : Promise.resolve(null),
           nextRun.vesselId
-            ? listCheckRuns({
-              maxResults: 1000,
+            ? listAll(listCheckRuns, {
               filters: {
                 vesselId: nextRun.vesselId,
                 type: nextRun.type,

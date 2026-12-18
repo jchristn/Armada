@@ -23,10 +23,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
 
         private static readonly string _Insert = @"INSERT INTO harbor_jobs
             (id, job_id, harbor_id, tenant_id, kind, runtime, model, mission_id, captain_id, launched_utc, started_utc, first_output_utc, ended_utc,
-             time_to_first_output_ms, duration_ms, exit_code, outcome, stop_requested, created_utc, last_update_utc)
+             time_to_first_output_ms, duration_ms, exit_code, outcome, stop_requested, created_utc, last_update_utc" + AttributionColumns.Names(AttributionColumns.All) + @")
             VALUES
             (@id, @job_id, @harbor_id, @tenant_id, @kind, @runtime, @model, @mission_id, @captain_id, @launched_utc, @started_utc, @first_output_utc, @ended_utc,
-             @time_to_first_output_ms, @duration_ms, @exit_code, @outcome, @stop_requested, @created_utc, @last_update_utc);";
+             @time_to_first_output_ms, @duration_ms, @exit_code, @outcome, @stop_requested, @created_utc, @last_update_utc" + AttributionColumns.Values(AttributionColumns.All) + ");";
 
         private static readonly string _Update = @"UPDATE harbor_jobs SET
             job_id = @job_id, harbor_id = @harbor_id, tenant_id = @tenant_id, kind = @kind, runtime = @runtime, model = @model,
@@ -72,7 +72,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             record.LastUpdateUtc = DateTime.UtcNow;
             await PostgresqlCommandHelper.WriteAsync(_ConnectionString, _WriteLock, async (NpgsqlConnection conn, NpgsqlTransaction tx) =>
             {
-                await PostgresqlCommandHelper.ExecuteAsync(conn, tx, _Insert, cmd => Bind(cmd, record), token).ConfigureAwait(false);
+                await PostgresqlCommandHelper.ExecuteAsync(conn, tx, _Insert, cmd => { Bind(cmd, record); AttributionColumns.Bind(cmd, AttributionColumns.All, record, record.MissionId, record.CaptainId); }, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return record;
         }
@@ -229,6 +229,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             record.StopRequested = PostgresqlCommandHelper.ReadBool(reader["stop_requested"], false);
             record.CreatedUtc = PostgresqlCommandHelper.ReadDate(reader["created_utc"]);
             record.LastUpdateUtc = PostgresqlCommandHelper.ReadDate(reader["last_update_utc"]);
+            AttributionColumns.Read(reader, AttributionColumns.All, record);
             return record;
         }
 

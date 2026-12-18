@@ -22,6 +22,10 @@ def _get_kwargs(
     harbor_id: str | Unset = UNSET,
     from_utc: str | Unset = UNSET,
     to_utc: str | Unset = UNSET,
+    tenant_id: str | Unset = UNSET,
+    user_id: str | Unset = UNSET,
+    bucket_minutes: float | Unset = UNSET,
+    model_limit: int | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -49,6 +53,14 @@ def _get_kwargs(
     params["fromUtc"] = from_utc
 
     params["toUtc"] = to_utc
+
+    params["tenantId"] = tenant_id
+
+    params["userId"] = user_id
+
+    params["bucketMinutes"] = bucket_minutes
+
+    params["modelLimit"] = model_limit
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -85,6 +97,10 @@ def sync(
     harbor_id: str | Unset = UNSET,
     from_utc: str | Unset = UNSET,
     to_utc: str | Unset = UNSET,
+    tenant_id: str | Unset = UNSET,
+    user_id: str | Unset = UNSET,
+    bucket_minutes: float | Unset = UNSET,
+    model_limit: int | Unset = UNSET,
 ) -> EnumerationResultOfTokenUsageRecord:
     """List token-usage records
 
@@ -105,6 +121,10 @@ def sync(
         harbor_id (str | Unset): Optional Harbor filter: usage of work that ran on this Harbor
         from_utc (str | Unset): Optional lower bound UTC timestamp
         to_utc (str | Unset): Optional upper bound UTC timestamp
+        tenant_id (str | Unset): Tenant filter for a global administrator
+        user_id (str | Unset): Owner filter for an administrator
+        bucket_minutes (float | Unset): Filter: bucketMinutes
+        model_limit (int | Unset): Filter: modelLimit
 
     """
 
@@ -122,6 +142,10 @@ def sync(
             harbor_id=harbor_id,
             from_utc=from_utc,
             to_utc=to_utc,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            bucket_minutes=bucket_minutes,
+            model_limit=model_limit,
         ),
         _parse_response,
     )
@@ -142,6 +166,10 @@ async def asyncio(
     harbor_id: str | Unset = UNSET,
     from_utc: str | Unset = UNSET,
     to_utc: str | Unset = UNSET,
+    tenant_id: str | Unset = UNSET,
+    user_id: str | Unset = UNSET,
+    bucket_minutes: float | Unset = UNSET,
+    model_limit: int | Unset = UNSET,
 ) -> EnumerationResultOfTokenUsageRecord:
     """List token-usage records
 
@@ -162,6 +190,10 @@ async def asyncio(
         harbor_id (str | Unset): Optional Harbor filter: usage of work that ran on this Harbor
         from_utc (str | Unset): Optional lower bound UTC timestamp
         to_utc (str | Unset): Optional upper bound UTC timestamp
+        tenant_id (str | Unset): Tenant filter for a global administrator
+        user_id (str | Unset): Owner filter for an administrator
+        bucket_minutes (float | Unset): Filter: bucketMinutes
+        model_limit (int | Unset): Filter: modelLimit
 
     """
 
@@ -179,6 +211,10 @@ async def asyncio(
             harbor_id=harbor_id,
             from_utc=from_utc,
             to_utc=to_utc,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            bucket_minutes=bucket_minutes,
+            model_limit=model_limit,
         ),
         _parse_response,
     )

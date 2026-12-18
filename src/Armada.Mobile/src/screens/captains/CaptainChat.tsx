@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { chatWithCaptain } from '@armada/client';
-import type { CaptainChatMessage, CaptainChatMetrics } from '@armada/client/types/models';
+import { chatWithCaptain } from 'armada-ai-client';
+import type { CaptainChatMessage, CaptainChatMetrics } from 'armada-ai-client/types/models';
 import { errorMessage } from '../../build/useLiveResource';
 import { Markdown } from '../../components/ask/Markdown';
 import { AppText, Button, IconButton } from '../../components/ui';

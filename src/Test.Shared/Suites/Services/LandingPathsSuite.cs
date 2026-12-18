@@ -77,6 +77,32 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("freeze_holds_the_landing", "A freeze holds the landing of finished work, which lands once the freeze is released", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    StubGitService git = new StubGitService();
+                    MissionLandingHandler handler = CreateHandler(testDb.Driver, git, new RecordingMergeQueueService());
+                    LandingTestEntitiesResult entities = await CreateEntitiesAsync(testDb.Driver, LandingModeEnum.LocalMerge, null, git).ConfigureAwait(false);
+                    Freeze freeze = await testDb.Driver.Freezes.CreateAsync(new Freeze { Scope = FreezeScopeEnum.Server, Reason = "stop" }).ConfigureAwait(false);
+
+                    await handler.HandleMissionCompleteAsync(entities.Mission, entities.Dock).ConfigureAwait(false);
+                    Mission held = (await testDb.Driver.Missions.ReadAsync(entities.Mission.Id).ConfigureAwait(false))!;
+                    AssertEqual(MissionStatusEnum.WorkProduced, held.Status, "the work waits");
+                    AssertEqual(0, git.MergeBranchCalls.Count, "nothing merged");
+                    LandingHolds holds = new LandingHolds(testDb.Driver, new SyslogLogging.LoggingModule());
+                    AssertTrue((await holds.EnumerateAsync().ConfigureAwait(false)).Contains(held.Id), "the hold is stored, so a restart keeps it");
+
+                    TestLandingHost host = new TestLandingHost();
+                    host.ResumeLanding = async (id, token) => { await handler.HandleMissionCompleteAsync((await testDb.Driver.Missions.ReadAsync(id).ConfigureAwait(false))!, entities.Dock).ConfigureAwait(false); return true; };
+                    AssertEqual(0, await holds.ResumeAsync(host).ConfigureAwait(false), "still frozen");
+                    await testDb.Driver.Freezes.ReleaseAsync(freeze.Id, null, null, null, DateTime.UtcNow).ConfigureAwait(false);
+                    AssertEqual(1, await holds.ResumeAsync(host).ConfigureAwait(false), "released");
+                    AssertEqual(MissionStatusEnum.Complete, (await testDb.Driver.Missions.ReadAsync(held.Id).ConfigureAwait(false))!.Status);
+                    AssertEqual(0, (await holds.EnumerateAsync().ConfigureAwait(false)).Count, "nothing is held any more");
+                }
+            }));
+
             cases.Add(CaseAsync("local_merge_does_not_push", "LocalMerge: merges into the working directory, never pushes, Complete and branch cleaned up", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

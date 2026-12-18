@@ -37,7 +37,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("dispatch_links_voyage", "dispatch links the created voyage", () =>
             {
                 AskWorkLink link = AskWorkLinker.Resolve("dispatch", "{}", "{\"id\":\"vyg_1\",\"title\":\"t\"}").Single();
-                AssertEqual(AskTrackedEntityTypeEnum.Voyage, link.EntityType);
+                AssertEqual(TrackedEntityTypeEnum.Voyage, link.EntityType);
                 AssertEqual("vyg_1", link.EntityId);
                 AssertFalse(link.RefreshOnly, "tracked");
                 AssertEqual("vyg_2", AskWorkLinker.Resolve("dispatch", null, "{\"Id\":\"vyg_2\"}").Single().EntityId, "PascalCase result");
@@ -49,7 +49,7 @@ namespace Test.Shared.Suites.Services
                 foreach (string tool in new[] { "create_mission", "restart_mission" })
                 {
                     AskWorkLink link = AskWorkLinker.Resolve(tool, "{\"missionId\":\"msn_9\"}", "{\"id\":\"msn_9\",\"voyageId\":\"vyg_1\"}").Single();
-                    AssertEqual(AskTrackedEntityTypeEnum.Mission, link.EntityType, tool);
+                    AssertEqual(TrackedEntityTypeEnum.Mission, link.EntityType, tool);
                     AssertEqual("msn_9", link.EntityId, tool);
                 }
             }));
@@ -57,16 +57,16 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("fleet_action_health_import_links", "run_fleet_action, evaluate_vessel_health, import_vessels, and discover_vessels link their work", () =>
             {
                 AskWorkLink run = AskWorkLinker.Resolve("run_fleet_action", "{}", "{\"runId\":\"far_1\",\"status\":\"Pending\"}").Single();
-                AssertEqual(AskTrackedEntityTypeEnum.FleetActionRun, run.EntityType);
+                AssertEqual(TrackedEntityTypeEnum.FleetActionRun, run.EntityType);
                 AssertEqual("far_1", run.EntityId);
 
                 AskWorkLink job = AskWorkLinker.Resolve("evaluate_vessel_health", "{}", "{\"jobId\":\"job_1\",\"vesselCount\":3}").Single();
-                AssertEqual(AskTrackedEntityTypeEnum.Job, job.EntityType);
+                AssertEqual(TrackedEntityTypeEnum.Job, job.EntityType);
 
                 List<AskWorkLink> import = AskWorkLinker.Resolve("import_vessels", "{\"batchId\":\"vib_1\"}", "{\"jobId\":\"job_2\"}");
                 AssertEqual(2, import.Count, "batch and job");
-                AssertTrue(import.Any(l => l.EntityType == AskTrackedEntityTypeEnum.VesselImportBatch && l.EntityId == "vib_1"), "batch from args");
-                AssertTrue(import.Any(l => l.EntityType == AskTrackedEntityTypeEnum.Job && l.EntityId == "job_2"), "job from result");
+                AssertTrue(import.Any(l => l.EntityType == TrackedEntityTypeEnum.VesselImportBatch && l.EntityId == "vib_1"), "batch from args");
+                AssertTrue(import.Any(l => l.EntityType == TrackedEntityTypeEnum.Job && l.EntityId == "job_2"), "job from result");
 
                 List<AskWorkLink> discover = AskWorkLinker.Resolve("discover_vessels", "{}", "{\"batch\":{\"id\":\"vib_2\"},\"runsInBackground\":false}");
                 AssertEqual("vib_2", discover.Single().EntityId, "inline discovery links the batch only");
@@ -100,10 +100,10 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("quick_action_catalog", "Quick actions name real tools with their MCP argument names and a schema", () =>
             {
-                List<AskQuickAction> actions = AskQuickActionCatalog.All();
+                List<ConversationAction> actions = ConversationActionCatalog.All();
                 AssertEqual(String.Join(",", new List<string> { "/dispatch", "/fleet-action", "/status", "/health", "/import", "/blackbox" }), String.Join(",", actions.Select(a => a.Command).ToList()));
                 AssertEqual(String.Join(",", new List<string> { "dispatch", "fleet-action", "status", "health", "import", "blackbox" }), String.Join(",", actions.Select(a => a.Name).ToList()));
-                AskQuickAction dispatch = actions.First(a => a.Name == "dispatch");
+                ConversationAction dispatch = actions.First(a => a.Name == "dispatch");
                 AssertEqual("dispatch", dispatch.ToolName);
                 AssertEqual(String.Join(",", new List<string> { "title", "vesselId", "missions", "description", "pipelineId" }), String.Join(",", dispatch.Arguments.Select(a => a.Name).ToList()));
                 AssertNotNull(dispatch.ArgumentsSchema, "schema");
@@ -114,30 +114,30 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(actions.First(a => a.Name == "status").ReadOnly, "status is read-only");
                 AssertEqual("evaluate_vessel_health", actions.First(a => a.Name == "health").ToolName);
                 AssertFalse(actions.First(a => a.Name == "health").Arguments.Any(a => a.Required), "/health runs with {}");
-                AssertEqual("discover_vessels", AskQuickActionCatalog.Find("/import")!.ToolName);
-                AssertNull(AskQuickActionCatalog.Find("/nope"), "unknown");
+                AssertEqual("discover_vessels", ConversationActionCatalog.Find("/import")!.ToolName);
+                AssertNull(ConversationActionCatalog.Find("/nope"), "unknown");
             }));
 
             cases.Add(CaseAsync("quick_action_runs_as_approved_proposal", "A quick action executes immediately as an approved QuickAction proposal", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 AuthContext owner = AskTestHarness.User("usr_qa");
-                AskThread thread = await h.Threads.CreateThreadAsync(owner, null).ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, null).ConfigureAwait(false);
 
-                AskActionRequest request = new AskActionRequest();
+                ConversationActionRequest request = new ConversationActionRequest();
                 request.ToolName = "dispatch";
                 request.Arguments = System.Text.Json.Nodes.JsonNode.Parse("{\"title\":\"QA\",\"vesselId\":\"vsl_1\",\"missions\":[{\"title\":\"m\"}]}") as System.Text.Json.Nodes.JsonObject;
                 AskProposalDecision decision = await h.Actions.SubmitQuickActionAsync(owner, thread.Id, request).ConfigureAwait(false);
                 AssertEqual(200, decision.StatusCode);
-                AssertEqual(AskProposalSourceEnum.QuickAction, decision.Proposal!.Source);
-                AssertEqual(AskProposalStatusEnum.Executed, decision.Proposal.Status);
+                AssertEqual(ProposalSourceEnum.QuickAction, decision.Proposal!.Source);
+                AssertEqual(ProposalStatusEnum.Executed, decision.Proposal.Status);
                 AssertEqual("usr_qa", decision.Proposal.DecidedByUserId);
                 AssertEqual("usr_qa", h.Invocations.Single().Claims["userId"], "runs as the submitting user");
-                AssertEqual(1, (await h.Db.Driver.AskTrackedWork.EnumerateByThreadAsync(Armada.Core.Constants.DefaultTenantId, thread.Id).ConfigureAwait(false)).Count, "voyage tracked");
+                AssertEqual(1, (await h.Db.Driver.TrackedWork.EnumerateByConversationAsync(Armada.Core.Constants.DefaultTenantId, thread.Id).ConfigureAwait(false)).Count, "voyage tracked");
                 AssertEqual(0, h.Runner.Calls.Count, "quick actions do not start a captain turn");
 
-                AssertEqual(400, (await h.Actions.SubmitQuickActionAsync(owner, thread.Id, new AskActionRequest { ToolName = "no_such_tool" }).ConfigureAwait(false)).StatusCode, "unknown tool");
-                AssertEqual(400, (await h.Actions.SubmitQuickActionAsync(owner, thread.Id, new AskActionRequest()).ConfigureAwait(false)).StatusCode, "missing tool");
+                AssertEqual(400, (await h.Actions.SubmitQuickActionAsync(owner, thread.Id, new ConversationActionRequest { ToolName = "no_such_tool" }).ConfigureAwait(false)).StatusCode, "unknown tool");
+                AssertEqual(400, (await h.Actions.SubmitQuickActionAsync(owner, thread.Id, new ConversationActionRequest()).ConfigureAwait(false)).StatusCode, "missing tool");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Ask Work Linking and Quick Actions", cases: cases);

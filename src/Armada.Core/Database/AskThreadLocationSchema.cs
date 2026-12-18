@@ -6,8 +6,8 @@ namespace Armada.Core.Database
 
     /// <summary>
     /// Storage of where an Ask Armada conversation runs (migration 132, every provider): the ask_threads.harbor_id
-    /// and ask_threads.working_directory columns, read into <see cref="AskThread.HarborId"/> and
-    /// <see cref="AskThread.WorkingDirectory"/>.
+    /// and ask_threads.working_directory columns, read into <see cref="Conversation.HarborId"/> and
+    /// <see cref="Conversation.WorkingDirectory"/>.
     /// </summary>
     internal static class AskThreadLocationSchema
     {

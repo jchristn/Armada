@@ -5,9 +5,11 @@ namespace Armada.Tui.Screens.Operations
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -84,13 +86,13 @@ namespace Armada.Tui.Screens.Operations
         {
             try
             {
-                EnumerationResult<Job>? result = await Context.Client.Jobs.ListAsync(token).ConfigureAwait(false);
+                EnumerationResult<Job>? result = await ArmadaPaging.ReadWholeAsync(new PagedQuery(), Context.Client.Jobs.ListAsync, token).ConfigureAwait(false);
                 List<Job> rows = result?.Objects ?? new List<Job>();
                 return new GridPage<Job>(rows, rows.Count);
             }
             catch (Armada.Client.ArmadaApiException ex)
             {
-                throw new Armada.Client.ArmadaApiException(Tr("Failed to load jobs."), ex.StatusCode, ex.Code, ex.ErrorName, ex.RequestId, ex.Method, ex.Path, ex.ResponseBody, ex.ErrorData, ex);
+                throw new Armada.Client.ArmadaApiException(FailureText.Of(Context.Loc, "Failed to load jobs.", ex), ex.StatusCode, ex.Code, ex.ErrorName, ex.RequestId, ex.Method, ex.Path, ex.ResponseBody, ex.ErrorData, ex);
             }
         }
 

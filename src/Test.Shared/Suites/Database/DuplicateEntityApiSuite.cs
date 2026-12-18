@@ -217,7 +217,7 @@ namespace Test.Shared.Suites.Database
         private static HttpClient CreateMcpClient(InProcessArmadaServer server)
         {
             HttpClient client = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:" + server.Settings.McpPort), Timeout = TimeSpan.FromSeconds(60) };
-            client.DefaultRequestHeaders.Add("X-Api-Key", server.Settings.ApiKey);
+            client.DefaultRequestHeaders.Add("Authorization", "Bearer " + server.AdminToken);
             return client;
         }
 

@@ -8,8 +8,8 @@ namespace Armada.Core.Models
     {
         #region Public-Members
 
-        /// <summary>An Ask Armada action proposal is waiting for approval.</summary>
-        public const string AskProposal = InboxItemKinds.AskProposal;
+        /// <summary>A proposal is waiting for approval.</summary>
+        public const string Proposal = InboxItemKinds.Proposal;
 
         /// <summary>A CLI captain's permission prompt is waiting for an approver.</summary>
         public const string CliPermission = InboxItemKinds.CliPermission;

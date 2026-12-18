@@ -1,6 +1,7 @@
 namespace Armada.Tui.Services.Credentials
 {
     using System;
+    using Armada.Core.Security;
 
     /// <summary>
     /// Chooses the credential store (Decision D4): the OS keychain where available (macOS Keychain, Windows Credential
@@ -20,7 +21,7 @@ namespace Armada.Tui.Services.Credentials
         public static ICredentialStore Create(string? selection = null, string? filePath = null)
         {
             string choice = (selection ?? Environment.GetEnvironmentVariable(TuiPaths.CredentialStoreEnvironmentVariable) ?? "auto").Trim().ToLowerInvariant();
-            FileCredentialStore file = new FileCredentialStore(filePath);
+            FileCredentialStore file = new FileCredentialStore(String.IsNullOrWhiteSpace(filePath) ? TuiPaths.CredentialsFile() : filePath);
             switch (choice)
             {
                 case "file":

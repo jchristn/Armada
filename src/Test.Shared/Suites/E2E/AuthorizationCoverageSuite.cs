@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.E2E
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Authorization;
+    using Armada.Core.Enums;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -116,11 +117,50 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(PermissionLevel.Authenticated, AuthorizationConfig.GetPermissionLevel("POST", "/api/v1/missions/enumerate"));
                 AssertEqual(PermissionLevel.Authenticated, AuthorizationConfig.GetPermissionLevel("PUT", "/api/v1/account/password"));
                 AssertEqual(PermissionLevel.AdminOnly, McpToolAuthorizationRegistry.GetOrDefault("backup").Level);
-                AssertEqual(PermissionLevel.AdminOnly, McpToolAuthorizationRegistry.GetOrDefault("restore").Level);
                 AssertEqual(PermissionLevel.AdminOnly, McpToolAuthorizationRegistry.GetOrDefault("stop_server").Level);
                 AssertEqual(PermissionLevel.TenantAdmin, McpToolAuthorizationRegistry.GetOrDefault("run_check").Level);
                 AssertEqual(PermissionLevel.TenantAdmin, McpToolAuthorizationRegistry.GetOrDefault("run_fleet_action").Level);
                 AssertEqual(PermissionLevel.Authenticated, McpToolAuthorizationRegistry.GetOrDefault("enumerate").Level);
+            }));
+
+            cases.Add(CaseAsync("every_tool_has_an_action_class", "Every registered MCP tool has an action class, and an act an employee may be granted has a kind", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                List<string> wrong = new List<string>();
+                foreach (string tool in fx.Server.RegisteredMcpTools)
+                {
+                    AuthorizationRequirement requirement = McpToolAuthorizationRegistry.GetOrDefault(tool);
+                    if (requirement.ActionClass == null) wrong.Add(tool + " has no action class");
+                    bool turnsDown = tool.StartsWith("deny_", StringComparison.Ordinal) || tool.StartsWith("reject_", StringComparison.Ordinal);
+                    if (requirement.ActionClass == ToolActionClassEnum.Approve && !turnsDown && requirement.PersonOnly.Count == 0 && !requirement.Authority.HasValue) wrong.Add(tool + " approves, and is neither a person's act nor an authority");
+                    if (requirement.Authority.HasValue && AuthorityKindCatalog.For(requirement.Authority.Value).ArrivesWith != null) wrong.Add(tool + " names a kind that nobody can hold yet");
+                }
+
+                AssertEqual("", String.Join("; ", wrong));
+                AssertTrue(Armada.Core.Services.Ask.AskToolPolicy.IsReadOnly("enumerate") && !Armada.Core.Services.Ask.AskToolPolicy.IsReadOnly("dispatch"), "Ask reads its policy from the action class");
+            }));
+
+            cases.Add(CaseAsync("tools_list_shows_what_the_caller_may_call", "tools/list shows a caller only the tools it may call", TestTags.Negative, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "toollist", false).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "toollistadmin", true, user.TenantId).ConfigureAwait(false);
+                HashSet<string> forUser = await ListAsync(user).ConfigureAwait(false);
+                HashSet<string> forAdmin = await ListAsync(admin).ConfigureAwait(false);
+                foreach (string tool in forUser) AssertEqual(PermissionLevel.Authenticated, McpToolAuthorizationRegistry.GetOrDefault(tool).Level, tool);
+                AssertTrue(forUser.Contains("enumerate") && forUser.IsSubsetOf(forAdmin), "a tenant admin sees what a user sees, and more");
+                AssertTrue(forAdmin.Contains("run_check") && !forAdmin.Contains("stop_server"), "a tool of a tenant admin and one of a global admin");
+                foreach (string hidden in new[] { "approve_deployment", "approve_proposal", "armada_submit_result", "cli_permission_prompt" })
+                    AssertFalse(forAdmin.Contains(hidden), "a token is not shown " + hidden);
+
+                async Task<HashSet<string>> ListAsync(E2ETenantUser caller)
+                {
+                    using (Armada.Runtimes.Mcp.McpToolClient mcp = caller.CreateMcpClient(fx))
+                    {
+                        await mcp.InitializeAsync().ConfigureAwait(false);
+                        return new HashSet<string>((await mcp.ListToolsAsync().ConfigureAwait(false)).Select(t => t.Name), StringComparer.Ordinal);
+                    }
+                }
             }));
 
             cases.Add(CaseAsync("server_control_requires_admin", "Server stop/restart/rebuild/rollback refuse unauthenticated callers", TestTags.Negative, async () =>

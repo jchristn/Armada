@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CaptainChatMetrics } from '@armada/client/types/models';
+import type { CaptainChatMetrics } from 'armada-ai-client/types/models';
 import { askTurnStatistics, chatTurnStatistics, formatCostUsd, formatMetricMs, toolStatistics } from './chatMetrics';
 import type { ToolEvent } from './toolEvents';
 

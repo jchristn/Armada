@@ -1,39 +1,41 @@
 /**
  * Approve / deny / act on the things that wait on the user, as plain async functions with no React or navigation
- * dependency. Screens (the Approvals center, Ask confirm cards, CLI permission cards) and push notification
+ * dependency. Screens (Needs You, the proposal cards of a conversation, CLI permission cards) and push notification
  * actions (W5.3) call the same functions, so a decision behaves the same wherever it is made.
  *
  * Public API (keep it small; W5.3 depends on it):
  *
  *   approvalTargetFromInboxItem(item)   InboxItem (GET /api/v1/inbox) -> ApprovalTarget | null
- *   approvalTargetFromPush(data)        push payload { kind, entityId, threadId?, url? } -> ApprovalTarget | null
+ *   approvalTargetFromPush(data)        push payload { kind, entityId, conversationId?, url? } -> ApprovalTarget | null
  *   decideApproval(target, decision, options?)   'approve' | 'deny' -> Promise<ApprovalResult>; throws ApiError
  *   interventionFor(item) / runIntervention(intervention)   the one-tap fix for failed landings, failed
  *                                       missions, and stalled captains
  *
- * Every function calls the shared dashboard API client (@armada/client), which must already be configured
+ * Every function calls the shared dashboard API client (armada-ai-client), which must already be configured
  * with the active server and token (AuthContext does this on sign-in). Failures throw the client's ApiError
  * (`status` is the HTTP status, `message` the server's text); callers show the message and never branch on it.
  */
 import {
-  approveAskProposal,
+  answerInboxItem,
+  approveProposal,
   approveDeployment,
   approveMissionReview,
   decideCliPermissionRequest,
   denyDeployment,
   denyMissionReview,
-  rejectAskProposal,
+  rejectProposal,
   restartMission,
   retryMissionLanding,
   stopCaptain,
-} from '@armada/client';
-import type { AskActionProposal, CliPermissionRequest, CliPermissionRuleScope, InboxItem } from '@armada/client/types/models';
+} from 'armada-ai-client';
+import type { Proposal, CliPermissionRequest, CliPermissionRuleScope, InboxItem } from 'armada-ai-client/types/models';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
+import { isLegacyServer } from '../contract/serverContract';
 
 /** Something that waits on an approve / deny decision. */
 export type ApprovalTarget =
-  /** An Ask Armada action proposal (InboxItemKinds.AskProposal): approve runs the tool, deny rejects it. */
-  | { kind: 'ask_proposal'; threadId: string; proposalId: string }
+  /** Something an employee proposed (InboxItemKinds.Proposal): approve runs it, deny rejects it. A run's has no conversation. */
+  | { kind: 'proposal'; conversationId: string | null; proposalId: string }
   /** A CLI captain's permission prompt (InboxItemKinds.CliPermission): approve is "Allow once". */
   | { kind: 'cli_permission'; requestId: string }
   /** A mission awaiting review (InboxItemKinds.Review). */
@@ -45,8 +47,8 @@ export type ApprovalDecision = 'approve' | 'deny';
 
 export interface ApprovalOptions {
   /**
-   * Free text sent with the decision: the review comment (mission reviews), the deployment comment, or the message
-   * the captain sees on a denied CLI permission request. Ignored for Ask proposals.
+   * Free text sent with the decision: the review comment (mission reviews), the deployment comment, the message
+   * the captain sees on a denied CLI permission request, or the reason the employee reads on a denied proposal.
    */
   comment?: string;
   /** Mission reviews only. approve: 'conditional' (needs a comment). deny: 'RetryStage' (more work) or 'FailPipeline' (default). */
@@ -55,6 +57,8 @@ export interface ApprovalOptions {
   remember?: { pattern: string; scope: CliPermissionRuleScope };
   /** CLI permission requests only: allow this call and switch its Ask conversation to Bypass (Allow for this conversation). */
   forConversation?: boolean;
+  /** Proposals only: also let the employee do the same without asking from now on. The person has seen what that permits. */
+  allow?: { expiresUtc: string | null };
 }
 
 /** What a decision changed: the target and the status the server reported back (when it returned one). */
@@ -62,10 +66,15 @@ export interface ApprovalResult {
   target: ApprovalTarget;
   decision: ApprovalDecision;
   status: string | null;
-  /** ask_proposal: the proposal as the server returned it. */
-  proposal?: AskActionProposal | null;
+  /** proposal: the proposal as the server returned it. */
+  proposal?: Proposal | null;
   /** cli_permission: the request as the server returned it. */
   cliPermission?: CliPermissionRequest | null;
+}
+
+/** The conversation a link opens: /conversations/{id}, or /ask/{id} in a link written before 2.0.0. */
+export function conversationIdOf(path: string | null | undefined): string | null {
+  return lastPathSegment(path, '/conversations/') ?? lastPathSegment(path, '/ask/');
 }
 
 function lastPathSegment(path: string | null | undefined, prefix: string): string | null {
@@ -81,11 +90,8 @@ function lastPathSegment(path: string | null | undefined, prefix: string): strin
 export function approvalTargetFromInboxItem(item: Pick<InboxItem, 'kind' | 'entityId' | 'href' | 'cliPermission'>): ApprovalTarget | null {
   const id = item.entityId ?? null;
   switch (item.kind) {
-    case INBOX_KINDS.askProposal: {
-      // The inbox links the proposal's conversation: href is /ask/{threadId}.
-      const threadId = lastPathSegment(item.href, '/ask/');
-      return id && threadId ? { kind: 'ask_proposal', threadId, proposalId: id } : null;
-    }
+    case INBOX_KINDS.askProposal:
+      return id ? { kind: 'proposal', conversationId: conversationIdOf(item.href), proposalId: id } : null;
     case INBOX_KINDS.cliPermission: {
       const requestId = item.cliPermission?.id ?? id;
       return requestId ? { kind: 'cli_permission', requestId } : null;
@@ -103,21 +109,20 @@ export function approvalTargetFromInboxItem(item: Pick<InboxItem, 'kind' | 'enti
 export interface PushApprovalData {
   kind?: string | null;
   entityId?: string | null;
-  threadId?: string | null;
+  conversationId?: string | null;
   url?: string | null;
 }
 
 /** The approval target a push notification announces, or null when it is not an approvable kind. */
 export function approvalTargetFromPush(data: PushApprovalData | null | undefined): ApprovalTarget | null {
   if (!data?.kind || !data.entityId) return null;
-  const threadId = data.threadId || lastPathSegment(data.url, '/ask/');
-  return approvalTargetFromInboxItem({ kind: data.kind, entityId: data.entityId, href: threadId ? `/ask/${threadId}` : (data.url ?? ''), cliPermission: null });
+  return approvalTargetFromInboxItem({ kind: data.kind, entityId: data.entityId, href: data.conversationId ? `/conversations/${data.conversationId}` : (data.url ?? ''), cliPermission: null });
 }
 
 /** Stable key of a target (deduplicates in-flight decisions across screens). */
 export function approvalTargetKey(target: ApprovalTarget): string {
   switch (target.kind) {
-    case 'ask_proposal': return `ask_proposal:${target.proposalId}`;
+    case 'proposal': return `proposal:${target.proposalId}`;
     case 'cli_permission': return `cli_permission:${target.requestId}`;
     case 'review': return `review:${target.missionId}`;
     case 'deployment_approval': return `deployment_approval:${target.deploymentId}`;
@@ -134,7 +139,7 @@ function statusOf(value: unknown): string | null {
 
 /**
  * Approve or deny a target through the same endpoints the dashboard uses:
- *   ask_proposal         POST /ask/threads/{t}/proposals/{p}/approve | reject
+ *   proposal             POST /inbox/{id}/answer (a 1.x Admiral: the conversation's approve | reject routes)
  *   cli_permission       POST /cli-permissions/requests/{id}/decide  (AllowOnce | AllowAndRemember | AllowForConversation | Deny)
  *   review               POST /missions/{id}/review/approve | deny
  *   deployment_approval  POST /deployments/{id}/approve | deny
@@ -144,10 +149,16 @@ export async function decideApproval(target: ApprovalTarget, decision: ApprovalD
   const comment = options.comment?.trim() || undefined;
   let result: unknown;
   switch (target.kind) {
-    case 'ask_proposal':
-      result = approve
-        ? await approveAskProposal(target.threadId, target.proposalId)
-        : await rejectAskProposal(target.threadId, target.proposalId);
+    case 'proposal':
+      if (isLegacyServer() && target.conversationId) {
+        result = approve ? await approveProposal(target.conversationId, target.proposalId) : await rejectProposal(target.conversationId, target.proposalId);
+      } else {
+        result = (await answerInboxItem(target.proposalId, {
+          option: !approve ? 'deny' : options.allow ? 'approve_and_allow' : 'approve',
+          reason: comment,
+          ...(approve && options.allow ? { confirm: true, expiresUtc: options.allow.expiresUtc } : {}),
+        })).proposal;
+      }
       break;
     case 'cli_permission':
       if (approve && options.forConversation) {
@@ -179,7 +190,7 @@ export async function decideApproval(target: ApprovalTarget, decision: ApprovalD
       break;
   }
   const outcome: ApprovalResult = { target, decision, status: statusOf(result) };
-  if (target.kind === 'ask_proposal') outcome.proposal = (result as AskActionProposal | null) ?? null;
+  if (target.kind === 'proposal') outcome.proposal = (result as Proposal | null) ?? null;
   if (target.kind === 'cli_permission') outcome.cliPermission = (result as CliPermissionRequest | null) ?? null;
   return outcome;
 }
@@ -193,7 +204,7 @@ export type Intervention =
   /** stalled_captain: stop the captain (the status help's next step; it can then be restarted from its page). */
   | { kind: 'stop_captain'; captainId: string };
 
-/** The fix the Approvals center offers for an intervention item, or null when it only links to the page. */
+/** The fix Needs You offers for an intervention item, or null when it only links to the page. */
 export function interventionFor(item: Pick<InboxItem, 'kind' | 'entityId'>): Intervention | null {
   const id = item.entityId;
   if (!id) return null;

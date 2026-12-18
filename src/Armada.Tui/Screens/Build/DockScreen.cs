@@ -100,7 +100,7 @@ namespace Armada.Tui.Screens.Build
                 BuildLinks();
             }, null, ex =>
             {
-                if (initial) LoadError = Tr("Failed to load dock.");
+                if (initial) LoadError = FailureText.Of(Context.Loc, "Failed to load dock.", ex);
             });
         }
 

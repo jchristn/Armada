@@ -11,6 +11,7 @@ namespace Armada.Core.Database
     using Armada.Core.Database.Postgresql.Implementations;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
+    using Armada.Core.Security;
 
     /// <summary>
     /// What a schema step, a data step or a verification works with (AG-1.4): the open connection, the transaction and the
@@ -34,6 +35,11 @@ namespace Armada.Core.Database
         /// Database provider.
         /// </summary>
         internal DatabaseTypeEnum Provider { get; }
+
+        /// <summary>
+        /// Encrypts values a data step has to keep readable, or null when this process has no master key.
+        /// </summary>
+        internal ISecretProtector? Secrets { get; init; } = null;
 
         #endregion
 

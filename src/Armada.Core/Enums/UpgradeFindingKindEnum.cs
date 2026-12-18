@@ -81,6 +81,22 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A client or a Harbor that must be updated with the Admiral.
         /// </summary>
-        Client
+        Client,
+
+        /// <summary>
+        /// Tokens that still work are in the clear in the backup taken before the upgrade.
+        /// </summary>
+        TokensInBackup,
+
+        /// <summary>
+        /// A well-known default password or token was taken away.
+        /// </summary>
+        DefaultCredentialRetired,
+
+        /// <summary>
+        /// A record of the 1.x API key that moved from the tenant ten_system to default under another name, was removed as an
+        /// unused copy of a built-in employee, or stayed because default has one with the same key.
+        /// </summary>
+        SystemTenantMoved
     }
 }

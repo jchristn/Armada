@@ -66,8 +66,8 @@ describe('ArmadaSocket', () => {
     h.sockets[0].open();
     expect(h.status).toEqual([true]);
     expect(JSON.parse(h.sockets[0].sent[0])).toEqual({ Route: 'subscribe' });
-    h.sockets[0].receive({ type: 'ask.thread', data: { threadId: 'ath_1' } });
-    expect(h.messages).toEqual([{ type: 'ask.thread', data: { threadId: 'ath_1' } }]);
+    h.sockets[0].receive({ type: 'conversation.changed', data: { conversationId: 'ath_1' } });
+    expect(h.messages).toEqual([{ type: 'conversation.changed', data: { conversationId: 'ath_1' } }]);
   });
 
   it('reconnects with backoff, picks up a new token, and reports the reconnect', () => {

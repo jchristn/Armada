@@ -1,4 +1,5 @@
-import { listPlaybooks } from '@armada/client';
+import { listPlaybooks } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
 import {
   DEFAULT_PLAYBOOK_DELIVERY_MODE,
   PLAYBOOK_DELIVERY_MODES,
@@ -6,7 +7,7 @@ import {
   availablePlaybooks,
   playbookOptionsForRow,
 } from '@dashboard/lib/playbookSelection';
-import type { Playbook, PlaybookDeliveryMode, SelectedPlaybook } from '@armada/client/types/models';
+import type { Playbook, PlaybookDeliveryMode, SelectedPlaybook } from 'armada-ai-client/types/models';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, IconButton, Section } from '../ui';
@@ -32,7 +33,7 @@ export function PlaybookPicker({ value, onChange, disabled, testID = 'playbooks'
 
   useEffect(() => {
     let mounted = true;
-    listPlaybooks({ maxResults: 9999 })
+    listAll(listPlaybooks)
       .then((result) => { if (mounted) { setPlaybooks(result?.objects ?? []); setError(''); } })
       .catch((e: unknown) => { if (mounted) setError(e instanceof Error ? e.message : t('Failed to load playbooks.')); })
       .finally(() => { if (mounted) setLoading(false); });

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { usageWindowLabel } from '@dashboard/lib/usageWindowLabel';
-import { ApiError, captureCaptainUsage, getUsageLatest } from '@armada/client';
+import { ApiError, captureCaptainUsage, getUsageLatest } from 'armada-ai-client';
 import { accountAlias, captainCaptureActive, reservationEstimateFor, USAGE_KIND_HINT, USAGE_KIND_TEXT, USAGE_LEVEL_TEXT, usageLevel, viewKind, type UsageDisplayKind } from '@dashboard/lib/usage';
-import type { Captain, UsageSnapshotView, UsageWindow } from '@armada/client/types/models';
+import type { Captain, UsageSnapshotView, UsageWindow } from 'armada-ai-client/types/models';
 import { useLiveResource } from '../../build/useLiveResource';
 import { useAuth } from '../../auth/AuthContext';
 import { DetailBody } from '../../components/resource/DetailParts';
@@ -13,7 +13,7 @@ import { useLocale } from '../../i18n/LocaleContext';
 import type { Palette } from '../../theme/palette';
 import { radius, spacing } from '../../theme/typography';
 import { useTheme } from '../../theme/ThemeContext';
-import { pageAt, pageCount } from '@armada/client/paging';
+import { pageAt, pageCount } from 'armada-ai-client/paging';
 
 /** Accounts per page of the fleet view. */
 const USAGE_PAGE_SIZE = 25;

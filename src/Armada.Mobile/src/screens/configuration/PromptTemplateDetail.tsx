@@ -1,8 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { createPromptTemplate, getPromptTemplate, resetPromptTemplate, updatePromptTemplate } from '@armada/client';
-import type { PromptTemplate } from '@armada/client/types/models';
+import { createPromptTemplate, getPromptTemplate, resetPromptTemplate, updatePromptTemplate } from 'armada-ai-client';
+import type { PromptTemplate } from 'armada-ai-client/types/models';
 import { PROMPT_TEMPLATE_CATEGORIES, PROMPT_TEMPLATE_PARAMETER_GROUPS } from '@dashboard/lib/configuration';
 import { buildPromptTemplateDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit } from '@dashboard/lib/scoping';

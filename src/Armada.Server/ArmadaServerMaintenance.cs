@@ -88,79 +88,50 @@ namespace Armada.Server
                 _Components.Logging.Warn(_Header + "could not seed battery pack " + failure + " (the directory must be writable by the Admiral's user)");
         }
 
-        internal async Task EnforceDefaultCredentialPolicyAsync()
+        /// <summary>
+        /// Give the default administrator a way in when it has none, and take the enrollment code of the environment. What
+        /// they yield goes to the console and to a file only this account can read, never to the log.
+        /// </summary>
+        internal async Task EnsureFirstCredentialAsync()
         {
-            DefaultCredentialService defaults = new DefaultCredentialService(_Components.Database, _Components.Logging);
-            await defaults.ApplyInitialAdminPasswordAsync(Environment.GetEnvironmentVariable(DefaultCredentialService.InitialAdminPasswordEnvironmentVariable)).ConfigureAwait(false);
-            await defaults.RetireDefaultBearerTokenAsync().ConfigureAwait(false);
+            FirstCredentialService first = _Components.FirstCredential;
+            FirstSignIn? shown = await first.EnsureAsync(Environment.GetEnvironmentVariable(FirstCredentialService.InitialAdminPasswordEnvironmentVariable)).ConfigureAwait(false);
+            await first.RegisterEnrollmentCodeAsync(Environment.GetEnvironmentVariable(FirstCredentialService.EnrollmentCodeEnvironmentVariable)).ConfigureAwait(false);
 
-            List<string> inUse = await defaults.GetDefaultsInUseAsync().ConfigureAwait(false);
-            if (inUse.Count == 0) return;
+            // Nothing this process starts needs them.
+            Environment.SetEnvironmentVariable(FirstCredentialService.InitialAdminPasswordEnvironmentVariable, null);
+            Environment.SetEnvironmentVariable(FirstCredentialService.EnrollmentCodeEnvironmentVariable, null);
+            if (shown == null) return;
 
-            string summary = String.Join("; ", inUse);
-            if (DefaultCredentialService.IsLoopbackHostname(_Components.Settings.Rest.Hostname))
-            {
-                _Components.Logging.Warn(_Header + "default credentials are in use (" + summary + "); change the admin password before exposing this Admiral beyond localhost");
-                return;
-            }
-
-            if (_Components.Settings.AllowDefaultCredentialsOnNetwork)
-            {
-                _Components.Logging.Warn(_Header + "listening on non-loopback hostname " + _Components.Settings.Rest.Hostname + " with default credentials in use (" + summary + ") because AllowDefaultCredentialsOnNetwork is set");
-                return;
-            }
-
-            string message =
-                "Refusing to listen on non-loopback hostname '" + _Components.Settings.Rest.Hostname + "' while default credentials are in use (" + summary + "). " +
-                "Set the " + DefaultCredentialService.InitialAdminPasswordEnvironmentVariable + " environment variable (first start), or start on localhost and change the admin password " +
-                "(dashboard or PUT /api/v1/account/password), or set AllowDefaultCredentialsOnNetwork to true to accept the risk.";
-            _Components.Logging.Warn(_Header + message);
-            throw new UnsafeListenerConfigurationException(message, _Components.Settings.Rest.Hostname);
+            string file = Path.Combine(_Components.Settings.DataDirectory, FirstCredentialService.NoticeFileName);
+            Console.Out.WriteLine();
+            Console.Out.WriteLine("Sign in as " + shown.Email);
+            Console.Out.WriteLine(shown.Password != null ? "Password: " + shown.Password : "One-time sign-in code: " + shown.Code);
+            Console.Out.WriteLine("This is shown once. It is also in " + file + " until the first sign-in.");
+            Console.Out.WriteLine();
+            _Components.Logging.Warn(_Header + "the first sign-in of " + shown.Email + " is in " + file);
         }
 
-        internal void EnsureLocalSecrets()
+        /// <summary>
+        /// Write settings that were loaded from a file back, so that properties an upgrade added appear in it.
+        /// </summary>
+        internal void WriteSettingsBack()
         {
-            bool generatedApiKey = false;
-            bool generatedSessionKey = false;
-
-            // A hosted Admiral (2.0.0) has no API key: it is one shared secret that would bypass tenant identity.
-            if (String.IsNullOrEmpty(_Components.Settings.ApiKey) && !_Components.Settings.HostedMode)
-            {
-                _Components.Settings.ApiKey = "ak_" + Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-                generatedApiKey = true;
-            }
-
-            if (String.IsNullOrEmpty(_Components.Settings.SessionTokenEncryptionKey))
-            {
-                // A new SessionTokenService with no key generates a random one; persist it so tokens survive restarts.
-                _Components.Settings.SessionTokenEncryptionKey = new SessionTokenService().GetKeyBase64();
-                generatedSessionKey = true;
-            }
-
-            // Settings built in code (no file) are only written when secrets were generated, as before. Settings loaded
-            // from a file are always written back, so properties added by an upgrade appear in it with their defaults.
-            bool loadedFromFile = !String.IsNullOrEmpty(_Components.Settings.SettingsFilePath);
-            if (!generatedApiKey && !generatedSessionKey && !loadedFromFile) return;
-
+            if (String.IsNullOrEmpty(_Components.Settings.SettingsFilePath)) return;
             try
             {
-                bool written = _Components.Settings.WriteBack();
-                if (generatedApiKey) _Components.Logging.Info(_Header + "generated local API key for CLI authentication and saved to settings");
-                if (generatedSessionKey) _Components.Logging.Info(_Header + "generated session token encryption key and saved to settings");
-                if (written) _Components.Logging.Info(_Header + "settings file " + _Components.Settings.EffectiveSettingsFilePath + " rewritten with every current setting; the previous file is kept as a backup");
+                if (_Components.Settings.WriteBack())
+                    _Components.Logging.Info(_Header + "settings file " + _Components.Settings.EffectiveSettingsFilePath + " rewritten with every current setting; the previous file is kept as a backup");
             }
             catch (Exception ex)
             {
-                if (generatedApiKey || generatedSessionKey)
-                    _Components.Logging.Warn(_Header + "generated local secrets but could not persist settings (sign-ins will not survive a restart): " + ex.ToString());
-                else
-                    _Components.Logging.Warn(_Header + "could not rewrite settings file " + _Components.Settings.EffectiveSettingsFilePath + " with current settings: " + ex.Message);
+                _Components.Logging.Warn(_Header + "could not rewrite settings file " + _Components.Settings.EffectiveSettingsFilePath + " with current settings: " + ex.Message);
             }
         }
 
         internal async Task SeedSyntheticAdminAsync()
         {
-            _Components.Logging.Debug(_Header + "seeding synthetic admin identity for API key");
+            _Components.Logging.Debug(_Header + "seeding the system identity");
 
             // Create system tenant if not exists
             TenantMetadata? existingTenant = await _Components.Database.Tenants.ReadAsync(ArmadaConstants.SystemTenantId).ConfigureAwait(false);
@@ -182,16 +153,15 @@ namespace Armada.Server
                 systemUser.Id = ArmadaConstants.SystemUserId;
                 systemUser.TenantId = ArmadaConstants.SystemTenantId;
                 systemUser.Email = ArmadaConstants.SystemUserEmail;
-                // The system identity backs the local API key only; password login is refused for it, and its stored
-                // password is a random value nobody knows.
-                systemUser.PasswordSha256 = UserMaster.ComputePasswordHash(Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
+                // The system identity is for the Admiral's own work. Nobody signs in as it.
+                systemUser.PasswordSha256 = UserMaster.PasswordNeverSet;
                 systemUser.IsAdmin = true;
                 systemUser.IsTenantAdmin = true;
                 systemUser.IsProtected = true;
                 await _Components.Database.Users.CreateAsync(systemUser).ConfigureAwait(false);
             }
 
-            _Components.Logging.Debug(_Header + "synthetic admin identity ready");
+            _Components.Logging.Debug(_Header + "system identity ready");
         }
 
         // Usage capture scheduler: rebuild the groups and start the due captures. Every attempt is its own dedicated
@@ -366,7 +336,7 @@ namespace Armada.Server
 
                         await _Server.RequestHistory.PurgeExpiredRequestHistoryAsync(token).ConfigureAwait(false);
 
-                        // Retention: Ask threads (archive/delete), finished jobs, finished import batches.
+                        // Retention: conversations (archive/delete), finished jobs, finished import batches.
                         try { await _Components.Retention.PruneAsync(token).ConfigureAwait(false); }
                         catch (Exception retentionEx) when (!(retentionEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "retention pruning error: " + retentionEx.Message); }
 

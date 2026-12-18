@@ -9,6 +9,7 @@ namespace Armada.Core.BlackBox
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Untrusted;
     using PolyPrompt.Clients;
     using PolyPrompt.Models;
     using SyslogLogging;
@@ -114,8 +115,8 @@ namespace Armada.Core.BlackBox
             BlackBoxSubject? s = record.Subject;
             facts.Append("Subject: ").Append(s?.SubjectType.ToString() ?? "Mission").Append(' ').Append(s?.MissionId ?? s?.VoyageId ?? "?").Append(" \"").Append(s?.Title ?? "").Append("\" on vessel ").Append(s?.VesselName ?? "?").Append('\n');
             facts.Append("Where: ").Append(BlackBoxRuleFacts.Phase(record)).Append(" / ").Append(BlackBoxRuleFacts.Step(record)).Append(", kind ").Append(BlackBoxRuleFacts.Kind(record)?.ToString() ?? "none").Append('\n');
-            if (record.Classification?.RawReason != null) facts.Append("Reason: ").Append(BlackBoxLimits.Clip(record.Classification.RawReason, 2000)).Append('\n');
-            if (record.Mechanism?.ExceptionMessage != null) facts.Append("Exception: ").Append(record.Mechanism.ExceptionType).Append(": ").Append(BlackBoxLimits.Clip(record.Mechanism.ExceptionMessage, 1000)).Append('\n');
+            if (record.Classification?.RawReason != null) facts.Append("Reason: ").Append(UntrustedContent.Wrap(UntrustedSourceEnum.BlackBoxEvidence, BlackBoxLimits.Clip(record.Classification.RawReason, 2000))).Append('\n');
+            if (record.Mechanism?.ExceptionMessage != null) facts.Append("Exception: ").Append(record.Mechanism.ExceptionType).Append(": ").Append(UntrustedContent.WrapInline(UntrustedSourceEnum.BlackBoxEvidence, BlackBoxLimits.Clip(record.Mechanism.ExceptionMessage, 1000))).Append('\n');
             if (record.Mechanism?.FailingCommand != null) facts.Append("Failing command: ").Append(record.Mechanism.FailingCommand).Append(" exit ").Append(record.Mechanism.CommandExitCode).Append('\n');
             foreach (BlackBoxFinding f in analysis.Why) facts.Append("Finding ").Append(f.RuleId).Append(" (").Append(f.Confidence).Append("): ").Append(f.Statement).Append('\n');
             if (analysis.Triage != null) facts.Append("Triage: ").Append(analysis.Triage.Verdict).Append(analysis.Triage.TiedWith.Count > 1 ? " (tie: " + String.Join(", ", analysis.Triage.TiedWith) + ")" : String.Empty).Append('\n');
@@ -131,10 +132,11 @@ namespace Armada.Core.BlackBox
                 if (analysis.Triage?.Suspected == true) facts.Append("Triage note: a suspected Armada defect (only the handoff and landing prior voted for it).\n");
             }
             string body = facts.ToString();
-            if (body.Length > MaxPromptChars) body = body.Substring(0, MaxPromptChars);
+            if (body.Length > MaxPromptChars) body = UntrustedContent.KeepBoundaries(body.Substring(0, MaxPromptChars));
             return "You summarize Armada black box entries (a record of why an AI coding mission failed). "
                 + "Write 3 to 6 plain sentences for the person who owns the mission: what failed, why (quote the findings, do not invent causes), "
                 + "the triage verdict, and the first thing to do next. No headings, no lists, no em-dashes. "
+                + UntrustedContent.Guidance + " "
                 + (inScope
                     ? "This failure is in Armada's own handoff and landing: assume Armada could have been more resilient. Lead with the Armada angle (\"Armada's landing could not ...; Armada could have ...\"), "
                       + "using the self-healing and proposed Armada change facts, before any user-side advice.\n\n"

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import AskMessageView from './AskMessageView';
 import { translateTemplate } from '../../i18n/runtime';
-import type { AskMessage } from '@armada/client/types/models';
+import type { ConversationMessage } from 'armada-ai-client/types/models';
 
 // Guards the copy control on Ask Armada Progress Update cards. It used to share the header row's free space with
 // the "Show live card" link (both carried margin-left: auto), so it floated near the middle of the card. It is now
@@ -24,21 +24,21 @@ function rule(selector: string): string {
   return css.slice(start + selector.length + 3, css.indexOf('}', start));
 }
 
-function update(overrides: Partial<AskMessage> = {}): AskMessage {
+function update(overrides: Partial<ConversationMessage> = {}): ConversationMessage {
   return {
     id: 'amg_u',
-    threadId: 'ath_1',
+    conversationId: 'ath_1',
     sequence: 4,
     role: 'Assistant',
     kind: 'WorkUpdate',
     contentText: 'Mission "Fix the build" finished.',
     createdUtc: '2026-10-08T12:00:00Z',
     ...overrides,
-  } as AskMessage;
+  } as ConversationMessage;
 }
 
 const COPY_NAME = 'Copy this response to the clipboard.';
-const handlers = { proposal: null, proposalBusy: false, onApprove: () => undefined, onReject: () => undefined };
+const handlers = { proposal: null, onProposalDecided: () => undefined };
 
 describe('Ask Progress Update copy control placement', () => {
   it('renders the copy control last in the header, after the Show live card link, so tab order matches its top-right position', () => {

@@ -58,14 +58,14 @@ namespace Test.Shared.Suites.Tui
                     string missionTitle = "Stub change " + Guid.NewGuid().ToString("N").Substring(0, 6);
                     _Behavior.OnTurn = turn => AskTurnAsync(turn, setup.Vessel.Id, missionTitle);
 
-                    using (TuiTestHost host = SignIn(fx, "/ask"))
+                    using (TuiTestHost host = SignIn(fx, "/executives"))
                     {
                         AssertTrue(host.PumpUntil(() => host.Tui.Ask.Captains.Count >= 2 && host.Tui.Ask.DraftCaptainId.Length > 0, 15000), "captains loaded");
                         host.Type("Please dispatch the change " + DispatchMarker).Press("enter");
-                        AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath.StartsWith("/ask/ath_", StringComparison.Ordinal), 15000), "thread created and followed");
+                        AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath.StartsWith("/conversations/ath_", StringComparison.Ordinal), 15000), "thread created and followed");
 
-                        AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Proposals.Values.Any(p => p.Status == AskProposalStatusEnum.Pending), LiveTimeoutMs), "captain's proposal arrives live: " + Errors());
-                        AskActionProposal proposal = host.Tui.Ask.Conversation.Proposals.Values.First(p => p.Status == AskProposalStatusEnum.Pending);
+                        AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Proposals.Values.Any(p => p.Status == ProposalStatusEnum.Pending), LiveTimeoutMs), "captain's proposal arrives live: " + Errors());
+                        Proposal proposal = host.Tui.Ask.Conversation.Proposals.Values.First(p => p.Status == ProposalStatusEnum.Pending);
                         AssertEqual("dispatch", proposal.ToolName, "proposed tool");
                         AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 1, 10000), "proposal in the approvals queue");
 
@@ -78,7 +78,7 @@ namespace Test.Shared.Suites.Tui
                         string cardKey = host.Tui.Ask.Conversation.Messages.First(m => m.ProposalId == proposal.Id).Id;
                         AssertTrue(host.PumpUntil(() => screen.Transcript.SelectNewestPending() && screen.Transcript.SelectedKey == cardKey, 10000), "the pending card is selected");
                         host.Press("a");
-                        AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Proposals[proposal.Id].Status == AskProposalStatusEnum.Executed, LiveTimeoutMs), "approved and executed: " + host.Tui.Ask.Conversation.Proposals[proposal.Id].Status);
+                        AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Proposals[proposal.Id].Status == ProposalStatusEnum.Executed, LiveTimeoutMs), "approved and executed: " + host.Tui.Ask.Conversation.Proposals[proposal.Id].Status);
                         AssertEqual(0, host.Tui.Context.Approvals.Count, "left the approvals queue");
 
                         Mission? landed = null;
@@ -108,35 +108,35 @@ namespace Test.Shared.Suites.Tui
                     string rejectTitle = "Reject me " + Guid.NewGuid().ToString("N").Substring(0, 6);
                     _Behavior.OnTurn = turn => AskTurnAsync(turn, setup.Vessel.Id, turn.Prompt.Contains("first change", StringComparison.Ordinal) ? approveTitle : rejectTitle);
 
-                    using (TuiTestHost host = SignIn(fx, "/approvals"))
+                    using (TuiTestHost host = SignIn(fx, "/inbox?tier=decision"))
                     {
-                        AskThread first = (await admin.Ask.CreateThreadAsync(new AskThreadCreateRequest { Title = "Approvals first", CaptainId = captain.Id }))!;
-                        await admin.Ask.SendMessageAsync(first.Id, "Dispatch the first change " + DispatchMarker);
+                        Conversation first = (await admin.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Approvals first", CaptainId = captain.Id }))!;
+                        await admin.Conversations.SendMessageAsync(first.Id, "Dispatch the first change " + DispatchMarker);
                         AssertTrue(host.PumpUntil(() => FindProposal(host, first.Id) != null, LiveTimeoutMs), "first proposal reaches the center live: " + Errors());
                         AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => await TurnIdleAsync(admin, first.Id), LiveTimeoutMs), "first turn finished");
-                        AskThread second = (await admin.Ask.CreateThreadAsync(new AskThreadCreateRequest { Title = "Approvals second", CaptainId = captain.Id }))!;
-                        await admin.Ask.SendMessageAsync(second.Id, "Dispatch the second change " + DispatchMarker);
+                        Conversation second = (await admin.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Approvals second", CaptainId = captain.Id }))!;
+                        await admin.Conversations.SendMessageAsync(second.Id, "Dispatch the second change " + DispatchMarker);
                         AssertTrue(host.PumpUntil(() => FindProposal(host, second.Id) != null, LiveTimeoutMs), "second proposal reaches the center live: " + Errors());
 
                         Deployment deployment = await LiveServerSetup.CreatePendingDeploymentAsync(admin, setup.Vessel.Id, "E2E production deploy");
                         AssertEqual(DeploymentStatusEnum.PendingApproval, deployment.Status, "deployment waits for approval");
                         AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.DeploymentApproval, deployment.Id) != null, 30000), "deployment approval reaches the center");
-                        TuiCase.Contains(host.Screen(), "Ask proposal", "proposals listed");
+                        TuiCase.Contains(host.Screen(), "Proposal ", "proposals listed");
 
                         ApprovalItem approveItem = FindProposal(host, first.Id)!;
                         SelectItem(host, approveItem);
                         host.Press("a");
-                        AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => await ProposalStatusAsync(admin, first.Id, approveItem.EntityId) == AskProposalStatusEnum.Executed, LiveTimeoutMs), "approved proposal executed on the server");
-                        AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.AskProposal, approveItem.EntityId) == null, 10000), "approved proposal left the center");
+                        AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => await ProposalStatusAsync(admin, first.Id, approveItem.EntityId) == ProposalStatusEnum.Executed, LiveTimeoutMs), "approved proposal executed on the server");
+                        AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.Proposal, approveItem.EntityId) == null, 10000), "approved proposal left the center");
                         AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => ((await admin.Voyages.ListAsync(new ArmadaPageQuery(100)))?.Objects ?? new List<Voyage>()).Any(v => v.Title == approveTitle), 15000), "the approved dispatch created its voyage");
 
                         ApprovalItem rejectItem = FindProposal(host, second.Id)!;
                         SelectItem(host, rejectItem);
                         host.Press("r");
-                        AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => await ProposalStatusAsync(admin, second.Id, rejectItem.EntityId) == AskProposalStatusEnum.Rejected, LiveTimeoutMs), "rejected proposal recorded on the server");
+                        AssertTrue(LiveServerSetup.PumpUntilServer(host, async () => await ProposalStatusAsync(admin, second.Id, rejectItem.EntityId) == ProposalStatusEnum.Rejected, LiveTimeoutMs), "rejected proposal recorded on the server");
                         AssertFalse(((await admin.Voyages.ListAsync(new ArmadaPageQuery(100)))?.Objects ?? new List<Voyage>()).Any(v => v.Title == rejectTitle), "the rejected dispatch never ran");
 
-                        AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.AskProposal, rejectItem.EntityId) == null, 10000), "rejected proposal left the center");
+                        AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.Proposal, rejectItem.EntityId) == null, 10000), "rejected proposal left the center");
                         // The item may come from the deployment.changed event or from an inbox poll; both name it
                         // environment first, then title ("Deploy to production: E2E production deploy"), so the
                         // confirmation text does not depend on which source reported it last.
@@ -309,7 +309,7 @@ namespace Test.Shared.Suites.Tui
         {
             TuiTestHost host = new TuiTestHost(width, height, null, fx.BaseUrl, o => { o.Live = true; o.StartRoute = route; });
             host.Start();
-            host.Press("f2").Paste(fx.ApiKey).Press("enter");
+            host.Press("f2").Paste(fx.Admin.Session).Press("enter");
             AssertTrue(host.PumpUntil(() => host.Tui.Context.Session.IsSignedIn && host.Tui.Shell.Screen != null, 15000), "signed in");
             AssertTrue(host.PumpUntil(() => host.Tui.Context.Events.IsLive, 15000), "websocket live");
             return host;
@@ -335,14 +335,14 @@ namespace Test.Shared.Suites.Tui
             return screen as T;
         }
 
-        private static ApprovalItem? FindProposal(TuiTestHost host, string threadId)
+        private static ApprovalItem? FindProposal(TuiTestHost host, string conversationId)
         {
-            return host.Tui.Context.Approvals.Items.FirstOrDefault(i => i.Kind == ApprovalKindEnum.AskProposal && i.ParentId == threadId);
+            return host.Tui.Context.Approvals.Items.FirstOrDefault(i => i.Kind == ApprovalKindEnum.Proposal && i.ParentId == conversationId);
         }
 
         private static void SelectItem(TuiTestHost host, ApprovalItem item)
         {
-            ApprovalsScreen screen = HubContent<ApprovalsScreen>(host);
+            InboxScreen screen = HubContent<InboxScreen>(host);
             host.Press("home");
             for (int i = 0; i < 20; i++)
             {
@@ -354,16 +354,16 @@ namespace Test.Shared.Suites.Tui
             throw new AssertionException("could not select " + item.Kind + " " + item.EntityId + "\n" + host.Screen());
         }
 
-        private static async Task<AskProposalStatusEnum?> ProposalStatusAsync(ArmadaClient admin, string threadId, string proposalId)
+        private static async Task<ProposalStatusEnum?> ProposalStatusAsync(ArmadaClient admin, string conversationId, string proposalId)
         {
-            AskMessagePage? page = await admin.Ask.EnumerateMessagesAsync(threadId);
-            AskMessage? message = page?.Messages.FirstOrDefault(m => m.ProposalId == proposalId && m.Proposal != null);
+            ConversationMessagePage? page = await admin.Conversations.EnumerateMessagesAsync(conversationId);
+            ConversationMessage? message = page?.Messages.FirstOrDefault(m => m.ProposalId == proposalId && m.Proposal != null);
             return message?.Proposal?.Status;
         }
 
-        private static async Task<bool> TurnIdleAsync(ArmadaClient admin, string threadId)
+        private static async Task<bool> TurnIdleAsync(ArmadaClient admin, string conversationId)
         {
-            AskMessagePage? page = await admin.Ask.EnumerateMessagesAsync(threadId);
+            ConversationMessagePage? page = await admin.Conversations.EnumerateMessagesAsync(conversationId);
             return page != null && page.Messages.Any(m => m.ContentText.StartsWith("I proposed a dispatch", StringComparison.Ordinal));
         }
 

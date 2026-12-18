@@ -41,7 +41,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("waits_are_waits", "Every reason a mission or a voyage waits is registered as a wait", () =>
             {
                 foreach (string code in Enum.GetNames<MissionAssignmentBlockerReasonEnum>().Concat(Enum.GetNames<VoyageBlockerReasonEnum>()))
-                    AssertEqual(ErrorCodeKindEnum.Wait, ErrorCodeRegistry.Find(code)!.Kind, code);
+                    AssertTrue(ErrorCodeRegistry.Find(code)!.Kind == ErrorCodeKindEnum.Wait || ErrorCodeRegistry.Find(code)!.AlsoWait, code);
             }));
 
             cases.Add(Case("rows_are_complete", "Codes are unique whatever their case, and every row tells the caller what to do", () =>

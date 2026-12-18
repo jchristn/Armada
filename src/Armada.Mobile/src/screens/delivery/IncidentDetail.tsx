@@ -1,7 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { createIncident, deleteIncident, getIncident, listRunbookExecutions, rollbackDeployment, updateIncident } from '@armada/client';
-import type { Incident, RunbookExecution } from '@armada/client/types/models';
+import { createIncident, deleteIncident, getIncident, listRunbookExecutions, rollbackDeployment, updateIncident } from 'armada-ai-client';
+import { listAll } from 'armada-ai-client/paging';
+import type { Incident, RunbookExecution } from 'armada-ai-client/types/models';
 import { buildIncidentPrompt } from '@dashboard/lib/deliveryForms';
 import { useAuth } from '../../auth/AuthContext';
 import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
@@ -15,7 +16,7 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { planningHref } from '../../navigation/hubLinks';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { param, prefillQuery } from '../../resource/links';
-import { ALL, useNameMap, useVessels } from '../../resource/lookups';
+import { useNameMap, useVessels } from '../../resource/lookups';
 import { statusBadge } from '../../resource/status';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { useDeployments, useEnvironments, useReleases } from './deliveryLookups';
@@ -56,7 +57,7 @@ export function IncidentDetailView({ id, embedded, onDeleted, onChanged }: Incid
   const { data, loading, refreshing, error, reload, refresh, setData } = useLoad<IncidentData>(async () => {
     const [incident, executions] = await Promise.all([
       getIncident(id),
-      listRunbookExecutions({ ...ALL, incidentId: id }).then((r) => r.objects ?? []).catch(() => [] as RunbookExecution[]),
+      listAll(listRunbookExecutions, { incidentId: id }).then((r) => r.objects ?? []).catch(() => [] as RunbookExecution[]),
     ]);
     return { incident, executions };
   }, [id], { live: ['incident.', 'runbook-execution.'], fallbackError: t('Failed to load incident.') });

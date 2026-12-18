@@ -60,26 +60,6 @@ namespace Armada.Server.Mcp
         }
 
         /// <summary>
-        /// Install the guard on the stdio MCP server (<c>armada mcp stdio</c>) for the tools in
-        /// <paramref name="requiredByTool"/>, so both transports answer a missing required argument with the same
-        /// JSON-RPC <c>-32602</c> protocol error.
-        /// </summary>
-        /// <param name="server">Stdio MCP server; call after the tools are registered and before <c>RunAsync</c>.</param>
-        /// <param name="requiredByTool">Tool name to the argument names that must be present.</param>
-        /// <returns>True when the guard was installed; false when Voltaic's original dispatcher could not be captured.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="server"/> or <paramref name="requiredByTool"/> is null.</exception>
-        public static bool Install(McpServer server, IReadOnlyDictionary<string, IReadOnlyList<string>> requiredByTool)
-        {
-            if (server == null) throw new ArgumentNullException(nameof(server));
-            if (requiredByTool == null) throw new ArgumentNullException(nameof(requiredByTool));
-
-            Func<RpcParameters, CancellationToken, Task<object>>? original = CaptureOriginal(typeof(McpServer), server);
-            if (original == null) return false;
-            server.RegisterMethod(ToolsCallMethod, Wrap(original, requiredByTool));
-            return true;
-        }
-
-        /// <summary>
         /// Return the first declared required argument that <paramref name="parameters"/> omits for an opted-in tool,
         /// or null when the call should run through the original dispatcher.
         /// </summary>

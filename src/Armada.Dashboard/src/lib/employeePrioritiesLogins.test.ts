@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Captain } from '@armada/client/types/models';
+import type { Captain } from 'armada-ai-client/types/models';
 import {
   EMPLOYEE_STRATEGIES, captainMatchesPriority, captainTierRank, employeeRoutingForm, employeeStrategyPayload,
   prioritySummary, validateEmployeePriorities,

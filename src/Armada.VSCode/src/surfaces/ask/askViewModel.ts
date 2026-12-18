@@ -1,13 +1,15 @@
 /*
- * What the Ask Armada chat shows, built from the dashboard's conversation state (@dashboard/lib/askConversation, the
+ * What the chat with an executive shows, built from the dashboard's conversation state (@dashboard/lib/askConversation, the
  * same reducer the dashboard's Ask page runs): messages with their Markdown rendered, tool calls, action proposals and
  * CLI permission requests awaiting a decision, and the reply being streamed. Pure, for tests.
  */
 
 import { cliRequestForMessage, ConversationState, proposalForMessage } from '@dashboard/lib/askConversation';
 import { toolCallsToEvents } from '@dashboard/lib/askFormat';
+import { proposalRuleText, whyYouText } from '@dashboard/lib/approvals';
 import type { ToolEvent } from '@dashboard/lib/toolEvents';
-import type { AskMessage, CaptainChatMetrics } from '@armada/client/types/models';
+import type { ConversationMessage, CaptainChatMetrics } from 'armada-ai-client/types/models';
+import { t, tf, TemplateParams } from '../../i18n';
 import { renderMarkdown } from './markdown';
 
 /** A tool call chip. */
@@ -25,6 +27,25 @@ export interface DecisionCard {
   detail: string;
   status: string;
   pending: boolean;
+  /** Pending requests: who asks, what it recommends, why it needs you and why you are asked. */
+  asker?: string;
+  facts?: Array<{ label: string; text: string }>;
+}
+
+/** Who the chat is with and who looks at it. */
+export interface ChatContext {
+  /** The executive's name, which its replies show. */
+  speaker: string;
+  /** The signed-in user, for "why you are asked". */
+  userId: string | null;
+  /** Names of employees by id, for "who asks". */
+  employeeName(id: string | null | undefined): string | null;
+}
+
+const NO_CONTEXT: ChatContext = { speaker: 'Armada', userId: null, employeeName: () => null };
+
+function translate(key: string, params?: TemplateParams): string {
+  return params ? tf(key, params) : t(key);
 }
 
 /** One message as the chat shows it. */
@@ -37,6 +58,8 @@ export interface ChatMessage {
   tools: ToolChip[];
   card?: DecisionCard;
   local: boolean;
+  /** Waits for the next answer. */
+  queued?: boolean;
   /** The reply's telemetry, one line ("TTFT 1.2s · streaming 8.3s · 1,234 in · 567 out · 58 tok/s"), or empty. */
   metrics: string;
   /** The same telemetry, one item per line, for the tooltip. */
@@ -56,27 +79,31 @@ export interface ChatTotals {
 /** Everything the chat webview renders. */
 export interface ChatView {
   connected: boolean;
-  threadId: string | null;
+  conversationId: string | null;
   title: string;
   messages: ChatMessage[];
   streaming: { html: string; thinking: string; tools: ToolChip[] } | null;
   turnActive: boolean;
+  /** Why the turn cannot start yet, or null. */
+  waitDetail: string | null;
   error: string | null;
   hasMore: boolean;
   totals: ChatTotals;
+  /** The name its replies show. */
+  speaker: string;
 }
 
 function chips(tools: ToolEvent[] | null | undefined): ToolChip[] {
   return (tools ?? []).map((t) => ({ name: t.name, status: t.status, detail: [t.arguments ? t.arguments.slice(0, 400) : '', t.result ? `→ ${t.result.slice(0, 400)}` : ''].filter(Boolean).join('\n') }));
 }
 
-function role(message: AskMessage): ChatMessage['role'] {
+function role(message: ConversationMessage): ChatMessage['role'] {
   const value = String(message.role).toLowerCase();
   return value === 'user' ? 'user' : value === 'system' ? 'system' : 'assistant';
 }
 
 /** Builds the chat view from the conversation state. */
-export function buildChatView(state: ConversationState, connected: boolean, error: string | null): ChatView {
+export function buildChatView(state: ConversationState, connected: boolean, error: string | null, context: ChatContext = NO_CONTEXT): ChatView {
   const messages: ChatMessage[] = state.messages.map((message) => {
     const view: ChatMessage = {
       id: message.id,
@@ -86,6 +113,7 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
       time: message.createdUtc ? new Date(message.createdUtc).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
       tools: chips(toolCallsToEvents(message.toolCalls)),
       local: message.isLocal === true,
+      queued: state.queuedMessageIds.includes(message.id),
       metrics: formatMetrics(message.metrics, message.durationMs, false),
       metricsDetail: formatMetrics(message.metrics, message.durationMs, true),
     };
@@ -99,6 +127,16 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
         status: String(proposal.status),
         pending: String(proposal.status).toLowerCase() === 'pending',
       };
+      if (view.card.pending) {
+        const asker = context.employeeName(proposal.employeeId);
+        const facts: Array<{ label: string; text: string }> = [];
+        if (proposal.reasonText) facts.push({ label: t('What it recommends, in its own words'), text: proposal.reasonText });
+        if (proposal.reason) facts.push({ label: t('Why it needs you'), text: proposalRuleText(translate, proposal) });
+        const why = whyYouText(translate, proposal.approvers, context.userId);
+        if (why) facts.push({ label: t('Why you are asked'), text: why });
+        view.card.asker = asker ? tf('{{name}} asks for your approval', { name: asker }) : t('Approval needed');
+        view.card.facts = facts;
+      }
     }
     const cli = cliRequestForMessage(state, message);
     if (cli) {
@@ -118,14 +156,16 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
     : null;
   return {
     connected,
-    threadId: state.threadId,
-    title: state.thread?.title || (state.threadId ? 'Conversation' : 'New conversation'),
+    conversationId: state.conversationId,
+    title: state.thread?.title || (state.conversationId ? 'Conversation' : 'New conversation'),
     messages,
     streaming,
     turnActive: state.turnActive,
+    waitDetail: state.waitDetail,
     error: error ?? state.turnError,
     hasMore: state.hasMore,
     totals: totalsOf(state.messages),
+    speaker: context.speaker,
   };
 }
 
@@ -166,7 +206,7 @@ export function formatMetrics(metrics: CaptainChatMetrics | null | undefined, du
   return parts.map(([label, value]) => (['TTFT', 'first text', 'streaming', 'total', 'cost', 'tools'].includes(label) ? `${label} ${value}` : `${value} ${label}`)).join(' · ');
 }
 
-function totalsOf(messages: AskMessage[]): ChatTotals {
+function totalsOf(messages: ConversationMessage[]): ChatTotals {
   const totals: ChatTotals = { replies: 0, promptTokens: 0, completionTokens: 0, cachedTokens: 0, costUsd: 0, estimated: false };
   for (const message of messages) {
     const m = message.metrics;

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
   adoptRuntimeLogin, apiErrorMessage, createRuntimeLogin, getDoctor, getInstalledRuntimes, getRuntimeLoginSignIn, importRuntimeLogin, listHarbors,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
-import type { DoctorCheck, Harbor, RuntimeLogin, RuntimeLoginSignIn } from '@armada/client/types/models';
+import type { DoctorCheck, Harbor, RuntimeLogin, RuntimeLoginSignIn } from 'armada-ai-client/types/models';
 import {
   ADD_LOGIN_METHODS, ADD_LOGIN_METHOD_HINT, ADD_LOGIN_METHOD_TEXT, API_KEY_RUNTIMES, LOGIN_STATUS_TEXT, addLoginFormError, buildAdoptRequest,
   buildCreateLoginRequest, emptyAddLoginForm, installedRuntimes, loginIdentity, runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText,

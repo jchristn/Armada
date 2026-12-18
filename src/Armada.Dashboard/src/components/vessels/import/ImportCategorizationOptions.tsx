@@ -1,4 +1,4 @@
-import type { Captain } from '@armada/client/types/models';
+import type { Captain } from 'armada-ai-client/types/models';
 import { useLocale } from '../../../context/LocaleContext';
 import CaptainPicker from '../../shared/CaptainPicker';
 import { isCaptainAvailable, validateCategorization, type CategorizationOptions } from '../../../lib/vesselImport';

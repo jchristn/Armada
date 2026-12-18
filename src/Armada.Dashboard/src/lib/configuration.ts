@@ -8,7 +8,7 @@ import type {
   WorkflowInputReference,
   WorkflowInputReferenceProvider,
   WorkflowProfile,
-} from '@armada/client/types/models';
+} from 'armada-ai-client/types/models';
 
 /** Pure helpers shared by the Configuration pages (dashboard) and the mobile Configuration hub. */
 

@@ -1,4 +1,4 @@
-import type { Captain, UsageReservationEstimate, UsageSnapshotView, UsageWindow } from '@armada/client/types/models';
+import type { Captain, UsageReservationEstimate, UsageSnapshotView, UsageWindow } from 'armada-ai-client/types/models';
 
 /** Distinct presentation states. Each one has its own text and next action; none of them is rendered as zero usage. */
 export type UsageDisplayKind =

@@ -70,7 +70,7 @@ namespace Armada.Runtimes
         public event Action<int, RuntimeActivity>? OnActivity;
 
         /// <summary>
-        /// Mission-scoped MCP session token to ship with the launch so the Harbor binds the captain's Armada MCP
+        /// Run token to ship with the launch so the Harbor binds the captain's Armada MCP
         /// connection to it, or null.
         /// </summary>
         public string? McpSessionToken { get; set; } = null;
@@ -119,6 +119,16 @@ namespace Armada.Runtimes
         /// The revision (erv_) of that employee, or null.
         /// </summary>
         public string? RevisionId { get; set; } = null;
+
+        /// <summary>
+        /// The lineage (lin_) the job belongs to, or null; sent to the Harbor for its job list.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// The executive (emp_) whose organization the job works for, or null; sent with the name in <see cref="Display"/>.
+        /// </summary>
+        public string? ExecutiveId { get; set; } = null;
 
         /// <summary>
         /// Whether a mission runs with its runtime's structured output (Claude Code, Codex, Mux; see
@@ -234,7 +244,7 @@ namespace Armada.Runtimes
             string? finalMessageFilePath = null,
             string? model = null,
             Captain? captain = null,
-            bool isolateLaunch = false,
+            bool isolateLaunch = true,
             int mcpPort = 0,
             bool showThinking = false,
             CancellationToken token = default)
@@ -298,6 +308,9 @@ namespace Armada.Runtimes
                 EmployeeName = Display?.EmployeeName,
                 Duty = Display?.Duty,
                 RevisionId = String.IsNullOrWhiteSpace(RevisionId) ? null : RevisionId,
+                LineageId = String.IsNullOrWhiteSpace(LineageId) ? null : LineageId,
+                ExecutiveId = String.IsNullOrWhiteSpace(ExecutiveId) ? null : ExecutiveId,
+                ExecutiveName = Display?.ExecutiveName,
                 CaptainId = captain != null && !String.IsNullOrWhiteSpace(captain.Id) ? captain.Id : null,
                 StructuredProgress = decodeHere,
                 Display = Display != null && !Display.IsEmpty() ? Display.Clone() : null,

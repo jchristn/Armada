@@ -15,14 +15,14 @@ import {
   runBlackBoxGc,
   searchBlackBox,
   getBlackBoxRecoveryStats,
-} from '@armada/client';
+} from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { BLACKBOX_SAVED_FILTERS_KEY } from '../components/blackbox/savedFilters';
-import type { BlackBoxGcReport, BlackBoxRetentionStatus } from '@armada/client/types/blackbox';
-import type { WebSocketMessage } from '@armada/client/types/models';
+import type { BlackBoxGcReport, BlackBoxRetentionStatus } from 'armada-ai-client/types/blackbox';
+import type { WebSocketMessage } from 'armada-ai-client/types/models';
 import { blackBoxAttemptsFixture, page } from '../test/fixtures/blackbox';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   enumerateBlackBox: vi.fn(),
   enumerateBlackBoxFingerprints: vi.fn(),
   enumerateBlackBoxHotspots: vi.fn(),

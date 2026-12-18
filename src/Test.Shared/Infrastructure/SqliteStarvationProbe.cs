@@ -91,7 +91,7 @@ namespace Test.Shared.Infrastructure
 
                         CliPermissionRequest request = new CliPermissionRequest();
                         request.TenantId = "ten_probe";
-                        request.ThreadId = "ath_probe_" + trial;
+                        request.ConversationId = "ath_probe_" + trial;
                         request.Runtime = AgentRuntimeEnum.ClaudeCode;
                         request.ToolName = "Bash";
                         request.InputText = "{\"command\":\"git status\"}";
@@ -138,8 +138,8 @@ namespace Test.Shared.Infrastructure
                 {
                     TenantId = "ten_probe",
                     Method = "GET",
-                    Route = "/api/v1/ask/threads/probe-" + writer + "-" + index++,
-                    RouteTemplate = "/api/v1/ask/threads/{id}",
+                    Route = "/api/v1/conversations/probe-" + writer + "-" + index++,
+                    RouteTemplate = "/api/v1/conversations/{id}",
                     StatusCode = 200,
                     DurationMs = 1,
                     IsSuccess = true,

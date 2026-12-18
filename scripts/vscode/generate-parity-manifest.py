@@ -63,6 +63,17 @@ MILESTONES = {
 
 # Calls the extension makes today, and the command or view that reaches each one.
 IMPLEMENTED_API = {
+    # The embedded Credentials tab (dashboard page); the extension itself also reveals a token.
+    "createEnrollmentCode": "view:armadaNav",
+    "createHarborCredential": "view:armadaNav",
+    "createHarnessCredential": "view:armadaNav",
+    "createProvisioningCredential": "view:armadaNav",
+    "getCredentialApprovals": "view:armadaNav",
+    "listReveals": "view:armadaNav",
+    "revealCredential": "view:armadaNav",
+    "rotateCredential": "view:armadaNav",
+    "rotateCredentialsIssuedBeforeUpgrade": "view:armadaNav",
+    "updateCredentialApprovals": "view:armadaNav", "signOut": "view:armadaNav",
     "enumerateBlackBox": "view:armadaFailures",
     "enumerateBlackBoxHotspots": "setting:armada.decorations.hotspotLimit",
     "getBlackBoxSection": "setting:armada.decorations.enabled",
@@ -201,7 +212,7 @@ def build(old):
         else:
             add("api", name, "planned", "", "", area)
     for ev in events():
-        add("event", ev, "planned", "", "V2" if ev.startswith(("ask.", "planning-session", "objective")) else "V1", "")
+        add("event", ev, "planned", "", "V2" if ev.startswith(("conversation.", "turn.", "proposal.", "planning-session", "objective")) else "V1", "")
     for field in settings_fields():
         add("setting", field, "planned", "", "V6", "")
     for e in tui_extensions():
@@ -215,6 +226,8 @@ def build(old):
     for window in harbor_windows():
         if window == "HarborDialog":
             add("harbor", "window:" + window, "not-applicable", "", "", "Generic message dialog; VS Code notifications and modal dialogs replace it")
+        elif window == "HarborSignInDialog":
+            add("harbor", "window:" + window, "not-applicable", "", "", "Harbor's own sign-in; VS Code signs in with armada.connect")
         else:
             add("harbor", "window:" + window, "planned", "", "V7", "")
     for command in CLI_COMMANDS:

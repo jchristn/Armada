@@ -1,6 +1,8 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
+    using System.Text.Json.Serialization;
     using Armada.Core.Enums;
 
     /// <summary>
@@ -38,6 +40,12 @@ namespace Armada.Core.Models
         /// <see cref="NotIgnoredAtUtc"/> = now.
         /// </summary>
         public bool IncludeIgnored { get; set; } = true;
+
+        /// <summary>
+        /// Server-set filter: ids to leave out, applied before counting. Never read from a request.
+        /// </summary>
+        [JsonIgnore]
+        internal IReadOnlyCollection<string>? ExcludeIds { get; set; } = null;
 
         /// <summary>
         /// When set, alerts ignored past this time are left out (set by the server, not by callers).

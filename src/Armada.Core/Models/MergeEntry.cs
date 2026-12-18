@@ -127,7 +127,7 @@ namespace Armada.Core.Models
 
         #region Private-Members
 
-        private string _Id = Constants.IdGenerator.GenerateKSortable("mrg_", 24);
+        private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.MergeEntryIdPrefix, 24);
         private string _BranchName = "unknown";
 
         #endregion

@@ -77,6 +77,7 @@ namespace Armada.Harbor
         private const int _AdmiralPageSize = 500;
         private const int _AdmiralMaxPages = 10;
 
+        private const string _NeedsPerson = "sign in to the Admiral first.";
         private readonly HarborSession _Session;
         private readonly RuntimeLoginHostOperations _Operations;
         private readonly RuntimeLoginLocalInventory _Inventory;
@@ -180,9 +181,13 @@ namespace Armada.Harbor
 
             if (entry.IsTracked)
             {
-                using (ArmadaClient? client = _Session.CreateClient(Math.Max(30000, (timeout + 10) * 1000)))
+                using (ArmadaClient? client = await PersonClientAsync().ConfigureAwait(true))
                 {
-                    if (client != null)
+                    if (client == null)
+                    {
+                        result += " The Admiral did not record it: " + _NeedsPerson;
+                    }
+                    else
                     {
                         try
                         {
@@ -241,9 +246,9 @@ namespace Armada.Harbor
             };
 
             string result;
-            using (ArmadaClient? client = _Session.CreateClient(60000))
+            using (ArmadaClient? client = await PersonClientAsync().ConfigureAwait(true))
             {
-                if (client == null) return "The Admiral address is not a ws:// or wss:// address, so the Admiral cannot be asked.";
+                if (client == null) return "Could not adopt the login: " + _NeedsPerson;
                 try
                 {
                     RuntimeLogin? adopted = await client.RuntimeLogins.AdoptAsync(request, token).ConfigureAwait(true);
@@ -288,6 +293,13 @@ namespace Armada.Harbor
         #endregion
 
         #region Private-Methods
+
+        // A Harbor credential may not change logins, so these two run as the person, who is asked to sign in when needed.
+        private async Task<ArmadaClient?> PersonClientAsync()
+        {
+            await HarborSignInDialog.EnsureAsync(_Session.Window, _Session.Person).ConfigureAwait(true);
+            return _Session.Person.CreateClient();
+        }
 
         private static Dictionary<string, RuntimeLoginUsageSummary> UsageOf(List<RuntimeLogin>? logins)
         {

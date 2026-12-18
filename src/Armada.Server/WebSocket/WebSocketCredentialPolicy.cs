@@ -1,31 +1,30 @@
 namespace Armada.Server.WebSocket
 {
     using System;
+    using Armada.Core.Authorization;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
-    /// Which credentials may open the dashboard socket and which may run the commands that have no route. This is the one
-    /// place to tighten when personal tokens exist (AG-2.5): a socket then takes a session or a personal token.
+    /// Which credentials may open the dashboard socket and which may run the commands that have no route.
     /// </summary>
     public static class WebSocketCredentialPolicy
     {
         #region Public-Methods
 
         /// <summary>
-        /// Whether a credential may open the socket and keep it. Run, mission and Ask thread tokens may not: they belong to
-        /// an agent's MCP connection.
+        /// Whether a credential may open the socket and keep it: a session or a personal token. A run, harness, Harbor or
+        /// provisioning credential may not.
         /// </summary>
         /// <param name="auth">Identity the credential resolved to.</param>
         /// <returns>True when it may.</returns>
         public static bool MayConnect(AuthContext? auth)
         {
-            // AG-2.5: "Bearer" is a credential of 1.x, which plays the role of a personal token until those exist. Replace
-            // it and "ApiKey" here by the personal token's method.
             return auth != null
                 && auth.IsAuthenticated
                 && !String.IsNullOrEmpty(auth.UserId)
-                && String.IsNullOrEmpty(auth.AskThreadId)
-                && String.IsNullOrEmpty(auth.MissionId);
+                && CredentialSurface.AllowsSocket(auth)
+                && String.IsNullOrEmpty(auth.RunTokenId);
         }
 
         /// <summary>
@@ -35,8 +34,7 @@ namespace Armada.Server.WebSocket
         /// <returns>True when it may.</returns>
         public static bool MayRunWithoutRoute(AuthContext? auth)
         {
-            // AG-2.5: drop "ApiKey", the installation's own key of 1.x, which counts as a session of its operator until then.
-            return MayConnect(auth) && auth!.IsAdmin && (auth.AuthMethod == "Session" || auth.AuthMethod == "ApiKey");
+            return MayConnect(auth) && auth!.IsAdmin && auth.CredentialKind == CredentialKindEnum.Session;
         }
 
         /// <summary>

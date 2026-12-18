@@ -24,6 +24,21 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST server/rollback",
                 "POST server/stop"
             } },
+            { "Only a call of an employee makes the row it reads, and the tour is a person. E2E.Records reads one.", new string[]
+            {
+                "GET audit/agents/{id}"
+            } },
+            { "Only a hosted Admiral has the notice it marks. E2E.TokenReveal calls it.", new string[]
+            {
+                "POST account-notices/{id}/sent"
+            } },
+            { "It signs the caller in, elevates or signs out, or needs a hosted Admiral: E2E.FirstCredential and E2E.Elevation call it.", new string[]
+            {
+                "POST account/elevate",
+                "DELETE account/session",
+                "POST credentials/enroll",
+                "POST credentials/provisioning"
+            } },
             { "It calls GitHub.", new string[]
             {
                 "POST check-runs/sync/github-actions",
@@ -62,18 +77,32 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "GET runtimes/mux/endpoints/{name}",
                 "POST usage/pricing/refresh"
             } },
+            { "Only the owner of a token may call it, in a session, and the tour runs with a key (E2E.DelegatedApproval covers it).", new string[]
+            {
+                "PUT credentials/{id}/approvals"
+            } },
+            { "Only a signed-in person may create an executive or change who is in its office, and the built-in one cannot be retired (E2E.Offices, E2E.ExecutiveCreation and Client.ContractExecutives cover them).", new string[]
+            {
+                "POST executives",
+                "DELETE executives/{id}",
+                "PUT executives/{id}/members/{userId}",
+                "DELETE executives/{id}/members/{userId}"
+            } },
             { "It needs a captain at work, and the answer depends on how far it is.", new string[]
             {
-                "POST ask/threads/{id}/actions",
-                "POST ask/threads/{id}/cancel",
-                "POST ask/threads/{id}/messages",
-                "POST ask/threads/{id}/messages/{messageId}/tool-calls/enumerate",
-                "POST ask/threads/{id}/proposals/{pid}/approve",
-                "POST ask/threads/{id}/proposals/{pid}/reject",
-                "POST ask/threads/{id}/summarize",
-                "GET ask/threads/{id}/work/{workId}",
-                "POST ask/threads/{id}/work/{workId}/missions/enumerate",
-                "POST ask/threads/{id}/work/{workId}/targets/enumerate",
+                "POST conversations/{id}/actions",
+                "POST conversations/{id}/cancel",
+                "POST conversations/{id}/messages",
+                "POST conversations/{id}/tool-calls/enumerate",
+                "POST conversations/{id}/proposals/{pid}/approve",
+                "POST conversations/{id}/proposals/{pid}/reject",
+                "GET inbox/{id}",
+                "POST inbox/{id}/answer",
+                "POST inbox/{id}/snooze",
+                "POST conversations/{id}/summarize",
+                "GET conversations/{id}/work/{workId}",
+                "POST conversations/{id}/work/{workId}/missions/enumerate",
+                "POST conversations/{id}/work/{workId}/targets/enumerate",
                 "POST backlog/{id}/refinement-sessions",
                 "POST captains/{id}/chat",
                 "POST captains/{id}/evaluate",
@@ -186,7 +215,7 @@ namespace Test.Shared.Infrastructure.OpenApi
             { "Success needs a dock, a landing or a run in a state that lasts a moment; the service suites cover the act.", new string[]
             {
                 "DELETE docks/{id}/purge", "POST docks/{id}/repair", "POST docks/{id}/unstick", "DELETE merge-queue/{id}/purge", "POST missions/{id}/retry-landing",
-                "POST fleet-action-runs/{id}/cancel", "POST ask/threads/{id}/work/{workId}/targets/enumerate", "POST blackbox/{id}/recommendations/{recommendationId}/apply"
+                "POST fleet-action-runs/{id}/cancel", "POST conversations/{id}/work/{workId}/targets/enumerate", "POST blackbox/{id}/recommendations/{recommendationId}/apply"
             } },
             { "The fixtures sign in with a key, which has no password to change.", new string[] { "PUT account/password" } }
         };

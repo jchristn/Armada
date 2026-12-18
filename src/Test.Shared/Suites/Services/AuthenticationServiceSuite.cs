@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -9,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Security;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
@@ -46,7 +48,7 @@ namespace Test.Shared.Suites.Services
                     AuthFixtureResult entities = await CreateTestEntitiesAsync(db);
 
                     AuthenticationService svc = CreateService(db);
-                    AuthContext ctx = await svc.AuthenticateAsync("Bearer " + entities.BearerToken, null, null);
+                    AuthContext ctx = await svc.AuthenticateAsync("Bearer " + entities.BearerToken, null);
 
                     AssertTrue(ctx.IsAuthenticated, "Should be authenticated");
                     AssertEqual(entities.TenantId, ctx.TenantId);
@@ -63,7 +65,7 @@ namespace Test.Shared.Suites.Services
                     await CreateTestEntitiesAsync(db);
 
                     AuthenticationService svc = CreateService(db);
-                    AuthContext ctx = await svc.AuthenticateAsync("Bearer invalidtoken", null, null);
+                    AuthContext ctx = await svc.AuthenticateAsync("Bearer invalidtoken", null);
 
                     AssertFalse(ctx.IsAuthenticated, "Should not be authenticated with invalid token");
                 }
@@ -77,7 +79,7 @@ namespace Test.Shared.Suites.Services
                     AuthFixtureResult entities = await CreateTestEntitiesAsync(db, userActive: false);
 
                     AuthenticationService svc = CreateService(db);
-                    AuthContext ctx = await svc.AuthenticateAsync("Bearer " + entities.BearerToken, null, null);
+                    AuthContext ctx = await svc.AuthenticateAsync("Bearer " + entities.BearerToken, null);
 
                     AssertFalse(ctx.IsAuthenticated, "Should not be authenticated with inactive user");
                 }
@@ -91,7 +93,7 @@ namespace Test.Shared.Suites.Services
                     AuthFixtureResult entities = await CreateTestEntitiesAsync(db, credentialActive: false);
 
                     AuthenticationService svc = CreateService(db);
-                    AuthContext ctx = await svc.AuthenticateAsync("Bearer " + entities.BearerToken, null, null);
+                    AuthContext ctx = await svc.AuthenticateAsync("Bearer " + entities.BearerToken, null);
 
                     AssertFalse(ctx.IsAuthenticated, "Should not be authenticated with inactive credential");
                 }
@@ -106,16 +108,57 @@ namespace Test.Shared.Suites.Services
                     DatabaseDriver db = testDb.Driver;
                     AuthFixtureResult entities = await CreateTestEntitiesAsync(db);
 
-                    SessionTokenService tokenSvc = new SessionTokenService();
-                    AuthenticateResult tokenResult = tokenSvc.CreateToken(entities.TenantId, entities.UserId);
-
-                    AuthenticationService svc = CreateService(db, sessionTokenService: tokenSvc);
-                    AuthContext ctx = await svc.AuthenticateAsync(null, tokenResult.Token, null);
+                    Credential session = await Credentials(db).OpenSessionAsync(entities.TenantId, entities.UserId, CredentialClientEnum.Cli);
+                    AuthenticationService svc = CreateService(db);
+                    AuthContext ctx = await svc.AuthenticateAsync(null, session.BearerToken);
 
                     AssertTrue(ctx.IsAuthenticated, "Should be authenticated with valid session token");
                     AssertEqual(entities.TenantId, ctx.TenantId);
                     AssertEqual(entities.UserId, ctx.UserId);
                     AssertEqual("Session", ctx.AuthMethod);
+                    AssertEqual(CredentialKindEnum.Session, ctx.CredentialKind);
+                    AssertEqual(CredentialClientEnum.Cli, ctx.CredentialClient);
+
+                    session.Active = false;
+                    await db.Credentials.UpdateAsync(session);
+                    AssertFalse((await svc.AuthenticateAsync(null, session.BearerToken)).IsAuthenticated, "an ended session is refused");
+                }
+            }));
+
+            cases.Add(CaseAsync("expired_credential_unauthenticated", "A credential past its expiry is refused", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    AuthFixtureResult entities = await CreateTestEntitiesAsync(testDb.Driver);
+                    Credential expired = new Credential(entities.TenantId, entities.UserId)
+                    {
+                        BearerToken = CredentialTokens.Create(CredentialKindEnum.Personal),
+                        ExpiresUtc = DateTime.UtcNow.AddMinutes(-1)
+                    };
+                    await testDb.Driver.Credentials.CreateAsync(expired);
+                    AssertFalse((await CreateService(testDb.Driver).AuthenticateAsync("Bearer " + expired.BearerToken, null)).IsAuthenticated);
+                }
+            }));
+
+            cases.Add(CaseAsync("harbor_credential_carries_no_admin_right", "A Harbor credential of a global administrator is no administrator", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    Credential harbor = await Credentials(testDb.Driver).CreateAsync(Constants.DefaultTenantId, Constants.DefaultUserId, CredentialKindEnum.Harbor, null, "hbr_one");
+                    AuthContext ctx = await CreateService(testDb.Driver).AuthenticateAsync("Bearer " + harbor.BearerToken, null);
+                    AssertTrue(ctx.IsAuthenticated);
+                    AssertFalse(ctx.IsAdmin || ctx.IsTenantAdmin, "no administrator right");
+                    AssertEqual("hbr_one", ctx.CredentialScope);
+                }
+            }));
+
+            cases.Add(CaseAsync("former_default_token_and_password_open_nothing", "The token 'default' and the password 'password' of 1.x are refused", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    AuthenticationService svc = CreateService(testDb.Driver);
+                    AssertFalse((await svc.AuthenticateAsync("Bearer " + Constants.DefaultBearerToken, null)).IsAuthenticated, "token");
+                    AssertFalse((await svc.AuthenticateWithCredentialsAsync(Constants.DefaultTenantId, Constants.DefaultUserEmail, Constants.DefaultUserPassword)).IsAuthenticated, "password");
                 }
             }));
 
@@ -127,41 +170,9 @@ namespace Test.Shared.Suites.Services
                     await CreateTestEntitiesAsync(db);
 
                     AuthenticationService svc = CreateService(db);
-                    AuthContext ctx = await svc.AuthenticateAsync(null, "garbage-session-token", null);
+                    AuthContext ctx = await svc.AuthenticateAsync(null, "garbage-session-token");
 
                     AssertFalse(ctx.IsAuthenticated, "Should not be authenticated with garbage session token");
-                }
-            }));
-
-            // ----- API key (X-Api-Key) -----
-
-            cases.Add(CaseAsync("apikey_valid_key_authenticated", "AuthenticateAsync ApiKey ValidKey ReturnsAuthenticated", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-
-                    AuthenticationService svc = CreateService(db, apiKey: "testkey");
-                    AuthContext ctx = await svc.AuthenticateAsync(null, null, "testkey");
-
-                    AssertTrue(ctx.IsAuthenticated, "Should be authenticated with valid API key");
-                    AssertEqual(Constants.SystemTenantId, ctx.TenantId);
-                    AssertEqual(Constants.SystemUserId, ctx.UserId);
-                    AssertTrue(ctx.IsAdmin, "API key auth should grant admin");
-                    AssertEqual("ApiKey", ctx.AuthMethod);
-                }
-            }));
-
-            cases.Add(CaseAsync("apikey_wrong_key_unauthenticated", "AuthenticateAsync ApiKey WrongKey ReturnsUnauthenticated", TestTags.Negative, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-
-                    AuthenticationService svc = CreateService(db, apiKey: "testkey");
-                    AuthContext ctx = await svc.AuthenticateAsync(null, null, "wrongkey");
-
-                    AssertFalse(ctx.IsAuthenticated, "Should not be authenticated with wrong API key");
                 }
             }));
 
@@ -174,28 +185,9 @@ namespace Test.Shared.Suites.Services
                     DatabaseDriver db = testDb.Driver;
 
                     AuthenticationService svc = CreateService(db);
-                    AuthContext ctx = await svc.AuthenticateAsync(null, null, null);
+                    AuthContext ctx = await svc.AuthenticateAsync(null, null);
 
                     AssertFalse(ctx.IsAuthenticated, "Should not be authenticated with no headers");
-                }
-            }));
-
-            // ----- Auth priority: Bearer wins over API key -----
-
-            cases.Add(CaseAsync("priority_bearer_wins_over_apikey", "AuthenticateAsync Priority BearerWinsOverApiKey", TestTags.Positive, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    AuthFixtureResult entities = await CreateTestEntitiesAsync(db);
-
-                    AuthenticationService svc = CreateService(db, apiKey: "testkey");
-                    AuthContext ctx = await svc.AuthenticateAsync("Bearer " + entities.BearerToken, null, "testkey");
-
-                    AssertTrue(ctx.IsAuthenticated, "Should be authenticated");
-                    AssertEqual("Bearer", ctx.AuthMethod, "Bearer should take priority over ApiKey");
-                    AssertEqual(entities.TenantId, ctx.TenantId);
-                    AssertEqual(entities.UserId, ctx.UserId);
                 }
             }));
 
@@ -264,51 +256,6 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("mission_token_lifecycle_and_scope", "A mission-scoped token works only while its mission runs on its captain and never yields a global admin", TestTags.Negative, async () =>
-            {
-                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
-                {
-                    DatabaseDriver db = testDb.Driver;
-                    AuthFixtureResult entities = await CreateTestEntitiesAsync(db);
-                    UserMaster? owner = await db.Users.ReadByIdAsync(entities.UserId);
-                    owner!.IsAdmin = true;
-                    await db.Users.UpdateAsync(owner);
-
-                    Captain captain = new Captain("mission-token-captain");
-                    captain.TenantId = entities.TenantId;
-                    captain.UserId = entities.UserId;
-                    captain = await db.Captains.CreateAsync(captain);
-                    Mission mission = new Mission("mission-token", "x");
-                    mission.TenantId = entities.TenantId;
-                    mission.UserId = entities.UserId;
-                    mission.CaptainId = captain.Id;
-                    mission.Status = MissionStatusEnum.InProgress;
-                    mission = await db.Missions.CreateAsync(mission);
-
-                    SessionTokenService tokens = new SessionTokenService();
-                    AuthenticationService svc = CreateService(db, tokens);
-                    string token = tokens.CreateMissionScopedToken(entities.TenantId, entities.UserId, mission.Id, captain.Id, TimeSpan.FromMinutes(30)).Token!;
-
-                    AuthContext running = await svc.AuthenticateAsync(null, token, null);
-                    AssertTrue(running.IsAuthenticated, "valid while the mission is in progress");
-                    AssertEqual(mission.Id, running.MissionId, "carries the mission");
-                    AssertFalse(running.IsAdmin, "a global-admin owner does not make the captain a global admin");
-                    AssertTrue(running.IsTenantAdmin, "the captain keeps the owner's tenant role");
-
-                    string otherCaptainToken = tokens.CreateMissionScopedToken(entities.TenantId, entities.UserId, mission.Id, "cpt_other", TimeSpan.FromMinutes(30)).Token!;
-                    AssertFalse((await svc.AuthenticateAsync(null, otherCaptainToken, null)).IsAuthenticated, "another captain's token is refused");
-
-                    mission.Status = MissionStatusEnum.WorkProduced;
-                    await db.Missions.UpdateAsync(mission);
-                    AssertFalse((await svc.AuthenticateAsync(null, token, null)).IsAuthenticated, "refused once the mission leaves InProgress");
-
-                    mission.Status = MissionStatusEnum.InProgress;
-                    await db.Missions.UpdateAsync(mission);
-                    await db.Missions.DeleteAsync(mission.Id);
-                    AssertFalse((await svc.AuthenticateAsync(null, token, null)).IsAuthenticated, "refused once the mission is gone");
-                }
-            }));
-
             return new TestSuiteDescriptor(
                 suiteId: "Services.AuthenticationService",
                 displayName: "AuthenticationService",
@@ -320,19 +267,18 @@ namespace Test.Shared.Suites.Services
         #region Private-Methods
 
         private static AuthenticationService CreateService(
-            DatabaseDriver db,
-            ISessionTokenService? sessionTokenService = null,
-            string? apiKey = null)
+            DatabaseDriver db)
         {
             LoggingModule logging = new LoggingModule();
             logging.Settings.EnableConsole = false;
 
-            sessionTokenService ??= new SessionTokenService();
 
-            ArmadaSettings settings = new ArmadaSettings();
-            settings.ApiKey = apiKey;
+            return new AuthenticationService(db, logging);
+        }
 
-            return new AuthenticationService(db, sessionTokenService, settings, logging);
+        private static CredentialService Credentials(DatabaseDriver db)
+        {
+            return new CredentialService(db, new SecretProtector(new MasterKeyProvider(null, "test", Path.Combine(TestTemp.NewDirectory("auth-key"), "master.key"))));
         }
 
         private static async Task<AuthFixtureResult> CreateTestEntitiesAsync(
@@ -350,7 +296,7 @@ namespace Test.Shared.Suites.Services
             user.Active = userActive;
             await db.Users.CreateAsync(user);
 
-            Credential credential = new Credential(tenant.Id, user.Id);
+            Credential credential = TestAdmin.NewCredential(tenant.Id, user.Id);
             credential.Active = credentialActive;
             await db.Credentials.CreateAsync(credential);
 
@@ -358,7 +304,7 @@ namespace Test.Shared.Suites.Services
             {
                 TenantId = tenant.Id,
                 UserId = user.Id,
-                BearerToken = credential.BearerToken
+                BearerToken = credential.BearerToken!
             };
         }
 

@@ -231,6 +231,8 @@ namespace Armada.Server
                 CaptainLaunchContext launch = new CaptainLaunchContext(captain, "Model Context build")
                 {
                     Kind = Armada.Core.Harbor.HarborJobKindEnum.ContextBuild,
+                    LineageRootKind = Armada.Core.Enums.LineageRootKindEnum.Person,
+                    LineageRootReference = vessel.Id,
                     TenantId = vessel.TenantId,
                     UserId = userId,
                     Vessel = vessel,

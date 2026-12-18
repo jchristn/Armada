@@ -29,7 +29,7 @@ namespace Armada.Helm.Commands
         {
             if (identifier.StartsWith("vyg_")) return identifier;
 
-            EnumerationResult<Voyage>? voyageResult = await GetAsync<EnumerationResult<Voyage>>("/api/v1/voyages").ConfigureAwait(false);
+            EnumerationResult<Voyage>? voyageResult = await GetAllAsync<Voyage>("/api/v1/voyages").ConfigureAwait(false);
             List<Voyage>? voyages = voyageResult?.Objects;
             if (voyages != null)
             {

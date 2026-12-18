@@ -10,11 +10,14 @@ namespace Armada.Helm.Commands
     using Armada.Client;
     using Armada.Core.Client;
     using Armada.Core;
+    using Armada.Core.ApiSurface;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Containment;
     using Armada.Core.Settings;
+    using Armada.Runtimes;
     using Armada.Helm.Infrastructure;
 
     /// <summary>
@@ -23,16 +26,18 @@ namespace Armada.Helm.Commands
     [Description("Check system health and report issues with fixes")]
     public class DoctorCommand : BaseCommand<DoctorSettings>
     {
-        private int _Warnings = 0;
+        private readonly DoctorReport _Report = new DoctorReport();
+        private bool _Json = false;
 
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, DoctorSettings settings, CancellationToken cancellationToken)
         {
             if (settings.UpgradeCheck) return await CheckUpgradeAsync(settings, cancellationToken).ConfigureAwait(false);
 
-            AnsiConsole.MarkupLine("[bold dodgerblue1]Armada Doctor[/]");
-            AnsiConsole.MarkupLine("[dim]Checking system health...[/]");
-            AnsiConsole.WriteLine();
+            _Json = IsJsonMode(settings);
+            Say("[bold dodgerblue1]Armada Doctor[/]");
+            Say("[dim]Checking system health...[/]");
+            Say("");
 
             int issues = 0;
             AdmiralTarget target = GetTarget();
@@ -59,14 +64,14 @@ namespace Armada.Helm.Commands
             else
             {
                 // A remote Admiral: this machine's settings, database, and agent runtimes are not the ones in use.
-                AnsiConsole.MarkupLine("[dodgerblue1]INFO[/]  Target: " + Markup.Escape(target.Describe()) + "; credential: " + Markup.Escape(target.DescribeCredential()));
-                AnsiConsole.MarkupLine("[dim]SKIP  Local settings, database, and agent runtimes (they belong to the remote Admiral's host or its Harbors)[/]");
+                Say("[dodgerblue1]INFO[/]  Target: " + Markup.Escape(target.Describe()) + "; credential: " + Markup.Escape(target.DescribeCredential()));
+                Say("[dim]SKIP  Local settings, database, and agent runtimes (they belong to the remote Admiral's host or its Harbors)[/]");
                 issues += CheckGit();
                 int remoteIssues = await CheckRemoteAdmiralAsync(target).ConfigureAwait(false);
                 issues += remoteIssues;
                 if (remoteIssues > 0)
                 {
-                    AnsiConsole.WriteLine();
+                    Say("");
                     WriteSummary(issues);
                     return 1;
                 }
@@ -84,8 +89,12 @@ namespace Armada.Helm.Commands
             // 9. Stored prompt templates
             await CheckPromptTemplatesAsync().ConfigureAwait(false);
 
+            // 10. What the Admiral sees: containment, harness entries, tokens that approve, the master key, and executives
+            issues += await CheckContainmentAsync().ConfigureAwait(false);
+            if (!target.IsLocal) CheckOwnAntigravityProfile();
+
             // Summary: warnings never read as "All checks passed" (UT-19), and only failures change the exit code.
-            AnsiConsole.WriteLine();
+            Say("");
             WriteSummary(issues);
             return issues > 0 ? 1 : 0;
         }
@@ -126,35 +135,60 @@ namespace Armada.Helm.Commands
         {
             foreach (string copy in ClearTextCopies.Find(GetSettings()))
                 Warn("Holds tokens and keys of the old version in the clear; delete it when you will not go back: " + Markup.Escape(copy));
+            foreach (RetiredSurfaceEntry entry in LeftoverSettings.Find(ArmadaSettings.DefaultSettingsPath))
+                Warn(Markup.Escape(ArmadaSettings.DefaultSettingsPath + " still holds " + entry.Name + ", which 2.0.0 does not read. Remove the line. Use instead: " + entry.Replacement));
         }
 
+        /// <summary>
+        /// Print a warning row and count it for the summary (UT-19): every WARN row goes through here.
+        /// </summary>
         private void Warn(string markup)
         {
-            _Warnings++;
-            AnsiConsole.MarkupLine("[gold1]WARN[/]  " + markup);
+            _Report.Add(DoctorCheckStatusEnum.Warn, Markup.Remove(markup));
+            if (!_Json) AnsiConsole.MarkupLine("[gold1]WARN[/]  " + markup);
+        }
+
+        private void Pass(string markup)
+        {
+            _Report.Add(DoctorCheckStatusEnum.Pass, Markup.Remove(markup));
+            if (!_Json) AnsiConsole.MarkupLine("[green]PASS[/]  " + markup);
+        }
+
+        private void Fail(string markup)
+        {
+            _Report.Add(DoctorCheckStatusEnum.Fail, Markup.Remove(markup));
+            if (!_Json) HelmConsole.Error.MarkupLine("[red]FAIL[/]  " + markup);
+        }
+
+        private void Say(string markup)
+        {
+            _Report.AddDetail(Markup.Remove(markup));
+            if (!_Json) AnsiConsole.MarkupLine(markup);
         }
 
         private void WriteSummary(int issues)
         {
-            string color = DoctorSummary.Color(issues, _Warnings);
-            AnsiConsole.MarkupLine("[" + color + "]" + Markup.Escape(DoctorSummary.Text(issues, _Warnings)) + "[/]");
+            _Report.Summary = DoctorSummary.Text(issues, _Report.Warnings);
+            _Report.Issues = issues;
+            if (_Json) WriteJson(_Report);
+            else AnsiConsole.MarkupLine("[" + DoctorSummary.Color(issues, _Report.Warnings) + "]" + Markup.Escape(_Report.Summary) + "[/]");
         }
 
         private int CheckSettings()
         {
             if (File.Exists(ArmadaSettings.DefaultSettingsPath))
             {
-                AnsiConsole.MarkupLine("[green]PASS[/]  Settings file exists");
+                Pass("Settings file exists");
                 try
                 {
                     ArmadaSettings loaded = ArmadaSettings.LoadAsync().GetAwaiter().GetResult();
-                    AnsiConsole.MarkupLine("[green]PASS[/]  Settings file is valid JSON");
+                    Pass("Settings file is valid JSON");
                     return 0;
                 }
                 catch (Exception ex)
                 {
-                    HelmConsole.Error.MarkupLine($"[red]FAIL[/]  Settings file is invalid: {Markup.Escape(ex.Message)}");
-                    AnsiConsole.MarkupLine($"        Fix: Delete {Markup.Escape(ArmadaSettings.DefaultSettingsPath)} and run any command to regenerate.");
+                    Fail($"Settings file is invalid: {Markup.Escape(ex.Message)}");
+                    Say($"        Fix: Delete {Markup.Escape(ArmadaSettings.DefaultSettingsPath)} and run any command to regenerate.");
                     return 1;
                 }
             }
@@ -169,13 +203,13 @@ namespace Armada.Helm.Commands
         {
             if (RuntimeDetectionService.IsCommandAvailable("git"))
             {
-                AnsiConsole.MarkupLine("[green]PASS[/]  git is available");
+                Pass("git is available");
                 return 0;
             }
             else
             {
-                HelmConsole.Error.MarkupLine("[red]FAIL[/]  git is not available on PATH");
-                AnsiConsole.MarkupLine("        Fix: Install git from https://git-scm.com/");
+                Fail("git is not available on PATH");
+                Say("        Fix: Install git from https://git-scm.com/");
                 return 1;
             }
         }
@@ -187,14 +221,14 @@ namespace Armada.Helm.Commands
             {
                 foreach (AgentRuntimeEnum rt in runtimes)
                 {
-                    AnsiConsole.MarkupLine($"[green]PASS[/]  {rt} runtime available");
+                    Pass($"{rt} runtime available");
                 }
                 return 0;
             }
             else
             {
-                HelmConsole.Error.MarkupLine("[red]FAIL[/]  No agent runtimes found on PATH");
-                AnsiConsole.MarkupLine($"        Fix: {RuntimeDetectionService.GetInstallHint(AgentRuntimeEnum.ClaudeCode)}");
+                Fail("No agent runtimes found on PATH");
+                Say($"        Fix: {RuntimeDetectionService.GetInstallHint(AgentRuntimeEnum.ClaudeCode)}");
                 return 1;
             }
         }
@@ -204,7 +238,7 @@ namespace Armada.Helm.Commands
             string dbPath = GetSettings().DatabasePath;
             if (File.Exists(dbPath))
             {
-                AnsiConsole.MarkupLine("[green]PASS[/]  Database file exists");
+                Pass("Database file exists");
                 return Task.FromResult(0);
             }
             else
@@ -221,7 +255,7 @@ namespace Armada.Helm.Commands
                 bool healthy = await GetApiClient().HealthCheckAsync().ConfigureAwait(false);
                 if (healthy)
                 {
-                    AnsiConsole.MarkupLine("[green]PASS[/]  Admiral server is running");
+                    Pass("Admiral server is running");
                     return 0;
                 }
             }
@@ -236,24 +270,24 @@ namespace Armada.Helm.Commands
             bool healthy = await GetApiClient().HealthCheckAsync().ConfigureAwait(false);
             if (!healthy)
             {
-                HelmConsole.Error.MarkupLine("[red]FAIL[/]  Admiral at " + Markup.Escape(target.BaseUrl) + " is not reachable");
-                AnsiConsole.MarkupLine("        Fix: check the URL, rest.hostname on the server, the firewall, and the proxy. See docs/REMOTE_SERVER.md.");
+                Fail("Admiral at " + Markup.Escape(target.BaseUrl) + " is not reachable");
+                Say("        Fix: check the URL, rest.hostname on the server, the firewall, and the proxy. See docs/REMOTE_SERVER.md.");
                 return 1;
             }
 
-            AnsiConsole.MarkupLine("[green]PASS[/]  Admiral at " + Markup.Escape(target.BaseUrl) + " is reachable");
+            Pass("Admiral at " + Markup.Escape(target.BaseUrl) + " is reachable");
             if (target.SendsCredentialInsecurely)
                 Warn("The credential travels over plain HTTP; use an https:// URL through a TLS-terminating proxy");
 
             try
             {
                 await GetAsync<ArmadaStatus>("/api/v1/status").ConfigureAwait(false);
-                AnsiConsole.MarkupLine("[green]PASS[/]  Credential accepted (" + Markup.Escape(target.DescribeCredential()) + ")");
+                Pass("Credential accepted (" + Markup.Escape(target.DescribeCredential()) + ")");
                 return 0;
             }
             catch (AdmiralTargetException ex)
             {
-                HelmConsole.Error.MarkupLine("[red]FAIL[/]  " + Markup.Escape(ex.Message));
+                Fail("" + Markup.Escape(ex.Message));
                 return 1;
             }
         }
@@ -262,24 +296,24 @@ namespace Armada.Helm.Commands
         {
             try
             {
-                EnumerationResult<Captain>? captainResult = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains").ConfigureAwait(false);
+                EnumerationResult<Captain>? captainResult = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
                 List<Captain>? captains = captainResult?.Objects;
                 if (captains == null) return 0;
 
                 List<Captain> stalled = captains.FindAll(c => c.State == CaptainStateEnum.Stalled);
                 if (stalled.Count > 0)
                 {
-                    HelmConsole.Error.MarkupLine($"[red]FAIL[/]  {stalled.Count} stalled captain(s)");
+                    Fail($"{stalled.Count} stalled captain(s)");
                     foreach (Captain c in stalled)
                     {
-                        AnsiConsole.MarkupLine($"        - {Markup.Escape(c.Name)} ({Markup.Escape(c.Id)})");
+                        Say($"        - {Markup.Escape(c.Name)} ({Markup.Escape(c.Id)})");
                     }
-                    AnsiConsole.MarkupLine("        Fix: [green]armada captain stop <name>[/] to recall, or check agent logs with [green]armada log <name>[/].");
+                    Say("        Fix: [green]armada captain stop <name>[/] to recall, or check agent logs with [green]armada log <name>[/].");
                     return 1;
                 }
                 else if (captains.Count > 0)
                 {
-                    AnsiConsole.MarkupLine("[green]PASS[/]  No stalled captains");
+                    Pass("No stalled captains");
                 }
             }
             catch { }
@@ -293,25 +327,25 @@ namespace Armada.Helm.Commands
             try
             {
                 // GET /api/v1/runtime-logins (1.6.0). An older Admiral has no such route.
-                loginResult = await GetAsync<EnumerationResult<RuntimeLogin>>("/api/v1/runtime-logins?maxResults=1000").ConfigureAwait(false);
+                loginResult = await GetAllAsync<RuntimeLogin>("/api/v1/runtime-logins").ConfigureAwait(false);
             }
             catch
             {
-                AnsiConsole.MarkupLine("[dim]SKIP  Runtime logins (this Admiral does not report them)[/]");
+                Say("[dim]SKIP  Runtime logins (this Admiral does not report them)[/]");
                 return 0;
             }
 
             List<RuntimeLogin> logins = loginResult?.Objects ?? new List<RuntimeLogin>();
             if (logins.Count == 0)
             {
-                AnsiConsole.MarkupLine("[green]PASS[/]  No runtime logins (captains use each host's default login)");
+                Pass("No runtime logins (captains use each host's default login)");
                 return 0;
             }
 
             List<Captain> captains = new List<Captain>();
             try
             {
-                EnumerationResult<Captain>? captainResult = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains?maxResults=1000").ConfigureAwait(false);
+                EnumerationResult<Captain>? captainResult = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
                 if (captainResult?.Objects != null) captains = captainResult.Objects;
             }
             catch { }
@@ -331,21 +365,52 @@ namespace Armada.Helm.Commands
                 switch (line.Level)
                 {
                     case RuntimeLoginDoctorLevelEnum.Fail:
-                        HelmConsole.Error.MarkupLine("[red]FAIL[/]  " + indent + text);
+                        Fail("" + indent + text);
                         break;
                     case RuntimeLoginDoctorLevelEnum.Warn:
                         Warn(indent + text);
                         break;
                     case RuntimeLoginDoctorLevelEnum.Pass:
-                        AnsiConsole.MarkupLine("[green]PASS[/]  " + indent + text);
+                        Pass("" + indent + text);
                         break;
                     default:
-                        AnsiConsole.MarkupLine(line.Depth == 0 ? "[dodgerblue1]INFO[/]  " + text : "      " + indent + "[dim]" + text + "[/]");
+                        Say(line.Depth == 0 ? "[dodgerblue1]INFO[/]  " + text : "      " + indent + "[dim]" + text + "[/]");
                         break;
                 }
             }
 
             return report.Failures;
+        }
+
+        private async Task<int> CheckContainmentAsync()
+        {
+            List<ContainmentFinding> findings = new List<ContainmentFinding>();
+            try
+            {
+                List<ContainmentFinding>? lines = await GetAsync<List<ContainmentFinding>>("/api/v1/doctor").ConfigureAwait(false);
+                findings = ContainmentFinding.Select(lines);
+                if (lines != null) findings.AddRange(lines.Where(l => l.Name == AntigravityProfileEntries.CheckName || l.Name == DoctorCheckNames.ApprovalTokens || l.Name == DoctorCheckNames.KeyReaders || l.Name == DoctorCheckNames.ExecutiveCaptains));
+            }
+            catch { }
+
+            if (findings.Count == 0) Say("[dim]SKIP  Containment (the Admiral could not be asked, or is older than this check)[/]");
+            foreach (ContainmentFinding finding in findings)
+            {
+                string line = Markup.Escape(finding.Name + ": " + finding.Message);
+                if (finding.Status == DoctorCheckStatusEnum.Warn) Warn(line);
+                else if (finding.Status == DoctorCheckStatusEnum.Pass) Pass("" + line);
+                else Fail("" + line);
+            }
+
+            return findings.Count(f => f.Status == DoctorCheckStatusEnum.Fail);
+        }
+
+        // A remote Admiral cannot see the profile of this machine, where a Harbor may run its captains.
+        private void CheckOwnAntigravityProfile()
+        {
+            ArmadaSettings local = GetSettings();
+            List<string> entries = AntigravityProfileEntries.Find(null, local.McpPort, ArmadaMcpConfigBuilder.DefaultHost);
+            if (entries.Count > 0) Warn(Markup.Escape(AntigravityProfileEntries.CheckName + ": if a Harbor on this machine runs Antigravity captains, " + AntigravityProfileEntries.Describe(null, entries)));
         }
 
         private async Task CheckPromptTemplatesAsync()
@@ -357,13 +422,13 @@ namespace Armada.Helm.Commands
             }
             catch
             {
-                AnsiConsole.MarkupLine("[dim]SKIP  Prompt templates (could not be read from the Admiral)[/]");
+                Say("[dim]SKIP  Prompt templates (could not be read from the Admiral)[/]");
                 return;
             }
 
             List<string> findings = PromptTemplateFindings(templates);
             foreach (string finding in findings) Warn(Markup.Escape(finding));
-            if (findings.Count == 0) AnsiConsole.MarkupLine("[green]PASS[/]  Armada fills every placeholder in the " + templates.Count + " prompt templates");
+            if (findings.Count == 0) Pass("Armada fills every placeholder in the " + templates.Count + " prompt templates");
         }
 
         /// <summary>
@@ -393,16 +458,16 @@ namespace Armada.Helm.Commands
         {
             try
             {
-                EnumerationResult<Mission>? missionResult = await GetAsync<EnumerationResult<Mission>>("/api/v1/missions?status=Failed").ConfigureAwait(false);
+                EnumerationResult<Mission>? missionResult = await GetAllAsync<Mission>("/api/v1/missions?status=Failed").ConfigureAwait(false);
                 List<Mission>? missions = missionResult?.Objects;
                 if (missions != null && missions.Count > 0)
                 {
                     Warn($"{missions.Count} failed mission(s)");
                     foreach (Mission m in missions)
                     {
-                        AnsiConsole.MarkupLine($"        - {Markup.Escape(m.Title)} ({Markup.Escape(m.Id)})");
+                        Say($"        - {Markup.Escape(m.Title)} ({Markup.Escape(m.Id)})");
                     }
-                    AnsiConsole.MarkupLine("        Fix: [green]armada mission retry <id>[/] to retry.");
+                    Say("        Fix: [green]armada mission retry <id>[/] to retry.");
                     return 0; // Warning, not failure
                 }
             }

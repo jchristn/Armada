@@ -2,16 +2,17 @@
  * Test harness for the Build screens (W3: vessels, fleets, captains, fleet actions, planning, objectives). Mock the
  * client with buildClientMock.ts (every server call a jest.fn()):
  *
- *   jest.mock('@armada/client', () => require('../test/buildClientMock').buildClientMockFactory());
+ *   jest.mock('armada-ai-client', () => require('../test/buildClientMock').buildClientMockFactory());
  *
  * `BuildProviders` nests the app's providers with a fake
  * socket (`buildSockets()` returns the sockets it opened, so a test can deliver live events) and `page()` builds an
  * EnumerationResult.
  */
 import { useState, type ReactNode } from 'react';
-import type { EnumerationResult, WebSocketMessage } from '@armada/client/types/models';
+import type { EnumerationResult, WebSocketMessage } from 'armada-ai-client/types/models';
 import { AuthProvider } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
+import { ApprovalsProvider } from '../notifications/ApprovalsContext';
 import { NotificationProvider } from '../notifications/NotificationContext';
 import { SocketProvider } from '../socket/SocketContext';
 import { ThemeProvider } from '../theme/ThemeContext';
@@ -46,7 +47,7 @@ export function BuildProviders({ children }: { children: ReactNode }) {
       <AuthProvider>
         <LocaleProvider serverUrl={null} bundledCatalog={() => ({ defaultLocale: 'en', supportedLocales: [], locales: {} })}>
           <SocketProvider serverUrl="http://h:1" token="tok" factory={factory}>
-            <NotificationProvider>{children}</NotificationProvider>
+            <NotificationProvider><ApprovalsProvider enabled={false}>{children}</ApprovalsProvider></NotificationProvider>
           </SocketProvider>
         </LocaleProvider>
       </AuthProvider>

@@ -24,7 +24,7 @@ namespace Armada.Helm.Commands
             string captainId = settings.Id;
             if (!captainId.StartsWith("cpt_"))
             {
-                EnumerationResult<Captain>? captainResult = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains").ConfigureAwait(false);
+                EnumerationResult<Captain>? captainResult = await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false);
                 List<Captain>? captains = captainResult?.Objects;
                 if (captains != null)
                 {

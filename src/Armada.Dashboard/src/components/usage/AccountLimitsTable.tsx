@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getUsageLatest } from '@armada/client';
-import { servedPageSize, pageAt, pageCount } from '@armada/client/paging';
+import { getUsageLatest } from 'armada-ai-client';
+import { servedPageSize, pageAt, pageCount } from 'armada-ai-client/paging';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
 import { captainUsagePath, nextReset, reservationEstimateFor, viewKind } from '../../lib/usage';
-import type { EnumerationResult, UsageSnapshotView } from '@armada/client/types/models';
+import type { EnumerationResult, UsageSnapshotView } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import UsageState from './UsageState';
 import { useAutoRefresh } from '../../lib/useAutoRefresh';
@@ -15,7 +15,7 @@ import UsageWindowBar from './UsageWindowBar';
 import { loginsOfUsage, useCaptainLogins } from './useCaptainLogins';
 import './UsageLogins.css';
 import { loginIdentity } from '../../lib/runtimeLogins';
-import type { RuntimeLogin } from '@armada/client/types/models';
+import type { RuntimeLogin } from 'armada-ai-client/types/models';
 
 interface AccountLimitsTableProps {
   refreshRevision?: number;

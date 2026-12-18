@@ -38,6 +38,8 @@ def sync(
 ) -> SuccessResult:
     """Delete credential
 
+     Revokes a token, or ends a session.
+
     Args:
         id (str): Credential ID (crd_ prefix)
 
@@ -57,6 +59,8 @@ async def asyncio(
     client: ArmadaClient,
 ) -> SuccessResult:
     """Delete credential
+
+     Revokes a token, or ends a session.
 
     Args:
         id (str): Credential ID (crd_ prefix)

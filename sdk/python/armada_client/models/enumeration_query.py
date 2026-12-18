@@ -24,6 +24,7 @@ _WIRE_NAMES = camel_names(
     "FleetId",
     "VesselId",
     "CaptainId",
+    "Employee",
     "VoyageId",
     "MissionId",
     "EventType",
@@ -56,6 +57,7 @@ class EnumerationQuery:
         fleet_id (None | str | Unset):
         vessel_id (None | str | Unset):
         captain_id (None | str | Unset):
+        employee (None | str | Unset):
         voyage_id (None | str | Unset):
         mission_id (None | str | Unset):
         event_type (None | str | Unset):
@@ -83,6 +85,7 @@ class EnumerationQuery:
     fleet_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     captain_id: None | str | Unset = UNSET
+    employee: None | str | Unset = UNSET
     voyage_id: None | str | Unset = UNSET
     mission_id: None | str | Unset = UNSET
     event_type: None | str | Unset = UNSET
@@ -161,6 +164,12 @@ class EnumerationQuery:
             captain_id = UNSET
         else:
             captain_id = self.captain_id
+
+        employee: None | str | Unset
+        if isinstance(self.employee, Unset):
+            employee = UNSET
+        else:
+            employee = self.employee
 
         voyage_id: None | str | Unset
         if isinstance(self.voyage_id, Unset):
@@ -281,6 +290,8 @@ class EnumerationQuery:
             field_dict["VesselId"] = vessel_id
         if captain_id is not UNSET:
             field_dict["CaptainId"] = captain_id
+        if employee is not UNSET:
+            field_dict["Employee"] = employee
         if voyage_id is not UNSET:
             field_dict["VoyageId"] = voyage_id
         if mission_id is not UNSET:
@@ -429,6 +440,15 @@ class EnumerationQuery:
             return cast(None | str | Unset, data)
 
         captain_id = _parse_captain_id(d.pop("CaptainId", UNSET))
+
+        def _parse_employee(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee = _parse_employee(d.pop("Employee", UNSET))
 
         def _parse_voyage_id(data: object) -> None | str | Unset:
             if data is None:
@@ -592,6 +612,7 @@ class EnumerationQuery:
             fleet_id=fleet_id,
             vessel_id=vessel_id,
             captain_id=captain_id,
+            employee=employee,
             voyage_id=voyage_id,
             mission_id=mission_id,
             event_type=event_type,

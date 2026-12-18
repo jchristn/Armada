@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import * as client from '@armada/client';
+import * as client from 'armada-ai-client';
 import { buildExplorerOperations, type OpenApiSpec } from '@dashboard/lib/apiExplorer';
 import MoreLayout from '../app/(app)/(more)/_layout';
 import ExplorerIndex from '../app/(app)/(more)/api-explorer/index';
@@ -7,7 +7,7 @@ import ExplorerOperation from '../app/(app)/(more)/api-explorer/[operationId]';
 import { buildExplorerRequest, explorerAuthHeaders } from '../screens/system/ApiExplorerLogic';
 import { renderW4Routes, resetW4 } from '../test/w4';
 
-jest.mock('@armada/client', () => require('../test/w4Client').autoMockClient());
+jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
 
 const SPEC: OpenApiSpec = {
   paths: {

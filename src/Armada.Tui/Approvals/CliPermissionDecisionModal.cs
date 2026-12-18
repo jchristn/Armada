@@ -94,6 +94,7 @@ namespace Armada.Tui.Approvals
             {
                 Input.Value = !String.IsNullOrWhiteSpace(request.SuggestedRule) ? request.SuggestedRule! : request.ToolName;
                 Input.Placeholder = "Bash(git status:*)";
+                if (!String.IsNullOrEmpty(request.EmployeeId)) _Scopes.Add(CliPermissionRuleScopeEnum.Employee);
                 if (!String.IsNullOrEmpty(request.CaptainId)) _Scopes.Add(CliPermissionRuleScopeEnum.Captain);
                 if (!String.IsNullOrEmpty(request.VesselId)) _Scopes.Add(CliPermissionRuleScopeEnum.Vessel);
                 _Scopes.Add(CliPermissionRuleScopeEnum.Global);

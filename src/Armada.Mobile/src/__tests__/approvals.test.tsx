@@ -4,8 +4,8 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { AppState, Text } from 'react-native';
-import * as client from '@armada/client';
-import type { InboxItem } from '@armada/client/types/models';
+import * as client from 'armada-ai-client';
+import type { InboxItem } from 'armada-ai-client/types/models';
 import ApprovalsLayout from '../app/(app)/(approvals)/_layout';
 import ApprovalsRoute from '../app/(app)/(approvals)/approvals';
 import InboxRoute from '../app/(app)/(approvals)/inbox';
@@ -27,7 +27,7 @@ import { SocketProvider } from '../socket/SocketContext';
 import { socketFactory, type FakeSocket } from '../test/fakeSocket';
 import { ThemeProvider } from '../theme/ThemeContext';
 
-jest.mock('@armada/client', () => require('../test/askFixtures').askClientMockFactory());
+jest.mock('armada-ai-client', () => require('../test/askFixtures').askClientMockFactory());
 jest.mock('@dashboard/lib/askPaging', () => require('../test/askFixtures').askPagingMockFactory());
 
 const api = client as jest.Mocked<typeof client>;
@@ -36,10 +36,10 @@ function item(over: Partial<InboxItem>): InboxItem {
   return { kind: 'failed', severity: 'Warning', title: 'Failed: Fix login', detail: 'boom', entityType: 'mission', entityId: 'msn_1', href: '/missions/msn_1', ...over };
 }
 
-const ASK_ITEM = item({ kind: 'ask_proposal', title: 'Ask approval: Dispatch 1 mission', detail: 'Armada proposed an action', entityType: 'ask_proposal', entityId: 'prp_1', href: '/ask/thr_1' });
+const ASK_ITEM = item({ kind: 'proposal', title: 'Ask approval: Dispatch 1 mission', detail: 'Armada proposed an action', entityType: 'proposal', entityId: 'prp_1', href: '/conversations/thr_1' });
 const CLI_ITEM = item({
   kind: 'cli_permission', title: 'CLI permission: Bash git push', entityType: 'cli_permission_request', entityId: 'cpr_1', href: '/server?tab=cli-permissions&request=cpr_1',
-  cliPermission: { id: 'cpr_1', toolName: 'Bash', summaryText: 'git push', status: 'Pending', canDecide: true, threadId: 'thr_9', threadTitle: 'Release' },
+  cliPermission: { id: 'cpr_1', toolName: 'Bash', summaryText: 'git push', status: 'Pending', canDecide: true, conversationId: 'thr_9', conversationTitle: 'Release' },
 });
 const REVIEW_ITEM = item({ kind: 'review', title: 'Review: Fix login', entityType: 'mission', entityId: 'msn_7', entityName: 'Fix login', href: '/missions/msn_7' });
 const DEPLOY_ITEM = item({ kind: 'deployment_approval', title: 'Deploy', entityType: 'deployment', entityId: 'dpl_1', environmentName: 'production', deploymentTitle: 'Release 2.3', href: '/deployments/dpl_1' });
@@ -50,34 +50,37 @@ describe('approval actions (shared with push actions)', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('maps inbox items to approval targets', () => {
-    expect(approvalTargetFromInboxItem(ASK_ITEM)).toEqual({ kind: 'ask_proposal', threadId: 'thr_1', proposalId: 'prp_1' });
+    expect(approvalTargetFromInboxItem(ASK_ITEM)).toEqual({ kind: 'proposal', conversationId: 'thr_1', proposalId: 'prp_1' });
     expect(approvalTargetFromInboxItem(CLI_ITEM)).toEqual({ kind: 'cli_permission', requestId: 'cpr_1' });
     expect(approvalTargetFromInboxItem(REVIEW_ITEM)).toEqual({ kind: 'review', missionId: 'msn_7' });
     expect(approvalTargetFromInboxItem(DEPLOY_ITEM)).toEqual({ kind: 'deployment_approval', deploymentId: 'dpl_1' });
     expect(approvalTargetFromInboxItem(LANDING_ITEM)).toBeNull();
-    expect(approvalTargetFromInboxItem({ ...ASK_ITEM, href: '/inbox' })).toBeNull();
+    expect(approvalTargetFromInboxItem({ ...ASK_ITEM, href: '/inbox' })).toEqual({ kind: 'proposal', conversationId: null, proposalId: 'prp_1' });
+    expect(approvalTargetFromInboxItem({ ...ASK_ITEM, href: '/ask/thr_2' })).toEqual({ kind: 'proposal', conversationId: 'thr_2', proposalId: 'prp_1' });
   });
 
   it('maps push payloads (PushMessageData) to approval targets', () => {
-    expect(approvalTargetFromPush({ kind: 'ask_proposal', entityId: 'prp_1', threadId: 'thr_1', url: '/ask/thr_1' })).toEqual({ kind: 'ask_proposal', threadId: 'thr_1', proposalId: 'prp_1' });
-    expect(approvalTargetFromPush({ kind: 'ask_proposal', entityId: 'prp_1', url: '/ask/thr%201' })).toEqual({ kind: 'ask_proposal', threadId: 'thr 1', proposalId: 'prp_1' });
+    expect(approvalTargetFromPush({ kind: 'proposal', entityId: 'prp_1', conversationId: 'thr_1', url: '/ask/thr_1' })).toEqual({ kind: 'proposal', conversationId: 'thr_1', proposalId: 'prp_1' });
+    expect(approvalTargetFromPush({ kind: 'proposal', entityId: 'prp_1', url: '/ask/thr%201' })).toEqual({ kind: 'proposal', conversationId: 'thr 1', proposalId: 'prp_1' });
     expect(approvalTargetFromPush({ kind: 'cli_permission', entityId: 'cpr_1', url: '/server?tab=cli-permissions&request=cpr_1' })).toEqual({ kind: 'cli_permission', requestId: 'cpr_1' });
     expect(approvalTargetFromPush({ kind: 'review', entityId: 'msn_1' })).toEqual({ kind: 'review', missionId: 'msn_1' });
     expect(approvalTargetFromPush({ kind: 'deployment_approval', entityId: 'dpl_1' })).toEqual({ kind: 'deployment_approval', deploymentId: 'dpl_1' });
     expect(approvalTargetFromPush({ kind: 'voyage_finished', entityId: 'vyg_1' })).toBeNull();
     expect(approvalTargetFromPush({ kind: 'model_alert', entityId: 'mal_1', url: '/inbox?modelAlert=mal_1' })).toBeNull();
-    expect(approvalTargetFromPush({ kind: 'ask_proposal', entityId: 'prp_1' })).toBeNull();
+    expect(approvalTargetFromPush({ kind: 'proposal', entityId: 'prp_1' })).toEqual({ kind: 'proposal', conversationId: null, proposalId: 'prp_1' });
     expect(approvalTargetFromPush(null)).toBeNull();
   });
 
   it('decides through the dashboard endpoints', async () => {
-    api.approveAskProposal.mockResolvedValue({ id: 'prp_1', status: 'Executed' } as never);
-    const result = await decideApproval({ kind: 'ask_proposal', threadId: 'thr_1', proposalId: 'prp_1' }, 'approve');
-    expect(api.approveAskProposal).toHaveBeenCalledWith('thr_1', 'prp_1');
+    api.answerInboxItem.mockResolvedValue({ proposal: { id: 'prp_1', status: 'Executed' } } as never);
+    const result = await decideApproval({ kind: 'proposal', conversationId: 'thr_1', proposalId: 'prp_1' }, 'approve');
+    expect(api.answerInboxItem).toHaveBeenLastCalledWith('prp_1', { option: 'approve', reason: undefined });
     expect(result).toMatchObject({ decision: 'approve', status: 'Executed', proposal: { id: 'prp_1' } });
-
-    await decideApproval({ kind: 'ask_proposal', threadId: 'thr_1', proposalId: 'prp_1' }, 'deny');
-    expect(api.rejectAskProposal).toHaveBeenCalledWith('thr_1', 'prp_1');
+    await decideApproval({ kind: 'proposal', conversationId: null, proposalId: 'prp_1' }, 'deny', { comment: ' not now ' });
+    expect(api.answerInboxItem).toHaveBeenLastCalledWith('prp_1', { option: 'deny', reason: 'not now' });
+    await decideApproval({ kind: 'proposal', conversationId: null, proposalId: 'prp_1' }, 'approve', { allow: { expiresUtc: null } });
+    expect(api.answerInboxItem).toHaveBeenLastCalledWith('prp_1', { option: 'approve_and_allow', reason: undefined, confirm: true, expiresUtc: null });
+    expect(api.approveProposal).not.toHaveBeenCalled();
 
     await decideApproval({ kind: 'cli_permission', requestId: 'cpr_1' }, 'approve');
     expect(api.decideCliPermissionRequest).toHaveBeenLastCalledWith('cpr_1', { decision: 'AllowOnce' });
@@ -171,11 +174,11 @@ const ROUTES = {
   '(approvals)/_layout': ApprovalsLayout,
   '(approvals)/approvals': ApprovalsRoute,
   '(approvals)/inbox': InboxRoute,
-  '(ask)/ask/[threadId]': () => <Text>Ask screen</Text>,
+  '(ask)/conversations/[conversationId]': () => <Text>Conversation screen</Text>,
   '(work)/missions/[id]': () => <Text>Mission screen</Text>,
 };
 
-async function renderApprovals(url = '/approvals') {
+async function renderApprovals(url = '/inbox') {
   const result = renderRouter(ROUTES, { initialUrl: url });
   await result;
   await act(async () => { sockets[0]?.open(); });
@@ -197,27 +200,98 @@ describe('approvals center', () => {
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
   });
 
-  it('groups decisions and interventions with counts, and /inbox shows the same center', async () => {
-    api.getInbox.mockResolvedValue([LANDING_ITEM, REVIEW_ITEM, DEPLOY_ITEM, STALLED_ITEM]);
+  it('groups requests, problems and notices with counts, and filters by what an item wants', async () => {
+    api.getInbox.mockResolvedValue([LANDING_ITEM, REVIEW_ITEM, DEPLOY_ITEM, STALLED_ITEM, item({ kind: 'voyage_finished', tier: 'Notice', entityId: 'vyg_1', title: 'Voyage finished' })]);
     await renderApprovals('/inbox');
-    await waitFor(() => expect(screen.getByText('Waiting for your approval (2)')).toBeTruthy());
-    expect(screen.getByText('Needs intervention (2)')).toBeTruthy();
-    expect(screen.getByLabelText('Total: 4')).toBeTruthy();
-    expect(screen.getByLabelText('Critical: 1')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Waiting for your answer (2)')).toBeTruthy());
+    expect(screen.getByText('Problems to fix (2)')).toBeTruthy();
+    expect(screen.getByText('Good to know (1)')).toBeTruthy();
     expect(screen.getByText('Deploy to production: Release 2.3')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('inbox-show-problems'));
+    expect(screen.queryByText(/Waiting for your answer/)).toBeNull();
+    expect(screen.getByText('Problems to fix (2)')).toBeTruthy();
   });
 
-  it('an Ask proposal shows its exact arguments and can be approved in place', async () => {
+  it('the old /approvals address opens Needs You with only the requests', async () => {
+    api.getInbox.mockResolvedValue([LANDING_ITEM, REVIEW_ITEM]);
+    const { getPathname } = await renderApprovals('/approvals');
+    await waitFor(() => expect(getPathname()).toBe('/inbox'));
+    await waitFor(() => expect(screen.getByText('Waiting for your answer (1)')).toBeTruthy());
+    expect(screen.queryByText(/Problems to fix/)).toBeNull();
+  });
+
+  it('filters by the executive that asks', async () => {
+    api.getInbox.mockResolvedValue([{ ...ASK_ITEM, id: 'prp_1', executiveId: 'emp_1' }, { ...CLI_ITEM, id: 'cpr_1', executiveId: 'emp_2' }]);
+    api.getInboxItem.mockRejectedValue(new client.ApiError('gone', 404, null));
+    await renderApprovals('/inbox?executive=emp_2');
+    await waitFor(() => expect(screen.getByText('Waiting for your answer (1)')).toBeTruthy());
+    expect(screen.getByTestId('cli-allow-cpr_1')).toBeTruthy();
+  });
+
+  it('a proposal says who asks, what it recommends, what is missing and why you, and can be approved in place', async () => {
     api.getInbox.mockResolvedValue([ASK_ITEM]);
-    (api.enumerateAskProposals as unknown as jest.Mock).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 0, objects: [{ id: 'prp_1', threadId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', source: 'Captain', status: 'Pending' }] });
-    api.approveAskProposal.mockResolvedValue({ id: 'prp_1', threadId: 'thr_1', toolName: 'dispatch', source: 'Captain', status: 'Executed' });
+    api.getInboxItem.mockResolvedValue({
+      ...ASK_ITEM, options: [{ name: 'approve' }, { name: 'deny' }, { name: 'approve_and_allow' }],
+      proposal: {
+        id: 'prp_1', conversationId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', source: 'Captain', status: 'Pending', summaryText: 'Dispatch 1 mission',
+        reasonText: 'The login bug blocks the release.', reason: 'MissingAuthority', missingKind: 'Dispatch', employeeId: 'emp_1',
+        approvers: [{ userId: 'usr_1', because: 'Owner of Armada' }],
+        standingAllow: { employeeId: 'emp_1', employeeName: 'Armada', kind: 'Dispatch', kindText: 'Dispatch', scopes: [{ kind: 'Vessel', value: 'vsl_1' }], approvedBefore: 3, deniedBefore: 0 },
+      },
+    } as never);
+    api.answerInboxItem.mockResolvedValue({ proposal: { id: 'prp_1', conversationId: 'thr_1', toolName: 'dispatch', source: 'Captain', status: 'Executed' } } as never);
     await renderApprovals();
     await waitFor(() => expect(screen.getByTestId('proposal-approve-prp_1')).toBeTruthy());
     expect(screen.getByText(/"vesselId": "vsl_1"/)).toBeTruthy();
     api.getInbox.mockResolvedValue([]);
+    expect(screen.getByText('Armada asks for your approval')).toBeTruthy();
+    expect(screen.getByTestId('proposal-reason-prp_1')).toHaveTextContent(/The login bug blocks the release/);
+    expect(screen.getByTestId('proposal-missing-prp_1')).toBeTruthy();
+    expect(screen.getByTestId('proposal-allow-prp_1')).toBeTruthy();
     await act(async () => { await fireEvent.press(screen.getByTestId('proposal-approve-prp_1')); });
-    expect(api.approveAskProposal).toHaveBeenCalledWith('thr_1', 'prp_1');
+    expect(api.answerInboxItem).toHaveBeenCalledWith('prp_1', { option: 'approve', reason: undefined });
+    await waitFor(() => expect(screen.getByTestId('inbox-answers')).toHaveTextContent(/Sent/));
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
+  });
+
+  it('a weak connection never leaves the answer in doubt: it is checked again and shown as sent', async () => {
+    api.getInbox.mockResolvedValue([REVIEW_ITEM]);
+    api.denyMissionReview.mockRejectedValue(new client.NetworkError('Network request failed', null));
+    // Not signed in here, so the answer is ours when the mission names nobody else.
+    api.getMission.mockResolvedValue({ id: 'msn_7', status: 'Failed', reviewedByUserId: null } as never);
+    await renderApprovals();
+    await waitFor(() => expect(screen.getByTestId('review-open-msn_7')).toBeTruthy());
+    await act(async () => { await fireEvent.press(screen.getByTestId('review-open-msn_7')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('review-deny')); });
+    await waitFor(() => expect(screen.getByTestId('inbox-answers')).toHaveTextContent(/Sent/));
+    expect(screen.getByTestId('inbox-answers')).toHaveTextContent(/Review denied for "Fix login"/);
+    expect(api.getMission).toHaveBeenCalledWith('msn_7');
+  });
+
+  it('an answer that did not arrive says so and can be sent again', async () => {
+    api.getInbox.mockResolvedValue([REVIEW_ITEM]);
+    api.denyMissionReview.mockRejectedValueOnce(new client.NetworkError('Network request failed', null)).mockResolvedValueOnce({ id: 'msn_7', status: 'Failed' } as never);
+    api.getMission.mockResolvedValue({ id: 'msn_7', status: 'Review' } as never);
+    await renderApprovals();
+    await waitFor(() => expect(screen.getByTestId('review-open-msn_7')).toBeTruthy());
+    await act(async () => { await fireEvent.press(screen.getByTestId('review-open-msn_7')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('review-deny')); });
+    await waitFor(() => expect(screen.getAllByTestId('decision-failed-msn_7').length).toBeGreaterThan(0));
+    await act(async () => { await fireEvent.press(screen.getAllByTestId('decision-retry-msn_7')[0]); });
+    await waitFor(() => expect(screen.getAllByTestId('decision-sent-msn_7').length).toBeGreaterThan(0));
+    expect(api.denyMissionReview).toHaveBeenCalledTimes(2);
+  });
+
+  it('an item answered by somebody else names who answered it', async () => {
+    api.getInbox.mockResolvedValue([REVIEW_ITEM]);
+    api.getMission.mockResolvedValue({ id: 'msn_7', status: 'Complete', reviewedByUserId: 'usr_2' } as never);
+    api.listUsers.mockResolvedValue({ objects: [{ id: 'usr_2', email: 'ann@armada' }] } as never);
+    await renderApprovals();
+    await waitFor(() => expect(screen.getByTestId('review-open-msn_7')).toBeTruthy());
+    api.getInbox.mockResolvedValue([]);
+    await act(async () => { sockets[0].message({ type: 'cli_permission.requested', data: {} }); });
+    await waitFor(() => expect(screen.getByTestId('inbox-answers')).toHaveTextContent(/ann@armada/));
+    expect(screen.getByTestId('decision-elsewhere-msn_7')).toBeTruthy();
   });
 
   it('a deployment is approved only after the confirmation', async () => {
@@ -272,6 +346,6 @@ describe('approvals center', () => {
     api.getInbox.mockResolvedValue([REVIEW_ITEM]);
     await act(async () => { sockets[0].message({ type: 'cli_permission.requested', data: {} }); });
     await waitFor(() => expect(notifications!.toasts.map((x) => x.message)).toContain('Approval needed: Review: Fix login'));
-    expect(notifications!.toasts.find((x) => x.message === 'Approval needed: Review: Fix login')?.href).toBe('/approvals');
+    expect(notifications!.toasts.find((x) => x.message === 'Approval needed: Review: Fix login')?.href).toBe('/inbox');
   });
 });

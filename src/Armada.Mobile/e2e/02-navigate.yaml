@@ -61,7 +61,7 @@ name: 02-navigate
     id: "tab-approvals"
 - extendedWaitUntil:
     visible:
-      id: "approvals"
+      id: "inbox"
     timeout: 10000
 - takeScreenshot: approvals
 - tapOn:

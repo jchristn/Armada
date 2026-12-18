@@ -214,6 +214,7 @@ namespace Armada.Core.Services
             }
 
             RequireExecutionPermission(auth, definition);
+            await new FreezeGate(_Database).RequireOpenAsync(tenantId, definition.EmployeeId, null, token).ConfigureAwait(false);
             request.Overrides?.ApprovalOptions?.ValidateFor(auth);
             CollectionLimits.RequireRequestItems(request.VesselIds, "VesselIds");
             Dictionary<string, string> inputValues = FleetActionInputValidator.Resolve(definition.Inputs, request.InputValues);

@@ -6,11 +6,11 @@ describe('captain checkbox form conventions', () => {
   it.each(['Captains', 'CaptainDetail'])('uses inline native checkbox labels in %s', (page) => {
     const source = readFileSync(`./src/pages/${page}.tsx`, 'utf8');
     expect(source).toContain('className="checkbox-row captain-active-field"');
-    expect(source).toContain('className="checkbox-row captain-auto-approve-field"');
+    expect(source).not.toContain('autoApprove');
     expect(source).toContain('checked={form.active ?? true}');
   });
-  it('overrides modal column labels and full-width input styling for both switches', () => {
-    const row = css.slice(css.indexOf('.modal label.captain-auto-approve-field,'));
+  it('overrides modal column labels and full-width input styling for the switch', () => {
+    const row = css.slice(css.indexOf('.modal label.captain-active-field'));
     expect(row.slice(0, row.indexOf('}'))).toMatch(/flex-direction:\s*row/);
     const input = row.slice(row.indexOf('input[type="checkbox"]'));
     const declarations = input.slice(0, input.indexOf('}'));

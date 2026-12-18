@@ -10,9 +10,9 @@ namespace Armada.Server
     /// <summary>
     /// The caller-scoped API over handoff artifacts, shared by REST and MCP. Tenant-scoped like stage outcomes: a global
     /// admin sees every tenant and everyone else their own tenant. Unlike stage outcomes, a captain session (a
-    /// mission-scoped token) is allowed, because the complete artifact is what a rendered handoff points the captain at:
+    /// run token) is allowed, because the complete artifact is what a rendered handoff points the captain at:
     /// it sees the artifacts of its own voyage (or of its own mission and the stage it depends on when it has no voyage).
-    /// Ask thread sessions are refused. Lists leave out the output and the diff (their lengths stay); read one artifact
+    /// conversation sessions are refused. Lists leave out the output and the diff (their lengths stay); read one artifact
     /// for them. Errors are typed: <see cref="KeyNotFoundException"/> (missing or out of scope) and
     /// <see cref="UnauthorizedAccessException"/> (not allowed).
     /// </summary>
@@ -99,7 +99,7 @@ namespace Armada.Server
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (!caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
-            if (!String.IsNullOrEmpty(caller.AskThreadId)) throw new UnauthorizedAccessException("An Ask session cannot read handoff artifacts.");
+            if (!String.IsNullOrEmpty(caller.ConversationId)) throw new UnauthorizedAccessException("An Ask session cannot read handoff artifacts.");
             if (!caller.IsAdmin && String.IsNullOrEmpty(caller.TenantId)) throw new UnauthorizedAccessException("A tenant is required.");
         }
 

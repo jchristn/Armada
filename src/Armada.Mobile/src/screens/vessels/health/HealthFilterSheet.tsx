@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { Fleet, VesselHealthSortField, VesselHealthStatus } from '@armada/client/types/models';
+import type { Fleet, VesselHealthSortField, VesselHealthStatus } from 'armada-ai-client/types/models';
 import { DEFAULT_HEALTH_FILTERS, DIVERGENCE_FILTERS, HEALTH_SORT_FIELDS, type HealthFilters, type TriState } from '@dashboard/lib/health/healthFilters';
 import { HEALTH_STATUSES, statusLabel } from '@dashboard/lib/health/healthText';
 import { ActionRow, SwitchField } from '../../../build/fields';

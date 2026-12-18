@@ -12,13 +12,13 @@ name: 01-a11y-labels
     visible:
       id: "tab-ask"
     timeout: 30000
-# Tabs: each has a spoken name (Ask's is the full "Ask Armada").
+# Tabs: each has a spoken name.
 - assertVisible:
     id: "tab-ask"
-    text: "Ask Armada"
+    text: "Executives"
 - assertVisible:
     id: "tab-approvals"
-    text: "Approvals.*"
+    text: "Needs You.*"
 - takeScreenshot: a11y-ask
 - tapOn:
     id: "tab-work"

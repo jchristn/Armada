@@ -195,10 +195,13 @@ namespace Armada.Tui.Screens.Admin
             query.MaxResults = RequestLimit;
             if (Enum.TryParse<CliPermissionRequestStatusEnum>(StatusFilter.Value ?? "", false, out CliPermissionRequestStatusEnum status)) query.Status = status.ToString();
             string? highlight = HighlightId;
+            bool cut = false;
             if (_Items.Count == 0) Grid.SetLoading();
             ScreenOps.Run(Context, async () =>
             {
-                List<CliPermissionRequest> list = (await Context.Client.CliPermissions.ListRequestsAsync(query).ConfigureAwait(false))?.Objects ?? new List<CliPermissionRequest>();
+                EnumerationResult<CliPermissionRequest>? page = await Context.Client.CliPermissions.ListRequestsAsync(query).ConfigureAwait(false);
+                List<CliPermissionRequest> list = page?.Objects ?? new List<CliPermissionRequest>();
+                cut = page != null && page.TotalRecords > list.Count;
                 if (highlight != null && !list.Any(r => r.Id == highlight))
                 {
                     try
@@ -216,6 +219,7 @@ namespace Armada.Tui.Screens.Admin
             }, rows =>
             {
                 _Items = rows;
+                Header.Status = cut ? Context.Loc.T("Showing the first {{count}} requests. Narrow the filter to see the rest.", LocalizationArgs.Of("count", RequestLimit)) : "";
                 Grid.EmptyText = query.Status == CliPermissionRequestStatusEnum.Pending.ToString() ? "No CLI tool requests are waiting." : "No CLI tool requests match this filter.";
                 Grid.SetLocalRows(_Items);
                 if (!_Highlighted && highlight != null)
@@ -227,7 +231,7 @@ namespace Armada.Tui.Screens.Admin
                         _Highlighted = true;
                     }
                 }
-            }, "Failed to load CLI tool requests.", ex => Grid.SetError(Context.Loc.T("Failed to load CLI tool requests.")));
+            }, "Failed to load CLI tool requests.", ex => Grid.SetError(FailureText.Of(Context.Loc, "Failed to load CLI tool requests.", ex)));
         }
 
         /// <summary>
@@ -251,7 +255,7 @@ namespace Armada.Tui.Screens.Admin
         }
 
         /// <summary>
-        /// Allow the selected request and set its Ask conversation to Bypass (<c>b</c>), after the Bypass warning.
+        /// Allow the selected request and set its conversation to Bypass (<c>b</c>), after the Bypass warning.
         /// </summary>
         /// <returns>The confirmation, or null.</returns>
         public ConfirmDialog? AllowForConversation()
@@ -280,7 +284,7 @@ namespace Armada.Tui.Screens.Admin
             if (request == null) return null;
             if (!String.IsNullOrEmpty(request.MissionId)) return "/missions/" + Uri.EscapeDataString(request.MissionId!);
             string? me = Context.Session.Identity?.User?.Id;
-            if (!String.IsNullOrEmpty(request.ThreadId) && !String.IsNullOrEmpty(me) && String.Equals(request.UserId, me, StringComparison.Ordinal)) return "/ask/" + Uri.EscapeDataString(request.ThreadId!);
+            if (!String.IsNullOrEmpty(request.ConversationId) && !String.IsNullOrEmpty(me) && String.Equals(request.UserId, me, StringComparison.Ordinal)) return TabLinks.Conversation(request.ConversationId);
             if (!String.IsNullOrEmpty(request.CaptainId)) return "/captains/" + Uri.EscapeDataString(request.CaptainId!);
             return null;
         }
@@ -300,8 +304,8 @@ namespace Armada.Tui.Screens.Admin
             if (where.Length > 0) sb.Append(where).Append('\n');
             sb.Append('\n');
             sb.Append(loc.T("Status")).Append(": ").Append(CliPermissionText.Status(loc, request.Status)).Append('\n');
-            if (request.Status == CliPermissionRequestStatusEnum.Pending) sb.Append(CliPermissionText.ExpiresIn(loc, request.ExpiresUtc, Context.Clock.UtcNow)).Append('\n');
-            if (request.Status == CliPermissionRequestStatusEnum.Pending) sb.Append(loc.T("Default answer on timeout")).Append(": ").Append(loc.T(request.TimeoutDecision.ToString())).Append('\n');
+            if (request.Status == CliPermissionRequestStatusEnum.Pending) sb.Append(CliPermissionText.Remaining(loc, request, Context.Clock.UtcNow)).Append('\n');
+            if (request.Status == CliPermissionRequestStatusEnum.Pending && request.TimeoutDecision.HasValue) sb.Append(loc.T("Default answer on timeout")).Append(": ").Append(loc.T(request.TimeoutDecision.Value.ToString())).Append('\n');
             if (request.DecidedUtc.HasValue) sb.Append(loc.T("Decided")).Append(": ").Append(loc.FormatDateTime(request.DecidedUtc.Value)).Append('\n');
             if (!String.IsNullOrWhiteSpace(request.DecisionMessage)) sb.Append(request.DecisionMessage).Append('\n');
             if (!String.IsNullOrWhiteSpace(request.SuggestedRule)) sb.Append(loc.T("Suggested rule")).Append(": ").Append(request.SuggestedRule).Append('\n');
@@ -390,7 +394,7 @@ namespace Armada.Tui.Screens.Admin
 
         private string ExpiryText(CliPermissionRequest request)
         {
-            if (request.Status == CliPermissionRequestStatusEnum.Pending) return CliPermissionText.ExpiresIn(Context.Loc, request.ExpiresUtc, Context.Clock.UtcNow);
+            if (request.Status == CliPermissionRequestStatusEnum.Pending) return CliPermissionText.Remaining(Context.Loc, request, Context.Clock.UtcNow);
             return request.DecidedUtc.HasValue ? ScreenOps.Relative(Context, request.DecidedUtc) : "-";
         }
 

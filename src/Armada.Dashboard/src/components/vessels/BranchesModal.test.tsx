@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import BranchesModal from './BranchesModal';
-import { getVesselBranches } from '@armada/client';
+import { getVesselBranches } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
 
-vi.mock('@armada/client', () => ({
+vi.mock('armada-ai-client', () => ({
   getVesselBranches: vi.fn(),
   pushVesselBranch: vi.fn(),
   mergeVesselBranch: vi.fn(),

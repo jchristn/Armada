@@ -19,7 +19,7 @@ HUB_PAGES = {
     "CliPermissions": ("/cli-permissions", "tab"), "Organization": ("/organization", "tab"), "OrganizationHub": ("/organization", "tab"),
 }
 
-EVENT_RE = re.compile(r"'((?:mission|voyage|captain|captain-selection|deployment|objective|incident|planning-session|objective-refinement-session|ask|employee)\.[a-z][a-z._\-]*)'")
+EVENT_RE = re.compile(r"'((?:mission|voyage|captain|captain-selection|deployment|objective|incident|planning-session|objective-refinement-session|conversation|turn|proposal|employee)\.[a-z][a-z._\-]*)'")
 
 
 def read(path):
@@ -108,10 +108,10 @@ def settings_fields():
     if m:
         for f in re.findall(r"'([a-zA-Z]+)'", m.group(1)):
             fields.add("settings.retention." + f)
-    # ASK_FIELDS (the edited Ask Armada settings) lives in lib/settingsRanges.ts too.
+    # ASK_FIELDS (the edited settings of conversations) lives in lib/settingsRanges.ts too.
     m = re.search(r"const ASK_FIELDS: AskSettingsField\[\] = \[([^\]]*)\]", ret)
     if not m:
         raise SystemExit("dashboard_surfaces: ASK_FIELDS not found; update settings_fields()")
     for f in re.findall(r"'([a-zA-Z]+)'", m.group(1)):
-        fields.add("settings.ask." + f)
+        fields.add("settings.executives." + f)
     return sorted(fields)

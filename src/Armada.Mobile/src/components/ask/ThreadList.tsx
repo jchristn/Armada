@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Switch, View } from 'react-native';
-import type { AskThread } from '@armada/client/types/models';
+import type { Conversation } from 'armada-ai-client/types/models';
 import { isThreadReplying, isThreadWorking, type ThreadActivityMap } from '@dashboard/lib/askThreads';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -15,8 +15,8 @@ import { ThreadActionsSheet, type ThreadActions } from './ThreadActionsSheet';
 
 export interface ThreadListProps extends Omit<ThreadActions, 'onDelete'> {
   /** Deletes a conversation the user has confirmed (the list asks first, in its own dialog). */
-  onDelete: (thread: AskThread) => void;
-  threads: AskThread[];
+  onDelete: (thread: Conversation) => void;
+  threads: Conversation[];
   selectedId: string | null;
   activity: ThreadActivityMap;
   loading: boolean;
@@ -25,10 +25,13 @@ export interface ThreadListProps extends Omit<ThreadActions, 'onDelete'> {
   onSearchChange: (value: string) => void;
   includeArchived: boolean;
   onIncludeArchivedChange: (value: boolean) => void;
+  /** Lists what other people shared in this office, instead of the person's own conversations. */
+  sharedList: boolean;
+  onSharedListChange: (value: boolean) => void;
   hasMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
-  onSelect: (thread: AskThread) => void;
+  onSelect: (thread: Conversation) => void;
   onNew: () => void;
 }
 
@@ -42,12 +45,12 @@ export interface ThreadListProps extends Omit<ThreadActions, 'onDelete'> {
 export function ThreadList(props: ThreadListProps) {
   const {
     threads, selectedId, activity, loading, error, search, onSearchChange, includeArchived, onIncludeArchivedChange,
-    hasMore, onLoadMore, onRetry, onSelect, onNew, onDelete, ...rest
+    sharedList, onSharedListChange, hasMore, onLoadMore, onRetry, onSelect, onNew, onDelete, ...rest
   } = props;
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
-  const [menuThread, setMenuThread] = useState<AskThread | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<AskThread | null>(null);
+  const [menuThread, setMenuThread] = useState<Conversation | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   const actions: ThreadActions = { ...rest, onDelete: setDeleteTarget };
 
   const header = (
@@ -63,6 +66,15 @@ export function ThreadList(props: ThreadListProps) {
           testID="ask-show-archived"
         />
         <AppText variant="caption" muted>{t('Show archived')}</AppText>
+        <Switch
+          value={sharedList}
+          onValueChange={onSharedListChange}
+          accessibilityLabel={t('Shared with me')}
+          accessibilityHint={t('List the conversations that other people of this office share with you, instead of your own.')}
+          trackColor={{ true: colors.primary, false: colors.control }}
+          testID="ask-show-shared"
+        />
+        <AppText variant="caption" muted>{t('Shared with me')}</AppText>
       </View>
       {error ? (
         <View style={[styles.error, { borderColor: colors.danger }]} accessibilityRole="alert">
@@ -75,7 +87,7 @@ export function ThreadList(props: ThreadListProps) {
 
   const empty = !error && !loading ? (
     <AppText muted style={styles.empty} testID="ask-threads-empty">
-      {search.trim() ? t('No conversations match your search.') : t('No conversations yet. Start one to ask a question or kick off work.')}
+      {search.trim() ? t('No conversations match your search.') : sharedList ? t('Nobody in this office shares a conversation with you.') : t('No conversations yet. Start one to ask a question or kick off work.')}
     </AppText>
   ) : null;
 
@@ -99,15 +111,16 @@ export function ThreadList(props: ThreadListProps) {
           const replying = isThreadReplying(thread, activity);
           const unread = thread.id === selectedId ? 0 : (thread.unreadCount ?? 0);
           const selected = thread.id === selectedId;
+          const shared = thread.shared && !sharedList;
           const title = thread.title || t('New conversation');
           const status = working ? t('Working') : replying ? t('Replying...') : '';
           const when = thread.lastMessageUtc ? formatRelativeTime(thread.lastMessageUtc) : '';
-          const spoken = [title, thread.pinned ? t('Pinned') : '', unread > 0 ? t('{{count}} unread', { count: unread }) : '', status, thread.archived ? t('Archived') : '', when]
+          const spoken = [title, thread.pinned ? t('Pinned') : '', unread > 0 ? t('{{count}} unread', { count: unread }) : '', status, thread.archived ? t('Archived') : '', shared ? t('Shared') : '', when]
             .filter(Boolean).join(', ');
           return (
             <SwipeRow
               testID={`ask-thread-${thread.id}`}
-              actions={[
+              actions={sharedList ? [] : [
                 { key: 'pin', label: thread.pinned ? t('Unpin') : t('Pin'), icon: 'pin-outline', onPress: () => actions.onTogglePin(thread) },
                 { key: 'archive', label: thread.archived ? t('Unarchive') : t('Archive'), icon: 'archive-outline', onPress: () => actions.onToggleArchive(thread) },
                 { key: 'delete', label: t('Delete'), icon: 'trash-outline', tone: 'danger', onPress: () => actions.onDelete(thread) },
@@ -116,10 +129,10 @@ export function ThreadList(props: ThreadListProps) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={spoken}
-                accessibilityHint={t('More conversation actions')}
+                accessibilityHint={sharedList ? undefined : t('More conversation actions')}
                 accessibilityState={{ selected }}
                 onPress={() => onSelect(thread)}
-                onLongPress={() => setMenuThread(thread)}
+                onLongPress={sharedList ? undefined : () => setMenuThread(thread)}
                 testID={`ask-thread-row-${thread.id}`}
                 style={({ pressed }) => [
                   styles.row,
@@ -140,6 +153,7 @@ export function ThreadList(props: ThreadListProps) {
                   {working ? <View style={[styles.dot, { backgroundColor: colors.info }]} /> : null}
                   {status ? <AppText variant="caption" color="info">{status}</AppText> : null}
                   {thread.archived ? <AppText variant="caption" muted>{t('Archived')}</AppText> : null}
+                  {shared ? <AppText variant="caption" muted>{t('Shared')}</AppText> : null}
                   <AppText variant="caption" muted style={styles.time}>{when}</AppText>
                 </View>
               </Pressable>

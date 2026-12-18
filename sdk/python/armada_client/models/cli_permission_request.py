@@ -17,7 +17,6 @@ from ..wire import camel_names, utc_text
 T = TypeVar("T", bound="CliPermissionRequest")
 
 _WIRE_NAMES = camel_names(
-    "TimeoutDecision",
     "Id",
     "Runtime",
     "ToolName",
@@ -30,13 +29,14 @@ _WIRE_NAMES = camel_names(
     "CanDecide",
     "CanRemember",
     "CanAllowForConversation",
+    "TimeoutDecision",
     "TenantId",
     "UserId",
     "CaptainId",
     "MissionId",
     "VoyageId",
     "VesselId",
-    "ThreadId",
+    "ConversationId",
     "MessageId",
     "SuggestedRule",
     "DecisionSource",
@@ -44,10 +44,14 @@ _WIRE_NAMES = camel_names(
     "DecidedByUserId",
     "DecisionMessage",
     "DecidedUtc",
+    "ParkedUtc",
+    "AppliedUtc",
+    "EmployeeId",
+    "ExecutiveId",
     "CaptainName",
     "VesselName",
     "MissionTitle",
-    "ThreadTitle",
+    "ConversationTitle",
 )
 
 
@@ -55,7 +59,6 @@ _WIRE_NAMES = camel_names(
 class CliPermissionRequest:
     """
     Attributes:
-        timeout_decision (ApprovalTimeoutDecisionEnum):
         id (str):
         runtime (AgentRuntimeEnum):
         tool_name (str):
@@ -68,13 +71,14 @@ class CliPermissionRequest:
         can_decide (bool):
         can_remember (bool):
         can_allow_for_conversation (bool):
+        timeout_decision (ApprovalTimeoutDecisionEnum | None | Unset):
         tenant_id (None | str | Unset):
         user_id (None | str | Unset):
         captain_id (None | str | Unset):
         mission_id (None | str | Unset):
         voyage_id (None | str | Unset):
         vessel_id (None | str | Unset):
-        thread_id (None | str | Unset):
+        conversation_id (None | str | Unset):
         message_id (None | str | Unset):
         suggested_rule (None | str | Unset):
         decision_source (CliPermissionDecisionSourceEnum | None | Unset):
@@ -82,13 +86,16 @@ class CliPermissionRequest:
         decided_by_user_id (None | str | Unset):
         decision_message (None | str | Unset):
         decided_utc (datetime.datetime | None | Unset):
+        parked_utc (datetime.datetime | None | Unset):
+        applied_utc (datetime.datetime | None | Unset):
+        employee_id (None | str | Unset):
+        executive_id (None | str | Unset):
         captain_name (None | str | Unset):
         vessel_name (None | str | Unset):
         mission_title (None | str | Unset):
-        thread_title (None | str | Unset):
+        conversation_title (None | str | Unset):
     """
 
-    timeout_decision: ApprovalTimeoutDecisionEnum
     id: str
     runtime: AgentRuntimeEnum
     tool_name: str
@@ -101,13 +108,14 @@ class CliPermissionRequest:
     can_decide: bool
     can_remember: bool
     can_allow_for_conversation: bool
+    timeout_decision: ApprovalTimeoutDecisionEnum | None | Unset = UNSET
     tenant_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     captain_id: None | str | Unset = UNSET
     mission_id: None | str | Unset = UNSET
     voyage_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
-    thread_id: None | str | Unset = UNSET
+    conversation_id: None | str | Unset = UNSET
     message_id: None | str | Unset = UNSET
     suggested_rule: None | str | Unset = UNSET
     decision_source: CliPermissionDecisionSourceEnum | None | Unset = UNSET
@@ -115,15 +123,17 @@ class CliPermissionRequest:
     decided_by_user_id: None | str | Unset = UNSET
     decision_message: None | str | Unset = UNSET
     decided_utc: datetime.datetime | None | Unset = UNSET
+    parked_utc: datetime.datetime | None | Unset = UNSET
+    applied_utc: datetime.datetime | None | Unset = UNSET
+    employee_id: None | str | Unset = UNSET
+    executive_id: None | str | Unset = UNSET
     captain_name: None | str | Unset = UNSET
     vessel_name: None | str | Unset = UNSET
     mission_title: None | str | Unset = UNSET
-    thread_title: None | str | Unset = UNSET
+    conversation_title: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        timeout_decision = self.timeout_decision.value
-
         id = self.id
 
         runtime = self.runtime.value
@@ -147,6 +157,14 @@ class CliPermissionRequest:
         can_remember = self.can_remember
 
         can_allow_for_conversation = self.can_allow_for_conversation
+
+        timeout_decision: None | str | Unset
+        if isinstance(self.timeout_decision, Unset):
+            timeout_decision = UNSET
+        elif isinstance(self.timeout_decision, ApprovalTimeoutDecisionEnum):
+            timeout_decision = self.timeout_decision.value
+        else:
+            timeout_decision = self.timeout_decision
 
         tenant_id: None | str | Unset
         if isinstance(self.tenant_id, Unset):
@@ -184,11 +202,11 @@ class CliPermissionRequest:
         else:
             vessel_id = self.vessel_id
 
-        thread_id: None | str | Unset
-        if isinstance(self.thread_id, Unset):
-            thread_id = UNSET
+        conversation_id: None | str | Unset
+        if isinstance(self.conversation_id, Unset):
+            conversation_id = UNSET
         else:
-            thread_id = self.thread_id
+            conversation_id = self.conversation_id
 
         message_id: None | str | Unset
         if isinstance(self.message_id, Unset):
@@ -236,6 +254,34 @@ class CliPermissionRequest:
         else:
             decided_utc = self.decided_utc
 
+        parked_utc: None | str | Unset
+        if isinstance(self.parked_utc, Unset):
+            parked_utc = UNSET
+        elif isinstance(self.parked_utc, datetime.datetime):
+            parked_utc = utc_text(self.parked_utc)
+        else:
+            parked_utc = self.parked_utc
+
+        applied_utc: None | str | Unset
+        if isinstance(self.applied_utc, Unset):
+            applied_utc = UNSET
+        elif isinstance(self.applied_utc, datetime.datetime):
+            applied_utc = utc_text(self.applied_utc)
+        else:
+            applied_utc = self.applied_utc
+
+        employee_id: None | str | Unset
+        if isinstance(self.employee_id, Unset):
+            employee_id = UNSET
+        else:
+            employee_id = self.employee_id
+
+        executive_id: None | str | Unset
+        if isinstance(self.executive_id, Unset):
+            executive_id = UNSET
+        else:
+            executive_id = self.executive_id
+
         captain_name: None | str | Unset
         if isinstance(self.captain_name, Unset):
             captain_name = UNSET
@@ -254,17 +300,16 @@ class CliPermissionRequest:
         else:
             mission_title = self.mission_title
 
-        thread_title: None | str | Unset
-        if isinstance(self.thread_title, Unset):
-            thread_title = UNSET
+        conversation_title: None | str | Unset
+        if isinstance(self.conversation_title, Unset):
+            conversation_title = UNSET
         else:
-            thread_title = self.thread_title
+            conversation_title = self.conversation_title
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "TimeoutDecision": timeout_decision,
                 "Id": id,
                 "Runtime": runtime,
                 "ToolName": tool_name,
@@ -279,6 +324,8 @@ class CliPermissionRequest:
                 "CanAllowForConversation": can_allow_for_conversation,
             }
         )
+        if timeout_decision is not UNSET:
+            field_dict["TimeoutDecision"] = timeout_decision
         if tenant_id is not UNSET:
             field_dict["TenantId"] = tenant_id
         if user_id is not UNSET:
@@ -291,8 +338,8 @@ class CliPermissionRequest:
             field_dict["VoyageId"] = voyage_id
         if vessel_id is not UNSET:
             field_dict["VesselId"] = vessel_id
-        if thread_id is not UNSET:
-            field_dict["ThreadId"] = thread_id
+        if conversation_id is not UNSET:
+            field_dict["ConversationId"] = conversation_id
         if message_id is not UNSET:
             field_dict["MessageId"] = message_id
         if suggested_rule is not UNSET:
@@ -307,22 +354,28 @@ class CliPermissionRequest:
             field_dict["DecisionMessage"] = decision_message
         if decided_utc is not UNSET:
             field_dict["DecidedUtc"] = decided_utc
+        if parked_utc is not UNSET:
+            field_dict["ParkedUtc"] = parked_utc
+        if applied_utc is not UNSET:
+            field_dict["AppliedUtc"] = applied_utc
+        if employee_id is not UNSET:
+            field_dict["EmployeeId"] = employee_id
+        if executive_id is not UNSET:
+            field_dict["ExecutiveId"] = executive_id
         if captain_name is not UNSET:
             field_dict["CaptainName"] = captain_name
         if vessel_name is not UNSET:
             field_dict["VesselName"] = vessel_name
         if mission_title is not UNSET:
             field_dict["MissionTitle"] = mission_title
-        if thread_title is not UNSET:
-            field_dict["ThreadTitle"] = thread_title
+        if conversation_title is not UNSET:
+            field_dict["ConversationTitle"] = conversation_title
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
-        timeout_decision = ApprovalTimeoutDecisionEnum(d.pop("TimeoutDecision"))
-
         id = d.pop("Id")
 
         runtime = AgentRuntimeEnum(d.pop("Runtime"))
@@ -346,6 +399,23 @@ class CliPermissionRequest:
         can_remember = d.pop("CanRemember")
 
         can_allow_for_conversation = d.pop("CanAllowForConversation")
+
+        def _parse_timeout_decision(data: object) -> ApprovalTimeoutDecisionEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                timeout_decision_type_0 = ApprovalTimeoutDecisionEnum(data)
+
+                return timeout_decision_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ApprovalTimeoutDecisionEnum | None | Unset, data)
+
+        timeout_decision = _parse_timeout_decision(d.pop("TimeoutDecision", UNSET))
 
         def _parse_tenant_id(data: object) -> None | str | Unset:
             if data is None:
@@ -401,14 +471,14 @@ class CliPermissionRequest:
 
         vessel_id = _parse_vessel_id(d.pop("VesselId", UNSET))
 
-        def _parse_thread_id(data: object) -> None | str | Unset:
+        def _parse_conversation_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(None | str | Unset, data)
 
-        thread_id = _parse_thread_id(d.pop("ThreadId", UNSET))
+        conversation_id = _parse_conversation_id(d.pop("ConversationId", UNSET))
 
         def _parse_message_id(data: object) -> None | str | Unset:
             if data is None:
@@ -489,6 +559,58 @@ class CliPermissionRequest:
 
         decided_utc = _parse_decided_utc(d.pop("DecidedUtc", UNSET))
 
+        def _parse_parked_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                parked_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return parked_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        parked_utc = _parse_parked_utc(d.pop("ParkedUtc", UNSET))
+
+        def _parse_applied_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                applied_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return applied_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        applied_utc = _parse_applied_utc(d.pop("AppliedUtc", UNSET))
+
+        def _parse_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
+        def _parse_executive_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        executive_id = _parse_executive_id(d.pop("ExecutiveId", UNSET))
+
         def _parse_captain_name(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -516,17 +638,16 @@ class CliPermissionRequest:
 
         mission_title = _parse_mission_title(d.pop("MissionTitle", UNSET))
 
-        def _parse_thread_title(data: object) -> None | str | Unset:
+        def _parse_conversation_title(data: object) -> None | str | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(None | str | Unset, data)
 
-        thread_title = _parse_thread_title(d.pop("ThreadTitle", UNSET))
+        conversation_title = _parse_conversation_title(d.pop("ConversationTitle", UNSET))
 
         cli_permission_request = cls(
-            timeout_decision=timeout_decision,
             id=id,
             runtime=runtime,
             tool_name=tool_name,
@@ -539,13 +660,14 @@ class CliPermissionRequest:
             can_decide=can_decide,
             can_remember=can_remember,
             can_allow_for_conversation=can_allow_for_conversation,
+            timeout_decision=timeout_decision,
             tenant_id=tenant_id,
             user_id=user_id,
             captain_id=captain_id,
             mission_id=mission_id,
             voyage_id=voyage_id,
             vessel_id=vessel_id,
-            thread_id=thread_id,
+            conversation_id=conversation_id,
             message_id=message_id,
             suggested_rule=suggested_rule,
             decision_source=decision_source,
@@ -553,10 +675,14 @@ class CliPermissionRequest:
             decided_by_user_id=decided_by_user_id,
             decision_message=decision_message,
             decided_utc=decided_utc,
+            parked_utc=parked_utc,
+            applied_utc=applied_utc,
+            employee_id=employee_id,
+            executive_id=executive_id,
             captain_name=captain_name,
             vessel_name=vessel_name,
             mission_title=mission_title,
-            thread_title=thread_title,
+            conversation_title=conversation_title,
         )
 
         cli_permission_request.additional_properties = d
