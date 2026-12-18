@@ -3940,7 +3940,7 @@ up. The whole organization can be written to a file and applied to another Admir
 
 ### Iteration 3 surfaces
 
-- [ ] **AG-3.18** REST and WebSocket. `/api/v1/employees/hire` and `/hire/preview`; `/api/v1/hire-requests`;
+- [x] **AG-3.18** REST and WebSocket. `/api/v1/employees/hire` and `/hire/preview`; `/api/v1/hire-requests`;
   `/api/v1/employees/{id}/retune`, `/retune/preview` and `/lock`; `/api/v1/employees/{id}/trials`;
   `/api/v1/employee-templates` and its `/library`; `/api/v1/employees/{id}/skills`;
   `/api/v1/employees/{id}/agent-card` (read, override, lint); `/api/v1/directory`; `/api/v1/employees/{id}/move`,
@@ -3949,54 +3949,67 @@ up. The whole organization can be written to a file and applied to another Admir
   `/api/v1/pipelines/{id}/resolution/preview`; `/api/v1/agent-tasks` (read). `/api/v1/conversations` now accepts any
   employee the caller can see and a `vesselId`, which gives the conversation its reading dock. Every route planning
   and refinement sessions had answers with a removal notice that names the conversation route in its place. Events
-  `employee.hired`, `employee.retuned`, `employee.moved`, `trial.changed` and `task.changed`. Evidence:
-- [ ] **AG-3.19** WebSocket commands. A command for every route of AG-3.18, by the rule of AG-1.21: hiring and hire
+  `employee.hired`, `employee.retuned`, `employee.moved`, `trial.changed` and `task.changed`. Evidence: `E2E.OpenApi`,
+  `E2E.ApiContract`, `E2E.WebSocketParity`; `TreeOperations move_takes_the_subtree` covers `employee.changed` kind
+  Moved. Names kept from the code: `/employees/{id}/locks`, `/pipelines/{name}/resolution/preview`,
+  `/organization/manifest/applies/{id}/revert`, trials read and stopped under `/trials`. 2026-12-18. Committed
+  locally, not pushed.
+- [x] **AG-3.19** WebSocket commands. A command for every route of AG-3.18, by the rule of AG-1.21: hiring and hire
   requests, retune, lock and trials, templates and skills, Agent Cards and the directory, move and retire with their
   previews, team connections, the manifest commands, advice, the resolution preview and the task reads.
   `E2E.WebSocketParity` covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of
-  AG-3.18. Evidence:
-- [ ] **AG-3.20** MCP. `hire_employee`, `preview_hire`, `retune_employee`, `preview_retune`, `rollback_employee`,
+  AG-3.18. Evidence: `E2E.WebSocketParity`: every route has a command, an enumerate type or a listed exception.
+  2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.20** MCP. `hire_employee`, `preview_hire`, `retune_employee`, `preview_retune`, `rollback_employee`,
   `start_trial`, `stop_trial`, `assign_work`, `find_employees`, `get_agent_card`, `update_agent_card`,
   `get_organization_tree`, `get_organization_advice`, `move_employee`, `preview_move`, `retire_employee`,
-  `preview_retire`, the skill tools (`create_skill`, `update_skill`, `delete_skill`), `preview_stage_resolution`,
-  the team connection tools (`connect_teams`, `disconnect_teams`), and the manifest tools (`export_manifest`,
-  `apply_manifest`, `preview_manifest`, `revert_manifest`), which an executive uses inside its own `Hire` and
-  `Retune` authority and which refuse to widen anything. `get_agent_task`, and the `enumerate` types
-  `employee_templates`, `employee_template_library`, `team_connections`, `trials`, `hire_requests` and
-  `agent_tasks`. `create_conversation` takes any employee and a vessel. Evidence:
-- [ ] **AG-3.21** SDKs, Postman, surface file. `HiringClient`, `RetuneClient`, `DirectoryClient`,
-  `AgentCardsClient`, `EmployeeTemplatesClient`, `ManifestClient` and `AgentTasksClient`, with team connections on
-  `OrganizationClient`, each with its contract suite and its section in `docs/SDK_MIGRATION_2.0.md` where it
-  replaces a planning or refinement call; Postman folders Hiring, Retuning, Directory and cards, Templates,
-  Manifests; an example manifest in `examples/organizations/`; surface file regenerated. The TypeScript package
-  gains the same clients, and the Python package is regenerated with tests for them. Evidence:
-- [ ] **AG-3.22** CLI. `armada employee hire|retune|rollback|move|retire|lock`,
-  `armada employee agent-card show|set|lint`, `armada employee revisions --diff`,
-  `armada employee say <employee> "<message>" [--vessel <vessel>] [--follow]`, `armada trial start|stop|show`,
-  `armada org tree|export|apply|revert|advice|connect|disconnect`, `armada directory search`,
-  `armada employee-template list|show|import|library`. `--dry-run` on hire, retune, move, retire and `org apply`
-  prints the preview. Evidence:
-- [ ] **AG-3.23** TUI. The org tree becomes interactive (move, retire, freeze, with confirmations), with a hire
-  form, a revisions screen with a diff, a trial panel and a directory search. Parity updated. The planning screens
-  become a conversation on a vessel, and `/planning` in the route table redirects there. Evidence:
-- [ ] **AG-3.24** Dashboard. The Org Chart becomes the working view: a Move To action for people that shows the
+  `preview_retire`, the skill tools (`create_skill`, `update_skill`, `delete_skill`), `preview_stage_resolution`, the
+  team connection tools (`connect_teams`, `disconnect_teams`), and the manifest tools (`export_manifest`,
+  `apply_manifest`, `preview_manifest`, `revert_manifest`), which an executive uses inside its own `Hire` and `Retune`
+  authority and which refuse to widen anything. `get_agent_task`, and the `enumerate` types `employee_templates`,
+  `employee_template_library`, `team_connections`, `trials`, `hire_requests` and `agent_tasks`. `create_conversation`
+  takes any employee and a vessel. Evidence: `E2E.NameTable`, `E2E.McpTenantIsolation`: every tool and enumerate type
+  the item names. 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.21** SDKs, Postman, surface file. `HiringClient`, `RetuneClient`, `DirectoryClient`, `AgentCardsClient`,
+  `EmployeeTemplatesClient`, `ManifestClient` and `AgentTasksClient`, with team connections on `OrganizationClient`,
+  each with its contract suite and its section in `docs/SDK_MIGRATION_2.0.md` where it replaces a planning or
+  refinement call; Postman folders Hiring, Retuning, Directory and cards, Templates, Manifests; an example manifest in
+  `examples/organizations/`; surface file regenerated. The TypeScript package gains the same clients, and the Python
+  package is regenerated with tests for them. Evidence: `Client.Coverage`, `Client.RouteSurface`, `Client.Contract*`;
+  TypeScript 243, Python 225; Postman folders Retuning, Manifests, Agent Tasks. 2026-12-18. Committed locally, not
+  pushed.
+- [x] **AG-3.22** CLI. `armada employee hire|retune|rollback|move|retire|lock`, `armada employee agent-card
+  show|set|lint`, `armada employee revisions --diff`, `armada employee say <employee> "<message>" [--vessel <vessel>]
+  [--follow]`, `armada trial start|stop|show`, `armada org tree|export|apply|revert|advice|connect|disconnect`,
+  `armada directory search`, `armada employee-template list|show|import|library`. `--dry-run` on hire, retune, move,
+  retire and `org apply` prints the preview. Evidence: `Services.HelmEmployees` with `say` and `revisions_diff`
+  (`armada employee say`, `armada employee revisions --diff`). 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.23** TUI. The org tree becomes interactive (move, retire, freeze, with confirmations), with a hire form,
+  a revisions screen with a diff, a trial panel and a directory search. Parity updated. The planning screens become a
+  conversation on a vessel, and `/planning` in the route table redirects there. Evidence: `Tui.OrganizationActions`
+  (13), `Tui.Organization` (6); TUI parity 806 entries, none planned. 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.24** Dashboard. The Org Chart becomes the working view: a Move To action for people that shows the
   authority the employee would lose before it confirms (dragging is a shortcut for it and never the only way), an
   outline view of the same tree that works by keyboard and with a screen reader, status and health on each node,
   provenance on hover and on focus ("hired by VP of Product on 12 March, directed by Joel"), advice markers. The
   employee page fills its groups. Skills join Definition. The Agent Card group arrives with the generated card, an
   editor for the overrides, the lint and a preview of the JSON. Authority, which AG-2.39 began, gains what the
   employee could pass down, which items came from an approval card and which have never been used. History gains
-  Trials beside Revisions, each revision with a diff and its "why". Hire and retune requests appear in Needs You
-  with the proposed definition and the diff. A Directory page, a Templates page with the library of 31 roles behind
-  an Add From Library action, and import and export for manifests with the dry-run diff. A conversation opens from
-  the Talk action on any employee's page and from a vessel's page, where the Planning tab was. `/planning` and
+  Trials beside Revisions, each revision with a diff and its "why". Hire and retune requests appear in Needs You with
+  the proposed definition and the diff. A Directory page, a Templates page with the library of 31 roles behind an Add
+  From Library action, and import and export for manifests with the dry-run diff. A conversation opens from the Talk
+  action on any employee's page and from a vessel's page, where the Planning tab was. `/planning` and
   `/planning/<id>`, which redirect to the Planning tab today, redirect to the vessel's conversations and to the
-  conversation a session became. Evidence:
-- [ ] **AG-3.25** Mobile. An organization glance (the tree, collapsed by manager), an employee summary, and hire and
-  retune requests in Needs You with approve, deny and "open on desktop to edit". Locales and parity. The planning
-  and refinement screens become conversations. Evidence:
-- [ ] **AG-3.26** VS Code. An organization tree view in the side bar, an employee tab, hire and retune requests in
-  the Needs You view. Parity. The planning panel becomes a conversation on the open workspace's vessel. Evidence:
+  conversation a session became. Evidence: Dashboard 2,328 tests, tsc, build, lint; `Services.AgentAudit
+  item_use_and_source` on both providers. `/planning` without a vessel opens `/executives`. 2026-12-18. Committed
+  locally, not pushed.
+- [x] **AG-3.25** Mobile. An organization glance (the tree, collapsed by manager), an employee summary, and hire and
+  retune requests in Needs You with approve, deny and "open on desktop to edit". Locales and parity. The planning and
+  refinement screens become conversations. Evidence: `organization.test.tsx` (23), `approvals.test.tsx` (24),
+  `objectives.test.tsx` (14); mobile 1,661. 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.26** VS Code. An organization tree view in the side bar, an employee tab, hire and retune requests in the
+  Needs You view. Parity. The planning panel becomes a conversation on the open workspace's vessel. Evidence:
+  `orgChanges.test.ts` (16); VS Code 281; `VsCode.Parity` 9. 2026-12-18. Committed locally, not pushed.
 - [x] **AG-3.27** Harbor, Proxy, Onboarding. Job rows show the employee's title and manager. The planning job kind is
   replaced by a turn in a reading dock, which the Harbor creates and reclaims like any other dock. The Proxy passes
   the routes. The onboarding portal counts employees against the entitlement. Evidence:
@@ -4004,15 +4017,18 @@ up. The whole organization can be written to a file and applied to another Admir
   try_authorize_allows_conversation_and_organization_routes`. Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8
   skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on both; TypeScript 241, dashboard 2,292,
   mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
-- [ ] **AG-3.28** Telemetry. `armada.hires.total`, `armada.retunes.total`, `armada.assignments.total`,
-  `armada.trials.total` and `armada.directory.lookups.total`. `armada.guards.trips.total` for depth, span,
-  headcount, hire rate, retune interval, oscillation and shadow replays. The Organization Grafana dashboard is
-  created here, with headcount, depth, span, hires, retunes and trials. Hires, retunes, trials and tasks write the
-  attribution columns of AG-2.26. Evidence:
-- [ ] **AG-3.29** Docs. `docs/ORG_TREE.md` (the tree, hiring, moving, retiring), `docs/RETUNING.md` (classes,
+- [x] **AG-3.28** Telemetry. `armada.hires.total`, `armada.retunes.total`, `armada.assignments.total`,
+  `armada.trials.total` and `armada.directory.lookups.total`. `armada.guards.trips.total` for depth, span, headcount,
+  hire rate, retune interval, oscillation and shadow replays. The Organization Grafana dashboard is created here, with
+  headcount, depth, span, hires, retunes and trials. Hires, retunes, trials and tasks write the attribution columns of
+  AG-2.26. Evidence: `ControlTelemetry organization_series_are_counted`, `dashboards_and_rules_query_emitted_series`,
+  `Retune evidence_guard_counts_finished_missions`. 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.29** Docs. `docs/ORG_TREE.md` (the tree, hiring, moving, retiring), `docs/RETUNING.md` (classes,
   provenance, trials, guards, locks), `docs/DIRECTORY.md`, `docs/AGENT_CARDS.md` (how a card is generated and
-  overridden), `docs/ORG_MANIFESTS.md` with the schema, a new `docs/SKILLS.md`, and `docs/BACKLOG.md` for planning
-  and refinement by conversation. Settings in `docs/OPERATIONS.md`, references and changelog. Evidence:
+  overridden), `docs/ORG_MANIFESTS.md` with the schema, a new `docs/SKILLS.md`, and `docs/BACKLOG.md` for planning and
+  refinement by conversation. Settings in `docs/OPERATIONS.md`, references and changelog. Evidence: `Docs.` suites;
+  DIRECTORY, AGENT_CARDS, SKILLS, HIRING, RETUNING, ORG_MANIFESTS; the tree is documented in EMPLOYEES.md, not a
+  separate ORG_TREE.md. 2026-12-18. Committed locally, not pushed.
 - [ ] **AG-3.30** Tests. `Services.Hiring` (the intersection rule, every guard), `Services.TreeOperations` (cycles,
   authority after a move, succession), `Services.Retune` (classes, provenance, the hard limits, locks, oscillation),
   `Services.Trials` (shadow runs refuse writes; promotion and rollback by the number rules),
