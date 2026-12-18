@@ -50,6 +50,7 @@ _WIRE_NAMES = camel_names(
     "JudgeStrength",
     "MaxArchitectSlices",
     "MaxParallelSlices",
+    "PipelineId",
     "LastBlackBoxEntryId",
     "OverlapWarnings",
     "BriefLintWarnings",
@@ -86,6 +87,7 @@ class Voyage:
         judge_strength (JudgeStrengthPolicyEnum | None | Unset):
         max_architect_slices (int | None | Unset):
         max_parallel_slices (int | None | Unset):
+        pipeline_id (None | str | Unset):
         last_black_box_entry_id (None | str | Unset):
         overlap_warnings (list[MissionOverlapWarning] | None | Unset):
         brief_lint_warnings (list[BriefLintFinding] | None | Unset):
@@ -117,6 +119,7 @@ class Voyage:
     judge_strength: JudgeStrengthPolicyEnum | None | Unset = UNSET
     max_architect_slices: int | None | Unset = UNSET
     max_parallel_slices: int | None | Unset = UNSET
+    pipeline_id: None | str | Unset = UNSET
     last_black_box_entry_id: None | str | Unset = UNSET
     overlap_warnings: list[MissionOverlapWarning] | None | Unset = UNSET
     brief_lint_warnings: list[BriefLintFinding] | None | Unset = UNSET
@@ -251,6 +254,12 @@ class Voyage:
         else:
             max_parallel_slices = self.max_parallel_slices
 
+        pipeline_id: None | str | Unset
+        if isinstance(self.pipeline_id, Unset):
+            pipeline_id = UNSET
+        else:
+            pipeline_id = self.pipeline_id
+
         last_black_box_entry_id: None | str | Unset
         if isinstance(self.last_black_box_entry_id, Unset):
             last_black_box_entry_id = UNSET
@@ -328,6 +337,8 @@ class Voyage:
             field_dict["MaxArchitectSlices"] = max_architect_slices
         if max_parallel_slices is not UNSET:
             field_dict["MaxParallelSlices"] = max_parallel_slices
+        if pipeline_id is not UNSET:
+            field_dict["PipelineId"] = pipeline_id
         if last_black_box_entry_id is not UNSET:
             field_dict["LastBlackBoxEntryId"] = last_black_box_entry_id
         if overlap_warnings is not UNSET:
@@ -545,6 +556,15 @@ class Voyage:
 
         max_parallel_slices = _parse_max_parallel_slices(d.pop("MaxParallelSlices", UNSET))
 
+        def _parse_pipeline_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        pipeline_id = _parse_pipeline_id(d.pop("PipelineId", UNSET))
+
         def _parse_last_black_box_entry_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -625,6 +645,7 @@ class Voyage:
             judge_strength=judge_strength,
             max_architect_slices=max_architect_slices,
             max_parallel_slices=max_parallel_slices,
+            pipeline_id=pipeline_id,
             last_black_box_entry_id=last_black_box_entry_id,
             overlap_warnings=overlap_warnings,
             brief_lint_warnings=brief_lint_warnings,

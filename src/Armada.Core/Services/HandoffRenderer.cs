@@ -7,6 +7,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// Renders a <see cref="HandoffArtifact"/> for one reader within a token budget (docs/MODEL_HETEROGENEITY.md, 3.1).
@@ -223,7 +224,7 @@ namespace Armada.Core.Services
             doc.Append("## Check results\n").Append(ChecksText(artifact.CheckResults)).Append('\n');
             doc.Append("## Completion lines\n").Append(ListOrNone(artifact.CompletionLines)).Append('\n');
             doc.Append("## Stage output\n");
-            if (artifact.Output != null) doc.Append("```text\n").Append(artifact.Output.TrimEnd()).Append("\n```\n\n");
+            if (artifact.Output != null) doc.Append("```text\n").Append(Guarded(artifact, artifact.Output.TrimEnd())).Append("\n```\n\n");
             else doc.Append(artifact.OutputLength == 0 ? "No output recorded.\n\n" : "The output (" + artifact.OutputLength + " characters) was too large to store; read it from mission " + artifact.MissionId + ".\n\n");
             doc.Append("## Diff\n").Append(artifact.DiffPointer ?? "").Append('\n');
             if (artifact.Diff != null) doc.Append("```diff\n").Append(artifact.Diff.TrimEnd()).Append("\n```\n");
@@ -289,12 +290,12 @@ namespace Armada.Core.Services
 
             if (!String.IsNullOrWhiteSpace(artifact.Output))
             {
-                string output = artifact.Output!.Trim();
+                string output = Guarded(artifact, artifact.Output!.Trim());
                 int chars = (shareTokens - EstimateTokens(block.ToString()) - 16) * 4;
                 if (chars >= output.Length) block.Append("Output:\n").Append(output).Append('\n');
                 else if (chars >= _MinPartialOutputChars)
                     block.Append("Output [last ").Append(chars).Append(" of ").Append(output.Length).Append(" characters]:\n")
-                        .Append(output.Substring(output.Length - chars)).Append('\n');
+                        .Append(UntrustedContent.KeepBoundaries(output.Substring(output.Length - chars))).Append('\n');
                 else block.Append("Output (").Append(output.Length).Append(" characters) did not fit.\n");
             }
 
@@ -334,6 +335,12 @@ namespace Armada.Core.Services
             return text.ToString();
         }
 
+        // AG-6.11: what a Research or Triage stage found came from outside, so the next stage reads it as data.
+        private static string Guarded(HandoffArtifact artifact, string output)
+        {
+            return artifact.OutputSource.HasValue ? UntrustedContent.Wrap(artifact.OutputSource.Value, output, "mission " + artifact.MissionId) : output;
+        }
+
         private static List<Unit> BuildUnits(HandoffArtifact artifact)
         {
             List<Unit> units = new List<Unit>();
@@ -356,7 +363,7 @@ namespace Armada.Core.Services
                 units.Add(new Unit("diff of " + section.Path, section.Text, false) { IsDiff = true });
 
             if (!String.IsNullOrWhiteSpace(artifact.Output))
-                units.Add(new Unit("stage output (" + artifact.OutputLength + " characters)", artifact.Output!.Trim(), true));
+                units.Add(new Unit("stage output (" + artifact.OutputLength + " characters)", Guarded(artifact, artifact.Output!.Trim()), true));
             return units;
         }
 
@@ -428,7 +435,7 @@ namespace Armada.Core.Services
         {
             int chars = availableTokens * 4;
             if (chars < _MinPartialOutputChars || chars >= unit.Text.Length) return null;
-            string tail = unit.Text.Substring(unit.Text.Length - chars);
+            string tail = UntrustedContent.KeepBoundaries(unit.Text.Substring(unit.Text.Length - chars));
             string note = "[last " + chars + " of " + unit.Text.Length + " characters]\n";
             Unit partial = new Unit(unit.Label, note + tail, false);
             partial.Source = unit;

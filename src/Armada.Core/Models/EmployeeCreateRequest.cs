@@ -110,6 +110,21 @@ namespace Armada.Core.Models
         /// </summary>
         public ExecutiveTurnSettings? TurnSettings { get; set; } = null;
 
+        /// <summary>
+        /// A JSON Schema the input of its work must match, as JSON text, or null.
+        /// </summary>
+        public string? InputSchema { get; set; } = null;
+
+        /// <summary>
+        /// A JSON Schema its submitted results must match, as JSON text, or null.
+        /// </summary>
+        public string? ResultSchema { get; set; } = null;
+
+        /// <summary>
+        /// Checks of its results that need no repository, or null for none.
+        /// </summary>
+        public List<StageOutputCheck>? OutputChecks { get; set; } = null;
+
         #endregion
 
         #region Public-Methods
@@ -141,7 +156,10 @@ namespace Armada.Core.Models
                 FirstResponseTimeoutMs = FirstResponseTimeoutMs,
                 StageBudgetMinutes = StageBudgetMinutes,
                 OverrunAction = OverrunAction,
-                TurnSettings = ExecutiveTurnSettings.CopyOf(TurnSettings)
+                TurnSettings = ExecutiveTurnSettings.CopyOf(TurnSettings),
+                InputSchema = String.IsNullOrWhiteSpace(InputSchema) ? null : InputSchema,
+                ResultSchema = String.IsNullOrWhiteSpace(ResultSchema) ? null : ResultSchema,
+                OutputChecks = OutputChecks ?? new List<StageOutputCheck>()
             };
             string? template = String.IsNullOrWhiteSpace(PromptTemplateName) ? TemplateOfFirstDuty(employee.Duties) : PromptTemplateName;
             if (template != null) employee.PromptTemplateName = template;

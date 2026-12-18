@@ -159,6 +159,14 @@ namespace Armada.Core.Services
                 // A stage with a downstream stage hands off instead of landing (StageCompletionHandler); it rests here.
                 if (voyage != null && (await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false))
                     .Any(m => m.DependsOnMissionId == mission.Id)) continue;
+                if (mission.WorkspaceKind != WorkspaceKindEnum.Dock)
+                {
+                    // AG-6.7: nothing to land, so nothing was lost but the last step. The recovery owner says to finish it.
+                    WorkRecoveryVerdict finish = _Admiral.WorkRecovery.Decide(mission, RecoveryCauseEnum.AdmiralRestart, landingMode);
+                    if (finish.Action == WorkRecoveryActionEnum.FinishWithoutLanding && await _Missions.FinishWithoutLandingAsync(mission, token).ConfigureAwait(false))
+                        _Logging.Info(_Header + "finished mission " + mission.Id + ", which had produced its work in a " + mission.WorkspaceKind + " workspace");
+                    continue;
+                }
                 // A held landing is not lost. A proposal that could not be filed is filed here.
                 if (await _Admiral.HeldLandings.HoldAsync(mission, token).ConfigureAwait(false)) continue;
                 if (mergeQueue)

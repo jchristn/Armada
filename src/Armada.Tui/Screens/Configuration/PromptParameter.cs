@@ -39,6 +39,7 @@ namespace Armada.Tui.Screens.Configuration
             new PromptParameter("Mission Context", "{Duty}", "Duty of this mission (for example Build or Judge)"),
             new PromptParameter("Mission Context", "{VoyageId}", "Parent voyage identifier"),
             new PromptParameter("Mission Context", "{BranchName}", "Git branch for this mission"),
+            new PromptParameter("Mission Context", "{WorkspaceKind}", "Where this mission works: Dock, Scratch or None"),
             new PromptParameter("Vessel Context", "{VesselId}", "Vessel identifier"),
             new PromptParameter("Vessel Context", "{VesselName}", "Vessel display name"),
             new PromptParameter("Vessel Context", "{DefaultBranch}", "Default branch (e.g. main)"),

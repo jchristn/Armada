@@ -394,9 +394,15 @@ namespace Armada.Core.Database.Postgresql
             EmployeeSkills = new EmployeeSkillMethods(new PostgresqlBlackBoxSqlDialect(this));
             AgentCardOverrides = new AgentCardOverrideMethods(new PostgresqlBlackBoxSqlDialect(this));
             TeamConnections = new TeamConnectionMethods(new PostgresqlBlackBoxSqlDialect(this));
+            EmployeeEnvelopes = new EmployeeEnvelopeMethods(new PostgresqlBlackBoxSqlDialect(this));
+            PlanSlices = new PlanSliceMethods(new PostgresqlBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new PostgresqlBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ScratchWorkspaces = new ScratchWorkspaceMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Artifacts = new ArtifactMethods(new PostgresqlBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ToolServers = new ToolServerMethods(new PostgresqlBlackBoxSqlDialect(this));
+            EmployeeToolGrants = new EmployeeToolGrantMethods(new PostgresqlBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new PostgresqlBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeTemplates = new EmployeeTemplateMethods(new PostgresqlBlackBoxSqlDialect(this));
@@ -466,6 +472,8 @@ namespace Armada.Core.Database.Postgresql
             EmployeeInbox = new EmployeeInboxMethods(new PostgresqlBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new PostgresqlBlackBoxSqlDialect(this));
             A2A = new A2AMethods(new PostgresqlBlackBoxSqlDialect(this));
+            AgentTaskFanOuts = new AgentTaskFanOutMethods(new PostgresqlBlackBoxSqlDialect(this));
+            VesselScaffolds = new VesselScaffoldMethods(new PostgresqlBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this);
             ProjectProfiles = new ProjectProfileMethods(this);

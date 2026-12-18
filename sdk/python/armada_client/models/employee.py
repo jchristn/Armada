@@ -23,6 +23,7 @@ from ..wire import camel_names, utc_text
 if TYPE_CHECKING:
     from ..models.employee_captain_priority import EmployeeCaptainPriority
     from ..models.executive_turn_settings import ExecutiveTurnSettings
+    from ..models.stage_output_check import StageOutputCheck
 
 
 T = TypeVar("T", bound="Employee")
@@ -43,6 +44,7 @@ _WIRE_NAMES = camel_names(
     "Ladder",
     "PriorityAvailability",
     "PriorityExhaustion",
+    "OutputChecks",
     "CreatedUtc",
     "LastUpdateUtc",
     "TenantId",
@@ -62,6 +64,8 @@ _WIRE_NAMES = camel_names(
     "StageBudgetMinutes",
     "OverrunAction",
     "TurnSettings",
+    "InputSchema",
+    "ResultSchema",
 )
 
 
@@ -84,6 +88,7 @@ class Employee:
         ladder (list[EmployeeCaptainPriority]):
         priority_availability (EmployeePriorityAvailabilityEnum):
         priority_exhaustion (EmployeePriorityExhaustionEnum):
+        output_checks (list[StageOutputCheck]):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
         tenant_id (None | str | Unset):
@@ -103,6 +108,8 @@ class Employee:
         stage_budget_minutes (int | None | Unset):
         overrun_action (None | StageOverrunActionEnum | Unset):
         turn_settings (ExecutiveTurnSettings | None | Unset):
+        input_schema (None | str | Unset):
+        result_schema (None | str | Unset):
     """
 
     id: str
@@ -120,6 +127,7 @@ class Employee:
     ladder: list[EmployeeCaptainPriority]
     priority_availability: EmployeePriorityAvailabilityEnum
     priority_exhaustion: EmployeePriorityExhaustionEnum
+    output_checks: list[StageOutputCheck]
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
@@ -139,6 +147,8 @@ class Employee:
     stage_budget_minutes: int | None | Unset = UNSET
     overrun_action: None | StageOverrunActionEnum | Unset = UNSET
     turn_settings: ExecutiveTurnSettings | None | Unset = UNSET
+    input_schema: None | str | Unset = UNSET
+    result_schema: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -182,6 +192,11 @@ class Employee:
         priority_availability = self.priority_availability.value
 
         priority_exhaustion = self.priority_exhaustion.value
+
+        output_checks = []
+        for output_checks_item_data in self.output_checks:
+            output_checks_item = output_checks_item_data.to_dict()
+            output_checks.append(output_checks_item)
 
         created_utc = utc_text(self.created_utc)
 
@@ -297,6 +312,18 @@ class Employee:
         else:
             turn_settings = self.turn_settings
 
+        input_schema: None | str | Unset
+        if isinstance(self.input_schema, Unset):
+            input_schema = UNSET
+        else:
+            input_schema = self.input_schema
+
+        result_schema: None | str | Unset
+        if isinstance(self.result_schema, Unset):
+            result_schema = UNSET
+        else:
+            result_schema = self.result_schema
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -316,6 +343,7 @@ class Employee:
                 "Ladder": ladder,
                 "PriorityAvailability": priority_availability,
                 "PriorityExhaustion": priority_exhaustion,
+                "OutputChecks": output_checks,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
             }
@@ -354,6 +382,10 @@ class Employee:
             field_dict["OverrunAction"] = overrun_action
         if turn_settings is not UNSET:
             field_dict["TurnSettings"] = turn_settings
+        if input_schema is not UNSET:
+            field_dict["InputSchema"] = input_schema
+        if result_schema is not UNSET:
+            field_dict["ResultSchema"] = result_schema
 
         return field_dict
 
@@ -361,6 +393,7 @@ class Employee:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.employee_captain_priority import EmployeeCaptainPriority  # noqa: PLC0415
         from ..models.executive_turn_settings import ExecutiveTurnSettings  # noqa: PLC0415
+        from ..models.stage_output_check import StageOutputCheck  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         id = d.pop("Id")
@@ -407,6 +440,13 @@ class Employee:
         priority_availability = EmployeePriorityAvailabilityEnum(d.pop("PriorityAvailability"))
 
         priority_exhaustion = EmployeePriorityExhaustionEnum(d.pop("PriorityExhaustion"))
+
+        output_checks = []
+        _output_checks = d.pop("OutputChecks")
+        for output_checks_item_data in _output_checks:
+            output_checks_item = StageOutputCheck.from_dict(output_checks_item_data)
+
+            output_checks.append(output_checks_item)
 
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
@@ -597,6 +637,24 @@ class Employee:
 
         turn_settings = _parse_turn_settings(d.pop("TurnSettings", UNSET))
 
+        def _parse_input_schema(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        input_schema = _parse_input_schema(d.pop("InputSchema", UNSET))
+
+        def _parse_result_schema(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        result_schema = _parse_result_schema(d.pop("ResultSchema", UNSET))
+
         employee = cls(
             id=id,
             scope=scope,
@@ -613,6 +671,7 @@ class Employee:
             ladder=ladder,
             priority_availability=priority_availability,
             priority_exhaustion=priority_exhaustion,
+            output_checks=output_checks,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
             tenant_id=tenant_id,
@@ -632,6 +691,8 @@ class Employee:
             stage_budget_minutes=stage_budget_minutes,
             overrun_action=overrun_action,
             turn_settings=turn_settings,
+            input_schema=input_schema,
+            result_schema=result_schema,
         )
 
         employee.additional_properties = d

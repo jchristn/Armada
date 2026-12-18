@@ -72,6 +72,34 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Dashboard <c>scaffoldVessel</c>: POST '/api/v1/vessels/scaffold'. Creates a new repository from a template or from
+        /// nothing under an account, pushes the first commit and registers it as a vessel (AG-6.16).
+        /// </summary>
+        /// <param name="request">The repository.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What happened: the vessel, or the scaffold a mission writes first.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (400 carries the problems), timeout, or transport failure.</exception>
+        [DashboardExport("scaffoldVessel")]
+        public Task<VesselScaffoldResult?> ScaffoldAsync(VesselScaffoldRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<VesselScaffoldResult>("/api/v1/vessels/scaffold", request, null, token);
+        }
+
+        /// <summary>
+        /// Dashboard <c>previewVesselScaffold</c>: POST '/api/v1/vessels/scaffold/preview'. What scaffolding would do, without
+        /// doing it.
+        /// </summary>
+        /// <param name="request">The repository.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The preview.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("previewVesselScaffold")]
+        public Task<VesselScaffoldPreview?> PreviewScaffoldAsync(VesselScaffoldRequest request, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<VesselScaffoldPreview>("/api/v1/vessels/scaffold/preview", request, null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>updateVessel</c>: PUT `/api/v1/vessels/${id}`.
         /// </summary>
         /// <param name="id">id.</param>

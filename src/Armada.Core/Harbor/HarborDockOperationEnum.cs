@@ -27,6 +27,24 @@ namespace Armada.Core.Harbor
         /// Remove the dock's worktree (git worktree remove, then prune) and its directory.
         /// </summary>
         [EnumMember(Value = "Reclaim")]
-        Reclaim
+        Reclaim,
+
+        /// <summary>
+        /// Create a scratch workspace directory, named by DockName, under the Harbor's docks folder (AG-6.8).
+        /// </summary>
+        [EnumMember(Value = "ProvisionScratch")]
+        ProvisionScratch,
+
+        /// <summary>
+        /// Remove the scratch workspace directory at WorktreePath (AG-6.8).
+        /// </summary>
+        [EnumMember(Value = "ReclaimScratch")]
+        ReclaimScratch,
+
+        /// <summary>
+        /// Report the bytes under the scratch workspace directory at WorktreePath (AG-6.28).
+        /// </summary>
+        [EnumMember(Value = "MeasureScratch")]
+        MeasureScratch
     }
 }

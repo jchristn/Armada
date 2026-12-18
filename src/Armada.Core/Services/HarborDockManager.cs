@@ -96,6 +96,11 @@ namespace Armada.Core.Services
                     case HarborDockOperationEnum.Reclaim:
                         result = await ReclaimAsync(settings, request, token).ConfigureAwait(false);
                         break;
+                    case HarborDockOperationEnum.ProvisionScratch:
+                    case HarborDockOperationEnum.ReclaimScratch:
+                    case HarborDockOperationEnum.MeasureScratch:
+                        result = HarborScratchDirectories.Handle(settings, request);
+                        break;
                     default:
                         result = new HarborDockResult { Message = "unknown dock operation " + request.Operation };
                         break;

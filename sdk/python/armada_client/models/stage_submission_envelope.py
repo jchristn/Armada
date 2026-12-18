@@ -12,7 +12,9 @@ from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.architect_plan import ArchitectPlan
+    from ..models.stage_report_submission import StageReportSubmission
     from ..models.stage_result_submission import StageResultSubmission
+    from ..models.stage_triage_submission import StageTriageSubmission
     from ..models.stage_verdict_submission import StageVerdictSubmission
 
 
@@ -23,6 +25,8 @@ _WIRE_NAMES = camel_names(
     "plan",
     "verdict",
     "result",
+    "report",
+    "triage",
 )
 
 
@@ -34,17 +38,23 @@ class StageSubmissionEnvelope:
         plan (ArchitectPlan | None | Unset):
         verdict (None | StageVerdictSubmission | Unset):
         result (None | StageResultSubmission | Unset):
+        report (None | StageReportSubmission | Unset):
+        triage (None | StageTriageSubmission | Unset):
     """
 
     kind: StageSubmissionKindEnum
     plan: ArchitectPlan | None | Unset = UNSET
     verdict: None | StageVerdictSubmission | Unset = UNSET
     result: None | StageResultSubmission | Unset = UNSET
+    report: None | StageReportSubmission | Unset = UNSET
+    triage: None | StageTriageSubmission | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.architect_plan import ArchitectPlan  # noqa: PLC0415
+        from ..models.stage_report_submission import StageReportSubmission  # noqa: PLC0415
         from ..models.stage_result_submission import StageResultSubmission  # noqa: PLC0415
+        from ..models.stage_triage_submission import StageTriageSubmission  # noqa: PLC0415
         from ..models.stage_verdict_submission import StageVerdictSubmission  # noqa: PLC0415
 
         kind = self.kind.value
@@ -73,6 +83,22 @@ class StageSubmissionEnvelope:
         else:
             result = self.result
 
+        report: dict[str, Any] | None | Unset
+        if isinstance(self.report, Unset):
+            report = UNSET
+        elif isinstance(self.report, StageReportSubmission):
+            report = self.report.to_dict()
+        else:
+            report = self.report
+
+        triage: dict[str, Any] | None | Unset
+        if isinstance(self.triage, Unset):
+            triage = UNSET
+        elif isinstance(self.triage, StageTriageSubmission):
+            triage = self.triage.to_dict()
+        else:
+            triage = self.triage
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -86,13 +112,19 @@ class StageSubmissionEnvelope:
             field_dict["verdict"] = verdict
         if result is not UNSET:
             field_dict["result"] = result
+        if report is not UNSET:
+            field_dict["report"] = report
+        if triage is not UNSET:
+            field_dict["triage"] = triage
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.architect_plan import ArchitectPlan  # noqa: PLC0415
+        from ..models.stage_report_submission import StageReportSubmission  # noqa: PLC0415
         from ..models.stage_result_submission import StageResultSubmission  # noqa: PLC0415
+        from ..models.stage_triage_submission import StageTriageSubmission  # noqa: PLC0415
         from ..models.stage_verdict_submission import StageVerdictSubmission  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
@@ -149,11 +181,47 @@ class StageSubmissionEnvelope:
 
         result = _parse_result(d.pop("result", UNSET))
 
+        def _parse_report(data: object) -> None | StageReportSubmission | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                report_type_0 = StageReportSubmission.from_dict(data)
+
+                return report_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | StageReportSubmission | Unset, data)
+
+        report = _parse_report(d.pop("report", UNSET))
+
+        def _parse_triage(data: object) -> None | StageTriageSubmission | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                triage_type_0 = StageTriageSubmission.from_dict(data)
+
+                return triage_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | StageTriageSubmission | Unset, data)
+
+        triage = _parse_triage(d.pop("triage", UNSET))
+
         stage_submission_envelope = cls(
             kind=kind,
             plan=plan,
             verdict=verdict,
             result=result,
+            report=report,
+            triage=triage,
         )
 
         stage_submission_envelope.additional_properties = d

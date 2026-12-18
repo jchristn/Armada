@@ -43,12 +43,13 @@ need a signed-in person (below).
 | `Retire` | Retire an employee below it | `Subtree` |
 | `Land` | Merge finished work | `Fleet` or `Vessel` (required), `LandingMode` |
 | `OpenPullRequest` | Open and update pull requests | `Fleet` or `Vessel` (required) |
-| `CreateVessel` | Register a repository as a vessel | `Account` (required), `Visibility` |
+| `CreateVessel` | Register a repository as a vessel, or create a new one ([NEW_REPOSITORIES.md](NEW_REPOSITORIES.md)); a public one needs an item that names its `Visibility` | `Account` (required), `Visibility` |
 | `ActForTeam` | Take on a request from an employee below it and do it under its own authority | `Subtree` |
 | `ReadAcross` | Read about employees outside its own team | `Subtree` (required) |
 
-`Publish`, `PostOutward`, `UseToolServer`, `ConsultOutside` and `SetStandingOrders` are named already, but nothing in this
-version uses them, and a grant of one is refused.
+`Publish`, `PostOutward`, `ConsultOutside` and `SetStandingOrders` are named already, but nothing in this
+version uses them, and a grant of one is refused. `UseToolServer` is held through the [tool servers](TOOL_SERVERS.md) an employee is
+granted, and is shown with its other authority.
 
 A scope is a kind and a value. The value `*` means any, so a wide grant is written out: a kind with a required scope is
 refused without one. Each item may also be **delegable** (its holder may pass it down), and may expire.

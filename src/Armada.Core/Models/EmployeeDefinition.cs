@@ -95,6 +95,21 @@ namespace Armada.Core.Models
         /// </summary>
         public ExecutiveTurnSettings? TurnSettings { get; set; } = null;
 
+        /// <summary>
+        /// A JSON Schema of its input, or null.
+        /// </summary>
+        public string? InputSchema { get; set; } = null;
+
+        /// <summary>
+        /// A JSON Schema of its result, or null.
+        /// </summary>
+        public string? ResultSchema { get; set; } = null;
+
+        /// <summary>
+        /// Checks of its results, or null for none.
+        /// </summary>
+        public List<StageOutputCheck>? OutputChecks { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -131,7 +146,10 @@ namespace Armada.Core.Models
                 FirstResponseTimeoutMs = employee.FirstResponseTimeoutMs,
                 StageBudgetMinutes = employee.StageBudgetMinutes,
                 OverrunAction = employee.OverrunAction,
-                TurnSettings = ExecutiveTurnSettings.CopyOf(employee.TurnSettings)
+                TurnSettings = ExecutiveTurnSettings.CopyOf(employee.TurnSettings),
+                InputSchema = String.IsNullOrWhiteSpace(employee.InputSchema) ? null : employee.InputSchema,
+                ResultSchema = String.IsNullOrWhiteSpace(employee.ResultSchema) ? null : employee.ResultSchema,
+                OutputChecks = employee.OutputChecks.Count == 0 ? null : employee.OutputChecks.Select(c => new StageOutputCheck { Kind = c.Kind, Limit = c.Limit }).ToList()
             };
         }
 
@@ -156,6 +174,9 @@ namespace Armada.Core.Models
             employee.StageBudgetMinutes = StageBudgetMinutes;
             employee.OverrunAction = OverrunAction;
             employee.TurnSettings = ExecutiveTurnSettings.CopyOf(TurnSettings);
+            employee.InputSchema = InputSchema;
+            employee.ResultSchema = ResultSchema;
+            employee.OutputChecks = OutputChecks == null ? new List<StageOutputCheck>() : OutputChecks.Select(c => new StageOutputCheck { Kind = c.Kind, Limit = c.Limit }).ToList();
         }
 
         /// <summary>

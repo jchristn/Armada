@@ -32,7 +32,7 @@ namespace Armada.Server.Mcp.Tools
             ArgumentNullException.ThrowIfNull(grants);
             ArgumentNullException.ThrowIfNull(executives);
             object employeeId = new { type = "string", description = "Employee ID (emp_ prefix)" };
-            string[] kinds = AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith == null).Select(r => r.Kind.ToString()).ToArray();
+            string[] kinds = AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith == null && r.HeldThrough == null).Select(r => r.Kind.ToString()).ToArray();
 
             object scopes = new { type = "array", items = new { type = "object", properties = new { kind = new { type = "string", @enum = Enum.GetNames<AuthorityScopeKindEnum>() }, value = new { type = "string", description = "Id or name, or * for any" } } } };
 

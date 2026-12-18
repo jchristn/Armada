@@ -162,6 +162,7 @@ export const ASSIGNMENT_BLOCKER_TITLES: Record<MissionAssignmentBlockerReason, s
   LoginSignedOut: 'Waiting for a login to be signed in again',
   AllowanceExhausted: 'Waiting for a vendor allowance to reset',
   RemoteUnavailable: 'Waiting for a remote employee to take work again',
+  DispatchParallelLimit: 'Waiting for the employee that dispatched it to finish other work',
 };
 
 export function assignmentBlockerTitle(reason: string): string {

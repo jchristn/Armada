@@ -102,7 +102,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Optional duty of the mission. Without one the employee's first duty counts; with no employee, the built-in employee of the duty does the work.
         /// </summary>
-        [Description("Kind of work the mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge or Record. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty")]
+        [Description("Kind of work the mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Research or Triage. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty")]
         [CommandOption("--duty <DUTY>")]
         public string? Duty { get; set; }
 

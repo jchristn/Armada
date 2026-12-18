@@ -14,6 +14,7 @@ namespace Armada.Server.A2A
     using Voltaic.A2A;
     using ArmadaTask = Armada.Core.Models.AgentTask;
     using TaskStatus = Voltaic.A2A.TaskStatus;
+    using Artifact = Voltaic.A2A.Artifact;
 
     /// <summary>
     /// The A2A handler of one employee (AG-4.8, AG-4.10). Every request becomes a task record through

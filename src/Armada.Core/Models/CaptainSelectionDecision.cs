@@ -82,6 +82,26 @@ namespace Armada.Core.Models
         public double? SelectedAvailablePercent { get; set; }
         /// <summary>Routing bucket the selected captain came from (selected_routing_bucket), for example RequestedTarget, EmployeePriority2 or EligibleCaptain: which matcher won.</summary>
         public string? SelectedRoutingBucket { get; set; }
+
+        /// <summary>
+        /// Who chose the employee and captain (AG-6.5): a person, the dispatching executive, the plan, the default routing or the ladder.
+        /// </summary>
+        public RoutingChooserEnum? Chooser { get; set; }
+
+        /// <summary>
+        /// Result of the fit check of the slice the mission runs (Fits, TooLarge, NoCandidate, Unknown), or null when it was not checked.
+        /// </summary>
+        public string? FitResult { get; set; }
+
+        /// <summary>
+        /// Effective tier of the selected captain when it was chosen.
+        /// </summary>
+        public CaptainTierEnum? SelectedTier { get; set; }
+
+        /// <summary>
+        /// Size band of the work, from its estimate, or null when it has none.
+        /// </summary>
+        public SizeBandEnum? SizeBand { get; set; }
         /// <summary>Create an identified CaptainSelectionDecision record.</summary>
         public CaptainSelectionDecision() : base("csd_") { }
     }

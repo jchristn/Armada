@@ -34,6 +34,12 @@ namespace Armada.Core.Harbor
         /// </summary>
         public static readonly string CheckoutCapability = "harbor-checkouts";
 
+        /// <summary>
+        /// Capability a Harbor advertises when it creates, measures and removes scratch workspaces under its own docks folder
+        /// (AG-6.8, AG-6.28). A hosted tenant's scratch work goes only to a Harbor that advertises it.
+        /// </summary>
+        public static readonly string ScratchCapability = "harbor-scratch";
+
         /// <summary>Harbor enforces inference endpoint generation and tool restrictions.</summary>
         public const string InferencePolicyCapability = "api-inference-policy-v1";
 

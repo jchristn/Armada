@@ -53,6 +53,17 @@ namespace Test.Shared.Suites.Models
                     AssertEqual(GateMeasureStatusEnum.Fail, Measure(failing, "G5").Status, "no format failure was repaired in place");
                     AssertEqual(GateMeasureStatusEnum.Fail, Measure(failing, "G6").Status, "one of two runtime failures is unclassified");
                 }),
+                Case("by_workspace_kind", "Stage attempts are counted for each workspace kind and written to the report", () =>
+                {
+                    List<GateWorkspaceResult> kinds = GateRunner.ByWorkspace(new List<StageOutcome>
+                    {
+                        new StageOutcome { WorkspaceKind = WorkspaceKindEnum.Scratch, Disposition = StageDispositionEnum.Failed },
+                        new StageOutcome { Disposition = StageDispositionEnum.Completed },
+                        new StageOutcome { WorkspaceKind = WorkspaceKindEnum.Scratch, Disposition = StageDispositionEnum.Completed }
+                    });
+                    AssertEqual("Dock 1/1/0,Scratch 2/1/1", String.Join(",", kinds.Select(k => k.WorkspaceKind + " " + k.Attempts + "/" + k.Completed + "/" + k.Failed)));
+                    AssertContains("| Scratch | 2 | 1 | 1 |", GateReportWriter.ToMarkdown(new GateReport { Workspaces = kinds }));
+                }),
                 Case("unmeasured_are_never_pass", "Measures checked by other suites are NotMeasured and name where they are checked", () =>
                 {
                     List<GateMeasure> measures = GateRunner.Score(new GateReport(), new List<StageOutcome>());

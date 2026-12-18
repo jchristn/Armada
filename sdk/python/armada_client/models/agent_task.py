@@ -44,6 +44,7 @@ _WIRE_NAMES = camel_names(
     "ErrorText",
     "RequestKey",
     "CompletedUtc",
+    "FanOutId",
     "EmployeeId",
     "RevisionId",
     "ExecutiveId",
@@ -85,6 +86,7 @@ class AgentTask:
         error_text (None | str | Unset):
         request_key (None | str | Unset):
         completed_utc (datetime.datetime | None | Unset):
+        fan_out_id (None | str | Unset):
         employee_id (None | str | Unset):
         revision_id (None | str | Unset):
         executive_id (None | str | Unset):
@@ -121,6 +123,7 @@ class AgentTask:
     error_text: None | str | Unset = UNSET
     request_key: None | str | Unset = UNSET
     completed_utc: datetime.datetime | None | Unset = UNSET
+    fan_out_id: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     revision_id: None | str | Unset = UNSET
     executive_id: None | str | Unset = UNSET
@@ -254,6 +257,12 @@ class AgentTask:
         else:
             completed_utc = self.completed_utc
 
+        fan_out_id: None | str | Unset
+        if isinstance(self.fan_out_id, Unset):
+            fan_out_id = UNSET
+        else:
+            fan_out_id = self.fan_out_id
+
         employee_id: None | str | Unset
         if isinstance(self.employee_id, Unset):
             employee_id = UNSET
@@ -355,6 +364,8 @@ class AgentTask:
             field_dict["RequestKey"] = request_key
         if completed_utc is not UNSET:
             field_dict["CompletedUtc"] = completed_utc
+        if fan_out_id is not UNSET:
+            field_dict["FanOutId"] = fan_out_id
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
         if revision_id is not UNSET:
@@ -556,6 +567,15 @@ class AgentTask:
 
         completed_utc = _parse_completed_utc(d.pop("CompletedUtc", UNSET))
 
+        def _parse_fan_out_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        fan_out_id = _parse_fan_out_id(d.pop("FanOutId", UNSET))
+
         def _parse_employee_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -671,6 +691,7 @@ class AgentTask:
             error_text=error_text,
             request_key=request_key,
             completed_utc=completed_utc,
+            fan_out_id=fan_out_id,
             employee_id=employee_id,
             revision_id=revision_id,
             executive_id=executive_id,

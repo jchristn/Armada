@@ -72,6 +72,21 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// GET /api/v1/missions/{id}/assignment: why this employee runs the mission on this captain.
+        /// </summary>
+        /// <param name="id">Mission ID.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The explanation.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("explainAssignment")]
+        public Task<MissionAssignmentExplanation?> ExplainAssignmentAsync(string id, CancellationToken token = default)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(id);
+            return _Transport.GetAsync<MissionAssignmentExplanation>($"/api/v1/missions/{ArmadaQueryString.Escape(id)}/assignment", null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>getMissionHistory</c>: GET /api/v1/missions/history.
         /// </summary>
         /// <param name="query">Range and filters, or null.</param>

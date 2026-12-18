@@ -370,10 +370,32 @@ A pipeline's `judgeStrength` sets the rule for the voyages it creates (copied to
 | `Wait` | A Judge whose effective tier is below the highest tier among the captains that ran the stages it reviews is not eligible. The mission waits with `selectionReasonCode` `judge_strength` until a strong enough captain is free. The default for pipelines created through REST, MCP or WebSocket. |
 | `ProceedAndFlag` | A Judge that meets the rule is preferred; when none is available the best available Judge runs and the mission gets a `mission.judge_strength_exception` event (gate G8). |
 
+The rule covers every verifying duty (2.0.0), and it is stricter for the weakest tier: work whose authors are all Economy
+needs a Standard verifier, so a weak model is never the last word on work from its own tier.
+
 With the rule on, a Judge of another model family than every author is preferred over one of the same family. A
 requested captain (dispatch payload or voyage override) is not held to the rule. `ExcludeReviewAuthorsFromJudge` now
 compares model identity: every captain on an author's model (the model name without a provider prefix, whatever
 runtime serves it) is excluded, not only the author's captain.
+
+## Targets chosen by a plan (2.0.0)
+
+A slice of a plan may name its employee, a captain target and the lowest tier. The choice becomes the mission's own target,
+so it wins as a mission target does in [Captain targets and precedence](#captain-targets-and-precedence-160). Before the
+plan is dispatched, the fit check compares each slice's estimate with what its employee does reliably on those captains.
+See [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
+
+### A verifier is not the builder (2.0.0)
+
+`VerifierIndependence` refuses a composed pipeline whose verifying employee also does the work before it, by name or by the
+employee its duty resolves to. Whatever the judge strength rule says, a verifier on another login and another model than
+every author is preferred when one is free. One that shares them still runs when nothing else can.
+
+### Cheapest first (2.0.0)
+
+A plan slice that names no captain, target or tier is given the lowest tier (Economy, then Standard, then Premium) whose
+envelope fits its estimate, for the employee `StageEmployeeResolver` chose. The ladder moves it up on failure as before. A
+slice with no estimate, or an employee with no envelope, is routed as in 1.8.0.
 
 ## Explicit overrides and legacy defaults
 
@@ -564,6 +586,36 @@ duration for that employee (or over all its recent stages), the earliest of thos
 still reports a routing reason even when it is full. The mission preview and a dispatch preview without a mission
 (`IMissionService.PreviewCaptainTargetAsync`, for a target and an optional employee) return the same fields and the
 runner-up.
+
+### Why this employee on this captain (2.0.0)
+
+`GET /api/v1/missions/{id}/assignment`, the `explain_assignment` tool and `armada mission assignment <id>` answer for one
+mission: the employee and how it was chosen, the captain, model, login and tier, who chose, the reason code, the fit result,
+the captains passed over (at most 25) and the employee's first-pass rate on this captain over 90 days.
+
+| `Chooser` | Meaning |
+|---|---|
+| `Person` | A person named the captain, target or tier |
+| `Executive` | The employee that dispatched the work named it, under its `ChooseCaptain` authority |
+| `Planner` | The plan set it for the slice, or cheapest first did |
+| `Default` | Nothing named one, so routing chose |
+| `Ladder` | A tier-up after a failure |
+
+Each selection decision stores `Chooser`, `FitResult`, `SelectedTier` and `SizeBand`, and each stage attempt stores
+`CaptainTier` and `SizeBand`. Records from before 2.0.0 have none of these. The size band is the largest that any of the
+slice's files, steps or context tokens reaches; an attempt without an estimate uses the files it changed. The measured
+envelope in [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md) reads the same bands.
+
+| Band | Files up to | Steps up to | Context tokens up to |
+|---|---|---|---|
+| `Tiny` | 1 | 3 | 8,000 |
+| `Small` | 3 | 8 | 32,000 |
+| `Medium` | 8 | 20 | 64,000 |
+| `Large` | 20 | 50 | 128,000 |
+| `Huge` | more | more | more |
+
+A mission counts in the first-pass rate when a stage check passed or a verifier reviewed it. It passed first time when it
+took one attempt, with no rework, and every review passed.
 
 ## Configuration and diagnostics
 

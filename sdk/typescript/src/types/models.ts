@@ -161,6 +161,89 @@ export interface Reveal {
 /** What a secret in the vault is. */
 export type SecretKind = 'Token' | 'Password' | 'SigningKey' | 'WebhookSecret' | 'PeerCredential' | 'Other';
 
+/** Where a mission runs: a git worktree, a plain directory, or nowhere (it answers with text). */
+export type WorkspaceKind = 'Dock' | 'Scratch' | 'None';
+
+/** What a Scratch mission's directory starts with and whether it is kept. */
+export interface ScratchWorkspaceRequest {
+  /** A template directory of the Admiral's `Scratch.TemplatesDirectory`, by name. */
+  template?: string | null;
+  /** Artifacts copied into it before launch. */
+  seedArtifactIds?: string[];
+  /** Whether the employee keeps it between missions. */
+  persistent?: boolean;
+}
+
+/** The directory of work that needs files and no repository. */
+export interface ScratchWorkspace {
+  id: string;
+  tenantId: string;
+  userId: string | null;
+  kind: 'Mission' | 'Persistent' | 'Ephemeral';
+  status: 'Pending' | 'Ready' | 'Cleaned' | 'Failed';
+  employeeId: string | null;
+  missionId: string | null;
+  voyageId: string | null;
+  lineageId: string | null;
+  /** The Harbor that holds it, or null for the Admiral. */
+  harborId: string | null;
+  path: string | null;
+  template: string | null;
+  seedArtifactIds: string[];
+  maxBytes: number;
+  bytesUsed: number;
+  measuredUtc: string | null;
+  retentionDays: number;
+  expiresUtc: string | null;
+  cleanedUtc: string | null;
+  note: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+export type ArtifactAttachmentKind = 'Mission' | 'Turn' | 'Report' | 'Finding' | 'A2AFilePart';
+
+/** One thing an artifact is attached to. */
+export interface ArtifactAttachment {
+  artifactId: string;
+  kind: ArtifactAttachmentKind;
+  targetId: string;
+  createdUtc: string;
+}
+
+/** A stored file that is not a commit. */
+export interface Artifact {
+  id: string;
+  tenantId: string;
+  userId: string | null;
+  employeeId: string | null;
+  name: string;
+  mediaType: string;
+  sizeBytes: number;
+  sha256: string;
+  origin: 'Mission' | 'Turn' | 'A2A' | 'Person';
+  runId: string | null;
+  missionId: string | null;
+  retentionDays: number | null;
+  expiresUtc: string | null;
+  /** Whether an agent wrote it; its content is then untrusted input. */
+  writtenByAgent: boolean;
+  /** Present when one artifact is read. */
+  attachments?: ArtifactAttachment[] | null;
+  createdUtc: string;
+}
+
+/** Fields an upload may carry beside the file. */
+export interface ArtifactUploadOptions {
+  /** Name; the file's own name when omitted. */
+  name?: string;
+  mediaType?: string;
+  missionId?: string;
+  attachTo?: ArtifactAttachmentKind;
+  attachToId?: string;
+  retentionDays?: number;
+}
+
 /** A secret in the vault. No list or read carries its value. */
 export interface Secret {
   id: string;
@@ -606,6 +689,9 @@ export interface Mission {
   description: string | null;
   status: string;
   mode: MissionMode;
+  /** Where the mission runs. Scratch and None never land. Absent on older servers. */
+  workspaceKind?: WorkspaceKind;
+  workspace?: ScratchWorkspaceRequest | null;
   priority: number;
   parentMissionId: string | null;
   rescueOfMissionId?: string | null;
@@ -697,7 +783,8 @@ export type MissionAssignmentBlockerReason =
   | 'NoCaptainInAllowedSet'
   | 'LoginSignedOut'
   | 'AllowanceExhausted'
-  | 'RemoteUnavailable';
+  | 'RemoteUnavailable'
+  | 'DispatchParallelLimit';
 
 export interface MissionAssignmentCaptainStatus {
   captainId: string;
@@ -1087,6 +1174,8 @@ export interface Voyage {
   maxArchitectSlices?: number | null;
   /** Parallel slice limit copied from the pipeline at creation (R17-5.14): null uses the server setting, 0 is no slice limit. Absent on older servers. */
   maxParallelSlices?: number | null;
+  /** Pipeline the voyage ran. Absent before 2.0.0. */
+  pipelineId?: string | null;
   requestedByEmployeeId?: string | null;
   allowedCaptainSetId?: string | null;
   landingHeld?: boolean;
@@ -3196,7 +3285,12 @@ export interface HistoricalTimelineQuery extends PageParams {
 }
 
 export interface DispatchRequest {
-  vesselId: string;
+  /** The vessel; not needed for a Scratch or None mission dispatched on its own. */
+  vesselId?: string;
+  /** Where the mission runs: Dock (default), Scratch or None. */
+  workspaceKind?: WorkspaceKind;
+  /** What a Scratch workspace starts with. */
+  workspace?: ScratchWorkspaceRequest | null;
   title: string;
   description?: string;
   priority?: number;
@@ -3215,6 +3309,12 @@ export interface DispatchRequest {
   mode?: 'Implementation' | 'Audit' | 'Research';
   /** Who runs this mission's first stage (1.6.0); wins over a requested captain. */
   captainTarget?: CaptainTarget | null;
+  /** Lowest capability tier of the captain that runs it. */
+  tier?: CaptainTier | null;
+  /** Size of the work. With an estimate or a verifier on any mission, the voyage passes the fit check first (PlanDoesNotFit). */
+  estimate?: SliceEstimate | null;
+  /** Employee that does the verifying stages of this mission; never its builder. */
+  verifier?: string | null;
 }
 
 
@@ -3366,7 +3466,7 @@ export type EmployeePriorityExhaustion = 'Wait' | 'UseEligibleCaptain';
 
 // ---- Employees and the organization (2.0.0) ----
 
-export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record' | 'Manage' | 'Converse';
+export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record' | 'Manage' | 'Converse' | 'Research' | 'Triage';
 export type EmployeeStatus = 'Active' | 'Frozen' | 'Retired';
 export type EmployeeRevisionOrigin = 'Person' | 'PersonDirected' | 'SelfInitiated' | 'Manifest' | 'Upgrade';
 
@@ -3386,6 +3486,100 @@ export interface EmployeeDefinition {
   stageBudgetMinutes: number | null;
   overrunAction: StageOverrunAction | null;
   turnSettings?: ExecutiveTurnSettings | null;
+  /** A JSON Schema of what the employee takes, as text (2.0.0). An update with an empty string removes it. */
+  inputSchema?: string | null;
+  /** A JSON Schema of what it submits, as text (2.0.0). An update with an empty string removes it. */
+  resultSchema?: string | null;
+  /** Checks of its finished stages that need no repository (2.0.0). An update with an empty list removes them. */
+  outputChecks?: StageOutputCheck[] | null;
+}
+
+/** A check of a finished stage that needs no repository (Armada.Core.Models.StageOutputCheck, 2.0.0). */
+export interface StageOutputCheck {
+  kind: 'SchemaValid' | 'ArtifactPresent' | 'LinksResolve' | 'LengthWithin';
+  /** Most characters, for `LengthWithin`. */
+  limit?: number | null;
+}
+
+/** How a tool server is reached (2.0.0). */
+export type ToolServerTransport = 'Stdio' | 'Http';
+/** What the tools of a tool server can do, as a person assigned it (2.0.0). */
+export type ToolServerEffectClass = 'ReadOnly' | 'Writes' | 'Outward';
+/** What the last probe of a tool server found (2.0.0). */
+export type ToolServerHealth = 'Unknown' | 'Healthy' | 'Unhealthy' | 'NotProbed';
+
+/** An environment variable or header of a tool server, taken from a vault secret. Never a value. */
+export interface ToolServerSecretReference {
+  name: string;
+  /** The secret's id, or its name in a request. */
+  secret: string;
+}
+
+/** An MCP server that employees may be given (Armada.Core.Models.ToolServer, 2.0.0). */
+export interface ToolServer {
+  id: string;
+  tenantId: string;
+  name: string;
+  description: string | null;
+  transport: ToolServerTransport;
+  command: string | null;
+  arguments: string[];
+  url: string | null;
+  environment: ToolServerSecretReference[];
+  headers: ToolServerSecretReference[];
+  /** The tools runs may use; empty allows every tool. */
+  allowedTools: string[];
+  /** `admiral` or Harbor ids. */
+  hosts: string[];
+  effectClass: ToolServerEffectClass;
+  health: ToolServerHealth;
+  healthMessage: string | null;
+  probedTools: string[];
+  lastProbeUtc: string | null;
+  createdByUserId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** POST and PUT /api/v1/tool-servers. A new server needs a name, a transport, an effect class and a command or URL. */
+export interface ToolServerRequest {
+  name?: string;
+  description?: string;
+  transport?: ToolServerTransport;
+  command?: string;
+  arguments?: string[];
+  url?: string;
+  environment?: ToolServerSecretReference[];
+  headers?: ToolServerSecretReference[];
+  allowedTools?: string[];
+  hosts?: string[];
+  effectClass?: ToolServerEffectClass;
+}
+
+/** What a probe of a tool server found (2.0.0). */
+export interface ToolServerProbeResult {
+  toolServerId: string;
+  health: ToolServerHealth;
+  message: string;
+  tools: string[];
+  probedUtc: string;
+  durationMs: number;
+}
+
+/** A tool server given to an employee (2.0.0). */
+export interface EmployeeToolGrant {
+  employeeId: string;
+  toolServerId: string;
+  toolServerName: string;
+  effectClass: ToolServerEffectClass;
+  grantedByUserId: string | null;
+  createdUtc: string;
+}
+
+/** The tool servers of an employee (2.0.0). */
+export interface EmployeeToolGrants {
+  employeeId: string;
+  grants: EmployeeToolGrant[];
 }
 
 /** A definition as a revision keeps it. */
@@ -3460,6 +3654,12 @@ export interface EmployeeCreateRequest extends EmployeeChangeNote {
   stageBudgetMinutes?: number | null;
   overrunAction?: StageOverrunAction | null;
   turnSettings?: ExecutiveTurnSettings | null;
+  /** A JSON Schema of what the employee takes, as text (2.0.0). An update with an empty string removes it. */
+  inputSchema?: string | null;
+  /** A JSON Schema of what it submits, as text (2.0.0). An update with an empty string removes it. */
+  resultSchema?: string | null;
+  /** Checks of its finished stages that need no repository (2.0.0). An update with an empty list removes them. */
+  outputChecks?: StageOutputCheck[] | null;
 }
 
 /** PUT /api/v1/employees/{id}. A field left out keeps its value; null clears the manager, the captain, the strategy and the limits. */
@@ -3483,6 +3683,12 @@ export interface EmployeeUpdateRequest extends EmployeeChangeNote {
   stageBudgetMinutes?: number | null;
   overrunAction?: StageOverrunAction | null;
   turnSettings?: ExecutiveTurnSettings | null;
+  /** A JSON Schema of what the employee takes, as text (2.0.0). An update with an empty string removes it. */
+  inputSchema?: string | null;
+  /** A JSON Schema of what it submits, as text (2.0.0). An update with an empty string removes it. */
+  resultSchema?: string | null;
+  /** Checks of its finished stages that need no repository (2.0.0). An update with an empty list removes them. */
+  outputChecks?: StageOutputCheck[] | null;
 }
 
 export interface EmployeeQuery extends PageParams {
@@ -3598,6 +3804,12 @@ export interface Pipeline {
   maxArchitectSlices?: number | null;
   /** Most slices of one plan that run at once (R17-5.14): null uses the server's MaxParallelSlices, 0 is no slice limit. Absent on older servers. */
   maxParallelSlices?: number | null;
+  /** True for a stage list composed for one voyage; not in the catalog. Absent before 2.0.0. */
+  isComposed?: boolean;
+  /** Employee whose run composed it, or null for a person. */
+  composedByEmployeeId?: string | null;
+  /** The voyage a composed pipeline ran. */
+  composedForVoyageId?: string | null;
   createdUtc: string;
   lastUpdateUtc: string;
 }
@@ -5494,6 +5706,10 @@ export interface StageOutcome {
   vesselId?: string | null;
   captainId?: string | null;
   captainName?: string | null;
+  /** Effective tier of the captain when it ran. */
+  captainTier?: CaptainTier | null;
+  /** Size band of the work. */
+  sizeBand?: SizeBand | null;
   employeeName?: string | null;
   employeeId?: string | null;
   duty?: Duty | null;
@@ -6152,6 +6368,11 @@ export interface CaptainSelectionDecisionView {
   selectedBand?: CaptainSelectionCandidateView['band'] | null;
   selectedAvailablePercent?: number | null;
   selectedRoutingBucket?: string | null;
+  /** Who chose the captain. */
+  chooser?: RoutingChooser | null;
+  fitResult?: string | null;
+  selectedTier?: CaptainTier | null;
+  sizeBand?: SizeBand | null;
 }
 export interface UsageSelectionRecovery {
   id: string; missionId: string; actorUserId: string; reason: string; allowFallback: boolean; reserveException: boolean; revision: number; createdUtc: string;
@@ -6202,6 +6423,11 @@ export interface CaptainSelectionPreview {
   selectedBand?: CaptainSelectionCandidateView['band'] | null;
   selectedAvailablePercent?: number | null;
   selectedRoutingBucket?: string | null;
+  /** Who chose the captain. */
+  chooser?: RoutingChooser | null;
+  fitResult?: string | null;
+  selectedTier?: CaptainTier | null;
+  sizeBand?: SizeBand | null;
   /** 1.6.0: captains the target matched, and how many of them could take work now. */
   candidateCount?: number;
   eligibleCount?: number;
@@ -6433,12 +6659,33 @@ export interface StageResultSubmission {
   findings: StageFinding[];
 }
 
-/** The typed body of a stage submission: exactly one of plan, verdict, or result is set. */
+/** What a Research stage submits (Armada.Core.Models.StageReportSubmission, 2.0.0). */
+export interface StageReportSubmission {
+  summary: string;
+  body?: string | null;
+  bodyArtifactId?: string | null;
+  sources: { title: string; url: string; note?: string | null }[];
+  confidence: string;
+  confidenceReason?: string | null;
+}
+
+/** What a Triage stage submits (Armada.Core.Models.StageTriageSubmission, 2.0.0). */
+export interface StageTriageSubmission {
+  classification: string;
+  priority: string;
+  duplicates: { reference: string; note?: string | null }[];
+  routing: { decision: string; target?: string | null; reason: string };
+  summary: string;
+}
+
+/** The typed body of a stage submission: exactly one of plan, verdict, result, report or triage is set. */
 export interface StageSubmissionEnvelope {
   kind: string;
   plan?: unknown;
   verdict?: StageVerdictSubmission | null;
   result?: StageResultSubmission | null;
+  report?: StageReportSubmission | null;
+  triage?: StageTriageSubmission | null;
 }
 
 /** A plan, verdict, or result a captain submitted (GET /api/v1/missions/{id}/submissions), newest first. */
@@ -6838,7 +7085,7 @@ export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Serve
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'FanOutWidth';
 
 /** A person that a lineage runs for. */
 export interface LineagePerson {
@@ -6983,6 +7230,8 @@ export interface AgentTask {
   inboxItemId: string | null;
   turnId: string | null;
   parentTaskId: string | null;
+  /** Fan-out (`tfo_`) it is a branch of, or null. */
+  fanOutId: string | null;
   hop: number;
   /** How many assignments deep it is; 1 for one a manager made outside any other. */
   depth: number;
@@ -7049,6 +7298,115 @@ export interface A2AMessageRequest {
 export interface AgentTaskDetail {
   task: AgentTask;
   events: AgentTaskEvent[];
+  /** The fan-out it is a branch of, or null. */
+  fanOut: AgentTaskFanOut | null;
+}
+
+/** How many branches of a fan-out must complete. */
+export type JoinPolicy = 'All' | 'Any' | 'Quorum';
+export type FanOutState = 'Open' | 'Met' | 'Failed' | 'TimedOut';
+
+/** Several assignments made in one act, and the join that decides when they are done. */
+export interface AgentTaskFanOut {
+  id: string;
+  tenantId: string | null;
+  callerEmployeeId: string | null;
+  callerUserId: string | null;
+  callerConversationId: string | null;
+  lineageId: string | null;
+  kind: AgentTaskKind;
+  title: string;
+  join: JoinPolicy;
+  /** Branches that must complete. */
+  required: number;
+  branches: number;
+  deadlineUtc: string;
+  state: FanOutState;
+  /** What every branch answered, once it closed. */
+  resultText: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  completedUtc: string | null;
+}
+
+export type RepositoryVisibility = 'Private' | 'Internal' | 'Public';
+export type VesselScaffoldState = 'Scaffolding' | 'Publishing' | 'Registered' | 'Failed';
+export type VesselScaffoldOutcome = 'Registered' | 'Scaffolding' | 'Proposed' | 'Refused';
+
+/** A new repository to create and register as a vessel. */
+export interface VesselScaffoldRequest {
+  name: string;
+  /** User or organization that owns it. */
+  account: string;
+  visibility?: RepositoryVisibility;
+  fleetId: string;
+  /** Template the Admiral offers; omit to start from nothing. */
+  template?: string | null;
+  description?: string | null;
+  /** What a mission writes before the first commit. */
+  instructions?: string | null;
+  defaultBranch?: string | null;
+}
+
+export interface VesselScaffold {
+  id: string;
+  tenantId: string | null;
+  userId: string | null;
+  employeeId: string | null;
+  lineageId: string | null;
+  name: string;
+  account: string;
+  visibility: RepositoryVisibility;
+  fleetId: string;
+  template: string | null;
+  description: string | null;
+  instructions: string | null;
+  defaultBranch: string;
+  state: VesselScaffoldState;
+  missionId: string | null;
+  remoteUrl: string | null;
+  webUrl: string | null;
+  vesselId: string | null;
+  authorityItemId: string | null;
+  errorText: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  completedUtc: string | null;
+}
+
+/** What authority said about an act: whether it may run, and what was missing. */
+export interface AuthorityDecision {
+  outcome: string;
+  reason: string;
+  code: string | null;
+  act: string;
+  message: string;
+  itemIds: string[];
+  missingKind: AuthorityKind | null;
+  missingScopes: AuthorityScope[];
+  isAllowed: boolean;
+}
+
+export interface VesselScaffoldPreview {
+  outcome: VesselScaffoldOutcome;
+  request: VesselScaffoldRequest;
+  /** Where it would be created, such as GitHub. */
+  host: string | null;
+  remoteUrl: string | null;
+  authorityItemId: string | null;
+  decision: AuthorityDecision | null;
+  problems: string[];
+  message: string;
+}
+
+export interface VesselScaffoldResult {
+  outcome: VesselScaffoldOutcome;
+  scaffold: VesselScaffold | null;
+  vessel: Vessel | null;
+  proposalId: string | null;
+  decision: AuthorityDecision | null;
+  problems: string[];
+  message: string;
 }
 
 export interface AgentTaskQuery extends PageParams {
@@ -7468,6 +7826,280 @@ export interface StageResolutionPreview {
   pipelineName: string;
   dispatchingEmployeeId: string | null;
   stages: StageResolutionLine[];
+}
+
+/** How large a slice is expected to be (AG-6.2). */
+export interface SliceEstimate {
+  files?: number | null;
+  steps?: number | null;
+  contextTokens?: number | null;
+}
+
+/** Result of the fit check; only TooLarge and NoCandidate keep a plan from being dispatched. */
+export type SliceFitResult = 'Fits' | 'TooLarge' | 'NoCandidate' | 'Unknown';
+export type SliceChoiceSource = 'Planner' | 'Person' | 'Executive' | 'Default';
+export type EnvelopeSource = 'Configured' | 'AcceptedMeasured';
+export type PlanSliceFindingCode =
+  | 'NeedsContractV5' | 'UnknownDuty' | 'InvalidTier' | 'InvalidEstimate' | 'InvalidCaptainTarget' | 'UnknownEmployee'
+  | 'EmployeeLacksDuty' | 'CaptainOutOfScope' | 'UnknownVerifier' | 'VerifierIsBuilder' | 'TooLarge' | 'NoCandidate';
+
+/** The largest task an employee does reliably for one duty and tier, or one captain target (AG-6.1). */
+export interface EmployeeEnvelope {
+  employeeId: string;
+  duty: Duty | null;
+  tier: CaptainTier | null;
+  captainTarget: CaptainTarget | null;
+  maxFiles: number | null;
+  maxSteps: number | null;
+  maxContextTokens: number | null;
+  capabilities: string[];
+  source: EnvelopeSource;
+  reason: string | null;
+  setByUserId: string | null;
+  setByEmployeeId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** What the employee's own finished slices show; advice until accepted. */
+export interface EnvelopeMeasurement {
+  duty: Duty | null;
+  tier: CaptainTier | null;
+  sizeBand: 'Small' | 'Medium' | 'Large' | null;
+  maxFiles: number | null;
+  maxSteps: number | null;
+  maxContextTokens: number | null;
+  sampleCount: number;
+  firstPassCount: number;
+  attemptsRead: number;
+  accepted: boolean;
+  summary: string;
+}
+
+export interface EmployeeEnvelopeView {
+  employeeId: string;
+  employeeName: string;
+  configured: EmployeeEnvelope[];
+  measured: EnvelopeMeasurement[];
+}
+
+/** One scope's limits. No limit clears the scope; acceptMeasured takes the measured ones. */
+export interface EmployeeEnvelopeRequest {
+  duty?: Duty | null;
+  tier?: CaptainTier | null;
+  captainTarget?: CaptainTarget | null;
+  maxFiles?: number | null;
+  maxSteps?: number | null;
+  maxContextTokens?: number | null;
+  capabilities?: string[] | null;
+  acceptMeasured?: boolean;
+  reason?: string | null;
+}
+
+export interface PlanAcceptanceCriterion {
+  id: string;
+  scenario: string;
+  expected: string;
+  verification: string;
+  requirementIds: string[];
+  decisionIndexes?: number[];
+  negativeCases?: string[];
+  negativeCasesNotApplicableReason?: string | null;
+}
+
+/** One slice of a plan (contract v5). */
+export interface PlanMission {
+  title: string;
+  description: string;
+  kind?: 'implementation' | 'investigation' | 'integration';
+  acceptanceCriteria?: PlanAcceptanceCriterion[];
+  decisionIndexes?: number[];
+  validationCommands?: string[];
+  parent?: number | null;
+  ownedPaths?: string[];
+  readsPaths?: string[];
+  branchStrategy?: string | null;
+  waitForOtherMissions?: boolean;
+  workerEnvelope?: { maxFiles?: number | null; maxSteps?: number | null; minServedContextTokens?: number | null; requiredTools?: string[] } | null;
+  duty?: string | null;
+  employee?: string | null;
+  captainTarget?: CaptainTarget | null;
+  tier?: string | null;
+  estimate?: SliceEstimate | null;
+  verifier?: string | null;
+}
+
+/** A plan as an Architect submits it. */
+export interface Plan {
+  contractVersion: number;
+  requirements?: string[];
+  decisions?: string[];
+  missions: PlanMission[];
+}
+
+export interface PlanFitPreviewRequest {
+  plan: Plan;
+  /** Vessel the plan is for; its WorkerEnvelope is a ceiling. */
+  vesselId?: string | null;
+  /** Executive that would dispatch it; its ChooseCaptain scope is checked. */
+  executive?: string | null;
+}
+
+export interface PlanSliceFinding {
+  slice: number;
+  /** For example `missions[2].estimate`. */
+  field: string;
+  code: PlanSliceFindingCode;
+  message: string;
+}
+
+export interface SliceLimit {
+  maxFiles: number | null;
+  maxSteps: number | null;
+  maxContextTokens: number | null;
+  capabilities: string[];
+  /** Where each limit came from. */
+  sources: string[];
+}
+
+export interface SliceFit {
+  slice: number;
+  title: string | null;
+  duty: Duty;
+  employeeId: string | null;
+  employeeName: string | null;
+  chosenBy: SliceChoiceSource;
+  captainTarget: CaptainTarget | null;
+  tier: CaptainTier | null;
+  estimate: SliceEstimate | null;
+  verifier: string | null;
+  limit: SliceLimit;
+  result: SliceFitResult;
+  reasons: string[];
+  candidateCaptainIds: string[];
+}
+
+export interface PlanFitReport {
+  planId: string | null;
+  contractVersion: number | null;
+  fits: boolean;
+  result: SliceFitResult;
+  slices: SliceFit[];
+  findings: PlanSliceFinding[];
+  /** Contract errors that name no slice field (a preview only). */
+  contractErrors: string[];
+  summary: string;
+}
+
+export interface SliceTargetRequest {
+  employee?: string | null;
+  captainTarget?: CaptainTarget | null;
+  tier?: CaptainTier | null;
+  reason?: string | null;
+}
+
+/** Who chose the captain of a mission (AG-6.5). */
+export type RoutingChooser = 'Person' | 'Executive' | 'Planner' | 'Default' | 'Ladder';
+/** Size of a piece of work (AG-6.5). */
+export type SizeBand = 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge';
+
+export interface FirstPassRate {
+  employeeId: string | null;
+  duty: Duty;
+  captainId: string | null;
+  tier: CaptainTier | null;
+  sizeBand: SizeBand | null;
+  verified: number;
+  firstPass: number;
+  rate: number | null;
+  recentVerified: number;
+  recentFirstPass: number;
+}
+
+/** A captain the assignment passed over, and why. */
+export interface AssignmentCandidate {
+  captainId: string;
+  captainName: string | null;
+  model: string | null;
+  reason: string;
+  eligible: boolean;
+}
+
+/** Why this employee runs a mission on this captain. */
+export interface MissionAssignmentExplanation {
+  missionId: string;
+  status: MissionStatus;
+  employeeId: string | null;
+  employeeName: string | null;
+  duty: Duty;
+  employeeReason: string;
+  captainId: string | null;
+  captainName: string | null;
+  runtime: string | null;
+  model: string | null;
+  loginId: string | null;
+  tier: CaptainTier | null;
+  chooser: RoutingChooser;
+  reasonCode: string | null;
+  summary: string;
+  target: CaptainTarget | null;
+  targetSource: CaptainTargetSource | null;
+  fitResult: string | null;
+  sizeBand: SizeBand | null;
+  tierUpCount: number;
+  tieredUpFromModel: string | null;
+  decisionId: string | null;
+  decidedUtc: string | null;
+  passedOver: AssignmentCandidate[];
+  trackRecord: FirstPassRate[];
+}
+
+/** A rule of the composition policy (AG-6.6). */
+export type PipelineCompositionRule =
+  | 'Empty' | 'TooManyStages' | 'NoVerifierBeforeLanding' | 'VerifierNotIndependent' | 'DutyRepeats' | 'DutyUnreachable' | 'DutyNotAStage';
+
+export interface PipelineCompositionFinding {
+  stageOrder: number | null;
+  rule: PipelineCompositionRule;
+  message: string;
+}
+
+export interface PipelineComposeRequest {
+  description?: string | null;
+  /** Stages in order; each names an employee, a duty, or both. */
+  stages: Partial<PipelineStage>[];
+  judgeStrength?: JudgeStrengthPolicy | null;
+}
+
+export interface PipelineComposition {
+  valid: boolean;
+  findings: PipelineCompositionFinding[];
+  pipeline: Pipeline | null;
+  stored: boolean;
+}
+
+export interface PipelineSuggestRequest {
+  title?: string | null;
+  description?: string | null;
+  /** 1 to 50, default 5. */
+  maxResults?: number;
+}
+
+export interface PipelineSuggestion {
+  pipelineId: string;
+  pipelineName: string;
+  /** 0 to 1; a pipeline with no record scores one half. */
+  score: number;
+  similarVoyages: number;
+  similarCompleted: number;
+  voyages: number;
+  completed: number;
+  reason: string;
+}
+
+export interface PipelineSuggestions {
+  windowDays: number;
+  suggestions: PipelineSuggestion[];
 }
 
 /** A class of change to an employee's definition (AG-3.6). */

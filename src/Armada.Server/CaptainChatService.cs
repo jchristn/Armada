@@ -212,7 +212,14 @@ namespace Armada.Server
             ToolCallCollector toolCalls = new ToolCallCollector();
             Action<string> emitChunk = delta => { if (!String.IsNullOrEmpty(delta)) { try { options.OnChunk?.Invoke(delta); } catch { } } };
             Action<string> emitThinking = delta => { if (!String.IsNullOrEmpty(delta)) { try { options.OnThinking?.Invoke(delta); } catch { } } };
-            Action<CaptainToolActivity> emitTool = activity => { toolCalls.Observe(activity); try { options.OnTool?.Invoke(activity); } catch { } };
+            Action<CaptainToolActivity> emitTool = activity =>
+            {
+                toolCalls.Observe(activity);
+                // A tool server's output never passes through Armada, so the harness's report is the only count of its calls.
+                if (activity.Ok.HasValue && Armada.Core.Services.ToolServerTelemetry.IsToolServerTool(activity.Name))
+                    Armada.Core.Services.ToolServerTelemetry.RecordCall(Armada.Core.Services.ToolServerTelemetry.ToolServerSource, activity.Ok.Value);
+                try { options.OnTool?.Invoke(activity); } catch { }
+            };
 
             // The captain's spans and the log lines below belong to the turn that its run token was minted for.
             RunToken? run = String.IsNullOrEmpty(options.McpSessionToken) ? null : await _Database.RunTokens.ReadByHashAsync(CredentialTokens.Hash(options.McpSessionToken), token).ConfigureAwait(false);
@@ -709,6 +716,13 @@ namespace Armada.Server
                         // "armada" server bound to this session's token.
                         if (options.CliPermissionPolicy.HasValue)
                             CliPermissionLaunch.Apply(runtime, options.CliPermissionPolicy.Value, options.PermissionPromptTimeoutSeconds ?? 600);
+
+                        // AG-6.10: an employee's turn gets its tool servers, and its prompt names each as untrusted.
+                        Armada.Core.Models.ToolServerLaunchSet toolServers = await Armada.Core.Services.ToolServerLaunchPlanner.PlanAsync(_Database, options.TenantId, options.EmployeeId,
+                            Armada.Core.Models.ToolServer.AdmiralHost, captain.Runtime, false, token).ConfigureAwait(false);
+                        scopedRuntime.ToolServers = toolServers.Entries;
+                        string toolSection = Armada.Core.Services.ToolServerLaunchPlanner.PromptSection(toolServers.Entries);
+                        if (toolSection.Length > 0) prompt += "\n\n" + toolSection;
                     }
                 }
 

@@ -10155,7 +10155,6 @@
         "Talks with people in turns of its own and directs the organization below it.": "Habla con las personas en turnos propios y dirige la organización que tiene por debajo.",
         "plans and assigns the work of a team": "planifica y asigna el trabajo de un equipo",
         "talks with people": "habla con las personas",
-        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "Matriz JSON de funciones: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. Una función es un tipo de trabajo que se le puede dar al empleado.",
         "Limit: assignments nested too deep": "Límite: asignaciones anidadas demasiado profundas",
         "Added by a person on {{date}}": "Añadido por una persona el {{date}}",
         "Authority asked for": "Autoridad solicitada",
@@ -12626,7 +12625,14 @@
         "Delete Check Run": "Eliminar comprobación",
         "New Workflow Profile": "Nuevo perfil de flujo de trabajo",
         "Delete Workflow Profile": "Eliminar perfil de flujo de trabajo",
-        "vs": "comparado con"
+        "vs": "comparado con",
+        "Duty name: Research": "Investigar",
+        "Duty name: Triage": "Clasificar",
+        "Answers a question from sources and submits a report that names them. It can read everything and change nothing.": "Responde a una pregunta a partir de fuentes y entrega un informe que las nombra. Puede leerlo todo y no cambia nada.",
+        "Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.": "Clasifica un elemento entrante: su importancia, qué repite y quién debería ocuparse. Entrega una decisión y no cambia nada.",
+        "answers a question with a report and its sources": "responde a una pregunta con un informe y sus fuentes",
+        "sorts incoming items and says who should take them": "clasifica los elementos entrantes y dice quién debería ocuparse",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. A duty is a kind of work the employee may be given.": "Matriz JSON de funciones: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. Una función es un tipo de trabajo que se le puede dar al empleado."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -21838,7 +21844,6 @@
         "Talks with people in turns of its own and directs the organization below it.": "在自己的轮次中与人交谈，并指导其下的组织。",
         "plans and assigns the work of a team": "规划并分配团队的工作",
         "talks with people": "与人交谈",
-        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "职责的 JSON 数组：General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse。职责是可以交给员工的一类工作。",
         "Limit: assignments nested too deep": "限制：分配嵌套过深",
         "Added by a person on {{date}}": "由某人于 {{date}} 添加",
         "Authority asked for": "申请的权限",
@@ -24333,7 +24338,14 @@
         "Delete Check Run": "删除检查运行",
         "New Workflow Profile": "新建工作流配置文件",
         "Delete Workflow Profile": "删除工作流配置文件",
-        "vs": "相比"
+        "vs": "相比",
+        "Duty name: Research": "调研",
+        "Duty name: Triage": "分流",
+        "Answers a question from sources and submits a report that names them. It can read everything and change nothing.": "根据资料来源回答问题，并提交一份列明来源的报告。它可以读取所有内容，但不做任何更改。",
+        "Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.": "对收到的事项进行分流：有多重要、与什么重复、应由谁处理。它提交一个决定，不做任何更改。",
+        "answers a question with a report and its sources": "用报告及其来源回答问题",
+        "sorts incoming items and says who should take them": "对收到的事项进行分流并指明由谁处理",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. A duty is a kind of work the employee may be given.": "职责的 JSON 数组：General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse、Research、Triage。职责是可以交给员工的一类工作。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -33509,7 +33521,6 @@
         "Talks with people in turns of its own and directs the organization below it.": "在自己的輪次中與人交談，並指導其下的組織。",
         "plans and assigns the work of a team": "規劃並分派團隊的工作",
         "talks with people": "與人交談",
-        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "職責的 JSON 陣列：General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse。職責是可以交給員工的一類工作。",
         "Limit: assignments nested too deep": "限制：分派巢狀過深",
         "Added by a person on {{date}}": "由某人於 {{date}} 新增",
         "Authority asked for": "申請的權限",
@@ -36007,7 +36018,14 @@
         "Delete Check Run": "刪除檢查執行",
         "New Workflow Profile": "新建工作流程設定檔",
         "Delete Workflow Profile": "刪除工作流程設定檔",
-        "vs": "相比"
+        "vs": "相比",
+        "Duty name: Research": "調研",
+        "Duty name: Triage": "分流",
+        "Answers a question from sources and submits a report that names them. It can read everything and change nothing.": "根據資料來源回答問題，並提交一份列明來源的報告。它可以讀取所有內容，但不做任何變更。",
+        "Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.": "對收到的事項進行分流：有多重要、與什麼重複、應由誰處理。它提交一個決定，不做任何變更。",
+        "answers a question with a report and its sources": "用報告及其來源回答問題",
+        "sorts incoming items and says who should take them": "對收到的事項進行分流並指明由誰處理",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. A duty is a kind of work the employee may be given.": "職責的 JSON 陣列：General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse、Research、Triage。職責是可以交給員工的一類工作。"
       },
       "sections": {}
     },
@@ -45144,7 +45162,6 @@
         "Talks with people in turns of its own and directs the organization below it.": "喺自己嘅輪次入面同人傾偈，並指導佢下面嘅組織。",
         "plans and assigns the work of a team": "規劃同分派團隊嘅工作",
         "talks with people": "同人傾偈",
-        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "職責嘅 JSON 陣列：General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse。職責係可以交俾員工嘅一類工作。",
         "Limit: assignments nested too deep": "限制：分派嵌套得太深",
         "Added by a person on {{date}}": "由某人喺 {{date}} 加入",
         "Authority asked for": "申請嘅權限",
@@ -47644,7 +47661,14 @@
         "New Workflow Profile": "新建工作流程設定檔",
         "Delete Workflow Profile": "刪除工作流程設定檔",
         "vs": "相比",
-        "Log": "日誌"
+        "Log": "日誌",
+        "Duty name: Research": "調研",
+        "Duty name: Triage": "分流",
+        "Answers a question from sources and submits a report that names them. It can read everything and change nothing.": "根據資料來源答問題，並提交一份列明來源嘅報告。佢可以讀晒所有內容，但唔會改任何嘢。",
+        "Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.": "將收到嘅事項分流：有幾重要、同邊樣重複、應該由邊個處理。佢提交一個決定，唔會改任何嘢。",
+        "answers a question with a report and its sources": "用報告同來源答問題",
+        "sorts incoming items and says who should take them": "將收到嘅事項分流，並講明由邊個處理",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. A duty is a kind of work the employee may be given.": "職責嘅 JSON 陣列：General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse、Research、Triage。職責係可以交俾員工嘅一類工作。"
       },
       "sections": {}
     },
@@ -56798,7 +56822,6 @@
         "Talks with people in turns of its own and directs the organization below it.": "自分のターンで人と話し、その下の組織を指揮します。",
         "plans and assigns the work of a team": "チームの作業を計画して割り当てます",
         "talks with people": "人と話します",
-        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "職務の JSON 配列: General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse。職務とは、従業員に任せられる作業の種類です。",
         "Limit: assignments nested too deep": "制限: 割り当ての入れ子が深すぎます",
         "Added by a person on {{date}}": "{{date}} に人が追加",
         "Authority asked for": "求められた権限",
@@ -59297,7 +59320,14 @@
         "New Workflow Profile": "ワークフロープロファイルを新規作成",
         "Delete Workflow Profile": "ワークフロープロファイルを削除",
         "vs": "比較対象",
-        "Log": "ログ"
+        "Log": "ログ",
+        "Duty name: Research": "調査",
+        "Duty name: Triage": "トリアージ",
+        "Answers a question from sources and submits a report that names them. It can read everything and change nothing.": "情報源をもとに質問に答え、情報源を明記した報告を提出します。すべてを読めますが、何も変更しません。",
+        "Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.": "届いた項目を仕分けます。重要度、重複しているもの、担当すべき相手を判断して提出し、何も変更しません。",
+        "answers a question with a report and its sources": "報告と情報源で質問に答える",
+        "sorts incoming items and says who should take them": "届いた項目を仕分けて担当者を示す",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. A duty is a kind of work the employee may be given.": "職務の JSON 配列: General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse、Research、Triage。職務とは、従業員に任せられる作業の種類です。"
       },
       "sections": {}
     },
@@ -68441,7 +68471,6 @@
         "Talks with people in turns of its own and directs the organization below it.": "Spricht in eigenen Runden mit Menschen und leitet die Organisation unter sich.",
         "plans and assigns the work of a team": "plant und verteilt die Arbeit eines Teams",
         "talks with people": "spricht mit Menschen",
-        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "JSON-Array der Aufgaben: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. Eine Aufgabe ist eine Art von Arbeit, die der Mitarbeiter bekommen darf.",
         "Limit: assignments nested too deep": "Limit: Zuweisungen zu tief verschachtelt",
         "Added by a person on {{date}}": "Am {{date}} von einer Person hinzugefügt",
         "Authority asked for": "Angefragte Befugnisse",
@@ -70941,7 +70970,14 @@
         "New Workflow Profile": "Neues Workflow-Profil",
         "Delete Workflow Profile": "Workflow-Profil löschen",
         "vs": "verglichen mit",
-        "Log": "Protokoll"
+        "Log": "Protokoll",
+        "Duty name: Research": "Recherchieren",
+        "Duty name: Triage": "Triagieren",
+        "Answers a question from sources and submits a report that names them. It can read everything and change nothing.": "Beantwortet eine Frage anhand von Quellen und reicht einen Bericht ein, der sie nennt. Er darf alles lesen und ändert nichts.",
+        "Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.": "Sortiert ein eingehendes Element: wie wichtig es ist, was es wiederholt und wer es übernehmen soll. Reicht eine Entscheidung ein und ändert nichts.",
+        "answers a question with a report and its sources": "beantwortet eine Frage mit einem Bericht und seinen Quellen",
+        "sorts incoming items and says who should take them": "sortiert eingehende Elemente und sagt, wer sie übernehmen soll",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. A duty is a kind of work the employee may be given.": "JSON-Array der Aufgaben: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. Eine Aufgabe ist eine Art von Arbeit, die der Mitarbeiter bekommen darf."
       },
       "sections": {}
     },
@@ -80085,7 +80121,6 @@
         "Talks with people in turns of its own and directs the organization below it.": "Discute avec les personnes lors de ses propres tours et dirige l'organisation placée sous lui.",
         "plans and assigns the work of a team": "planifie et répartit le travail d'une équipe",
         "talks with people": "discute avec les personnes",
-        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "Tableau JSON des fonctions : General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. Une fonction est un type de travail qui peut être confié à l'employé.",
         "Limit: assignments nested too deep": "Limite : affectations imbriquées trop profondément",
         "Added by a person on {{date}}": "Ajouté par une personne le {{date}}",
         "Authority asked for": "Autorité demandée",
@@ -82585,7 +82620,14 @@
         "New Workflow Profile": "Nouveau profil de workflow",
         "Delete Workflow Profile": "Supprimer le profil de workflow",
         "vs": "par rapport à",
-        "Log": "Journal"
+        "Log": "Journal",
+        "Duty name: Research": "Rechercher",
+        "Duty name: Triage": "Trier",
+        "Answers a question from sources and submits a report that names them. It can read everything and change nothing.": "Répond à une question à partir de sources et remet un rapport qui les cite. Il peut tout lire et ne modifie rien.",
+        "Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.": "Trie un élément entrant : son importance, ce qu'il répète et qui devrait le prendre. Remet une décision et ne modifie rien.",
+        "answers a question with a report and its sources": "répond à une question par un rapport et ses sources",
+        "sorts incoming items and says who should take them": "trie les éléments entrants et dit qui devrait les prendre",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. A duty is a kind of work the employee may be given.": "Tableau JSON des fonctions : General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. Une fonction est un type de travail qui peut être confié à l'employé."
       },
       "sections": {}
     },
@@ -91729,7 +91771,6 @@
         "Talks with people in turns of its own and directs the organization below it.": "Parla con le persone in turni propri e dirige l'organizzazione sotto di sé.",
         "plans and assigns the work of a team": "pianifica e assegna il lavoro di un team",
         "talks with people": "parla con le persone",
-        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "Array JSON delle mansioni: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. Una mansione è un tipo di lavoro che si può affidare al dipendente.",
         "Limit: assignments nested too deep": "Limite: assegnazioni annidate troppo in profondità",
         "Added by a person on {{date}}": "Aggiunto da una persona il {{date}}",
         "Authority asked for": "Autorità richiesta",
@@ -94229,7 +94270,14 @@
         "New Workflow Profile": "Nuovo profilo di workflow",
         "Delete Workflow Profile": "Elimina profilo di workflow",
         "vs": "rispetto a",
-        "Log": "Log"
+        "Log": "Log",
+        "Duty name: Research": "Ricerca",
+        "Duty name: Triage": "Smistamento",
+        "Answers a question from sources and submits a report that names them. It can read everything and change nothing.": "Risponde a una domanda a partire da fonti e consegna un rapporto che le cita. Può leggere tutto e non modifica nulla.",
+        "Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.": "Smista un elemento in arrivo: quanto è importante, che cosa ripete e chi dovrebbe occuparsene. Consegna una decisione e non modifica nulla.",
+        "answers a question with a report and its sources": "risponde a una domanda con un rapporto e le sue fonti",
+        "sorts incoming items and says who should take them": "smista gli elementi in arrivo e dice chi dovrebbe occuparsene",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. A duty is a kind of work the employee may be given.": "Array JSON delle mansioni: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage. Una mansione è un tipo di lavoro che si può affidare al dipendente."
       },
       "sections": {}
     }

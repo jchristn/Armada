@@ -261,6 +261,11 @@ namespace Armada.Core.Models
         public bool IsEvaluation { get; set; } = false;
 
         /// <summary>
+        /// Where the stage worked (AG-6.7): a dock, a scratch workspace, or nowhere.
+        /// </summary>
+        public WorkspaceKindEnum WorkspaceKind { get; set; } = WorkspaceKindEnum.Dock;
+
+        /// <summary>
         /// When the attempt started (UTC), or null.
         /// </summary>
         public DateTime? StartedUtc { get; set; } = null;
@@ -280,6 +285,16 @@ namespace Armada.Core.Models
         /// time was not observed (R17-4.7). Feeds the observed p50 and p95 shown next to first-response timeouts.
         /// </summary>
         public long? FirstResponseMs { get; set; } = null;
+
+        /// <summary>
+        /// Effective tier of the captain when the attempt ran (AG-6.5), or null when it was not recorded.
+        /// </summary>
+        public CaptainTierEnum? CaptainTier { get; set; } = null;
+
+        /// <summary>
+        /// Size band of the work, from its estimate (AG-6.5), or null when it has none.
+        /// </summary>
+        public SizeBandEnum? SizeBand { get; set; } = null;
 
         /// <summary>
         /// UTC creation time.

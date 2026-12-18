@@ -70,6 +70,8 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
   - **Vessels**
     - [get_vessel](#get_vessel)
     - [add_vessel](#add_vessel)
+    - [scaffold_vessel](#scaffold_vessel)
+    - [preview_vessel_scaffold](#preview_vessel_scaffold)
     - [update_vessel](#update_vessel)
     - [update_vessel_context](#update_vessel_context)
     - [delete_vessel](#delete_vessel)
@@ -305,12 +307,19 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [apply_manifest](#employee-tools)
     - [revert_manifest](#employee-tools)
     - [preview_stage_resolution](#employee-tools)
+    - [explain_assignment](#employee-tools)
+    - [compose_pipeline](#employee-tools)
+    - [suggest_pipeline](#employee-tools)
     - [preview_authority](#authority-tools)
     - [revoke_authority](#authority-tools)
     - [whoami](#tools-for-an-executives-run)
     - [grant_authority](#tools-for-an-executives-run)
     - [request_authority](#tools-for-an-executives-run)
     - [act_for_team](#tools-for-an-executives-run)
+  - **Artifacts and Scratch Workspaces**
+    - [put_artifact](#artifact-tools)
+    - [get_artifact](#artifact-tools)
+    - [clean_scratch_workspace](#artifact-tools)
   - [Employee tools](#employee-tools)
   - [Authority tools](#authority-tools)
   - **Pipeline Management**
@@ -588,7 +597,7 @@ handler is registered through the Ask gate, which checks that claim:
   `get_deployment`, `get_dock`, `get_employee`, `get_fleet`, `get_harbor`, `get_harbor_metrics`, `get_memory`, `get_merge_entry`, `get_mission_diff`,
   `get_mission_log`, `get_model_endpoint`, `get_objective`, `get_organization_advice`, `get_organization_tree`, `get_pipeline`, `get_playbook`,
   `get_prompt_template`, `get_release`, `get_runbook`, `get_runbook_execution`, `get_vessel`, `get_workflow_profile`),
-  `preview_stage_resolution`, the
+  `preview_stage_resolution`, `explain_assignment`, `suggest_pipeline`, the
   workflow profile readers (`validate_workflow_profile`, `resolve_workflow_profile`, `preview_workflow_profile`; validate
   saves nothing), and the `list_*` readers
   (`list_objectives`, `list_prompt_templates`,
@@ -1402,7 +1411,11 @@ See [AGENT_TASKS.md](AGENT_TASKS.md).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `employee` | string | Yes | The direct report, by id or name |
+| `employee` | string | This or `employees` | The direct report, by id or name |
+| `employees` | string[] | This or `employee` | Several direct reports: one task each, joined by `join` |
+| `join` | string | No | `All` (default), `Any` or `Quorum`; only with `employees` |
+| `quorum` | integer | For `Quorum` | How many reports must complete |
+| `timeLimitMinutes` | integer | No | When the fan-out gives up, 1 to 10080; default 1440 |
 | `kind` | string | Yes | `Question`, `Objective`, `Mission` or `Voyage` |
 | `title` | string | No | Short title; defaults to the first line of `instructions` |
 | `instructions` | string | For `Question` and `Mission` | What to do or answer |
@@ -1413,7 +1426,8 @@ See [AGENT_TASKS.md](AGENT_TASKS.md).
 A `Mission` or a `Voyage` is dispatched at once and needs the caller's `Dispatch` authority: without it the answer is
 `Forbidden` with `Code` `AuthorityRequired` and the authority detail. A `Question` or an `Objective` goes to an employee that
 runs turns (the `Manage` duty, or an office). Someone who is not a direct report gets `Code` `NotDirectReport`, and an
-assignment nested deeper than `guards.delegationDepth` gets `GuardTripped`. It takes an `idempotencyKey`.
+assignment nested deeper than `guards.delegationDepth`, or one naming more reports than `guards.fanOutWidth`, gets
+`GuardTripped`. With `employees` the answer is `fanOut` and `tasks`. It takes an `idempotencyKey`.
 
 ### get_agent_task
 
@@ -1445,6 +1459,23 @@ as granted, every hire guard with its limit and count, and the outcome. Changes 
 
 `enumerate` lists `employee_templates` (filters `source`, `duty`, dates), `employee_template_library` and `hire_requests`
 (filters `employeeId`, `status`).
+
+---
+
+## Tool Servers
+
+Added in 2.0.0. The fields and rules are in [TOOL_SERVERS.md](TOOL_SERVERS.md). Each tool needs a tenant admin; a call from an
+employee's run becomes a proposal. `enumerate` lists `tool_servers` (filters `status`, dates).
+
+| Tool | Arguments |
+|---|---|
+| `register_tool_server` | `name`, `transport`, `effectClass` (required), `description`, `command`, `arguments`, `url`, `environment`, `headers`, `allowedTools`, `hosts` |
+| `update_tool_server` | `toolServerId` (id or name) and the fields that change |
+| `remove_tool_server`, `probe_tool_server` | `toolServerId` |
+| `grant_tool_server`, `revoke_tool_server_grant` | `employeeId`, `toolServerId` |
+
+`armada_submit_report` and `armada_submit_triage` submit the result of a `Research` and a `Triage` stage. Only that stage's
+own run can call them; see [DUTIES.md](DUTIES.md#duties-without-code).
 
 ---
 
@@ -1783,9 +1814,11 @@ employee's `ARMADA_MCP_TOOL_SCOPE` includes its submit tool. API endpoint captai
 
 ### armada_submit_plan
 
-The arguments are the plan itself: `contractVersion` (must be 4), `requirements`, `decisions` and `missions`, as in the
+The arguments are the plan itself: `contractVersion` (5, or 4 without the slice fields), `requirements`, `decisions` and `missions`, as in the
 Architect contract's example and field table. `contractVersion`, `missions`, and each mission's `title` and `description`
-are required by the schema; the plan validator checks the rest.
+are required by the schema; the plan validator checks the rest. Contract v5 adds optional fields to a mission: `duty`,
+`employee`, `captainTarget`, `tier`, `estimate` (`files`, `steps`, `contextTokens`) and `verifier`. An error names the slice
+and the field, for example `missions[2].estimate`. See [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
 
 ### armada_submit_verdict
 
@@ -3860,6 +3893,31 @@ Register a new vessel (git repository) in a fleet.
 ```
 
 **Response:** The newly created [Vessel](#vessel) object. `repoUrl` is required by the input schema. An unknown or invisible `fleetId` returns `{ "Error": "Fleet not found", "ErrorCode": "NotFound" }`. `LocalPath` is never set by this tool. A taken name returns `{ "Error": "A vessel named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`.
+
+---
+
+### scaffold_vessel
+
+Create a new repository and register it as a vessel. See [NEW_REPOSITORIES.md](NEW_REPOSITORIES.md).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | string | Yes | Repository name |
+| `account` | string | Yes | User or organization that owns it |
+| `fleetId` | string | Yes | Fleet (`flt_` prefix) the vessel joins |
+| `visibility` | string | No | `Private` (default), `Internal` or `Public` |
+| `template` | string | No | Template the Admiral offers; omit to start from nothing |
+| `description` | string | No | One line about the repository |
+| `instructions` | string | No | What a mission writes before the first commit |
+| `defaultBranch` | string | No | Default `main` |
+
+**Response:** a `VesselScaffoldResult`: `outcome` (`Registered`, `Scaffolding` or `Proposed`), `scaffold`, `vessel`,
+`proposalId`, `message`. A refusal is `InvalidArgument` with the problems. It takes an `idempotencyKey`.
+
+### preview_vessel_scaffold
+
+Takes the arguments of `scaffold_vessel` and creates nothing. **Response:** a `VesselScaffoldPreview`: `outcome`,
+`request` with its defaults, `host`, `remoteUrl`, `problems` and `message`.
 
 ---
 
@@ -7038,6 +7096,9 @@ a caller who is no admin changes only its own employees. A mission's captain can
 | `apply_manifest` | `manifest`; optional `reason`, `grantAuthority`, `only` | `ManifestApply` (`mfa_`). A file that does not validate is `InvalidArgument` naming each line. A run applies what its own authority covers and files the rest as one request |
 | `revert_manifest` | `applyId`; optional `reason` | The apply with each step reverted or left, and why. A signed-in person only, so over MCP it is refused with `PersonOnly` |
 | `preview_stage_resolution` | `pipeline`; optional `dispatchingEmployee`, `employeeId`, `duty` | Who would do each stage of the pipeline, and why. Changes nothing |
+| `explain_assignment` | `missionId` | Why this employee runs the mission on this captain: who chose, the reason code, the fit result, the captains passed over and the first-pass rate. Changes nothing |
+| `compose_pipeline` | `stages` (each `employeeName`, `duty` or both); optional `description`, `judgeStrength`, `preview` | Checks a stage list against the [composition policy](PIPELINES.md#composed-pipelines) and stores it for one voyage. A run needs `ChoosePipeline` for any pipeline |
+| `suggest_pipeline` | `title` or `description`; optional `maxResults` | Ranks the pipelines the caller may choose by their record on similar work. Changes nothing |
 
 A write the organization tree does not allow is `Conflict`, or `InvalidArgument` for `ManagerNotFound`, and `Code` holds the
 reason: `ManagerNotFound`, `ManagerRetired`, `Cycle`, `TooDeep`, `SuccessorRequired` or `TooManyReports`.
@@ -7045,6 +7106,21 @@ reason: `ManagerNotFound`, `ManagerRetired`, `Cycle`, `TooDeep`, `SuccessorRequi
 ```json
 { "name": "create_employee", "arguments": { "name": "Payments Builder", "duties": ["Build"], "reason": "First hire for payments" } }
 ```
+
+### Artifact tools
+
+Files that are not commits ([ARTIFACTS.md](ARTIFACTS.md)) and the directories of missions without a repository
+([WORKSPACES.md](WORKSPACES.md)). List both with [enumerate](#enumerate), entity types `artifacts` and `scratch_workspaces`.
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `put_artifact` | `name`, and `text` or `contentBase64`; optional `mediaType`, `missionId`, `attachTo`, `attachToId`, `retentionDays` | The artifact (`atf_`). A run always stores for its own mission. A credential in the content is `SecretInContent` with the rule; a size limit is `StorageLimitExceeded` |
+| `get_artifact` | `artifactId`; optional `offset`, `maxBytes` | `Artifact`, then `Text` or `ContentBase64`, and `NextOffset` when there is more. Content no person wrote is marked as untrusted |
+| `clean_scratch_workspace` | `scratchWorkspaceId` | The cleaned workspace. Its owner or an administrator; `Conflict` while its mission runs |
+
+Every run may call `put_artifact` and `get_artifact`, within its own mission and lineage. `create_mission` takes
+`workspaceKind` (`Dock`, `Scratch` or `None`) and `workspace` (`template`, `seedArtifactIds`, `persistent`); a Scratch or None
+mission needs no `vesselId`.
 
 ### Tree and retune tools
 
@@ -7062,6 +7138,17 @@ carries no session for: they are on REST, the CLI and the socket only.
 | `stop_trial`, `get_trial` | `trialId`, `reason` | `RetuneTrial` |
 
 A shadow run's own run is refused every writing tool with `Code` `ShadowRun`.
+
+### Envelope and fit tools
+
+What each employee does reliably, and whether a plan's slices fit (2.0.0). The guide is
+[WORK_BREAKDOWN.md](WORK_BREAKDOWN.md); routes and codes are in [REST_API.md](REST_API.md#envelopes-and-the-fit-check).
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `preview_fit` | `plan` (the arguments of `armada_submit_plan`), `vesselId`, `executive` | `PlanFitReport`. It changes nothing |
+| `set_employee_envelope` | `employeeId`; `duty`, `tier` or `captainTarget` for the scope; `maxFiles`, `maxSteps`, `maxContextTokens`, `capabilities`, or `acceptMeasured`; `reason` | `EmployeeEnvelopeView`. An employee needs `Retune` authority for the class `Envelope` |
+| `set_slice_target` | `planId` (the Plan stage mission), `sliceNumber` from 1, `employee`, `captainTarget`, `tier`, `reason` | `PlanFitReport`. An employee needs `ChooseCaptain` authority that reaches the captains chosen |
 
 ### Authority tools
 

@@ -252,9 +252,11 @@ namespace Armada.Core.Services.Authority
             return actor;
         }
 
-        // A mission has one duty, and the tools of that duty. A turn without a mission has no stage work.
+        // A mission has one duty, and the tools of that duty. A turn without a mission has no stage work. Every run stores and
+        // reads artifacts (AG-6.9): the service keeps it to its own mission and lineage, the size limits and the redactor.
         private static bool IsDutyTool(AuthorityActor actor, string toolName)
         {
+            if (DutyToolScope.ArtifactTools.Contains(toolName, StringComparer.Ordinal)) return true;
             return actor.Mission != null && DutyCatalog.For(DutyResolver.OfOrBuild(actor.Mission)).ToolScope.Contains(toolName, StringComparer.Ordinal);
         }
 
@@ -461,6 +463,8 @@ namespace Armada.Core.Services.Authority
             AuthorityKindDefinition kind = AuthorityKindCatalog.For(demand.Kind);
             List<AuthorityScope> scopes = kind.Scopes.Where(demand.Subjects.ContainsKey).Select(s => new AuthorityScope(s, demand.Subjects[s][0])).ToList();
             if (scopes.Any(s => s.Kind == AuthorityScopeKindEnum.Vessel)) scopes.RemoveAll(s => s.Kind == AuthorityScopeKindEnum.Fleet);
+            // A named vessel means a dock of it, so only another workspace kind is worth a scope of its own.
+            if (scopes.Any(s => s.Kind == AuthorityScopeKindEnum.Vessel)) scopes.RemoveAll(s => s.Kind == AuthorityScopeKindEnum.WorkspaceKind && s.Value == nameof(WorkspaceKindEnum.Dock));
             if (scopes.Any(s => s.Kind == AuthorityScopeKindEnum.Captain)) scopes.RemoveAll(s => s.Kind != AuthorityScopeKindEnum.Captain && s.Kind != AuthorityScopeKindEnum.Duty);
             return scopes;
         }

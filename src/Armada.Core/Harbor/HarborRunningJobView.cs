@@ -3,6 +3,7 @@ namespace Armada.Core.Harbor
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// One row of Harbor's Running now list, as text: what the job is (a mission's title, an Ask turn's question), its
@@ -116,6 +117,16 @@ namespace Armada.Core.Harbor
         public string? DashboardLink { get; set; } = null;
 
         /// <summary>
+        /// Where a mission works, for people: "Dock", "Scratch workspace" or "No workspace". Null when the Admiral did not say.
+        /// </summary>
+        public string? Workspace { get; set; } = null;
+
+        /// <summary>
+        /// The folder a mission works in on this machine (opened by "Open Folder"), or null.
+        /// </summary>
+        public string? Folder { get; set; } = null;
+
+        /// <summary>
         /// The job's log on this machine (opened by "View output"), or null.
         /// </summary>
         public string? LogPath { get; set; } = null;
@@ -158,6 +169,8 @@ namespace Armada.Core.Harbor
 
             view.Title = TitleOf(job, display);
             view.Context = ContextOf(display);
+            view.Workspace = WorkspaceOf(display.WorkspaceKind);
+            view.Folder = job.Kind == HarborJobKindEnum.Mission ? Blank(job.WorkingDirectory) : null;
             view.Employee = EmployeeOf(job, display);
             view.Manager = Blank(display.ManagerName) is string manager && view.Employee != null ? "Reports to " + manager : null;
             view.Executive = ExecutiveOf(job, display);
@@ -198,6 +211,12 @@ namespace Armada.Core.Harbor
             if (job.Kind == HarborJobKindEnum.Mission && !String.IsNullOrWhiteSpace(display.MissionTitle)) return display.MissionTitle!.Trim();
             if (job.Kind == HarborJobKindEnum.AskTurn && !String.IsNullOrWhiteSpace(display.AskQuestion)) return "Ask turn: \"" + display.AskQuestion!.Trim() + "\"";
             return job.KindName();
+        }
+
+        private static string? WorkspaceOf(string? kind)
+        {
+            if (!Enum.TryParse(kind, true, out WorkspaceKindEnum parsed)) return null;
+            return parsed == WorkspaceKindEnum.Dock ? "Dock" : parsed == WorkspaceKindEnum.Scratch ? "Scratch workspace" : "No workspace";
         }
 
         private static string? ContextOf(HarborLaunchDisplay display)

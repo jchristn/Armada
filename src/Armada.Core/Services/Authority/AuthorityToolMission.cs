@@ -13,5 +13,7 @@ namespace Armada.Core.Services.Authority
         public CaptainTarget? CaptainTarget { get; set; } = null;
 
         public CaptainTierEnum? Tier { get; set; } = null;
+
+        public WorkspaceKindEnum? WorkspaceKind { get; set; } = null;
     }
 }

@@ -15,6 +15,7 @@ def _get_kwargs(
     employee: str | Unset = UNSET,
     duty: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
+    workspace_kind: str | Unset = UNSET,
     window_days: int | Unset = UNSET,
     window_missions: int | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -26,6 +27,8 @@ def _get_kwargs(
     params["duty"] = duty
 
     params["vesselId"] = vessel_id
+
+    params["workspaceKind"] = workspace_kind
 
     params["windowDays"] = window_days
 
@@ -60,6 +63,7 @@ def sync(
     employee: str | Unset = UNSET,
     duty: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
+    workspace_kind: str | Unset = UNSET,
     window_days: int | Unset = UNSET,
     window_missions: int | Unset = UNSET,
 ) -> ModelScorecard:
@@ -84,6 +88,8 @@ def sync(
         employee (str | Unset): Employee ID or name
         duty (str | Unset): Duty, for example Build or Judge
         vessel_id (str | Unset): Only stages on this vessel
+        workspace_kind (str | Unset): Only stages that worked in a Dock, a Scratch workspace or
+            None
         window_days (int | Unset): Window length in days (1-365, default 30)
         window_missions (int | Unset): Window length in missions (1-500, default 50)
 
@@ -95,6 +101,7 @@ def sync(
             employee=employee,
             duty=duty,
             vessel_id=vessel_id,
+            workspace_kind=workspace_kind,
             window_days=window_days,
             window_missions=window_missions,
         ),
@@ -109,6 +116,7 @@ async def asyncio(
     employee: str | Unset = UNSET,
     duty: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
+    workspace_kind: str | Unset = UNSET,
     window_days: int | Unset = UNSET,
     window_missions: int | Unset = UNSET,
 ) -> ModelScorecard:
@@ -133,6 +141,8 @@ async def asyncio(
         employee (str | Unset): Employee ID or name
         duty (str | Unset): Duty, for example Build or Judge
         vessel_id (str | Unset): Only stages on this vessel
+        workspace_kind (str | Unset): Only stages that worked in a Dock, a Scratch workspace or
+            None
         window_days (int | Unset): Window length in days (1-365, default 30)
         window_missions (int | Unset): Window length in missions (1-500, default 50)
 
@@ -144,6 +154,7 @@ async def asyncio(
             employee=employee,
             duty=duty,
             vessel_id=vessel_id,
+            workspace_kind=workspace_kind,
             window_days=window_days,
             window_missions=window_missions,
         ),

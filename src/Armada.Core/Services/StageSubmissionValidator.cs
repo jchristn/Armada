@@ -68,6 +68,14 @@ namespace Armada.Core.Services
                     envelope.Result = Read<StageResultSubmission>(argumentsJson!, check.Errors);
                     if (envelope.Result != null && CheckBounds(envelope.Result, check.Errors)) CheckResult(envelope, duty, check.Errors);
                     break;
+                case StageSubmissionKindEnum.Report:
+                    envelope.Report = Read<StageReportSubmission>(argumentsJson!, check.Errors);
+                    if (envelope.Report != null && CheckBounds(envelope.Report, check.Errors)) StageSubmissionNoCodeChecks.CheckReport(envelope.Report, check.Errors);
+                    break;
+                case StageSubmissionKindEnum.Triage:
+                    envelope.Triage = Read<StageTriageSubmission>(argumentsJson!, check.Errors);
+                    if (envelope.Triage != null && CheckBounds(envelope.Triage, check.Errors)) StageSubmissionNoCodeChecks.CheckTriage(envelope.Triage, check.Errors);
+                    break;
             }
 
             if (check.Errors.Count > StageSubmissionCheck.MaxErrors)
@@ -103,7 +111,8 @@ namespace Armada.Core.Services
             ArchitectPlanParseResult parsed = ArchitectPlanParser.Parse("```" + ArchitectPlanParser.FenceInfo + "\n" + argumentsJson.Trim() + "\n```", maxHierarchyDepth);
             if (parsed.Status == ArchitectPlanParseStatusEnum.Parsed && parsed.Plan != null)
             {
-                if (parsed.Plan.ContractVersion != StageOutputContract.PlanContractVersion)
+                // A v4 plan is a v5 plan without slice fields (AG-6.2), so both are taken.
+                if (parsed.Plan.ContractVersion != StageOutputContract.PlanContractVersion && parsed.Plan.ContractVersion != StageOutputContract.PlanContractVersion - 1)
                 {
                     errors.Add("contractVersion must be " + StageOutputContract.PlanContractVersion + ".");
                     return null;

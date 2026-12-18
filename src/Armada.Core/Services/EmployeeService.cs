@@ -709,6 +709,9 @@ namespace Armada.Core.Services
             if (update.PriorityExhaustion.HasValue) employee.PriorityExhaustion = update.PriorityExhaustion.Value;
             if (update.OverrunAction.HasValue || update.OverrunActionPresent) employee.OverrunAction = update.OverrunAction;
             if (update.TurnSettings != null || update.TurnSettingsPresent) employee.TurnSettings = ExecutiveTurnSettings.CopyOf(update.TurnSettings);
+            if (update.InputSchema != null) employee.InputSchema = String.IsNullOrWhiteSpace(update.InputSchema) ? null : update.InputSchema;
+            if (update.ResultSchema != null) employee.ResultSchema = String.IsNullOrWhiteSpace(update.ResultSchema) ? null : update.ResultSchema;
+            if (update.OutputChecks != null) employee.OutputChecks = new List<StageOutputCheck>(update.OutputChecks);
             try
             {
                 if (update.FirstResponseTimeoutMs.HasValue || update.FirstResponseTimeoutMsPresent) employee.FirstResponseTimeoutMs = update.FirstResponseTimeoutMs;
@@ -785,6 +788,8 @@ namespace Armada.Core.Services
             if (employee.Shared && employee.Scope != ScopeEnum.TenantWide) return Invalid("A shared employee must be tenant-wide");
             string? turnError = employee.TurnSettings?.Validate();
             if (turnError != null) return Invalid(turnError);
+            string? contractError = EmployeeResultContract.Validate(employee);
+            if (contractError != null) return Invalid(contractError);
             string? routingError = EmployeeCaptainPrioritySelector.Validate(employee);
             return routingError == null ? null : Invalid(routingError);
         }

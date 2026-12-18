@@ -27,6 +27,13 @@ namespace Armada.Core.Models
         public bool AddsWork { get; set; } = true;
 
         /// <summary>
+        /// Scope kinds that an item must name to cover the act. An item with no row of such a kind does not cover it, where it
+        /// would cover any other kind it does not narrow. A public repository names its visibility this way.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<AuthorityScopeKindEnum> Named { get; set; } = new List<AuthorityScopeKindEnum>();
+
+        /// <summary>
         /// Instantiate.
         /// </summary>
         public AuthorityDemand()

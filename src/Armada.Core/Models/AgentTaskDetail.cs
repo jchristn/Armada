@@ -18,5 +18,10 @@ namespace Armada.Core.Models
         /// </summary>
         [CollectionBound(AgentTaskService.MaxEvents)]
         public List<AgentTaskEvent> Events { get; set; } = new List<AgentTaskEvent>();
+
+        /// <summary>
+        /// The fan-out the task is a branch of, or null.
+        /// </summary>
+        public AgentTaskFanOut? FanOut { get; set; } = null;
     }
 }

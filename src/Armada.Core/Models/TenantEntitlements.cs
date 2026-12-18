@@ -104,6 +104,22 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Most bytes the tenant's artifacts may hold together, or null for unlimited (AG-6.17). Uploads count against it as
+        /// they are stored.
+        /// </summary>
+        public long? MaxArtifactStorageBytes { get => _MaxArtifactStorageBytes; set => _MaxArtifactStorageBytes = CheckBytes(value, nameof(MaxArtifactStorageBytes)); }
+
+        /// <summary>
+        /// Most bytes the tenant's scratch workspaces may hold together, as last measured, or null for unlimited (AG-6.17).
+        /// </summary>
+        public long? MaxScratchStorageBytes { get => _MaxScratchStorageBytes; set => _MaxScratchStorageBytes = CheckBytes(value, nameof(MaxScratchStorageBytes)); }
+
+        /// <summary>
+        /// Most registered tool servers, or null for unlimited (AG-6.17, read by AG-6.10).
+        /// </summary>
+        public int? MaxToolServers { get => _MaxToolServers; set => _MaxToolServers = CheckLimit(value, nameof(MaxToolServers)); }
+
+        /// <summary>
         /// Last update timestamp in UTC.
         /// </summary>
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
@@ -125,6 +141,9 @@ namespace Armada.Core.Models
         private int? _MaxPeerTasksPerHour = null;
         private int? _MaxConcurrentMissions = null;
         private int? _RetentionDays = null;
+        private long? _MaxArtifactStorageBytes = null;
+        private long? _MaxScratchStorageBytes = null;
+        private int? _MaxToolServers = null;
 
         #endregion
 
@@ -154,6 +173,12 @@ namespace Armada.Core.Models
         private static int? CheckLimit(int? value, string name)
         {
             if (value.HasValue && (value.Value < 0 || value.Value > 1000000)) throw new ArgumentOutOfRangeException(name, name + " is 0 to 1000000, or null for unlimited.");
+            return value;
+        }
+
+        private static long? CheckBytes(long? value, string name)
+        {
+            if (value.HasValue && value.Value < 0) throw new ArgumentOutOfRangeException(name, name + " is 0 or more bytes, or null for unlimited.");
             return value;
         }
 

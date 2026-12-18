@@ -21,16 +21,16 @@ namespace Armada.Core.Database
             + "parent_employee_id = @parent_employee_id, owner_user_id = @owner_user_id, status = @status, shared = @shared, has_office = @has_office, "
             + "is_built_in = @is_built_in, runtime_kind = @runtime_kind, exposure = @exposure, current_revision_id = @current_revision_id, "
             + "prompt_template_name = @prompt_template_name, default_captain_id = @default_captain_id, priority_availability = @priority_availability, "
-            + "priority_exhaustion = @priority_exhaustion, selection_strategy = @selection_strategy, " + StageTimeColumns.Assignments + ", " + ExecutiveTurnColumns.Assignments + ", "
+            + "priority_exhaustion = @priority_exhaustion, selection_strategy = @selection_strategy, " + StageTimeColumns.Assignments + ", " + ExecutiveTurnColumns.Assignments + ", " + EmployeeContractColumns.Assignments + ", "
             + "change_number = @change_number, last_update_utc = @last_update_utc";
 
         private const string _Columns = "id, tenant_id, handle, user_id, scope, name, title, description, parent_employee_id, owner_user_id, created_by_employee_id, "
             + "created_by_user_id, status, shared, has_office, is_built_in, runtime_kind, exposure, current_revision_id, prompt_template_name, default_captain_id, "
-            + "priority_availability, priority_exhaustion, selection_strategy, " + StageTimeColumns.Columns + ", " + ExecutiveTurnColumns.Columns + ", change_number, created_utc, last_update_utc";
+            + "priority_availability, priority_exhaustion, selection_strategy, " + StageTimeColumns.Columns + ", " + ExecutiveTurnColumns.Columns + ", " + EmployeeContractColumns.Columns + ", change_number, created_utc, last_update_utc";
 
         private const string _Values = "@id, @tenant_id, @handle, @user_id, @scope, @name, @title, @description, @parent_employee_id, @owner_user_id, @created_by_employee_id, "
             + "@created_by_user_id, @status, @shared, @has_office, @is_built_in, @runtime_kind, @exposure, @current_revision_id, @prompt_template_name, @default_captain_id, "
-            + "@priority_availability, @priority_exhaustion, @selection_strategy, " + StageTimeColumns.Values + ", " + ExecutiveTurnColumns.Values + ", @change_number, @created_utc, @last_update_utc";
+            + "@priority_availability, @priority_exhaustion, @selection_strategy, " + StageTimeColumns.Values + ", " + ExecutiveTurnColumns.Values + ", " + EmployeeContractColumns.Values + ", @change_number, @created_utc, @last_update_utc";
 
         private readonly BlackBoxSqlDialect _Sql;
 
@@ -184,6 +184,7 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@selection_strategy", employee.SelectionStrategy?.ToString());
             StageTimeColumns.AddParameters(cmd, employee.FirstResponseTimeoutMs, employee.StageBudgetMinutes, employee.OverrunAction);
             ExecutiveTurnColumns.AddParameters(_Sql, cmd, employee.TurnSettings);
+            EmployeeContractColumns.AddParameters(_Sql, cmd, employee);
             _Sql.Add(cmd, "@change_number", changeNumber);
             _Sql.AddDate(cmd, "@last_update_utc", employee.LastUpdateUtc);
         }
@@ -218,6 +219,7 @@ namespace Armada.Core.Database
             employee.SelectionStrategy = BlackBoxSqlDialect.ReadNullableEnum<CaptainSelectionStrategyEnum>(reader["selection_strategy"]);
             StageTimeColumns.ReadEmployee(reader, employee);
             employee.TurnSettings = ExecutiveTurnColumns.Read(reader);
+            EmployeeContractColumns.Read(reader, employee);
             employee.ChangeNumber = BlackBoxSqlDialect.ReadLong(reader["change_number"], 0);
             employee.CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? employee.CreatedUtc;
             employee.LastUpdateUtc = _Sql.ReadDate(reader["last_update_utc"]) ?? employee.LastUpdateUtc;

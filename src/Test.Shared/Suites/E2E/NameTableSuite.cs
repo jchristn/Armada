@@ -80,6 +80,20 @@ namespace Test.Shared.Suites.E2E
                 Client = "RetuneClient",
                 Events = new List<string> { "employee.retuned" }
             },
+            new NameTableRow("Envelope and fit")
+            {
+                Word = "employee",
+                Routes = new List<string>
+                {
+                    "GET /api/v1/employees/{id}/envelopes", "PUT /api/v1/employees/{id}/envelopes", "POST /api/v1/plans/fit/preview",
+                    "PUT /api/v1/plans/{id}/slices/{n}/target"
+                },
+                Tools = new List<string> { "preview_fit", "set_slice_target", "set_employee_envelope" },
+                SocketCommands = new List<string> { "get_employee_envelopes", "set_employee_envelope", "preview_fit", "set_slice_target" },
+                Commands = new List<string> { "employee envelope show", "employee envelope set", "plan fit" },
+                Client = "EnvelopesClient",
+                Events = new List<string> { "plan.fit" }
+            },
             new NameTableRow("Trial")
             {
                 Word = "trial",
@@ -134,6 +148,19 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "a2a agent-card", "a2a directory", "a2a send", "a2a tasks" },
                 Client = "A2AManagementClient",
                 IdPrefix = "csk_"
+            },
+            new NameTableRow("Fan-out")
+            {
+                Tools = new List<string> { "assign_work" },
+                IdPrefix = "tfo_"
+            },
+            new NameTableRow("Vessel scaffold")
+            {
+                Word = "scaffold",
+                Routes = new List<string> { "POST /api/v1/vessels/scaffold", "POST /api/v1/vessels/scaffold/preview" },
+                Tools = new List<string> { "scaffold_vessel", "preview_vessel_scaffold" },
+                Client = "VesselsClient",
+                IdPrefix = "vsf_"
             },
             new NameTableRow("Freeze")
             {
@@ -218,6 +245,15 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "org tree", "org advice" },
                 Client = "OrganizationClient"
             },
+            // No word and no commands: "pipeline" and "mission" name 1.x surfaces this table does not list. Services.HelmRouting runs the commands.
+            // "Envelope and fit": the routes and tools of envelopes and the fit check join this row with them.
+            new NameTableRow("Choices and composed pipelines")
+            {
+                Routes = new List<string> { "GET /api/v1/missions/{id}/assignment", "POST /api/v1/pipelines/compose", "POST /api/v1/pipelines/suggest" },
+                SocketCommands = new List<string> { "explain_assignment", "compose_pipeline", "suggest_pipeline" },
+                Tools = new List<string> { "explain_assignment", "compose_pipeline", "suggest_pipeline" },
+                Client = "PipelinesClient"
+            },
             new NameTableRow("Agent Card and directory")
             {
                 Word = "employee",
@@ -264,6 +300,55 @@ namespace Test.Shared.Suites.E2E
                 Client = "SecretsClient",
                 Events = new List<string> { "secret.revealed" },
                 IdPrefix = "sec_"
+            },
+            new NameTableRow("Artifact")
+            {
+                Word = "artifact",
+                Routes = new List<string> { "GET /api/v1/artifacts", "POST /api/v1/artifacts", "POST /api/v1/artifacts/enumerate", "GET /api/v1/artifacts/{id}", "GET /api/v1/artifacts/{id}/content", "POST /api/v1/artifacts/{id}/attachments", "DELETE /api/v1/artifacts/{id}" },
+                Tools = new List<string> { "put_artifact", "get_artifact" },
+                SocketCommands = new List<string> { "list_artifacts", "get_artifact", "attach_artifact", "delete_artifact" },
+                EntityTypes = new List<string> { "artifacts" },
+                Commands = new List<string> { "artifact get", "artifact list", "artifact put" },
+                Client = "ArtifactsClient",
+                Events = new List<string> { "artifact.created" },
+                IdPrefix = "atf_"
+            },
+            new NameTableRow("Handoff artifact")
+            {
+                Word = "artifact",
+                Routes = new List<string> { "GET /api/v1/missions/{id}/handoff-artifacts", "POST /api/v1/missions/{id}/handoff-artifacts/enumerate", "GET /api/v1/handoff-artifacts/{id}" },
+                Tools = new List<string> { "get_handoff_artifact", "list_handoff_artifacts" }
+            },
+            new NameTableRow("Scratch workspace")
+            {
+                Word = "scratch-workspace",
+                Routes = new List<string> { "GET /api/v1/scratch-workspaces", "POST /api/v1/scratch-workspaces/enumerate", "GET /api/v1/scratch-workspaces/{id}", "POST /api/v1/scratch-workspaces/{id}/clean" },
+                Tools = new List<string> { "clean_scratch_workspace" },
+                SocketCommands = new List<string> { "list_scratch_workspaces", "get_scratch_workspace", "clean_scratch_workspace" },
+                EntityTypes = new List<string> { "scratch_workspaces" },
+                Commands = new List<string> { "scratch clean", "scratch list", "scratch show" },
+                Client = "ScratchWorkspacesClient",
+                IdPrefix = "swk_"
+            },
+            new NameTableRow("Tool server")
+            {
+                Word = "tool-server",
+                Routes = new List<string> { "GET /api/v1/tool-servers", "POST /api/v1/tool-servers", "POST /api/v1/tool-servers/enumerate", "GET /api/v1/tool-servers/{id}", "PUT /api/v1/tool-servers/{id}", "DELETE /api/v1/tool-servers/{id}", "POST /api/v1/tool-servers/{id}/probe" },
+                Tools = new List<string> { "register_tool_server", "update_tool_server", "remove_tool_server", "probe_tool_server" },
+                SocketCommands = new List<string> { "list_tool_servers", "get_tool_server" },
+                EntityTypes = new List<string> { "tool_servers" },
+                Commands = new List<string> { "toolserver list", "toolserver add", "toolserver update", "toolserver remove", "toolserver probe" },
+                Client = "ToolServersClient",
+                IdPrefix = "tls_"
+            },
+            new NameTableRow("Tool grant")
+            {
+                Word = "employee",
+                Routes = new List<string> { "GET /api/v1/employees/{id}/tool-grants", "POST /api/v1/employees/{id}/tool-grants", "DELETE /api/v1/employees/{id}/tool-grants/{serverId}" },
+                Tools = new List<string> { "grant_tool_server", "revoke_tool_server_grant" },
+                SocketCommands = new List<string> { "list_employee_tool_grants" },
+                Commands = new List<string> { "toolserver grant", "toolserver revoke" },
+                Client = "ToolServersClient"
             },
             new NameTableRow("Organization manifest")
             {
@@ -390,8 +475,8 @@ namespace Test.Shared.Suites.E2E
             {
                 missing.AddRange(row.Routes.Where(r => !live.Rest.Any(l => l.Method + " " + l.Route == r)).Select(r => row.Concept + ": route " + r));
                 missing.AddRange(row.Tools.Where(t => !live.Mcp.Any(l => l.Name == t)).Select(t => row.Concept + ": tool " + t));
-                // A tool for the runs of employees has no command: a socket is a person's.
-                missing.AddRange(row.Tools.Where(t => McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
+                // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only.
+                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
                 missing.AddRange(row.EntityTypes.Where(t => Regex.Matches(entityTypes, @"(?<![a-z_])" + t + @"(?![a-z_])").Count != 1).Select(t => row.Concept + ": enumerate names " + t + " exactly once"));
                 missing.AddRange(row.Commands.Where(c => !live.Cli.Any(l => l.Command == c)).Select(c => row.Concept + ": command armada " + c));
                 missing.AddRange(row.Events.Where(e => !live.WebSocket.Events.Any(l => l.Type == e)).Select(e => row.Concept + ": event " + e));

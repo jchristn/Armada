@@ -109,6 +109,9 @@ await client.Employees.UpdateAsync(builder.Id, new EmployeeUpdateRequest
 | `Manifest.GetApplyAsync(id)` | `GET /api/v1/organization/manifest/applies/{id}` |
 | `Manifest.RevertAsync(id, ManifestRevertRequest?)` | `POST /api/v1/organization/manifest/applies/{id}/revert` |
 | `Pipelines.PreviewResolutionAsync(name, StageResolutionPreviewRequest?)` | `POST /api/v1/pipelines/{name}/resolution/preview` |
+| `Pipelines.ComposeAsync(PipelineComposeRequest, preview)` | `POST /api/v1/pipelines/compose` |
+| `Pipelines.SuggestAsync(PipelineSuggestRequest)` | `POST /api/v1/pipelines/suggest` |
+| `Missions.ExplainAssignmentAsync(id)` | `GET /api/v1/missions/{id}/assignment` |
 | `CaptainSelection.PreviewEmployeePrioritiesAsync(EmployeePriorityPreviewRequest)` | `POST /api/v1/captain-selection/employee-priorities/preview` |
 
 ### TypeScript

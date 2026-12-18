@@ -112,9 +112,55 @@ namespace Armada.Core.Services
             return Harbors.SendDockAsync(dock.HarborId!, request, ReclaimTimeoutMs, token);
         }
 
+        /// <summary>
+        /// Ask a Harbor to create a scratch workspace directory under its own docks folder (AG-6.8).
+        /// </summary>
+        /// <param name="harborId">Harbor.</param>
+        /// <param name="scratchId">Scratch workspace id (swk_), the directory's name.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result, or null when the Harbor did not answer in time.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is empty.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the Harbor is not connected or does not host docks.</exception>
+        public Task<HarborDockResult?> ProvisionScratchAsync(string harborId, string scratchId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            if (String.IsNullOrWhiteSpace(scratchId)) throw new ArgumentNullException(nameof(scratchId));
+            return Harbors.SendDockAsync(harborId, ScratchRequest(HarborDockOperationEnum.ProvisionScratch, scratchId, null), ResolveTimeoutMs, token);
+        }
+
+        /// <summary>
+        /// Ask a Harbor to remove, or to measure, a scratch workspace directory it made (AG-6.8, AG-6.28).
+        /// </summary>
+        /// <param name="harborId">Harbor.</param>
+        /// <param name="operation">ReclaimScratch or MeasureScratch.</param>
+        /// <param name="path">The directory the Harbor reported when it made it.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result, or null when the Harbor did not answer in time.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is empty.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the Harbor is not connected or does not host docks.</exception>
+        public Task<HarborDockResult?> ScratchAsync(string harborId, HarborDockOperationEnum operation, string path, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            return Harbors.SendDockAsync(harborId, ScratchRequest(operation, null, path), ReclaimTimeoutMs, token);
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private static HarborDockRequest ScratchRequest(HarborDockOperationEnum operation, string? scratchId, string? path)
+        {
+            return new HarborDockRequest
+            {
+                RequestId = Guid.NewGuid().ToString("N"),
+                Operation = operation,
+                VesselId = String.Empty,
+                VesselName = "scratch workspace",
+                DockName = scratchId,
+                WorktreePath = path
+            };
+        }
 
         private static HarborDockRequest NewRequest(HarborDockOperationEnum operation, Vessel vessel)
         {

@@ -20,6 +20,7 @@ namespace Armada.Core.Settings
         private GuardLimitSettings _Span = new GuardLimitSettings(12);
         private GuardLimitSettings _Headcount = new GuardLimitSettings(50);
         private GuardLimitSettings _HireRate = new GuardLimitSettings(10);
+        private GuardLimitSettings _FanOutWidth = new GuardLimitSettings(8);
 
         /// <summary>
         /// Turns and missions under one root.
@@ -147,6 +148,15 @@ namespace Armada.Core.Settings
         {
             get => _HireRate;
             set => _HireRate = value ?? new GuardLimitSettings(10);
+        }
+
+        /// <summary>
+        /// Parallel assignments from one act of assign_work (fan-out). Default 8.
+        /// </summary>
+        public GuardLimitSettings FanOutWidth
+        {
+            get => _FanOutWidth;
+            set => _FanOutWidth = value ?? new GuardLimitSettings(8);
         }
     }
 }

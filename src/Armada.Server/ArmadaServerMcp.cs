@@ -228,10 +228,13 @@ namespace Armada.Server
                 if (ignored != null) _Components.Logging.Warn(_Header + "MCP tool " + name + " was called with argument " + ignored + ", which it does not declare");
                 try
                 {
-                    return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(await handler(args).ConfigureAwait(false));
+                    object answer = await handler(args).ConfigureAwait(false);
+                    ToolServerTelemetry.RecordCall(ToolServerTelemetry.ArmadaSource, answer is not McpToolError);
+                    return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(answer);
                 }
                 catch (CollectionLimitExceededException limit)
                 {
+                    ToolServerTelemetry.RecordCall(ToolServerTelemetry.ArmadaSource, false);
                     // A collection over its limit is a typed InvalidArgument (Code CollectionLimitExceeded), never a
                     // generic tool failure.
                     return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(McpToolError.FromException(limit));
@@ -366,7 +369,12 @@ namespace Armada.Server
                 _Components.Retunes,
                 _Components.Trials,
                 _Components.Peers,
-                _Components.RemoteEmployees);
+                _Components.RemoteEmployees,
+                new Armada.Core.Services.Routing.AssignmentExplainer(_Components.Database),
+                _Components.Artifacts,
+                _Components.ScratchWorkspaces,
+                _Components.ToolServers == null ? null : new ToolServers.ToolServerAccess(_Components.ToolServers, _Components.Employees, _Components.Settings),
+                _Components.VesselScaffolds);
         }
 
         /// <summary>

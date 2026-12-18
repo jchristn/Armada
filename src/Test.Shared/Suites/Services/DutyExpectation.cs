@@ -64,6 +64,11 @@ namespace Test.Shared.Suites.Services
         public bool HasFileLimit { get; init; } = true;
 
         /// <summary>
+        /// The workspaces its missions may run in, in the order of preference.
+        /// </summary>
+        public string Workspaces { get; init; } = "Dock,Scratch,None";
+
+        /// <summary>
         /// Whether the duty runs as turns of the employee's own (Manage, Converse) rather than as missions.
         /// </summary>
         public bool RunsAsTurn { get; set; } = false;

@@ -340,7 +340,7 @@ namespace Armada.Core.Services
                     }
                 }
 
-                if (MissionCaptainRouter.UsesSharedLocalAndWorkingDirectory(vessel))
+                if (mission.WorkspaceKind == WorkspaceKindEnum.Dock && MissionCaptainRouter.UsesSharedLocalAndWorkingDirectory(vessel))
                 {
                     _Logging.Warn(_Header + "vessel " + vessel.Id +
                         " uses the same path for LocalPath and WorkingDirectory (" +
@@ -479,7 +479,22 @@ namespace Armada.Core.Services
             // Choose where the dock lives before creating it: a Harbor that can serve the vessel, the Admiral's host, or
             // nowhere yet (the mission stays Pending and is retried on the next dispatch cycle).
             DockPlacement placement = DockPlacement.OnAdmiral("no Harbor placement is configured");
-            if (_Service.ResolveDockPlacementAsync != null || _Service.ResolveUsageDockPlacementAsync != null)
+            bool usesDock = mission.WorkspaceKind == WorkspaceKindEnum.Dock;
+            if (!usesDock)
+            {
+                // AG-6.8, AG-6.17: a scratch workspace stays where it is, and on a hosted Admiral lives on a Harbor.
+                DockPlacement? route = _Service.ResolveScratchPlacementAsync == null ? null : await _Service.ResolveScratchPlacementAsync(mission, captain).ConfigureAwait(false);
+                placement = await _Context.ScratchWorkspaces.ResolvePlacementAsync(mission, route, token).ConfigureAwait(false);
+                if (placement.Wait)
+                {
+                    if (usageSelection != null) await _Context.MissionUsageSelector.RecordUsageSelectionWaitAsync(usageSelection, mission, token, "PlacementWaiting").ConfigureAwait(false);
+                    string waiting = "A captain is free, but the mission's scratch workspace cannot be placed yet: " + placement.Reason;
+                    _Context.MissionWaitCoordinator.NoteWait(mission, new MissionAssignmentBlocker { Reason = MissionAssignmentBlockerReasonEnum.PlacementWaiting, Summary = waiting },
+                        MissionWaitGateEnum.Placement, placement.Reason);
+                    return false;
+                }
+            }
+            else if (_Service.ResolveDockPlacementAsync != null || _Service.ResolveUsageDockPlacementAsync != null)
             {
                 UsageSelectionCandidate? chosenUsage = usageSelection?.Evaluation.Candidates.SingleOrDefault(c => c.Candidate.CaptainId == captain.Id)?.Candidate;
                 if (usageSelection?.Settings.Mode == UsageSelectionModeEnum.Enforce && chosenUsage?.IdentityVerified == true && chosenUsage.ConfigurationMatches
@@ -511,7 +526,7 @@ namespace Armada.Core.Services
 
 
             // A hierarchy child continues its parent's branch or forks from its head (D16), decided when it starts.
-            if (!String.IsNullOrEmpty(mission.ParentMissionId) && String.IsNullOrEmpty(mission.DependsOnMissionId)
+            if (usesDock && !String.IsNullOrEmpty(mission.ParentMissionId) && String.IsNullOrEmpty(mission.DependsOnMissionId)
                 && String.IsNullOrEmpty(mission.BranchName) && String.IsNullOrEmpty(mission.BaseBranchName))
             {
                 HierarchyReadiness hierarchy = await _Context.MissionHierarchyService.EvaluateParentReadinessAsync(mission, token).ConfigureAwait(false);
@@ -520,12 +535,13 @@ namespace Armada.Core.Services
 
             // A child continuing its parent's branch needs it free of the parent's retained worktree (checked on every
             // attempt: the branch was already set on a retry).
-            await _Context.MissionHierarchyService.ReleaseContinuedBranchAsync(mission, token).ConfigureAwait(false);
+            if (usesDock) await _Context.MissionHierarchyService.ReleaseContinuedBranchAsync(mission, token).ConfigureAwait(false);
 
             // Missions with an existing branch continue work on that branch. This covers
             // downstream pipeline stages, review rework loops, and resumed missions.
-            bool preserveExistingBranch = !String.IsNullOrEmpty(mission.BranchName);
-            string branchName = preserveExistingBranch
+            // A mission without a dock has no branch to make or preserve (AG-6.7).
+            bool preserveExistingBranch = usesDock && !String.IsNullOrEmpty(mission.BranchName);
+            string? branchName = !usesDock ? null : preserveExistingBranch
                 ? mission.BranchName!
                 : BuildMissionBranchName(captain, mission);
 
@@ -563,6 +579,9 @@ namespace Armada.Core.Services
                 string trigger = mission.NoOpRedispatchAttempts > 0 || mission.RedispatchAttempts > 0 ? CaptainSelectionTriggers.Redispatch : CaptainSelectionTriggers.Dispatch;
                 CaptainSelectionRecordSet decision = UsageSelectionRecordBuilder.Build(usageSelection, mission, trigger, admitted: true);
                 decision.AdmissionHostId = usageExecutionHost;
+                SliceFitFacts? slice = await _Context.SliceFit.ReadMissionAsync(mission, token).ConfigureAwait(false);
+                decision.Decision.FitResult = slice?.FitResult;
+                if (slice != null) decision.Decision.SizeBand = Armada.Core.Services.Routing.SizeBands.Of(slice.Files, slice.Steps, slice.ContextTokens);
                 CaptainSelectionAdmissionReceipt receipt;
                 // A policy update that completed before this check makes this snapshot obsolete. An
                 // overlapping later update may linearize after this attempt; history retains its exact policy.
@@ -674,11 +693,20 @@ namespace Armada.Core.Services
             {
                 try
                 {
-                    _Logging.Debug(_Header + "provisioning dock for mission " + mission.Id + " on vessel " + vessel.Id + " with captain " + captain.Id);
-                    if (placement.HarborId != null)
-                        dock = await _Docks.ProvisionOnHarborAsync(vessel, captain, branchName, mission.Id, placement.HarborId, mission.BaseBranchName, token).ConfigureAwait(false);
+                    if (!usesDock)
+                    {
+                        _Logging.Debug(_Header + "preparing a scratch workspace for mission " + mission.Id + " with captain " + captain.Id);
+                        ScratchWorkspace workspace = await _Context.ScratchWorkspaces.PrepareAsync(mission, placement.HarborId, token).ConfigureAwait(false);
+                        dock = ScratchWorkspaceService.AsDock(workspace, mission, captain.Id);
+                    }
                     else
-                        dock = await _Docks.ProvisionAsync(vessel, captain, branchName, mission.Id, mission.BaseBranchName, token).ConfigureAwait(false);
+                    {
+                        _Logging.Debug(_Header + "provisioning dock for mission " + mission.Id + " on vessel " + vessel.Id + " with captain " + captain.Id);
+                        if (placement.HarborId != null)
+                            dock = await _Docks.ProvisionOnHarborAsync(vessel, captain, branchName!, mission.Id, placement.HarborId, mission.BaseBranchName, token).ConfigureAwait(false);
+                        else
+                            dock = await _Docks.ProvisionAsync(vessel, captain, branchName!, mission.Id, mission.BaseBranchName, token).ConfigureAwait(false);
+                    }
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                 {
@@ -698,11 +726,15 @@ namespace Armada.Core.Services
                 // Track the dock on the mission and the captain, each only while they still describe this assignment. The
                 // mission keeps the commit its dock started from (durable evidence for scope checks and the black box).
                 _Context.MissionFailureCapture.ForgetProvisionFailureCapture(mission.Id);
-                mission.DockId = dock.Id;
-                mission.StartCommit = DockStartCommit.FromDock(dock) ?? mission.StartCommit;
+                // A scratch workspace is not a dock: neither the mission nor the captain points at one.
+                if (usesDock)
+                {
+                    mission.DockId = dock.Id;
+                    mission.StartCommit = DockStartCommit.FromDock(dock) ?? mission.StartCommit;
+                }
                 mission.LastUpdateUtc = DateTime.UtcNow;
                 bool dockRecorded = await _Database.Missions.TryUpdateIfStatusAsync(mission, new MissionStatusEnum[] { MissionStatusEnum.Assigned }, token).ConfigureAwait(false);
-                bool captainHasDock = dockRecorded && await _Database.Captains.TrySetDockAsync(captain.Id, mission.Id, dock.Id, token).ConfigureAwait(false);
+                bool captainHasDock = dockRecorded && (!usesDock || await _Database.Captains.TrySetDockAsync(captain.Id, mission.Id, dock.Id, token).ConfigureAwait(false));
                 if (!captainHasDock)
                 {
                     _Logging.Warn(_Header + "mission " + mission.Id + " or captain " + captain.Id + " changed while dock " + dock.Id + " was provisioned; abandoning this assignment");
@@ -715,7 +747,7 @@ namespace Armada.Core.Services
                 // Commit continuity: a later stage must start from exactly the commit the stage before it produced. A dock
                 // that lacks it (the branch lived on another host and this one created it from the default branch) would
                 // silently discard upstream work, so the stage is refused with the reason instead.
-                string? continuityFailure = preserveExistingBranch ? await _Context.StageCompletionHandler.CheckStageCommitContinuityAsync(mission, dock, token).ConfigureAwait(false) : null;
+                string? continuityFailure = usesDock && preserveExistingBranch ? await _Context.StageCompletionHandler.CheckStageCommitContinuityAsync(mission, dock, token).ConfigureAwait(false) : null;
                 if (continuityFailure != null)
                 {
                     _Logging.Warn(_Header + "mission " + mission.Id + " refused: " + continuityFailure);
@@ -724,7 +756,7 @@ namespace Armada.Core.Services
                 }
 
                 // A final integration slice starts from every other slice's settled work, not only its own lineage.
-                string? integrationFailure = await _Context.IntegrationBarrierService.IntegrateSiblingSlicesAsync(mission, dock, token).ConfigureAwait(false);
+                string? integrationFailure = !usesDock ? null : await _Context.IntegrationBarrierService.IntegrateSiblingSlicesAsync(mission, dock, token).ConfigureAwait(false);
                 if (integrationFailure != null)
                 {
                     _Logging.Warn(_Header + "mission " + mission.Id + " refused: " + integrationFailure);
@@ -740,6 +772,8 @@ namespace Armada.Core.Services
                 await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
 
                 await RecordRevisionAsync(mission, token).ConfigureAwait(false);
+                if (!String.IsNullOrEmpty(mission.VoyageId))
+                    await _Database.PlanSlices.RecordLaunchAsync(mission.Id, mission.RevisionId, captain.LoginId, token).ConfigureAwait(false);
 
                 // Generate mission CLAUDE.md into worktree (on the dock's Harbor for a Harbor-hosted dock)
                 DockHost? harborHost = _Context.StageCheckRunner.HarborHostFor(dock);
@@ -1143,7 +1177,8 @@ namespace Armada.Core.Services
 
         private async Task ReclaimAssignmentDockAsync(Mission mission, Dock? dock)
         {
-            if (dock == null) return;
+            // A scratch workspace is kept for the retry; the workspace sweep removes it when its mission or lineage ends.
+            if (dock == null || mission.WorkspaceKind != WorkspaceKindEnum.Dock) return;
             try
             {
                 await _Docks.ReclaimAsync(dock.Id, token: CancellationToken.None).ConfigureAwait(false);

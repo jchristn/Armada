@@ -20,9 +20,11 @@ namespace Armada.Server
     internal sealed class AccessChecks
     {
         private const int _MaxNamed = 20;
+        private const int _MaxProbed = 10;
         private readonly DatabaseDriver _Database;
         private readonly ArmadaSettings _Settings;
         private readonly ContainmentService? _Containment;
+        private readonly ToolServerService? _ToolServers;
 
         /// <summary>
         /// Instantiate.
@@ -30,8 +32,10 @@ namespace Armada.Server
         /// <param name="database">Database driver.</param>
         /// <param name="settings">Server settings.</param>
         /// <param name="containment">What separates captains from the Admiral, or null when it is not known.</param>
-        public AccessChecks(DatabaseDriver database, ArmadaSettings settings, ContainmentService? containment)
+        /// <param name="toolServers">Probes tool servers, or null to leave that row out.</param>
+        public AccessChecks(DatabaseDriver database, ArmadaSettings settings, ContainmentService? containment, ToolServerService? toolServers = null)
         {
+            _ToolServers = toolServers;
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Containment = containment;
@@ -52,7 +56,36 @@ namespace Armada.Server
             if (caller.IsAdmin || caller.IsTenantAdmin) rows.Add(await ReadRevealersAsync(caller, level, token).ConfigureAwait(false));
             if (caller.IsAdmin) rows.Add(ReadKeyHolders(level));
             if (caller.IsAdmin || caller.IsTenantAdmin) rows.Add(await ReadExecutivesAsync(caller, token).ConfigureAwait(false));
+            if (_ToolServers != null && (caller.IsAdmin || caller.IsTenantAdmin)) rows.Add(await ReadToolServersAsync(_ToolServers, caller, token).ConfigureAwait(false));
             return rows;
+        }
+
+        // Probes the granted servers now, at most a few, so the row says what answers rather than what once did.
+        private async Task<DoctorCheckResult> ReadToolServersAsync(ToolServerService toolServers, AuthContext caller, CancellationToken token)
+        {
+            string? tenant = caller.IsAdmin && !_Settings.HostedMode ? null : caller.TenantId;
+            EnumerationResult<ToolServer> page = await toolServers.EnumerateAsync(tenant, new EnumerationQuery { MaxResults = 1000 }, token).ConfigureAwait(false);
+            List<ToolServer> granted = new List<ToolServer>();
+            foreach (ToolServer server in page.Objects)
+            {
+                if (granted.Count >= _MaxProbed) break;
+                if ((await _Database.EmployeeToolGrants.ListByServerAsync(server.TenantId, server.Id, token).ConfigureAwait(false)).Count > 0) granted.Add(server);
+            }
+
+            ToolServerProbeResult[] results = await Task.WhenAll(granted.Select(s => toolServers.ProbeAsync(s, token))).ConfigureAwait(false);
+            List<string> silent = new List<string>();
+            for (int i = 0; i < results.Length; i++)
+            {
+                if (results[i].Health == ToolServerHealthEnum.Unhealthy) silent.Add(granted[i].Name + " (" + results[i].Message + ")");
+            }
+
+            return new DoctorCheckResult
+            {
+                Name = DoctorCheckNames.ToolServers,
+                Status = silent.Count == 0 ? DoctorCheckStatusEnum.Pass : DoctorCheckStatusEnum.Warn,
+                Message = silent.Count > 0 ? "These granted tool servers do not answer: " + Join(silent) + ". Runs start without their tools; see armada toolserver list."
+                    : granted.Count == 0 ? "No tool server is granted to an employee." : "All " + granted.Count + " granted tool server(s) answer."
+            };
         }
 
         private async Task<DoctorCheckResult> ReadTokensAsync(AuthContext caller, ContainmentLevelEnum level, CancellationToken token)

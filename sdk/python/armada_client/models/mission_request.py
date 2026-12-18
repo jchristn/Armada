@@ -10,11 +10,14 @@ from ..models.captain_tier_enum import CaptainTierEnum
 from ..models.duty_enum import DutyEnum
 from ..models.mission_branch_strategy_enum import MissionBranchStrategyEnum
 from ..models.mission_mode_enum import MissionModeEnum
+from ..models.workspace_kind_enum import WorkspaceKindEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.captain_target_input import CaptainTargetInput
+    from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput
+    from ..models.slice_estimate_input import SliceEstimateInput
 
 
 T = TypeVar("T", bound="MissionRequest")
@@ -28,10 +31,14 @@ _WIRE_NAMES = camel_names(
     "Employee",
     "Duty",
     "Mode",
+    "WorkspaceKind",
+    "Workspace",
     "Key",
     "ParentKey",
     "BranchStrategy",
     "OwnedPaths",
+    "Estimate",
+    "Verifier",
 )
 
 
@@ -47,10 +54,14 @@ class MissionRequest:
         employee (None | str | Unset):
         duty (DutyEnum | None | Unset):
         mode (MissionModeEnum | None | Unset):
+        workspace_kind (WorkspaceKindEnum | Unset):
+        workspace (None | ScratchWorkspaceRequestInput | Unset):
         key (None | str | Unset):
         parent_key (None | str | Unset):
         branch_strategy (MissionBranchStrategyEnum | None | Unset):
         owned_paths (list[str] | None | Unset):
+        estimate (None | SliceEstimateInput | Unset):
+        verifier (None | str | Unset):
     """
 
     title: str | Unset = UNSET
@@ -61,14 +72,20 @@ class MissionRequest:
     employee: None | str | Unset = UNSET
     duty: DutyEnum | None | Unset = UNSET
     mode: MissionModeEnum | None | Unset = UNSET
+    workspace_kind: WorkspaceKindEnum | Unset = UNSET
+    workspace: None | ScratchWorkspaceRequestInput | Unset = UNSET
     key: None | str | Unset = UNSET
     parent_key: None | str | Unset = UNSET
     branch_strategy: MissionBranchStrategyEnum | None | Unset = UNSET
     owned_paths: list[str] | None | Unset = UNSET
+    estimate: None | SliceEstimateInput | Unset = UNSET
+    verifier: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.captain_target_input import CaptainTargetInput  # noqa: PLC0415
+        from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput  # noqa: PLC0415
+        from ..models.slice_estimate_input import SliceEstimateInput  # noqa: PLC0415
 
         title = self.title
 
@@ -118,6 +135,18 @@ class MissionRequest:
         else:
             mode = self.mode
 
+        workspace_kind: str | Unset = UNSET
+        if not isinstance(self.workspace_kind, Unset):
+            workspace_kind = self.workspace_kind.value
+
+        workspace: dict[str, Any] | None | Unset
+        if isinstance(self.workspace, Unset):
+            workspace = UNSET
+        elif isinstance(self.workspace, ScratchWorkspaceRequestInput):
+            workspace = self.workspace.to_dict()
+        else:
+            workspace = self.workspace
+
         key: None | str | Unset
         if isinstance(self.key, Unset):
             key = UNSET
@@ -147,6 +176,20 @@ class MissionRequest:
         else:
             owned_paths = self.owned_paths
 
+        estimate: dict[str, Any] | None | Unset
+        if isinstance(self.estimate, Unset):
+            estimate = UNSET
+        elif isinstance(self.estimate, SliceEstimateInput):
+            estimate = self.estimate.to_dict()
+        else:
+            estimate = self.estimate
+
+        verifier: None | str | Unset
+        if isinstance(self.verifier, Unset):
+            verifier = UNSET
+        else:
+            verifier = self.verifier
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -166,6 +209,10 @@ class MissionRequest:
             field_dict["Duty"] = duty
         if mode is not UNSET:
             field_dict["Mode"] = mode
+        if workspace_kind is not UNSET:
+            field_dict["WorkspaceKind"] = workspace_kind
+        if workspace is not UNSET:
+            field_dict["Workspace"] = workspace
         if key is not UNSET:
             field_dict["Key"] = key
         if parent_key is not UNSET:
@@ -174,12 +221,18 @@ class MissionRequest:
             field_dict["BranchStrategy"] = branch_strategy
         if owned_paths is not UNSET:
             field_dict["OwnedPaths"] = owned_paths
+        if estimate is not UNSET:
+            field_dict["Estimate"] = estimate
+        if verifier is not UNSET:
+            field_dict["Verifier"] = verifier
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.captain_target_input import CaptainTargetInput  # noqa: PLC0415
+        from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput  # noqa: PLC0415
+        from ..models.slice_estimate_input import SliceEstimateInput  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         title = d.pop("Title", UNSET)
@@ -272,6 +325,30 @@ class MissionRequest:
 
         mode = _parse_mode(d.pop("Mode", UNSET))
 
+        _workspace_kind = d.pop("WorkspaceKind", UNSET)
+        workspace_kind: WorkspaceKindEnum | Unset
+        if isinstance(_workspace_kind, Unset):
+            workspace_kind = UNSET
+        else:
+            workspace_kind = WorkspaceKindEnum(_workspace_kind)
+
+        def _parse_workspace(data: object) -> None | ScratchWorkspaceRequestInput | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                workspace_type_0 = ScratchWorkspaceRequestInput.from_dict(data)
+
+                return workspace_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ScratchWorkspaceRequestInput | Unset, data)
+
+        workspace = _parse_workspace(d.pop("Workspace", UNSET))
+
         def _parse_key(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -324,6 +401,32 @@ class MissionRequest:
 
         owned_paths = _parse_owned_paths(d.pop("OwnedPaths", UNSET))
 
+        def _parse_estimate(data: object) -> None | SliceEstimateInput | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                estimate_type_0 = SliceEstimateInput.from_dict(data)
+
+                return estimate_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SliceEstimateInput | Unset, data)
+
+        estimate = _parse_estimate(d.pop("Estimate", UNSET))
+
+        def _parse_verifier(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        verifier = _parse_verifier(d.pop("Verifier", UNSET))
+
         mission_request = cls(
             title=title,
             description=description,
@@ -333,10 +436,14 @@ class MissionRequest:
             employee=employee,
             duty=duty,
             mode=mode,
+            workspace_kind=workspace_kind,
+            workspace=workspace,
             key=key,
             parent_key=parent_key,
             branch_strategy=branch_strategy,
             owned_paths=owned_paths,
+            estimate=estimate,
+            verifier=verifier,
         )
 
         mission_request.additional_properties = d

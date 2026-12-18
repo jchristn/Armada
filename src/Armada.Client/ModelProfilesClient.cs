@@ -103,6 +103,7 @@ namespace Armada.Client
                 new KeyValuePair<string, string?>("employee", request.Employee),
                 new KeyValuePair<string, string?>("duty", request.Duty?.ToString()),
                 new KeyValuePair<string, string?>("vesselId", request.VesselId),
+                new KeyValuePair<string, string?>("workspaceKind", request.WorkspaceKind?.ToString()),
                 new KeyValuePair<string, string?>("windowDays", request.WindowDays?.ToString(CultureInfo.InvariantCulture)),
                 new KeyValuePair<string, string?>("windowMissions", request.WindowMissions?.ToString(CultureInfo.InvariantCulture))
             });

@@ -585,8 +585,8 @@ purpose-built wrapper. They are listed here so clients do not expect `Enumeratio
 |---|---|
 | Bounded: `GET /api/v1/conversations/actions` (fixed catalog), `GET /api/v1/doctor` | JSON array |
 | `POST /api/v1/conversations/{id}/messages/enumerate` | `ConversationMessagePage { Messages, HasMore, ContinuationToken }` (no `Skip`, no total) |
-| `GET /api/v1/workspace/vessels/{id}/search` | `WorkspaceSearchResult { Query, TotalMatches, Truncated, Matches }` |
-| `GET /api/v1/workspace/vessels/{id}/tree`, `GET /api/v1/workspace/vessels/{id}/changes`, `GET /api/v1/vessels/import/browse` | One page plus `MaxResults`, `Skip`, `ContinuationToken`, `TotalRecords` next to the directory or branch fields (`Entries` / `Changes` is the page) |
+| `GET /api/v1/workspace/vessels/{id}/search`, `GET /api/v1/workspace/scratch/{id}/search` | `WorkspaceSearchResult { Query, TotalMatches, Truncated, Matches }` |
+| `GET /api/v1/workspace/vessels/{id}/tree`, `GET /api/v1/workspace/scratch/{id}/tree`, `GET /api/v1/workspace/vessels/{id}/changes`, `GET /api/v1/vessels/import/browse` | One page plus `MaxResults`, `Skip`, `ContinuationToken`, `TotalRecords` next to the directory or branch fields (`Entries` / `Changes` is the page) |
 | `GET /api/v1/captains/{id}/log`, `GET /api/v1/missions/{id}/log` | `{ Log, Lines, TotalLines, ... }` (line offsets, not pages) |
 
 ### Removed routes
@@ -1196,7 +1196,8 @@ once `DeletionScheduledUtc` passes (checked every 5 minutes). Each change record
 The tenant's plan limits (2.0.0). Global admins, or a tenant admin of the tenant.
 
 **Response:** `200 OK` - `TenantEntitlements`: `TenantId`, `PlanName`, `MaxUsers`, `MaxCaptains`, `MaxHarbors`,
-`MaxVessels`, `MaxEmployees`, `MaxExecutives`, `MaxPeers`, `MaxPeerTasksPerHour`, `MaxConcurrentMissions`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
+`MaxVessels`, `MaxEmployees`, `MaxExecutives`, `MaxPeers`, `MaxPeerTasksPerHour`, `MaxConcurrentMissions`, `MaxScratchStorageBytes`,
+`MaxArtifactStorageBytes`, `MaxToolServers`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
 never given entitlements returns all nulls.
 
 #### PUT /api/v1/tenants/{id}/entitlements
@@ -1209,10 +1210,12 @@ vessel, employee or executive past a limit is `409`:
 { "Error": "Conflict", "Message": "...", "Data": { "Code": "TenantLimitExceeded", "Kind": "Captains", "Limit": 3 } }
 ```
 
-`Kind` is `Users`, `Captains`, `Harbors`, `Vessels`, `Employees` or `Executives`. An executive counts as an employee too.
+`Kind` is `Users`, `Captains`, `Harbors`, `Vessels`, `Employees`, `Executives` or `ToolServers`. An executive counts as an employee too.
 The employees that Armada creates for every tenant (`IsBuiltIn`) and retired ones count toward neither limit.
 
-A mission past `MaxConcurrentMissions` waits with the blocker reason `TenantConcurrencyLimit`.
+A mission past `MaxConcurrentMissions` waits with the blocker reason `TenantConcurrencyLimit`. Past
+`MaxScratchStorageBytes` no new scratch workspace is made, and past `MaxArtifactStorageBytes` an upload is `409`
+`StorageLimitExceeded`.
 
 ---
 
@@ -1501,6 +1504,37 @@ Show the value of a personal, harness or Harbor credential again. **Permission:*
 
 ---
 
+#### Artifacts (2.0.0)
+
+Files that are not commits: see [ARTIFACTS.md](ARTIFACTS.md) for the rules.
+
+| Route | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/artifacts`, `POST /api/v1/artifacts/enumerate` | Authenticated | One page without the bytes: `Id` (`atf_`), `Name`, `MediaType`, `SizeBytes`, `Sha256`, `Origin`, `MissionId`, `EmployeeId`, `LineageId`, `WrittenByAgent`, `ExpiresUtc`. Filters `missionId`, `employee`, `createdAfter`, `createdBefore` |
+| `POST /api/v1/artifacts` | Authenticated, or a run token | `multipart/form-data` with the part `file` and optional `Name`, `MediaType`, `MissionId`, `AttachTo`, `AttachToId`, `RetentionDays`; or the same fields as JSON with `Text` or `ContentBase64`. `201`; `400` `SecretInContent` with `Data.Rule`; `409` `StorageLimitExceeded` with `Data.Limit`, `LimitBytes`, `UsedBytes`, `RequestedBytes` |
+| `GET /api/v1/artifacts/{id}` | Authenticated, or a run token | The record with its `Attachments` |
+| `GET /api/v1/artifacts/{id}/content` | Authenticated, or a run token | The bytes, as an attachment with the artifact's media type |
+| `POST /api/v1/artifacts/{id}/attachments` | Authenticated, or a run token | `{ "Kind": "Mission", "TargetId": "msn_..." }`; `Kind` is `Mission`, `Turn`, `Report`, `Finding` or `A2AFilePart`. Attaching again changes nothing |
+| `DELETE /api/v1/artifacts/{id}` | Who stored it, or an admin | `204` |
+
+---
+
+#### Scratch workspaces (2.0.0)
+
+The directories of missions whose `WorkspaceKind` is `Scratch` or `None`: see [WORKSPACES.md](WORKSPACES.md).
+
+| Route | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/scratch-workspaces`, `POST /api/v1/scratch-workspaces/enumerate` | Authenticated | One page: `Id` (`swk_`), `Kind`, `Status`, `MissionId`, `EmployeeId`, `HarborId`, `Path`, `BytesUsed`, `MaxBytes`, `ExpiresUtc`. Filters `status`, `missionId`, `voyageId`, `employee`, `createdAfter`, `createdBefore` |
+| `GET /api/v1/scratch-workspaces/{id}` | Authenticated | One workspace |
+| `POST /api/v1/scratch-workspaces/{id}/clean` | Its owner, or an admin | Deletes the directory now; `409` while its mission runs |
+| `GET /api/v1/workspace/scratch/{id}/tree` | Authenticated | One page of a directory (`path`), a `WorkspaceTreeResult` |
+| `GET /api/v1/workspace/scratch/{id}/file` | Authenticated | One file (`path`), a `WorkspaceFileResponse` |
+| `PUT /api/v1/workspace/scratch/{id}/file` | Its owner, or an admin | Save a text file, a `WorkspaceSaveRequest` |
+| `GET /api/v1/workspace/scratch/{id}/search` | Authenticated | Matches in its text files (`q`, `maxResults`) |
+
+---
+
 #### Secrets and outbound addresses (2.0.0)
 
 The vault: see [VAULT.md](VAULT.md) for the rules. No route returns a value except the reveal.
@@ -1517,6 +1551,25 @@ The vault: see [VAULT.md](VAULT.md) for the rules. No route returns a value exce
 | `PUT /api/v1/credentials/{id}/reveal-scope` | TenantAdmin, elevated session | `{ "Secrets": ["name-or-id"] }`, at most 100; an empty list takes the right away |
 | `GET /api/v1/outbound/allowed-networks` | TenantAdmin | The private addresses and CIDR ranges the tenant's outbound requests may reach |
 | `PUT /api/v1/outbound/allowed-networks` | TenantAdmin | `{ "Networks": [{ "Network": "10.20.0.0/16", "Reason": "..." }] }`, at most 100; host names are refused; ignored in hosted mode |
+
+---
+
+#### Tool servers (2.0.0)
+
+MCP servers that employees may be given: see [TOOL_SERVERS.md](TOOL_SERVERS.md) for the fields and the rules. `{id}` is an id
+(`tls_`) or a name.
+
+| Route | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/tool-servers`, `POST /api/v1/tool-servers/enumerate` | Authenticated | One page; filters `status` (a health) and dates |
+| `GET /api/v1/tool-servers/{id}` | Authenticated | A `ToolServer`, with the names of its secrets and never a value |
+| `POST /api/v1/tool-servers` | TenantAdmin | `Name`, `Transport` and `EffectClass` are required, with a `Command` or a `Url`. `201`; `400` says what is wrong; `409` for a name in use |
+| `PUT /api/v1/tool-servers/{id}` | TenantAdmin | A field left out is kept. A new command or address sets the health back to `Unknown` |
+| `DELETE /api/v1/tool-servers/{id}` | TenantAdmin | Also removes every grant of it |
+| `POST /api/v1/tool-servers/{id}/probe` | TenantAdmin | `200` with `Health`, `Message`, `Tools` and `DurationMs`, also when the server does not answer |
+| `GET /api/v1/employees/{id}/tool-grants` | Authenticated | The servers granted to an employee |
+| `POST /api/v1/employees/{id}/tool-grants` | TenantAdmin | `{ "ToolServerId": "docs" }`, an id or a name; `201`. Granting it again changes nothing |
+| `DELETE /api/v1/employees/{id}/tool-grants/{serverId}` | TenantAdmin | `404` when it was not granted |
 
 ---
 
@@ -2329,6 +2382,35 @@ curl -X POST http://localhost:7890/api/v1/vessels \
   -H "Content-Type: application/json" \
   -d '{"Name": "MyRepo", "RepoUrl": "https://github.com/org/repo.git", "FleetId": "flt_abc123", "GitHubTokenOverride": "ghp_example"}'
 ```
+
+---
+
+#### POST /api/v1/vessels/scaffold
+
+Create a new repository and register it as a vessel. The rules are in [NEW_REPOSITORIES.md](NEW_REPOSITORIES.md).
+
+**Permission:** TenantAdmin
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `Name` | string | yes | Repository name |
+| `Account` | string | yes | User or organization that owns it |
+| `FleetId` | string | yes | Fleet the vessel joins |
+| `Visibility` | string | no | `Private` (default), `Internal` or `Public` |
+| `Template` | string | no | Template the Admiral offers; omit to start from nothing |
+| `Description` | string | no | One line about the repository |
+| `Instructions` | string | no | What a mission writes before the first commit |
+| `DefaultBranch` | string | no | Default `main` |
+
+**Response:** `201 Created` with the `Vessel` and the `Scaffold`, or `202 Accepted` when a mission writes it first
+**Error:** `400` with the result and its `Problems` in `Data`
+
+#### POST /api/v1/vessels/scaffold/preview
+
+The same body. Returns the `Outcome` (`Registered`, `Scaffolding`, `Proposed` or `Refused`), `Host`, `RemoteUrl` and
+`Problems`, and creates nothing.
+
+**Permission:** TenantAdmin
 
 ---
 
@@ -4034,7 +4116,8 @@ Harbor that does not advertise the `runtime-logins` capability; update the Harbo
 login is inactive or drained; reactivate it), or (1.7.0) `SliceParallelLimit` (the first stage of a plan slice waits
 because the plan already runs its `MaxParallelSlices` slices) or `SliceOverlap` (it waits for an earlier or running slice
 of the same plan that it is not disjoint from; `Summary` names the shared path), or (2.0.0) `NoCaptainInAllowedSet` (no
-captain that the employee that asked for it may use can take it), `LoginSignedOut` or `AllowanceExhausted` (the captain's
+captain that the employee that asked for it may use can take it), `DispatchParallelLimit` (2.0.0: the employee that dispatched the
+work runs as much as its Dispatch authority allows), `LoginSignedOut` or `AllowanceExhausted` (the captain's
 login must sign in again, or has used up its allowance; only turns wait with these two); `Summary` is an English sentence;
 `UntilUtc` is when it clears on its own (for example when the only captain's quarantine ends); `DependsOnMissionId` and
 `BlockingMissionIds` name the missions it waits for (the first 25; `BlockingMissionCount` is the full count); and
@@ -9769,12 +9852,14 @@ change only those. An employee the caller may not see, another tenant's included
 | `OwnerUserId` | Person a root answers to, by default the caller. Not allowed with a manager |
 | `Scope` | `TenantWide` or `UserSpecific`. A caller who is no admin gets `UserSpecific` |
 | `Shared` | Whether every manager may give it work. Admins only |
-| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
+| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
 | `PromptTemplateName` | Prompt template. On create, the default is the template of the first duty |
 | `DefaultCaptainId` | Preferred captain. On update, null clears it |
 | `CaptainPriorities`, `Ladder` | Captain matchers, described below, at most 256 each. `Ladder` runs from the lowest rung up. An empty list clears |
 | `PriorityAvailability`, `PriorityExhaustion`, `SelectionStrategy` | Captain selection policies. Null clears `SelectionStrategy` |
 | `FirstResponseTimeoutMs`, `StageBudgetMinutes`, `OverrunAction` | 1000 to 1800000; 1 to 1440; `RerouteThenTierUp`, `WarnOnly` or `Fail`. Null inherits |
+| `InputSchema`, `ResultSchema` | JSON Schemas as text, or null. An update with an empty string removes one. See [DUTIES.md](DUTIES.md#schemas-and-checks-of-an-employee) |
+| `OutputChecks` | Up to 8 of `{ "Kind", "Limit" }`: `SchemaValid`, `ArtifactPresent`, `LinksResolve`, `LengthWithin`. An update with an empty list removes them |
 | `Reason`, `Evidence` | Kept on the revision: why, and the ids of the records that support the change |
 
 Each priority has optional Runtime (AgentRuntimeEnum), Model (exact case-insensitive identifier, maximum 1024 characters), Endpoint (Mux endpoint name, case-insensitive, when Runtime is Mux; exact case-sensitive managed inference endpoint ID matching Captain.ModelEndpointId when Runtime is ApiEndpoint; maximum 1024 characters), MinimumTier (Economy, Standard, Premium), CaptainId (an exact captain, 1.6.0) and LoginId (an exact runtime login, 1.6.0). At least one field is required. Entries combine their fields with AND; array order defines priority. Other runtimes cannot specify Endpoint. For example, `{ "Runtime": "ApiEndpoint", "Endpoint": "mep_your_endpoint" }` restricts the priority to captains bound to that endpoint. Runtime ApiEndpoint without Endpoint preserves the legacy any-API-captain match. Invalid routing returns 400.
@@ -9859,6 +9944,25 @@ answers `GuardTripped`. The guides are [EMPLOYEES.md](EMPLOYEES.md#moving-retiri
 | PUT | `/api/v1/evaluation-sets/{packId}` | `EvaluationSetApproval`. Body `EvaluationSetApprovalRequest` (`AuthorEmployeeId`, `Reason`). A signed-in person |
 | DELETE | `/api/v1/evaluation-sets/{packId}` | `204`. A signed-in person |
 
+### Envelopes and the fit check
+
+The largest task an employee does reliably, and the check that every slice of a plan fits (2.0.0). The guide is
+[WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
+
+| Method | Route | Response |
+|---|---|---|
+| GET | `/api/v1/employees/{id}/envelopes` | `EmployeeEnvelopeView`: `Configured`, and `Measured` from the employee's own finished slices |
+| PUT | `/api/v1/employees/{id}/envelopes` | `EmployeeEnvelopeView`. Body `EmployeeEnvelopeRequest`: the scope (`Duty`, `Tier` or `CaptainTarget`), and `MaxFiles`, `MaxSteps`, `MaxContextTokens` and `Capabilities`, or `AcceptMeasured`. The same scope again replaces it; no limit clears it |
+| POST | `/api/v1/plans/fit/preview` | `PlanFitReport`. Body `PlanFitPreviewRequest` (`Plan`, `VesselId`, `Executive`). It changes nothing |
+| PUT | `/api/v1/plans/{id}/slices/{n}/target` | `PlanFitReport`. Body `SliceTargetRequest` (`Employee`, `CaptainTarget`, `Tier`, `Reason`). `{id}` is the Plan stage mission and `{n}` counts from 1. `409` when the plan is not there yet, or is dispatched or failed |
+
+Each slice has a `Result`: `Fits`, `TooLarge`, `NoCandidate` or `Unknown`. Only `TooLarge` and `NoCandidate` keep a plan
+from being dispatched. Each finding has a `Slice`, a `Field` (`missions[2].estimate`), a `Code` and a `Message`.
+
+A mission of `POST /api/v1/voyages` takes `Estimate` and `Verifier` beside `Employee`, `Duty`, `CaptainTarget` and `Tier`.
+When any mission of the request has one of the two, the missions pass the same check before anything is created. A request
+that does not fit answers `400` with the code `PlanDoesNotFit` and the `PlanFitReport` in `Data.Report`.
+
 ### Employee authority
 
 What an employee may do without asking (2.0.0). An employee holds nothing until a person grants it. Anything else needs an
@@ -9889,7 +9993,8 @@ that needs a scope is refused without one.
 | `CreateVessel` | `Account` (required), `Visibility` | Registering a repository as a vessel |
 | `ActForTeam` | `Subtree` | Deciding for its team what it may do itself and pass down |
 | `ReadAcross` | `Subtree`, required | Reading another team |
-| `Publish`, `PostOutward`, `UseToolServer`, `ConsultOutside`, `SetStandingOrders` | | Not in use yet: a grant is refused |
+| `UseToolServer` | | Held through [tool grants](TOOL_SERVERS.md), not granted here |
+| `Publish`, `PostOutward`, `ConsultOutside`, `SetStandingOrders` | | Not in use yet: a grant is refused |
 
 `State` of an item is `Active`, `Expired`, `Revoked` or `Stopped`. An item never outlives its grantor's rights: it is `Stopped` while
 the person who granted it is gone, inactive or could no longer do the act, and while the item it was passed down from is not
@@ -9953,6 +10058,13 @@ limit (`AtSpanLimit`), two employees with the same definition (`DuplicateDefinit
 (`Assignment`, `Stage`, `Subtree`, `Shared`, `BuiltIn` or `None`) and the explanation. See
 [EMPLOYEES.md](EMPLOYEES.md#who-does-a-stage).
 
+#### Why this employee on this captain
+
+`GET /api/v1/missions/{id}/assignment` returns `MissionAssignmentExplanation`: the employee and `EmployeeReason`, the captain,
+model, login and `Tier`, `Chooser` (`Person`, `Executive`, `Planner`, `Default` or `Ladder`), `ReasonCode`, `FitResult`,
+`SizeBand`, `PassedOver`, `TrackRecord` and a one-sentence `Summary`. `404` when the caller cannot see the mission. See
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#why-this-employee-on-this-captain-200).
+
 CLI: `armada org tree [name]` draws the tree (`--include-retired`); `armada org export`, `armada org apply <file>
 [--dry-run]`, `armada org revert <id>` and `armada org advice` work with manifests and advice. `armada employee revisions <name>` lists the revisions,
 `--number <n>` reads one, and `armada employee rollback <name> <number>` restores one (`--reason`, `--evidence <id>`, repeated
@@ -9966,6 +10078,19 @@ A pipeline defines an ordered sequence of stages, each associated with an employ
 
 **Paging and visibility:** list and enumerate routes page in the database with the caller's visibility applied before counting (a regular user sees the tenant-wide rows plus their own, a tenant admin the whole tenant), so every page is full and `TotalRecords` is exact for the caller. `maxResults` defaults to 10 and is normalized into 1..1000 (querystring and body alike); ties are broken by id, so pages never overlap. `Stages` holds at most 256 entries (`CollectionLimits.MaxConfigItems`): `POST` and `PUT` (and the MCP and WebSocket
 create/update forms) reject more with `400 Bad Request`, `Data.Code` `CollectionLimitExceeded`, and store nothing.
+
+#### POST /api/v1/pipelines/compose
+
+Check a stage list and store it for one voyage. Body `PipelineComposeRequest`: `Stages` (each `EmployeeName`, `Duty` or both),
+`Description`, `JudgeStrength`. Returns `201` `PipelineComposition` whose `Pipeline.Id` dispatches the voyage, or `400` with every
+objection. With `?preview=true` it returns `200` with `Valid` and `Findings` and stores nothing. The rules are in
+[PIPELINES.md](PIPELINES.md#composed-pipelines).
+
+#### POST /api/v1/pipelines/suggest
+
+Rank pipelines for a piece of work. Body `PipelineSuggestRequest`: `Title`, `Description` (one is required), `MaxResults` (1 to
+50, default 5). Returns `PipelineSuggestions`: each `Score` (0 to 1), `SimilarVoyages`, `SimilarCompleted`, `Voyages`,
+`Completed` and `Reason`, best first.
 
 #### GET /api/v1/pipelines
 
@@ -14524,6 +14649,9 @@ the matrix and each route's section describe. `/openapi.json` and `/swagger` rem
 | 483 | POST | `/api/v1/upgrade-report/seen` | Record that the page was seen | Authenticated |
 | 484 | POST | `/api/v1/agent-tasks/enumerate` | Enumerate agent tasks | Authenticated |
 | 485 | GET | `/api/v1/agent-tasks/{id}` | Get an agent task | Authenticated |
+| 486 | GET | `/api/v1/missions/{id}/assignment` | Explain a mission's assignment | Authenticated |
+| 487 | POST | `/api/v1/pipelines/compose` | Compose a pipeline for one voyage | Authenticated |
+| 488 | POST | `/api/v1/pipelines/suggest` | Suggest pipelines for a piece of work | Authenticated |
 
 ---
 

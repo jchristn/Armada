@@ -54,6 +54,12 @@ namespace Armada.Core.Enums
         /// Peers of the tenant that are not removed (AG-4.20).
         /// </summary>
         [EnumMember(Value = "Peers")]
-        Peers
+        Peers,
+
+        /// <summary>
+        /// Tool servers registered in the tenant (AG-6.10).
+        /// </summary>
+        [EnumMember(Value = "ToolServers")]
+        ToolServers
     }
 }

@@ -381,6 +381,7 @@ namespace Armada.Core.Services
             await new StageEmployeeResolver(_Database).AssignBuildAsync(worker, template, token).ConfigureAwait(false);
             worker.Title = parsed[index].Title + " [" + worker.EmployeeName + "]";
             worker.Mode = template.Mode;
+            worker.WorkspaceKind = template.WorkspaceKind;
             worker.WaitForVoyageWorkers = parsed[index].WaitForOtherMissions;
             worker.DependsOnMissionId = architect.Id;
             worker.RequiresReview = template.RequiresReview;
@@ -393,6 +394,19 @@ namespace Armada.Core.Services
             await CloneDependentChainAsync(work, template, worker, parsed[index].Title, parsed[index].Description, token).ConfigureAwait(false);
             await _Context.WorkerEnvelopeService.ApplyArchitectWorkerEnvelopeAsync(architect, worker, parsed[index], work, token).ConfigureAwait(false);
             return worker;
+        }
+
+        /// <summary>
+        /// AG-6.4: each slice that names no captain or tier goes to the lowest tier whose envelope fits it. Run after the slices
+        /// have their employees, and before the fan-out is written.
+        /// </summary>
+        internal async Task ChooseCheapestTiersAsync(Mission architect, ArchitectFanOutWork work, CancellationToken token)
+        {
+            foreach (Mission slice in work.Missions.Where(m => m.ArchitectSourceMissionId == architect.Id && m.ArchitectPlanIndex.HasValue && m.Status == MissionStatusEnum.Pending).ToList())
+            {
+                SliceFitFacts? estimate = await _Context.SliceFit.ReadMissionAsync(slice, token).ConfigureAwait(false);
+                if (await Armada.Core.Services.Routing.CheapestTierChooser.ApplyAsync(_Context.SliceFit, slice, estimate, token).ConfigureAwait(false) != null) work.Changed(slice);
+            }
         }
 
         /// <summary>
@@ -532,6 +546,7 @@ namespace Armada.Core.Services
                 clonedStage.CopyEmployeeFrom(templateChild);
                 clonedStage.EmployeeName = childEmployee;
                 clonedStage.Mode = templateChild.Mode;
+                clonedStage.WorkspaceKind = templateChild.WorkspaceKind;
                 clonedStage.DependsOnMissionId = newDependency.Id;
                 clonedStage.RequiresReview = templateChild.RequiresReview;
                 clonedStage.ReviewDenyAction = templateChild.ReviewDenyAction;
@@ -590,7 +605,6 @@ namespace Armada.Core.Services
             return voyageMissions
                 .Where(m => m.ArchitectPlanIndex == planIndex
                     && String.Equals(m.ArchitectSourceMissionId, architectId, StringComparison.Ordinal)
-                    && DutyResolver.Of(m) == DutyEnum.Build
                     && m.Status != MissionStatusEnum.Cancelled)
                 .OrderByDescending(m => m.CreatedUtc)
                 .FirstOrDefault();

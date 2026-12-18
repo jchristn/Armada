@@ -25,6 +25,9 @@ namespace Armada.Server
                 OnRevealed = reveal => components.WebSocketHub?.BroadcastSecretRevealed(reveal)
             };
             components.OutboundPolicy = new OutboundAddressPolicy(components.Database, components.Settings);
+            // Tool servers (AG-6.10) name vault secrets and reach HTTP servers through the outbound policy.
+            components.ToolServers = new ToolServerService(components.Database, components.Settings, components.SecretStore, components.OutboundPolicy,
+                new ToolServers.AdmiralToolServerProbe(components.OutboundPolicy));
         }
     }
 }

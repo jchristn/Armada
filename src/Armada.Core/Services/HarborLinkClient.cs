@@ -234,6 +234,8 @@ namespace Armada.Core.Services
                 _Capabilities.Add(new HarborCapability { Name = HarborProtocol.DockCapability, Available = true });
             if (_Docks != null && !_Capabilities.Exists(c => String.Equals(c.Name, HarborProtocol.CheckoutCapability, StringComparison.OrdinalIgnoreCase)))
                 _Capabilities.Add(new HarborCapability { Name = HarborProtocol.CheckoutCapability, Available = true });
+            if (_Docks != null && !_Capabilities.Exists(c => String.Equals(c.Name, HarborProtocol.ScratchCapability, StringComparison.OrdinalIgnoreCase)))
+                _Capabilities.Add(new HarborCapability { Name = HarborProtocol.ScratchCapability, Available = true });
             if (_Docks != null && _Docks.TerminalLauncher != null && !_Capabilities.Exists(c => String.Equals(c.Name, HarborProtocol.OpenTerminalCapability, StringComparison.OrdinalIgnoreCase)))
                 _Capabilities.Add(new HarborCapability { Name = HarborProtocol.OpenTerminalCapability, Available = true });
             if (jobRunner != null && !_Capabilities.Exists(c => String.Equals(c.Name, HarborProtocol.InferencePolicyCapability, StringComparison.OrdinalIgnoreCase)))

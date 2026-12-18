@@ -141,7 +141,7 @@ namespace Test.Shared.Suites.Services
                 AssertContains("$.missions[0].parent", String.Join("; ", typed.Errors));
 
                 StageSubmissionCheck v3 = StageSubmissionValidator.Check(StageSubmissionKindEnum.Plan, DutyEnum.Plan,
-                    example.Replace("\"contractVersion\": 4", "\"contractVersion\": 3"), Constants.DefaultMaxHierarchyDepth);
+                    example.Replace("\"contractVersion\": 5", "\"contractVersion\": 3"), Constants.DefaultMaxHierarchyDepth);
                 AssertFalse(v3.Accepted, "version 3");
             }));
 

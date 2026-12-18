@@ -261,8 +261,11 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 (`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp, RemoteUnavailable), whether the cause's allowance is
 left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryEmployeeKindEnum`: Work; Review is Judge; Planning is
 Architect, Product Manager, Recorder), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
-Frozen). The rows above `frozen_stage_held` that cover stopped stages, and the two `remote_unavailable` rows, apply only when
-it is Open; every other row applies to both. Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
+Frozen), and where the stage works (`WorkspaceKindEnum`: Dock, Scratch, None; AG-6.7). The rows above
+`frozen_stage_held` that cover stopped stages, and the two `remote_unavailable` rows, apply only when it is Open; every other row applies to both. The four
+landing rows (`restart_resume_landing`, `restart_requeue_merge_entry`, `restart_landing_held` and
+`manual_landing_waits`) apply only to a Dock, and `workspace_finish` only to the others; every other row applies to
+all three. Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
 does not, and when a new mission status is neither in the table nor listed as needing no recovery.
 
 | Row | Statuses | Modes | Cause | Allowance | Kind | Action | Event |
@@ -284,12 +287,18 @@ does not, and when a new mission status is neither in the table nor listed as ne
 | restart_requeue_merge_entry | WorkProduced | MergeQueue | AdmiralRestart | left | any | ResumeLanding | mission.landing_handoff_requeued |
 | restart_landing_held | WorkProduced | all but None | AdmiralRestart | used up | any | HoldForPerson | mission.landing_handoff_missing |
 | manual_landing_waits | WorkProduced | None | AdmiralRestart | any | any | NoAction | |
+| workspace_finish (Scratch and None only) | WorkProduced | any | AdmiralRestart | any | any | FinishWithoutLanding | mission.finished_without_landing |
 | settled_landing_restart | LandingFailed, PullRequestOpen | any | AdmiralRestart | any | any | NoAction | |
 | no_op_requeue | WorkProduced | any | NoOp | left | Work | Requeue | mission.redispatched |
 | no_op_tier_up | WorkProduced | any | NoOp | used up | Work | TierUp | mission.tiered_up |
 | no_op_not_a_work_stage | WorkProduced | any | NoOp | any | Review, Planning | NoAction | |
 | no_op_settled | LandingFailed, PullRequestOpen | any | NoOp | any | any | NoAction | |
 | finished_run_unaffected | unlanded | any | ModelTimeout, ProcessExit, HostLost | any | any | NoAction | |
+
+A stage without a dock has no branch to preserve and nothing to land. When it stopped, "Relaunch" means it goes back to
+Pending and starts again in the scratch workspace it already had, because there is no worktree to relaunch in. When it
+produced its work and the Admiral stopped before the last step, it is finished: Complete, with the
+`mission.finished_without_landing` event, in every landing mode.
 
 Fail, HoldForPerson and TierUp rows carry a reason naming the cause that ran out, for example "Model timeouts used
 up (3 of 3: first response over 300 s at 04:28, 04:31, 04:39)."; a tier-up that finds no stronger captain fails

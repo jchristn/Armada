@@ -325,6 +325,7 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, byte> _VerificationsInProgress = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
         internal const string StallRemediation = "Remediation: inspect provider/tool progress and pending background work; correct blocked configuration or job lifetime before restarting.";
         private IMissionService _Missions;
+        private ScratchWorkspaceService? _ScratchWorkspaces => (_Missions as MissionService)?.ScratchWorkspaces;
         private readonly AdmiralHosts _Hosts;
         private readonly TurnDispatcher _Turns;
         private readonly IAgentProcessMonitor? _Processes;
@@ -480,13 +481,21 @@ namespace Armada.Core.Services
             {
                 Caller = caller, TenantId = mission.TenantId, UserId = mission.UserId, Voyage = LineageContext.Of(joined)
             }, token).ConfigureAwait(false), mission);
+            WorkspaceKindDefaults.Settle(mission);
+            ScratchWorkspaceRequest? workspaceRequest = mission.Workspace;
+            if (_ScratchWorkspaces != null) await _ScratchWorkspaces.ValidateRequestAsync(mission, token).ConfigureAwait(false);
             mission = await _Database.Missions.CreateAsync(mission, token).ConfigureAwait(false);
+            if (workspaceRequest != null && _ScratchWorkspaces != null)
+            {
+                mission.Workspace = workspaceRequest;
+                await _ScratchWorkspaces.RecordRequestAsync(mission, token).ConfigureAwait(false);
+            }
             await _VoyageCreation.PersistMissionPlaybooksAsync(mission, mission.SelectedPlaybooks, token).ConfigureAwait(false);
             _Logging.Info(_Header + "created mission " + mission.Id + ": " + mission.Title);
 
-            if (!String.IsNullOrEmpty(mission.VesselId))
+            if (!String.IsNullOrEmpty(mission.VesselId) || mission.WorkspaceKind != WorkspaceKindEnum.Dock)
             {
-                Vessel? vessel = dispatchVessel;
+                Vessel? vessel = dispatchVessel ?? (String.IsNullOrEmpty(mission.VesselId) ? WorkspaceVessel.For(mission) : null);
                 if (vessel != null)
                 {
                     bool assigned = await _Missions.TryAssignAsync(mission, vessel, LaunchInBackground, token).ConfigureAwait(false);
@@ -1050,19 +1059,24 @@ namespace Armada.Core.Services
             bool anyFailed = false;
             Dictionary<string, Vessel?> vessels = new Dictionary<string, Vessel?>(StringComparer.Ordinal);
 
-            foreach (Mission mission in pendingMissions)
+            // AG-6.12: within a priority, waiting work is tried in turn by lineage root.
+            foreach (Mission mission in await Armada.Core.Services.Routing.FairQueue.OrderAsync(_Database, pendingMissions, token).ConfigureAwait(false))
             {
                 hasCapacity = await HasAvailableCapacityAsync(token).ConfigureAwait(false);
                 if (!hasCapacity) break;
 
-                if (string.IsNullOrEmpty(mission.VesselId)) continue;
+                // A mission without a vessel runs only when it needs no repository (workspace kind Scratch or None, AG-6.7).
+                if (string.IsNullOrEmpty(mission.VesselId) && mission.WorkspaceKind == WorkspaceKindEnum.Dock) continue;
 
                 // One mission that throws (a bad record, a provider error) is logged and retried next cycle; it must
                 // not keep every mission behind it from being dispatched.
                 try
                 {
-                    if (!vessels.TryGetValue(mission.VesselId, out Vessel? vessel))
+                    Vessel? vessel;
+                    if (String.IsNullOrEmpty(mission.VesselId)) vessel = WorkspaceVessel.For(mission);
+                    else if (!vessels.TryGetValue(mission.VesselId, out vessel))
                         vessels[mission.VesselId] = vessel = await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
+                    if (vessel == null && mission.WorkspaceKind != WorkspaceKindEnum.Dock) vessel = WorkspaceVessel.For(mission);
                     if (vessel == null) continue;
 
                     bool assigned = await _Missions.TryAssignAsync(mission, vessel, LaunchInBackground, token).ConfigureAwait(false);

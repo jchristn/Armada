@@ -140,7 +140,8 @@ namespace Armada.Core.Services
                 Cause = cause,
                 Budget = used < limit ? RecoveryBudgetStateEnum.Within : RecoveryBudgetStateEnum.Exhausted,
                 DutyKind = RecoveryDecisionTable.KindOf(DutyResolver.Of(mission)),
-                Admission = admission
+                Admission = admission,
+                Workspace = mission.WorkspaceKind
             };
             RecoveryTableRow row = RecoveryDecisionTable.Find(key);
             string? reason = RecoveryDecisionTable.RenderReason(row, cause, used, limit, String.IsNullOrWhiteSpace(history) ? null : ": " + history!.Trim());
@@ -174,7 +175,7 @@ namespace Armada.Core.Services
                 RecoveryTableKey key = new RecoveryTableKey
                 {
                     Status = verdict.Key.Status, LandingMode = landingMode, Cause = RecoveryCauseEnum.AdmiralRestart,
-                    Budget = RecoveryBudgetStateEnum.Exhausted, DutyKind = verdict.Key.DutyKind
+                    Budget = RecoveryBudgetStateEnum.Exhausted, DutyKind = verdict.Key.DutyKind, Workspace = verdict.Key.Workspace
                 };
                 RecoveryTableRow held = RecoveryDecisionTable.Find(key);
                 reason = "The landing did not finish and was not run again: landing runs used up ("

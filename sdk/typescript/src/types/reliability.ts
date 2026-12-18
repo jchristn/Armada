@@ -63,6 +63,14 @@ export interface GatePipelineResult {
   pendingEvaluation: number;
 }
 
+/** What the stages of one workspace kind came to during an acceptance gate. */
+export interface GateWorkspaceResult {
+  workspaceKind: 'Dock' | 'Scratch' | 'None';
+  attempts: number;
+  completed: number;
+  failed: number;
+}
+
 /** A stored 1.5.0 acceptance gate report. */
 export interface GateReport {
   id?: string | null;
@@ -72,6 +80,7 @@ export interface GateReport {
   armadaVersion?: string | null;
   packs: string[];
   pipelines: GatePipelineResult[];
+  workspaces?: GateWorkspaceResult[];
   measures: GateMeasure[];
   passed: boolean;
 }

@@ -62,6 +62,18 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Talks with people in an office. Runs as turns only.
         /// </summary>
-        Converse
+        Converse,
+
+        /// <summary>
+        /// Answers a question with a report: a summary, a body, sources with links and a stated confidence. Needs no
+        /// repository (AG-6.13).
+        /// </summary>
+        Research,
+
+        /// <summary>
+        /// Sorts incoming items: a classification, a priority, duplicates found and where each goes. Works through tools,
+        /// with no repository (AG-6.13).
+        /// </summary>
+        Triage
     }
 }

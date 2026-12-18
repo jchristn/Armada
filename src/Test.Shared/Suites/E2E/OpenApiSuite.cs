@@ -296,6 +296,13 @@ namespace Test.Shared.Suites.E2E
                 tour.Values["checkout"] = setup.WorkingDirectory;
             }
 
+            Armada.Core.Models.ScratchWorkspace scratch = new Armada.Core.Models.ScratchWorkspace { TenantId = Armada.Core.Constants.DefaultTenantId, UserId = Armada.Core.Constants.DefaultUserId, Status = Armada.Core.Enums.ScratchWorkspaceStatusEnum.Ready };
+            scratch.Path = System.IO.Path.Combine(fx.Server.Components.Settings.DataDirectory, "scratch", scratch.Id);
+            System.IO.Directory.CreateDirectory(scratch.Path);
+            await fx.Server.Components.Database.ScratchWorkspaces.CreateAsync(scratch).ConfigureAwait(false);
+            tour.Values["scratch-workspaces"] = scratch.Id;
+            tour.Values["scratch"] = scratch.Id;
+
             tour.Values["now"] = DateTime.UtcNow.AddMinutes(-5).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
             tour.Values["yesterday"] = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
             tour.Values["overrides"] = nameof(Armada.Core.Enums.VesselHealthCriterionEnum.Branches);

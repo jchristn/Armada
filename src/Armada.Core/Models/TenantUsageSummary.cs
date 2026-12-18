@@ -58,5 +58,15 @@ namespace Armada.Core.Models
 
         /// <summary>Output tokens recorded in the range.</summary>
         public long OutputTokensInRange { get; set; } = 0;
+
+        /// <summary>
+        /// Bytes of artifacts stored now (AG-6.17); the entitlement is MaxArtifactStorageBytes.
+        /// </summary>
+        public long ArtifactStorageBytes { get; set; } = 0;
+
+        /// <summary>
+        /// Bytes in scratch workspaces at their last measure (AG-6.17); the entitlement is MaxScratchStorageBytes.
+        /// </summary>
+        public long ScratchStorageBytes { get; set; } = 0;
     }
 }

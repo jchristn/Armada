@@ -74,6 +74,62 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/artifacts",
+   "summary": "List artifacts",
+   "tag": "Artifacts",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/artifacts",
+   "summary": "Upload an artifact",
+   "tag": "Artifacts",
+   "requestType": "ArtifactPutRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/artifacts/enumerate",
+   "summary": "Enumerate artifacts",
+   "tag": "Artifacts",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/artifacts/{id}",
+   "summary": "Delete an artifact",
+   "tag": "Artifacts",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/artifacts/{id}",
+   "summary": "Get an artifact",
+   "tag": "Artifacts",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/artifacts/{id}/attachments",
+   "summary": "Attach an artifact",
+   "tag": "Artifacts",
+   "requestType": "ArtifactAttachRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/artifacts/{id}/content",
+   "summary": "Download an artifact",
+   "tag": "Artifacts",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "post",
    "path": "/api/v1/audit/agents/enumerate",
    "summary": "Enumerate agent acts",
@@ -1746,6 +1802,22 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/envelopes",
+   "summary": "Get the envelopes of an employee",
+   "tag": "Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employees/{id}/envelopes",
+   "summary": "Set an envelope of an employee",
+   "tag": "Employees",
+   "requestType": "EmployeeEnvelopeRequest",
+   "auth": "Authenticated"
+  },
+  {
    "method": "delete",
    "path": "/api/v1/employees/{id}/locks",
    "summary": "Unlock an employee",
@@ -2811,6 +2883,14 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/missions/{id}/assignment",
+   "summary": "Explain a mission's assignment",
+   "tag": "Missions",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/missions/{id}/diff",
    "summary": "Get diff for a mission",
    "tag": "Missions",
@@ -3395,10 +3475,26 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/pipelines/compose",
+   "summary": "Compose a pipeline for one voyage",
+   "tag": "Pipelines",
+   "requestType": "PipelineComposeRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/pipelines/enumerate",
    "summary": "Enumerate pipelines",
    "tag": "Pipelines",
    "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/pipelines/suggest",
+   "summary": "Suggest pipelines for a piece of work",
+   "tag": "Pipelines",
+   "requestType": "PipelineSuggestRequest",
    "auth": "Authenticated"
   },
   {
@@ -3432,6 +3528,22 @@
    "tag": "Pipelines",
    "requestType": "StageResolutionPreviewRequest",
    "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/plans/fit/preview",
+   "summary": "Check whether a draft plan fits",
+   "tag": "Plans",
+   "requestType": "PlanFitPreviewRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/plans/{id}/slices/{n}/target",
+   "summary": "Change who does a slice",
+   "tag": "Plans",
+   "requestType": "SliceTargetRequest",
+   "auth": "TenantAdmin"
   },
   {
    "method": "get",
@@ -4131,6 +4243,38 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/scratch-workspaces",
+   "summary": "List scratch workspaces",
+   "tag": "Scratch workspaces",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/scratch-workspaces/enumerate",
+   "summary": "Enumerate scratch workspaces",
+   "tag": "Scratch workspaces",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/scratch-workspaces/{id}",
+   "summary": "Get a scratch workspace",
+   "tag": "Scratch workspaces",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/scratch-workspaces/{id}/clean",
+   "summary": "Clean a scratch workspace",
+   "tag": "Scratch workspaces",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/credentials/{id}/reveal-scope",
    "summary": "Get the reveal scope of a token",
    "tag": "Secrets",
@@ -4706,6 +4850,86 @@
    "auth": "AdminOnly"
   },
   {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/tool-grants",
+   "summary": "List an employee's tool servers",
+   "tag": "Tool servers",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/tool-grants",
+   "summary": "Grant a tool server",
+   "tag": "Tool servers",
+   "requestType": "ToolGrantRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/employees/{id}/tool-grants/{serverId}",
+   "summary": "Revoke a tool server grant",
+   "tag": "Tool servers",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/tool-servers",
+   "summary": "List tool servers",
+   "tag": "Tool servers",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/tool-servers",
+   "summary": "Register a tool server",
+   "tag": "Tool servers",
+   "requestType": "ToolServerRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/tool-servers/enumerate",
+   "summary": "Enumerate tool servers",
+   "tag": "Tool servers",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/tool-servers/{id}",
+   "summary": "Remove a tool server",
+   "tag": "Tool servers",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/tool-servers/{id}",
+   "summary": "Get a tool server",
+   "tag": "Tool servers",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/tool-servers/{id}",
+   "summary": "Change a tool server",
+   "tag": "Tool servers",
+   "requestType": "ToolServerRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/tool-servers/{id}/probe",
+   "summary": "Probe a tool server",
+   "tag": "Tool servers",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
    "method": "post",
    "path": "/api/v1/employees/{id}/trials",
    "summary": "Start a trial",
@@ -5040,6 +5264,22 @@
    "tag": "Vessels",
    "requestType": "EnumerationQuery",
    "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/vessels/scaffold",
+   "summary": "Scaffold a vessel",
+   "tag": "Vessels",
+   "requestType": "VesselScaffoldRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/vessels/scaffold/preview",
+   "summary": "Preview a vessel scaffold",
+   "tag": "Vessels",
+   "requestType": "VesselScaffoldRequest",
+   "auth": "TenantAdmin"
   },
   {
    "method": "delete",
@@ -5384,6 +5624,38 @@
    "tag": "WorkflowProfiles",
    "requestType": "WorkflowProfile",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/workspace/scratch/{id}/file",
+   "summary": "Read one file of a scratch workspace",
+   "tag": "Workspace",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/workspace/scratch/{id}/file",
+   "summary": "Save one file of a scratch workspace",
+   "tag": "Workspace",
+   "requestType": "WorkspaceSaveRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/workspace/scratch/{id}/search",
+   "summary": "Search a scratch workspace",
+   "tag": "Workspace",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/workspace/scratch/{id}/tree",
+   "summary": "List one directory of a scratch workspace",
+   "tag": "Workspace",
+   "requestType": "",
+   "auth": "Authenticated"
   },
   {
    "method": "get",

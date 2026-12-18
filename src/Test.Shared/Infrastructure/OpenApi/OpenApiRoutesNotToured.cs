@@ -28,6 +28,10 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "POST employees/{id}/trials"
             } },
+            { "It changes a slice of a plan that waits to be dispatched, which only a Plan stage submits. Services.PlanFit changes one, and E2E.PlanFit checks its refusals.", new string[]
+            {
+                "PUT plans/{id}/slices/{n}/target"
+            } },
             { "A move needs a second employee to move under, and the tour has one. Services.TreeOperations moves one.", new string[]
             {
                 "POST employees/{id}/move"
@@ -35,6 +39,10 @@ namespace Test.Shared.Infrastructure.OpenApi
             { "Only a call of an employee makes the row it reads, and the tour is a person. E2E.Records reads one.", new string[]
             {
                 "GET audit/agents/{id}"
+            } },
+            { "It creates a repository and registers a vessel, which needs a repository host the tour has not configured. E2E.NewRepository calls it.", new string[]
+            {
+                "POST vessels/scaffold"
             } },
             { "Only a call of an employee (assign_work) makes the task it reads, and the tour is a person. Services.AgentTasks reads one.", new string[]
             {

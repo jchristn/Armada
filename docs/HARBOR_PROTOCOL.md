@@ -226,6 +226,7 @@ label the job on the Harbor.
 | `employeeName`, `duty` | The employee and its duty. The Harbor takes them from the launch itself when they are absent here. |
 | `executiveName` | The executive the job works for. The Harbor takes it from the launch itself when it is absent here. |
 | `branchName` | The branch the mission works on. |
+| `workspaceKind` | `Dock`, `Scratch` or `None`: where the mission works (2.0.0). |
 | `conversationId` | The conversation of a conversation turn (also set for its narration and summary turns). |
 | `askQuestion` | The user's question of a conversation turn: its first line, at most 200 characters. |
 
@@ -407,6 +408,20 @@ file of the repository the dock belongs to. After `Provision` the Admiral sends 
 Harbor's paths) for everything else it does with the dock, and `launch` with the dock as the working directory. These
 messages are additive: the Admiral sends them only to a Harbor that advertised `harbor-docks`, so the protocol version
 stays `1.0`.
+
+Scratch workspaces (2.0.0; only with a Harbor that advertises the `harbor-scratch` capability), the directories of missions
+without a repository ([WORKSPACES.md](WORKSPACES.md)):
+
+```
+Admiral -> dock       { requestId, operation: "ProvisionScratch", dockName }
+Harbor  -> dockResult { requestId, success, message, worktreePath, bytesUsed }
+Admiral -> dock       { requestId, operation: "MeasureScratch"|"ReclaimScratch", worktreePath }
+Harbor  -> dockResult { requestId, success, message, worktreePath, bytesUsed }
+```
+
+`dockName` is the workspace's id. The Harbor makes the directory in the `scratch` folder of its docks folder and returns the
+path, and it measures and removes only inside that folder. Files an agent makes there reach the Admiral as artifacts over
+HTTPS, not over the link.
 
 Operations in a vessel's checkout (only with a Harbor that advertises the `harbor-checkouts` capability, which a Harbor
 with `harbor-docks` from this release advertises too):

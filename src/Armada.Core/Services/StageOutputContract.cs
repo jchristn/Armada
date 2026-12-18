@@ -47,7 +47,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// The Architect plan contract version the prompts ask for.
         /// </summary>
-        public const int PlanContractVersion = 4;
+        public const int PlanContractVersion = 5;
 
         /// <summary>
         /// The sentence that ends a Worker-style contract. The rework brief uses it as its closing line.
@@ -80,7 +80,7 @@ namespace Armada.Core.Services
 
         private static readonly Dictionary<string, string> _PlanFieldMeanings = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["contractVersion"] = "Always 4.",
+            ["contractVersion"] = "Always 5.",
             ["requirements"] = "Objective requirement IDs only (for example REQ-1), never \"REQ-1: text\". Keep every ID the objective or Product Manager assigned; otherwise assign one per independent requirement.",
             ["decisions"] = "Atomic resolved rules (compatibility, defaults versus overrides, failure handling). Split compound decisions.",
             ["missions"] = "The slices, in order. A change that fits one slice is one implementation slice and nothing else. With two or more slices, the last one is the integration slice with waitForOtherMissions true.",
@@ -102,7 +102,16 @@ namespace Armada.Core.Services
             ["missions[].ownedPaths"] = "Files or dir/ prefixes this slice may change, relative to the repository root. Required on every implementation slice when the plan has more than one. Slices that can run at the same time never own the same file.",
             ["missions[].readsPaths"] = "Files or dir/ prefixes the slice reads but must not change. A slice never runs beside one that owns a path it reads.",
             ["missions[].branchStrategy"] = "Optional, needs parent: continue or fork.",
-            ["missions[].waitForOtherMissions"] = "True only for a slice that waits for every other slice, such as the final integration."
+            ["missions[].waitForOtherMissions"] = "True only for a slice that waits for every other slice, such as the final integration.",
+            ["missions[].duty"] = "Optional. What the slice is: Build (when left out), Test, Lint, ReviewUsability, Judge, Specify, Record, General or Manage.",
+            ["missions[].employee"] = "Optional. The employee that does the slice, by ID or name, from the employees listed for this plan. It must hold the slice's duty. Left out, the pipeline's employee does it.",
+            ["missions[].captainTarget"] = "Optional. The captain the slice runs on: {\"kind\":\"Captain\",\"captainId\":...}, {\"kind\":\"Login\",\"loginId\":...} or {\"kind\":\"Runtime\",\"runtime\":...,\"model\":...}. Leave it out unless the work needs that captain.",
+            ["missions[].tier"] = "Optional. Economy, Standard or Premium: the cheapest tier whose envelope fits the estimate.",
+            ["missions[].estimate"] = "Optional. {\"files\": files changed, \"steps\": edits, commands and checks, \"contextTokens\": context the slice must read}. The Admiral refuses a slice larger than its employee's envelope before any captain starts.",
+            ["missions[].estimate.files"] = "Files the slice changes or adds, 1 to 1000.",
+            ["missions[].estimate.steps"] = "Steps the slice takes, 1 to 1000.",
+            ["missions[].estimate.contextTokens"] = "Context in tokens the slice must read, 1 to 100000000.",
+            ["missions[].verifier"] = "Optional. The employee that verifies the slice, by ID or name. Never the employee that builds it."
         };
 
         // Example property order: what a reader needs first (title, description) before the checks.
@@ -110,6 +119,7 @@ namespace Armada.Core.Services
         {
             "contractVersion", "requirements", "decisions", "missions",
             "title", "description", "kind", "parent", "ownedPaths", "readsPaths", "branchStrategy", "waitForOtherMissions",
+            "duty", "employee", "captainTarget", "tier", "estimate", "verifier", "files", "steps", "contextTokens",
             "decisionIndexes", "validationCommands", "acceptanceCriteria",
             "id", "requirementIds", "scenario", "expected", "verification", "negativeCases", "negativeCasesNotApplicableReason"
         };
@@ -117,7 +127,16 @@ namespace Armada.Core.Services
         private static readonly HashSet<string> _OmitWhenNull = new HashSet<string>(StringComparer.Ordinal)
         {
             "branchStrategy",
-            "negativeCasesNotApplicableReason"
+            "negativeCasesNotApplicableReason",
+            "duty",
+            "employee",
+            "captainTarget",
+            "tier",
+            "estimate",
+            "verifier",
+            "files",
+            "steps",
+            "contextTokens"
         };
 
         #endregion
@@ -186,6 +205,9 @@ namespace Armada.Core.Services
                     return JudgeVerdictContract(definition);
                 case StageSubmissionKindEnum.Result:
                     return ResultContract(definition);
+                case StageSubmissionKindEnum.Report:
+                case StageSubmissionKindEnum.Triage:
+                    return Heading + "\n" + SubmitHint(definition.OutputContract.Value) + "\n" + NoCodeContracts.For(definition.OutputContract.Value);
                 default:
                     return String.Empty;
             }
@@ -216,7 +238,7 @@ namespace Armada.Core.Services
         public static string RoleSummary(DutyEnum duty)
         {
             DutyDefinition definition = DutyCatalog.For(duty);
-            string opening = "You are an Armada " + definition.BuiltInEmployeeName?.ToLowerInvariant() + " agent. ";
+            string opening = "You are an Armada " + (definition.BuiltInEmployeeName ?? NoCodeContracts.RoleName(duty))?.ToLowerInvariant() + " agent. ";
             IReadOnlyList<string> sections = definition.RequiredSections;
             switch (definition.OutputContract)
             {
@@ -229,13 +251,16 @@ namespace Armada.Core.Services
                 case StageSubmissionKindEnum.Result:
                     return opening + (sections.Count == 0 ? "End" : "Include " + SectionList(sections) + " sections, then end")
                         + " with a standalone " + ResultCompleteLine + " line followed by a brief plain-text summary.";
+                case StageSubmissionKindEnum.Report:
+                case StageSubmissionKindEnum.Triage:
+                    return opening + NoCodeContracts.Summary(definition.OutputContract.Value);
                 default:
                     return "You are an Armada captain executing a mission.";
             }
         }
 
         /// <summary>
-        /// A complete, valid contract v4 plan, serialized from <see cref="ArchitectPlan"/>.
+        /// A complete, valid contract v5 plan, serialized from <see cref="ArchitectPlan"/>.
         /// </summary>
         /// <returns>Indented JSON.</returns>
         public static string ArchitectPlanExample()
@@ -256,6 +281,8 @@ namespace Armada.Core.Services
                         OwnedPaths = new List<string> { "src/widgets/validator", "src/widgets/routes", "tests/widgets/" },
                         ReadsPaths = new List<string> { "src/widgets/model" },
                         WaitForOtherMissions = false,
+                        Duty = "Build",
+                        Estimate = new SliceEstimate { Files = 3, Steps = 8, ContextTokens = 12000 },
                         DecisionIndexes = new List<int> { 1 },
                         ValidationCommands = new List<string> { "make test-widgets" },
                         AcceptanceCriteria = new List<ArchitectAcceptanceCriterion>
@@ -462,6 +489,7 @@ namespace Armada.Core.Services
             Type core = Nullable.GetUnderlyingType(type) ?? type;
             if (core == typeof(int)) return Nullable.GetUnderlyingType(type) != null && path != "contractVersion" ? "integer or null" : "integer";
             if (core == typeof(bool)) return "boolean";
+            if (core.IsClass && core != typeof(string)) return "object or null";
             return "string";
         }
 

@@ -220,6 +220,7 @@ namespace Armada.Server.Mcp.Tools
                         pipeline.Stages = stages;
                     }
 
+                    Armada.Core.Services.Routing.PipelineComposer.SaveIntoCatalog(caller, pipeline);
                     pipeline.LastUpdateUtc = DateTime.UtcNow;
                     CollectionBounds.Validate(pipeline);
                     pipeline = await database.Pipelines.UpdateAsync(pipeline).ConfigureAwait(false);

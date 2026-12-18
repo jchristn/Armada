@@ -104,7 +104,7 @@ namespace Test.Shared.Suites.Services
                     AssertNotContains("[ARMADA:", embeddedPrompt, "architect embedded template");
                     AssertNotContains("[ARMADA:", templateParams["CaptainInstructions"], "architect captain instructions carry no contract");
                     AssertContains(StageOutputContract.For(DutyEnum.Plan), fallbackPrompt, "architect fallback prompt carries the generated contract");
-                    AssertContains("\"contractVersion\": 4", fallbackPrompt, "architect fallback prompt shows a v4 example");
+                    AssertContains("\"contractVersion\": 5", fallbackPrompt, "architect fallback prompt shows a v5 example");
                     AssertNotContains("[ARMADA:MISSION]", fallbackPrompt, "architect fallback prompt shows only the versioned contract");
                     AssertContains("Do not emit [ARMADA:RESULT] or [ARMADA:VERDICT] lines.", fallbackPrompt, "architect fallback prompt should forbid result and verdict lines");
                     AssertContains("Do not emit [ARMADA:RESULT] or [ARMADA:VERDICT] lines.", launchPrompt, "architect launch prompt should forbid result and verdict lines");
@@ -159,7 +159,7 @@ namespace Test.Shared.Suites.Services
                             else if (LegacyPersonaDuties.Matches(employee, LegacyPersonaDuties.Architect))
                             {
                                 AssertContains("armada-plan", prompt, label + " plan contract");
-                                AssertContains("\"contractVersion\": 4", prompt, label + " plan contract version");
+                                AssertContains("\"contractVersion\": 5", prompt, label + " plan contract version");
                             }
                             else
                             {

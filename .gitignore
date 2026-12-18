@@ -3,6 +3,7 @@ obj/
 out/
 installers/
 artifacts/
+!sdk/python/armada_client/api/artifacts/
 *.user
 *.suo
 .vs/

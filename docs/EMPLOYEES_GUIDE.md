@@ -422,7 +422,7 @@ and the structure wrappers):
 
 **Mission Context:**
 `{MissionId}`, `{MissionTitle}`, `{MissionDescription}`, `{MissionEmployee}`, `{Duty}`,
-`{VoyageId}`, `{BranchName}`, `{EmployeePrompt}`, `{SelectedPlaybooksMarkdown}`,
+`{VoyageId}`, `{BranchName}`, `{WorkspaceKind}`, `{EmployeePrompt}`, `{SelectedPlaybooksMarkdown}`,
 `{MissionCommitInstruction}`, `{MissionPushInstruction}`
 
 **Vessel Context:**

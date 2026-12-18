@@ -270,6 +270,11 @@ namespace Armada.Client
         public RetuneClient Retune { get; }
 
         /// <summary>
+        /// Employee envelopes and the fit check of plans.
+        /// </summary>
+        public EnvelopesClient Envelopes { get; }
+
+        /// <summary>
         /// The organization tree and the connections between teams.
         /// </summary>
         public OrganizationClient Organization { get; }
@@ -283,6 +288,21 @@ namespace Armada.Client
         /// The vault: secrets without their values, the reveal, reveal scopes of tokens, and allowed outbound networks.
         /// </summary>
         public SecretsClient Secrets { get; }
+
+        /// <summary>
+        /// Artifacts: files that are not commits (AG-6.9).
+        /// </summary>
+        public ArtifactsClient Artifacts { get; }
+
+        /// <summary>
+        /// Scratch workspaces of missions without a repository (AG-6.8).
+        /// </summary>
+        public ScratchWorkspacesClient ScratchWorkspaces { get; }
+
+        /// <summary>
+        /// Tool servers and their grants.
+        /// </summary>
+        public ToolServersClient ToolServers { get; }
 
         /// <summary>
         /// Agent Cards of employees.
@@ -511,9 +531,13 @@ namespace Armada.Client
             AgentAudit = new AgentAuditClient(_Transport);
             Authority = new AuthorityClient(_Transport);
             Retune = new RetuneClient(_Transport);
+            Envelopes = new EnvelopesClient(_Transport);
             Organization = new OrganizationClient(_Transport);
             Directory = new DirectoryClient(_Transport);
             Secrets = new SecretsClient(_Transport);
+            Artifacts = new ArtifactsClient(_Transport);
+            ScratchWorkspaces = new ScratchWorkspacesClient(_Transport);
+            ToolServers = new ToolServersClient(_Transport);
             AgentCards = new AgentCardsClient(_Transport);
             Manifest = new ManifestClient(_Transport);
             Lineages = new LineagesClient(_Transport);

@@ -184,6 +184,7 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("login.changed", "tenant", false, null, new[] { "loginId", "name", "runtime", "harborId", "kind", "status", "captainId", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("employee.changed", "tenant", false, null, new[] { "employeeId", "name", "kind", "status", "parentEmployeeId", "revisionId", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("employee.hired", "tenant", true, "ArmadaEvent", null, false));
+            events.Add(new WebSocketEventDescriptor("plan.fit", "tenant", true, "ArmadaEvent", null, false));
             events.Add(new WebSocketEventDescriptor("lineage.changed", "tenant", false, null, new[] { "id", "rootLineageId", "state" }, false));
             events.Add(new WebSocketEventDescriptor("task.changed", "tenant", false, null, new[] { "id", "kind", "state", "employeeId", "callerEmployeeId", "lineageId" }, false));
             events.Add(new WebSocketEventDescriptor("peer.changed", "tenant", false, null, new[] { "id", "change", "peerState", "agentState" }, false));
@@ -191,6 +192,7 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("employee.retuned", "tenant", false, null, new[] { "employeeId", "revisionId", "origin", "classes", "effect", "trialId", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("trial.changed", "tenant", false, null, new[] { "trialId", "employeeId", "revisionId", "state", "outcome", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("credential.revealed", "tenant", false, null, new[] { "revealId", "credentialId", "ownerUserId", "revealedByUserId", "reason", "createdUtc" }, false));
+            events.Add(new WebSocketEventDescriptor("artifact.created", "tenant", true, "ArmadaEvent", null, false));
             events.Add(new WebSocketEventDescriptor("secret.revealed", "tenant", false, null, new[] { "revealId", "secretId", "revealedByUserId", "tokenId", "scopedByUserId", "reason", "createdUtc" }, false));
             events.Add(new WebSocketEventDescriptor("account.changed_from_outside", "tenant", false, "ArmadaEvent", null, false));
             events.Add(new WebSocketEventDescriptor("login.renewal_failed", "tenant", false, "ArmadaEvent", null, false));

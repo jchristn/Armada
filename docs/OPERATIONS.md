@@ -253,6 +253,8 @@ fills a disk.
 | Completed voyages, missions, signals, events | `dataRetentionDays` (0 disables) | 30 days |
 | Request history | `requestHistoryRetentionDays` (0 disables); `requestHistoryMaxBodyBytes` caps stored bodies | 30 days; 32 KB per body |
 | Fleet action runs | `fleetActions.runRetentionDays` (1 to 3650) | 30 days |
+| Scratch workspaces ([WORKSPACES.md](WORKSPACES.md)); `scratch.maxBytes` is the size each should stay under | `scratch.retentionDays` (0 to 365), from the day the lineage closes | 7 days; 1 GiB each |
+| [Artifacts](ARTIFACTS.md); `artifacts.maxBytes` and `artifacts.maxBytesPerLineage` cap one file and one lineage | `RetentionDays` of the artifact | kept; 64 MiB each, 1 GiB per lineage |
 | Server rebuild slots | `rebuildSlotRetentionCount` | 3 |
 | Captain log files | `maxLogFileSizeBytes`, `maxLogFileCount` (rotation) | 10 MB, 5 files |
 | Inactive conversations (pinned threads are kept) | `retention.conversationArchiveAfterDays`, `retention.conversationDeleteAfterDays` (0 disables each) | archive after 90 days; never delete |
@@ -685,12 +687,28 @@ work, who may place and release one, and the `guards.*` settings are in [FREEZES
 (`guards.retuneInterval`, `guards.retuneEvidence`, `guards.retuneOscillation`, `guards.shadowReplays`) are in
 [RETUNING.md](RETUNING.md#guards).
 
+## Work breakdown
+
+Plans say who does each slice, and the fit check keeps a slice too large for its employee from being dispatched.
+`armada.plans.fit.total` counts plans by `result`, `armada.plans.slices` is the number of slices in a plan, and
+`armada.envelopes.set.total` counts envelopes set. A plan that fails the check twice fails its Plan stage and puts a note
+in the inbox of the executive that dispatched it. See [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
+
 ## Hiring
 
 People and employees with `Hire` authority add employees from templates (`armada employee hire`, `hire_employee`). The
 guards `guards.treeDepth` (5), `guards.span` (12), `guards.headcount` (50) and `guards.hireRate` (10 a day) bound what
 employees hire: the first two refuse, the last two turn the hire into a hire request a person decides. The template
 library, role files and hire requests are in [HIRING.md](HIRING.md).
+
+## New repositories
+
+`armada vessel scaffold` and the MCP tool `scaffold_vessel` create a repository and register it as a vessel. The Admiral
+uses its `GitHubToken`, which then needs the right to create repositories under the accounts you use. To keep new
+repositories on the Admiral instead, set `scaffolding.localRepositoryRoot` to a directory for bare repositories.
+`scaffolding.templateDirectory` holds the templates, one directory each. A request that failed is in `vessel_scaffolds` with
+its error, and its working copy stays in `scaffolds/` under the data directory. See
+[NEW_REPOSITORIES.md](NEW_REPOSITORIES.md).
 
 ## Stage time
 

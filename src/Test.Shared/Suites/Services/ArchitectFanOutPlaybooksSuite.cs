@@ -59,6 +59,7 @@ namespace Test.Shared.Suites.Services
             IDockService docks = new DockService(logging, db, settings, git);
             CaptainService captains = new CaptainService(logging, db, settings, git, docks);
             MissionService missions = new MissionService(logging, db, settings, docks, captains, git: git);
+            missions.SliceFit = new StubSliceFitSource { Facts = new SliceFitFacts { Files = 2 }, FitsFrom = CaptainTierEnum.Economy };
             missions.OnGetMissionOutput = _ => "```armada-plan\n{\"missions\":[{\"title\":\"Alpha\",\"description\":\"do alpha\"},{\"title\":\"Bravo\",\"description\":\"do bravo\"},{\"title\":\"Charlie\",\"description\":\"do charlie\"}]}\n```\n";
 
             Vessel vessel = await db.Vessels.CreateAsync(new Vessel("fanout-pb", "https://github.com/test/repo.git") { DefaultBranch = "main" }).ConfigureAwait(false);
@@ -94,6 +95,7 @@ namespace Test.Shared.Suites.Services
             List<Mission> judges = all.Where(m => m.EmployeeName == "Judge").ToList();
             AssertEqual(3, slices.Count, "three Worker slices");
             AssertEqual(3, judges.Count, "one Judge per slice");
+            AssertTrue(slices.All(m => m.Tier == CaptainTierEnum.Economy), "each slice goes to the lowest tier that fits (AG-6.4)");
             foreach (Mission stage in slices.Concat(judges))
             {
                 List<MissionPlaybookSnapshot> stored = await db.Playbooks.GetMissionSnapshotsAsync(stage.Id).ConfigureAwait(false);

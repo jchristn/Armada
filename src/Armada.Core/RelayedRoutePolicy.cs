@@ -52,6 +52,7 @@ namespace Armada.Core
             "users",
             "credentials",
             "secrets",
+            "tool-servers",
             "outbound"
         };
 

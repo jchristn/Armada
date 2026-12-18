@@ -31,6 +31,7 @@ namespace Test.Shared.Suites.Services
                 Pure("every_row_decides", "Each row of the table decides for some caller, and every combination of facts has an answer", TestTags.Positive, EveryRowDecides),
                 Pure("rules_hold_for_every_fact", "No facts let an employee do a person's act, change itself, or act with no item and no duty", TestTags.Negative, RulesHold),
                 Pure("every_kind_is_declared", "The sixteen kinds have a row, and a kind with no subject yet cannot be granted", TestTags.Positive, EveryKindIsDeclared),
+                Case("workspace_kinds", "An item that names the Dock kind does not cover Scratch work, and one without a kind covers both", TestTags.Positive, WorkspaceKindsAsync),
                 Case("grant_covers_its_scope", "An item covers a vessel, a fleet or any, and nothing else", TestTags.Positive, GrantCoversItsScopeAsync),
                 Case("choices_need_their_own_kind", "A dispatch that names a pipeline or a captain needs those kinds too", TestTags.Negative, ChoicesNeedTheirOwnKindAsync),
                 Case("hire_limits", "Hiring stops at the headcount, at another duty and under another manager", TestTags.Negative, HireLimitsAsync),
@@ -94,8 +95,21 @@ namespace Test.Shared.Suites.Services
         {
             AssertEqual(String.Join(",", Enum.GetNames<AuthorityKindEnum>()), String.Join(",", AuthorityKindCatalog.Rows.Select(r => r.Kind)), "one row for each kind, in order");
             AssertEqual(16, AuthorityKindCatalog.Rows.Count);
-            AssertEqual("Publish,PostOutward,UseToolServer,SetStandingOrders", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith != null).Select(r => r.Kind)));
+            AssertEqual("Publish,PostOutward,SetStandingOrders", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith != null).Select(r => r.Kind)));
+            AssertEqual("UseToolServer", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.HeldThrough != null).Select(r => r.Kind)), "held through tool grants, not as an item");
             foreach (AuthorityKindDefinition row in AuthorityKindCatalog.Rows) AssertTrue(row.RequiredScopes.All(row.Scopes.Contains), row.Kind + " requires a scope it takes");
+        }
+
+        private static async Task WorkspaceKindsAsync(AuthorityFixture fx)
+        {
+            await fx.GrantAsync(fx.Vp, AuthorityKindEnum.Dispatch, null, new AuthorityScope(AuthorityScopeKindEnum.Vessel, fx.Vessel1.Id));
+            string scratch = JsonHelper.Serialize(new { vesselId = fx.Vessel1.Id, title = "t", workspaceKind = "Scratch" });
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CoveredByItem, await fx.EvaluateAsync(fx.Vp, "create_mission", scratch));
+            await fx.GrantAsync(fx.Director, AuthorityKindEnum.Dispatch, null, new AuthorityScope(AuthorityScopeKindEnum.Vessel, fx.Vessel1.Id), new AuthorityScope(AuthorityScopeKindEnum.WorkspaceKind, "Dock"));
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CoveredByItem, await fx.DispatchAsync(fx.Director, fx.Vessel1.Id));
+            AuthorityDecision kind = await fx.EvaluateAsync(fx.Director, "create_mission", scratch);
+            AssertDecision(AuthorityOutcomeEnum.NeedsApproval, AuthorityReasonEnum.OutOfScope, kind);
+            AssertTrue(kind.MissingScopes.Any(s => s.Kind == AuthorityScopeKindEnum.WorkspaceKind && s.Value == "Scratch"), "the kind it lacks is named");
         }
 
         private static async Task GrantCoversItsScopeAsync(AuthorityFixture fx)

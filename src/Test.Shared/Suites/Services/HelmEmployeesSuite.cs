@@ -158,6 +158,66 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(stub.Requests().Any(r => r.Method == "POST" && r.Path == "/api/v1/missions"), "nothing written");
             }));
 
+            cases.Add(CaseAsync("envelope_show_and_set", "employee envelope show draws both kinds, and set sends the scope and its limits", TestTags.Positive, async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                HelmCliRun run = await RunAsync(stub, "employee", "envelope", "show", "Worker").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                AssertContains("Build on Economy", run.Output, "the configured scope");
+                run = await RunAsync(stub, "employee", "envelope", "set", "Worker", "--duty", "Build", "--tier", "Economy", "--files", "3", "--capability", "tools", "--reason", "Local", "--json").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                RecordedAdmiralRequest sent = stub.Requests().Last(r => r.Method == "PUT");
+                EmployeeEnvelopeRequest body = JsonSerializer.Deserialize<EmployeeEnvelopeRequest>(sent.Body, ArmadaJson.Options)!;
+                AssertEqual("/api/v1/employees/emp_worker/envelopes", sent.Path);
+                AssertEqual(CaptainTierEnum.Economy, body.Tier);
+                AssertEqual(3, body.MaxFiles);
+                AssertEqual("tools", body.Capabilities!.Single());
+            }));
+
+            cases.Add(CaseAsync("envelope_set_needs_a_limit", "employee envelope set without a limit, --accept-measured or --clear is refused and sends nothing", TestTags.Negative, async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                HelmCliRun run = await RunAsync(stub, "employee", "envelope", "set", "Worker", "--duty", "Build").ConfigureAwait(false);
+                AssertEqual(1, run.ExitCode, "refused");
+                AssertFalse(stub.Requests().Any(r => r.Method == "PUT"), "a scope is cleared only when asked");
+                run = await RunAsync(stub, "employee", "envelope", "set", "Worker", "--duty", "Build", "--clear").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+            }));
+
+            cases.Add(CaseAsync("plan_fit_exit_code", "plan fit exits 0 for a plan that fits and 1 for one that does not or cannot be read, so CI can run it", TestTags.Positive, async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "armada-plan-fit-" + Guid.NewGuid().ToString("N") + ".json");
+                try
+                {
+                    await System.IO.File.WriteAllTextAsync(file, "{\n  \"contractVersion\": 5,\n  \"missions\": [ { \"title\": \"One\", \"description\": \"Do\" } ]\n}").ConfigureAwait(false);
+                    PlanFitReport report = new PlanFitReport { Fits = true, Result = SliceFitResultEnum.Fits, Summary = "1 of 1 slice(s) fit." };
+                    stub.Replies["POST /api/v1/plans/fit/preview"] = StubAdmiralReply.Json(ArmadaJson.Serialize(report));
+                    HelmCliRun run = await RunAsync(stub, "plan", "fit", file, "--vessel", "vsl_1").ConfigureAwait(false);
+                    AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                    AssertEqual("vsl_1", Body<PlanFitPreviewRequest>(stub, "/api/v1/plans/fit/preview").VesselId);
+
+                    report.Fits = false;
+                    report.Findings.Add(new PlanSliceFinding { Slice = 1, Field = "missions[1].estimate", Code = PlanSliceFindingCodeEnum.TooLarge, Message = "too large" });
+                    stub.Replies["POST /api/v1/plans/fit/preview"] = StubAdmiralReply.Json(ArmadaJson.Serialize(report));
+                    run = await RunAsync(stub, "plan", "fit", file).ConfigureAwait(false);
+                    AssertEqual(1, run.ExitCode, "does not fit");
+                    AssertContains("missions[1].estimate", run.StandardError + run.Output, "the slice and the field");
+                    AssertEqual(1, (await RunAsync(stub, "plan", "fit", file, "--json").ConfigureAwait(false)).ExitCode, "JSON keeps the exit code");
+
+                    int sent = stub.Requests().Count;
+                    await System.IO.File.WriteAllTextAsync(file, "{\n  \"contractVersion\": 5,\n  \"mission\": []\n}").ConfigureAwait(false);
+                    run = await RunAsync(stub, "plan", "fit", file).ConfigureAwait(false);
+                    AssertEqual(1, run.ExitCode, "an unknown field");
+                    AssertContains("line 3", (run.StandardError + run.Output).ToLowerInvariant(), "its line");
+                    AssertEqual(sent, stub.Requests().Count, "nothing sent");
+                }
+                finally
+                {
+                    System.IO.File.Delete(file);
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Helm employee and organization commands", cases: cases);
         }
 
@@ -195,6 +255,10 @@ namespace Test.Shared.Suites.Services
             };
             stub.Replies["GET /api/v1/employees/emp_worker/revisions/1"] = StubAdmiralReply.Json(ArmadaJson.Serialize(first));
             stub.Replies["POST /api/v1/employees/emp_worker/revisions/1/rollback"] = StubAdmiralReply.Json(ArmadaJson.Serialize(worker));
+            EmployeeEnvelopeView envelopes = new EmployeeEnvelopeView { EmployeeId = worker.Id, EmployeeName = worker.Name };
+            envelopes.Configured.Add(new EmployeeEnvelope { EmployeeId = worker.Id, Duty = DutyEnum.Build, Tier = CaptainTierEnum.Economy, MaxFiles = 3 });
+            stub.Replies["GET /api/v1/employees/emp_worker/envelopes"] = StubAdmiralReply.Json(ArmadaJson.Serialize(envelopes));
+            stub.Replies["PUT /api/v1/employees/emp_worker/envelopes"] = StubAdmiralReply.Json(ArmadaJson.Serialize(envelopes));
             return stub;
         }
 

@@ -306,6 +306,16 @@ namespace Armada.Core.Database
         public IAgentTaskMethods AgentTasks { get; protected set; } = null!;
 
         /// <summary>
+        /// Fan-outs of agent tasks.
+        /// </summary>
+        public IAgentTaskFanOutMethods AgentTaskFanOuts { get; protected set; } = null!;
+
+        /// <summary>
+        /// Vessel scaffolds: new repositories the Admiral creates and registers.
+        /// </summary>
+        public IVesselScaffoldMethods VesselScaffolds { get; protected set; } = null!;
+
+        /// <summary>
         /// The agent audit.
         /// </summary>
         public IAgentActMethods AgentActs { get; protected set; } = null!;
@@ -470,6 +480,24 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Employee envelopes (AG-6.1).
+        /// </summary>
+        public IEmployeeEnvelopeMethods EmployeeEnvelopes
+        {
+            get => _EmployeeEnvelopes;
+            protected set => _EmployeeEnvelopes = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Plan slices (AG-6.2, AG-6.3).
+        /// </summary>
+        public IPlanSliceMethods PlanSlices
+        {
+            get => _PlanSlices;
+            protected set => _PlanSlices = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Secrets in the vault (AG-4.1).
         /// </summary>
         public ISecretMethods VaultSecrets
@@ -484,9 +512,29 @@ namespace Armada.Core.Database
         public ISecretRevealScopeMethods SecretRevealScopes { get; protected set; } = null!;
 
         /// <summary>
+        /// Scratch workspaces (AG-6.8).
+        /// </summary>
+        public IScratchWorkspaceMethods ScratchWorkspaces { get; protected set; } = null!;
+
+        /// <summary>
+        /// Artifacts (AG-6.9).
+        /// </summary>
+        public IArtifactMethods Artifacts { get; protected set; } = null!;
+
+        /// <summary>
         /// The private networks a tenant's outbound requests may reach (AG-4.3).
         /// </summary>
         public IOutboundAllowedNetworkMethods OutboundAllowedNetworks { get; protected set; } = null!;
+
+        /// <summary>
+        /// Registered tool servers (AG-6.10).
+        /// </summary>
+        public IToolServerMethods ToolServers { get; protected set; } = null!;
+
+        /// <summary>
+        /// The tool servers employees hold (AG-6.10).
+        /// </summary>
+        public IEmployeeToolGrantMethods EmployeeToolGrants { get; protected set; } = null!;
 
         /// <summary>
         /// Employee templates: the job descriptions an employee is hired from.
@@ -1055,6 +1103,8 @@ namespace Armada.Core.Database
         private IEmployeeSkillMethods _EmployeeSkills = null!;
         private IAgentCardOverrideMethods _AgentCardOverrides = null!;
         private ITeamConnectionMethods _TeamConnections = null!;
+        private IEmployeeEnvelopeMethods _EmployeeEnvelopes = null!;
+        private IPlanSliceMethods _PlanSlices = null!;
         private ISecretMethods _VaultSecrets = null!;
         private IEmployeeTemplateMethods _EmployeeTemplates = null!;
         private IA2APeerMethods _A2APeers = null!;

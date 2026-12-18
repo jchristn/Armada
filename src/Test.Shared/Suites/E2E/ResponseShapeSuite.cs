@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.E2E
         {
             ["GET /openapi.json"] = "OpenAPI document: one entry per registered route, defined in code",
             ["GET /swagger"] = "API document viewer (HTML)",
+            ["GET /api/v1/artifacts/{id}/content"] = "Artifact download (the stored bytes)",
             ["GET /api/v1/backup"] = "Backup archive download (ZIP stream)",
         };
 

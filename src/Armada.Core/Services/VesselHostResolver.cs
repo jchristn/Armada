@@ -121,6 +121,30 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// A directory Armada made that belongs to no vessel (a scratch workspace, AG-6.8), on the Admiral or on a connected
+        /// Harbor. The path is always one Armada recorded, never one a caller sent.
+        /// </summary>
+        /// <param name="standIn">The vessel that stands in for the directory.</param>
+        /// <param name="harborId">Harbor that has the directory, or null for the Admiral host.</param>
+        /// <param name="path">The directory.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The host.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when standIn or path is null.</exception>
+        /// <exception cref="DirectoryNotFoundException">Thrown when the directory does not exist on the Admiral host.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the Harbor is not connected.</exception>
+        public async Task<VesselHost> AtDirectoryAsync(Vessel standIn, string? harborId, string path, CancellationToken token = default)
+        {
+            if (standIn == null) throw new ArgumentNullException(nameof(standIn));
+            if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            standIn.WorkingDirectory = path;
+            if (String.IsNullOrEmpty(harborId)) return Local(standIn, _Logging);
+            Harbor? harbor = await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
+            if (harbor == null || Harbors == null || !Harbors.IsConnected(harborId))
+                throw new InvalidOperationException("Harbor " + (harbor?.Name ?? harborId) + " has this directory and is not connected.");
+            return ForHarbor(standIn, Harbors, harbor, path, HarborRepositorySourceEnum.None);
+        }
+
+        /// <summary>
         /// The Admiral host when the vessel's working directory exists on it; otherwise the error a resolver without Harbor
         /// connections reports. For callers that run without Harbor delegation.
         /// </summary>

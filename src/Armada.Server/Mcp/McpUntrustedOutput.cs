@@ -63,6 +63,9 @@ namespace Armada.Server.Mcp
                     if (String.Equals(chunk.Encoding, "utf-8", StringComparison.OrdinalIgnoreCase))
                         chunk.Content = UntrustedContent.WrapPart(UntrustedSourceEnum.BlackBoxEvidence, chunk.Content, chunk.Name);
                     return chunk;
+                case ArtifactText artifact:
+                    if (!String.IsNullOrEmpty(artifact.Text)) artifact.Text = UntrustedContent.WrapPart(UntrustedSourceEnum.Artifact, artifact.Text, artifact.Artifact.Name);
+                    return artifact;
                 case BlackBoxDigest digest:
                     digest.Reason = Evidence(digest.Reason);
                     return digest;

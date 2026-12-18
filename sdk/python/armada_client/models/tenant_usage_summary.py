@@ -29,6 +29,8 @@ _WIRE_NAMES = camel_names(
     "VoyagesInRange",
     "InputTokensInRange",
     "OutputTokensInRange",
+    "ArtifactStorageBytes",
+    "ScratchStorageBytes",
 )
 
 
@@ -53,6 +55,8 @@ class TenantUsageSummary:
         voyages_in_range (int):
         input_tokens_in_range (int):
         output_tokens_in_range (int):
+        artifact_storage_bytes (int):
+        scratch_storage_bytes (int):
     """
 
     tenant_id: str
@@ -72,6 +76,8 @@ class TenantUsageSummary:
     voyages_in_range: int
     input_tokens_in_range: int
     output_tokens_in_range: int
+    artifact_storage_bytes: int
+    scratch_storage_bytes: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -109,6 +115,10 @@ class TenantUsageSummary:
 
         output_tokens_in_range = self.output_tokens_in_range
 
+        artifact_storage_bytes = self.artifact_storage_bytes
+
+        scratch_storage_bytes = self.scratch_storage_bytes
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -130,6 +140,8 @@ class TenantUsageSummary:
                 "VoyagesInRange": voyages_in_range,
                 "InputTokensInRange": input_tokens_in_range,
                 "OutputTokensInRange": output_tokens_in_range,
+                "ArtifactStorageBytes": artifact_storage_bytes,
+                "ScratchStorageBytes": scratch_storage_bytes,
             }
         )
 
@@ -172,6 +184,10 @@ class TenantUsageSummary:
 
         output_tokens_in_range = d.pop("OutputTokensInRange")
 
+        artifact_storage_bytes = d.pop("ArtifactStorageBytes")
+
+        scratch_storage_bytes = d.pop("ScratchStorageBytes")
+
         tenant_usage_summary = cls(
             tenant_id=tenant_id,
             from_utc=from_utc,
@@ -190,6 +206,8 @@ class TenantUsageSummary:
             voyages_in_range=voyages_in_range,
             input_tokens_in_range=input_tokens_in_range,
             output_tokens_in_range=output_tokens_in_range,
+            artifact_storage_bytes=artifact_storage_bytes,
+            scratch_storage_bytes=scratch_storage_bytes,
         )
 
         tenant_usage_summary.additional_properties = d

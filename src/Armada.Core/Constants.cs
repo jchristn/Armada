@@ -817,6 +817,16 @@ namespace Armada.Core
         public static readonly string AgentTaskEventIdPrefix = "tke_";
 
         /// <summary>
+        /// ID prefix for fan-outs: several assignments made in one act of assign_work, joined by a policy.
+        /// </summary>
+        public static readonly string AgentTaskFanOutIdPrefix = "tfo_";
+
+        /// <summary>
+        /// ID prefix for vessel scaffolds: a new repository that the Admiral creates, pushes and registers as a vessel.
+        /// </summary>
+        public static readonly string VesselScaffoldIdPrefix = "vsf_";
+
+        /// <summary>
         /// ID prefix for team connections (AG-3.11).
         /// </summary>
         public static readonly string TeamConnectionIdPrefix = "tcn_";
@@ -825,6 +835,11 @@ namespace Armada.Core
         /// ID prefix for secrets in the vault (AG-4.1).
         /// </summary>
         public static readonly string SecretIdPrefix = "sec_";
+
+        /// <summary>
+        /// ID prefix for registered tool servers (AG-6.10).
+        /// </summary>
+        public static readonly string ToolServerIdPrefix = "tls_";
 
         /// <summary>
         /// ID prefix for applies of an organization manifest.
@@ -860,6 +875,16 @@ namespace Armada.Core
         /// ID prefix of one employee or duty a peer may ask for.
         /// </summary>
         public static readonly string PeerScopeIdPrefix = "aps_";
+
+        /// <summary>
+        /// ID prefix for scratch workspaces (AG-6.8).
+        /// </summary>
+        public static readonly string ScratchWorkspaceIdPrefix = "swk_";
+
+        /// <summary>
+        /// ID prefix for artifacts (AG-6.9).
+        /// </summary>
+        public static readonly string ArtifactIdPrefix = "atf_";
 
         /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.

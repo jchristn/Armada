@@ -48,7 +48,8 @@ def sync(
 ) -> Pipeline:
     """Update a pipeline
 
-     Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null
+     Updates an existing pipeline by name. Updating a composed pipeline as a person saves it into the
+    catalog, renamed when Name is sent. MaxArchitectSlices (R17-5.2) is changed only when sent: null
     clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices
     (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20
     limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member
@@ -79,7 +80,8 @@ async def asyncio(
 ) -> Pipeline:
     """Update a pipeline
 
-     Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null
+     Updates an existing pipeline by name. Updating a composed pipeline as a person saves it into the
+    catalog, renamed when Name is sent. MaxArchitectSlices (R17-5.2) is changed only when sent: null
     clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices
     (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20
     limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member

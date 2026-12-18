@@ -12,7 +12,8 @@ work, or replayed against finished work, before it is used for everything.
 | `Duties` | The duties it is picked for |
 | `Routing` | Default captain, captain priorities, tier-up ladder, selection strategy, availability and exhaustion policy, first-response timeout, stage budget and overrun action |
 | `Skills` | The skills attached to it. Not available yet: a retune that names skills is refused |
-| `Tools`, `StandingOrder`, `WakeTuning`, `Envelope` | Reserved for later 2.0.0 work; nothing writes them yet |
+| `Envelope` | The largest task it does reliably. Set with `set_employee_envelope`, not with a retune; see [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md) |
+| `Tools`, `StandingOrder`, `WakeTuning` | Reserved for later 2.0.0 work; nothing writes them yet |
 
 New instructions become a prompt template of the employee's own, named `employee.<id>.r<revision>`, so a rollback brings
 the text back too.

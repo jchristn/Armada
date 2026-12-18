@@ -132,6 +132,19 @@ namespace Armada.Core.Models
         public MissionModeEnum Mode { get; set; } = MissionModeEnum.Implementation;
 
         /// <summary>
+        /// Where the mission works (AG-6.7): a Dock (a git worktree of its vessel, the default), a Scratch directory, or
+        /// None (the work is done through tools). Only a Dock needs a vessel, and only a Dock lands: a mission of the other
+        /// two kinds finishes when its output contract is met.
+        /// </summary>
+        public WorkspaceKindEnum WorkspaceKind { get; set; } = WorkspaceKindEnum.Dock;
+
+        /// <summary>
+        /// How a Scratch workspace is prepared (AG-6.8), read when the mission is created and kept on its scratch workspace
+        /// record, not on the mission. Null for an empty scratch directory, and ignored for the other kinds.
+        /// </summary>
+        public ScratchWorkspaceRequest? Workspace { get; set; } = null;
+
+        /// <summary>
         /// Mission priority (lower is higher priority).
         /// </summary>
         public int Priority { get; set; } = 100;

@@ -27,6 +27,9 @@ _WIRE_NAMES = camel_names(
     "MaxPeerTasksPerHour",
     "MaxConcurrentMissions",
     "RetentionDays",
+    "MaxArtifactStorageBytes",
+    "MaxScratchStorageBytes",
+    "MaxToolServers",
 )
 
 
@@ -48,6 +51,9 @@ class TenantEntitlements:
         max_peer_tasks_per_hour (int | None | Unset):
         max_concurrent_missions (int | None | Unset):
         retention_days (int | None | Unset):
+        max_artifact_storage_bytes (int | None | Unset):
+        max_scratch_storage_bytes (int | None | Unset):
+        max_tool_servers (int | None | Unset):
     """
 
     tenant_id: str
@@ -64,6 +70,9 @@ class TenantEntitlements:
     max_peer_tasks_per_hour: int | None | Unset = UNSET
     max_concurrent_missions: int | None | Unset = UNSET
     retention_days: int | None | Unset = UNSET
+    max_artifact_storage_bytes: int | None | Unset = UNSET
+    max_scratch_storage_bytes: int | None | Unset = UNSET
+    max_tool_servers: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -143,6 +152,24 @@ class TenantEntitlements:
         else:
             retention_days = self.retention_days
 
+        max_artifact_storage_bytes: int | None | Unset
+        if isinstance(self.max_artifact_storage_bytes, Unset):
+            max_artifact_storage_bytes = UNSET
+        else:
+            max_artifact_storage_bytes = self.max_artifact_storage_bytes
+
+        max_scratch_storage_bytes: int | None | Unset
+        if isinstance(self.max_scratch_storage_bytes, Unset):
+            max_scratch_storage_bytes = UNSET
+        else:
+            max_scratch_storage_bytes = self.max_scratch_storage_bytes
+
+        max_tool_servers: int | None | Unset
+        if isinstance(self.max_tool_servers, Unset):
+            max_tool_servers = UNSET
+        else:
+            max_tool_servers = self.max_tool_servers
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -175,6 +202,12 @@ class TenantEntitlements:
             field_dict["MaxConcurrentMissions"] = max_concurrent_missions
         if retention_days is not UNSET:
             field_dict["RetentionDays"] = retention_days
+        if max_artifact_storage_bytes is not UNSET:
+            field_dict["MaxArtifactStorageBytes"] = max_artifact_storage_bytes
+        if max_scratch_storage_bytes is not UNSET:
+            field_dict["MaxScratchStorageBytes"] = max_scratch_storage_bytes
+        if max_tool_servers is not UNSET:
+            field_dict["MaxToolServers"] = max_tool_servers
 
         return field_dict
 
@@ -293,6 +326,33 @@ class TenantEntitlements:
 
         retention_days = _parse_retention_days(d.pop("RetentionDays", UNSET))
 
+        def _parse_max_artifact_storage_bytes(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_artifact_storage_bytes = _parse_max_artifact_storage_bytes(d.pop("MaxArtifactStorageBytes", UNSET))
+
+        def _parse_max_scratch_storage_bytes(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_scratch_storage_bytes = _parse_max_scratch_storage_bytes(d.pop("MaxScratchStorageBytes", UNSET))
+
+        def _parse_max_tool_servers(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_tool_servers = _parse_max_tool_servers(d.pop("MaxToolServers", UNSET))
+
         tenant_entitlements = cls(
             tenant_id=tenant_id,
             last_update_utc=last_update_utc,
@@ -308,6 +368,9 @@ class TenantEntitlements:
             max_peer_tasks_per_hour=max_peer_tasks_per_hour,
             max_concurrent_missions=max_concurrent_missions,
             retention_days=retention_days,
+            max_artifact_storage_bytes=max_artifact_storage_bytes,
+            max_scratch_storage_bytes=max_scratch_storage_bytes,
+            max_tool_servers=max_tool_servers,
         )
 
         tenant_entitlements.additional_properties = d

@@ -89,6 +89,14 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> TransitionAsync(AgentTask task, string? text, CancellationToken token = default);
 
         /// <summary>
+        /// The branches of a fan-out, oldest first.
+        /// </summary>
+        /// <param name="fanOutId">Fan-out id (tfo_).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The tasks.</returns>
+        Task<List<AgentTask>> EnumerateByFanOutAsync(string fanOutId, CancellationToken token = default);
+
+        /// <summary>
         /// The history of a task, oldest first.
         /// </summary>
         /// <param name="taskId">Task id.</param>

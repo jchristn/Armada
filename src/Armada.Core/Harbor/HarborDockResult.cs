@@ -50,6 +50,11 @@ namespace Armada.Core.Harbor
         /// </summary>
         public string? HeadCommit { get; set; } = null;
 
+        /// <summary>
+        /// Bytes under a scratch workspace (ProvisionScratch and MeasureScratch), or null.
+        /// </summary>
+        public long? BytesUsed { get; set; } = null;
+
         #endregion
     }
 }

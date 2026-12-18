@@ -113,7 +113,7 @@ namespace Test.Shared.Suites.Services
                     // Only the names of 1.x imply a duty: the upgrade reads them, and a persona with any other name is custom.
                     bool named = e.Duty <= DutyEnum.Record;
                     AssertEqual(named ? e.Duty : DutyEnum.General, DutyResolver.OfName(e.EmployeeName), "the duty the name implies");
-                    if (e.Duty != DutyEnum.General) AssertEqual(e.EmployeeName, row.BuiltInEmployeeName, "built-in employee");
+                    if (named && e.Duty != DutyEnum.General) AssertEqual(e.EmployeeName, row.BuiltInEmployeeName, "built-in employee");
 
                     AssertEqual(e.ContractSha256, Sha256(StageOutputContract.For(e.Duty)), "output contract: " + StageOutputContract.For(e.Duty));
                     AssertEqual(e.Sections, String.Join("|", StageOutputContract.RequiredSections(e.Duty)), "required sections");
@@ -141,7 +141,7 @@ namespace Test.Shared.Suites.Services
                     WorkerEnvelopeRules.EnsurePromptSection("prompt", e.Duty, "section", out bool appended);
                     AssertEqual(!e.HasFileLimit, appended, "a plan or verdict prompt always carries the envelope");
 
-                    AssertEqual("Dock", String.Join(",", row.WorkspaceKinds), "1.8.0 runs every mission in a dock");
+                    AssertEqual(e.Workspaces, String.Join(",", row.WorkspaceKinds), "the workspace kinds of a mission duty (AG-6.7)");
                     AssertEqual(DutyRunKindEnum.Mission, row.RunsAs, "runs as a mission");
                 }));
             }
@@ -348,6 +348,30 @@ namespace Test.Shared.Suites.Services
                 EmployeeName = "Chief Executive",
                 RunsAsTurn = true,
                 FallbackPromptSha256 = "8ec3272ed719a4134681ea27244abc84d10517b64f87434d68dbb1e278e271d5"
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Research,
+                EmployeeName = "Researcher",
+                ContractSha256 = "3a5ce87207cbec103b38108f3885b8c83577c80678f9b7dc533651b19d04ef5e",
+                RoleSummarySha256 = "c1090ad914d40baa039788977bc7ce4a162a0ff4ebf8976f19d4db464fb0d83a",
+                FallbackPromptSha256 = "643f81800b21cf460bfe555cb931eccd700206cf85409c7385f0838b28e0d684",
+                OwnTools = "armada_submit_report",
+                Submits = StageSubmissionKindEnum.Report,
+                Template = "employee.researcher",
+                Workspaces = "Scratch,None,Dock"
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Triage,
+                EmployeeName = "Triager",
+                ContractSha256 = "811c0bd4195b654648fadba82d585f154e5deec950ff44b155b2ac0d3995f2a0",
+                RoleSummarySha256 = "be832fd06dab9c9d7f81ae3428d6d0dac78654ba03b4b1bf54a941a7cb98937e",
+                FallbackPromptSha256 = "29fdf3f5b059bbee38a14311062e709894d02856c21539f75a2fb2b089ac9039",
+                OwnTools = "armada_submit_triage",
+                Submits = StageSubmissionKindEnum.Triage,
+                Template = "employee.triager",
+                Workspaces = "None,Scratch"
             }
         };
 

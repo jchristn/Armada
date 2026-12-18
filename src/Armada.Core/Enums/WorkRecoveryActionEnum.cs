@@ -62,6 +62,13 @@ namespace Armada.Core.Enums
         /// Nothing to do for this situation.
         /// </summary>
         [EnumMember(Value = "NoAction")]
-        NoAction
+        NoAction,
+
+        /// <summary>
+        /// Complete a mission that has no dock (workspace kind Scratch or None): its run finished, and there is no branch to
+        /// preserve and nothing to land (AG-6.7).
+        /// </summary>
+        [EnumMember(Value = "FinishWithoutLanding")]
+        FinishWithoutLanding
     }
 }

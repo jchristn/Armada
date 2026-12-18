@@ -67,6 +67,7 @@ namespace Armada.Server.Mcp.Tools
                         employee = new { type = "string", description = "Employee ID or name" },
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty" },
                         vesselId = new { type = "string", description = "Only stages on this vessel" },
+                        workspaceKind = new { type = "string", @enum = Enum.GetNames<WorkspaceKindEnum>(), description = "Only stages that worked in this kind of workspace" },
                         windowDays = new { type = "integer", description = "Window length in days (1-365, default 30)" },
                         windowMissions = new { type = "integer", description = "Window length in missions (1-500, default 50)" }
                     },
@@ -82,6 +83,7 @@ namespace Armada.Server.Mcp.Tools
                         Employee = request.Employee,
                         Duty = request.Duty,
                         VesselId = request.VesselId,
+                        WorkspaceKind = request.WorkspaceKind,
                         WindowDays = request.WindowDays,
                         WindowMissions = request.WindowMissions
                     };

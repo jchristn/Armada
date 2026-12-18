@@ -86,6 +86,44 @@ namespace Armada.Core.Models
         [JsonPropertyName("workerEnvelope")]
         public WorkerEnvelope? WorkerEnvelope { get; set; } = null;
 
+        /// <summary>
+        /// Contract v5: the duty of the slice (Build when left out), for example Build, Test or Judge.
+        /// </summary>
+        [JsonPropertyName("duty")]
+        public string? Duty { get; set; } = null;
+
+        /// <summary>
+        /// Contract v5: the employee that does the slice, by ID (emp_ prefix) or name. Left out, the stage's employee
+        /// resolution chooses, as in a v4 plan.
+        /// </summary>
+        [JsonPropertyName("employee")]
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Contract v5: the captain the slice runs on (kind Captain, Login or Runtime, with captainId, loginId or runtime,
+        /// and an optional model). It becomes the mission's captain target.
+        /// </summary>
+        [JsonPropertyName("captainTarget")]
+        public CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
+        /// Contract v5: the tier of captain, Economy, Standard or Premium.
+        /// </summary>
+        [JsonPropertyName("tier")]
+        public string? Tier { get; set; } = null;
+
+        /// <summary>
+        /// Contract v5: how large the slice is expected to be.
+        /// </summary>
+        [JsonPropertyName("estimate")]
+        public SliceEstimate? Estimate { get; set; } = null;
+
+        /// <summary>
+        /// Contract v5: the employee that verifies the slice, by ID or name. Never the one that builds it.
+        /// </summary>
+        [JsonPropertyName("verifier")]
+        public string? Verifier { get; set; } = null;
+
         #endregion
     }
 }

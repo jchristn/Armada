@@ -63,9 +63,43 @@ namespace Armada.Core.Services
         public Func<string, string?>? OnPeekMissionOutput { get; set; }
 
         /// <summary>
+        /// The outbound address policy the LinksResolve output check asks links through, or null to leave that check out
+        /// (AG-6.13).
+        /// </summary>
+        public IOutboundAddressPolicy? OutboundPolicy
+        {
+            get => _OutboundPolicy;
+            set
+            {
+                _OutboundPolicy = value;
+                BuildOutputChecks();
+            }
+        }
+
+        /// <summary>
+        /// Says whether an artifact exists, for the ArtifactPresent output check, or null to leave that check out (AG-6.13).
+        /// The artifacts of AG-6.9 set it.
+        /// </summary>
+        public IStageArtifactLookup? ArtifactLookup
+        {
+            get => _ArtifactLookup;
+            set
+            {
+                _ArtifactLookup = value;
+                BuildOutputChecks();
+            }
+        }
+
+        /// <summary>
         /// Optional callback invoked when a mission enters an approval-required review state.
         /// </summary>
         public Action<Mission>? OnReviewRequested { get; set; }
+
+        /// <summary>
+        /// Called when a Scratch or None mission is settled as Complete. No landing handler runs for it, so this is how live
+        /// clients and the work waiting on it hear of it. Null skips it.
+        /// </summary>
+        public Action<Mission>? OnFinishedWithoutLanding { get; set; }
 
         /// <summary>
         /// Optional gate consulted before a mission is assigned to the selected captain. Returns true to allow
@@ -92,6 +126,11 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The fit check of plans (AG-6.3), shared with the server's routes and tools.
+        /// </summary>
+        public PlanFitService PlanFit => _Context.PlanFit;
+
+        /// <summary>
         /// Runtime login facts routing consults (signed out, cooldown, concurrent missions per login, API-key spend).
         /// Defaults to <see cref="NoRuntimeLoginRoutingFacts"/>, which imposes no constraint (1.5.0 behavior). Setting
         /// null restores the default.
@@ -100,6 +139,17 @@ namespace Armada.Core.Services
         {
             get => _Context.RuntimeLoginFacts;
             set => _Context.RuntimeLoginFacts = value ?? NoRuntimeLoginRoutingFacts.Instance;
+        }
+
+        /// <summary>
+        /// Estimates and fit results of slices, recorded on each selection decision (AG-6.5). The stored plan slices
+        /// and the employees' envelopes by default.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
+        public Armada.Core.Services.Routing.ISliceFitSource SliceFit
+        {
+            get => _Context.SliceFit;
+            set => _Context.SliceFit = value ?? throw new ArgumentNullException(nameof(SliceFit));
         }
 
         /// <summary>
@@ -112,11 +162,28 @@ namespace Armada.Core.Services
         /// <summary>Optional placement preserving the verified usage credential host; existing branch and permission rules remain authoritative.</summary>
         public Func<Mission, Captain, Vessel, string, Task<DockPlacement>>? ResolveUsageDockPlacementAsync { get; set; }
 
+        /// <summary>Where a captain would run a mission that needs no repository (workspace kind Scratch or None, AG-6.8), or null to use the Admiral.</summary>
+        public Func<Mission, Captain, Task<DockPlacement>>? ResolveScratchPlacementAsync { get; set; }
+
         /// <summary>
         /// Where docks live. Operations on a Harbor-hosted dock (instruction files, git, the Definition-of-Done gate) run
         /// on its Harbor through this; without it every dock is treated as local.
         /// </summary>
-        public DockHostResolver? DockHosts { get; set; }
+        public DockHostResolver? DockHosts
+        {
+            get => _DockHosts;
+            set
+            {
+                _DockHosts = value;
+                if (_Context.ScratchWorkspaces != null)
+                    _Context.ScratchWorkspaces.Harbors = value?.Harbors == null ? null : new HarborDockClient(value.Harbors);
+            }
+        }
+
+        /// <summary>
+        /// Scratch workspaces (AG-6.8). The server shares this instance with its routes, tools and maintenance loop.
+        /// </summary>
+        public ScratchWorkspaceService ScratchWorkspaces => _Context.ScratchWorkspaces;
 
         /// <summary>
         /// Mission status transitions (RS-3.5). The server shares one instance across services; a standalone service gets
@@ -179,6 +246,9 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private readonly MissionServiceContext _Context = new MissionServiceContext();
+        private DockHostResolver? _DockHosts = null;
+        private IOutboundAddressPolicy? _OutboundPolicy = null;
+        private IStageArtifactLookup? _ArtifactLookup = null;
 
         /// <summary>
         /// The mission services and the state they share. Internal so tests can reach a service or replace the local
@@ -281,6 +351,11 @@ namespace Armada.Core.Services
             BuildServices();
         }
 
+        private void BuildOutputChecks()
+        {
+            _Context.StageOutputCheckRunner = new StageOutputCheckRunner(_Database, _Logging, _OutboundPolicy, _ArtifactLookup);
+        }
+
         private void BuildServices()
         {
             _Context.AdmissionResults = _AdmissionResults;
@@ -300,6 +375,7 @@ namespace Armada.Core.Services
             _Context.LocalFiles = new LocalDockFileSystem();
             _Context.Logging = _Logging;
             _Context.Lineages = new LineageContext(_Database, _Settings, _Logging);
+            _Context.ScratchWorkspaces = new ScratchWorkspaceService(_Database, _Settings, _Logging);
             _Context.Pass = _Pass;
             _Context.PromptTemplates = _PromptTemplates;
             _Context.Settings = _Settings;
@@ -328,10 +404,13 @@ namespace Armada.Core.Services
             _Context.MissionUsageSelector = new MissionUsageSelector(this, _Context);
             _Context.MissionWaitCoordinator = new MissionWaitCoordinator(this, _Context);
             _Context.ArchitectSizingService = new ArchitectSizingService(_Context);
+            _Context.SliceFit = new Armada.Core.Services.Routing.PlanSliceFitSource(_Context.Database);
+            _Context.PlanFit = new PlanFitService(_Context.Database, _Context.Settings.Concurrency.MaxHierarchyDepth);
             _Context.PromptSizeRecorder = new PromptSizeRecorder(_Context.Database, _Context.Logging);
             _Context.OutputRepairService = new OutputRepairService(this, _Context);
             _Context.EmployeePriorityPreviewService = new EmployeePriorityPreviewService(_Context);
             _Context.StageCheckRunner = new StageCheckRunner(this, _Context);
+            BuildOutputChecks();
             _Context.StageCompletionHandler = new StageCompletionHandler(this, _Context);
             _Context.WorkerEnvelopeService = new WorkerEnvelopeService(this, _Context);
         }
@@ -386,6 +465,10 @@ namespace Armada.Core.Services
         /// <inheritdoc />
         public Task<DispatchCapacity> ReadDispatchCapacityAsync(CancellationToken token = default)
             => _Context.MissionDispatchPass.ReadDispatchCapacityAsync(token);
+
+        /// <inheritdoc />
+        public Task<bool> FinishWithoutLandingAsync(Mission mission, CancellationToken token = default)
+            => _Context.StageCompletionHandler.FinishWithoutLandingAsync(mission, token);
 
         /// <inheritdoc />
         public Task<bool> TryAssignAsync(Mission mission, Vessel vessel, CancellationToken token = default)
@@ -651,6 +734,22 @@ namespace Armada.Core.Services
             try
             {
                 await _Context.StageCompletionHandler.HandleCompletionCoreAsync(captain, missionId, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _CompletionRuns.Exit(missionId);
+            }
+        }
+
+        /// <summary>
+        /// Run the handoff of an approved stage as its completion, so that recovery does not run the same handoff beside it.
+        /// </summary>
+        internal async Task RunHandoffAsync(string missionId, Func<Task> handoff)
+        {
+            _CompletionRuns.Enter(missionId);
+            try
+            {
+                await handoff().ConfigureAwait(false);
             }
             finally
             {

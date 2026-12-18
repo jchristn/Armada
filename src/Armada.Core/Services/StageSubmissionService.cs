@@ -1,6 +1,7 @@
 namespace Armada.Core.Services
 {
     using System;
+    using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -72,6 +73,16 @@ namespace Armada.Core.Services
             {
                 result.Errors = check.Errors;
                 result.Message = "Not stored. Fix every error and call " + StageSubmissionTools.ToolFor(kind) + " again with the complete submission.";
+                return result;
+            }
+
+            // AG-6.13: an employee that declares a result schema gets the schema's errors here, while it can still fix them.
+            Employee? employee = String.IsNullOrEmpty(mission.EmployeeId) ? null : await _Database.Employees.ReadAsync(mission.EmployeeId!, token).ConfigureAwait(false);
+            List<string> schemaErrors = EmployeeResultContract.CheckResult(employee, argumentsJson);
+            if (schemaErrors.Count > 0)
+            {
+                result.Errors = schemaErrors;
+                result.Message = "Not stored. The result does not match your employee's result schema. Fix every error and call " + StageSubmissionTools.ToolFor(kind) + " again with the complete submission.";
                 return result;
             }
 
