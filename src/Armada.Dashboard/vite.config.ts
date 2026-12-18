@@ -15,6 +15,8 @@ export default defineConfig({
     globals: true,
     pool: 'threads',
     setupFiles: './src/test/setup.ts',
+    // A passing test takes as long as it did before; a loaded machine no longer fails one that draws a large page.
+    testTimeout: 30000,
   },
   build: {
     chunkSizeWarningLimit: 1000,

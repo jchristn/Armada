@@ -73,7 +73,8 @@ describe('useHealthEvaluation', () => {
 
     await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
     expect(onlyCallArgs(onFinished)[0].status).toBe('Succeeded');
-    expect(result.current.running).toBe(false);
+    // The callback runs before React commits the state that ends the run.
+    await waitFor(() => expect(result.current.running).toBe(false));
     expect(result.current.activeJob).toBeNull();
     expect(result.current.lastJob?.status).toBe('Succeeded');
   });
