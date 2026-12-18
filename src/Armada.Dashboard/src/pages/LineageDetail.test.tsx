@@ -42,7 +42,7 @@ describe('LineageDetail', () => {
   it('shows the facts and a timeline from the start to what it caused', async () => {
     open();
     expect(await screen.findByRole('link', { name: 'Fix the build' })).toHaveAttribute('href', '/missions/msn_1');
-    expect(screen.getByText('3 missions, 1 answers, 2 lineages')).toBeInTheDocument();
+    expect(screen.getByText('3 missions, 1 answer, 2 lineages')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'lin_2' })).toHaveAttribute('href', '/lineages/lin_2');
     expect(screen.getByRole('link', { name: 'What employees did here' })).toHaveAttribute('href', '/activity?source=agent-acts&lineage=lin_1');
     expect(screen.getByText('Showing 1 of 3 missions.')).toBeInTheDocument();

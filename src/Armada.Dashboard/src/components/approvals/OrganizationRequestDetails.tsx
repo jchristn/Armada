@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { apiErrorMessage, approveHireRequest, previewRetune } from 'armada-ai-client';
+import { apiErrorMessage, approveHireRequest, getEmployeeTemplate, previewRetune } from 'armada-ai-client';
 import type { Duty, HireRequest, Proposal, RetunePreview } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { HIRE_TOOL, hireDefinitionLines, readToolArguments, RETUNE_TOOL, type RetuneProposalArguments } from '../../lib/organization';
+import { HIRE_TOOL, hireDefinitionLines, readToolArguments, RETUNE_TOOL, retuneChanges, type RetuneProposalArguments } from '../../lib/organization';
 import { useEmployeeName } from '../../lib/useEmployeeNames';
+import { usePlaceNames } from '../../lib/usePlaceNames';
+import DefinitionDiff from '../employees/DefinitionDiff';
 import DutyPicker from '../employees/DutyPicker';
 import DialogShell from '../shared/DialogShell';
 
@@ -12,6 +14,15 @@ function HireDetails({ proposal, canAnswer, onApproved }: { proposal: Proposal; 
   const { t } = useLocale();
   const hire = readToolArguments<HireRequest>(proposal.argumentsText);
   const managerName = useEmployeeName(hire?.parentEmployeeId);
+  const placeName = usePlaceNames((hire?.authority ?? []).flatMap((grant) => grant.scopes ?? []));
+  const templateId = hire?.templateId ?? null;
+  const [templateTitle, setTemplateTitle] = useState<string | null>(null);
+  useEffect(() => {
+    if (!templateId) return undefined;
+    let active = true;
+    getEmployeeTemplate(templateId).then((template) => { if (active) setTemplateTitle(template.title); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [templateId]);
   const [editing, setEditing] = useState<HireRequest | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -36,7 +47,7 @@ function HireDetails({ proposal, canAnswer, onApproved }: { proposal: Proposal; 
     <section className="org-request" aria-label={t('The employee it would hire')}>
       <h4>{t('The employee it would hire')}</h4>
       <dl className="revision-definition">
-        {hireDefinitionLines(hire, t, managerName).map((line) => (
+        {hireDefinitionLines(hire, t, { manager: managerName, template: templateTitle, place: placeName }).map((line) => (
           <div key={line.label} className={line.long ? 'revision-definition-long' : undefined}><dt>{t(line.label)}</dt><dd>{line.long ? <pre tabIndex={0} aria-label={t(line.label)}>{line.text}</pre> : line.text}</dd></div>
         ))}
       </dl>
@@ -45,15 +56,17 @@ function HireDetails({ proposal, canAnswer, onApproved }: { proposal: Proposal; 
         <DialogShell open size="lg" title={t('Edit the hire of {{name}}', { name: hire.name ?? '' })} onClose={() => setEditing(null)} dismissible={!saving}
           footer={(
             <>
-              <button type="button" className="btn btn-primary" onClick={() => void approve()} disabled={saving || !editing.name?.trim()}>{saving ? t('Approving...') : t('Approve as changed')}</button>
               <button type="button" className="btn" onClick={() => setEditing(null)} disabled={saving}>{t('Cancel')}</button>
+              <button type="button" className="btn btn-primary" onClick={() => void approve()} disabled={saving || !editing.name?.trim()}>{saving ? t('Approving...') : t('Approve as changed')}</button>
             </>
           )}>
           {error && <div className="alert alert-error" role="alert">{error}</div>}
-          <label className="form-field"><span>{t('Name')}</span><input type="text" value={editing.name ?? ''} onChange={(event) => setEditing({ ...editing, name: event.target.value })} disabled={saving} /></label>
-          <label className="form-field"><span>{t('Title')}</span><input type="text" value={editing.title ?? ''} onChange={(event) => setEditing({ ...editing, title: event.target.value })} disabled={saving} /></label>
-          <DutyPicker value={editing.duties ?? []} onChange={(duties: Duty[]) => setEditing({ ...editing, duties })} legend={t('Duties')} help={t('The first duty is its default.')} ordered disabled={saving} />
-          <label className="form-field"><span>{t('Instructions')}</span><textarea rows={8} value={editing.instructions ?? ''} onChange={(event) => setEditing({ ...editing, instructions: event.target.value })} disabled={saving} /></label>
+          <div className="form-stack">
+            <label className="form-field"><span>{t('Name')}</span><input type="text" value={editing.name ?? ''} onChange={(event) => setEditing({ ...editing, name: event.target.value })} disabled={saving} /></label>
+            <label className="form-field"><span>{t('Title')}</span><input type="text" value={editing.title ?? ''} onChange={(event) => setEditing({ ...editing, title: event.target.value })} disabled={saving} /></label>
+            <DutyPicker value={editing.duties ?? []} onChange={(duties: Duty[]) => setEditing({ ...editing, duties })} legend={t('Duties')} help={t('The first duty is its default.')} ordered disabled={saving} />
+            <label className="form-field"><span>{t('Instructions')}</span><textarea rows={8} value={editing.instructions ?? ''} onChange={(event) => setEditing({ ...editing, instructions: event.target.value })} disabled={saving} /></label>
+          </div>
         </DialogShell>
       )}
     </section>
@@ -88,19 +101,7 @@ function RetuneDetails({ proposal }: { proposal: Proposal }) {
       {error && <p className="text-dim">{error}</p>}
       {preview && (
         <>
-          {preview.changes.length === 0 ? <p className="text-dim">{t('Nothing in the definition would change.')}</p> : (
-            <ul className="revision-changes">
-              {preview.changes.map((change) => (
-                <li key={change.field}>
-                  <strong>{change.field}</strong>
-                  <div className="revision-change">
-                    <div><span className="text-dim">{t('Before')}</span><pre tabIndex={0} aria-label={t('Before')}>{change.before ?? t('None')}</pre></div>
-                    <div><span className="text-dim">{t('After')}</span><pre tabIndex={0} aria-label={t('After')}>{change.after ?? t('None')}</pre></div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          {preview.changes.length === 0 ? <p className="text-dim">{t('Nothing in the definition would change.')}</p> : <DefinitionDiff changes={retuneChanges(preview.changes, t)} />}
           {preview.evidence.length > 0 && (
             <>
               <h4>{t('Findings it cites')}</h4>

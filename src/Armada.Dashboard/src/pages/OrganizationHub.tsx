@@ -15,7 +15,7 @@ export default function OrganizationHub() {
   const tabs: TabDef[] = [
     { key: 'chart', label: 'Org Chart', tooltip: 'Who reports to whom, how each employee is doing, and Move To.', render: () => panel(<OrgChart />) },
     { key: 'employees', label: 'Employees', tooltip: 'Everyone who can be given work, with duties, manager and status. Create and edit them here.', render: () => panel(<Employees />) },
-    { key: 'directory', label: 'Directory', tooltip: 'Find who can do a kind of work, and how to reach it.', render: () => panel(<Directory />) },
+    { key: 'directory', label: 'Directory', tooltip: 'Find who can do a kind of work, by duty, skill, tag or words.', render: () => panel(<Directory />) },
     { key: 'templates', label: 'Templates', tooltip: 'Job descriptions to hire from, with the library of roles that ships with Armada.', render: () => panel(<EmployeeTemplates />) },
   ];
   return <Tabs tabs={tabs} defaultTabKey="chart" ariaLabel="Organization sections" />;

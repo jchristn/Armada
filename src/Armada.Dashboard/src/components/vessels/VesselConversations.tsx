@@ -61,7 +61,7 @@ export default function VesselConversations({ vessel }: { vessel: Vessel }) {
     <section ref={ref} id={VESSEL_CONVERSATIONS_ANCHOR} className="card vessel-conversations" aria-labelledby="vessel-conversations-heading">
       <div className="authority-sections-head">
         <h3 id="vessel-conversations-heading" title={t('Conversations that read this vessel. Planning happens here.')}>{t('Conversations')}</h3>
-        <span>
+        <span className="row-actions">
           <label className="table-toolbar-check"><input type="checkbox" checked={archived} onChange={(event) => setArchived(event.target.checked)} /> {t('Show archived')}</label>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => void plan()} disabled={starting} title={t('Start a conversation that reads this vessel, with a planning prompt to edit before you send it.')}>{t('Plan in a conversation')}</button>
         </span>

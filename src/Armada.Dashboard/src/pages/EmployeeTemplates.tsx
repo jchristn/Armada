@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { enumerateEmployeeTemplates } from 'armada-ai-client';
 import type { EmployeeTemplate, PageParams } from 'armada-ai-client/types/models';
 import DutyBadges from '../components/employees/DutyBadges';
+import HireEmployeeDialog from '../components/organization/HireEmployeeDialog';
 import TemplateImportDialog from '../components/organization/TemplateImportDialog';
 import TemplateLibraryDialog from '../components/organization/TemplateLibraryDialog';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
@@ -12,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { employeeTemplateHref, TEMPLATE_SOURCE_TEXT } from '../lib/employeeTemplates';
+import { employeeHref } from '../lib/employees';
 import { useServerTable } from '../lib/useServerTable';
 
 /**
@@ -26,6 +28,7 @@ export default function EmployeeTemplates() {
   const read = useCallback((page: PageParams) => enumerateEmployeeTemplates({ ...page, order: 'CreatedAscending' }), []);
   const table = useServerTable(read, 'employee-templates', t('The templates could not be read.'));
   const [library, setLibrary] = useState(false);
+  const [hiring, setHiring] = useState<EmployeeTemplate | null>(null);
   const [importing, setImporting] = useState(false);
   const mayChange = isAdmin || isTenantAdmin;
 
@@ -40,6 +43,10 @@ export default function EmployeeTemplates() {
     { key: 'duties', label: t('Duties'), render: (template) => <DutyBadges duties={template.duties} /> },
     { key: 'reports', label: t('Reports to'), render: (template) => template.reportsTo ?? <span className="text-dim">-</span> },
     { key: 'source', label: t('Source'), render: (template) => t(TEMPLATE_SOURCE_TEXT[template.source] ?? template.source) },
+    {
+      key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right',
+      render: (template) => <button type="button" className="btn btn-sm" onClick={() => setHiring(template)} aria-label={t('Hire {{role}}', { role: template.title })} title={t('Hire an employee from this template. You see first what happens.')}>{t('Hire')}</button>,
+    },
   ];
 
   return (
@@ -55,6 +62,12 @@ export default function EmployeeTemplates() {
       <DataTable tableKey="employee-templates" columns={columns} rows={table.rows} rowKey={(template) => template.id} pagination={table.pagination} loading={table.loading}
         onRowClick={(template) => navigate(employeeTemplateHref(template.id))} onRefresh={table.reload} ariaLabel={t('Templates')}
         emptyMessage={t('No templates yet. Add roles from the library.')} />
+      {hiring && <HireEmployeeDialog template={hiring} onClose={() => setHiring(null)} onHired={(result, name) => {
+        setHiring(null);
+        if (result.outcome !== 'Hired') { pushToast('info', t('The hire waits in Needs You for a person to approve it.')); return; }
+        pushToast('success', t('{{name}} is hired.', { name }));
+        if (result.employee) navigate(employeeHref(result.employee.id));
+      }} />}
       {library && <TemplateLibraryDialog onClose={() => setLibrary(false)} onAdded={added} />}
       {importing && <TemplateImportDialog onClose={() => setImporting(false)} onImported={(template) => { setImporting(false); added(template); }} />}
     </div>

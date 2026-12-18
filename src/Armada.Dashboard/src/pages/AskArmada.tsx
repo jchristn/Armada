@@ -103,6 +103,8 @@ function errorText(err: unknown, fallback: string): string {
 interface AskArmadaProps {
   /** Executive whose conversations are listed; null until the open conversation says whose it is. */
   executiveId: string | null;
+  /** Its name, once it is known. */
+  executiveName?: string | null;
   /** The open conversation is with this executive. */
   onExecutive: (executiveId: string) => void;
 }
@@ -112,7 +114,7 @@ interface AskArmadaProps {
  * replies, show confirm cards for state-changing actions, and follow the work they start with live cards and
  * milestone messages, all driven by owner-scoped `ask.*` WebSocket events.
  */
-export default function AskArmada({ executiveId, onExecutive }: AskArmadaProps) {
+export default function AskArmada({ executiveId, executiveName, onExecutive }: AskArmadaProps) {
   const params = useParams();
   const routeConversationId = params.conversationId ?? null;
   const navigate = useNavigate();
@@ -828,7 +830,7 @@ export default function AskArmada({ executiveId, onExecutive }: AskArmadaProps) 
       <p className="ask-empty-greeting">{greeting}</p>
       <p className="ask-empty-sub">
         {activeCaptain
-          ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: activeCaptain.name })
+          ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: executiveName ?? activeCaptain.name })
           : <LoadingValue loading={!captainsLoaded}>{t('Choose a captain to chat, or start work with a quick action.')}</LoadingValue>}
       </p>
       <div className="ask-empty-actions">
@@ -968,6 +970,7 @@ export default function AskArmada({ executiveId, onExecutive }: AskArmadaProps) 
             waitDetail={conv.waitDetail}
             waitingText={waitingText}
             captainName={activeCaptain?.name ?? null}
+            speakerName={executiveName}
             captainNames={captainNames}
             onProposalDecided={proposalDecided}
             highlightedWorkId={highlightedWorkId}
@@ -992,6 +995,7 @@ export default function AskArmada({ executiveId, onExecutive }: AskArmadaProps) 
           actionBusy={actionBusy}
           onOpenImport={() => setImportOpen(true)}
           noCaptain={noCaptain}
+          recipientName={executiveName}
           showThinking={showThinking}
           onShowThinkingChange={changeShowThinking}
           onTextChange={(text) => { const id = convRef.current.conversationId; if (id) saveDraft(id, text); }}

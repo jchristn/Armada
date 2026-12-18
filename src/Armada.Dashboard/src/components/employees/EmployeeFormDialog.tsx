@@ -91,8 +91,8 @@ export default function EmployeeFormDialog({ open, employee, onClose, onSaved }:
     <DialogShell open={open} title={employee ? t('Edit Employee') : t('Create Employee')} onClose={onClose} size="lg" className="employee-edit-dialog" dismissible={!saving}
       footer={(
         <>
-          <button type="submit" form="employee-edit-form" className="btn btn-primary" disabled={saving} title={employee ? t('Save changes to this employee. Missions assigned after saving use the new settings.') : t('Create this employee.')}>{saving ? t('Saving...') : t('Save')}</button>
           <button type="button" className="btn" onClick={onClose} disabled={saving}>{t('Cancel')}</button>
+          <button type="submit" form="employee-edit-form" className="btn btn-primary" disabled={saving} title={employee ? t('Save changes to this employee. Missions assigned after saving use the new settings.') : t('Create this employee.')}>{saving ? t('Saving...') : t('Save')}</button>
         </>
       )}>
       <form id="employee-edit-form" onSubmit={(event) => void handleSubmit(event)}>

@@ -25,13 +25,17 @@ survives a rename. A template opens at `/employee-templates/{id}` with the trail
 `Dashboard > Organization > Templates > {title}`.
 
 The Org Chart is the working view. Its outline (the default, a tree for the keyboard and a screen reader) and its chart
-of boxes show each employee's status, a health dot and the advice about it, and say where it came from on hover and on
-focus ("Hired by VP of Product on 12 March, directed by Joel"). Move To (the `M` key, the button on a box, or the
-employee's action menu) previews the move and lists the authority the employee would lose before it confirms; dragging
-a box onto another opens the same dialog. Export and Apply a manifest sit above the chart; an apply shows its dry run
-first. Definition holds the skills, Agent Card holds the generated card, its overrides, the lint and the JSON,
-Permissions says which items came from an approval card, which were never used and what the employee could pass down,
-and History lists the trials beside the revisions. Talk on an employee without an office starts a conversation with it.
+of boxes show each employee's status, a health dot, the freeze that holds it and the advice about it. A bar at the foot of
+the outline tells where the chosen employee came from ("Hired by VP of Product on 12 March, directed by Joel") and what
+its advice means, with Hire under it, Move to... and Retire; a box says the same and has them in its menu. Move to...
+(also the `M` key and the employee's action menu) previews the move and lists the permissions the employee would lose
+before it confirms; dragging a box onto another opens the same dialog. Hire, here and on a template, shows what the hire
+would do before it is sent. Retire is the same previewed dialog everywhere: it shows who takes over the reports, the open
+work and what stops, and a retired employee's page offers Bring back. Export and Apply a manifest sit above the chart; an
+apply shows what would change first. Definition holds the skills, Agent Card holds the generated card, what was written
+over it, what to improve and the JSON, Permissions says which items came from an approval card, which were never used and
+what the employee could pass down, and History lists the trials beside the revisions. A revision shows who changed it, who
+asked for it, the reason and a line by line diff. Talk on an employee without an office starts a conversation with it.
 Hire and retune requests open in Needs You with the proposed definition and, for a retune, the diff.
 
 A new executive is created at `/executives/new`, which the Employees tab links to. The form shows beside it what the

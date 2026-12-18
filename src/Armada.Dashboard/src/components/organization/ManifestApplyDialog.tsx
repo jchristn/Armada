@@ -142,9 +142,9 @@ export default function ManifestApplyDialog({ onClose, onApplied }: { onClose: (
         ? <button type="button" className="btn btn-primary" onClick={() => onApplied(applied)}>{t('Done')}</button>
         : (
           <>
+            <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
             <button type="button" className="btn" onClick={() => void preview()} disabled={!text.trim() || busy} title={t('Check the manifest and list what it would change. Changes nothing.')}>{t('Preview')}</button>
             <button type="button" className="btn btn-primary" onClick={() => void apply()} disabled={!canApply} title={t('Make the changes the preview shows.')}>{busy ? t('Applying...') : t('Apply')}</button>
-            <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
           </>
         )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
@@ -155,7 +155,7 @@ export default function ManifestApplyDialog({ onClose, onApplied }: { onClose: (
           <Checklist items={applied.checklist} />
         </div>
       ) : (
-        <>
+        <div className="form-stack">
           <label className="form-field" htmlFor={textId}>
             <span>{t('Manifest')}</span>
             <textarea id={textId} rows={10} className="mono" value={text} onChange={(event) => edit(event.target.value)} disabled={busy} placeholder="apiVersion: ..." />
@@ -168,7 +168,7 @@ export default function ManifestApplyDialog({ onClose, onApplied }: { onClose: (
             <span>{t('Reason (optional)')}</span>
             <input type="text" value={reason} onChange={(event) => setReason(event.target.value)} disabled={busy} />
           </label>
-          <label className="table-toolbar-check" title={t('Without this, the authority a manifest asks for is listed in the checklist and not granted.')}>
+          <label className="checkbox-row" title={t('Without this, the authority a manifest asks for is listed in the checklist and not granted.')}>
             <input type="checkbox" checked={grant} onChange={(event) => { setGrant(event.target.checked); setPlan(null); }} disabled={busy} /> {t('Grant the authority it asks for')}
           </label>
           <div aria-live="polite">
@@ -180,14 +180,14 @@ export default function ManifestApplyDialog({ onClose, onApplied }: { onClose: (
             )}
             {plan?.valid && (
               <>
-                <h4>{t('Dry run')}</h4>
+                <h4>{t('What would change')}</h4>
                 {plan.widensAuthority && <p className="alert alert-warning" role="note">{t('This manifest gives more authority than exists now. Only a person may apply that.')}</p>}
                 <Steps steps={plan.steps} />
                 <Checklist items={plan.checklist} />
               </>
             )}
           </div>
-        </>
+        </div>
       )}
     </DialogShell>
   );

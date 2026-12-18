@@ -3,7 +3,7 @@ import { apiErrorMessage, moveEmployee, previewMove } from 'armada-ai-client';
 import type { Employee, MovePreview, TreeOperationResult } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { permissionName } from '../../lib/approvals';
-import { listWorkingEmployees } from '../../lib/employees';
+import { employeeLabel, listWorkingEmployees } from '../../lib/employees';
 import { moveTargets } from '../../lib/organization';
 import DialogShell from '../shared/DialogShell';
 
@@ -71,52 +71,56 @@ export default function MoveEmployeeDialog({ employee, managerId, onClose, onMov
 
   return (
     <DialogShell open title={t('Move {{name}}', { name: employee.name })} onClose={onClose} dismissible={!saving}
-      subtitle={t('Everyone below it moves with it. A move never adds authority; it can take some away.')}
+      subtitle={t('Everyone below it moves with it. A move never gives a permission; it can take some away.')}
       footer={(
         <>
-          <button type="button" className="btn btn-primary" onClick={() => void handleMove()} disabled={!ready || saving} title={t('Move it now, with what the preview shows.')}>{saving ? t('Moving...') : t('Move')}</button>
           <button type="button" className="btn" onClick={onClose} disabled={saving}>{t('Cancel')}</button>
+          <button type="button" className="btn btn-primary" onClick={() => void handleMove()} disabled={!ready || saving} title={t('Move it now, with what the preview shows.')}>{saving ? t('Moving...') : t('Move')}</button>
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      <label className="form-field">
-        <span>{t('New manager')}</span>
-        <select value={target} onChange={(event) => setTarget(event.target.value)} disabled={saving}>
-          <option value="">{t('Choose a manager...')}</option>
-          {employee.parentEmployeeId && <option value={NO_MANAGER}>{t('No manager: it answers to a person')}</option>}
-          {target && target !== NO_MANAGER && !choices.some((choice) => choice.id === target) && <option value={target}>{employees.find((e) => e.id === target)?.name ?? target}</option>}
-          {choices.map((choice) => <option key={choice.id} value={choice.id}>{choice.title ? `${choice.name} (${choice.title})` : choice.name}</option>)}
-        </select>
-      </label>
-      <div aria-live="polite">
-        {previewing && <p className="text-dim">{t('Checking what the move would do...')}</p>}
-        {preview && (
-          <div className="move-preview">
-            <p>{t('From {{from}} to {{to}}.', { from: preview.fromManagerName ?? t('a person'), to: preview.toManagerName ?? t('a person') })}{' '}
-              {t('{count, plural, one {# employee moves.} other {# employees move.}}', { count: preview.moving })}</p>
-            {preview.refusals.length > 0 && (
-              <div className="alert alert-error" role="alert">
-                <strong>{t('This move is refused:')}</strong>
-                <ul>{preview.refusals.map((refusal) => <li key={refusal.code + refusal.message}>{refusal.message}</li>)}</ul>
-              </div>
-            )}
-            <h4>{t('Authority it would lose')}</h4>
-            {preview.authorityLost.length === 0
-              ? <p className="text-dim">{t('None. Everything it holds can be passed on by the new chain.')}</p>
-              : (
-                <ul className="move-preview-lost">
-                  {preview.authorityLost.map((change) => (
-                    <li key={change.itemId}>{t('{{name}} loses {{permission}}: {{reason}}', { name: change.employeeName, permission: permissionName(t, change.kind), reason: change.reason })}</li>
-                  ))}
-                </ul>
+      <div className="form-stack">
+        <label className="form-field">
+          <span>{t('New manager')}</span>
+          <select value={target} onChange={(event) => setTarget(event.target.value)} disabled={saving}>
+            <option value="">{t('Choose a manager...')}</option>
+            {employee.parentEmployeeId && <option value={NO_MANAGER}>{t('No manager: it answers to a person')}</option>}
+            {target && target !== NO_MANAGER && !choices.some((choice) => choice.id === target) && <option value={target}>{employees.find((e) => e.id === target)?.name ?? target}</option>}
+            {choices.map((choice) => <option key={choice.id} value={choice.id}>{employeeLabel(choice)}</option>)}
+          </select>
+        </label>
+        <div aria-live="polite">
+          {previewing && <p className="text-dim">{t('Checking what the move would do...')}</p>}
+          {preview && (
+            <div className="tree-preview">
+              <p>{t('From {{from}} to {{to}}.', { from: preview.fromManagerName ?? t('a person'), to: preview.toManagerName ?? t('a person') })}{' '}
+                {t('{count, plural, one {# employee moves.} other {# employees move.}}', { count: preview.moving })}</p>
+              {preview.refusals.length > 0 && (
+                <div className="alert alert-error" role="alert">
+                  <strong>{t('This move is refused:')}</strong>
+                  <ul>{preview.refusals.map((refusal) => <li key={refusal.code + refusal.message}>{refusal.message}</li>)}</ul>
+                </div>
               )}
-          </div>
-        )}
+              {preview.authorityLost.length === 0
+                ? <p className="text-dim">{t('It loses no permission: the new chain can pass on everything it holds.')}</p>
+                : (
+                  <section className="alert alert-warning">
+                    <h4>{t('Permissions it would lose')}</h4>
+                    <ul>
+                      {preview.authorityLost.map((change) => (
+                        <li key={change.itemId}>{t('{{name}} loses {{permission}}: {{reason}}', { name: change.employeeName, permission: permissionName(t, change.kind), reason: change.reason })}</li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+            </div>
+          )}
+        </div>
+        <label className="form-field" htmlFor={reasonId}>
+          <span>{t('Reason (optional)')}</span>
+          <textarea id={reasonId} rows={2} value={reason} onChange={(event) => setReason(event.target.value)} disabled={saving} />
+        </label>
       </div>
-      <label className="form-field" htmlFor={reasonId}>
-        <span>{t('Reason (optional)')}</span>
-        <textarea id={reasonId} rows={2} value={reason} onChange={(event) => setReason(event.target.value)} disabled={saving} />
-      </label>
     </DialogShell>
   );
 }

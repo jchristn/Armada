@@ -25,7 +25,7 @@ export default function EmployeeSkillsPanel({ employeeId, canChange }: { employe
   const [skills, setSkills] = useState<EmployeeSkills | null>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
-  const [all, setAll] = useState<Skill[]>([]);
+  const [all, setAll] = useState<Skill[] | null>(null);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -85,14 +85,16 @@ export default function EmployeeSkillsPanel({ employeeId, canChange }: { employe
           subtitle={t('A skill is a piece of know-how placed in the prompt. Attaching one writes a revision.')}
           footer={(
             <>
-              <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={saving}>{saving ? t('Saving...') : t('Save')}</button>
               <button type="button" className="btn" onClick={() => setEditing(false)} disabled={saving}>{t('Cancel')}</button>
+              <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={saving || !all?.length}>{saving ? t('Saving...') : t('Save')}</button>
             </>
           )}>
           {saveError && <div className="alert alert-error" role="alert">{saveError}</div>}
           <fieldset className="employee-skill-choices">
             <legend className="sr-only">{t('Skills')}</legend>
-            {all.map((skill) => (
+            {!all && !saveError && <p className="text-dim">{t('Loading...')}</p>}
+            {all?.length === 0 && <p className="text-dim">{t('There are no skills yet.')} <Link to="/configuration?tab=skills">{t('Open Skills')}</Link></p>}
+            {all?.map((skill) => (
               <label key={skill.id} className="checkbox-row">
                 <input type="checkbox" checked={chosen.has(skill.id)} onChange={() => toggle(skill.id)} disabled={saving} /> {skill.name}
                 {skill.description && <span className="text-dim"> {skill.description}</span>}

@@ -3,7 +3,7 @@ import { apiErrorMessage, getAgentCard, updateAgentCard } from 'armada-ai-client
 import type { AgentCardDetail, Employee } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
-import { AGENT_CARD_LINT_TEXT, agentCardForm, agentCardJson, agentCardOverrides, type AgentCardForm, type AgentCardSkillForm } from '../../lib/agentCard';
+import { AGENT_CARD_EXPOSURE_TEXT, AGENT_CARD_LINT_TEXT, agentCardForm, agentCardJson, agentCardOverrides, type AgentCardForm, type AgentCardSkillForm } from '../../lib/agentCard';
 import CopyButton from '../shared/CopyButton';
 import { ErrorState, LoadingState } from '../shared/StateBlocks';
 
@@ -62,12 +62,12 @@ export default function AgentCardTab({ employee, canChange }: { employee: Employ
 
   return (
     <div className="agent-card-tab">
-      <p className="text-dim">
-        {t('Generated from revision {{number}}. Handle {{handle}}. Who may fetch it from outside: {{exposure}}.', { number: detail.revisionNumber ?? '-', handle: detail.handle, exposure: detail.exposure })}
+      <p className="text-dim section-intro">
+        {t('Generated from revision {{number}}. Handle {{handle}}. Who may fetch it from outside: {{exposure}}.', { number: detail.revisionNumber ?? '-', handle: detail.handle, exposure: t(AGENT_CARD_EXPOSURE_TEXT[detail.exposure] ?? detail.exposure) })}
         {' '}{t('An empty field keeps the generated value.')}
       </p>
       <section className="card" aria-labelledby="agent-card-lint">
-        <h3 id="agent-card-lint">{t('Lint')}</h3>
+        <h3 id="agent-card-lint">{t('What to improve')}</h3>
         <p>{detail.lint.passed ? t('The card passes.') : t('The card needs work.')} <span className="text-dim">{t('{{size}} of {{limit}} bytes.', { size: detail.lint.sizeBytes, limit: detail.lint.limitBytes })}</span></p>
         {detail.lint.findings.length > 0 && (
           <ul className="agent-card-findings">
@@ -76,36 +76,38 @@ export default function AgentCardTab({ employee, canChange }: { employee: Employ
         )}
       </section>
       <section className="card" aria-labelledby="agent-card-overrides">
-        <h3 id="agent-card-overrides">{t('Overrides')}</h3>
+        <h3 id="agent-card-overrides">{t('What you write over it')}</h3>
         {saveError && <div className="alert alert-error" role="alert">{saveError}</div>}
-        <label className="form-field">
-          <span>{t('Description')}</span>
-          <textarea rows={3} value={form.description} placeholder={detail.card.description} onChange={(event) => set({ description: event.target.value })} disabled={!canChange || saving} />
-        </label>
-        <div className="form-grid">
-          {field('documentationUrl', t('Documentation address'))}
-          {field('iconUrl', t('Icon address'))}
-          {field('providerOrganization', t('Provider'))}
-          {field('providerUrl', t('Provider address'))}
-          {field('inputModes', t('Input types'), detail.card.defaultInputModes.join(', '))}
-          {field('outputModes', t('Output types'), detail.card.defaultOutputModes.join(', '))}
+        <div className="form-stack">
+          <label className="form-field">
+            <span>{t('Description')}</span>
+            <textarea rows={3} value={form.description} placeholder={detail.card.description} onChange={(event) => set({ description: event.target.value })} disabled={!canChange || saving} />
+          </label>
+          <div className="form-grid-2">
+            {field('documentationUrl', t('Documentation address'))}
+            {field('iconUrl', t('Icon address'))}
+            {field('providerOrganization', t('Provider'))}
+            {field('providerUrl', t('Provider address'))}
+            {field('inputModes', t('Input types'), detail.card.defaultInputModes.join(', '))}
+            {field('outputModes', t('Output types'), detail.card.defaultOutputModes.join(', '))}
+          </div>
+          <h4>{t('Skills on the card')}</h4>
+          {detail.card.skills.length === 0 && <p className="text-dim">{t('The card lists no skills.')}</p>}
+          {detail.card.skills.map((skill) => {
+            const row = form.skills[skill.id];
+            return (
+              <fieldset key={skill.id} className="agent-card-skill form-stack">
+                <legend><code>{skill.id}</code> {skill.name}</legend>
+                <div className="form-grid-2">
+                  <label className="form-field"><span>{t('Name')}</span><input type="text" value={row.name} placeholder={skill.name} onChange={(event) => setSkill(skill.id, { name: event.target.value })} disabled={!canChange || saving} /></label>
+                  <label className="form-field"><span>{t('Description')}</span><input type="text" value={row.description} placeholder={skill.description} onChange={(event) => setSkill(skill.id, { description: event.target.value })} disabled={!canChange || saving} /></label>
+                </div>
+                <label className="form-field"><span>{t('Examples, one per line')}</span><textarea rows={2} value={row.examples} placeholder={(skill.examples ?? []).join('\n')} onChange={(event) => setSkill(skill.id, { examples: event.target.value })} disabled={!canChange || saving} /></label>
+                <label className="checkbox-row"><input type="checkbox" checked={row.hidden} onChange={(event) => setSkill(skill.id, { hidden: event.target.checked })} disabled={!canChange || saving} /> {t('Leave this skill off the card')}</label>
+              </fieldset>
+            );
+          })}
         </div>
-        <h4>{t('Skills on the card')}</h4>
-        {detail.card.skills.length === 0 && <p className="text-dim">{t('The card lists no skills.')}</p>}
-        {detail.card.skills.map((skill) => {
-          const row = form.skills[skill.id];
-          return (
-            <fieldset key={skill.id} className="agent-card-skill">
-              <legend><code>{skill.id}</code> {skill.name}</legend>
-              <div className="form-grid">
-                <label className="form-field"><span>{t('Name')}</span><input type="text" value={row.name} placeholder={skill.name} onChange={(event) => setSkill(skill.id, { name: event.target.value })} disabled={!canChange || saving} /></label>
-                <label className="form-field"><span>{t('Description')}</span><input type="text" value={row.description} placeholder={skill.description} onChange={(event) => setSkill(skill.id, { description: event.target.value })} disabled={!canChange || saving} /></label>
-              </div>
-              <label className="form-field"><span>{t('Examples, one per line')}</span><textarea rows={2} value={row.examples} placeholder={(skill.examples ?? []).join('\n')} onChange={(event) => setSkill(skill.id, { examples: event.target.value })} disabled={!canChange || saving} /></label>
-              <label className="checkbox-row"><input type="checkbox" checked={row.hidden} onChange={(event) => setSkill(skill.id, { hidden: event.target.checked })} disabled={!canChange || saving} /> {t('Leave this skill off the card')}</label>
-            </fieldset>
-          );
-        })}
         {canChange && (
           <div className="form-actions">
             <button type="button" className="btn btn-primary" onClick={() => void save(false)} disabled={saving}>{saving ? t('Saving...') : t('Save')}</button>

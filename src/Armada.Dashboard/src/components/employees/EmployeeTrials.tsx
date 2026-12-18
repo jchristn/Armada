@@ -74,7 +74,7 @@ export default function EmployeeTrials({ employee, canChange }: { employee: Empl
   return (
     <section aria-labelledby="employee-trials-heading" className="employee-trials">
       <h3 id="employee-trials-heading">{t('Trials')}</h3>
-      <p className="text-dim">{t('A trial gives a draft revision a share of real missions; a shadow run replays finished ones read only. Either way the definition in use stays until the draft proves better.')}</p>
+      <p className="text-dim section-intro">{t('A trial gives a draft revision a share of real missions; a shadow run replays finished ones read only. Either way the definition in use stays until the draft proves better.')}</p>
       {table.error && <ErrorState message={table.error} onRetry={() => void table.reload()} />}
       <DataTable tableKey="employee-trials" columns={columns} rows={table.rows} rowKey={(trial) => trial.id} pagination={table.pagination} loading={table.loading}
         onRefresh={table.reload} ariaLabel={t('Trials')} emptyMessage={t('No revision of this employee was tried.')} />
@@ -82,16 +82,18 @@ export default function EmployeeTrials({ employee, canChange }: { employee: Empl
         <DialogShell open title={t('Stop the trial of revision {{number}}', { number: stopping.revisionNumber })} onClose={() => setStopping(null)} dismissible={!saving}
           footer={(
             <>
-              <button type="button" className="btn btn-danger" onClick={() => void stop()} disabled={saving}>{saving ? t('Stopping...') : t('Stop')}</button>
               <button type="button" className="btn" onClick={() => setStopping(null)} disabled={saving}>{t('Cancel')}</button>
+              <button type="button" className="btn btn-danger" onClick={() => void stop()} disabled={saving}>{saving ? t('Stopping...') : t('Stop')}</button>
             </>
           )}>
           {error && <div className="alert alert-error" role="alert">{error}</div>}
-          <p>{t('The draft is rolled back and the definition in use stays.')}</p>
-          <label className="form-field">
-            <span>{t('Reason (optional)')}</span>
-            <input type="text" value={reason} onChange={(event) => setReason(event.target.value)} disabled={saving} />
-          </label>
+          <div className="form-stack">
+            <p>{t('The draft is rolled back and the definition in use stays.')}</p>
+            <label className="form-field">
+              <span>{t('Reason (optional)')}</span>
+              <input type="text" value={reason} onChange={(event) => setReason(event.target.value)} disabled={saving} />
+            </label>
+          </div>
         </DialogShell>
       )}
     </section>

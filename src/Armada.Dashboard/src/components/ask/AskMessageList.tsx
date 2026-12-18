@@ -31,6 +31,8 @@ interface AskMessageListProps {
   /** Rotating "waiting" message while the captain has not produced text yet. */
   waitingText: string;
   captainName: string | null;
+  /** The employee the conversation is with. */
+  speakerName?: string | null;
   captainNames: Record<string, string>;
   onProposalDecided: (proposal: Proposal | null) => void;
   highlightedWorkId: string | null;
@@ -53,7 +55,7 @@ const LOAD_OLDER_THRESHOLD_PX = 80;
 const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(function AskMessageList(props, ref) {
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
-    captainName, captainNames, onProposalDecided, highlightedWorkId, emptyState, turnError,
+    captainName, speakerName, captainNames, onProposalDecided, highlightedWorkId, emptyState, turnError,
     cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail,
   } = props;
   const { t } = useLocale();
@@ -179,6 +181,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
               message={message}
               queued={!!queuedMessageIds?.includes(message.id)}
               proposal={proposal}
+              speakerName={speakerName}
               captainName={(message.captainId && captainNames[message.captainId]) || captainName}
               onProposalDecided={onProposalDecided}
               workCard={card}
@@ -203,7 +206,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
             permissionDeniedLabel={t('Refused for lack of permission')}
           />
           <div className="ask-bubble ask-bubble-assistant">
-            <div className="ask-bubble-head text-dim"><span>{captainName || t('Captain')}</span></div>
+            <div className="ask-bubble-head text-dim"><span title={speakerName && captainName ? t('Written by the captain {{name}}.', { name: captainName }) : undefined}>{speakerName || captainName || t('Captain')}</span></div>
             {streaming.thinking && (
               <details className="chat-thinking" open={!streaming.finished}>
                 <summary className="text-dim" title={t('Show the reasoning the captain wrote before its reply. Shown because Show thinking is on.')}>{streaming.finished ? t('Thinking') : t('Thinking…')}</summary>

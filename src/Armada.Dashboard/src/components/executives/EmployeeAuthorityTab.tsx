@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, enumerateAuthority, listFleets, listVessels, previewAuthority } from 'armada-ai-client';
+import { apiErrorMessage, enumerateAuthority, previewAuthority } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { AuthorityItem, AuthorityPreview, AuthorityScope, Employee, PageParams } from 'armada-ai-client/types/models';
+import type { AuthorityItem, AuthorityPreview, Employee, PageParams } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { permissionName, scopeText } from '../../lib/approvals';
 import { authorityUseText, canPassDown } from '../../lib/organization';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
+import { usePlaceNames } from '../../lib/usePlaceNames';
 import { useServerTable } from '../../lib/useServerTable';
 import { useUserNames } from '../../lib/useUserNames';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -32,7 +33,6 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
   const [error, setError] = useState('');
   const [granting, setGranting] = useState(false);
   const [revoking, setRevoking] = useState<AuthorityItem | null>(null);
-  const [places, setPlaces] = useState<Record<string, string>>({});
   const [passable, setPassable] = useState<AuthorityItem[] | null>(null);
   const userName = useUserNames();
   const read = useCallback((page: PageParams) => enumerateAuthority(employee.id, page), [employee.id]);
@@ -52,19 +52,14 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
     listAll((page) => enumerateAuthority(employee.id, page)).then((all) => setPassable(all.objects.filter(canPassDown))).catch(() => setPassable(null));
   }, [employee.id]);
   useEffect(() => { loadPassable(); }, [loadPassable]);
-  useEffect(() => {
-    const add = (rows: { id: string; name: string }[]) => setPlaces((current) => ({ ...current, ...Object.fromEntries(rows.map((row) => [row.id, row.name])) }));
-    listAll(listFleets).then((page) => add(page.objects)).catch(() => undefined);
-    listAll(listVessels).then((page) => add(page.objects)).catch(() => undefined);
-  }, []);
 
   const changed = () => { setGranting(false); setRevoking(null); void load(); void table.reload(); loadPassable(); };
-  const nameOf = (scope: AuthorityScope) => places[scope.value];
+  const nameOf = usePlaceNames([...table.rows, ...(passable ?? [])].flatMap((item) => item.scopes));
   const columns: DataTableColumn<AuthorityItem>[] = [
     { key: 'kind', label: t('Permission'), required: true, render: (row) => <strong>{permissionName(t, row.kind)}</strong> },
     {
       key: 'where', label: t('Where'),
-      render: (row) => [scopeText(t, row.scopes, nameOf), row.headcountLimit !== null && t('at most {{count}} employees', { count: row.headcountLimit }), row.parallelLimit !== null && t('at most {{count}} at a time', { count: row.parallelLimit }), row.delegable && t('may be passed on')].filter(Boolean).join(', '),
+      render: (row) => [scopeText(t, row.scopes, nameOf), row.headcountLimit != null && t('at most {{count}} employees', { count: row.headcountLimit }), row.parallelLimit != null && t('at most {{count}} at a time', { count: row.parallelLimit }), row.delegable && t('may be passed on')].filter(Boolean).join(', '),
     },
     { key: 'by', label: t('Given by'), render: (row) => userName(row.grantedByUserId) ?? employeeName(row.grantedByEmployeeId) ?? row.grantedByUserId ?? row.grantedByEmployeeId ?? '-' },
     { key: 'since', label: t('Since'), cellClassName: 'text-dim cell-nowrap', render: (row) => formatDateTime(row.createdUtc) },

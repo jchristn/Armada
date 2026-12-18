@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Employee, MovePreview, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import {
-  applyManifest, enumerateEmployees, exportManifest, getEmployeeRevision, getOrganizationAdvice, getOrganizationTree, listUsers, moveEmployee, previewManifest, previewMove,
+  applyManifest, enumerateEmployees, enumerateFreezes, exportManifest, hireEmployee, previewHire, previewRetire, retireEmployeeWithReason, getEmployeeRevision, getOrganizationAdvice, getOrganizationTree, listUsers, moveEmployee, previewManifest, previewMove,
 } from 'armada-ai-client';
 import OrgChart from './OrgChart';
 import { translateTemplate } from '../i18n/runtime';
@@ -13,6 +13,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   return {
     ...actual,
     getOrganizationTree: vi.fn(), getOrganizationAdvice: vi.fn(), enumerateEmployees: vi.fn(), previewMove: vi.fn(), moveEmployee: vi.fn(), getEmployeeRevision: vi.fn(),
+    enumerateFreezes: vi.fn(), previewRetire: vi.fn(), retireEmployeeWithReason: vi.fn(), previewHire: vi.fn(), hireEmployee: vi.fn(), enumerateEmployeeTemplates: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
     listUsers: vi.fn(), exportManifest: vi.fn(), previewManifest: vi.fn(), applyManifest: vi.fn(), getEmployee: vi.fn(async () => { throw new Error('unknown'); }),
   };
 });
@@ -57,6 +58,7 @@ beforeEach(() => {
   vi.mocked(getOrganizationTree).mockResolvedValue(page(trees));
   vi.mocked(getOrganizationAdvice).mockResolvedValue(page([{ kind: 'Idle', employeeId: 'emp_other', employeeName: 'Other', relatedEmployeeId: null, relatedEmployeeName: null, message: 'Other has had no work in thirty days.', suggestion: 'Retire it.' }]));
   vi.mocked(enumerateEmployees).mockResolvedValue(page([vp, director, eng, other]));
+  vi.mocked(enumerateFreezes).mockResolvedValue(page([]));
   vi.mocked(listUsers).mockResolvedValue(page([{ id: 'usr_joel', firstName: 'Joel', lastName: '', email: 'j@example.com' }]));
   vi.mocked(getEmployeeRevision).mockResolvedValue({ number: 1, directedByUserId: 'usr_joel' } as never);
   vi.mocked(previewMove).mockResolvedValue(preview());
@@ -127,6 +129,69 @@ describe('Org Chart as the working view', () => {
     expect(within(dialog).getByRole('combobox', { name: 'New manager' })).toHaveValue('emp_other');
     await waitFor(() => expect(previewMove).toHaveBeenCalledWith('emp_eng', { managerId: 'emp_other' }));
     expect(localStorage.getItem('armada_org_chart_view')).toBe('chart');
+  });
+});
+
+describe('Org Chart: freezes, retiring and hiring', () => {
+  it('marks everyone a team freeze holds, and gives the reason for the one chosen', async () => {
+    vi.mocked(enumerateFreezes).mockResolvedValue(page([{ id: 'frz_1', scope: 'Subtree', scopeId: 'emp_dir', state: 'Active', reason: 'Incident review' }]));
+    renderChart();
+    await waitFor(() => expect(screen.getAllByText('Frozen')).toHaveLength(2));
+    const rows = screen.getAllByRole('treeitem');
+    expect(rows[0]).not.toHaveTextContent('Frozen');
+    expect(rows[2]).toHaveTextContent('Frozen');
+    fireEvent.focus(rows[2]);
+    expect(screen.getByRole('region', { name: 'About Engineer' })).toHaveTextContent('Frozen: Incident review');
+  });
+
+  it('says what the advice about the chosen employee means, and retires it with a preview', async () => {
+    vi.mocked(previewRetire).mockResolvedValue({ employeeId: 'emp_other', employeeName: 'Other', successorId: null, successorName: null, directReports: [], openWork: [], standingOrders: [], secretGrants: [], authority: [], refusals: [] });
+    vi.mocked(retireEmployeeWithReason).mockResolvedValue({ kind: 'Retire', employee: other, authorityRevoked: [], reportsMoved: [], inboxItemsClosed: 0 } as never);
+    renderChart();
+    fireEvent.focus((await screen.findAllByRole('treeitem'))[3]);
+    const about = screen.getByRole('region', { name: 'About Other' });
+    await waitFor(() => expect(about).toHaveTextContent('Other has had no work in thirty days. Retire it.'));
+    fireEvent.click(within(about).getByRole('button', { name: 'Retire Other' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Retire Other' });
+    expect(await within(dialog).findByText('It has no direct reports.')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retire' }));
+    await waitFor(() => expect(retireEmployeeWithReason).toHaveBeenCalledWith('emp_other', { successorId: null, reason: null }));
+    expect(pushToast).toHaveBeenCalledWith('warning', 'Other is retired.');
+  });
+
+  it('from the menu of a box, hires under that employee after saying what the hire would do', async () => {
+    vi.mocked(previewHire).mockResolvedValue({
+      outcome: 'Requested', message: 'The team is at its limit.', employee: eng, guards: [],
+      authority: [{ asked: { kind: 'Dispatch' }, granted: null, cut: false, why: 'Its manager does not hold it' }],
+    } as never);
+    vi.mocked(hireEmployee).mockResolvedValue({ outcome: 'Requested', employee: null, message: '' } as never);
+    renderChart();
+    await screen.findByRole('tree');
+    fireEvent.click(screen.getByRole('button', { name: 'Chart' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Director' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Move to...', 'Hire under it', 'Retire']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hire under it' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Hire an employee' });
+    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Reports to' })).toHaveValue('emp_dir'));
+    expect(within(dialog).getByRole('button', { name: 'Hire' })).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), { target: { value: 'Ada' } });
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Build' }));
+    expect(await within(dialog).findByText('It goes to Needs You as a hire request, for a person to approve.')).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('Start work: not given. Its manager does not hold it');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send the request' }));
+    await waitFor(() => expect(hireEmployee).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ada', duties: ['Build'], parentEmployeeId: 'emp_dir', templateId: null })));
+    expect(pushToast).toHaveBeenCalledWith('info', 'The hire waits in Needs You for a person to approve it.');
+  });
+
+  it('does not hire what the server refuses', async () => {
+    vi.mocked(previewHire).mockResolvedValue({ outcome: 'Refused', message: 'The name is taken.', employee: eng, guards: [], authority: [] } as never);
+    renderChart();
+    fireEvent.click(await screen.findByRole('button', { name: 'Hire' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Hire an employee' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), { target: { value: 'Other' } });
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Build' }));
+    expect(await within(dialog).findByText('The name is taken.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Hire' })).toBeDisabled();
   });
 });
 

@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiErrorMessage, getOrganizationAdvice, getOrganizationTree } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Employee, OrganizationAdvice, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import DutyBadges from '../components/employees/DutyBadges';
+import RetireEmployeeDialog from '../components/employees/RetireEmployeeDialog';
+import EmployeeFocusBar from '../components/organization/EmployeeFocusBar';
+import HireEmployeeDialog from '../components/organization/HireEmployeeDialog';
 import ManifestApplyDialog from '../components/organization/ManifestApplyDialog';
 import ManifestExportDialog from '../components/organization/ManifestExportDialog';
 import MoveEmployeeDialog from '../components/organization/MoveEmployeeDialog';
-import NodeHealth from '../components/organization/NodeHealth';
+import NodeHealth, { HealthDot } from '../components/organization/NodeHealth';
 import OrgChartBoxes from '../components/organization/OrgChartBoxes';
 import { useProvenance } from '../components/organization/useProvenance';
 import PageHeader from '../components/shared/PageHeader';
@@ -16,8 +19,10 @@ import { EmptyState, ErrorState, LoadingState } from '../components/shared/State
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { DUTY_EXPLANATION } from '../lib/duties';
-import { employeeHref, managerIds, organizationRows, teamSize } from '../lib/employees';
+import { employeeHref, jobTitle, managerIds, organizationRows, teamSize } from '../lib/employees';
+import { freezeByEmployee } from '../lib/freezes';
 import { adviceByEmployee, treeEmployees } from '../lib/organization';
+import { useActiveFreezes } from '../lib/useActiveFreezes';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 
 /** Ids of the managers above an employee, or an empty list when it is not in the trees. */
@@ -59,6 +64,8 @@ export default function OrgChart() {
   const [advice, setAdvice] = useState<OrganizationAdvice[]>([]);
   const [view, setView] = useState<ChartView>(readView);
   const [moving, setMoving] = useState<{ employee: Employee; managerId?: string } | null>(null);
+  const [hiring, setHiring] = useState<{ managerId: string | null } | null>(null);
+  const [retiring, setRetiring] = useState<Employee | null>(null);
   const [exporting, setExporting] = useState(false);
   const [applying, setApplying] = useState(false);
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
@@ -83,6 +90,8 @@ export default function OrgChart() {
   useEffect(() => { try { localStorage.setItem(VIEW_STORAGE_KEY, view); } catch { /* storage unavailable */ } }, [view]);
   const employees = useMemo(() => treeEmployees(trees), [trees]);
   const adviceOf = useMemo(() => adviceByEmployee(advice), [advice]);
+  const freezes = useActiveFreezes();
+  const freezeOf = useMemo(() => freezeByEmployee(freezes, employees), [freezes, employees]);
   const provenance = useProvenance(employees);
   useLiveRefresh(['employee.'], () => void load());
 
@@ -158,9 +167,10 @@ export default function OrgChart() {
 
   return (
     <div>
-      <PageHeader title={t('Org Chart')} subtitle={t('Who reports to whom. Work goes down the chart; questions and reports go up it. Move To changes a manager, and shows first the authority the employee would lose.')}
+      <PageHeader title={t('Org Chart')} subtitle={t('Who reports to whom, who needs attention and where each employee came from. Work goes down the chart; questions and reports go up it.')}
         actions={(
           <>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setHiring({ managerId: null })} title={t('Hire an employee, from a template or with duties you choose.')}>{t('Hire')}</button>
             <div className="segmented org-view-switch" role="group" aria-label={t('How to show the chart')}>
               <button type="button" className={`segmented-option${view === 'outline' ? ' active' : ''}`} aria-pressed={view === 'outline'} onClick={() => setView('outline')} title={t('A list you can use with the keyboard and a screen reader.')}>{t('Outline')}</button>
               <button type="button" className={`segmented-option${view === 'chart' ? ' active' : ''}`} aria-pressed={view === 'chart'} onClick={() => setView('chart')} title={t('Boxes under their managers. Drag one onto another to move it.')}>{t('Chart')}</button>
@@ -181,7 +191,8 @@ export default function OrgChart() {
             <div className="card org-chart">
               <p className="text-dim org-chart-summary">{t('{count, plural, one {# employee} other {# employees}}', { count: total })}. {t(DUTY_EXPLANATION)}</p>
               {view === 'chart'
-                ? <OrgChartBoxes trees={trees} employees={employees} advice={adviceOf} provenance={provenance.text} onPoint={provenance.ask} onMove={(employee, managerId) => setMoving({ employee, managerId })} />
+                ? <OrgChartBoxes trees={trees} employees={employees} advice={adviceOf} freezes={freezeOf} provenance={provenance.text} onPoint={provenance.ask} onMove={(employee, managerId) => setMoving({ employee, managerId })}
+                  onHire={(manager) => setHiring({ managerId: manager.id })} onRetire={setRetiring} />
                 : (
                   <>
                     <p className="text-dim org-chart-keys" id="org-chart-keys">{t('Arrow keys move through the tree, Enter opens an employee, M moves it.')}</p>
@@ -189,12 +200,13 @@ export default function OrgChart() {
                       {rows.map((row) => {
                         const { employee } = row.node;
                         const team = teamSize(row.node);
+                        const health = { employee, advice: adviceOf.get(employee.id) ?? [], freeze: freezeOf.get(employee.id) };
                         const describedBy = `org-provenance-${employee.id}`;
                         return (
                           <li key={employee.id} role="treeitem" aria-level={row.depth + 1} aria-posinset={row.position} aria-setsize={row.siblings} aria-describedby={describedBy}
                             aria-expanded={row.node.reports.length > 0 ? row.expanded : undefined} aria-selected={employee.id === activeId} tabIndex={employee.id === activeId ? 0 : -1}
                             ref={(element) => { if (element) rowRefs.current.set(employee.id, element); else rowRefs.current.delete(employee.id); }}
-                            className={`org-chart-row${employee.id === wanted ? ' org-chart-wanted' : ''}`} style={{ paddingInlineStart: `${0.5 + row.depth * 1.5}rem` }}
+                            className={`org-chart-row${employee.id === wanted ? ' org-chart-wanted' : ''}`} style={{ '--org-depth': row.depth } as CSSProperties}
                             title={provenance.text(employee)} onMouseEnter={() => provenance.ask(employee)}
                             onFocus={() => setFocusedId(employee.id)} onClick={() => navigate(employeeHref(employee.id))}>
                             {row.node.reports.length > 0
@@ -205,30 +217,40 @@ export default function OrgChart() {
                                 </span>
                               )
                               : <span className="org-chart-toggle" aria-hidden="true" />}
-                            <Link to={employeeHref(employee.id)} tabIndex={-1} onClick={(event) => event.stopPropagation()}>{employee.name}</Link>
-                            {employee.title && <span className="text-dim">{employee.title}</span>}
-                            <span className="sr-only">{t('Duties')}: </span>
-                            <DutyBadges duties={employee.duties} />
-                            <NodeHealth employee={employee} advice={adviceOf.get(employee.id) ?? []} />
-                            {row.depth === 0 && !employee.parentEmployeeId && <span className="text-dim">{t('answers to a person')}</span>}
-                            {row.depth === 0 && employee.parentEmployeeId && <span className="text-dim">{t('reports to somebody you may not see')}</span>}
-                            {team > 0 && !row.expanded && <span className="text-dim">{t('{count, plural, one {# below} other {# below}}', { count: team })}</span>}
-                            <span id={describedBy} className="sr-only">{provenance.text(employee)}</span>
+                            <span className="org-chart-node">
+                              <Link data-i18n-skip="true" to={employeeHref(employee.id)} tabIndex={-1} onClick={(event) => event.stopPropagation()}>{employee.name}</Link>
+                              {jobTitle(employee) && <span className="text-dim" data-i18n-skip="true">{employee.title}</span>}
+                              <span className="sr-only">{t('Duties')}: </span>
+                              <DutyBadges duties={employee.duties} />
+                              <HealthDot {...health} />
+                              <NodeHealth {...health} />
+                              {row.depth === 0 && !employee.parentEmployeeId && <span className="text-dim">{t('answers to a person')}</span>}
+                              {row.depth === 0 && employee.parentEmployeeId && <span className="text-dim">{t('reports to somebody you may not see')}</span>}
+                              {team > 0 && !row.expanded && <span className="text-dim">{t('{count, plural, one {# below} other {# below}}', { count: team })}</span>}
+                              <span id={describedBy} className="sr-only">{provenance.text(employee)}</span>
+                            </span>
                           </li>
                         );
                       })}
                     </ul>
-                    {focused && (
-                      <div className="org-chart-focus" aria-live="polite">
-                        <span><strong>{focused.name}</strong>: {provenance.text(focused)}</span>
-                        {focused.status !== 'Retired' && <button type="button" className="btn btn-sm" onClick={() => setMoving({ employee: focused })} title={t('Choose a new manager. You see the authority it would lose before it moves.')}>{t('Move {{name}} to...', { name: focused.name })}</button>}
-                      </div>
-                    )}
+                    {focused && <EmployeeFocusBar employee={focused} provenance={provenance.text(focused)} advice={adviceOf.get(focused.id) ?? []} freeze={freezeOf.get(focused.id)}
+                      onMove={() => setMoving({ employee: focused })} onHire={() => setHiring({ managerId: focused.id })} onRetire={() => setRetiring(focused)} />}
                   </>
                 )}
             </div>
           )}
       {moving && <MoveEmployeeDialog employee={moving.employee} managerId={moving.managerId} onClose={() => setMoving(null)} onMoved={() => moved(moving.employee.name)} />}
+      {hiring && <HireEmployeeDialog managerId={hiring.managerId} onClose={() => setHiring(null)} onHired={(result, name) => {
+        setHiring(null);
+        if (result.outcome === 'Hired') pushToast('success', t('{{name}} is hired.', { name }));
+        else pushToast('info', t('The hire waits in Needs You for a person to approve it.'));
+        void load();
+      }} />}
+      <RetireEmployeeDialog employee={retiring} onClose={() => setRetiring(null)} onRetired={(saved) => {
+        setRetiring(null);
+        pushToast('warning', t('{{name}} is retired.', { name: saved.name }));
+        void load();
+      }} />
       {exporting && <ManifestExportDialog onClose={() => setExporting(false)} />}
       {applying && <ManifestApplyDialog onClose={() => setApplying(false)} onApplied={() => { setApplying(false); void load(); }} />}
     </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ApiError, apiErrorMessage, createConversation, createEmployee, getEmployee, listCaptains, setEmployeeCliPermissionPolicy } from 'armada-ai-client';
+import { ApiError, apiErrorMessage, createConversation, createEmployee, getEmployee, listCaptains, restoreEmployee, setEmployeeCliPermissionPolicy } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Captain, CliPermissionPolicy, Employee } from 'armada-ai-client/types/models';
 import AgentActs from '../components/activity/AgentActs';
@@ -14,6 +14,7 @@ import EmployeeAuthorityTab from '../components/executives/EmployeeAuthorityTab'
 import MoveEmployeeDialog from '../components/organization/MoveEmployeeDialog';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
 import ActionMenu from '../components/shared/ActionMenu';
+import ConfirmDialog from '../components/shared/ConfirmDialog';
 import ErrorModal from '../components/shared/ErrorModal';
 import JsonViewer from '../components/shared/JsonViewer';
 import PageHeader from '../components/shared/PageHeader';
@@ -24,10 +25,11 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { buildEmployeeDuplicatePayload } from '../lib/duplicates';
 import { conversationPath, executivePath } from '../lib/askNavigation';
-import { employeeHref } from '../lib/employees';
-import { FREEZES_PATH } from '../lib/freezes';
+import { employeeHref, jobTitle, listWorkingEmployees } from '../lib/employees';
+import { freezeByEmployee, FREEZES_PATH } from '../lib/freezes';
 import { loginIdentity } from '../lib/runtimeLogins';
 import { canEdit, type ScopeViewer } from '../lib/scoping';
+import { useActiveFreezes } from '../lib/useActiveFreezes';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
 
@@ -53,6 +55,7 @@ export default function EmployeeDetail() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [retiring, setRetiring] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [freezing, setFreezing] = useState(false);
   const [moving, setMoving] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -62,6 +65,12 @@ export default function EmployeeDetail() {
     captainName: (captainId: string) => captains.find((captain) => captain.id === captainId)?.name,
     loginName: (loginId: string) => { const login = loginOptions.logins.find((option) => option.id === loginId); return login ? loginIdentity(login) : null; },
   };
+
+  // A freeze on a manager or on everything holds this employee too. Who is above it is read only when a team is frozen.
+  const freezes = useActiveFreezes();
+  const teamFrozen = freezes.some((candidate) => candidate.scope === 'Subtree');
+  const [colleagues, setColleagues] = useState<Employee[]>([]);
+  useEffect(() => { if (teamFrozen) listWorkingEmployees().then(setColleagues).catch(() => undefined); }, [teamFrozen]);
 
   const load = useCallback(async () => {
     try {
@@ -116,6 +125,16 @@ export default function EmployeeDetail() {
     }
   }
 
+  async function handleRestore() {
+    setRestoring(false);
+    try {
+      setEmployee((await restoreEmployee(id)).employee);
+      pushToast('success', t('{{name}} is back.', { name: employee?.name ?? id }));
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, t('The employee could not be brought back.')));
+    }
+  }
+
   const breadcrumb = [{ label: t('Employees'), to: EMPLOYEES }, { label: employee?.name ?? id }];
   if (!employee) {
     return (
@@ -129,19 +148,20 @@ export default function EmployeeDetail() {
   }
 
   const retired = employee.status === 'Retired';
+  const freeze = retired ? undefined : freezeByEmployee(freezes, [employee, ...colleagues.filter((other) => other.id !== employee.id)]).get(employee.id);
   const canChange = !retired && canEdit(viewer, employee);
   const canFreeze = employee.status === 'Active' && (isTenantAdmin || (!!employee.ownerUserId && employee.ownerUserId === user?.user?.id));
   const tabs: TabDef[] = [
-    { key: 'overview', label: 'Overview', tooltip: 'Who this employee is, whom it reports to and what each of its duties asks for.', render: () => <EmployeeOverview employee={employee} canSetPolicy={!retired && (isAdmin || isTenantAdmin)} onSetPolicy={(policy) => void handlePolicy(policy)} /> },
+    { key: 'overview', label: 'Overview', tooltip: 'Who this employee is, whom it reports to and what each of its duties asks for.', render: () => <EmployeeOverview employee={employee} frozen={!!freeze} canSetPolicy={!retired && (isAdmin || isTenantAdmin)} onSetPolicy={(policy) => void handlePolicy(policy)} /> },
     { key: 'definition', label: 'Definition', tooltip: 'How this employee works: its instructions, duties, skills, captains and time limits.', render: () => <EmployeeDefinitionTab employee={employee} names={names} canChange={canChange} /> },
     { key: 'authority', label: 'Permissions', tooltip: 'What this employee may do without asking a person, and what it asks for first.', render: () => <EmployeeAuthorityTab employee={employee} /> },
     { key: 'activity', label: 'Activity', tooltip: 'What this employee did without asking, with the permission that allowed each act.', render: () => <AgentActs employeeId={employee.id} /> },
     { key: 'history', label: 'History', tooltip: 'Every revision of the definition: what changed, who changed it and why, and the trials of new ones.', render: () => <EmployeeHistory employee={employee} names={names} canChange={canChange} onChanged={() => void load()} /> },
-    { key: 'agent-card', label: 'Agent Card', tooltip: 'How other agents see this employee: the card Armada generates, what was written over it, and the lint.', render: () => <AgentCardTab employee={employee} canChange={canChange} /> },
+    { key: 'agent-card', label: 'Agent Card', tooltip: 'How other agents see this employee: the card Armada generates, what was written over it, and what to improve.', render: () => <AgentCardTab employee={employee} canChange={canChange} /> },
   ];
   return (
     <div>
-      <PageHeader breadcrumb={breadcrumb} title={employee.name} subtitle={employee.title ?? undefined}
+      <PageHeader breadcrumb={breadcrumb} title={employee.name} subtitle={jobTitle(employee) ?? undefined}
         actions={(
           <>
             {employee.hasOffice && !retired && <Link className="btn btn-sm" to={executivePath(employee.id)} title={t('Open the conversations with this executive.')}>{t('Talk')}</Link>}
@@ -152,15 +172,17 @@ export default function EmployeeDetail() {
               { label: 'Show in Org Chart', title: 'Open the org chart at this employee.', onClick: () => navigate(`/organization?tab=chart&employee=${encodeURIComponent(employee.id)}`) },
               ...(canChange ? [{ label: 'Move to...', title: 'Choose a new manager. You see the authority it would lose before it moves.', onClick: () => setMoving(true) }] : []),
               { label: 'Duplicate', title: 'Create a copy of this employee under a new name, including its captain priorities, then open it.', onClick: () => void handleDuplicate() },
+              ...(retired && canEdit(viewer, employee) ? [{ label: 'Bring back', title: 'Let this employee take work again, under the manager it had. You confirm first.', onClick: () => setRestoring(true) }] : []),
               ...(canFreeze ? [{ label: 'Freeze', danger: true as const, title: 'Hold its work back until a person releases it. You see first what stops.', onClick: () => setFreezing(true) }] : []),
               ...(canChange && !employee.isBuiltIn ? [{ label: 'Retire', danger: true as const, title: 'Stop giving this employee work. Its record and history stay. You confirm first.', onClick: () => setRetiring(true) }] : []),
             ]} />
           </>
         )} />
       {loadError && <ErrorState message={loadError} onRetry={() => void load()} />}
-      {retired && <p className="alert alert-warning" role="note">{t('This employee is retired. It takes no new work, and it can no longer be changed.')}</p>}
-      {employee.status === 'Frozen' && <p className="alert alert-warning" role="note">{t('This employee is frozen. It takes no new work until a person releases it.')} <Link to={FREEZES_PATH}>{t('See freezes')}</Link></p>}
+      {retired && <p className="alert alert-warning" role="note">{t('This employee is retired. It takes no new work and cannot be changed. Its record and history stay.')}</p>}
+      {(freeze || employee.status === 'Frozen') && <p className="alert alert-warning" role="note">{t('This employee is frozen. It takes no new work until a person releases it.')} {freeze?.reason} <Link to={FREEZES_PATH}>{t('See freezes')}</Link></p>}
       <Tabs tabs={tabs} defaultTabKey="overview" ariaLabel="Employee sections" />
+      <ConfirmDialog open={restoring} title={t('Bring {{name}} back?', { name: employee.name })} message={t('It takes work again with the definition it had, under its old manager if that one still works here. Permissions that stopped stay stopped, and the employees that moved stay where they are.')} confirmLabel={t('Bring back')} onConfirm={() => void handleRestore()} onCancel={() => setRestoring(false)} />
       <ErrorModal error={error} onClose={() => setError('')} />
       <EmployeeFormDialog open={editing} employee={employee} onClose={() => setEditing(false)} onSaved={(saved) => {
         setEditing(false);

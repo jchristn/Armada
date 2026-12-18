@@ -85,3 +85,10 @@ export const AGENT_CARD_LINT_TEXT: Record<AgentCardLintCode, string> = {
   OverSizeLimit: 'The card is over the size limit.',
   NoSkills: 'The card lists no skills.',
 };
+
+/** Who may read a card from outside Armada (English, translate with t()). */
+export const AGENT_CARD_EXPOSURE_TEXT: Record<string, string> = {
+  None: 'Nobody',
+  Tenant: 'Callers of this tenant',
+  Public: 'Anybody',
+};

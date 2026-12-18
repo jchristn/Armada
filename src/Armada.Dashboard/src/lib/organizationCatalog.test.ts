@@ -5,15 +5,14 @@ import type { I18nCatalog } from '../i18n/runtime';
 /** Every screen and dialog of the organization (AG-3.24): Org Chart, Directory, Templates, the employee's groups, requests. */
 const SOURCES = import.meta.glob<string>([
   '/src/components/organization/*.tsx', '/src/components/organization/*.ts', '/src/pages/OrgChart.tsx', '/src/pages/OrganizationHub.tsx', '/src/pages/Directory.tsx',
-  '/src/pages/EmployeeTemplates.tsx', '/src/pages/EmployeeTemplateDetail.tsx', '/src/pages/EmployeeDetail.tsx', '/src/components/employees/AgentCardTab.tsx',
-  '/src/components/employees/EmployeeSkillsPanel.tsx', '/src/components/employees/EmployeeTrials.tsx', '/src/components/employees/EmployeeDefinitionTab.tsx',
-  '/src/components/employees/EmployeeRevisionDialog.tsx', '/src/components/executives/EmployeeAuthorityTab.tsx', '/src/components/approvals/OrganizationRequestDetails.tsx',
+  '/src/pages/EmployeeTemplates.tsx', '/src/pages/EmployeeTemplateDetail.tsx', '/src/pages/EmployeeDetail.tsx', '/src/components/employees/*.tsx',
+  '/src/components/employees/revisionText.ts', '/src/components/shared/TextDiff.tsx', '/src/components/executives/EmployeeAuthorityTab.tsx', '/src/components/approvals/OrganizationRequestDetails.tsx',
   '/src/components/vessels/VesselConversations.tsx', '/src/lib/organization.ts', '/src/lib/agentCard.ts', '/src/lib/employeeTemplates.ts',
   '!/src/**/*.test.tsx', '!/src/**/*.test.ts',
 ], { eager: true, query: '?raw', import: 'default' });
 
 /** Text passed to a component that translates it itself, or returned by a function for t(). */
-const EXTRA = ['Remove template', 'From an approval card', 'Never used', 'Name', 'Title', 'Manager', 'Duties', 'Template', 'Prompt Template Name', 'Description', 'Authority asked for', 'Reason', 'Instructions'];
+const EXTRA = ['Remove template', 'From an approval card', 'Never used', 'Name', 'Title', 'Manager', 'Duties', 'Template', 'Prompt Template Name', 'Description', 'Permissions asked for', 'Reason', 'Instructions'];
 
 const S = "'((?:[^'\\\\]|\\\\.)*)'";
 const PATTERNS = [
@@ -32,7 +31,7 @@ function keys(): string[] {
   return [...found].sort();
 }
 
-const placeholders = (text: string) => (text.match(/\{\{\w+\}\}|\{count,/g) ?? []).sort().join(',');
+const placeholders = (text: string) => (text.match(/\{\{\w+\}\}|\{\w+, plural,/g) ?? []).sort().join(',');
 
 describe('Organization i18n catalog', () => {
   const catalog = JSON.parse(catalogSource) as I18nCatalog;

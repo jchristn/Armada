@@ -1,8 +1,9 @@
 import type {
-  AuthorityItem, Duty, Employee, HireRequest, OrganizationAdvice, OrganizationAdviceKind, OrganizationTreeNode, RetuneRequest,
+  AuthorityItem, AuthorityScope, DefinitionChange as RetuneChange, Duty, Employee, HireRequest, OrganizationAdvice, OrganizationAdviceKind, OrganizationTreeNode, RetuneRequest,
 } from 'armada-ai-client/types/models';
+import { permissionName, scopeText } from './approvals';
 import { dutyName } from './duties';
-import { ownTeamIds } from './employees';
+import { ownTeamIds, type DefinitionChange } from './employees';
 
 /**
  * The organization as the Org Chart, the employee page and Needs You use it: advice by employee, where somebody came
@@ -82,13 +83,19 @@ function camel(key: string): string {
   return key ? key.charAt(0).toLowerCase() + key.slice(1) : key;
 }
 
-/** The arguments of a proposal as an object with camel-case keys, or null when they are not a JSON object. */
+function camelKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(camelKeys);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, field]) => [camel(key), camelKeys(field)]));
+}
+
+/** The arguments of a proposal as an object with camel-case keys at every level, or null when they are not a JSON object. */
 export function readToolArguments<T>(text: string | null | undefined): T | null {
   if (!text) return null;
   try {
     const value: unknown = JSON.parse(text);
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-    return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, field]) => [camel(key), field])) as T;
+    return camelKeys(value) as T;
   } catch {
     return null;
   }
@@ -103,20 +110,48 @@ export interface DefinitionLine {
 }
 
 /** The definition a hire request proposes, one line per field it sets. */
-export function hireDefinitionLines(hire: HireRequest, t: Translate, managerName?: string | null): DefinitionLine[] {
+export function hireDefinitionLines(hire: HireRequest, t: Translate, names: { manager?: string | null; template?: string | null; place?: (scope: AuthorityScope) => string | null | undefined } = {}): DefinitionLine[] {
   const lines: DefinitionLine[] = [];
   const add = (label: string, text: string | null | undefined, long = false) => { if (text) lines.push({ label, text, long }); };
   add('Name', hire.name);
   add('Title', hire.title);
-  add('Manager', managerName ?? hire.parentEmployeeId);
+  add('Manager', names.manager ?? hire.parentEmployeeId);
   add('Duties', (hire.duties ?? []).map((duty: Duty) => dutyName(duty, t)).join(', '));
-  add('Template', hire.templateId);
+  add('Template', names.template ?? hire.templateId);
   add('Prompt Template Name', hire.promptTemplateName);
   add('Description', hire.description);
-  add('Authority asked for', (hire.authority ?? []).map((grant) => grant.kind).join(', '));
+  add('Permissions asked for', (hire.authority ?? []).map((grant) => (grant.scopes?.length ? `${permissionName(t, grant.kind)} (${scopeText(t, grant.scopes, names.place)})` : permissionName(t, grant.kind))).join(', '));
   add('Reason', hire.reason);
   add('Instructions', hire.instructions, true);
   return lines;
+}
+
+/** The fields of a definition as the server names them, with the names the dashboard uses (English, translate with t()). */
+export const RETUNE_FIELD_TEXT: Record<string, string> = {
+  Description: 'Description', Duties: 'Duties', Skills: 'Skills', PromptTemplateName: 'Prompt Template Name', PromptTemplateContent: 'Instructions', DefaultCaptainId: 'Default Captain',
+  FirstResponseTimeoutMs: 'First-response timeout (seconds)', CaptainPriorities: 'Captain priorities', Ladder: 'Tier-up ladder', SelectionStrategy: 'Selection strategy', PriorityAvailability: 'When a priority is unavailable',
+  PriorityExhaustion: 'When all priorities are unavailable', StageBudgetMinutes: 'Stage budget (minutes)', OverrunAction: 'On overrun', TurnSettings: 'Turn settings',
+};
+
+/** An instruction template that Armada made for one employee; its name says nothing to a person. */
+const OWN_TEMPLATE = /^employee\.emp_/;
+
+/**
+ * The fields a retune would change, in words. The name of the employee's own template is left out when the instructions
+ * are listed: it changes with them and tells nobody anything.
+ */
+export function retuneChanges(changes: readonly RetuneChange[], t: Translate): DefinitionChange[] {
+  const text = (change: RetuneChange, value: string | null | undefined) => {
+    if (!value) return t('None');
+    return change.field === 'FirstResponseTimeoutMs' ? String(Math.round(Number(value) / 1000)) : value;
+  };
+  const instructions = changes.some((change) => change.field === 'PromptTemplateContent');
+  return changes
+    .filter((change) => !(instructions && change.field === 'PromptTemplateName' && OWN_TEMPLATE.test(change.after ?? '')))
+    .map((change) => {
+      const long = /Content$|^Instructions$/.test(change.field) || /\n/.test(`${change.before ?? ''}${change.after ?? ''}`);
+      return { field: RETUNE_FIELD_TEXT[change.field] ?? change.field, before: long ? change.before ?? '' : text(change, change.before), after: long ? change.after ?? '' : text(change, change.after), long };
+    });
 }
 
 /** Whether an authority item could be passed down to an employee below: it applies now and may be passed on. */

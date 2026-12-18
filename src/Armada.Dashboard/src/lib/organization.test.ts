@@ -29,7 +29,7 @@ describe('organization', () => {
     expect(readToolArguments<{ name: string }>('{"Name":"Ada"}')).toEqual({ name: 'Ada' });
     expect(readToolArguments('[1]')).toBeNull();
     expect(readToolArguments('not json')).toBeNull();
-    expect(hireDefinitionLines({ name: 'Ada', duties: ['Build'], instructions: 'Go.' }, t, 'Lead').map((line) => line.label)).toEqual(['Name', 'Manager', 'Duties', 'Instructions']);
+    expect(hireDefinitionLines({ name: 'Ada', duties: ['Build'], instructions: 'Go.' }, t, { manager: 'Lead' }).map((line) => line.label)).toEqual(['Name', 'Manager', 'Duties', 'Instructions']);
   });
 
   it('says how an authority item came about and whether it can be passed down', () => {

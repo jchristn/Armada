@@ -500,8 +500,8 @@ export default function Credentials() {
               </label>
             )}
             <div className="modal-actions">
-              <button type="submit" className="btn btn-primary" disabled={busy}>{editing ? t('Save') : t('Create')}</button>
               <button type="button" className="btn" onClick={() => setShowForm(false)}>{t('Cancel')}</button>
+              <button type="submit" className="btn btn-primary" disabled={busy}>{editing ? t('Save') : t('Create')}</button>
             </div>
           </form>
         </div>

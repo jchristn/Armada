@@ -34,14 +34,15 @@ export default function Directory() {
     { key: 'duties', label: t('Duties'), render: (entry) => <DutyBadges duties={entry.duties} /> },
     { key: 'skills', label: t('Skills'), render: (entry) => entry.skills.join(', ') || <span className="text-dim">-</span> },
     { key: 'manager', label: t('Manager'), render: (entry) => (entry.managerEmployeeId ? <Link to={employeeHref(entry.managerEmployeeId)}>{entry.managerName ?? entry.managerEmployeeId}</Link> : <span className="text-dim">{t('answers to a person')}</span>) },
-    { key: 'reach', label: t('How to reach it'), headerTitle: t('Whether it can be given work directly, or through the manager two teams share.'), render: (entry) => entry.reach?.text ?? <span className="text-dim">-</span> },
+    // The way to an employee depends on who asks: it is known for a search that an employee makes, not for a person.
+    ...(table.rows.some((entry) => entry.reach?.text) ? [{ key: 'reach', label: t('How to reach it'), headerTitle: t('Whether it can be given work directly, or through the manager two teams share.'), render: (entry: DirectoryEntry) => entry.reach?.text ?? <span className="text-dim">-</span> }] : []),
     { key: 'description', label: t('Description'), defaultHidden: true, cellClassName: 'truncate-cell', render: (entry) => entry.description ?? '' },
   ];
 
   return (
     <div>
-      <PageHeader title={t('Directory')} subtitle={t('Find who can do a kind of work. Each employee is listed with the way to reach it.')} />
-      <form className="filter-bar directory-search" onSubmit={search} role="search" aria-label={t('Search the directory')}>
+      <PageHeader title={t('Directory')} subtitle={t('Find who can do a kind of work, by duty, skill, tag or words.')} />
+      <form className="directory-search" onSubmit={search} role="search" aria-label={t('Search the directory')}>
         <label className="form-field">
           <span>{t('Words')}</span>
           <input type="search" value={draft.text ?? ''} onChange={(event) => setDraft({ ...draft, text: event.target.value })} placeholder={t('Name, title or description')} />

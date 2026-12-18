@@ -16,6 +16,8 @@ interface AskMessageViewProps {
   message: ConversationMessage;
   proposal: Proposal | null;
   captainName?: string | null;
+  /** The employee that speaks. The captain that ran the answer is in the tooltip. */
+  speakerName?: string | null;
   /** The request was answered; null when the server sent no new copy. */
   onProposalDecided: (proposal: Proposal | null) => void;
   /** The live work card when this message hosts one. */
@@ -36,7 +38,7 @@ interface AskMessageViewProps {
  * confirm cards, action results, milestone updates, work reports (a captain reply with a Report tag), summaries, and
  * errors.
  */
-export default function AskMessageView({ message, proposal, captainName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued }: AskMessageViewProps) {
+export default function AskMessageView({ message, proposal, captainName, speakerName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued }: AskMessageViewProps) {
   const { t, formatRelativeTime, formatDateTime } = useLocale();
   const kind = String(message.kind || 'Text');
   const role = String(message.role || 'Assistant');
@@ -192,7 +194,7 @@ export default function AskMessageView({ message, proposal, captainName, onPropo
       {toolChips}
       <div className="ask-bubble ask-bubble-assistant">
         <div className="ask-bubble-head text-dim">
-          <span>{captainName || t('Captain')}</span>
+          <span title={speakerName && captainName ? t('Written by the captain {{name}}.', { name: captainName }) : undefined}>{speakerName || captainName || t('Captain')}</span>
           {isReport && <span className="ask-report-tag" title={t('Posted automatically by the captain when the work finished, summarizing the outcome. Turn this off in Settings > Server > Executives.')}>{t('Report')}</span>}
           {message.durationMs != null && <span title={t('How long the captain took to produce this reply.')}>{formatDuration(message.durationMs)}</span>}
           {stats.length > 0 && <ChatMetricsInfo rows={stats} />}

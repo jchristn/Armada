@@ -170,6 +170,16 @@ export const EMPLOYEE_STATUS_TEXT: Record<EmployeeStatus, string> = {
   Retired: 'Takes no new work. Its record and its history stay.',
 };
 
+/** An employee in a list to choose from: its name, with the job title when that says more than the name. */
+export function employeeLabel(employee: Pick<Employee, 'name'> & { title?: string | null }): string {
+  return jobTitle(employee) ? `${employee.name} (${employee.title})` : employee.name;
+}
+
+/** The job title to show beside the name, or null when there is none or it only repeats the name. */
+export function jobTitle(employee: Pick<Employee, 'name'> & { title?: string | null }): string | null {
+  return employee.title && employee.title.trim().toLowerCase() !== employee.name.trim().toLowerCase() ? employee.title : null;
+}
+
 /** One field that differs between two definitions, as text. */
 export interface DefinitionChange {
   /** English field name. */

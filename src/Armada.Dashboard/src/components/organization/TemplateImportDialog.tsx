@@ -35,23 +35,25 @@ export default function TemplateImportDialog({ onClose, onImported }: { onClose:
       subtitle={t('A markdown file whose front matter names the title, the duties and the role it reports to. The rest is its instructions.')}
       footer={(
         <>
-          <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={!markdown.trim() || saving}>{saving ? t('Importing...') : t('Import')}</button>
           <button type="button" className="btn" onClick={onClose} disabled={saving}>{t('Cancel')}</button>
+          <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={!markdown.trim() || saving}>{saving ? t('Importing...') : t('Import')}</button>
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      <label className="form-field">
-        <span>{t('Role file')}</span>
-        <input type="file" accept=".md,text/markdown" onChange={(event) => void readFile(event)} disabled={saving} />
-      </label>
-      <label className="form-field" htmlFor={textId}>
-        <span>{t('Or paste it')}</span>
-        <textarea id={textId} rows={12} className="mono" value={markdown} onChange={(event) => setMarkdown(event.target.value)} disabled={saving} />
-      </label>
-      <label className="form-field">
-        <span>{t('Template name (optional)')}</span>
-        <input type="text" value={name} onChange={(event) => setName(event.target.value)} disabled={saving} />
-      </label>
+      <div className="form-stack">
+        <label className="form-field">
+          <span>{t('Role file')}</span>
+          <input type="file" accept=".md,text/markdown" onChange={(event) => void readFile(event)} disabled={saving} />
+        </label>
+        <label className="form-field" htmlFor={textId}>
+          <span>{t('Or paste it')}</span>
+          <textarea id={textId} rows={12} className="mono" value={markdown} onChange={(event) => setMarkdown(event.target.value)} disabled={saving} />
+        </label>
+        <label className="form-field">
+          <span>{t('Template name (optional)')}</span>
+          <input type="text" value={name} onChange={(event) => setName(event.target.value)} disabled={saving} />
+        </label>
+      </div>
     </DialogShell>
   );
 }

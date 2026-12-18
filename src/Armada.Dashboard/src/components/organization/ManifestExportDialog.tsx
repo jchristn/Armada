@@ -35,8 +35,8 @@ export default function ManifestExportDialog({ onClose }: { onClose: () => void 
       subtitle={t('A manifest holds the employees, the tree, duties, instructions, routing and the authority as requests. Secrets and secret grants are never written.')}
       footer={(
         <>
-          <button type="button" className="btn btn-primary" onClick={download} disabled={!manifest} title={t('Save the manifest as organization.yaml.')}>{t('Download')}</button>
           <button type="button" className="btn" onClick={onClose}>{t('Close')}</button>
+          <button type="button" className="btn btn-primary" onClick={download} disabled={!manifest} title={t('Save the manifest as organization.yaml.')}>{t('Download')}</button>
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}

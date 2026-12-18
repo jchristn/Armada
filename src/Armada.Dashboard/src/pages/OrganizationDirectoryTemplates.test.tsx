@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DirectoryEntry, EmployeeTemplate, EmployeeTemplateLibraryEntry } from 'armada-ai-client/types/models';
 import {
-  ApiError, deleteEmployeeTemplate, enumerateEmployeeTemplateLibrary, enumerateEmployeeTemplates, findEmployees, getEmployeeTemplate, importEmployeeTemplate,
+  ApiError, deleteEmployeeTemplate, enumerateEmployeeTemplateLibrary, enumerateEmployeeTemplates, findEmployees, getEmployeeTemplate, hireEmployee, importEmployeeTemplate, previewHire,
 } from 'armada-ai-client';
 import EmployeeTemplateDetail from './EmployeeTemplateDetail';
 import OrganizationHub from './OrganizationHub';
@@ -15,7 +15,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   return {
     ...actual,
     findEmployees: vi.fn(), enumerateEmployeeTemplates: vi.fn(), enumerateEmployeeTemplateLibrary: vi.fn(), importEmployeeTemplate: vi.fn(), getEmployeeTemplate: vi.fn(),
-    deleteEmployeeTemplate: vi.fn(),
+    deleteEmployeeTemplate: vi.fn(), previewHire: vi.fn(), hireEmployee: vi.fn(), enumerateEmployees: vi.fn(async () => ({ success: true, totalRecords: 0, totalMs: 1, objects: [] })),
   };
 });
 
@@ -84,6 +84,14 @@ describe('Directory', () => {
     await waitFor(() => expect(vi.mocked(findEmployees).mock.lastCall?.[0]).toMatchObject({ text: 'flaky tests', duty: 'Test', skill: 'playwright', tag: null, skip: 0 }));
   });
 
+  it('has no column for the way to an employee when the search has no starting place', async () => {
+    vi.mocked(findEmployees).mockResolvedValue(page([entry({ reach: undefined })]));
+    renderAt('/organization?tab=directory');
+    const table = await screen.findByRole('table', { name: 'Directory' });
+    expect(await within(table).findByRole('link', { name: 'Quinn' })).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'How to reach it' })).toBeNull();
+  });
+
   it('is a tab of Organization with a trail', () => {
     expect(dashboardBreadcrumbs('/organization', '?tab=directory').map((item) => item.label)).toEqual(['Dashboard', 'Organization', 'Directory']);
     expect(dashboardBreadcrumbs('/employee-templates/etp_qa').map((item) => item.label)).toEqual(['Dashboard', 'Organization', 'Templates', 'etp_qa']);
@@ -129,6 +137,19 @@ describe('Templates', () => {
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(deleteEmployeeTemplate).toHaveBeenCalledWith('etp_qa'));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/organization?tab=templates'));
+  });
+
+  it('hires from a template, and opens the new employee', async () => {
+    vi.mocked(previewHire).mockResolvedValue({ outcome: 'Hired', message: null, authority: [], guards: [], employee: {} } as never);
+    vi.mocked(hireEmployee).mockResolvedValue({ outcome: 'Hired', employee: { id: 'emp_new', name: 'QA Engineer' }, message: '' } as never);
+    renderAt('/organization?tab=templates');
+    fireEvent.click(await screen.findByRole('button', { name: 'Hire QA Engineer' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Hire an employee' });
+    expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveValue('QA Engineer');
+    expect(await within(dialog).findByText('It would be hired at once.')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hire' }));
+    await waitFor(() => expect(hireEmployee).toHaveBeenCalledWith(expect.objectContaining({ name: 'QA Engineer', templateId: 'etp_qa', duties: null })));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/employees/emp_new'));
   });
 
   it('a built-in template cannot be removed, and a missing one has a way back', async () => {

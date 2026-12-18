@@ -5,6 +5,8 @@ import type { Employee, EmployeeRevision } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import type { PrioritySummaryNames } from '../../lib/employeePriorities';
+import { useEmployeeNames } from '../../lib/useEmployeeNames';
+import { useUserNames } from '../../lib/useUserNames';
 import ActionMenu from '../shared/ActionMenu';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import { ErrorState } from '../shared/StateBlocks';
@@ -12,7 +14,7 @@ import StatusBadge from '../shared/StatusBadge';
 import EmployeeRevisionDialog from './EmployeeRevisionDialog';
 import EmployeeTrials from './EmployeeTrials';
 import RollbackEmployeeDialog from './RollbackEmployeeDialog';
-import { REVISION_ORIGIN_TEXT, REVISION_STATE_TEXT } from './revisionText';
+import { REVISION_ORIGIN_TEXT, REVISION_STATE_TEXT, revisionAuthorText } from './revisionText';
 
 interface EmployeeHistoryProps {
   employee: Employee;
@@ -35,6 +37,9 @@ export default function EmployeeHistory({ employee, names, canChange, onChanged 
   const [error, setError] = useState('');
   const [shown, setShown] = useState<{ revision: EmployeeRevision; previous: EmployeeRevision | null } | null>(null);
   const [rollback, setRollback] = useState<EmployeeRevision | null>(null);
+
+  const userName = useUserNames();
+  const employeeName = useEmployeeNames(revisions.map((revision) => revision.authorEmployeeId));
 
   const load = useCallback(async () => {
     try {
@@ -75,7 +80,7 @@ export default function EmployeeHistory({ employee, names, canChange, onChanged 
   const columns: DataTableColumn<EmployeeRevision>[] = [
     { key: 'number', label: t('Revision'), required: true, headerTitle: t('Number of the revision. Each change to the definition adds one.'), cellClassName: 'cell-nowrap', render: (r) => <strong>{r.number}</strong> },
     { key: 'state', label: t('State'), headerTitle: t('Active is the definition in use now. Superseded and rolled back ones were in use before.'), render: (r) => <StatusBadge status={r.state} title={t(REVISION_STATE_TEXT[r.state] ?? '')} /> },
-    { key: 'origin', label: t('Changed by'), headerTitle: t('Who or what made the change.'), render: (r) => <span title={r.authorUserId ?? r.directedByUserId ?? r.authorEmployeeId ?? undefined}>{t(REVISION_ORIGIN_TEXT[r.origin] ?? r.origin)}</span> },
+    { key: 'origin', label: t('Changed by'), headerTitle: t('Who or what made the change.'), cellTitle: (r) => t(REVISION_ORIGIN_TEXT[r.origin] ?? r.origin), render: (r) => revisionAuthorText(t, r, { employee: employeeName(r.authorEmployeeId), author: userName(r.authorUserId), director: userName(r.directedByUserId) }) },
     { key: 'reason', label: t('Reason'), headerTitle: t('Why it was changed, as the person or the employee that changed it wrote.'), cellClassName: 'truncate-cell', render: (r) => (r.reason ? <span className="truncate-text" title={r.reason}>{r.reason}</span> : <span className="text-dim">-</span>) },
     { key: 'created', label: t('Created'), headerTitle: t('When the revision was written. Hover a value for the exact time.'), cellClassName: 'text-dim cell-nowrap', cellTitle: (r) => formatDateTime(r.createdUtc), render: (r) => formatRelativeTime(r.createdUtc) },
     {
@@ -91,7 +96,7 @@ export default function EmployeeHistory({ employee, names, canChange, onChanged 
 
   return (
     <>
-      <p className="text-dim">{t('Each change to the definition is kept here. A mission records the revision it ran with. A new name, title, manager or visibility writes no revision.')}</p>
+      <p className="text-dim section-intro">{t('Each change to the definition is kept here. A mission records the revision it ran with. A new name, title, manager or visibility writes no revision.')}</p>
       {error && <ErrorState message={error} onRetry={() => void load()} />}
       <DataTable tableKey="employee-revisions" columns={columns} rows={revisions} rowKey={(r) => r.id} onRowClick={(r) => void open(r)} loading={loading}
         ariaLabel={t('Revisions')} onRefresh={load} refreshTitle={t('Refresh the revisions')}

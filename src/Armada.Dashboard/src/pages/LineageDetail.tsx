@@ -60,6 +60,10 @@ export default function LineageDetail() {
   const start = rootHref(lineage);
   const person = (userId: string | null) => userName(userId) ?? userId ?? '';
 
+  // What started it and who reads better than an ID, which the breadcrumb already shows.
+  const starters = lineage.people.map((entry) => person(entry.userId)).filter(Boolean).join(', ');
+  const rootTitle = t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind) + (starters ? `: ${starters}` : '');
+
   async function close() {
     setClosing(false);
     try {
@@ -84,7 +88,7 @@ export default function LineageDetail() {
 
   return (
     <div>
-      <PageHeader breadcrumb={breadcrumb} title={t('Lineage')} subtitle={t('Everything that one piece of work caused, from its start.')}
+      <PageHeader breadcrumb={breadcrumb} title={rootTitle} subtitle={t('Everything that one piece of work caused, from its start.')}
         actions={(
           <>
             {canFreeze && <button type="button" className="btn btn-sm btn-danger" onClick={() => setFreezing(true)}>{t('Freeze')}</button>}
@@ -96,7 +100,7 @@ export default function LineageDetail() {
         <dl className="approval-facts">
           <div><dt>{t('Status')}</dt><dd><StatusBadge status={lineage.state} /></dd></div>
           <div><dt>{t('Executive')}</dt><dd><EmployeeRef name={employeeName(lineage.rootEmployeeId) ?? lineage.rootEmployeeId} id={lineage.rootEmployeeId} empty={t('None, a person sent it directly')} /></dd></div>
-          <div><dt>{t('Work so far')}</dt><dd>{t('{{missions}} missions, {{turns}} answers, {{lineages}} lineages', { missions: rootTotals.missions, turns: rootTotals.turns, lineages: rootTotals.lineages })}</dd></div>
+          <div><dt>{t('Work so far')}</dt><dd>{t('{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}', { missions: rootTotals.missions, turns: rootTotals.turns, lineages: rootTotals.lineages })}</dd></div>
           {lineage.causedByLineageId && <div><dt>{t('Caused by')}</dt><dd><Link to={lineageHref(lineage.causedByLineageId)}>{lineage.causedByLineageId}</Link></dd></div>}
           <div><dt>{t('Last activity')}</dt><dd title={formatDateTime(lineage.lastActivityUtc)}>{formatRelativeTime(lineage.lastActivityUtc)}</dd></div>
           <div><dt>{t('Records')}</dt><dd><Link to={`/activity?source=agent-acts&lineage=${encodeURIComponent(lineage.id)}`}>{t('What employees did here')}</Link></dd></div>

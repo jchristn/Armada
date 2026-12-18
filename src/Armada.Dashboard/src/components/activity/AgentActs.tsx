@@ -82,21 +82,21 @@ export default function AgentActs({ employeeId: fixedEmployeeId }: AgentActsProp
     <div>
       {!fixedEmployeeId && <PageHeader title={t('Agent Acts')} subtitle={t('What employees did on their own, with the permission that allowed each act. Take a permission back, and they ask you first.')} />}
       {table.error && <ErrorState message={table.error} onRetry={() => void table.reload()} />}
-      {lineageId && <p className="alert" role="note">{t('Only the acts of one lineage.')} <button type="button" className="btn btn-sm" onClick={() => filterBy('lineage', '')}>{t('Show all')}</button></p>}
+      {lineageId && <p className="alert alert-info" role="note">{t('Only the acts of one lineage.')} <button type="button" className="btn btn-sm" onClick={() => filterBy('lineage', '')}>{t('Show all')}</button></p>}
       <DataTable
         tableKey={fixedEmployeeId ? 'employee-acts' : 'agent-acts'} columns={columns} rows={table.rows} rowKey={(row) => row.id} pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('Agent Acts')}
         toolbarExtra={(
           <>
             {!fixedEmployeeId && (
               <label className="table-toolbar-check">{t('Employee')}{' '}
-                <select value={employeeId} onChange={(e) => filterBy('employee', e.target.value)}>
+                <select className="filter-select" value={employeeId} onChange={(e) => filterBy('employee', e.target.value)}>
                   <option value="">{t('All employees')}</option>
                   {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
                 </select>
               </label>
             )}
             <label className="table-toolbar-check">{t('Show')}{' '}
-              <select value={decision} onChange={(e) => setDecision(e.target.value as AgentActDecision | '')}>
+              <select className="filter-select" value={decision} onChange={(e) => setDecision(e.target.value as AgentActDecision | '')}>
                 {(Object.keys(DECISION_TEXT) as AgentActDecision[]).map((key) => <option key={key} value={key}>{t(DECISION_TEXT[key])}</option>)}
                 <option value="">{t('All')}</option>
               </select>

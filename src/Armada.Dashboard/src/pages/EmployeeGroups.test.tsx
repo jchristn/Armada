@@ -88,7 +88,8 @@ beforeEach(() => {
   vi.mocked(previewAuthority).mockResolvedValue({ employeeId: 'emp_ann', employeeName: 'Ann', lines: [], containment: null, notCovered: [] });
   vi.mocked(enumerateAuthority).mockResolvedValue(page([
     item('aui_approved', { fromProposalId: 'prp_1', lastUsedUtc: '2026-12-17T00:00:00Z' }),
-    item('aui_idle', { kind: 'Hire', delegable: true }),
+    // The server leaves out what is not set.
+    item('aui_idle', { kind: 'Hire', delegable: true, headcountLimit: 3, parallelLimit: undefined }),
   ]));
 });
 
@@ -145,6 +146,8 @@ describe('Employee page groups', () => {
     expect(rows[1]).toHaveTextContent('From an approval card');
     expect(rows[1]).toHaveTextContent('Last used yesterday');
     expect(rows[2]).toHaveTextContent('Never used');
+    expect(rows[2]).toHaveTextContent('at most 3 employees');
+    expect(table).not.toHaveTextContent('at a time');
     const passDown = await screen.findByRole('heading', { name: 'What it could pass down' });
     expect(passDown.parentElement).toHaveTextContent('Add employees to its team');
     expect(passDown.parentElement).not.toHaveTextContent('Start work');

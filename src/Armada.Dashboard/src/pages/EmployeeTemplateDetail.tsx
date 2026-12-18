@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiErrorMessage, deleteEmployeeTemplate, getEmployeeTemplate } from 'armada-ai-client';
 import type { EmployeeTemplate } from 'armada-ai-client/types/models';
 import DutyBadges from '../components/employees/DutyBadges';
+import HireEmployeeDialog from '../components/organization/HireEmployeeDialog';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import ErrorModal from '../components/shared/ErrorModal';
 import Markdown from '../components/shared/Markdown';
@@ -11,6 +12,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/shared/State
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
+import { employeeHref } from '../lib/employees';
 import { canDeleteTemplate, TEMPLATE_SOURCE_TEXT } from '../lib/employeeTemplates';
 
 const TEMPLATES = '/organization?tab=templates';
@@ -26,6 +28,7 @@ export default function EmployeeTemplateDetail() {
   const [missing, setMissing] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
+  const [hiring, setHiring] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
@@ -75,8 +78,13 @@ export default function EmployeeTemplateDetail() {
   return (
     <div>
       <PageHeader breadcrumb={breadcrumb} title={template.title} subtitle={template.description ?? undefined}
-        actions={(isAdmin || isTenantAdmin) && canDeleteTemplate(template.source) && (
-          <button type="button" className="btn btn-danger btn-sm" onClick={() => setDeleting(true)} title={t('Remove this template. Employees hired from it stay as they are.')}>{t('Remove')}</button>
+        actions={(
+          <>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setHiring(true)} title={t('Hire an employee from this template. You see first what happens.')}>{t('Hire')}</button>
+            {(isAdmin || isTenantAdmin) && canDeleteTemplate(template.source) && (
+              <button type="button" className="btn btn-danger btn-sm" onClick={() => setDeleting(true)} title={t('Remove this template. Employees hired from it stay as they are.')}>{t('Remove')}</button>
+            )}
+          </>
         )} />
       <div className="card">
         <div className="detail-grid">
@@ -87,6 +95,12 @@ export default function EmployeeTemplateDetail() {
         <h3>{t('Instructions')}</h3>
         {template.instructions ? <Markdown>{template.instructions}</Markdown> : <p className="text-dim">{t('None')}</p>}
       </div>
+      {hiring && <HireEmployeeDialog template={template} onClose={() => setHiring(false)} onHired={(result, name) => {
+        setHiring(false);
+        if (result.outcome !== 'Hired') { pushToast('info', t('The hire waits in Needs You for a person to approve it.')); return; }
+        pushToast('success', t('{{name}} is hired.', { name }));
+        if (result.employee) navigate(employeeHref(result.employee.id));
+      }} />}
       <ConfirmDialog open={deleting} title="Remove template" message={t('Remove "{{name}}"? Employees hired from it stay as they are.', { name: template.title })}
         confirmLabel="Remove" danger onConfirm={() => void handleDelete()} onCancel={() => setDeleting(false)} />
       <ErrorModal error={error} onClose={() => setError('')} />

@@ -49,7 +49,7 @@ export default function LineageList() {
         pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('Lineages')}
         toolbarExtra={(
           <label className="table-toolbar-check">{t('Show')}{' '}
-            <select value={state} onChange={(e) => setState(e.target.value as LineageState | '')}>
+            <select className="filter-select" value={state} onChange={(e) => setState(e.target.value as LineageState | '')}>
               <option value="">{t('All')}</option><option value="Open">{t('Open')}</option><option value="Frozen">{t('Frozen')}</option><option value="Closed">{t('Closed')}</option>
             </select>
           </label>

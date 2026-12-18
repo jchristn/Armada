@@ -7,6 +7,7 @@ import { useLocale } from '../../context/LocaleContext';
 import { DUTY_EXPLANATION, dutyDescription, dutyName } from '../../lib/duties';
 import { EMPLOYEE_CLI_POLICY_TOOLTIP, EMPLOYEE_STATUS_TEXT, employeeHref } from '../../lib/employees';
 import CliPermissionPolicySelect from '../cliPermissions/CliPermissionPolicySelect';
+import { useProvenance } from '../organization/useProvenance';
 import CopyButton from '../shared/CopyButton';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import ScopeBadge from '../shared/ScopeBadge';
@@ -18,13 +19,15 @@ const CONTRACT_TEXT: Record<string, string> = { Plan: 'A plan', Verdict: 'A verd
 
 interface EmployeeOverviewProps {
   employee: Employee;
+  /** A freeze holds its work. */
+  frozen?: boolean;
   /** The viewer is an admin and the employee can still be changed. */
   canSetPolicy?: boolean;
   onSetPolicy?: (policy: CliPermissionPolicy | null) => void;
 }
 
 /** Who the employee is, whom it reports to, who reports to it, and what each of its duties asks for. */
-export default function EmployeeOverview({ employee, canSetPolicy = false, onSetPolicy }: EmployeeOverviewProps) {
+export default function EmployeeOverview({ employee, frozen = false, canSetPolicy = false, onSetPolicy }: EmployeeOverviewProps) {
   const { t, formatDateTime } = useLocale();
   const [manager, setManager] = useState<Employee | null>(null);
   const [reports, setReports] = useState<Employee[]>([]);
@@ -52,6 +55,9 @@ export default function EmployeeOverview({ employee, canSetPolicy = false, onSet
   }, [employee, t]);
 
   useEffect(() => { void load(); }, [load]);
+  const provenance = useProvenance([employee]);
+  const { ask } = provenance;
+  useEffect(() => { ask(employee); }, [ask, employee]);
 
   const columns: DataTableColumn<EmployeeDuty>[] = [
     {
@@ -69,11 +75,12 @@ export default function EmployeeOverview({ employee, canSetPolicy = false, onSet
     { key: 'tools', label: t('Armada tools'), headerTitle: t('The Armada tools a stage with this duty gets.'), defaultHidden: true, cellClassName: 'mono text-dim', render: (row) => row.tools.join(', ') || '-' },
   ];
 
+  const status = frozen && employee.status === 'Active' ? 'Frozen' : employee.status;
   const onlyGeneral = employee.duties.length === 1 && employee.duties[0] === 'General';
   return (
     <>
       <div className="detail-grid">
-        <div className="detail-field"><span className="detail-label">{t('Status')}</span><StatusBadge status={employee.status} title={t(EMPLOYEE_STATUS_TEXT[employee.status] ?? '')} /></div>
+        <div className="detail-field"><span className="detail-label">{t('Status')}</span><StatusBadge status={status} title={t(EMPLOYEE_STATUS_TEXT[status] ?? '')} /></div>
         <div className="detail-field"><span className="detail-label" title={t('Job title, shown beside the name in the org chart.')}>{t('Job title')}</span><span>{employee.title || '-'}</span></div>
         <div className="detail-field"><span className="detail-label">{t('Description')}</span><span>{employee.description || '-'}</span></div>
         <div className="detail-field">
@@ -108,7 +115,9 @@ export default function EmployeeOverview({ employee, canSetPolicy = false, onSet
           <span className="detail-label" title={t('Unique employee ID. It stays the same when the employee is renamed.')}>{t('ID')}</span>
           <span className="id-display"><span className="mono">{employee.id}</span><CopyButton text={employee.id} /></span>
         </div>
-        <div className="detail-field"><span className="detail-label">{t('Created')}</span><span>{formatDateTime(employee.createdUtc)}</span></div>
+        <div className="detail-field"><span className="detail-label">{t('Created')}</span>{employee.createdByEmployeeId
+          ? <Link to={employeeHref(employee.createdByEmployeeId)} title={formatDateTime(employee.createdUtc)}>{provenance.text(employee)}</Link>
+          : <span title={formatDateTime(employee.createdUtc)}>{provenance.text(employee)}</span>}</div>
         <div className="detail-field"><span className="detail-label">{t('Last Updated')}</span><span>{formatDateTime(employee.lastUpdateUtc)}</span></div>
       </div>
       <section className="detail-section" aria-labelledby="employee-duties-heading">
