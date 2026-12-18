@@ -41,3 +41,26 @@ export function searchOrgChart(rows: readonly OrgChartRow[], search: string): Or
   }
   return out;
 }
+
+/** The group open when the Org Chart first shows: the top of the organization. Every manager's group starts collapsed. */
+export const TOP_GROUP = 'group-top';
+
+/** Pure: the keys of every manager's group, for Expand all. */
+export function orgChartGroups(rows: readonly OrgChartRow[]): string[] {
+  return rows.filter((row) => row.kind === 'group').map((row) => row.key);
+}
+
+/** Pure: the rows a person sees with some groups collapsed; a collapsed group keeps its heading and hides its reports. */
+export function collapseOrgChart(rows: readonly OrgChartRow[], expanded: ReadonlySet<string>): OrgChartRow[] {
+  const out: OrgChartRow[] = [];
+  let open = true;
+  for (const row of rows) {
+    if (row.kind === 'group') {
+      open = expanded.has(row.key);
+      out.push(row);
+    } else if (open) {
+      out.push(row);
+    }
+  }
+  return out;
+}

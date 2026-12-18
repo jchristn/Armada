@@ -20,7 +20,7 @@ Developer setup, the code layout, and the test tooling are in
 | Tab (phone) | What is there |
 |---|---|
 | **Executives** | Conversations with an executive (the bar at the top names it and opens the list of executives, with **New executive**): streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report"). **Shared with me** lists the conversations people of the office share with you, read-only |
-| **Needs You** | Everything that needs you, decided in place: **Waiting for your answer** (requests of employees, CLI permission requests, mission reviews, deployment approvals), **Problems to fix** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests and problems and for one executive, 20 at a time; **Your answers** below; recent alerts last |
+| **Needs You** | Everything that needs you, decided in place: **Waiting for your answer** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Problems to fix** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests and problems and for one executive, 20 at a time; **Your answers** below; recent alerts last |
 | **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and signals), Missions, Voyages and Create Voyage, Dispatch, Merge Queue, the Black Box (a Missions tab), and the Build, Delivery, Configuration, Activity, and Server sections |
 | **More** | Server profiles, preferences (theme, language, Face ID unlock and saved password, notifications), the notification center, and sign-out |
 
@@ -69,14 +69,30 @@ and timeouts in effect (and which ones the profile overrides), rendering, and me
 read-only in the app; edit them on the dashboard. An employee shows its tier-up ladder (editable by administrators,
 as on the dashboard), and a pending mission's blocker shows its typed reason with the action that clears it.
 
-**Organization** (v2.0.0) has the dashboard's two tabs. The **Org Chart** lists every employee under the manager it
-reports to, read-only; the employees at the top answer to a person. **Employees** is the list, with filters for duty
-and state. A *duty* is what an employee does in a stage (for example Specify, Build, Test, Judge), and it decides what
-the stage has to hand in. An employee opens with **Overview** (manager, direct reports, state), **Definition** (duties,
+**Organization** (v2.0.0) has the dashboard's two tabs. The **Org Chart** is a glance at the tree: every employee under
+the manager it reports to, read-only. The employees at the top answer to a person and are shown first; each manager's
+group starts collapsed, and tapping its heading (or **Expand all**) shows its reports. A search shows every match.
+**Employees** is the list, with filters for duty and state. A *duty* is what an employee does in a stage (for example
+Specify, Build, Test, Judge), and it decides what the stage has to hand in. An employee opens with a **Summary** (who
+hired it and when, or that it is built into Armada; its direct reports and the size of its team; **Talk**, which opens a
+conversation with it), then **Overview** (manager, direct reports, state), **Definition** (duties,
 prompt, captain priorities, tier-up ladder, constraints) and **History**: its revisions, newest first, each with who
 wrote it, why, and the definition it holds; an administrator can restore an older one, which writes a new revision. An
 employee is retired, never deleted. Captains take duties too: **Allowed duties** on a captain limits what it may run.
-The addresses `/personas` and `/personas/<name>` open the employees.
+The addresses `/personas` and `/personas/<name>` open the employees. Hiring, retuning, moving and the other changes to
+the tree are made on the dashboard, in the CLI or by an executive in a conversation.
+
+**Hire requests and retune requests** arrive in **Needs You** like any other request of an employee. A hire request
+shows who would be hired, under whom, with which duties, template and instructions, and the authority asked for. A
+retune request shows the employee it changes, why, the change itself (each field before and after) and the findings it
+cites, each marked as having happened again since or not. Approve and **Deny** (with an optional reason) work on the
+phone. Changing a request before approving it is done on the dashboard: **Open on desktop to edit** opens Needs You
+there.
+
+Planning and refinement happen in conversations. On a backlog item, **Plan This** opens a conversation on its vessel
+with a planning prompt, and **Refine** opens one with the employee that holds Specify (the built-in executive when no
+employee does), which writes the item's summary, acceptance criteria, non-goals and rollout constraints. The old
+address `/planning` opens Executives, and `/planning/<id>` the conversation that planning session became.
 
 On a tablet (768 dp and wider) the tabs become the dashboard's sidebar and lists open their detail side by side.
 Links work both ways: `armada://` links and pasted dashboard URLs (`https://admiral.example.com/dashboard/missions/msn_...`)

@@ -14,7 +14,7 @@ import BacklogItemRoute from '../app/(app)/(work)/backlog/[id]';
 import { parseGitHubNumber } from '../screens/objectives/GitHubImportSheet';
 import { withPrimaryVessel } from '../screens/objectives/ObjectiveForm';
 import { activeFilterCount } from '../screens/objectives/ObjectivesList';
-import { armadaLinkGroups, backlogItemPath, dispatchHref, historyHref, planningRequest, releaseHref } from '../screens/objectives/objectiveLinks';
+import { armadaLinkGroups, backlogItemPath, dispatchHref, historyHref, planningRequest, refinementRequest, refiningEmployee, releaseHref } from '../screens/objectives/objectiveLinks';
 import { dispatchPrefillFromParams } from '../screens/operations/w24/dispatchLink';
 import { BuildProviders, buildSockets, deliver, page } from '../test/buildFixtures';
 import { rowActionTarget } from '../test/a11y';
@@ -271,5 +271,26 @@ describe('backlog item', () => {
     await fireEvent.press(screen.getByTestId('objective-plan-this'));
     await waitFor(() => expect(api.createConversation).toHaveBeenCalledWith({ title: 'Alpha Planning', vesselId: 'vsl_1', objectiveId: 'obj_a' }));
     expect(await screen.findByText('Conversation screen')).toBeTruthy();
+  });
+
+  it('Refine opens a conversation about the item with the employee that holds Specify (AG-3.17, AG-3.25)', async () => {
+    api.getObjective.mockResolvedValue(objective({ vesselIds: ['vsl_1'], description: 'Make login faster.' }));
+    api.enumerateEmployees.mockResolvedValue(page([
+      { id: 'emp_old', name: 'Old', duties: ['Specify'], status: 'Retired' },
+      { id: 'emp_pm', name: 'Product Manager', duties: ['Plan', 'Specify'], status: 'Active' },
+    ]) as never);
+    api.createConversation.mockResolvedValue({ id: 'cnv_refine' } as never);
+    await renderAt('/backlog/obj_a');
+    await fireEvent.press(await screen.findByTestId('objective-refine'));
+    await waitFor(() => expect(api.createConversation).toHaveBeenCalledWith({ title: 'Alpha Refinement', vesselId: 'vsl_1', objectiveId: 'obj_a', employeeId: 'emp_pm' }));
+    expect(await screen.findByText('Conversation screen')).toBeTruthy();
+  });
+
+  it('a refinement asks for the fields update_objective writes, and falls back to the built-in executive', () => {
+    const request = refinementRequest(objective({ refinementSummary: 'Needs a cache.' }), null, null);
+    expect(request).toMatchObject({ title: 'Alpha Refinement', vesselId: null, objectiveId: 'obj_a', employeeId: null });
+    expect(request.prompt).toContain('Needs a cache.');
+    expect(request.prompt).toContain('acceptance criteria, non-goals and rollout constraints with update_objective');
+    expect(refiningEmployee([])).toBeNull();
   });
 });

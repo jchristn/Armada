@@ -60,7 +60,7 @@ export function filterCaptains(captains: Captain[], f: CaptainFilters): Captain[
   });
 }
 
-const CAPTAIN_STATES = ['Idle', 'Working', 'Planning', 'Refining', 'Stalled', 'Stopping', 'Quarantined', 'Analyzing'];
+const CAPTAIN_STATES = ['Idle', 'Working', 'Stalled', 'Stopping', 'Quarantined', 'Analyzing'];
 const DEFAULT_FILTERS: CaptainFilters = { search: '', runtime: '', state: '', sort: 'name', dir: 'asc' };
 
 /**

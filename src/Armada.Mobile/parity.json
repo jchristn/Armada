@@ -1106,10 +1106,10 @@
     {
       "kind": "api",
       "key": "applyManifest",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "organization manifests are exported, previewed, applied and reverted from a desktop: the dashboard, the CLI and MCP"
     },
     {
       "kind": "api",
@@ -1130,18 +1130,18 @@
     {
       "kind": "api",
       "key": "approveEvaluationSet",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "the evaluation sets that judge a retune are approved by people on the dashboard and in the CLI"
     },
     {
       "kind": "api",
       "key": "approveHireRequest",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "the app answers a hire request in Needs You through answerInboxItem, as its push actions do; approving with an edit is a dashboard act, reached by Open on desktop to edit"
     },
     {
       "kind": "api",
@@ -1394,10 +1394,10 @@
     {
       "kind": "api",
       "key": "createEmployeeTemplate",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "Organization > Templates and its library are dashboard and CLI surfaces; the app names a template on a hire request"
     },
     {
       "kind": "api",
@@ -1754,10 +1754,10 @@
     {
       "kind": "api",
       "key": "deleteEmployeeTemplate",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "Organization > Templates and its library are dashboard and CLI surfaces; the app names a template on a hire request"
     },
     {
       "kind": "api",
@@ -2034,10 +2034,10 @@
     {
       "kind": "api",
       "key": "denyHireRequest",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "the app denies a hire request in Needs You through answerInboxItem (with the optional reason), as its push actions do"
     },
     {
       "kind": "api",
@@ -2178,10 +2178,10 @@
     {
       "kind": "api",
       "key": "enumerateAgentTasks",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-3.4",
-      "notes": "Agent tasks (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "agent tasks are listed under Activity > Tasks from AG-4.28; Phase 3 gives the phone no task screen"
     },
     {
       "kind": "api",
@@ -2290,18 +2290,18 @@
     {
       "kind": "api",
       "key": "enumerateEmployeeTemplateLibrary",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "Organization > Templates and its library are dashboard and CLI surfaces; the app names a template on a hire request"
     },
     {
       "kind": "api",
       "key": "enumerateEmployeeTemplates",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "Organization > Templates and its library are dashboard and CLI surfaces; the app names a template on a hire request"
     },
     {
       "kind": "api",
@@ -2370,10 +2370,10 @@
     {
       "kind": "api",
       "key": "enumerateHireRequests",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "hire requests reach the app as proposal items of Needs You (getInbox); the app has no separate list"
     },
     {
       "kind": "api",
@@ -2402,10 +2402,10 @@
     {
       "kind": "api",
       "key": "enumerateManifestApplies",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "organization manifests are exported, previewed, applied and reverted from a desktop: the dashboard, the CLI and MCP"
     },
     {
       "kind": "api",
@@ -2482,10 +2482,10 @@
     {
       "kind": "api",
       "key": "enumerateOrganizationAdvice",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "advice markers are on the dashboard Org Chart and in the CLI (armada org advice); the phone glance shows the tree and state only"
     },
     {
       "kind": "api",
@@ -2570,10 +2570,10 @@
     {
       "kind": "api",
       "key": "enumerateTrials",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "trials are started, watched and stopped on the dashboard (History > Trials), in the TUI and the CLI; the app has no trial panel in 2.0.0"
     },
     {
       "kind": "api",
@@ -2658,10 +2658,10 @@
     {
       "kind": "api",
       "key": "exportManifest",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "organization manifests are exported, previewed, applied and reverted from a desktop: the dashboard, the CLI and MCP"
     },
     {
       "kind": "api",
@@ -2690,10 +2690,10 @@
     {
       "kind": "api",
       "key": "getAgentTask",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-3.4",
-      "notes": "Agent tasks (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "agent tasks are listed under Activity > Tasks from AG-4.28; Phase 3 gives the phone no task screen"
     },
     {
       "kind": "api",
@@ -2962,10 +2962,10 @@
     {
       "kind": "api",
       "key": "getEmployeeLocks",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "locks against retuning are set on the dashboard and in the CLI (armada employee lock)"
     },
     {
       "kind": "api",
@@ -2986,18 +2986,18 @@
     {
       "kind": "api",
       "key": "getEmployeeTemplate",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "Organization > Templates and its library are dashboard and CLI surfaces; the app names a template on a hire request"
     },
     {
       "kind": "api",
       "key": "getEmployeeTemplateLibraryEntry",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "Organization > Templates and its library are dashboard and CLI surfaces; the app names a template on a hire request"
     },
     {
       "kind": "api",
@@ -3130,10 +3130,10 @@
     {
       "kind": "api",
       "key": "getHireRequest",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/approvals/OrganizationRequestDetails.tsx",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "the hire a hire request asks for, in its card in Needs You (ProposalCard)"
     },
     {
       "kind": "api",
@@ -3186,10 +3186,10 @@
     {
       "kind": "api",
       "key": "getManifestApply",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "organization manifests are exported, previewed, applied and reverted from a desktop: the dashboard, the CLI and MCP"
     },
     {
       "kind": "api",
@@ -3346,10 +3346,10 @@
     {
       "kind": "api",
       "key": "getOrganizationAdvice",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "advice markers are on the dashboard Org Chart and in the CLI (armada org advice); the phone glance shows the tree and state only"
     },
     {
       "kind": "api",
@@ -3610,10 +3610,10 @@
     {
       "kind": "api",
       "key": "getTrial",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "trials are started, watched and stopped on the dashboard (History > Trials), in the TUI and the CLI; the app has no trial panel in 2.0.0"
     },
     {
       "kind": "api",
@@ -3898,10 +3898,10 @@
     {
       "kind": "api",
       "key": "hireEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "hiring is done on the dashboard, in the CLI or by an executive; the app shows the tree, the employee summary and the hire requests"
     },
     {
       "kind": "api",
@@ -3922,10 +3922,10 @@
     {
       "kind": "api",
       "key": "importEmployeeTemplate",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "Organization > Templates and its library are dashboard and CLI surfaces; the app names a template on a hire request"
     },
     {
       "kind": "api",
@@ -4122,10 +4122,10 @@
     {
       "kind": "api",
       "key": "listEvaluationSets",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "the evaluation sets that judge a retune are approved by people on the dashboard and in the CLI"
     },
     {
       "kind": "api",
@@ -4506,10 +4506,10 @@
     {
       "kind": "api",
       "key": "lockEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "locks against retuning are set on the dashboard and in the CLI (armada employee lock)"
     },
     {
       "kind": "api",
@@ -4618,10 +4618,10 @@
     {
       "kind": "api",
       "key": "moveEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "moving an employee shows the authority it would lose before it confirms; that is the dashboard Move To action, the TUI and the CLI. The app retires with a successor (retireEmployee)"
     },
     {
       "kind": "api",
@@ -4706,18 +4706,18 @@
     {
       "kind": "api",
       "key": "previewHire",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "hiring is done on the dashboard, in the CLI or by an executive; the app shows the tree, the employee summary and the hire requests"
     },
     {
       "kind": "api",
       "key": "previewManifest",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "organization manifests are exported, previewed, applied and reverted from a desktop: the dashboard, the CLI and MCP"
     },
     {
       "kind": "api",
@@ -4730,34 +4730,34 @@
     {
       "kind": "api",
       "key": "previewMove",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "moving an employee shows the authority it would lose before it confirms; that is the dashboard Move To action, the TUI and the CLI"
     },
     {
       "kind": "api",
       "key": "previewRetire",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "the app retires through retireEmployee with a successor; retiring with a preview and a reason is a dashboard, TUI and CLI tree operation"
     },
     {
       "kind": "api",
       "key": "previewRetune",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "status": "implemented",
+      "mobile": "src/components/approvals/OrganizationRequestDetails.tsx",
+      "workstream": "AG-3.25",
+      "notes": "the diff and the cited findings, each with whether it recurred, of a retune request in Needs You (ProposalCard)"
     },
     {
       "kind": "api",
       "key": "previewStageResolution",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "the stage resolution preview of a pipeline is a dashboard, CLI and MCP tool"
     },
     {
       "kind": "api",
@@ -5002,10 +5002,10 @@
     {
       "kind": "api",
       "key": "restoreEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "restoring a retired employee to a place in the tree is a dashboard, TUI and CLI tree operation"
     },
     {
       "kind": "api",
@@ -5018,10 +5018,10 @@
     {
       "kind": "api",
       "key": "retireEmployeeWithReason",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "the app retires through retireEmployee with a successor; retiring with a preview and a reason is a dashboard, TUI and CLI tree operation"
     },
     {
       "kind": "api",
@@ -5050,10 +5050,10 @@
     {
       "kind": "api",
       "key": "retuneEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "retuning is done on the dashboard, in the CLI or in a conversation with the manager; the app shows and answers retune requests (previewRetune)"
     },
     {
       "kind": "api",
@@ -5074,18 +5074,18 @@
     {
       "kind": "api",
       "key": "revertManifest",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-1.30",
-      "notes": "Employees and the organization (2.0.0)"
+      "workstream": "AG-3.25",
+      "notes": "organization manifests are exported, previewed, applied and reverted from a desktop: the dashboard, the CLI and MCP"
     },
     {
       "kind": "api",
       "key": "revokeAuthority",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/EmployeeAuthority.tsx",
       "workstream": "AG-2.40",
-      "notes": "Executives"
+      "notes": "Take back on an employee's Permissions tab"
     },
     {
       "kind": "api",
@@ -5322,10 +5322,10 @@
     {
       "kind": "api",
       "key": "startTrial",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "trials are started, watched and stopped on the dashboard (History > Trials), in the TUI and the CLI; the app has no trial panel in 2.0.0"
     },
     {
       "kind": "api",
@@ -5354,10 +5354,10 @@
     {
       "kind": "api",
       "key": "stopTrial",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "trials are started, watched and stopped on the dashboard (History > Trials), in the TUI and the CLI; the app has no trial panel in 2.0.0"
     },
     {
       "kind": "api",
@@ -5386,10 +5386,10 @@
     {
       "kind": "api",
       "key": "unlockEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "locks against retuning are set on the dashboard and in the CLI (armada employee lock)"
     },
     {
       "kind": "api",
@@ -5482,10 +5482,10 @@
     {
       "kind": "api",
       "key": "updateEmployeeTemplate",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-3.25",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "Organization > Templates and its library are dashboard and CLI surfaces; the app names a template on a hire request"
     },
     {
       "kind": "api",
@@ -5770,10 +5770,10 @@
     {
       "kind": "api",
       "key": "withdrawEvaluationSet",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-3.25",
+      "notes": "the evaluation sets that judge a retune are approved by people on the dashboard and in the CLI"
     },
     {
       "kind": "api",

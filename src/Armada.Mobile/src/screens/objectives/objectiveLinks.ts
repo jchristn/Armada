@@ -1,4 +1,4 @@
-import type { Objective, Pipeline } from 'armada-ai-client/types/models';
+import type { Employee, Objective, Pipeline } from 'armada-ai-client/types/models';
 import {
   buildObjectiveDispatchPrompt,
   buildObjectivePlanningPrompt,
@@ -34,6 +34,24 @@ export function planningRequest(objective: Objective, vesselId: string): Plannin
     objectiveId: objective.id,
     prompt: buildObjectivePlanningPrompt(objective),
   };
+}
+
+/** Pure: who refines a backlog item: the first active employee that holds Specify, or null for the built-in executive. */
+export function refiningEmployee(employees: readonly Employee[]): Employee | null {
+  return employees.find((employee) => employee.status === 'Active' && employee.duties.includes('Specify')) ?? null;
+}
+
+/**
+ * Refine: a conversation focused on the item with the employee that holds Specify (or the built-in executive), which
+ * writes the summary, acceptance criteria, non-goals and rollout constraints through update_objective. The refinement
+ * sessions of 1.x are gone (AG-3.17). The vessel is optional: without one the conversation reads no repository.
+ */
+export function refinementRequest(objective: Objective, vesselId: string | null, employeeId: string | null): PlanningConversationRequest {
+  const lines = [`Backlog item ${objective.id}: ${objective.title}`];
+  if (objective.description) lines.push('', objective.description);
+  if (objective.refinementSummary) lines.push('', 'Refinement so far', objective.refinementSummary);
+  lines.push('', 'Refine this backlog item with me. Ask what you need to know, then write its refinement summary, acceptance criteria, non-goals and rollout constraints with update_objective.');
+  return { title: `${objective.title} Refinement`, vesselId, objectiveId: objective.id, employeeId, prompt: lines.join('\n') };
 }
 
 /** Open In Dispatch: dispatch prefilled from the item (prompt, pipeline, playbooks), in the Dispatch screen's link format. */

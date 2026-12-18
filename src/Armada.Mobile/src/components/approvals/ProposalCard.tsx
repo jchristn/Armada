@@ -23,6 +23,7 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { AllowSheet } from './AllowSheet';
 import { DecisionStatus } from './DecisionStatus';
 import { DenySheet } from './DenySheet';
+import { OrganizationRequestDetails } from './OrganizationRequestDetails';
 import { SnoozeButton } from './SnoozeButton';
 
 export interface ProposalCardProps {
@@ -48,8 +49,8 @@ function Fact({ label, text, testID }: { label: string; text: string; testID?: s
 
 /**
  * Something an employee wants to do and may not without an answer: who asks, for what, why this person is asked, what the
- * employee recommends and which permission is missing. Approve, deny with an optional reason, approve and allow from now
- * on, or snooze. Nothing runs until somebody approves, and the card says what became of the answer.
+ * employee recommends and which permission is missing; a hire or retune request also shows what it would hire or change.
+ * Approve, deny with an optional reason, approve and allow from now on, or snooze. Nothing runs until somebody approves, and the card says what became of the answer.
  */
 export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, detail: given }: ProposalCardProps) {
   const { t, formatRelativeTime } = useLocale();
@@ -120,6 +121,7 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
 
       {pending && !compact ? (
         <>
+          <OrganizationRequestDetails proposal={proposal} />
           {full.reasonText ? <Fact label={t('What it recommends, in its own words')} text={full.reasonText} testID={`proposal-reason-${proposal.id}`} /> : null}
           {missing ? <Fact label={t('Why it needs you')} text={missing} testID={`proposal-missing-${proposal.id}`} /> : null}
           {why ? <Fact label={t('Why you are asked')} text={why} testID={`proposal-why-${proposal.id}`} /> : null}

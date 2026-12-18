@@ -1,0 +1,82 @@
+import { useRouter, type Href } from 'expo-router';
+import { useState } from 'react';
+import { createConversation } from 'armada-ai-client';
+import type { Employee } from 'armada-ai-client/types/models';
+import { ActionBar, Field, FieldCard } from '../../components/resource/DetailParts';
+import { resourceStyles } from '../../components/resource/styles';
+import { Button } from '../../components/ui/Button';
+import { useLocale } from '../../i18n/LocaleContext';
+import { conversationHref, employeePath } from '../../navigation/hubLinks';
+import { useNotifications } from '../../notifications/NotificationContext';
+import { errorText } from '../../resource/useLoad';
+
+/** Pure: how many employees are below this one, its direct reports and theirs, from the employees the viewer may see. */
+export function teamSize(employeeId: string, employees: readonly Employee[]): number {
+  const below = new Set<string>();
+  let level = [employeeId];
+  while (level.length > 0) {
+    const next = employees.filter((e) => e.parentEmployeeId && level.includes(e.parentEmployeeId) && !below.has(e.id) && e.status !== 'Retired').map((e) => e.id);
+    for (const id of next) below.add(id);
+    level = next;
+  }
+  return below.size;
+}
+
+export interface EmployeeSummaryProps {
+  employee: Employee;
+  /** Everyone the viewer may see, for the hirer and the team. */
+  employees: Employee[];
+}
+
+/**
+ * The phone's summary of an employee, above its Overview: who hired it and when, how large its team is, and a Talk
+ * action that opens a conversation with it (any employee the person can see, AG-3.13).
+ */
+export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
+  const { t, formatDate } = useLocale();
+  const router = useRouter();
+  const { pushToast } = useNotifications();
+  const [opening, setOpening] = useState(false);
+  const nameOf = (id: string) => employees.find((e) => e.id === id)?.name ?? id;
+  const direct = employees.filter((e) => e.parentEmployeeId === employee.id && e.status !== 'Retired').length;
+  const team = teamSize(employee.id, employees);
+  const date = formatDate(employee.createdUtc);
+  const hiredBy = employee.isBuiltIn
+    ? t('Built into Armada')
+    : employee.createdByEmployeeId
+      ? t('Hired by {{name}} on {{date}}', { name: nameOf(employee.createdByEmployeeId), date })
+      : t('Added by a person on {{date}}', { date });
+
+  async function talk() {
+    setOpening(true);
+    try {
+      const conversation = await createConversation({ employeeId: employee.id, title: t('Talk with {{name}}', { name: employee.name }) });
+      router.push(conversationHref(conversation.id) as Href);
+    } catch (err: unknown) {
+      pushToast('error', errorText(err, t('Failed to open a conversation.')));
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  return (
+    <FieldCard title={t('Summary')} testID="employee-summary">
+      <Field
+        label={t('Hired')}
+        value={hiredBy}
+        onPress={employee.createdByEmployeeId && !employee.isBuiltIn ? () => router.push(employeePath(employee.createdByEmployeeId!) as Href) : undefined}
+        testID="employee-summary-hired"
+      />
+      <Field
+        label={t('Team')}
+        value={direct === 0 ? t('Nobody reports to this employee.') : `${t('{count, plural, one {# direct report} other {# direct reports}}', { count: direct })}, ${t('{count, plural, one {# employee in its team} other {# employees in its team}}', { count: team })}`}
+        testID="employee-summary-team"
+      />
+      {employee.status !== 'Retired' ? (
+        <ActionBar>
+          <Button label={t('Talk')} icon="chatbubbles-outline" style={resourceStyles.action} busy={opening} onPress={() => void talk()} accessibilityHint={t('Open a conversation with {{name}}', { name: employee.name })} testID="employee-talk" />
+        </ActionBar>
+      ) : null}
+    </FieldCard>
+  );
+}

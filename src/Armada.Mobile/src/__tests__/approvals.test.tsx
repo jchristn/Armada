@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { AppState, Text } from 'react-native';
+import { AppState, Linking, Text } from 'react-native';
 import * as client from 'armada-ai-client';
 import type { InboxItem } from 'armada-ai-client/types/models';
 import ApprovalsLayout from '../app/(app)/(approvals)/_layout';
@@ -18,7 +18,10 @@ import {
   runIntervention,
 } from '../approvals/actions';
 import { newApprovalItems, approvalKey } from '../approvals/approvalToasts';
+import { clearNames } from '../approvals/names';
+import { changeSide, hireOf, orderedChanges, organizationRequestKind, retuneOf } from '../approvals/organizationRequests';
 import { setOpenAskThread } from '../ask/openThread';
+import * as auth from '../auth/AuthContext';
 import { AuthProvider } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { ApprovalsProvider } from '../notifications/ApprovalsContext';
@@ -252,6 +255,80 @@ describe('approvals center', () => {
     expect(api.answerInboxItem).toHaveBeenCalledWith('prp_1', { option: 'approve', reason: undefined });
     await waitFor(() => expect(screen.getByTestId('inbox-answers')).toHaveTextContent(/Sent/));
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
+  });
+
+  it('a hire request shows who would be hired and under whom, is approved in place, and opens on desktop to edit (AG-3.25)', async () => {
+    const hire = { name: 'Engineering Director', title: 'Director', duties: ['Manage'], parentEmployeeId: 'emp_1', templateId: 'etp_director', instructions: 'Lead the engineers.', authority: [{ kind: 'Hire' }] };
+    const HIRE_ITEM = item({ kind: 'proposal', title: 'Hire Engineering Director', entityType: 'proposal', entityId: 'prp_h', href: '/conversations/thr_1' });
+    api.getInbox.mockResolvedValue([HIRE_ITEM]);
+    api.getInboxItem.mockResolvedValue({
+      ...HIRE_ITEM, options: [{ name: 'approve' }, { name: 'deny' }],
+      proposal: { id: 'prp_h', conversationId: 'thr_1', toolName: 'hire_employee', argumentsText: JSON.stringify(hire), source: 'Captain', status: 'Pending', summaryText: 'Hire Engineering Director', employeeId: 'emp_1', approvers: [] },
+    } as never);
+    api.getHireRequest.mockResolvedValue({ id: 'prp_h', hire: { ...hire, title: 'Director of Engineering' } } as never);
+    api.getEmployee.mockResolvedValue({ id: 'emp_1', name: 'VP of Product' } as never);
+    clearNames();
+    api.answerInboxItem.mockResolvedValue({ proposal: { id: 'prp_h', conversationId: 'thr_1', toolName: 'hire_employee', source: 'Captain', status: 'Executed' } } as never);
+    const realUseAuth = auth.useAuth;
+    const useAuth = jest.spyOn(auth, 'useAuth').mockImplementation(() => ({ ...realUseAuth(), activeProfile: { id: 'p1', name: 'Home', url: 'https://armada.example' } as never }));
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    try {
+      await renderApprovals();
+      const card = await screen.findByTestId('hire-request-prp_h');
+      await waitFor(() => expect(card).toHaveTextContent(/Engineering Director, Director of Engineering/));
+      await waitFor(() => expect(card).toHaveTextContent(/Reports toVP of Product/));
+      expect(api.getHireRequest).toHaveBeenCalledWith('prp_h');
+      await fireEvent.press(screen.getByTestId('organization-request-desktop-prp_h'));
+      expect(open).toHaveBeenCalledWith('https://armada.example/dashboard/inbox');
+      await act(async () => { await fireEvent.press(screen.getByTestId('proposal-approve-prp_h')); });
+      expect(api.answerInboxItem).toHaveBeenCalledWith('prp_h', { option: 'approve', reason: undefined });
+    } finally {
+      useAuth.mockRestore();
+      open.mockRestore();
+    }
+  });
+
+  it('a retune request shows the diff and whether each finding it cites has happened again, and can be denied (AG-3.25)', async () => {
+    const args = { employeeId: 'emp_3', additionalInstructions: 'Fail a review that adds no tests.', reason: 'Reviews keep missing tests.', evidence: ['fnd_1', 'fnd_2'] };
+    const RETUNE_ITEM = item({ kind: 'proposal', title: 'Retune Judge', entityType: 'proposal', entityId: 'prp_r', href: '/conversations/thr_1' });
+    api.getInbox.mockResolvedValue([RETUNE_ITEM]);
+    api.getInboxItem.mockResolvedValue({
+      ...RETUNE_ITEM, options: [{ name: 'approve' }, { name: 'deny' }],
+      proposal: { id: 'prp_r', conversationId: 'thr_1', toolName: 'retune_employee', argumentsText: JSON.stringify(args), source: 'Captain', status: 'Pending', summaryText: 'Retune Judge', employeeId: 'emp_1', approvers: [] },
+    } as never);
+    api.previewRetune.mockResolvedValue({
+      employeeId: 'emp_3', employeeName: 'Judge', classes: ['Instructions'], origin: 'SelfInitiated', lockedFields: [], matchesRevision: null, effect: 'BecomesRequest',
+      allowed: false, needsApproval: true, refusals: [], projectProfileId: null, explanation: '',
+      changes: [{ field: 'AdditionalInstructions', class: 'Instructions', before: null, after: 'Fail a review that adds no tests.' }],
+      evidence: [
+        { id: 'fnd_1', kind: 'Finding', found: true, concernsEmployee: true, recurred: true, detail: null },
+        { id: 'fnd_2', kind: 'Finding', found: true, concernsEmployee: true, recurred: false, detail: null },
+      ],
+    } as never);
+    api.answerInboxItem.mockResolvedValue({ proposal: { id: 'prp_r', conversationId: 'thr_1', toolName: 'retune_employee', source: 'Captain', status: 'Rejected' } } as never);
+    await renderApprovals();
+    const card = await screen.findByTestId('retune-request-prp_r');
+    await waitFor(() => expect(screen.getByTestId('retune-request-diff-prp_r')).toHaveTextContent(/\+ Fail a review that adds no tests\./));
+    expect(api.previewRetune).toHaveBeenCalledWith('emp_3', { additionalInstructions: 'Fail a review that adds no tests.', reason: 'Reviews keep missing tests.', evidence: ['fnd_1', 'fnd_2'] });
+    expect(card).toHaveTextContent(/Judge/);
+    expect(card).toHaveTextContent(/Reviews keep missing tests\./);
+    expect(screen.getByTestId('retune-request-evidence-prp_r')).toHaveTextContent(/fnd_1: has happened again since.*fnd_2: has not happened again since/);
+    await fireEvent.press(screen.getByTestId('proposal-reject-prp_r'));
+    await act(async () => { await fireEvent.press(await screen.findByTestId('deny-confirm')); });
+    expect(api.answerInboxItem).toHaveBeenCalledWith('prp_r', expect.objectContaining({ option: 'deny' }));
+  });
+
+  it('tells hire and retune requests from other proposals and reads their arguments', () => {
+    expect(organizationRequestKind('hire_employee')).toBe('hire');
+    expect(organizationRequestKind('retune_employee')).toBe('retune');
+    expect(organizationRequestKind('dispatch')).toBeNull();
+    expect(hireOf('{"name":"Ada"}')).toEqual({ name: 'Ada' });
+    expect(hireOf('not json')).toBeNull();
+    expect(retuneOf('{"reason":"x"}')).toBeNull();
+    expect(retuneOf('{"employeeId":"emp_1","duties":["Test"]}')).toEqual({ employeeId: 'emp_1', request: { duties: ['Test'] } });
+    expect(changeSide(null)).toBe('-');
+    expect(changeSide('x'.repeat(300))).toHaveLength(280);
+    expect(orderedChanges([{ field: 'Duties', class: 'Duties', before: null, after: null }, { field: 'Prompt', class: 'Instructions', before: null, after: null }]).map((c) => c.field)).toEqual(['Prompt', 'Duties']);
   });
 
   it('a proposal that another person answers names who can, and does not ask for your approval', async () => {

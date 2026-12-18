@@ -20,11 +20,12 @@ import { statusTone } from '../../components/ask/statusTone';
 import { AppText, Banner, Button, ConfirmDialog, ErrorState, FormActions, KeyboardAvoidingPane, ListRow, LoadingState, Section, StatusBadge, StickyFooter } from '../../components/ui';
 import { useLocale } from '../../i18n/LocaleContext';
 import { openPlanningConversation } from '../../navigation/planningConversation';
+import { loadEmployees } from '../../resource/employees';
 import { useSocket } from '../../socket/SocketContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
 import { ObjectiveForm } from './ObjectiveForm';
-import { armadaLinkGroups, backlogItemPath, dispatchHref, historyHref, planningRequest, releaseHref } from './objectiveLinks';
+import { armadaLinkGroups, backlogItemPath, dispatchHref, historyHref, planningRequest, refinementRequest, refiningEmployee, releaseHref } from './objectiveLinks';
 import { JsonSheet, Stat, StatGrid, Tags } from './parts';
 import { useBacklogReference } from './useBacklogReference';
 import { confirmOpenExternalUrl, externalUrl } from '../../lib/externalLinks';
@@ -197,6 +198,19 @@ export function ObjectiveDetailScreen({ id, embedded = false, prefillVesselId, o
                     })}
                     accessibilityHint={t('Open a conversation about this item on its vessel, with a planning prompt built from its scope ready to send. Needs a vessel.')}
                     testID="objective-plan-this"
+                  />
+                  <Button
+                    label={t('Refine')}
+                    variant="secondary"
+                    busy={busy === 'refine'}
+                    onPress={() => void run('refine', async () => {
+                      const specifier = refiningEmployee(await loadEmployees().catch(() => []));
+                      const href = await openPlanningConversation(refinementRequest(objective, primaryVesselId || null, specifier?.id ?? null));
+                      router.push(href as Href);
+                      return href;
+                    })}
+                    accessibilityHint={t('Open a conversation with the employee that writes specifications, which refines this item and saves its summary, acceptance criteria, non-goals and rollout constraints.')}
+                    testID="objective-refine"
                   />
                   <Button label={t('Open In Dispatch')} variant="secondary" disabled={!primaryVesselId} onPress={() => router.push(dispatchHref(objective, primaryVesselId, reference.pipelines) as Href)} accessibilityHint={t('Create dispatch-ready implementation work from this backlog item.')} testID="objective-open-dispatch" />
                   <Button label={t('Draft Release')} variant="secondary" disabled={!primaryVesselId} onPress={() => router.push(releaseHref(objective, primaryVesselId) as Href)} accessibilityHint={t('Draft release notes and release metadata from this backlog item.')} testID="objective-draft-release" />

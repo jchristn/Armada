@@ -34,6 +34,7 @@ import { EmployeeAuthority } from './EmployeeAuthority';
 import { EmployeeFormSheet } from './EmployeeFormSheet';
 import { EmployeeHistory } from './EmployeeHistory';
 import { EmployeePrioritySheet } from './EmployeePrioritySheet';
+import { EmployeeSummary } from './EmployeeSummary';
 import { useRetireEmployee } from './useRetireEmployee';
 
 const TABS = ['overview', 'definition', 'authority', 'history'] as const;
@@ -206,6 +207,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
 
       {tab === 'overview' ? (
         <>
+          <EmployeeSummary employee={p} employees={employees} />
           <FieldCard>
             <Field label={t('Job title')} value={p.title} />
             <Field label={t('Description')} value={p.description} testID="employee-description" />

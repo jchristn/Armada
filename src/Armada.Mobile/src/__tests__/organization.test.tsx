@@ -8,7 +8,8 @@ import PersonaRoute from '../app/(app)/(work)/personas/[name]';
 import PersonasRoute from '../app/(app)/(work)/personas/index';
 import { DUTY_EXPLANATION, dutyNames } from '../lib/duties';
 import { employeeCopy, employeePayload, employeeValues, managerChoices } from '../screens/organization/employeeForm';
-import { orgChartRows, searchOrgChart } from '../screens/organization/orgChart';
+import { collapseOrgChart, orgChartGroups, orgChartRows, searchOrgChart, TOP_GROUP } from '../screens/organization/orgChart';
+import { teamSize } from '../screens/organization/EmployeeSummary';
 import { page, renderW4Routes, resetW4 } from '../test/w4';
 
 jest.mock('armada-ai-client', () => require('../test/w4Client').autoMockClient());
@@ -37,6 +38,7 @@ const ROUTES = {
   '(work)/employees/[id]': EmployeeRoute,
   '(work)/personas/index': PersonasRoute,
   '(work)/personas/[name]': PersonaRoute,
+  'conversations/[id]': () => null,
 };
 
 beforeEach(async () => {
@@ -210,6 +212,35 @@ describe('the employee page', () => {
     expect(screen.getByText(DUTY_EXPLANATION)).toBeTruthy();
   });
 
+  it('sums up who hired it, its team, and talks to it in a conversation', async () => {
+    const all = [
+      employee({ id: 'emp_1', name: 'VP of Product', isBuiltIn: false }),
+      employee({ id: 'emp_2', name: 'Director', isBuiltIn: false, parentEmployeeId: 'emp_1', createdByEmployeeId: 'emp_1', createdUtc: '2026-03-12T10:00:00Z' }),
+      employee({ id: 'emp_3', name: 'Engineer', isBuiltIn: false, parentEmployeeId: 'emp_2' }),
+      employee({ id: 'emp_4', name: 'Tester', isBuiltIn: false, parentEmployeeId: 'emp_3' }),
+      employee({ id: 'emp_5', name: 'Gone', isBuiltIn: false, parentEmployeeId: 'emp_2', status: 'Retired' }),
+    ];
+    expect(teamSize('emp_2', all)).toBe(2);
+    expect(teamSize('emp_4', all)).toBe(0);
+    api.enumerateEmployees.mockResolvedValue(page(all) as never);
+    api.getEmployee.mockResolvedValue(all[1]);
+    api.createConversation.mockResolvedValue({ id: 'cnv_7' } as never);
+    const h = await renderW4Routes(ROUTES, '/employees/emp_2');
+    await waitFor(() => expect(screen.getByTestId('employee-summary-hired')).toHaveTextContent(/Hired by VP of Product on/));
+    expect(screen.getByTestId('employee-summary-team')).toHaveTextContent(/1 direct report, 2 employees in its team/);
+    await act(async () => { await fireEvent.press(screen.getByTestId('employee-talk')); });
+    expect(api.createConversation).toHaveBeenCalledWith({ employeeId: 'emp_2', title: 'Talk with Director' });
+    await waitFor(() => expect(h.getPathname()).toBe('/conversations/cnv_7'));
+  });
+
+  it('a built-in employee is built into Armada, and one a person added says so', async () => {
+    api.enumerateEmployees.mockResolvedValue(page([employee()]) as never);
+    api.getEmployee.mockResolvedValue(employee());
+    await renderW4Routes(ROUTES, '/employees/emp_1');
+    await waitFor(() => expect(screen.getByTestId('employee-summary-hired')).toHaveTextContent(/Built into Armada/));
+    expect(screen.getByTestId('employee-summary-team')).toHaveTextContent(/Nobody reports to this employee/);
+  });
+
   it('lists the revisions on History and restores an earlier one', async () => {
     const { description, promptTemplateName, duties } = employee();
     const revision = (number: number, over: Partial<EmployeeRevision>): EmployeeRevision => ({
@@ -246,12 +277,34 @@ describe('Organization > Org Chart', () => {
     expect(orgChartRows([])).toEqual([]);
   });
 
-  it('is the first tab and opens an employee', async () => {
+  it('collapses every manager\'s group but the top, and expands them all', () => {
+    const rows = orgChartRows(TREES);
+    const names = (list: ReturnType<typeof orgChartRows>) => list.map((row) => (row.kind === 'group' ? `[${row.manager?.name ?? 'top'}]` : row.employee.name));
+    expect(names(collapseOrgChart(rows, new Set([TOP_GROUP])))).toEqual(['[top]', 'Lead', 'Solo', '[Lead]', '[Worker]']);
+    expect(names(collapseOrgChart(rows, new Set(orgChartGroups(rows))))).toEqual(names(rows));
+    expect(names(collapseOrgChart(rows, new Set()))).toEqual(['[top]', '[Lead]', '[Worker]']);
+  });
+
+  it('is the first tab, opens a manager\'s group on a tap and opens an employee', async () => {
     api.getOrganizationTree.mockResolvedValue(page(TREES) as never);
     api.getEmployee.mockResolvedValue(employee());
     const h = await renderW4Routes(ROUTES, '/organization');
     expect(await screen.findByTestId('org-group-Lead')).toHaveTextContent('Reports to Lead (1)');
     expect(screen.getByTestId('org-group-top')).toHaveTextContent('Top of the organization (2)');
+    expect(screen.getByTestId('org-row-Lead')).toBeTruthy();
+    expect(screen.queryByTestId('org-row-Worker')).toBeNull();
+    expect(screen.getByTestId('org-toggle-Lead').props.accessibilityState).toMatchObject({ expanded: false });
+    await fireEvent.press(screen.getByTestId('org-toggle-Lead'));
+    expect(screen.getByTestId('org-toggle-Lead').props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.queryByTestId('org-row-Helper')).toBeNull();
+    await fireEvent.press(screen.getByTestId('org-chart-expand'));
+    expect(screen.getByTestId('org-row-Helper')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('org-chart-expand'));
+    expect(screen.queryByTestId('org-row-Worker')).toBeNull();
+    await fireEvent.changeText(screen.getByPlaceholderText('Search employees...'), 'help');
+    expect(screen.getByTestId('org-row-Helper')).toBeTruthy();
+    await fireEvent.changeText(screen.getByPlaceholderText('Search employees...'), '');
+    await fireEvent.press(screen.getByTestId('org-toggle-Lead'));
     await fireEvent.press(screen.getByTestId('org-row-Worker'));
     await waitFor(() => expect(h.getPathname()).toBe('/employees/emp_2'));
   });

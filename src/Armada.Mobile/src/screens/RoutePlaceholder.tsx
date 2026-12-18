@@ -3,15 +3,10 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
 import { AppText, Button, Icon, Screen, Section, ListRow } from '../components/ui';
 import { useLocale } from '../i18n/LocaleContext';
+import { dashboardUrlFor } from '../navigation/dashboardUrl';
 import { routeByPattern } from '../navigation/routeMatch';
 import { spacing } from '../theme/typography';
 import { EMBEDDED_SECTIONS, EmbeddedSectionView, embeddedSectionFor } from './embeddedSections';
-
-/** The dashboard URL for an app path on the active server ('/home' is the dashboard root). */
-export function dashboardUrlFor(serverUrl: string, appPath: string): string {
-  const path = appPath === '/home' ? '/' : appPath;
-  return `${serverUrl}/dashboard${path}`;
-}
 
 function fillPattern(pattern: string, params: Record<string, string | string[] | undefined>): string {
   return pattern.replace(/:([A-Za-z]+)/g, (_m, name: string) => {
