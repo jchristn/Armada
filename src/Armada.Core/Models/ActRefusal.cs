@@ -23,6 +23,16 @@ namespace Armada.Core.Models
         public const string NotRevealable = "NotRevealable";
 
         /// <summary>
+        /// A personal token asked for a secret its reveal scope does not name.
+        /// </summary>
+        public const string OutsideRevealScope = "OutsideRevealScope";
+
+        /// <summary>
+        /// The admin who scoped a token to a secret lost the role, and nobody confirmed the scope since.
+        /// </summary>
+        public const string RevealScopeSuspended = "RevealScopeSuspended";
+
+        /// <summary>
         /// Somebody outside the tenant changed the caller's account, which has to wait.
         /// </summary>
         public const string AccountHeld = "AccountHeld";

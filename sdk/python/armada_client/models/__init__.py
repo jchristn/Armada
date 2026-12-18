@@ -495,6 +495,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_runbook import EnumerationResultOfRunbook
     from .enumeration_result_of_runbook_execution import EnumerationResultOfRunbookExecution
     from .enumeration_result_of_runtime_login import EnumerationResultOfRuntimeLogin
+    from .enumeration_result_of_secret import EnumerationResultOfSecret
     from .enumeration_result_of_signal import EnumerationResultOfSignal
     from .enumeration_result_of_skill import EnumerationResultOfSkill
     from .enumeration_result_of_stage_outcome import EnumerationResultOfStageOutcome
@@ -605,6 +606,7 @@ if TYPE_CHECKING:
     from .get_prompt_templates_order import GetPromptTemplatesOrder
     from .get_reveals_order import GetRevealsOrder
     from .get_runtime_logins_order import GetRuntimeLoginsOrder
+    from .get_secrets_order import GetSecretsOrder
     from .get_signals_order import GetSignalsOrder
     from .get_tenants_order import GetTenantsOrder
     from .get_usage_latest_status import GetUsageLatestStatus
@@ -854,6 +856,10 @@ if TYPE_CHECKING:
     from .one_time_code_kind_enum import OneTimeCodeKindEnum
     from .operation_status import OperationStatus
     from .organization_tree_node import OrganizationTreeNode
+    from .outbound_allowed_network import OutboundAllowedNetwork
+    from .outbound_allowed_network_entry import OutboundAllowedNetworkEntry
+    from .outbound_allowed_networks import OutboundAllowedNetworks
+    from .outbound_allowed_networks_request import OutboundAllowedNetworksRequest
     from .password_change_request import PasswordChangeRequest
     from .password_verify_request import PasswordVerifyRequest
     from .password_verify_result import PasswordVerifyResult
@@ -971,6 +977,7 @@ if TYPE_CHECKING:
     from .post_runtime_logins_enumerate_order import PostRuntimeLoginsEnumerateOrder
     from .post_runtime_logins_enumerate_runtime import PostRuntimeLoginsEnumerateRuntime
     from .post_runtime_logins_enumerate_sort_by import PostRuntimeLoginsEnumerateSortBy
+    from .post_secrets_enumerate_order import PostSecretsEnumerateOrder
     from .post_signals_enumerate_order import PostSignalsEnumerateOrder
     from .post_team_connections_enumerate_order import PostTeamConnectionsEnumerateOrder
     from .post_tenants_enumerate_order import PostTenantsEnumerateOrder
@@ -1039,7 +1046,10 @@ if TYPE_CHECKING:
     from .retention_settings_input import RetentionSettingsInput
     from .reveal import Reveal
     from .reveal_request import RevealRequest
+    from .reveal_scope import RevealScope
+    from .reveal_scope_request import RevealScopeRequest
     from .revealed_credential import RevealedCredential
+    from .revealed_secret import RevealedSecret
     from .review_deny_action_enum import ReviewDenyActionEnum
     from .routing_data_settings import RoutingDataSettings
     from .routing_data_settings_input import RoutingDataSettingsInput
@@ -1109,6 +1119,10 @@ if TYPE_CHECKING:
     from .runtime_login_usage import RuntimeLoginUsage
     from .runtime_login_usage_summary import RuntimeLoginUsageSummary
     from .scope_enum import ScopeEnum
+    from .secret import Secret
+    from .secret_kind_enum import SecretKindEnum
+    from .secret_reveal_scope import SecretRevealScope
+    from .secret_write_request import SecretWriteRequest
     from .selected_playbook import SelectedPlaybook
     from .selected_playbook_input import SelectedPlaybookInput
     from .server_health import ServerHealth
@@ -1854,6 +1868,7 @@ _MODULES = {
     "EnumerationResultOfRunbook": ".enumeration_result_of_runbook",
     "EnumerationResultOfRunbookExecution": ".enumeration_result_of_runbook_execution",
     "EnumerationResultOfRuntimeLogin": ".enumeration_result_of_runtime_login",
+    "EnumerationResultOfSecret": ".enumeration_result_of_secret",
     "EnumerationResultOfSignal": ".enumeration_result_of_signal",
     "EnumerationResultOfSkill": ".enumeration_result_of_skill",
     "EnumerationResultOfStageOutcome": ".enumeration_result_of_stage_outcome",
@@ -1964,6 +1979,7 @@ _MODULES = {
     "GetPromptTemplatesOrder": ".get_prompt_templates_order",
     "GetRevealsOrder": ".get_reveals_order",
     "GetRuntimeLoginsOrder": ".get_runtime_logins_order",
+    "GetSecretsOrder": ".get_secrets_order",
     "GetSignalsOrder": ".get_signals_order",
     "GetTenantsOrder": ".get_tenants_order",
     "GetUsageLatestStatus": ".get_usage_latest_status",
@@ -2213,6 +2229,10 @@ _MODULES = {
     "OneTimeCodeKindEnum": ".one_time_code_kind_enum",
     "OperationStatus": ".operation_status",
     "OrganizationTreeNode": ".organization_tree_node",
+    "OutboundAllowedNetwork": ".outbound_allowed_network",
+    "OutboundAllowedNetworkEntry": ".outbound_allowed_network_entry",
+    "OutboundAllowedNetworks": ".outbound_allowed_networks",
+    "OutboundAllowedNetworksRequest": ".outbound_allowed_networks_request",
     "PasswordChangeRequest": ".password_change_request",
     "PasswordVerifyRequest": ".password_verify_request",
     "PasswordVerifyResult": ".password_verify_result",
@@ -2318,6 +2338,7 @@ _MODULES = {
     "PostRuntimeLoginsEnumerateOrder": ".post_runtime_logins_enumerate_order",
     "PostRuntimeLoginsEnumerateRuntime": ".post_runtime_logins_enumerate_runtime",
     "PostRuntimeLoginsEnumerateSortBy": ".post_runtime_logins_enumerate_sort_by",
+    "PostSecretsEnumerateOrder": ".post_secrets_enumerate_order",
     "PostSignalsEnumerateOrder": ".post_signals_enumerate_order",
     "PostTeamConnectionsEnumerateOrder": ".post_team_connections_enumerate_order",
     "PostTenantsEnumerateOrder": ".post_tenants_enumerate_order",
@@ -2386,7 +2407,10 @@ _MODULES = {
     "RetentionSettingsInput": ".retention_settings_input",
     "Reveal": ".reveal",
     "RevealRequest": ".reveal_request",
+    "RevealScope": ".reveal_scope",
+    "RevealScopeRequest": ".reveal_scope_request",
     "RevealedCredential": ".revealed_credential",
+    "RevealedSecret": ".revealed_secret",
     "ReviewDenyActionEnum": ".review_deny_action_enum",
     "RoutingDataSettings": ".routing_data_settings",
     "RoutingDataSettingsInput": ".routing_data_settings_input",
@@ -2454,6 +2478,10 @@ _MODULES = {
     "RuntimeLoginUsage": ".runtime_login_usage",
     "RuntimeLoginUsageSummary": ".runtime_login_usage_summary",
     "ScopeEnum": ".scope_enum",
+    "Secret": ".secret",
+    "SecretKindEnum": ".secret_kind_enum",
+    "SecretRevealScope": ".secret_reveal_scope",
+    "SecretWriteRequest": ".secret_write_request",
     "SelectedPlaybook": ".selected_playbook",
     "SelectedPlaybookInput": ".selected_playbook_input",
     "ServerHealth": ".server_health",
@@ -3200,6 +3228,7 @@ __all__ = (
     "EnumerationResultOfRunbook",
     "EnumerationResultOfRunbookExecution",
     "EnumerationResultOfRuntimeLogin",
+    "EnumerationResultOfSecret",
     "EnumerationResultOfSignal",
     "EnumerationResultOfSkill",
     "EnumerationResultOfStageOutcome",
@@ -3310,6 +3339,7 @@ __all__ = (
     "GetPromptTemplatesOrder",
     "GetRevealsOrder",
     "GetRuntimeLoginsOrder",
+    "GetSecretsOrder",
     "GetSignalsOrder",
     "GetTenantsOrder",
     "GetUsageLatestStatus",
@@ -3559,6 +3589,10 @@ __all__ = (
     "OneTimeCodeKindEnum",
     "OperationStatus",
     "OrganizationTreeNode",
+    "OutboundAllowedNetwork",
+    "OutboundAllowedNetworkEntry",
+    "OutboundAllowedNetworks",
+    "OutboundAllowedNetworksRequest",
     "PasswordChangeRequest",
     "PasswordVerifyRequest",
     "PasswordVerifyResult",
@@ -3664,6 +3698,7 @@ __all__ = (
     "PostRuntimeLoginsEnumerateOrder",
     "PostRuntimeLoginsEnumerateRuntime",
     "PostRuntimeLoginsEnumerateSortBy",
+    "PostSecretsEnumerateOrder",
     "PostSignalsEnumerateOrder",
     "PostTeamConnectionsEnumerateOrder",
     "PostTenantsEnumerateOrder",
@@ -3732,7 +3767,10 @@ __all__ = (
     "RetentionSettingsInput",
     "Reveal",
     "RevealedCredential",
+    "RevealedSecret",
     "RevealRequest",
+    "RevealScope",
+    "RevealScopeRequest",
     "ReviewDenyActionEnum",
     "RoutingDataSettings",
     "RoutingDataSettingsInput",
@@ -3800,6 +3838,10 @@ __all__ = (
     "RuntimeLoginUsage",
     "RuntimeLoginUsageSummary",
     "ScopeEnum",
+    "Secret",
+    "SecretKindEnum",
+    "SecretRevealScope",
+    "SecretWriteRequest",
     "SelectedPlaybook",
     "SelectedPlaybookInput",
     "ServerHealth",

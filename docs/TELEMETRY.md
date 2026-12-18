@@ -203,7 +203,7 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_authority_decisions_total` | counter | `result`, `class`, `actor` | Answers of the authority check. A preview is not counted. `taken_on` is a manager that took on a request from below (`act_for_team`) |
 | `armada_proposals_total`, `armada_proposals_wait_seconds` | counter, histogram | `outcome` | Proposals that ended, and how long they waited |
 | `armada_approvals_total` | counter | `kind`, `via` | Approvals. `via` is `session` for a person in a client and `harness` for a person's harness |
-| `armada_reveals_total` | counter | `what`, `via`, `outcome` | Attempts to read a stored credential back |
+| `armada_reveals_total` | counter | `what`, `via`, `outcome` | Attempts to read a stored credential (`what=credential`) or a vault secret (`what=secret`) back |
 | `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
 | `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |

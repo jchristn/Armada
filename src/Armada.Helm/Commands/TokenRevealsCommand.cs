@@ -23,7 +23,8 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, OutputSettings settings, CancellationToken cancellationToken)
         {
-            List<Reveal> reveals = await EnumerateAllAsync<Reveal>("/api/v1/reveals/enumerate").ConfigureAwait(false) ?? new List<Reveal>();
+            List<Reveal> reveals = (await EnumerateAllAsync<Reveal>("/api/v1/reveals/enumerate").ConfigureAwait(false) ?? new List<Reveal>())
+                .Where(r => !String.Equals(r.SubjectKind, Reveal.SecretKind, StringComparison.Ordinal)).ToList();
             if (settings.Json)
             {
                 WriteResponseJson(reveals);

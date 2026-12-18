@@ -42,6 +42,8 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, string> _SingleObjectReads = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["GET /api/v1/executives/templates"] = "Fixed catalog defined in code",
+            ["GET /api/v1/credentials/{id}/reveal-scope"] = "The reveal scope of one token: at most RevealScopeRequest.MaxSecrets (100) secrets",
+            ["GET /api/v1/outbound/allowed-networks"] = "The tenant's outbound allow list: at most OutboundAllowedNetworksRequest.MaxNetworks (100) entries",
             ["GET /api/v1/battery/packs/{packId}/files"] = "One text file selected by the required path query; UTF-8 content capped at 1 MiB",
             ["GET /openapi.json"] = "API document",
             ["GET /swagger"] = "API document viewer",

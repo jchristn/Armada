@@ -56,9 +56,9 @@ namespace Armada.Core.Services
         };
 
         // Routes whose request body is a write-only secret: never recorded, whatever its content type or shape.
-        private static readonly Regex _SecretBodyRoutes = new Regex("^/api/v1/(runtime-logins/[^/]+/api-key|authenticate|account/(password|elevate)|credentials/enroll)/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex _SecretBodyRoutes = new Regex("^/api/v1/(runtime-logins/[^/]+/api-key|authenticate|account/(password|elevate)|credentials/enroll|secrets(/[^/]+)?)/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         // Routes whose answer holds a credential (AG-2.8), and the one that answers with the host user's own accounts.
-        private static readonly Regex _CredentialResponseRoutes = new Regex("^/api/v1/(authenticate|onboarding|tenants|account/elevate|credentials(/(harbor|harness|provisioning|enroll|enrollment-codes|[^/]+/(reveal|rotate)))?)/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex _CredentialResponseRoutes = new Regex("^/api/v1/(authenticate|onboarding|tenants|account/elevate|credentials(/(harbor|harness|provisioning|enroll|enrollment-codes|[^/]+/(reveal|rotate)))?|secrets/[^/]+/reveal)/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static readonly Regex _PrivateResponseRoutes = new Regex("^/api/v1/runtime-logins/discover/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex _LooseJsonPair = new Regex("\"(?<k>[A-Za-z0-9_\\-]+)\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*\"", RegexOptions.Compiled);

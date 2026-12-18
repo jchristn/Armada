@@ -577,6 +577,10 @@
         {
             "key": "otherEmployeeId",
             "value": ""
+        },
+        {
+            "key": "secretId",
+            "value": ""
         }
     ],
     "item": [
@@ -2043,6 +2047,317 @@
                 }
             ],
             "description": "Tokens: personal, harness, Harbor, provisioning and enrollment codes. Making, rotating, lending approvals to or revealing a token needs a session and an elevation (Authentication Endpoints > Elevate)."
+        },
+        {
+            "name": "Vault",
+            "description": "Secrets the Admiral keeps encrypted under its master key, the reveal of one (recorded, person or scoped token only), the reveal scopes of personal tokens, and the private networks a tenant's outbound requests may reach. See docs/VAULT.md.",
+            "item": [
+                {
+                    "name": "List Secrets",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/secrets?maxResults=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "secrets"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": "The tenant's secrets by name and kind. No list holds a value: HasValue and, for a value of twelve characters or more, its last four (ValuePreview)."
+                    }
+                },
+                {
+                    "name": "Enumerate Secrets",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/secrets/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "secrets",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of secrets, without values.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Secret",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/secrets",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "secrets"
+                            ]
+                        },
+                        "description": "Stores a secret, encrypted under the master key. A tenant admin's act from an elevated session; no token writes a secret. Kind: Token, Password, SigningKey, WebhookSecret, PeerCredential or Other.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"ci-registry\",\n    \"Kind\": \"Token\",\n    \"Description\": \"npm token for CI\",\n    \"Value\": \"replace-with-the-value\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('secretId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Secret",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/secrets/{{secretId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "secrets",
+                                "{{secretId}}"
+                            ]
+                        },
+                        "description": "One secret by id or name, without its value."
+                    }
+                },
+                {
+                    "name": "Update Secret",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/secrets/{{secretId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "secrets",
+                                "{{secretId}}"
+                            ]
+                        },
+                        "description": "Renames, describes or replaces the value; a field left out is kept. Tenant admins, elevated session.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Description\": \"npm token for CI, rotated\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Reveal Secret",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/secrets/{{secretId}}/reveal",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "secrets",
+                                "{{secretId}}",
+                                "reveal"
+                            ]
+                        },
+                        "description": "Returns the value. A tenant admin's elevated session gives a reason; a personal token whose reveal scope names the secret sends no reason. Recorded, and secret.revealed tells the tenant's admins.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Setting up the new build agent\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.RevealId) pm.collectionVariables.set('revealId', body.RevealId);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Delete Secret",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/secrets/{{secretId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "secrets",
+                                "{{secretId}}"
+                            ]
+                        },
+                        "description": "Deletes the secret, its value and every reveal scope that names it. Tenant admins."
+                    }
+                },
+                {
+                    "name": "Get Reveal Scope",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/reveal-scope",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}",
+                                "reveal-scope"
+                            ]
+                        },
+                        "description": "The secrets a personal token may reveal; Suspended marks a scope whose admin lost the role."
+                    }
+                },
+                {
+                    "name": "Set Reveal Scope",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/credentials/{{credentialId}}/reveal-scope",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "credentials",
+                                "{{credentialId}}",
+                                "reveal-scope"
+                            ]
+                        },
+                        "description": "Names the secrets a personal token may reveal, by id or name; an empty list takes the right away. A tenant admin's act from an elevated session.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Secrets\": [\"ci-registry\"]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Allowed Outbound Networks",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/outbound/allowed-networks",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "outbound",
+                                "allowed-networks"
+                            ]
+                        },
+                        "description": "The private addresses and ranges the Admiral may reach for this tenant (peers, webhooks, push). A hosted Admiral ignores them."
+                    }
+                },
+                {
+                    "name": "Set Allowed Outbound Networks",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/outbound/allowed-networks",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "outbound",
+                                "allowed-networks"
+                            ]
+                        },
+                        "description": "Replaces the tenant's allowed private networks: addresses or CIDR ranges, never host names. Tenant admins.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Networks\": [\n        {\n            \"Network\": \"10.20.0.0/16\",\n            \"Reason\": \"Build farm\"\n        }\n    ]\n}"
+                        }
+                    }
+                }
+            ]
         },
         {
             "name": "Status",

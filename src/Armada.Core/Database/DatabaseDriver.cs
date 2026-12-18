@@ -483,6 +483,25 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Secrets in the vault (AG-4.1).
+        /// </summary>
+        public ISecretMethods VaultSecrets
+        {
+            get => _VaultSecrets;
+            protected set => _VaultSecrets = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// The secrets personal tokens may reveal (AG-4.2).
+        /// </summary>
+        public ISecretRevealScopeMethods SecretRevealScopes { get; protected set; } = null!;
+
+        /// <summary>
+        /// The private networks a tenant's outbound requests may reach (AG-4.3).
+        /// </summary>
+        public IOutboundAllowedNetworkMethods OutboundAllowedNetworks { get; protected set; } = null!;
+
+        /// <summary>
         /// Trips of the guards.
         /// </summary>
         public IGuardEventMethods GuardEvents
@@ -997,6 +1016,7 @@ namespace Armada.Core.Database
         private IEmployeeSkillMethods _EmployeeSkills = null!;
         private IAgentCardOverrideMethods _AgentCardOverrides = null!;
         private ITeamConnectionMethods _TeamConnections = null!;
+        private ISecretMethods _VaultSecrets = null!;
         private IDispatchTermsMethods _DispatchTerms = null!;
         private IGuardEventMethods _GuardEvents = null!;
         private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;

@@ -337,6 +337,7 @@ namespace Armada.Server
             {
                 OnChanged = evt => _Components.WebSocketHub?.BroadcastAccountChangedFromOutside(evt)
             };
+            ServerVaultWiring.Wire(_Components);
             _Components.FirstCredential = new FirstCredentialService(_Components.Database, _Components.Logging, _Components.Settings.DataDirectory);
             await Maintenance.EnsureFirstCredentialAsync().ConfigureAwait(false);
 

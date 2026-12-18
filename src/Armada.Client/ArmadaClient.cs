@@ -260,6 +260,11 @@ namespace Armada.Client
         public DirectoryClient Directory { get; }
 
         /// <summary>
+        /// The vault: secrets without their values, the reveal, reveal scopes of tokens, and allowed outbound networks.
+        /// </summary>
+        public SecretsClient Secrets { get; }
+
+        /// <summary>
         /// Agent Cards of employees.
         /// </summary>
         public AgentCardsClient AgentCards { get; }
@@ -487,6 +492,7 @@ namespace Armada.Client
             Authority = new AuthorityClient(_Transport);
             Organization = new OrganizationClient(_Transport);
             Directory = new DirectoryClient(_Transport);
+            Secrets = new SecretsClient(_Transport);
             AgentCards = new AgentCardsClient(_Transport);
             Lineages = new LineagesClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);

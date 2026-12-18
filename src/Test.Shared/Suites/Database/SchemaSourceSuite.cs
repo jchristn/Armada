@@ -80,7 +80,9 @@ namespace Test.Shared.Suites.Database
             AgentTasksSchema.Definition,
             DirectorySchema.Definition,
             AgentCardSchema.Definition,
-            TeamConnectionsSchema.Definition
+            TeamConnectionsSchema.Definition,
+            SecretsSchema.Definition,
+            VaultAccessSchema.Definition
         };
 
         /// <summary>

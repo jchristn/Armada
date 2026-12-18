@@ -167,6 +167,7 @@ namespace Armada.Core.Authorization
             None("POST /api/v1/credentials/enroll", "Nobody is known before it, and its code works once.");
             Stores("POST /api/v1/credentials/rotate-issued-before-upgrade");
             Credential("POST /api/v1/credentials/{id}/rotate");
+            Stores("POST /api/v1/secrets");
             None("POST /api/v1/account/elevate", "A repeat gives a new elevation, and its answer is a secret.");
             None("POST /api/v1/upgrade-report/seen", "It records that a page was seen, and a repeat records the same.");
             Stores("POST /api/v1/activity/synthetic");

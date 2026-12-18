@@ -1,6 +1,7 @@
 import type { AgentTask, AgentTaskDetail, AgentTaskQuery, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
+import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
@@ -1239,6 +1240,40 @@ export const listReveals = (params?: PageParams) => get<EnumerationResult<Reveal
 export const getCredentialApprovals = (id: string) => get<LentApprovals>(`/api/v1/credentials/${encodeURIComponent(id)}/approvals`);
 /** Replace the kinds of approval lent to a token of one's own. */
 export const updateCredentialApprovals = (id: string, approvals: LentApprovalRequest[]) => put<LentApprovals>(`/api/v1/credentials/${encodeURIComponent(id)}/approvals`, { Approvals: approvals });
+
+// ==================== Vault (2.0.0) ====================
+/** One page of the tenant's secrets, never with a value. */
+export const enumerateSecrets = (params?: PageParams) => post<EnumerationResult<Secret>>('/api/v1/secrets/enumerate', pageBody(params));
+/** The first page of secrets. */
+export const listSecrets = (params?: PageParams) => get<EnumerationResult<Secret>>(`/api/v1/secrets${buildQuery(params)}`);
+/** One secret by id or name, without its value. */
+export const getSecret = (idOrName: string) => get<Secret>(`/api/v1/secrets/${encodeURIComponent(idOrName)}`);
+/** Store a secret. A tenant admin's act from an elevated session. */
+export const createSecret = (name: string, value: string, kind: SecretKind = 'Token', description?: string) =>
+  post<Secret>('/api/v1/secrets', { Name: name, Value: value, Kind: kind, ...(description ? { Description: description } : {}) });
+/** Rename, describe or replace the value of a secret; a field left out is kept. */
+export const updateSecret = (idOrName: string, change: SecretWriteRequest) =>
+  put<Secret>(`/api/v1/secrets/${encodeURIComponent(idOrName)}`, {
+    ...(change.name !== undefined ? { Name: change.name } : {}),
+    ...(change.kind !== undefined ? { Kind: change.kind } : {}),
+    ...(change.description !== undefined ? { Description: change.description } : {}),
+    ...(change.value !== undefined ? { Value: change.value } : {}),
+  });
+/** Delete a secret and every reveal scope that names it. */
+export const deleteSecret = (idOrName: string) => del<void>(`/api/v1/secrets/${encodeURIComponent(idOrName)}`);
+/** Read a secret's value. A person gives a reason; a personal token scoped to the secret may leave it out. */
+export const revealSecret = (idOrName: string, reason?: string) =>
+  post<RevealedSecret>(`/api/v1/secrets/${encodeURIComponent(idOrName)}/reveal`, reason ? { Reason: reason } : {});
+/** The secrets a personal token may reveal. */
+export const getRevealScope = (credentialId: string) => get<RevealScope>(`/api/v1/credentials/${encodeURIComponent(credentialId)}/reveal-scope`);
+/** Name the secrets a personal token may reveal (ids or names). A tenant admin's act from an elevated session. */
+export const setRevealScope = (credentialId: string, secrets: string[]) =>
+  put<RevealScope>(`/api/v1/credentials/${encodeURIComponent(credentialId)}/reveal-scope`, { Secrets: secrets });
+/** The private networks the tenant's outbound requests may reach. */
+export const getOutboundAllowedNetworks = () => get<OutboundAllowedNetworks>('/api/v1/outbound/allowed-networks');
+/** Replace the tenant's allowed private networks: addresses or CIDR ranges. */
+export const setOutboundAllowedNetworks = (networks: { network: string; reason?: string }[]) =>
+  put<OutboundAllowedNetworks>('/api/v1/outbound/allowed-networks', { Networks: networks.map((n) => ({ Network: n.network, ...(n.reason ? { Reason: n.reason } : {}) })) });
 
 // ==================== Fleets ====================
 export const listFleets = (params?: PageParams & { filters?: Record<string, string> }) =>

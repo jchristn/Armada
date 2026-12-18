@@ -28,7 +28,14 @@ from armada_client.api.fleets import delete_fleets_by_id, post_fleets
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
 from armada_client.api.missions import post_missions
 from armada_client.api.objectives import post_objectives
+from armada_client.api.outbound import get_outbound_allowed_networks, put_outbound_allowed_networks
 from armada_client.api.planning import delete_planning_sessions_by_id, get_planning_sessions_by_id
+from armada_client.api.secrets import (
+    delete_secrets_by_id,
+    get_secrets_by_id,
+    post_secrets,
+    post_secrets_by_id_reveal,
+)
 from armada_client.api.stage_submissions import get_missions_by_id_submissions
 from armada_client.api.synthetic_activity import post_activity_synthetic
 from armada_client.api.team_connections import (
@@ -53,6 +60,12 @@ from armada_client.models import (
     MissionInput,
     Objective,
     ObjectiveUpsertRequest,
+    OutboundAllowedNetworkEntry,
+    OutboundAllowedNetworksRequest,
+    RevealRequest,
+    Secret,
+    SecretKindEnum,
+    SecretWriteRequest,
     SyntheticActivityRequest,
     TeamConnection,
     TeamConnectionRequest,
@@ -236,3 +249,32 @@ def test_team_connections(client: ArmadaClient) -> None:
     assert connection.id.startswith("tcn_")
     assert get_team_connections_by_id.sync(connection.id, client=client).id == connection.id
     delete_team_connections_by_id.sync(connection.id, client=client)
+
+
+def test_secrets(client: ArmadaClient) -> None:
+    value = "sdk-secret-value-0123456789"
+    client.elevate(PASSWORD)
+    secret = post_secrets.sync(
+        client=client, body=SecretWriteRequest(name="sdk-secret", kind=SecretKindEnum.TOKEN, value=value)
+    )
+    assert isinstance(secret, Secret)
+    assert secret.id.startswith("sec_")
+    assert secret.has_value
+    read = get_secrets_by_id.sync(secret.id, client=client)
+    assert value not in str(read.to_dict())
+    client.elevate(PASSWORD)
+    revealed = post_secrets_by_id_reveal.sync(secret.id, client=client, body=RevealRequest(reason="SDK test"))
+    assert revealed.value == value
+    delete_secrets_by_id.sync(secret.id, client=client)
+    with pytest.raises(ArmadaApiError) as caught:
+        get_secrets_by_id.sync(secret.id, client=client)
+    assert caught.value.status == 404
+
+
+def test_outbound_allowed_networks(client: ArmadaClient) -> None:
+    networks = put_outbound_allowed_networks.sync(
+        client=client,
+        body=OutboundAllowedNetworksRequest(networks=[OutboundAllowedNetworkEntry(network="10.30.0.0/16", reason="SDK")]),
+    )
+    assert [n.network for n in networks.networks] == ["10.30.0.0/16"]
+    assert get_outbound_allowed_networks.sync(client=client).networks[0].reason == "SDK"

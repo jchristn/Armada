@@ -243,10 +243,10 @@ namespace Armada.Core.Authorization
                     .Route("POST /api/v1/restore").Route("POST /api/v1/server/reset").Command("restore"),
 
                 // Secrets and tokens
-                Act(secrets, "WriteSecret", "Create a secret or a grant, or replace a value.", true, "AG-4.1"),
+                Act(secrets, "WriteSecret", "Create a secret or a grant, or replace a value.", true).Route("POST /api/v1/secrets").Route("PUT /api/v1/secrets/{id}"),
                 Act(secrets, "RevealToken", "Reveal a bearer token.", true).Route("POST /api/v1/credentials/{id}/reveal"),
                 Act(secrets, "LendApproval", "Give a token the right to approve.", true).Route("PUT /api/v1/credentials/{id}/approvals"),
-                Act(secrets, "LendReveal", "Give a token the right to reveal.", true, "AG-4.2"),
+                Act(secrets, "LendReveal", "Give a token the right to reveal.", true).Route("PUT /api/v1/credentials/{id}/reveal-scope"),
 
                 // Guards
                 // Guard settings are read from settings.json only: no route, tool or command writes them before AG-7.10, and

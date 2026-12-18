@@ -2794,6 +2794,42 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/credentials/{id}/reveal-scope",
+      "auth": "Authenticated",
+      "resource": "Credential:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RevealScope",
+        "404": ""
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Get the reveal scope of a token",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/credentials/{id}/reveal-scope",
+      "auth": "TenantAdmin",
+      "resource": "Credential:Update",
+      "requestType": "RevealScopeRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "RevealScope",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Set the reveal scope of a token",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/credentials/{id}/rotate",
       "auth": "Authenticated",
@@ -6878,6 +6914,39 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/outbound/allowed-networks",
+      "auth": "TenantAdmin",
+      "resource": "Outbound:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "OutboundAllowedNetworks"
+      },
+      "tags": [
+        "Outbound"
+      ],
+      "summary": "List the allowed private networks",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/outbound/allowed-networks",
+      "auth": "TenantAdmin",
+      "resource": "Outbound:Update",
+      "requestType": "OutboundAllowedNetworksRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "OutboundAllowedNetworks",
+        "400": ""
+      },
+      "tags": [
+        "Outbound"
+      ],
+      "summary": "Set the allowed private networks",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/pipelines",
       "auth": "Authenticated",
       "resource": "Pipeline:Read",
@@ -8636,6 +8705,130 @@
         "Runtimes"
       ],
       "summary": "Inspect a saved Mux endpoint",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/secrets",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Secret>"
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "List secrets",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secrets",
+      "auth": "TenantAdmin",
+      "resource": "Secret:Create",
+      "requestType": "SecretWriteRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "Secret",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Create a secret",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secrets/enumerate",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Secret>"
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Enumerate secrets",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/secrets/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Secret:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SuccessResult",
+        "404": ""
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Delete a secret",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/secrets/{id}",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Secret",
+        "404": ""
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Get a secret",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/secrets/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Secret:Update",
+      "requestType": "SecretWriteRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "Secret",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Change a secret",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secrets/{id}/reveal",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": "RevealRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "RevealedSecret",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Reveal a secret",
       "experimental": false
     },
     {
@@ -15299,7 +15492,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -22779,6 +22972,7 @@
       "create_release",
       "create_runbook",
       "create_runtime_login",
+      "create_secret",
       "create_skill",
       "create_tenant",
       "create_tenant_export",
@@ -22826,6 +23020,7 @@
       "delete_runbook",
       "delete_runbook_execution",
       "delete_runtime_login",
+      "delete_secret",
       "delete_skill",
       "delete_tenant",
       "delete_token_usage_by_filter",
@@ -22889,6 +23084,7 @@
       "get_conversation_work",
       "get_credential",
       "get_credential_approvals",
+      "get_credential_reveal_scope",
       "get_deployment",
       "get_dock",
       "get_doctor",
@@ -22934,6 +23130,7 @@
       "get_mux_endpoint",
       "get_objective",
       "get_organization_tree",
+      "get_outbound_allowed_networks",
       "get_pipeline",
       "get_playbook",
       "get_project_profile",
@@ -22948,6 +23145,7 @@
       "get_runtime_login_sign_in",
       "get_runtime_login_usage",
       "get_runtime_logins_summary",
+      "get_secret",
       "get_server_rebuild_status",
       "get_settings",
       "get_skill",
@@ -23049,6 +23247,7 @@
       "list_reveals",
       "list_runtime_login_captains",
       "list_runtime_logins",
+      "list_secrets",
       "list_signals",
       "list_stage_outcomes",
       "list_storage_hosts",
@@ -23122,6 +23321,7 @@
       "retry_check_run",
       "retry_landing",
       "reveal_credential",
+      "reveal_secret",
       "revoke_authority",
       "rollback_deployment",
       "rollback_employee",
@@ -23170,6 +23370,7 @@
       "update_conversation",
       "update_credential",
       "update_credential_approvals",
+      "update_credential_reveal_scope",
       "update_deployment",
       "update_employee",
       "update_environment",
@@ -23185,6 +23386,7 @@
       "update_model_endpoint",
       "update_model_profile",
       "update_objective",
+      "update_outbound_allowed_networks",
       "update_pipeline",
       "update_playbook",
       "update_project_profile",
@@ -23194,6 +23396,7 @@
       "update_runbook",
       "update_runbook_execution",
       "update_runtime_login",
+      "update_secret",
       "update_settings",
       "update_skill",
       "update_tenant",
@@ -23277,6 +23480,7 @@
       "create_release": "POST /api/v1/releases",
       "create_runbook": "POST /api/v1/runbooks",
       "create_runtime_login": "POST /api/v1/runtime-logins",
+      "create_secret": "POST /api/v1/secrets",
       "create_skill": "POST /api/v1/skills",
       "create_tenant": "POST /api/v1/tenants",
       "create_tenant_export": "POST /api/v1/tenants/{id}/exports",
@@ -23324,6 +23528,7 @@
       "delete_runbook": "DELETE /api/v1/runbooks/{id}",
       "delete_runbook_execution": "DELETE /api/v1/runbook-executions/{id}",
       "delete_runtime_login": "DELETE /api/v1/runtime-logins/{id}",
+      "delete_secret": "DELETE /api/v1/secrets/{id}",
       "delete_skill": "DELETE /api/v1/skills/{id}",
       "delete_tenant": "DELETE /api/v1/tenants/{id}",
       "delete_token_usage_by_filter": "POST /api/v1/token-usage/delete/by-filter",
@@ -23386,6 +23591,7 @@
       "get_conversation_work": "GET /api/v1/conversations/{id}/work/{workId}",
       "get_credential": "GET /api/v1/credentials/{id}",
       "get_credential_approvals": "GET /api/v1/credentials/{id}/approvals",
+      "get_credential_reveal_scope": "GET /api/v1/credentials/{id}/reveal-scope",
       "get_deployment": "GET /api/v1/deployments/{id}",
       "get_dock": "GET /api/v1/docks/{id}",
       "get_doctor": "GET /api/v1/doctor",
@@ -23431,6 +23637,7 @@
       "get_mux_endpoint": "GET /api/v1/runtimes/mux/endpoints/{name}",
       "get_objective": "GET /api/v1/objectives/{id}",
       "get_organization_tree": "GET /api/v1/organization/tree",
+      "get_outbound_allowed_networks": "GET /api/v1/outbound/allowed-networks",
       "get_pipeline": "GET /api/v1/pipelines/{name}",
       "get_playbook": "GET /api/v1/playbooks/{id}",
       "get_project_profile": "GET /api/v1/project-profiles/{id}",
@@ -23445,6 +23652,7 @@
       "get_runtime_login_sign_in": "GET /api/v1/runtime-logins/{id}/sign-in",
       "get_runtime_login_usage": "GET /api/v1/runtime-logins/{id}/usage",
       "get_runtime_logins_summary": "GET /api/v1/runtime-logins/summary",
+      "get_secret": "GET /api/v1/secrets/{id}",
       "get_server_rebuild_status": "GET /api/v1/server/rebuild/status",
       "get_settings": "GET /api/v1/settings",
       "get_skill": "GET /api/v1/skills/{id}",
@@ -23546,6 +23754,7 @@
       "list_reveals": "POST /api/v1/reveals/enumerate",
       "list_runtime_login_captains": "POST /api/v1/runtime-logins/{id}/captains/enumerate",
       "list_runtime_logins": "POST /api/v1/runtime-logins/enumerate",
+      "list_secrets": "POST /api/v1/secrets/enumerate",
       "list_signals": "POST /api/v1/signals/enumerate",
       "list_stage_outcomes": "POST /api/v1/stage-outcomes/enumerate",
       "list_storage_hosts": "POST /api/v1/storage/hosts/enumerate",
@@ -23618,6 +23827,7 @@
       "retry_check_run": "POST /api/v1/check-runs/{id}/retry",
       "retry_landing": "POST /api/v1/missions/{id}/retry-landing",
       "reveal_credential": "POST /api/v1/credentials/{id}/reveal",
+      "reveal_secret": "POST /api/v1/secrets/{id}/reveal",
       "revoke_authority": "DELETE /api/v1/employees/{id}/authority/{itemId}",
       "rollback_deployment": "POST /api/v1/deployments/{id}/rollback",
       "rollback_employee": "POST /api/v1/employees/{id}/revisions/{number}/rollback",
@@ -23666,6 +23876,7 @@
       "update_conversation": "PUT /api/v1/conversations/{id}",
       "update_credential": "PUT /api/v1/credentials/{id}",
       "update_credential_approvals": "PUT /api/v1/credentials/{id}/approvals",
+      "update_credential_reveal_scope": "PUT /api/v1/credentials/{id}/reveal-scope",
       "update_deployment": "PUT /api/v1/deployments/{id}",
       "update_employee": "PUT /api/v1/employees/{id}",
       "update_environment": "PUT /api/v1/environments/{id}",
@@ -23681,6 +23892,7 @@
       "update_model_endpoint": "PUT /api/v1/model-endpoints/{id}",
       "update_model_profile": "PUT /api/v1/model-profiles/{id}",
       "update_objective": "PUT /api/v1/objectives/{id}",
+      "update_outbound_allowed_networks": "PUT /api/v1/outbound/allowed-networks",
       "update_pipeline": "PUT /api/v1/pipelines/{name}",
       "update_playbook": "PUT /api/v1/playbooks/{id}",
       "update_project_profile": "PUT /api/v1/project-profiles/{id}",
@@ -23690,6 +23902,7 @@
       "update_runbook": "PUT /api/v1/runbooks/{id}",
       "update_runbook_execution": "PUT /api/v1/runbook-executions/{id}",
       "update_runtime_login": "PUT /api/v1/runtime-logins/{id}",
+      "update_secret": "PUT /api/v1/secrets/{id}",
       "update_settings": "PUT /api/v1/settings",
       "update_skill": "PUT /api/v1/skills/{id}",
       "update_tenant": "PUT /api/v1/tenants/{id}",
@@ -24953,6 +25166,22 @@
         "hasMessage": false,
         "payloadType": "RunbookExecution",
         "fields": [],
+        "generic": false
+      },
+      {
+        "type": "secret.revealed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "revealId",
+          "secretId",
+          "revealedByUserId",
+          "tokenId",
+          "scopedByUserId",
+          "reason",
+          "createdUtc"
+        ],
         "generic": false
       },
       {
@@ -38233,6 +38462,300 @@
       ]
     },
     {
+      "command": "secret add",
+      "description": "Store a secret, or replace its value with --replace (value from stdin, --from-file or a prompt)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "description",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from-file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "kind",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "replace",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret list",
+      "description": "List secrets without their values",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret remove",
+      "description": "Delete a secret",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret reveal",
+      "description": "Print the value of a secret and nothing else",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret reveals",
+      "description": "List who revealed which secret, when and why",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "server restart",
       "description": "Restart the Admiral server",
       "parameters": [
@@ -38652,6 +39175,14 @@
         },
         {
           "kind": "option",
+          "name": "reveal",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "server",
           "short": null,
           "valueKind": "scalar",
@@ -39017,6 +39548,68 @@
         {
           "kind": "option",
           "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "token update",
+      "description": "Change what a token may do (--reveal <secrets>)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "ID",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reveal",
           "short": null,
           "valueKind": "scalar",
           "type": "String",

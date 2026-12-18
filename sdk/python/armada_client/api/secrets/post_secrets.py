@@ -1,0 +1,104 @@
+from typing import Any
+
+import httpx2
+
+from ...client import ArmadaClient
+from ...exceptions import UnexpectedAnswerError
+from ...models.idempotent_replay_notice import IdempotentReplayNotice
+from ...models.secret import Secret
+from ...models.secret_write_request import SecretWriteRequest
+from ...types import UNSET, Unset
+
+
+def _get_kwargs(
+    *,
+    body: SecretWriteRequest,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
+
+    _kwargs: dict[str, Any] = {
+        "method": "post",
+        "url": "/api/v1/secrets",
+    }
+
+    _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(response: httpx2.Response) -> IdempotentReplayNotice | Secret:
+    if response.status_code == 201:
+        response_201 = Secret.from_dict(response.json())
+
+        return response_201
+
+    if response.status_code == 208:
+        response_208 = IdempotentReplayNotice.from_dict(response.json())
+
+        return response_208
+
+    raise UnexpectedAnswerError(response.status_code, response.content)
+
+
+def sync(
+    *,
+    client: ArmadaClient,
+    body: SecretWriteRequest,
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | Secret:
+    """Create a secret
+
+     Tenant admins, from an elevated session: no token writes a secret. The value is encrypted under the
+    master key and never returned by this route, a list or a read. Name: letters, digits, dot, dash and
+    underscore, unique in the tenant. Refused through the remote-access Proxy.
+
+    Args:
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
+        body (SecretWriteRequest):
+
+    """
+
+    return client.call(
+        _get_kwargs(
+            body=body,
+            idempotency_key=idempotency_key,
+        ),
+        _parse_response,
+    )
+
+
+async def asyncio(
+    *,
+    client: ArmadaClient,
+    body: SecretWriteRequest,
+    idempotency_key: str | Unset = UNSET,
+) -> IdempotentReplayNotice | Secret:
+    """Create a secret
+
+     Tenant admins, from an elevated session: no token writes a secret. The value is encrypted under the
+    master key and never returned by this route, a list or a read. Name: letters, digits, dot, dash and
+    underscore, unique in the tenant. Refused through the remote-access Proxy.
+
+    Args:
+        idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
+            same key and request gets the first answer and runs nothing; another request under the key
+            is 409 IdempotencyConflict.
+        body (SecretWriteRequest):
+
+    """
+
+    return await client.call_async(
+        _get_kwargs(
+            body=body,
+            idempotency_key=idempotency_key,
+        ),
+        _parse_response,
+    )

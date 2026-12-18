@@ -3147,6 +3147,22 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/outbound/allowed-networks",
+   "summary": "List the allowed private networks",
+   "tag": "Outbound",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/outbound/allowed-networks",
+   "summary": "Set the allowed private networks",
+   "tag": "Outbound",
+   "requestType": "OutboundAllowedNetworksRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/pipelines",
    "summary": "List all pipelines",
    "tag": "Pipelines",
@@ -3919,6 +3935,78 @@
    "summary": "Inspect a saved Mux endpoint",
    "tag": "Runtimes",
    "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/credentials/{id}/reveal-scope",
+   "summary": "Get the reveal scope of a token",
+   "tag": "Secrets",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/credentials/{id}/reveal-scope",
+   "summary": "Set the reveal scope of a token",
+   "tag": "Secrets",
+   "requestType": "RevealScopeRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/secrets",
+   "summary": "List secrets",
+   "tag": "Secrets",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secrets",
+   "summary": "Create a secret",
+   "tag": "Secrets",
+   "requestType": "SecretWriteRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secrets/enumerate",
+   "summary": "Enumerate secrets",
+   "tag": "Secrets",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/secrets/{id}",
+   "summary": "Delete a secret",
+   "tag": "Secrets",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/secrets/{id}",
+   "summary": "Get a secret",
+   "tag": "Secrets",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/secrets/{id}",
+   "summary": "Change a secret",
+   "tag": "Secrets",
+   "requestType": "SecretWriteRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secrets/{id}/reveal",
+   "summary": "Reveal a secret",
+   "tag": "Secrets",
+   "requestType": "RevealRequest",
    "auth": "Authenticated"
   },
   {

@@ -150,6 +150,9 @@ namespace Armada.Core.Database.Sqlite
             EmployeeSkills = new EmployeeSkillMethods(new SqliteBlackBoxSqlDialect(this));
             AgentCardOverrides = new AgentCardOverrideMethods(new SqliteBlackBoxSqlDialect(this));
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
+            VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
+            OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
@@ -274,6 +277,9 @@ namespace Armada.Core.Database.Sqlite
             EmployeeSkills = new EmployeeSkillMethods(new SqliteBlackBoxSqlDialect(this));
             AgentCardOverrides = new AgentCardOverrideMethods(new SqliteBlackBoxSqlDialect(this));
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
+            VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
+            OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));

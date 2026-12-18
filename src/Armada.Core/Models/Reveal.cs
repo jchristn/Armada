@@ -23,12 +23,22 @@ namespace Armada.Core.Models
         public string TenantId { get; set; } = "";
 
         /// <summary>
-        /// The person who was shown the value.
+        /// The person who was shown the value, or the owner of the personal token that asked for it.
         /// </summary>
         public string RevealedByUserId { get; set; } = "";
 
         /// <summary>
-        /// What was revealed, for example <c>credential</c>.
+        /// Subject kind of a credential.
+        /// </summary>
+        public const string CredentialKind = "credential";
+
+        /// <summary>
+        /// Subject kind of a secret in the vault.
+        /// </summary>
+        public const string SecretKind = "secret";
+
+        /// <summary>
+        /// What was revealed: <c>credential</c> or <c>secret</c>.
         /// </summary>
         public string SubjectKind { get; set; } = "credential";
 
@@ -43,9 +53,19 @@ namespace Armada.Core.Models
         public string? OwnerUserId { get; set; } = null;
 
         /// <summary>
-        /// The reason the person gave.
+        /// The reason the person gave. Empty when a personal token asked, which gives none.
         /// </summary>
         public string Reason { get; set; } = "";
+
+        /// <summary>
+        /// The personal token that asked for the value through its reveal scope, or null when a person did.
+        /// </summary>
+        public string? TokenId { get; set; } = null;
+
+        /// <summary>
+        /// The admin who scoped that token to the secret, or null when a person asked.
+        /// </summary>
+        public string? ScopedByUserId { get; set; } = null;
 
         /// <summary>
         /// The client the call came from, or null when it did not say.

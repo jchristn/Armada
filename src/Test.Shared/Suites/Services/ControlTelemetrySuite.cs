@@ -141,10 +141,13 @@ namespace Test.Shared.Suites.Services
                 DecisionTelemetry.Elevation(null, false);
                 DecisionTelemetry.CredentialReveal(CredentialKindEnum.Session, RevealOutcomeEnum.Revealed);
                 DecisionTelemetry.CredentialReveal(CredentialKindEnum.Personal, RevealOutcomeEnum.Refused);
+                DecisionTelemetry.SecretReveal(CredentialKindEnum.Personal, RevealOutcomeEnum.Revealed);
+                DecisionTelemetry.SecretReveal(CredentialKindEnum.Session, RevealOutcomeEnum.NotRevealable);
                 LineageTelemetry.Tripped(new GuardEvent { Guard = GuardEnum.RootsOpened, Action = GuardActionEnum.Refuse });
                 LineageTelemetry.Tripped(new GuardEvent { Guard = GuardEnum.RunsPerDay, Action = GuardActionEnum.FreezeOrganization });
                 AssertTrue(log.Sum("armada.elevations.total", "client=dashboard", "outcome=issued") >= 1 && log.Sum("armada.elevations.total", "client=Other", "outcome=refused") >= 1, "elevations");
                 AssertTrue(log.Sum("armada.reveals.total", "what=credential", "via=session", "outcome=revealed") >= 1 && log.Sum("armada.reveals.total", "via=token", "outcome=refused") >= 1, "reveals");
+                AssertTrue(log.Sum("armada.reveals.total", "what=secret", "via=token", "outcome=revealed") >= 1 && log.Sum("armada.reveals.total", "what=secret", "via=session", "outcome=not_revealable") >= 1, "secret reveals");
                 AssertTrue(log.Sum("armada.guards.trips.total", "guard=roots_opened", "action=refused") >= 1 && log.Sum("armada.guards.trips.total", "guard=runs_per_day", "action=frozen") >= 1, "trips");
                 AssertBounded(log);
                 return Task.CompletedTask;

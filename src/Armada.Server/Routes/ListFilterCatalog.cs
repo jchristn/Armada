@@ -84,6 +84,7 @@ namespace Armada.Server.Routes
                 Pair("/users", query, _Dates),
                 Pair("/credentials", query, _Dates),
                 Pair("/reveals", query, _Dates),
+                Pair("/secrets", query, _Dates),
                 Pair("/account-notices", query, With(_Dates, "?unsent")),
                 Post("/push/devices/enumerate", query, _Owner),
                 Pair("/storage/hosts", query),

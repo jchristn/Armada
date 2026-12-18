@@ -603,6 +603,26 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Tell the admins of a tenant that a secret of the vault was revealed (<c>secret.revealed</c>). The value is not in it.
+        /// </summary>
+        /// <param name="reveal">The recorded reveal.</param>
+        public void BroadcastSecretRevealed(Reveal reveal)
+        {
+            if (reveal == null) return;
+            object data = new
+            {
+                revealId = reveal.Id,
+                secretId = reveal.SubjectId,
+                revealedByUserId = reveal.RevealedByUserId,
+                tokenId = reveal.TokenId,
+                scopedByUserId = reveal.ScopedByUserId,
+                reason = reveal.Reason,
+                createdUtc = reveal.CreatedUtc
+            };
+            BroadcastToRecordReaders(reveal.TenantId, null, Secret.RevealedEventType, data);
+        }
+
+        /// <summary>
         /// Tell the admins of a tenant and the person it belongs to that somebody outside the tenant changed an administrator's
         /// account (<c>account.changed_from_outside</c>).
         /// </summary>

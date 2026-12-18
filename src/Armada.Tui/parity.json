@@ -1535,6 +1535,14 @@
     },
     {
       "kind": "api",
+      "key": "createSecret",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createSkill",
       "status": "implemented",
       "tui": "ArmadaClient.Skills.CreateAsync",
@@ -1900,6 +1908,14 @@
       "tui": "ArmadaClient.RuntimeLogins.DeleteAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteSecret",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.DeleteAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -2444,6 +2460,14 @@
       "tui": "ArmadaClient.RuntimeLogins.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateSecrets",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -3231,6 +3255,14 @@
     },
     {
       "kind": "api",
+      "key": "getOutboundAllowedNetworks",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.GetAllowedNetworksAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getPipeline",
       "status": "implemented",
       "tui": "ArmadaClient.Pipelines.GetAsync",
@@ -3327,6 +3359,14 @@
     },
     {
       "kind": "api",
+      "key": "getRevealScope",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.GetRevealScopeAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getRunbook",
       "status": "implemented",
       "tui": "ArmadaClient.Runbooks.GetAsync",
@@ -3372,6 +3412,14 @@
       "tui": "ArmadaClient.RuntimeLogins.GetSummaryAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getSecret",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -4247,6 +4295,14 @@
     },
     {
       "kind": "api",
+      "key": "listSecrets",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.ListAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSignals",
       "status": "implemented",
       "tui": "ArmadaClient.Signals.ListAsync",
@@ -4807,6 +4863,14 @@
     },
     {
       "kind": "api",
+      "key": "revealSecret",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.RevealAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "revokeAuthority",
       "status": "implemented",
       "tui": "ArmadaClient.Authority.RevokeAsync",
@@ -5004,6 +5068,22 @@
       "tui": "ArmadaClient.Executives.SetMemberAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "setOutboundAllowedNetworks",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.SetAllowedNetworksAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "setRevealScope",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.SetRevealScopeAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -5412,6 +5492,14 @@
       "tui": "ArmadaClient.RuntimeLogins.UpdateAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "updateSecret",
+      "status": "implemented",
+      "tui": "ArmadaClient.Secrets.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",

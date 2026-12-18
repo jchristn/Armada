@@ -49,6 +49,7 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(caller);
             ContainmentLevelEnum level = _Containment == null ? ContainmentLevelEnum.Unknown : (await _Containment.AssessAsync(caller.TenantId, token).ConfigureAwait(false)).Level;
             List<DoctorCheckResult> rows = new List<DoctorCheckResult> { await ReadTokensAsync(caller, level, token).ConfigureAwait(false) };
+            if (caller.IsAdmin || caller.IsTenantAdmin) rows.Add(await ReadRevealersAsync(caller, level, token).ConfigureAwait(false));
             if (caller.IsAdmin) rows.Add(ReadKeyHolders(level));
             if (caller.IsAdmin || caller.IsTenantAdmin) rows.Add(await ReadExecutivesAsync(caller, token).ConfigureAwait(false));
             return rows;
@@ -84,6 +85,35 @@ namespace Armada.Server
                 Name = DoctorCheckNames.ApprovalTokens,
                 Status = found.Count == 0 || shared.Length == 0 ? DoctorCheckStatusEnum.Pass : DoctorCheckStatusEnum.Warn,
                 Message = found.Count == 0 ? "No token may approve for its owner, and none may reveal a token." : Join(found) + "." + shared
+            };
+        }
+
+        private async Task<DoctorCheckResult> ReadRevealersAsync(AuthContext caller, ContainmentLevelEnum level, CancellationToken token)
+        {
+            string? tenant = caller.IsAdmin && !_Settings.HostedMode ? null : caller.TenantId;
+            List<SecretRevealScope> scopes = await _Database.SecretRevealScopes.EnumerateByTenantAsync(tenant, token).ConfigureAwait(false);
+            DateTime now = DateTime.UtcNow;
+            List<string> found = new List<string>();
+            foreach (IGrouping<string, SecretRevealScope> byToken in scopes.GroupBy(s => s.CredentialId))
+            {
+                Credential? credential = await _Database.Credentials.ReadByIdAsync(byToken.Key, token).ConfigureAwait(false);
+                if (credential == null || !credential.Active || (credential.ExpiresUtc.HasValue && credential.ExpiresUtc <= now)) continue;
+                List<string> names = new List<string>();
+                foreach (SecretRevealScope scope in byToken)
+                {
+                    Secret? secret = await _Database.VaultSecrets.ReadByIdAsync(scope.SecretId, token).ConfigureAwait(false);
+                    names.Add(secret?.Name ?? scope.SecretId);
+                }
+
+                found.Add((credential.Name ?? credential.Id) + " (" + credential.Id + ") may reveal " + String.Join(", ", names) + ", last revealed " + When(byToken.Max(s => s.LastRevealedUtc)));
+            }
+
+            string shared = level == ContainmentLevelEnum.SeparateAccount ? "" : " Captains may share the account these tokens are stored under, and can then reveal with them. Run captains under a separate account, or take the scopes back.";
+            return new DoctorCheckResult
+            {
+                Name = DoctorCheckNames.RevealTokens,
+                Status = found.Count == 0 || shared.Length == 0 ? DoctorCheckStatusEnum.Pass : DoctorCheckStatusEnum.Warn,
+                Message = found.Count == 0 ? "No token may reveal a secret." : Join(found) + "." + shared
             };
         }
 

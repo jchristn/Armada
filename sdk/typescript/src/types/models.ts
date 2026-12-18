@@ -152,6 +152,85 @@ export interface Reveal {
   client: string | null;
   address: string | null;
   createdUtc: string;
+  /** The personal token that asked through its reveal scope, or null when a person did. */
+  tokenId?: string | null;
+  /** The admin who scoped that token to the secret. */
+  scopedByUserId?: string | null;
+}
+
+/** What a secret in the vault is. */
+export type SecretKind = 'Token' | 'Password' | 'SigningKey' | 'WebhookSecret' | 'PeerCredential' | 'Other';
+
+/** A secret in the vault. No list or read carries its value. */
+export interface Secret {
+  id: string;
+  tenantId: string;
+  name: string;
+  kind: SecretKind;
+  description: string | null;
+  hasValue: boolean;
+  /** The last four characters of a value of twelve or more, or null. */
+  valuePreview: string | null;
+  /** Where the value lives; `Admiral` in this version. */
+  location: string;
+  createdByUserId: string | null;
+  valueSetByUserId: string | null;
+  valueSetUtc: string | null;
+  lastRevealedUtc: string | null;
+  /** The personal tokens that may reveal it, when an admin reads one secret. */
+  revealScopes?: SecretRevealScope[] | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** Body of creating or changing a secret. On a change, a field left out is kept. */
+export interface SecretWriteRequest {
+  name?: string;
+  kind?: SecretKind;
+  description?: string;
+  value?: string;
+}
+
+/** The value of a secret, read back once. */
+export interface RevealedSecret {
+  revealId: string;
+  secretId: string;
+  name: string;
+  value: string;
+}
+
+/** One secret a personal token may reveal. */
+export interface SecretRevealScope {
+  credentialId: string;
+  secretId: string;
+  tenantId: string;
+  scopedByUserId: string;
+  scopedUtc: string;
+  lastRevealedUtc: string | null;
+  /** True while the admin who set it is no longer an admin of the tenant. */
+  suspended: boolean;
+}
+
+/** The secrets a personal token may reveal. */
+export interface RevealScope {
+  credentialId: string;
+  secrets: SecretRevealScope[];
+}
+
+/** A private address or range the Admiral may reach for a tenant. */
+export interface OutboundAllowedNetwork {
+  tenantId: string;
+  network: string;
+  reason: string | null;
+  addedByUserId: string;
+  createdUtc: string;
+}
+
+/** The private networks a tenant's outbound requests may reach. */
+export interface OutboundAllowedNetworks {
+  tenantId: string;
+  ignoredInHostedMode: boolean;
+  networks: OutboundAllowedNetwork[];
 }
 
 /** A kind of approval an owner can lend to a token. */

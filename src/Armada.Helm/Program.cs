@@ -881,6 +881,23 @@ namespace Armada.Helm
                     .WithDescription("List who revealed which token, when and why");
                 tokens.AddCommand<TokenEnrollCommand>("enroll")
                     .WithDescription("Create an enrollment code for another machine, or exchange one here with --redeem");
+                tokens.AddCommand<TokenUpdateCommand>("update")
+                    .WithDescription("Change what a token may do (--reveal <secrets>)");
+            });
+
+            config.AddBranch("secret", secrets =>
+            {
+                secrets.SetDescription("Manage the vault: secrets the Admiral keeps encrypted");
+                secrets.AddCommand<SecretAddCommand>("add")
+                    .WithDescription("Store a secret, or replace its value with --replace (value from stdin, --from-file or a prompt)");
+                secrets.AddCommand<SecretListCommand>("list")
+                    .WithDescription("List secrets without their values");
+                secrets.AddCommand<SecretRemoveCommand>("remove")
+                    .WithDescription("Delete a secret");
+                secrets.AddCommand<SecretRevealCommand>("reveal")
+                    .WithDescription("Print the value of a secret and nothing else");
+                secrets.AddCommand<SecretRevealsCommand>("reveals")
+                    .WithDescription("List who revealed which secret, when and why");
             });
 
             config.AddBranch("profile", profile =>

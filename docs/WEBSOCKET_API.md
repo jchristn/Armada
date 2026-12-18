@@ -776,6 +776,38 @@ It goes to the admins of the token's tenant, the token's owner and the global ad
 
 ---
 
+### secret.revealed
+
+Broadcast (2.0.0) when somebody read the value of a secret in the vault ([VAULT.md](VAULT.md#who-reveals-a-secret)). It goes
+to the admins of the secret's tenant and the global admins. The value is never in it. When a personal token asked through its
+reveal scope, `tokenId` names the token and `scopedByUserId` the admin who scoped it; both are null when a person asked.
+
+```json
+{
+  "type": "secret.revealed",
+  "data": {
+    "revealId": "rvl_abc123",
+    "secretId": "sec_abc123",
+    "revealedByUserId": "usr_def456",
+    "tokenId": "crd_abc123",
+    "scopedByUserId": "usr_abc123",
+    "reason": "",
+    "createdUtc": "2026-12-17T09:00:00Z"
+  },
+  "timestamp": "2026-12-17T09:00:00Z"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `data.revealId` | string | The stored reveal, listed by `GET /api/v1/reveals` |
+| `data.secretId` | string | The secret |
+| `data.revealedByUserId`, `data.reason` | string | Who read it and why; a scoped token gives no reason |
+| `data.tokenId`, `data.scopedByUserId` | string? | The token that asked and the admin who scoped it, or null |
+| `data.createdUtc` | string | When |
+
+---
+
 ### account.changed_from_outside
 
 Broadcast (2.0.0) when somebody outside a tenant, such as a global admin or the sign-up service, added an administrator to
@@ -1618,7 +1650,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-497 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+507 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1691,8 +1723,23 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `rotate_credentials_issued_before_upgrade` | `POST /api/v1/credentials/rotate-issued-before-upgrade` |  |  | TenantAdmin |
 | `reveal_credential` | `POST /api/v1/credentials/{id}/reveal` | `id` | `RevealRequest` | TenantAdmin |
 | `list_reveals` | `POST /api/v1/reveals/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_credential_reveal_scope` | `GET /api/v1/credentials/{id}/reveal-scope` | `id` |  | Authenticated |
+| `update_credential_reveal_scope` | `PUT /api/v1/credentials/{id}/reveal-scope` | `id` | `RevealScopeRequest` | TenantAdmin |
 | `list_account_notices` | `POST /api/v1/account-notices/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `mark_account_notice_sent` | `POST /api/v1/account-notices/{id}/sent` | `id` |  | AdminOnly |
+
+### Vault
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_secrets` | `POST /api/v1/secrets/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `create_secret` | `POST /api/v1/secrets` |  | `SecretWriteRequest` | TenantAdmin |
+| `get_secret` | `GET /api/v1/secrets/{id}` | `id` |  | Authenticated |
+| `update_secret` | `PUT /api/v1/secrets/{id}` | `id` | `SecretWriteRequest` | TenantAdmin |
+| `delete_secret` | `DELETE /api/v1/secrets/{id}` | `id` |  | TenantAdmin |
+| `reveal_secret` | `POST /api/v1/secrets/{id}/reveal` | `id` | `RevealRequest` | Authenticated |
+| `get_outbound_allowed_networks` | `GET /api/v1/outbound/allowed-networks` |  |  | TenantAdmin |
+| `update_outbound_allowed_networks` | `PUT /api/v1/outbound/allowed-networks` |  | `OutboundAllowedNetworksRequest` | TenantAdmin |
 
 ### Fleets
 
@@ -2366,6 +2413,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `captain_selection_decision` | `captain_selection_decisions` | `POST /api/v1/missions/{id}/captain-selection/history/enumerate` | `id` |
 | `captain_selection_candidate` | `captain_selection_candidates` | `POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate` | `id` |
 | `reveals` | `reveal` | `POST /api/v1/reveals/enumerate` |  |
+| `secrets` | `secret` | `POST /api/v1/secrets/enumerate` |  |
 | `blackbox` | `black_box`, `blackbox_entries` | `POST /api/v1/blackbox/enumerate` |  |
 
 ### Routes with no command

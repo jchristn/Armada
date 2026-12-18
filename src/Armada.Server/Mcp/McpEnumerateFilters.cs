@@ -130,7 +130,8 @@ namespace Armada.Server.Mcp
                 Type("fleet_action_run", Names(dates, "status"), "fleet_action_runs", "fleet-action-run", "fleet-action-runs"),
                 Type("fleet_action_run_target", Names("runId", "status", "includeOutput"), "fleet_action_run_targets", "fleet-action-run-target", "fleet-action-run-targets"),
                 Type("blackbox", Names(dates, "status", "search", "fleetId", "vesselId", "voyageId", "missionId", "captainId"), "black_box", "blackbox_entries", "blackbox-entries"),
-                Type("reveals", dates, "reveal")
+                Type("reveals", dates, "reveal"),
+                Type("secrets", dates, "secret")
             };
         }
 

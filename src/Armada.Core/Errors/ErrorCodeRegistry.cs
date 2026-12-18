@@ -158,6 +158,8 @@ namespace Armada.Core.Errors
             Refusal("Stale", "What an approval was based on has moved.", "Read the item again and answer the new one."),
             Refusal("AccountHeld", "Somebody outside the tenant changed the account of this administrator, which may not reveal or lend yet. The message says from when.", "Wait, or ask another administrator of the tenant."),
             Refusal("NotRevealable", "The Admiral holds no copy of the value.", "Read it where the answer says it lives."),
+            Refusal("OutsideRevealScope", "The personal token may not reveal this secret: its reveal scope does not name it.", "Ask a tenant admin to add the secret to the token's reveal scope."),
+            Refusal("RevealScopeSuspended", "The admin who scoped the token to this secret is no longer an admin of the tenant.", "Ask another tenant admin to confirm the scope by setting it again."),
             Refusal("NotDirectReport", "Work can be assigned only to a direct report of the employee that assigns it.", "Assign it to one of your direct reports, or ask your manager to assign it."),
             Planned("NotExposed", ErrorCodeKindEnum.Refusal, "An outside caller addressed an employee that is not exposed to it.", "Ask the owner of the employee.", "AG-4.5"),
             Planned("RemoteUnavailable", ErrorCodeKindEnum.Refusal, "The agent behind a remote employee cannot be reached, or its changed Agent Card is not approved.", "Retry later, or route the work to another employee.", "AG-4.13"),

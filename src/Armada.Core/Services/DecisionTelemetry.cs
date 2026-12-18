@@ -108,6 +108,17 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Count an attempt to reveal a secret of the vault (AG-4.2).
+        /// </summary>
+        /// <param name="caller">Kind of credential the caller used.</param>
+        /// <param name="outcome">How it ended.</param>
+        public static void SecretReveal(CredentialKindEnum? caller, RevealOutcomeEnum outcome)
+        {
+            string via = caller == CredentialKindEnum.Session ? "session" : caller.HasValue ? "token" : TelemetryLabel.Other;
+            _Reveals.Add(1, new TagList { { "what", "secret" }, { "via", via }, { "outcome", TelemetryLabel.Of<RevealOutcomeEnum>(outcome) } });
+        }
+
+        /// <summary>
         /// Count an attempt to elevate a session.
         /// </summary>
         /// <param name="client">Client of the session, or null.</param>

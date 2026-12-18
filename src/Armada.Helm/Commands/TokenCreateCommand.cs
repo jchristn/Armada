@@ -59,6 +59,13 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
+            List<string> reveal = TokenUpdateCommand.Split(settings.Reveal);
+            if (settings.Reveal != null && (kind != CredentialKindEnum.Personal || reveal.Count == 0))
+            {
+                HelmConsole.Error.MarkupLine("[red]--reveal names one or more secrets and goes with a personal token.[/]");
+                return 1;
+            }
+
             CredentialIssueRequest request = new CredentialIssueRequest
             {
                 Name = settings.Name,
@@ -83,8 +90,23 @@ namespace Armada.Helm.Commands
                 }
             }
 
+            RevealScope? scope = null;
+            if (reveal.Count > 0)
+            {
+                try
+                {
+                    scope = await PutAsync<RevealScope>("/api/v1/credentials/" + Uri.EscapeDataString(created.Id) + "/reveal-scope", new RevealScopeRequest { Secrets = reveal }).ConfigureAwait(false);
+                }
+                catch (Exception)
+                {
+                    await DeleteAsync("/api/v1/credentials/" + Uri.EscapeDataString(created.Id)).ConfigureAwait(false);
+                    throw;
+                }
+            }
+
             if (settings.Json) WriteResponseJson(created);
             else Show(created);
+            if (scope != null && !settings.Json) TokenUpdateCommand.ShowScope(scope);
             if (lent.Approvals.Count > 0 && !settings.Json)
             {
                 // What the containment level in use protects is stated beside every grant (AG-2.10).

@@ -11,6 +11,11 @@ namespace Armada.Core.Services
         public const string ApprovalTokens = "Tokens That Approve";
 
         /// <summary>
+        /// The personal tokens that may reveal secrets, the secrets each names and when it last revealed one (AG-4.2).
+        /// </summary>
+        public const string RevealTokens = "Tokens That Reveal";
+
+        /// <summary>
         /// Who can read the master key and the database password.
         /// </summary>
         public const string KeyReaders = "Master Key";

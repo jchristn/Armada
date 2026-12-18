@@ -32,8 +32,8 @@ namespace Armada.Core.Database
         {
             if (reveal == null) throw new ArgumentNullException(nameof(reveal));
             await _Sql.WriteAsync((conn, tx) => _Sql.ExecuteAsync(conn, tx,
-                "INSERT INTO reveals (id, tenant_id, revealed_by_user_id, subject_kind, subject_id, owner_user_id, reason, client, address, created_utc) "
-                + "VALUES (@id, @tenant_id, @revealed_by_user_id, @subject_kind, @subject_id, @owner_user_id, @reason, @client, @address, @created_utc);", cmd =>
+                "INSERT INTO reveals (id, tenant_id, revealed_by_user_id, subject_kind, subject_id, owner_user_id, reason, client, address, created_utc, token_id, scoped_by_user_id) "
+                + "VALUES (@id, @tenant_id, @revealed_by_user_id, @subject_kind, @subject_id, @owner_user_id, @reason, @client, @address, @created_utc, @token_id, @scoped_by_user_id);", cmd =>
                 {
                     _Sql.Add(cmd, "@id", reveal.Id);
                     _Sql.Add(cmd, "@tenant_id", reveal.TenantId);
@@ -45,6 +45,8 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@client", reveal.Client);
                     _Sql.Add(cmd, "@address", reveal.Address);
                     _Sql.AddDate(cmd, "@created_utc", reveal.CreatedUtc);
+                    _Sql.Add(cmd, "@token_id", reveal.TokenId);
+                    _Sql.Add(cmd, "@scoped_by_user_id", reveal.ScopedByUserId);
                 }, token), token).ConfigureAwait(false);
             return reveal;
         }
@@ -55,7 +57,7 @@ namespace Armada.Core.Database
             if (query == null) throw new ArgumentNullException(nameof(query));
             List<string> conditions = new List<string>();
             if (tenantId != null) conditions.Add("tenant_id = @tenant_id");
-            if (ownerUserId != null) conditions.Add("owner_user_id = @owner_user_id");
+            if (ownerUserId != null) conditions.Add("(owner_user_id = @owner_user_id OR revealed_by_user_id = @owner_user_id)");
             if (query.CreatedAfter.HasValue) conditions.Add("created_utc > @created_after");
             if (query.CreatedBefore.HasValue) conditions.Add("created_utc < @created_before");
             string where = conditions.Count > 0 ? " WHERE " + String.Join(" AND ", conditions) : "";
@@ -85,7 +87,9 @@ namespace Armada.Core.Database
                 Reason = BlackBoxSqlDialect.ReadString(reader["reason"]) ?? "",
                 Client = BlackBoxSqlDialect.ReadString(reader["client"]),
                 Address = BlackBoxSqlDialect.ReadString(reader["address"]),
-                CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow
+                CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow,
+                TokenId = BlackBoxSqlDialect.ReadString(reader["token_id"]),
+                ScopedByUserId = BlackBoxSqlDialect.ReadString(reader["scoped_by_user_id"])
             };
         }
     }

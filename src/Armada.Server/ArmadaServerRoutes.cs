@@ -77,6 +77,10 @@ namespace Armada.Server
                 AccountChanges = _Components.AccountChanges,
                 OnRevealed = reveal => _Components.WebSocketHub?.BroadcastCredentialRevealed(reveal)
             }.Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new SecretRoutes(_Components.Database, _Components.SecretStore, _Components.SecretReveals, _Components.RevealScopes, _Components.Settings, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new OutboundRoutes(_Components.Database, _Components.OutboundPolicy, _Components.Settings, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Tenants, users
             new TenantRoutes(_Components.Database, ArmadaServer.JsonOptions)

@@ -21,7 +21,7 @@ namespace Armada.Core.Database.Interfaces
         /// List reveals, newest first unless the query says otherwise.
         /// </summary>
         /// <param name="tenantId">Tenant, or null for every tenant.</param>
-        /// <param name="ownerUserId">Only what belongs to this user, or null for everything.</param>
+        /// <param name="ownerUserId">Only what belongs to this user or what this user was shown, or null for everything.</param>
         /// <param name="query">Paging, order and creation time filters.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One page.</returns>

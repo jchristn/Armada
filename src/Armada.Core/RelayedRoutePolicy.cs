@@ -50,7 +50,9 @@ namespace Armada.Core
             "settings",
             "tenants",
             "users",
-            "credentials"
+            "credentials",
+            "secrets",
+            "outbound"
         };
 
         #endregion

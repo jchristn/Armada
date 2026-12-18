@@ -1601,6 +1601,14 @@
     },
     {
       "kind": "api",
+      "key": "createSecret",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createSkill",
       "status": "implemented",
       "mobile": "src/screens/configuration/SkillsTab, SkillDetail",
@@ -1966,6 +1974,14 @@
       "mobile": "",
       "workstream": "ML-10.4",
       "notes": "Not on mobile by design (ML-10.4): logins are created, adopted, imported, discovered and deleted on the login's host (dashboard Logins tab, armada runtime-login, Harbor); the phone never creates login directories. The Logins tab says where to add one."
+    },
+    {
+      "kind": "api",
+      "key": "deleteSecret",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -2510,6 +2526,14 @@
       "mobile": "LoginsTab",
       "workstream": "ML-14",
       "notes": "Logins tab pages with IncludeUsage, so each row carries its usage summary (no request per row; UX1-M1)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateSecrets",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -3297,6 +3321,14 @@
     },
     {
       "kind": "api",
+      "key": "getOutboundAllowedNetworks",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getPipeline",
       "status": "implemented",
       "mobile": "src/screens/configuration/PipelinesTab, PipelineDetail",
@@ -3393,6 +3425,14 @@
     },
     {
       "kind": "api",
+      "key": "getRevealScope",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getRunbook",
       "status": "implemented",
       "mobile": "src/screens/delivery/RunbooksTab.tsx, RunbookDetail.tsx",
@@ -3438,6 +3478,14 @@
       "mobile": "src/screens/captains/logins/LoginsSummary.tsx",
       "workstream": "ML-15",
       "notes": "Logins tab KPI summary (signed in, needs attention, closest to the weekly and 5-hour limit) from one summary request (UX2-21)"
+    },
+    {
+      "kind": "api",
+      "key": "getSecret",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -4313,6 +4361,14 @@
     },
     {
       "kind": "api",
+      "key": "listSecrets",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSignals",
       "status": "implemented",
       "mobile": "SignalsList",
@@ -4905,6 +4961,14 @@
     },
     {
       "kind": "api",
+      "key": "revealSecret",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "revokeAuthority",
       "status": "planned",
       "mobile": "",
@@ -5102,6 +5166,22 @@
       "mobile": "src/screens/executives/ExecutiveDetailScreen.tsx",
       "workstream": "AG-2.40",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "setOutboundAllowedNetworks",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "setRevealScope",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -5486,6 +5566,14 @@
       "mobile": "RuntimeLoginDetailScreen",
       "workstream": "ML-10.4",
       "notes": "Activate a drained login; other edits stay on the dashboard"
+    },
+    {
+      "kind": "api",
+      "key": "updateSecret",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",

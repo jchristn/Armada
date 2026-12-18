@@ -103,6 +103,18 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Tenants, users and credentials", "rotate_credentials_issued_before_upgrade", "POST", "/credentials/rotate-issued-before-upgrade"));
             list.Add(Call("Tenants, users and credentials", "reveal_credential", "POST", "/credentials/{id}/reveal"));
             list.Add(List("Tenants, users and credentials", "list_reveals", "/reveals/enumerate"));
+            list.Add(Call("Tenants, users and credentials", "get_credential_reveal_scope", "GET", "/credentials/{id}/reveal-scope"));
+            list.Add(Call("Tenants, users and credentials", "update_credential_reveal_scope", "PUT", "/credentials/{id}/reveal-scope"));
+
+            // Vault (AG-4.1 to AG-4.3)
+            list.Add(List("Vault", "list_secrets", "/secrets/enumerate"));
+            list.Add(Call("Vault", "create_secret", "POST", "/secrets"));
+            list.Add(Call("Vault", "get_secret", "GET", "/secrets/{id}"));
+            list.Add(Call("Vault", "update_secret", "PUT", "/secrets/{id}"));
+            list.Add(Call("Vault", "delete_secret", "DELETE", "/secrets/{id}"));
+            list.Add(Call("Vault", "reveal_secret", "POST", "/secrets/{id}/reveal"));
+            list.Add(Call("Vault", "get_outbound_allowed_networks", "GET", "/outbound/allowed-networks"));
+            list.Add(Call("Vault", "update_outbound_allowed_networks", "PUT", "/outbound/allowed-networks"));
             list.Add(List("Tenants, users and credentials", "list_account_notices", "/account-notices/enumerate"));
             list.Add(Call("Tenants, users and credentials", "mark_account_notice_sent", "POST", "/account-notices/{id}/sent"));
 
@@ -678,6 +690,7 @@ namespace Armada.Server.WebSocket
                 Type("captain_selection_decision", "/missions/{id}/captain-selection/history/enumerate", "captain_selection_decisions"),
                 Type("captain_selection_candidate", "/captain-selection-decisions/{id}/candidates/enumerate", "captain_selection_candidates"),
                 Type("reveals", "/reveals/enumerate", "reveal"),
+                Type("secrets", "/secrets/enumerate", "secret"),
                 Type("blackbox", "/blackbox/enumerate", "black_box", "blackbox_entries")
             };
         }

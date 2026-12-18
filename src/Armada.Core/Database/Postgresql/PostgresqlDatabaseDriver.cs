@@ -396,6 +396,9 @@ namespace Armada.Core.Database.Postgresql
             EmployeeSkills = new EmployeeSkillMethods(new PostgresqlBlackBoxSqlDialect(this));
             AgentCardOverrides = new AgentCardOverrideMethods(new PostgresqlBlackBoxSqlDialect(this));
             TeamConnections = new TeamConnectionMethods(new PostgresqlBlackBoxSqlDialect(this));
+            VaultSecrets = new SecretMethods(new PostgresqlBlackBoxSqlDialect(this));
+            SecretRevealScopes = new SecretRevealScopeMethods(new PostgresqlBlackBoxSqlDialect(this));
+            OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new PostgresqlBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new PostgresqlBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new PostgresqlBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new PostgresqlBlackBoxSqlDialect(this));

@@ -1,0 +1,165 @@
+namespace Armada.Core.Models
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Text.Json.Serialization;
+    using Armada.Core.Enums;
+    using Armada.Core.Services;
+
+    /// <summary>
+    /// A secret in the vault (AG-4.1). No list and no read carries its value: <see cref="HasValue"/> and
+    /// <see cref="ValuePreview"/> say what is there, and the reveal route is the one way to read it back.
+    /// </summary>
+    public class Secret
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Event raised when a secret was revealed.
+        /// </summary>
+        public const string RevealedEventType = "secret.revealed";
+
+        /// <summary>
+        /// Longest name.
+        /// </summary>
+        public const int MaxNameLength = 128;
+
+        /// <summary>
+        /// Longest description.
+        /// </summary>
+        public const int MaxDescriptionLength = 1000;
+
+        /// <summary>
+        /// Longest value, in characters.
+        /// </summary>
+        public const int MaxValueLength = 65536;
+
+        /// <summary>
+        /// Unique identifier (prefix: sec_).
+        /// </summary>
+        public string Id { get; set; } = Constants.IdGenerator.GenerateKSortable(Constants.SecretIdPrefix, 24);
+
+        /// <summary>
+        /// Tenant.
+        /// </summary>
+        public string TenantId { get; set; } = "";
+
+        /// <summary>
+        /// Name, unique in the tenant: letters, digits, dot, dash and underscore.
+        /// </summary>
+        public string Name { get; set; } = "";
+
+        /// <summary>
+        /// What the secret is.
+        /// </summary>
+        public SecretKindEnum Kind { get; set; } = SecretKindEnum.Token;
+
+        /// <summary>
+        /// What it is for, or null.
+        /// </summary>
+        public string? Description { get; set; } = null;
+
+        /// <summary>
+        /// Whether a value is stored.
+        /// </summary>
+        public bool HasValue { get; set; } = false;
+
+        /// <summary>
+        /// The last four characters of a value of twelve or more, or null. Shorter values have no preview.
+        /// </summary>
+        public string? ValuePreview { get; set; } = null;
+
+        /// <summary>
+        /// Where the value lives. In this version always <c>Admiral</c>: the Admiral's database, encrypted under its master key.
+        /// </summary>
+        public string Location { get; set; } = LocationAdmiral;
+
+        /// <summary>
+        /// The person who created it, or null when the Admiral did.
+        /// </summary>
+        public string? CreatedByUserId { get; set; } = null;
+
+        /// <summary>
+        /// The person who last wrote the value, or null when the Admiral did.
+        /// </summary>
+        public string? ValueSetByUserId { get; set; } = null;
+
+        /// <summary>
+        /// When the value was last written, in UTC.
+        /// </summary>
+        public DateTime? ValueSetUtc { get; set; } = null;
+
+        /// <summary>
+        /// When it was last revealed, in UTC, or null.
+        /// </summary>
+        public DateTime? LastRevealedUtc { get; set; } = null;
+
+        /// <summary>
+        /// The personal tokens that may reveal it. Filled when one secret is read, null in a list.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxRequestItems)]
+        public List<SecretRevealScope>? RevealScopes { get; set; } = null;
+
+        /// <summary>
+        /// Created, in UTC.
+        /// </summary>
+        public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// Last changed, in UTC.
+        /// </summary>
+        public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// The value encrypted under the master key. Never serialized.
+        /// </summary>
+        [JsonIgnore]
+        public string? EncryptedValue { get; set; } = null;
+
+        /// <summary>
+        /// Hash of a peer credential's value, to find it by. Never serialized.
+        /// </summary>
+        [JsonIgnore]
+        public string? LookupHash { get; set; } = null;
+
+        /// <summary>
+        /// The location of a value the Admiral stores.
+        /// </summary>
+        public const string LocationAdmiral = "Admiral";
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The preview kept for a value: its last four characters when it has twelve or more, otherwise null.
+        /// </summary>
+        /// <param name="value">Value, or null.</param>
+        /// <returns>The preview, or null.</returns>
+        public static string? PreviewOf(string? value)
+        {
+            if (String.IsNullOrEmpty(value) || value.Length < 12) return null;
+            return value.Substring(value.Length - 4);
+        }
+
+        /// <summary>
+        /// Whether a name may name a secret.
+        /// </summary>
+        /// <param name="name">Name.</param>
+        /// <returns>True when it may.</returns>
+        public static bool IsValidName(string? name)
+        {
+            if (String.IsNullOrEmpty(name) || name.Length > MaxNameLength) return false;
+            if (name.StartsWith(Constants.SecretIdPrefix, StringComparison.Ordinal)) return false;
+            foreach (char c in name)
+            {
+                bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_';
+                if (!ok) return false;
+            }
+
+            return true;
+        }
+
+        #endregion
+    }
+}

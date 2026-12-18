@@ -663,6 +663,21 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/credentials/{id}/reveal", "Credential", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/reveals", "Credential", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/reveals/enumerate", "Credential", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/credentials/{id}/reveal-scope", "Credential", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/credentials/{id}/reveal-scope", "Credential", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+
+            // SecretRoutes (AG-4.1, AG-4.2)
+            Add("GET", "/api/v1/secrets", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/secrets/enumerate", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/secrets", "Secret", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/secrets/{id}", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/secrets/{id}", "Secret", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/secrets/{id}", "Secret", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/secrets/{id}/reveal", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+
+            // OutboundRoutes (AG-4.3)
+            Add("GET", "/api/v1/outbound/allowed-networks", "Outbound", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("PUT", "/api/v1/outbound/allowed-networks", "Outbound", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/account-notices", "User", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/account-notices/enumerate", "User", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/account-notices/{id}/sent", "User", ResourceOperationEnum.Execute, PermissionLevel.AdminOnly);

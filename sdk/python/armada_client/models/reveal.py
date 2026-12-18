@@ -21,6 +21,8 @@ _WIRE_NAMES = camel_names(
     "Reason",
     "CreatedUtc",
     "OwnerUserId",
+    "TokenId",
+    "ScopedByUserId",
     "Client",
     "Address",
 )
@@ -38,6 +40,8 @@ class Reveal:
         reason (str):
         created_utc (datetime.datetime):
         owner_user_id (None | str | Unset):
+        token_id (None | str | Unset):
+        scoped_by_user_id (None | str | Unset):
         client (None | str | Unset):
         address (None | str | Unset):
     """
@@ -50,6 +54,8 @@ class Reveal:
     reason: str
     created_utc: datetime.datetime
     owner_user_id: None | str | Unset = UNSET
+    token_id: None | str | Unset = UNSET
+    scoped_by_user_id: None | str | Unset = UNSET
     client: None | str | Unset = UNSET
     address: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -74,6 +80,18 @@ class Reveal:
             owner_user_id = UNSET
         else:
             owner_user_id = self.owner_user_id
+
+        token_id: None | str | Unset
+        if isinstance(self.token_id, Unset):
+            token_id = UNSET
+        else:
+            token_id = self.token_id
+
+        scoped_by_user_id: None | str | Unset
+        if isinstance(self.scoped_by_user_id, Unset):
+            scoped_by_user_id = UNSET
+        else:
+            scoped_by_user_id = self.scoped_by_user_id
 
         client: None | str | Unset
         if isinstance(self.client, Unset):
@@ -102,6 +120,10 @@ class Reveal:
         )
         if owner_user_id is not UNSET:
             field_dict["OwnerUserId"] = owner_user_id
+        if token_id is not UNSET:
+            field_dict["TokenId"] = token_id
+        if scoped_by_user_id is not UNSET:
+            field_dict["ScopedByUserId"] = scoped_by_user_id
         if client is not UNSET:
             field_dict["Client"] = client
         if address is not UNSET:
@@ -135,6 +157,24 @@ class Reveal:
 
         owner_user_id = _parse_owner_user_id(d.pop("OwnerUserId", UNSET))
 
+        def _parse_token_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        token_id = _parse_token_id(d.pop("TokenId", UNSET))
+
+        def _parse_scoped_by_user_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        scoped_by_user_id = _parse_scoped_by_user_id(d.pop("ScopedByUserId", UNSET))
+
         def _parse_client(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -162,6 +202,8 @@ class Reveal:
             reason=reason,
             created_utc=created_utc,
             owner_user_id=owner_user_id,
+            token_id=token_id,
+            scoped_by_user_id=scoped_by_user_id,
             client=client,
             address=address,
         )

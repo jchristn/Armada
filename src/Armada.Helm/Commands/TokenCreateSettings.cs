@@ -49,5 +49,12 @@ namespace Armada.Helm.Commands
         [Description("Lend a harness token of yours these approvals, comma separated: Proposal, Deployment, MissionReview, CommandRequest. Asks for your password")]
         [CommandOption("--approve <KINDS>")]
         public string? Approve { get; set; }
+
+        /// <summary>
+        /// Secrets a personal token may reveal.
+        /// </summary>
+        [Description("Let a personal token reveal these secrets, comma separated names or ids. Tenant admins; asks for your password")]
+        [CommandOption("--reveal <SECRETS>")]
+        public string? Reveal { get; set; }
     }
 }

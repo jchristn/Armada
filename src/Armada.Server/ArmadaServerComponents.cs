@@ -347,6 +347,18 @@ namespace Armada.Server
 
         internal FirstCredentialService FirstCredential { get; set; } = null!;
 
+        /// <summary>The secret store of the vault (AG-4.1).</summary>
+        internal ISecretStore SecretStore { get; set; } = null!;
+
+        /// <summary>Reveal scopes of personal tokens (AG-4.2).</summary>
+        internal RevealScopeService RevealScopes { get; set; } = null!;
+
+        /// <summary>Reveals secrets (AG-4.2).</summary>
+        internal SecretRevealService SecretReveals { get; set; } = null!;
+
+        /// <summary>The outbound address policy (AG-4.3).</summary>
+        internal IOutboundAddressPolicy OutboundPolicy { get; set; } = null!;
+
         /// <summary>Freeze gate shared by run tokens, MCP calls and the dispatcher.</summary>
         internal IFreezeGate FreezeGate { get; set; } = new OpenFreezeGate();
 

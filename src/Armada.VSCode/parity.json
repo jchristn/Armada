@@ -1529,6 +1529,14 @@
     },
     {
       "kind": "api",
+      "key": "createSecret",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "createSkill",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1894,6 +1902,14 @@
       "surface": "command:armada.resource.delete",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): Delete and Unbind Captains (hostClient.deleteRuntimeLogin)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteSecret",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
     },
     {
       "kind": "api",
@@ -2438,6 +2454,14 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): the dashboard Logins tab in an editor tab enumerates; the native surfaces read the same rows with GET (hostClient.listRuntimeLogins)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateSecrets",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
     },
     {
       "kind": "api",
@@ -3225,6 +3249,14 @@
     },
     {
       "kind": "api",
+      "key": "getOutboundAllowedNetworks",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "getPipeline",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3321,6 +3353,14 @@
     },
     {
       "kind": "api",
+      "key": "getRevealScope",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "getRunbook",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3366,6 +3406,14 @@
       "surface": "",
       "milestone": "",
       "notes": "Runtime logins (1.6.0): the extension's Logins tab has no summary strip; it lists every login with includeUsage (hostClient.listAllRuntimeLogins), so each row shows its status and usage"
+    },
+    {
+      "kind": "api",
+      "key": "getSecret",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
     },
     {
       "kind": "api",
@@ -4241,6 +4289,14 @@
     },
     {
       "kind": "api",
+      "key": "listSecrets",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "listSignals",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4801,6 +4857,14 @@
     },
     {
       "kind": "api",
+      "key": "revealSecret",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "revokeAuthority",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4998,6 +5062,22 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Executives. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "setOutboundAllowedNetworks",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "setRevealScope",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
     },
     {
       "kind": "api",
@@ -5382,6 +5462,14 @@
       "surface": "command:armada.resource.edit",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): Edit and Reactivate on a login (hostClient.updateRuntimeLogin)"
+    },
+    {
+      "kind": "api",
+      "key": "updateSecret",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-4.25",
+      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
     },
     {
       "kind": "api",

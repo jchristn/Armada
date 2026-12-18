@@ -221,10 +221,19 @@ reveals of their own tokens.
 |---|---|
 | The database alone, or a backup of it | Model endpoint API keys and vessel GitHub token overrides, which are stored as written; everything else in the database. Not a password, a session or a run token: those are hashes. Not a token's value: that copy is encrypted |
 | `settings.json` | `gitHubToken`, the database password with PostgreSQL, and the other secrets set there |
-| The database and the master key | Additionally the value of every personal, harness, Harbor and provisioning token, and can act as their owners until the tokens are revoked or rotated |
+| The database and the master key | Additionally the value of every personal, harness, Harbor and provisioning token, and can act as their owners until the tokens are revoked or rotated, and the value of every secret in the [vault](VAULT.md) |
 
 When both may have leaked, revoke or rotate every token (`armada token revoke <id>`, `armada token rotate <id>`) and change
 the model endpoint keys. Version 2.0.0 has no command that replaces the master key itself.
+
+### Secrets and outbound addresses
+
+The same key encrypts the [vault](VAULT.md): secrets a tenant stores for the Admiral's own use, such as the credentials of
+A2A peers and webhook secrets. A secret's value is shown only to a tenant admin's elevated session with a reason, or to a
+personal token whose reveal scope names it, and each reveal is recorded beside token reveals with `SubjectKind` `secret`.
+`armada doctor` lists the tokens that may reveal secrets under **Tokens That Reveal**. Requests the Admiral sends on a
+tenant's behalf reach public addresses only, unless a tenant admin allowed a private address or range with
+`PUT /api/v1/outbound/allowed-networks`; a hosted Admiral ignores that list. See [VAULT.md](VAULT.md#outbound-addresses).
 
 ### Access settings
 
