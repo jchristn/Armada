@@ -81,11 +81,11 @@ namespace Armada.Tui.Routing
         private static bool SectionOwns(NavItem item, string path)
         {
             if (item.To == "/missions") return path.StartsWith("/voyages") || path.StartsWith("/merge-queue") || path.StartsWith("/blackbox");
-            if (item.To == "/organization") return path.StartsWith("/employees");
+            if (item.To == "/organization") return path.StartsWith("/employees") || path.StartsWith("/peers");
             if (item.To == "/vessels") return path.StartsWith("/fleets") || path.StartsWith("/workspace");
             if (item.To == "/captains") return path.StartsWith("/docks");
             if (item.To == "/dispatch") return path.StartsWith("/backlog") || path.StartsWith("/objectives") || path.StartsWith("/planning");
-            if (item.To == "/activity") return path.StartsWith("/history") || path.StartsWith("/requests") || path.StartsWith("/events") || path.StartsWith("/signals") || path.StartsWith("/jobs") || path.StartsWith("/lineages");
+            if (item.To == "/activity") return path.StartsWith("/history") || path.StartsWith("/requests") || path.StartsWith("/events") || path.StartsWith("/signals") || path.StartsWith("/jobs") || path.StartsWith("/lineages") || path.StartsWith("/agent-tasks");
             if (item.To == "/delivery") return path.StartsWith("/checks") || path.StartsWith("/environments") || path.StartsWith("/deployments") || path.StartsWith("/releases") || path.StartsWith("/incidents") || path.StartsWith("/runbooks");
             if (item.To == "/server") return path.StartsWith("/doctor") || path.StartsWith("/settings") || path.StartsWith("/admin") || path.StartsWith("/storage") || path.StartsWith("/cli-permissions");
             return false;
@@ -98,7 +98,7 @@ namespace Armada.Tui.Routing
                 new[]
                 {
                     "/inbox", "/dispatch", "/fleet-actions", "/planning", "/backlog", "/objectives", "/voyages", "/missions", "/merge-queue",
-                    "/activity", "/history", "/requests", "/events", "/signals", "/jobs", "/lineages", "/blackbox",
+                    "/activity", "/history", "/requests", "/events", "/signals", "/jobs", "/lineages", "/agent-tasks", "/blackbox",
                 },
                 new[]
                 {
@@ -109,7 +109,7 @@ namespace Armada.Tui.Routing
                     new NavItem("/activity", "Activity", "One log across requests, events, signals, history, usage, what employees did on their own, and lineages.", "~", "y"),
                 }));
             sections.Add(new NavSection("fleet", "BUILD",
-                new[] { "/organization", "/employees", "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/incidents", "/runbooks" },
+                new[] { "/organization", "/employees", "/peers", "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/incidents", "/runbooks" },
                 new[]
                 {
                     new NavItem("/organization", "Organization", "Who reports to whom, and the employees that do the work, as tabs", "O", "r"),

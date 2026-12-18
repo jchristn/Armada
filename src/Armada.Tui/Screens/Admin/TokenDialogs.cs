@@ -3,7 +3,6 @@ namespace Armada.Tui.Screens.Admin
     using System;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
@@ -13,7 +12,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Widgets;
 
     /// <summary>
-    /// What can be done with a stored token: see it again for a short time after a reason, see who did so, and lend it the
+    /// What can be done with a stored token: see it again for a short time after a reason, and lend it the
     /// approvals its agent may give. Use on the UI loop thread.
     /// </summary>
     public class TokenDialogs
@@ -23,13 +22,18 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>
         /// How long a shown token stays on the screen.
         /// </summary>
-        public TimeSpan ShownFor { get; set; } = TimeSpan.FromSeconds(30);
+        public TimeSpan ShownFor
+        {
+            get { return _Reveals.ShownFor; }
+            set { _Reveals.ShownFor = value; }
+        }
 
         #endregion
 
         #region Private-Members
 
         private readonly TuiContext _Context;
+        private readonly RevealDialogs _Reveals;
 
         #endregion
 
@@ -43,6 +47,7 @@ namespace Armada.Tui.Screens.Admin
         public TokenDialogs(TuiContext context)
         {
             _Context = context ?? throw new ArgumentNullException(nameof(context));
+            _Reveals = new RevealDialogs(context);
         }
 
         #endregion
@@ -74,59 +79,8 @@ namespace Armada.Tui.Screens.Admin
         public FormModal Reveal(Credential credential)
         {
             ArgumentNullException.ThrowIfNull(credential);
-            FormView form = new FormView();
-            InputField reason = form.AddField("Reason", new InputField());
-            form.MarkClean();
-            form.Scope.FocusFirst();
-            string value = "";
-            FormModal modal = new FormModal("Show token", form, _Context, "Show token")
-            {
-                SubmitOnEnter = true,
-                Intro = NameOf(credential) + "\n" + _Context.Loc.T("The Admiral records who looked, when and why. Administrators see the list of reveals.")
-            };
-            modal.SubmitAsync = async () =>
-            {
-                if (String.IsNullOrWhiteSpace(reason.Value)) return "A reason is required.";
-                value = (await _Context.Client.Credentials.RevealAsync(credential.Id, reason.Value.Trim()).ConfigureAwait(false))?.BearerToken ?? "";
-                return value.Length > 0 ? null : "The token could not be shown.";
-            };
-            _Context.Modals.Show(modal, result =>
-            {
-                if (result is bool ok && ok) ShowValue(value);
-                value = "";
-            });
-            return modal;
-        }
-
-        /// <summary>
-        /// List who saw which token again, newest first.
-        /// </summary>
-        /// <param name="userName">Name of a user by id.</param>
-        /// <param name="tokenName">Name of a token by id.</param>
-        /// <returns>The list.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public ViewerModal Reveals(Func<string, string> userName, Func<string, string> tokenName)
-        {
-            ArgumentNullException.ThrowIfNull(userName);
-            ArgumentNullException.ThrowIfNull(tokenName);
-            ArmadaGrid<Reveal> grid = new ArmadaGrid<Reveal>(r => r.Id) { MultiSelect = false, Dispatcher = _Context.Dispatcher, ModalHost = _Context.Modals };
-            grid.EmptyText = "No token was shown again yet.";
-            grid.AddColumn(new GridColumn<Reveal>("createdUtc", "Time", r => ScreenOps.Relative(_Context, r.CreatedUtc)) { Width = 10 });
-            grid.AddColumn(new GridColumn<Reveal>("by", "Shown to", r => userName(r.RevealedByUserId)) { Weight = 2, MinWidth = 12 });
-            grid.AddColumn(new GridColumn<Reveal>("token", "Token", r => tokenName(r.SubjectId)) { Weight = 2, MinWidth = 12 });
-            grid.AddColumn(new GridColumn<Reveal>("owner", "Owner", r => String.IsNullOrEmpty(r.OwnerUserId) ? "-" : userName(r.OwnerUserId)) { Weight = 2, MinWidth = 12 });
-            grid.AddColumn(new GridColumn<Reveal>("reason", "Reason", r => r.Reason) { Weight = 3, MinWidth = 14, Primary = true });
-            grid.Loader = async (query, token) =>
-            {
-                EnumerationQuery paging = new EnumerationQuery();
-                paging.CopyPagingFrom(query.Paging);
-                EnumerationResult<Reveal>? page = await _Context.Client.Credentials.EnumerateRevealsAsync(paging, token).ConfigureAwait(false);
-                return page == null ? new GridPage<Reveal>() : new GridPage<Reveal>(page.Objects, page.TotalRecords);
-            };
-            ViewerModal modal = new ViewerModal("Reveals", grid, _Context.Loc, _Context.Theme.Current);
-            _Context.Modals.Show(modal);
-            grid.Reload();
-            return modal;
+            return _Reveals.Ask("Show token", "Token", NameOf(credential), "Whoever has this value can act as its owner. Share it only over a safe channel.",
+                async reason => (await _Context.Client.Credentials.RevealAsync(credential.Id, reason).ConfigureAwait(false))?.BearerToken);
         }
 
         /// <summary>
@@ -226,21 +180,6 @@ namespace Armada.Tui.Screens.Admin
             LentApprovals body = new LentApprovals { CredentialId = credential.Id, Approvals = approvals };
             ScreenOps.Run(_Context, () => _Context.Client.Credentials.UpdateApprovalsAsync(credential.Id, body),
                 _ => ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, "Saved."), "The change could not be saved.");
-        }
-
-        private void ShowValue(string value)
-        {
-            string text = _Context.Loc.T("Whoever has this value can act as its owner. Share it only over a safe channel.") + "\n\n" + value + "\n\n"
-                + _Context.Loc.T("This closes by itself after {{seconds}} seconds.", LocalizationArgs.Of("seconds", (int)ShownFor.TotalSeconds));
-            ViewerModal viewer = ScreenOps.ShowViewer(_Context, "Token", new JsonOrTextViewer(text), value, "Token");
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay(ShownFor).ConfigureAwait(false);
-                _Context.Dispatcher.Post(() => {
-                    viewer.RequestClose(null);
-                    _Context.App.Modals.RemoveClosed();
-                });
-            });
         }
 
         #endregion

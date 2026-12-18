@@ -14,7 +14,7 @@ namespace Armada.Tui.Screens
         /// </summary>
         public static readonly string[] ScreenNames = new[]
         {
-            "DeploymentsScreen", "DeploymentScreen", "EnvironmentsScreen", "EnvironmentScreen", "ReleasesScreen", "ReleaseScreen", "IncidentsScreen", "IncidentScreen", "ChecksScreen", "CheckRunScreen", "RunbooksScreen", "RunbookScreen", "WorkflowProfilesScreen", "WorkflowProfileScreen", "ProjectProfilesScreen", "ProjectProfileScreen", "SkillsScreen", "SkillScreen", "OrgTreeScreen", "EmployeesScreen", "DirectoryScreen", "EmployeeScreen", "PipelinesScreen", "PipelineScreen", "PromptTemplatesScreen", "PromptTemplateScreen", "PlaybooksScreen", "PlaybookScreen", "EndpointsScreen", "HarborsScreen", "MemoryScreen"
+            "DeploymentsScreen", "DeploymentScreen", "EnvironmentsScreen", "EnvironmentScreen", "ReleasesScreen", "ReleaseScreen", "IncidentsScreen", "IncidentScreen", "ChecksScreen", "CheckRunScreen", "RunbooksScreen", "RunbookScreen", "WorkflowProfilesScreen", "WorkflowProfileScreen", "ProjectProfilesScreen", "ProjectProfileScreen", "SkillsScreen", "SkillScreen", "OrgTreeScreen", "EmployeesScreen", "DirectoryScreen", "PeersScreen", "PeerScreen", "EmployeeScreen", "PipelinesScreen", "PipelineScreen", "PromptTemplatesScreen", "PromptTemplateScreen", "PlaybooksScreen", "PlaybookScreen", "EndpointsScreen", "HarborsScreen", "MemoryScreen"
         };
 
         #endregion
@@ -50,6 +50,8 @@ namespace Armada.Tui.Screens
             factory.Register("OrgTreeScreen", (m, c) => new Organization.OrgTreeScreen(m, c));
             factory.Register("EmployeesScreen", (m, c) => new Configuration.EmployeesScreen(m, c));
             factory.Register("DirectoryScreen", (m, c) => new Organization.DirectoryScreen(m, c));
+            factory.Register("PeersScreen", (m, c) => new Organization.PeersScreen(m, c));
+            factory.Register("PeerScreen", (m, c) => new Organization.PeerScreen(m, c));
             factory.Register("EmployeeScreen", (m, c) => new Configuration.EmployeeScreen(m, c));
             factory.Register("PipelinesScreen", (m, c) => new Configuration.PipelinesScreen(m, c));
             factory.Register("PipelineScreen", (m, c) => new Configuration.PipelineScreen(m, c));

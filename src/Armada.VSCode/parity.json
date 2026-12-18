@@ -6593,11 +6593,75 @@
     },
     {
       "kind": "tui",
+      "key": "route:/agent-tasks",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Tasks tab of Activity (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/agent-tasks/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: One agent task: who asked, the answer, its steps and artifacts (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/peers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Peers tab of Organization (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/peers/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: One peer: the employees it reaches and its rates (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
       "key": "route:/setup",
       "status": "implemented",
       "surface": "command:armada.connect",
       "milestone": "V6",
       "notes": "TUI-only route: TUI-only route"
+    },
+    {
+      "kind": "tui",
+      "key": "tab:Activity:tasks",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only tab: Tasks employees were given, with who asked and where each stands (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
+      "key": "tab:OrganizationHub:peers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only tab: Peers: agent systems of others that may send tasks, what each may ask for (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
+      "key": "tab:ServerHub:a2a",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only tab: The keys that sign Agent Cards (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
+      "key": "tab:ServerHub:vault",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only tab: Vault: secrets by name and kind; a value is shown after a reason (the dashboard page comes with AG-4.28)"
     },
     {
       "kind": "harbor",

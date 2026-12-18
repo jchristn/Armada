@@ -4265,8 +4265,11 @@ rule).
   `armada token create --reveal <secrets>` and `armada token update <id> --reveal <secrets>` set a reveal scope from
   a tenant admin's elevated session. `armada doctor` checks that `a2a.publicBaseUrl` matches the tunnel's address
   and answers from outside, and reports who can read the vault's master key. Evidence:
-- [ ] **AG-4.27** TUI. The directory with exposure, a task list and detail, peers, and the remote employee form.
-  Parity. A Vault list with reveal after a reason. Evidence:
+- [x] **AG-4.27** TUI. The directory with exposure, a task list and detail, peers, and the remote employee form.
+  Parity. A Vault list with reveal after a reason. Evidence: Directory exposure, remote employees, Peers, Tasks, Vault
+  and A2A signing keys; `Tui.` 797 (2 port-exhaustion failures pass alone), `Client.` 142; TUI parity 832 entries,
+  none planned. Frames checked at 80x24 and 120x40; not run against a live Admiral. 2026-12-18. Committed locally, not
+  pushed.
 - [ ] **AG-4.28** Dashboard. The Directory page shows each employee's exposure and card URL, with a "try it" panel
   that sends a message and draws the task's states as they change. An exposure control that says in a sentence who
   can then reach the employee. A Peers page. A remote employee form that shows the fetched card, whether its

@@ -101,8 +101,21 @@ def main():
         add("setting", field, "planned", "ServerSettingsScreen", "W7.7", "")
     for route in ["/setup"]:
         add("route", route, "extension", "", "", "TUI-only route")
-    # Tabs the TUI has before the dashboard does; once the dashboard has one, its own entry above stands.
-    for key, screen, workstream, notes in [("OrganizationHub:directory", "DirectoryScreen", "AG-3.23", "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)")]:
+    # Pages and tabs the TUI has before the dashboard does; once the dashboard has one, its own entry above stands.
+    later = " (the dashboard page comes with AG-4.28)"
+    for key, screen, notes in [
+            ("/agent-tasks", "AgentTasksScreen", "Opens the Tasks tab of Activity" + later),
+            ("/agent-tasks/:id", "AgentTaskScreen", "One agent task: who asked, the answer, its steps and artifacts" + later),
+            ("/peers", "PeersScreen", "Opens the Peers tab of Organization" + later),
+            ("/peers/:id", "PeerScreen", "One peer: the employees it reaches and its rates" + later)]:
+        if not any(e["kind"] == "route" and e["key"] == key for e in entries):
+            add("route", key, "extension", screen, "AG-4.27", notes)
+    for key, screen, workstream, notes in [
+            ("OrganizationHub:directory", "DirectoryScreen", "AG-3.23", "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"),
+            ("OrganizationHub:peers", "PeersScreen", "AG-4.27", "Peers: agent systems of others that may send tasks, what each may ask for" + later),
+            ("Activity:tasks", "AgentTasksScreen", "AG-4.27", "Tasks employees were given, with who asked and where each stands" + later),
+            ("ServerHub:vault", "VaultScreen", "AG-4.27", "Vault: secrets by name and kind; a value is shown after a reason" + later),
+            ("ServerHub:a2a", "A2AScreen", "AG-4.27", "The keys that sign Agent Cards" + later)]:
         if not any(e["kind"] == "tab" and e["key"] == key for e in entries):
             add("tab", key, "extension", screen, workstream, notes)
     for name in ["Support.GetI18nCatalogAsync", "Support.GetOpenApiDocumentAsync", "SendRawAsync"]:

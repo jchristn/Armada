@@ -91,6 +91,11 @@ namespace Armada.Tui.Screens.Configuration
         private PromptTemplate? _LoadedTemplate = null;
         private string? _TemplateError = null;
         private Employee? _Manager = null;
+        private RemoteEmployee? _Remote = null;
+        private string? _RemoteError = null;
+        private string? _Address = null;
+        private string? _SecretName = null;
+        private string? _PeerName = null;
 
         #endregion
 
@@ -131,6 +136,7 @@ namespace Armada.Tui.Screens.Configuration
             _Templates = templates.Result;
             _Captains = captains.Result;
             _Manager = await ManagerAsync(entity, token).ConfigureAwait(false);
+            await OutsideAsync(entity, token).ConfigureAwait(false);
             _LoadedTemplate = null;
             _TemplateError = null;
             if (!String.IsNullOrEmpty(entity.PromptTemplateName))
@@ -158,6 +164,10 @@ namespace Armada.Tui.Screens.Configuration
         {
             // What a person comes for first; the open tab puts its own acts before the ones every tab has.
             AddAction("edit", "Edit", () => { if (Entity != null) EmployeeForms.OpenDetailForm(Context, Entity, _Templates, _Captains, Reload); }, () => Entity != null && CanEditEmployee(), "e");
+            AddAction("accept-remote", "Accept into the organization", () => new RemoteEmployeeDialogs(Context).Hire(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.Draft, "a");
+            AddAction("accept-card", "Accept the changed card", () => new RemoteEmployeeDialogs(Context).AcceptCard(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.CardChanged, "a");
+            AddAction("fetch-card", "Read its card again", () => new RemoteEmployeeDialogs(Context).Fetch(Entity!.Id, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.Protocol == RemoteProtocolEnum.A2A, "f");
+            AddAction("reach", "Who can reach it", () => new ExposureDialogs(Context).Change(Entity!, Reload), () => OnOverview() && Entity != null && ExposureDialogs.CanChange(Context.Session, Entity), "o");
             AddAction("save-prompt", "Save Prompt", SavePrompt, () => Template != null && PromptForm != null && PromptForm.View.IsDirty);
             AddAction("reset-prompt", "Reset to Default", ResetPrompt, () => Template != null && Template.IsBuiltIn);
             AddAction("read-revision", "Read Revision", Revisions.Read, () => OnHistory() && Revisions.Grid.Current != null);
@@ -216,6 +226,7 @@ namespace Armada.Tui.Screens.Configuration
         {
             List<string> statuses = new List<string> { entity.Status.ToString() };
             if (entity.IsBuiltIn) statuses.Add("Built-in");
+            if (_Remote != null && _Remote.Agent.State != RemoteAgentStateEnum.Available) statuses.Add(RemoteText.State(_Remote.Agent.State));
             return statuses;
         }
 
@@ -223,6 +234,13 @@ namespace Armada.Tui.Screens.Configuration
         protected override void Populate(Employee p)
         {
             Overview.Reset();
+            if (p.RuntimeKind == EmployeeRuntimeKindEnum.Remote)
+            {
+                // What may wait for a person comes first.
+                RemoteSection();
+                Overview.Section("As an employee");
+            }
+
             Overview.Row("ID", p.Id, t => t.Code);
             Overview.Row("Name", p.Name);
             Overview.Row("Title", EntityUi.Dash(p.Title));
@@ -245,6 +263,8 @@ namespace Armada.Tui.Screens.Configuration
             Overview.Row("Built-in", p.IsBuiltIn ? T("Built-in") : T("No"));
             Overview.Row("Status", EntityUi.Badge(Context, p.Status.ToString()));
             Overview.Row("Visibility", T(ScopeRules.Label(p.Scope)));
+            Overview.Row("Open to", T(ExposureText.Name(p.Exposure)), t => p.Exposure == EmployeeExposureEnum.None ? t.Text : t.Warning);
+            if (p.Exposure != EmployeeExposureEnum.None) Overview.Row("Address", EntityUi.Dash(_Address), t => t.Code);
             Overview.Row("Created", Provenance.Text(Context, p));
             Overview.Row("Last Updated", EntityUi.Date(Context, p.LastUpdateUtc));
 
@@ -263,6 +283,75 @@ namespace Armada.Tui.Screens.Configuration
         #endregion
 
         #region Private-Methods
+
+        private bool OnOverview()
+        {
+            return ActivePanel == "overview";
+        }
+
+        // Read only for an employee that is open to the outside or runs there; what cannot be read is said on the page.
+        private async Task OutsideAsync(Employee employee, CancellationToken token)
+        {
+            _Remote = null;
+            _RemoteError = null;
+            _Address = null;
+            _SecretName = null;
+            _PeerName = null;
+            try
+            {
+                if (employee.RuntimeKind == EmployeeRuntimeKindEnum.Remote) _Remote = await Context.Client.A2AManagement.GetRemoteEmployeeAsync(employee.Id, token).ConfigureAwait(false);
+            }
+            catch (ArmadaApiException ex)
+            {
+                _RemoteError = ex.Message;
+            }
+
+            try
+            {
+                if (employee.Exposure != EmployeeExposureEnum.None) _Address = ExposureText.Address(await Context.Client.AgentCards.GetAsync(employee.Id, token).ConfigureAwait(false));
+            }
+            catch (ArmadaApiException)
+            {
+                // The address is shown as unknown.
+            }
+
+            try
+            {
+                if (!String.IsNullOrEmpty(_Remote?.Agent.CredentialSecretId)) _SecretName = (await Context.Client.Secrets.GetAsync(_Remote.Agent.CredentialSecretId, token).ConfigureAwait(false))?.Name;
+                if (!String.IsNullOrEmpty(_Remote?.Agent.AnnouncedByPeerId)) _PeerName = (await Context.Client.A2AManagement.GetPeerAsync(_Remote.Agent.AnnouncedByPeerId, token).ConfigureAwait(false))?.Name;
+            }
+            catch (ArmadaApiException)
+            {
+                // Ids stand in for the names.
+            }
+        }
+
+        private void RemoteSection()
+        {
+            Overview.Section("Runs somewhere else");
+            if (_Remote == null)
+            {
+                Overview.Row("", _RemoteError ?? T("The details could not be loaded."), t => t.Error);
+                return;
+            }
+
+            RemoteAgent agent = _Remote.Agent;
+            Overview.Row("State", T(RemoteText.State(agent.State)), t => agent.State == RemoteAgentStateEnum.Available ? t.Success : t.Warning);
+            if (!String.IsNullOrEmpty(agent.LastError)) Overview.Row("Last error", agent.LastError, t => t.Error);
+            Overview.Row("How it is reached", agent.Protocol == RemoteProtocolEnum.Mcp ? "MCP, " + agent.McpTool : "A2A");
+            Overview.Row("Address", agent.Endpoint, t => t.Code);
+            Overview.Link("Credential", _SecretName ?? agent.CredentialSecretId ?? T("None needed"), agent.CredentialSecretId == null ? (Action?)null : () => Context.Navigate(TabLinks.VaultPath));
+            if (!String.IsNullOrEmpty(agent.AnnouncedByPeerId)) Overview.Link("Announced by", _PeerName ?? agent.AnnouncedByPeerId, () => Context.Navigate("/peers/" + Uri.EscapeDataString(agent.AnnouncedByPeerId)));
+            if (agent.AcceptedUtc == null && agent.AnnouncementExpiresUtc.HasValue) Overview.Row("Announcement ends", EntityUi.Date(Context, agent.AnnouncementExpiresUtc));
+            if (agent.Protocol != RemoteProtocolEnum.A2A) return;
+            Overview.Row("Agent Card", T(RemoteText.Signature(agent.CardSigned, agent.CardVerified)), t => agent.CardVerified ? t.Success : t.Warning);
+            Overview.Row("Card read", EntityUi.Date(Context, agent.CardFetchedUtc));
+            if (!String.IsNullOrEmpty(agent.CardJson)) Overview.Link("", T("Read the card"), () => ScreenOps.ShowText(Context, "Agent Card", agent.CardJson));
+            if (_Remote.CardChanges.Count == 0) return;
+            Overview.Section("Changes that wait for you");
+            Overview.Row("New card", T(agent.PendingCardVerified ? RemoteText.Signature(true, true) : RemoteText.Signature(false, false)));
+            foreach (string change in _Remote.CardChanges) Overview.Row("", change);
+        }
 
         private bool OnHistory()
         {

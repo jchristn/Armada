@@ -15,6 +15,21 @@ namespace Armada.Tui.Routing
         #region Public-Members
 
         /// <summary>
+        /// The peers of the organization.
+        /// </summary>
+        public const string PeersPath = "/organization?tab=peers";
+
+        /// <summary>
+        /// The tasks employees were given.
+        /// </summary>
+        public const string AgentTasksPath = "/activity?source=tasks";
+
+        /// <summary>
+        /// The secrets the Admiral keeps.
+        /// </summary>
+        public const string VaultPath = "/server?tab=vault";
+
+        /// <summary>
         /// The Employees tab of Organization.
         /// </summary>
         public const string EmployeesPath = "/organization?tab=employees";

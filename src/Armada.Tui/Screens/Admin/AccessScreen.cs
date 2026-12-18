@@ -170,12 +170,12 @@ namespace Armada.Tui.Screens.Admin
         }
 
         /// <summary>
-        /// List who looked at a stored token again.
+        /// List who looked at a stored token or secret again.
         /// </summary>
         /// <returns>The list.</returns>
         public ViewerModal ShowReveals()
         {
-            return Tokens.Reveals(UserName, id => _Items.FirstOrDefault(c => c.Id == id)?.Name ?? id);
+            return new RevealDialogs(Context).List(UserName, r => _Items.FirstOrDefault(c => c.Id == r.SubjectId)?.Name ?? (r.SubjectKind == Reveal.SecretKind ? Context.Loc.T("Secret") + " " + r.SubjectId : r.SubjectId));
         }
 
         /// <inheritdoc />

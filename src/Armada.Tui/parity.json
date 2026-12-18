@@ -31,6 +31,22 @@
     },
     {
       "kind": "route",
+      "key": "/agent-tasks",
+      "status": "extension",
+      "tui": "AgentTasksScreen",
+      "workstream": "AG-4.27",
+      "notes": "Opens the Tasks tab of Activity (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "route",
+      "key": "/agent-tasks/:id",
+      "status": "extension",
+      "tui": "AgentTaskScreen",
+      "workstream": "AG-4.27",
+      "notes": "One agent task: who asked, the answer, its steps and artifacts (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "route",
       "key": "/api-explorer",
       "status": "implemented",
       "tui": "ApiExplorerScreen",
@@ -327,6 +343,22 @@
     },
     {
       "kind": "route",
+      "key": "/peers",
+      "status": "extension",
+      "tui": "PeersScreen",
+      "workstream": "AG-4.27",
+      "notes": "Opens the Peers tab of Organization (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "route",
+      "key": "/peers/:id",
+      "status": "extension",
+      "tui": "PeerScreen",
+      "workstream": "AG-4.27",
+      "notes": "One peer: the employees it reaches and its rates (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "route",
       "key": "/personas",
       "status": "implemented",
       "tui": "Router",
@@ -612,6 +644,14 @@
       "tui": "SignalsScreen",
       "workstream": "W7.4",
       "notes": "Signals"
+    },
+    {
+      "kind": "tab",
+      "key": "Activity:tasks",
+      "status": "extension",
+      "tui": "AgentTasksScreen",
+      "workstream": "AG-4.27",
+      "notes": "Tasks employees were given, with who asked and where each stands (the dashboard page comes with AG-4.28)"
     },
     {
       "kind": "tab",
@@ -911,11 +951,27 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:peers",
+      "status": "extension",
+      "tui": "PeersScreen",
+      "workstream": "AG-4.27",
+      "notes": "Peers: agent systems of others that may send tasks, what each may ask for (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:templates",
       "status": "not-applicable",
       "tui": "/organization?tab=templates",
       "workstream": "AG-3.23",
       "notes": "Templates are picked in the hire form (AG-3.23); the library is managed in the dashboard"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:a2a",
+      "status": "extension",
+      "tui": "A2AScreen",
+      "workstream": "AG-4.27",
+      "notes": "The keys that sign Agent Cards (the dashboard page comes with AG-4.28)"
     },
     {
       "kind": "tab",
@@ -980,6 +1036,14 @@
       "tui": "UsersScreen",
       "workstream": "W7.9",
       "notes": "Users"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:vault",
+      "status": "extension",
+      "tui": "VaultScreen",
+      "workstream": "AG-4.27",
+      "notes": "Vault: secrets by name and kind; a value is shown after a reason (the dashboard page comes with AG-4.28)"
     },
     {
       "kind": "tab",
