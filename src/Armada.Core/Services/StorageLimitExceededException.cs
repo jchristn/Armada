@@ -17,7 +17,7 @@ namespace Armada.Core.Services
         public const string ErrorCode = "StorageLimitExceeded";
 
         /// <summary>
-        /// Which limit: Artifact, Lineage, TenantArtifacts or TenantScratch.
+        /// Which limit: Artifact, Lineage, TenantArtifacts, TenantScratch or ScratchWorkspace.
         /// </summary>
         public string Limit { get; }
 
@@ -68,6 +68,7 @@ namespace Armada.Core.Services
                 case "Artifact": what = "An artifact may hold at most " + limitBytes + " bytes; this one has " + requestedBytes + "."; break;
                 case "Lineage": what = "The lineage's artifacts may hold " + limitBytes + " bytes together; " + usedBytes + " are used and this artifact adds " + requestedBytes + "."; break;
                 case "TenantScratch": what = "The tenant's scratch workspaces may hold " + limitBytes + " bytes; " + usedBytes + " are used."; break;
+                case "ScratchWorkspace": what = "The scratch workspace may hold " + limitBytes + " bytes; " + usedBytes + " are used."; break;
                 default: what = "The tenant's artifacts may hold " + limitBytes + " bytes; " + usedBytes + " are used and this artifact adds " + requestedBytes + "."; break;
             }
             return what + " Remove something, or ask for a higher limit.";

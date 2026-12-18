@@ -12,6 +12,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Authority;
+    using Armada.Core.Services.Routing;
 
     /// <summary>
     /// The plan validator's organization checks and the fit check (AG-6.2, AG-6.3, AG-6.15). For each slice it finds the
@@ -52,6 +53,7 @@ namespace Armada.Core.Services
         private readonly DatabaseDriver _Database;
         private readonly int _MaxHierarchyDepth;
         private readonly EmployeeReferenceReader _Employees;
+        private readonly StageEmployeeResolver _Resolver;
 
         #endregion
 
@@ -69,6 +71,7 @@ namespace Armada.Core.Services
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _MaxHierarchyDepth = maxHierarchyDepth < 1 ? Constants.DefaultMaxHierarchyDepth : maxHierarchyDepth;
             _Employees = new EmployeeReferenceReader(database);
+            _Resolver = new StageEmployeeResolver(database);
             Envelopes = envelopes ?? new EmployeeEnvelopeService(database);
         }
 
@@ -158,7 +161,9 @@ namespace Armada.Core.Services
 
             bool executive = !String.IsNullOrEmpty(caller.EmployeeId);
             PlanSlice? existing = await _Database.PlanSlices.ReadAsync(planMission.Id, sliceNumber, token).ConfigureAwait(false);
-            PlanSlice slice = existing ?? new PlanSlice { PlanId = planMission.Id, SliceNumber = sliceNumber, CreatedUtc = DateTime.UtcNow };
+            // What the last check stored for a slice nobody has set is the plan's and the check's own choice; it starts again from the plan.
+            bool chosenBefore = existing != null && (existing.ChosenBy == SliceChoiceSourceEnum.Person || existing.ChosenBy == SliceChoiceSourceEnum.Executive);
+            PlanSlice slice = chosenBefore ? existing! : new PlanSlice { PlanId = planMission.Id, SliceNumber = sliceNumber, CreatedUtc = existing?.CreatedUtc ?? DateTime.UtcNow };
             slice.TenantId = planMission.TenantId ?? tenantId;
             slice.Title = planned.Title;
             slice.Duty = duty;
@@ -356,7 +361,7 @@ namespace Armada.Core.Services
         /// Check a dispatch whose missions carry estimates or verifiers (a plan sent from a conversation, AG-6.15). Null
         /// when no mission carries one, which dispatches as before.
         /// </summary>
-        internal async Task<PlanFitReport?> CheckDispatchAsync(AuthContext? caller, Vessel vessel, List<MissionDescription> missions, IReadOnlyDictionary<int, Employee> stageEmployees, bool staged, CancellationToken token)
+        internal async Task<PlanFitReport?> CheckDispatchAsync(AuthContext? caller, Vessel vessel, List<MissionDescription> missions, IReadOnlyDictionary<int, List<Employee>> stageEmployees, bool staged, CancellationToken token)
         {
             if (!missions.Any(m => m != null && (m.Estimate != null || !String.IsNullOrWhiteSpace(m.Verifier)))) return null;
             PlanFitScope scope = new PlanFitScope
@@ -372,8 +377,8 @@ namespace Armada.Core.Services
             for (int i = 0; !staged && i < plan.Missions.Count; i++)
             {
                 // Without a duty of its own, a single-stage mission has the first duty of the employee it names.
-                if (plan.Missions[i].Duty == null && missions[i].Employee != null && stageEmployees.TryGetValue(i + 1, out Employee? named) && named.Duties.Count > 0)
-                    plan.Missions[i].Duty = named.Duties[0].ToString();
+                if (plan.Missions[i].Duty == null && missions[i].Employee != null && stageEmployees.TryGetValue(i + 1, out List<Employee>? named) && named[0].Duties.Count > 0)
+                    plan.Missions[i].Duty = named[0].Duties[0].ToString();
             }
 
             PlanFitReport report = await CheckAsync(scope, plan, token).ConfigureAwait(false);
@@ -466,8 +471,14 @@ namespace Armada.Core.Services
                     Estimate = planned.Estimate, Verifier = String.IsNullOrWhiteSpace(planned.Verifier) ? null : planned.Verifier.Trim()
                 };
 
-                Employee? employee = scope.StageEmployees.TryGetValue(number, out Employee? staged) ? staged : scope.DefaultEmployee;
-                if (employeeRef != null)
+                Employee? employee = null;
+                List<Employee> considered = new List<Employee>();
+                if (employeeRef == null)
+                {
+                    considered = await ConsideredAsync(scope, number, duty, token).ConfigureAwait(false);
+                    employee = considered.FirstOrDefault();
+                }
+                else
                 {
                     employee = await ReadNamedAsync(scope, employeeRef, token).ConfigureAwait(false);
                     // A built-in name stands for its duty even where the tenant has no such employee, as it does for a stage.
@@ -479,6 +490,26 @@ namespace Armada.Core.Services
                         report.Findings.Add(PlanSliceRules.Finding(number, "employee", PlanSliceFindingCodeEnum.EmployeeLacksDuty,
                             employee.Name + " does not hold the " + duty + " duty; it holds " + (employee.Duties.Count == 0 ? "none" : String.Join(", ", employee.Duties)) + ". Name an employee that holds it, or change the duty"));
                     if (employee != null && employee.Status == EmployeeStatusEnum.Retired) employee = null;
+                    if (employee != null) considered.Add(employee);
+                }
+
+                // AG-6.4: without a tier or a captain, the slice goes to the lowest tier whose envelope fits it.
+                EmployeeEnvelope? envelope = null;
+                await ReadEnvelopesAsync(scope, considered, envelopes, token).ConfigureAwait(false);
+                if (target == null && !tier.HasValue)
+                {
+                    List<Employee> free = considered.Where(e => e == employee || !Armada.Core.Services.Routing.VerifierIndependence.IsEmployee(e, fit.Verifier)).ToList();
+                    CheapestTierChoice cheapest = CheapestTierChooser.Choose(planned.Estimate, duty, free, envelopes);
+                    fit.EmployeeFromEnvelope = cheapest.Employee != employee;
+                    fit.TierFromEnvelope = cheapest.Tier.HasValue;
+                    employee = cheapest.Employee;
+                    envelope = cheapest.Envelope;
+                    tier = cheapest.Tier;
+                    fit.Tier = tier;
+                }
+                else if (employee != null)
+                {
+                    envelope = EnvelopeScopes.Choose(envelopes[employee.Id], duty, tier, target);
                 }
 
                 fit.EmployeeNamed = employeeRef != null;
@@ -487,7 +518,7 @@ namespace Armada.Core.Services
                 await CheckVerifierAsync(scope, number, fit, report, token).ConfigureAwait(false);
                 // The planner chooses inside the executive's scope. A person may choose anything, and the authority gate
                 // judged an executive's own choice.
-                if (scopeItems != null && chosenBy == SliceChoiceSourceEnum.Planner && (target != null || tier.HasValue))
+                if (scopeItems != null && !fit.TierFromEnvelope && chosenBy == SliceChoiceSourceEnum.Planner && (target != null || tier.HasValue))
                 {
                     List<AuthorityDemand> demands = await new AuthorityNeedsReader(_Database).CaptainDemandsAsync(target, tier, scope.TenantId, token).ConfigureAwait(false);
                     if (demands.Any(demand => !scopeItems.Any(item => AuthorityKindCatalog.Reaches(item.Scopes, demand))))
@@ -496,18 +527,6 @@ namespace Armada.Core.Services
                 }
 
                 List<SliceFitCandidate> candidates = await CandidatesAsync(captains, duty, target, tier, profiles, token).ConfigureAwait(false);
-                EmployeeEnvelope? envelope = null;
-                if (employee != null)
-                {
-                    if (!envelopes.TryGetValue(employee.Id, out List<EmployeeEnvelope>? held))
-                    {
-                        held = await _Database.EmployeeEnvelopes.EnumerateByEmployeeAsync(employee.TenantId ?? scope.TenantId, employee.Id, token).ConfigureAwait(false);
-                        envelopes[employee.Id] = held;
-                    }
-
-                    envelope = EnvelopeScopes.Choose(held, duty, tier, target);
-                }
-
                 SliceFitChecker.Check(new SliceFitInput
                 {
                     Estimate = planned.Estimate,
@@ -516,14 +535,15 @@ namespace Armada.Core.Services
                     MissionEnvelope = planned.WorkerEnvelope,
                     Candidates = candidates,
                     CandidateNote = target != null ? "No captain matches the captain target " + target.Describe() + (tier.HasValue ? " at " + tier.Value + " or above" : "") + " for the " + duty + " duty."
+                        : fit.TierFromEnvelope ? "The slice needs a " + tier!.Value + " or higher captain for " + (fit.EmployeeName ?? "its employee") + ", and none may take the " + duty + " duty. Split it until a lower tier fits it."
                         : tier.HasValue ? "No " + tier.Value + " or higher captain may take the " + duty + " duty."
                         : "No captain may take the " + duty + " duty."
                 }, fit);
                 if (fit.Result == SliceFitResultEnum.TooLarge)
                     report.Findings.Add(PlanSliceRules.Finding(number, "estimate", PlanSliceFindingCodeEnum.TooLarge,
-                        "too large for " + (fit.EmployeeName ?? "its employee") + (tier.HasValue ? " on " + tier.Value + " captains" : "") + ": " + String.Join(" ", fit.Reasons)));
+                        "too large for " + (fit.EmployeeName ?? "its employee") + (tier.HasValue && !fit.TierFromEnvelope ? " on " + tier.Value + " captains" : "") + ": " + String.Join(" ", fit.Reasons)));
                 else if (fit.Result == SliceFitResultEnum.NoCandidate)
-                    report.Findings.Add(PlanSliceRules.Finding(number, target != null ? "captainTarget" : tier.HasValue ? "tier" : "estimate", PlanSliceFindingCodeEnum.NoCandidate,
+                    report.Findings.Add(PlanSliceRules.Finding(number, target != null ? "captainTarget" : tier.HasValue && !fit.TierFromEnvelope ? "tier" : "estimate", PlanSliceFindingCodeEnum.NoCandidate,
                         String.Join(" ", fit.Reasons)));
                 report.Slices.Add(fit);
                 report.Result = SliceFitChecker.Worst(report.Result, fit.Result);
@@ -542,6 +562,25 @@ namespace Armada.Core.Services
         {
             Employee? employee = await _Employees.ReadAsync(scope.TenantId, reference, token).ConfigureAwait(false);
             return employee != null && EmployeeScopeLookup.Visible(employee, scope.OwnerUserId) ? employee : null;
+        }
+
+        // Who could do a slice that names nobody, the one the work would go to first.
+        private async Task<List<Employee>> ConsideredAsync(PlanFitScope scope, int number, DutyEnum duty, CancellationToken token)
+        {
+            if (scope.StageEmployees != null) return scope.StageEmployees.TryGetValue(number, out List<Employee>? staged) ? staged.ToList() : new List<Employee>();
+            if (duty == DutyEnum.Build && scope.BuildEmployees != null) return scope.BuildEmployees.ToList();
+            StageEmployeeResolution resolution = await _Resolver.ResolveAsync(new StageEmployeeRequest { TenantId = scope.TenantId, UserId = scope.OwnerUserId, Duty = duty, DispatchingEmployeeId = scope.ExecutiveId }, token).ConfigureAwait(false);
+            return resolution.Employee == null ? new List<Employee>()
+                : await _Resolver.EnumerateConsideredAsync(scope.TenantId, scope.OwnerUserId, scope.ExecutiveId, duty, resolution.Employee, token).ConfigureAwait(false);
+        }
+
+        private async Task ReadEnvelopesAsync(PlanFitScope scope, List<Employee> employees, Dictionary<string, List<EmployeeEnvelope>> envelopes, CancellationToken token)
+        {
+            foreach (Employee employee in employees)
+            {
+                if (envelopes.ContainsKey(employee.Id)) continue;
+                envelopes[employee.Id] = await _Database.EmployeeEnvelopes.EnumerateByEmployeeAsync(employee.TenantId ?? scope.TenantId, employee.Id, token).ConfigureAwait(false);
+            }
         }
 
         private static Mission? SliceRoot(List<Mission> missions, string architectId, int slice)
@@ -579,7 +618,7 @@ namespace Armada.Core.Services
         {
             IEnumerable<Captain> pool = captains.Where(c => c.AllowedDuties.Count == 0 || c.AllowedDuties.Contains(duty));
             if (target != null) pool = CaptainTargetResolver.Candidates(target, pool);
-            if (tier.HasValue) pool = pool.Where(c => (c.Tier ?? c.ProfileTier).HasValue && (c.Tier ?? c.ProfileTier)!.Value >= tier.Value);
+            if (tier.HasValue) pool = pool.Where(c => CaptainTierSelector.CanHandle(c, tier.Value));
             List<SliceFitCandidate> candidates = new List<SliceFitCandidate>();
             foreach (Captain captain in pool)
             {
@@ -616,8 +655,15 @@ namespace Armada.Core.Services
             {
                 Mission? build = (await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false))
                     .FirstOrDefault(m => m.DependsOnMissionId == architect.Id && DutyResolver.Of(m) == DutyEnum.Build);
-                if (build != null && !String.IsNullOrEmpty(build.EmployeeId))
-                    scope.DefaultEmployee = await _Database.Employees.ReadAsync(tenantId, build.EmployeeId, token).ConfigureAwait(false);
+                if (build != null) scope.BuildEmployees = new List<Employee>();
+                Employee? builder = String.IsNullOrEmpty(build?.EmployeeId) ? null : await _Database.Employees.ReadAsync(tenantId, build!.EmployeeId!, token).ConfigureAwait(false);
+                if (builder != null)
+                {
+                    Pipeline? pipeline = String.IsNullOrEmpty(voyage.PipelineId) ? null : await _Database.Pipelines.ReadAsync(voyage.PipelineId, token).ConfigureAwait(false);
+                    bool namedByStage = pipeline != null && pipeline.Stages.Any(s => s.EmployeeId == builder.Id || String.Equals(s.EmployeeName, builder.Name, StringComparison.OrdinalIgnoreCase));
+                    scope.BuildEmployees = namedByStage ? new List<Employee> { builder }
+                        : await _Resolver.EnumerateConsideredAsync(tenantId, architect.UserId, scope.ExecutiveId, DutyEnum.Build, builder, token).ConfigureAwait(false);
+                }
             }
 
             return scope;
@@ -683,7 +729,7 @@ namespace Armada.Core.Services
                     Description = md?.Description,
                     Duty = md?.Duty?.ToString(),
                     Employee = md?.Employee,
-                    CaptainTarget = md?.CaptainTarget,
+                    CaptainTarget = md?.CaptainTarget ?? (String.IsNullOrWhiteSpace(md?.RequestedCaptainId) ? null : new CaptainTarget { Kind = CaptainTargetKindEnum.Captain, CaptainId = md!.RequestedCaptainId }),
                     Tier = md?.Tier?.ToString(),
                     Estimate = md?.Estimate,
                     Verifier = md?.Verifier

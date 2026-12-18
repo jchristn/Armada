@@ -22,9 +22,12 @@ namespace Armada.Core.Services
 
         internal string? ExecutiveId { get; set; } = null;
 
-        internal Employee? DefaultEmployee { get; set; } = null;
+        // Who could do a Build slice that names nobody, the one the Build stage has first; empty when that stage names no
+        // employee of the organization, null when there is no such stage. Slices with another duty are resolved by it.
+        internal List<Employee>? BuildEmployees { get; set; } = null;
 
-        internal IReadOnlyDictionary<int, Employee> StageEmployees { get; set; } = new Dictionary<int, Employee>();
+        // A dispatch knows the employees of each slice, the resolved one first. Null for a plan.
+        internal IReadOnlyDictionary<int, List<Employee>>? StageEmployees { get; set; } = null;
 
         internal Dictionary<int, PlanSlice> Overrides { get; set; } = new Dictionary<int, PlanSlice>();
     }

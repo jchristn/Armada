@@ -121,7 +121,7 @@ namespace Armada.Core.Services
                 await ApplyOwnershipCheckAsync(outcome, mission, token).ConfigureAwait(false);
                 StageOutcome stored = await _Database.StageOutcomes.CreateAsync(outcome, token).ConfigureAwait(false);
                 StageOutcomeMetrics.Record(stored);
-                Armada.Core.Services.Routing.RoutingTelemetry.Chosen(stored, mission);
+                Armada.Core.Services.Routing.RoutingTelemetry.Chosen(stored, mission, await _SliceFit.ReadMissionAsync(mission, token).ConfigureAwait(false));
                 if (stored.Disposition == StageDispositionEnum.Completed)
                     await LinkTierUpsAsync(stored, mission, capture.DockId, token).ConfigureAwait(false);
 

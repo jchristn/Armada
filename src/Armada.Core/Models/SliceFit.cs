@@ -41,6 +41,13 @@ namespace Armada.Core.Models
         public bool EmployeeNamed { get; set; } = false;
 
         /// <summary>
+        /// Whether Armada gave the slice to this employee instead of the one its stage would get: another that stood for the
+        /// work does it on a cheaper tier. Not part of the JSON.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool EmployeeFromEnvelope { get; set; } = false;
+
+        /// <summary>
         /// Who chose the employee and captain.
         /// </summary>
         public SliceChoiceSourceEnum ChosenBy { get; set; } = SliceChoiceSourceEnum.Default;
@@ -54,6 +61,11 @@ namespace Armada.Core.Models
         /// The tier, or null.
         /// </summary>
         public CaptainTierEnum? Tier { get; set; } = null;
+
+        /// <summary>
+        /// Whether nobody named a tier or a captain and Armada chose the tier: the lowest one whose envelope fits.
+        /// </summary>
+        public bool TierFromEnvelope { get; set; } = false;
 
         /// <summary>
         /// The estimate, or null.

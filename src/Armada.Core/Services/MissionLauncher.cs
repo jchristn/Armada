@@ -581,7 +581,11 @@ namespace Armada.Core.Services
                 decision.AdmissionHostId = usageExecutionHost;
                 SliceFitFacts? slice = await _Context.SliceFit.ReadMissionAsync(mission, token).ConfigureAwait(false);
                 decision.Decision.FitResult = slice?.FitResult;
-                if (slice != null) decision.Decision.SizeBand = Armada.Core.Services.Routing.SizeBands.Of(slice.Files, slice.Steps, slice.ContextTokens);
+                if (slice != null)
+                {
+                    decision.Decision.SizeBand = Armada.Core.Services.Routing.SizeBands.Of(slice.Files, slice.Steps, slice.ContextTokens);
+                    decision.Decision.Chooser = Armada.Core.Services.Routing.RoutingChoice.Of(mission, usageSelection.Routing, slice);
+                }
                 CaptainSelectionAdmissionReceipt receipt;
                 // A policy update that completed before this check makes this snapshot obsolete. An
                 // overlapping later update may linearize after this attempt; history retains its exact policy.

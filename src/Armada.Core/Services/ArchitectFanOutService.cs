@@ -397,19 +397,6 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// AG-6.4: each slice that names no captain or tier goes to the lowest tier whose envelope fits it. Run after the slices
-        /// have their employees, and before the fan-out is written.
-        /// </summary>
-        internal async Task ChooseCheapestTiersAsync(Mission architect, ArchitectFanOutWork work, CancellationToken token)
-        {
-            foreach (Mission slice in work.Missions.Where(m => m.ArchitectSourceMissionId == architect.Id && m.ArchitectPlanIndex.HasValue && m.Status == MissionStatusEnum.Pending).ToList())
-            {
-                SliceFitFacts? estimate = await _Context.SliceFit.ReadMissionAsync(slice, token).ConfigureAwait(false);
-                if (await Armada.Core.Services.Routing.CheapestTierChooser.ApplyAsync(_Context.SliceFit, slice, estimate, token).ConfigureAwait(false) != null) work.Changed(slice);
-            }
-        }
-
-        /// <summary>
         /// Write a computed fan-out in one transaction together with the Architect's completion mark (RS-4.3): every slice,
         /// stage, rewiring and ownership change exists, or none does. A slice or the Architect whose status changed since
         /// it was read refuses the whole write; recovery computes the fan-out again from what is stored.

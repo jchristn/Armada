@@ -31,14 +31,15 @@ namespace Armada.Core.Services
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (fit == null) throw new ArgumentNullException(nameof(fit));
             bool changed = false;
-            if (fit.EmployeeNamed)
+            if (fit.EmployeeNamed || fit.EmployeeFromEnvelope)
             {
                 await _Employees.AssignRequestedAsync(mission, fit.EmployeeId ?? fit.EmployeeName, fit.Duty, token).ConfigureAwait(false);
                 changed = true;
             }
             else if (fit.Duty != DutyResolver.Of(mission))
             {
-                await _Employees.AssignDutyAsync(mission, fit.Duty, token).ConfigureAwait(false);
+                if (fit.EmployeeId != null) await _Employees.AssignRequestedAsync(mission, fit.EmployeeId, fit.Duty, token).ConfigureAwait(false);
+                else await _Employees.AssignDutyAsync(mission, fit.Duty, token).ConfigureAwait(false);
                 changed = true;
             }
 

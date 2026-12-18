@@ -1257,6 +1257,14 @@
     },
     {
       "kind": "api",
+      "key": "attachArtifact",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Artifacts (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "authenticate",
       "status": "implemented",
       "mobile": "SignInScreen",
@@ -1409,6 +1417,14 @@
     },
     {
       "kind": "api",
+      "key": "cleanScratchWorkspace",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
       "mobile": "CaptainFormSheet",
@@ -1430,6 +1446,14 @@
       "mobile": "src/screens/operations/LineageDetail.tsx",
       "workstream": "AG-2.40",
       "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "composePipeline",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -1758,6 +1782,14 @@
       "mobile": "approvals/actions",
       "workstream": "W1.2",
       "notes": "Allow once / Allow and remember / Deny on CLI permission cards (Ask transcript and approvals center); the same function serves push actions"
+    },
+    {
+      "kind": "api",
+      "key": "deleteArtifact",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",
@@ -2201,6 +2233,14 @@
     },
     {
       "kind": "api",
+      "key": "downloadArtifact",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Artifacts (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "downloadBackup",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",
@@ -2286,6 +2326,14 @@
       "mobile": "",
       "workstream": "AG-3.25",
       "notes": "agent tasks are listed under Activity > Tasks from AG-4.28; Phase 3 gives the phone no task screen"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateArtifacts",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",
@@ -2641,6 +2689,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateScratchWorkspaces",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateSecrets",
       "status": "implemented",
       "mobile": "src/screens/system/VaultTab.tsx",
@@ -2654,6 +2710,14 @@
       "mobile": "",
       "workstream": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateToolServers",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -2753,6 +2817,14 @@
     },
     {
       "kind": "api",
+      "key": "explainAssignment",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "exportAgentActs",
       "status": "not-applicable",
       "mobile": "",
@@ -2806,6 +2878,14 @@
       "mobile": "",
       "workstream": "AG-3.25",
       "notes": "agent tasks are listed under Activity > Tasks from AG-4.28; Phase 3 gives the phone no task screen"
+    },
+    {
+      "kind": "api",
+      "key": "getArtifact",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",
@@ -3070,6 +3150,14 @@
       "mobile": "",
       "workstream": "AG-1.30",
       "notes": "the app shows the duties every employee record carries; output contracts per duty are not shown on mobile"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeEnvelopes",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3657,6 +3745,30 @@
     },
     {
       "kind": "api",
+      "key": "getScratchFile",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getScratchTree",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getScratchWorkspace",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSecret",
       "status": "not-applicable",
       "mobile": "",
@@ -3734,6 +3846,14 @@
       "mobile": "src/screens/activity/TokenUsageTab.tsx",
       "workstream": "W4.3",
       "notes": "Activity hub Token Usage source"
+    },
+    {
+      "kind": "api",
+      "key": "getToolServer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -4025,6 +4145,14 @@
     },
     {
       "kind": "api",
+      "key": "grantToolServer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "healthCheckModelEndpoints",
       "status": "implemented",
       "mobile": "src/screens/configuration/EndpointsTab",
@@ -4161,6 +4289,14 @@
     },
     {
       "kind": "api",
+      "key": "listArtifacts",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Artifacts (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listBatteryPacks",
       "status": "not-applicable",
       "mobile": "",
@@ -4262,6 +4398,14 @@
       "mobile": "DocksList",
       "workstream": "W2.4",
       "notes": "Docks"
+    },
+    {
+      "kind": "api",
+      "key": "listEmployeeToolGrants",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -4537,6 +4681,14 @@
     },
     {
       "kind": "api",
+      "key": "listScratchWorkspaces",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSecrets",
       "status": "not-applicable",
       "mobile": "",
@@ -4582,6 +4734,14 @@
       "mobile": "src/screens/system/TenantsTab.tsx",
       "workstream": "W4.4",
       "notes": "Tenants (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "listToolServers",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -4897,6 +5057,14 @@
     },
     {
       "kind": "api",
+      "key": "previewPlanFit",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "previewRetire",
       "status": "implemented",
       "mobile": "src/screens/organization/useRetireEmployee.tsx",
@@ -4921,11 +5089,27 @@
     },
     {
       "kind": "api",
+      "key": "previewVesselScaffold",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W3.1",
+      "notes": "Vessels"
+    },
+    {
+      "kind": "api",
       "key": "previewWorkflowProfileForVessel",
       "status": "implemented",
       "mobile": "src/screens/configuration/WorkflowProfilesTab, WorkflowProfileDetail",
       "workstream": "W4.2",
       "notes": "Workflow Profiles"
+    },
+    {
+      "kind": "api",
+      "key": "probeToolServer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -5065,6 +5249,14 @@
     },
     {
       "kind": "api",
+      "key": "registerToolServer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rejectProposal",
       "status": "implemented",
       "mobile": "useAskConversation",
@@ -5094,6 +5286,14 @@
       "mobile": "",
       "workstream": "AG-4.29",
       "notes": "peers and remote employees are set up at a desk (AG-4.29): the dashboard, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "removeToolServer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -5273,6 +5473,14 @@
     },
     {
       "kind": "api",
+      "key": "revokeToolServerGrant",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rollbackDeployment",
       "status": "implemented",
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
@@ -5377,6 +5585,14 @@
     },
     {
       "kind": "api",
+      "key": "saveScratchFile",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "saveWorkspaceFile",
       "status": "implemented",
       "mobile": "src/screens/workspace",
@@ -5385,11 +5601,27 @@
     },
     {
       "kind": "api",
+      "key": "scaffoldVessel",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W3.1",
+      "notes": "Vessels"
+    },
+    {
+      "kind": "api",
       "key": "searchBlackBox",
       "status": "not-applicable",
       "mobile": "",
       "workstream": "W2.2",
       "notes": "black box browsing, evidence, maintenance and administration are dashboard, TUI, CLI and MCP surfaces (MISSION_BLACKBOX_PLAN.md 11); the app reads entries, briefs, resolve and recovery only"
+    },
+    {
+      "kind": "api",
+      "key": "searchScratchWorkspace",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Scratch workspaces (2.0.0)"
     },
     {
       "kind": "api",
@@ -5441,6 +5673,14 @@
     },
     {
       "kind": "api",
+      "key": "setEmployeeEnvelope",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "setEmployeeExposure",
       "status": "not-applicable",
       "mobile": "",
@@ -5486,6 +5726,14 @@
       "mobile": "ApiKeySheet",
       "workstream": "ML-10.4",
       "notes": "write-only secure field; only the preview is shown afterward"
+    },
+    {
+      "kind": "api",
+      "key": "setSliceTarget",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -5566,6 +5814,14 @@
       "mobile": "",
       "workstream": "AG-4.29",
       "notes": "The try it panel of the dashboard; a person talks with an employee in its conversation on the phone."
+    },
+    {
+      "kind": "api",
+      "key": "suggestPipelines",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -5897,6 +6153,14 @@
     },
     {
       "kind": "api",
+      "key": "updateToolServer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateUser",
       "status": "implemented",
       "mobile": "src/screens/system/UsersTab.tsx",
@@ -5926,6 +6190,14 @@
       "mobile": "src/screens/configuration/WorkflowProfilesTab, WorkflowProfileDetail",
       "workstream": "W4.2",
       "notes": "Workflow Profiles"
+    },
+    {
+      "kind": "api",
+      "key": "uploadArtifact",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",

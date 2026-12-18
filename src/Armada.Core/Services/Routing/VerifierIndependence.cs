@@ -72,6 +72,11 @@ namespace Armada.Core.Services.Routing
             };
         }
 
+        internal static bool IsEmployee(Employee employee, string? reference)
+        {
+            return IsSameEmployee(employee.Id, reference) || IsSameEmployee(employee.Name, reference);
+        }
+
         internal static bool IsWork(PipelineStage stage)
         {
             return DutyCatalog.For(DutyResolver.Of(stage)).RecoveryKind == RecoveryDutyKindEnum.Work;

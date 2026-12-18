@@ -109,6 +109,25 @@ namespace Test.Shared.Suites.Services
             await PipelineComposer.ClaimAsync(fx.Db, second, "vyg_first").ConfigureAwait(false);
             ArgumentException refused = await RefusedAsync(() => PipelineComposer.ClaimAsync(fx.Db, stale, "vyg_late")).ConfigureAwait(false);
             AssertContains("already ran voyage vyg_first", refused.Message);
+
+            // Two Admirals on one database dispatch at once: one voyage is written, and the other is refused and writes none.
+            Pipeline raced = (await new PipelineComposer(fx.Db).ComposeAsync(fx.Admin, Request(DutyEnum.Build, DutyEnum.Judge)).ConfigureAwait(false)).Pipeline!;
+            AdmiralService[] dispatchers = new[] { Admiral(fx), Admiral(fx) };
+            string[] results = await Task.WhenAll(dispatchers.Select(d => Task.Run(async () =>
+            {
+                try
+                {
+                    return (await d.CreateVoyageAsync(fx.Admin, Voyage(fx, raced.Id)).ConfigureAwait(false)).Id;
+                }
+                catch (ArgumentException ex)
+                {
+                    return ex.Message;
+                }
+            }))).ConfigureAwait(false);
+            string won = results.Single(r => r.StartsWith("vyg_", StringComparison.Ordinal));
+            AssertContains("already ran voyage " + won, results.Single(r => r != won));
+            List<Voyage> written = (await fx.Db.Voyages.EnumerateAsync().ConfigureAwait(false)).Where(v => v.PipelineId == raced.Id).ToList();
+            AssertEqual(won, written.Single().Id, "one voyage");
         }
 
         private static async Task SaveAsync(AuthorityFixture fx)

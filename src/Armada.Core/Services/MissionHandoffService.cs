@@ -289,7 +289,6 @@ namespace Armada.Core.Services
                     }
 
                     if (fit != null) await _Context.PlanFit.ApplyToFanOutAsync(completedMission, fit, work, token).ConfigureAwait(false);
-                    await _Context.ArchitectFanOutService.ChooseCheapestTiersAsync(completedMission, work, token).ConfigureAwait(false);
                     _Context.ArchitectFanOutService.ApplyArchitectMissionDependencies(completedMission, parsed, work);
                     bool written = await _Context.ArchitectFanOutService.CommitArchitectFanOutAsync(completedMission, work, token).ConfigureAwait(false);
                     if (written && fit != null)

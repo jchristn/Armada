@@ -1,66 +1,69 @@
 namespace Armada.Core.Services.Routing
 {
     using System;
-    using System.Threading;
-    using System.Threading.Tasks;
+    using System.Collections.Generic;
+    using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
-    /// Cheapest first (AG-6.4): a slice that names no employee tier is given the lowest tier whose envelope fits, for the employee
-    /// <see cref="StageEmployeeResolver"/> chose. The tier becomes the mission's tier floor, so the router takes the cheapest
-    /// captain at or above it and the ladder tiers up on failure as it always has. Nothing is chosen when no tier is known to fit:
-    /// the fit check reports that slice, and routing stays as it was.
+    /// Cheapest first (AG-6.4): a slice that names no tier and no captain goes to the lowest tier whose envelope fits its
+    /// estimate, among the employees the work could go to. The ladder tiers it up from there when it fails. A tier that is too
+    /// small is never chosen: when no tier is known to fit, the slice goes above the highest one known to be too small.
     /// </summary>
     public static class CheapestTierChooser
     {
+        private static readonly CaptainTierEnum[] _Tiers = new[] { CaptainTierEnum.Economy, CaptainTierEnum.Standard, CaptainTierEnum.Premium };
+
         /// <summary>
-        /// The lowest tier whose envelope fits.
+        /// Choose the employee and the tier of a slice.
         /// </summary>
-        /// <param name="fit">Fit source.</param>
-        /// <param name="query">Employee, duty and estimate; the tier is ignored.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>The tier, or null when no tier is known to fit.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static async Task<CaptainTierEnum?> ChooseAsync(ISliceFitSource fit, SliceTierQuery query, CancellationToken token = default)
+        /// <param name="estimate">Estimate of the slice, or null.</param>
+        /// <param name="duty">Duty of the slice.</param>
+        /// <param name="employees">Employees it could go to, the preferred one first.</param>
+        /// <param name="envelopes">Envelopes by employee id.</param>
+        /// <returns>The choice; its employee is the preferred one when the envelopes decide nothing.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when employees or envelopes is null.</exception>
+        public static CheapestTierChoice Choose(SliceEstimate? estimate, DutyEnum duty, IReadOnlyList<Employee> employees, IReadOnlyDictionary<string, List<EmployeeEnvelope>> envelopes)
         {
-            if (fit == null) throw new ArgumentNullException(nameof(fit));
-            if (query == null) throw new ArgumentNullException(nameof(query));
-            if (!query.Files.HasValue && !query.Steps.HasValue && !query.ContextTokens.HasValue) return null;
-            foreach (CaptainTierEnum tier in new[] { CaptainTierEnum.Economy, CaptainTierEnum.Standard, CaptainTierEnum.Premium })
+            if (employees == null) throw new ArgumentNullException(nameof(employees));
+            if (envelopes == null) throw new ArgumentNullException(nameof(envelopes));
+            CheapestTierChoice preferred = new CheapestTierChoice { Employee = employees.FirstOrDefault() };
+            if (estimate == null || employees.Count == 0) return preferred;
+
+            foreach (CaptainTierEnum tier in _Tiers)
             {
-                SliceTierQuery asked = new SliceTierQuery
+                foreach (Employee employee in employees)
                 {
-                    TenantId = query.TenantId, EmployeeId = query.EmployeeId, Duty = query.Duty, Tier = tier,
-                    Files = query.Files, Steps = query.Steps, ContextTokens = query.ContextTokens
-                };
-                if (await fit.FitsAsync(asked, token).ConfigureAwait(false) == true) return tier;
+                    EmployeeEnvelope? envelope = EnvelopeOf(employee, duty, tier, envelopes);
+                    if (Check(estimate, envelope) == SliceFitResultEnum.Fits) return new CheapestTierChoice { Employee = employee, Tier = tier, Envelope = envelope };
+                }
             }
 
-            return null;
+            // Nothing is known to fit. The first employee with a tier that is not known to be too small takes it there.
+            CheapestTierChoice? tooLarge = null;
+            foreach (Employee employee in employees)
+            {
+                int tooSmall = Array.FindLastIndex(_Tiers, tier => Check(estimate, EnvelopeOf(employee, duty, tier, envelopes)) == SliceFitResultEnum.TooLarge);
+                if (tooSmall < 0) return new CheapestTierChoice { Employee = employee, Envelope = EnvelopeOf(employee, duty, null, envelopes) };
+                if (tooSmall < _Tiers.Length - 1) return new CheapestTierChoice { Employee = employee, Tier = _Tiers[tooSmall + 1], Envelope = EnvelopeOf(employee, duty, _Tiers[tooSmall + 1], envelopes) };
+                tooLarge ??= new CheapestTierChoice { Employee = employee, Envelope = EnvelopeOf(employee, duty, _Tiers[tooSmall], envelopes) };
+            }
+
+            return tooLarge ?? preferred;
         }
 
-        /// <summary>
-        /// Give a mission the lowest tier that fits when nothing chose its tier or captain.
-        /// </summary>
-        /// <param name="fit">Fit source.</param>
-        /// <param name="mission">Mission, before it is stored.</param>
-        /// <param name="estimate">The slice's estimate.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>The tier set, or null when the mission was left as it was.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static async Task<CaptainTierEnum?> ApplyAsync(ISliceFitSource fit, Mission mission, SliceFitFacts? estimate, CancellationToken token = default)
+        private static EmployeeEnvelope? EnvelopeOf(Employee employee, DutyEnum duty, CaptainTierEnum? tier, IReadOnlyDictionary<string, List<EmployeeEnvelope>> envelopes)
         {
-            if (fit == null) throw new ArgumentNullException(nameof(fit));
-            if (mission == null) throw new ArgumentNullException(nameof(mission));
-            if (estimate == null || mission.Tier.HasValue || mission.CaptainTarget != null || !String.IsNullOrEmpty(mission.RequestedCaptainId)) return null;
-            CaptainTierEnum? tier = await ChooseAsync(fit, new SliceTierQuery
-            {
-                TenantId = mission.TenantId, EmployeeId = mission.EmployeeId, Duty = DutyResolver.OfOrBuild(mission),
-                Files = estimate.Files, Steps = estimate.Steps, ContextTokens = estimate.ContextTokens
-            }, token).ConfigureAwait(false);
-            if (tier.HasValue) mission.Tier = tier;
-            return tier;
+            return envelopes.TryGetValue(employee.Id, out List<EmployeeEnvelope>? held) ? EnvelopeScopes.Choose(held, duty, tier, null) : null;
+        }
+
+        private static SliceFitResultEnum Check(SliceEstimate estimate, EmployeeEnvelope? envelope)
+        {
+            if (envelope == null) return SliceFitResultEnum.Unknown;
+            SliceFit fit = new SliceFit();
+            SliceFitChecker.Check(new SliceFitInput { Estimate = estimate, EmployeeEnvelope = envelope }, fit);
+            return fit.Result;
         }
     }
 }

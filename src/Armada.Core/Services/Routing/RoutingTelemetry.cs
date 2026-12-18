@@ -41,13 +41,14 @@ namespace Armada.Core.Services.Routing
         /// </summary>
         /// <param name="outcome">The attempt as stored.</param>
         /// <param name="mission">Its mission.</param>
-        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static void Chosen(StageOutcome outcome, Mission mission)
+        /// <param name="slice">The slice it runs, or null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when outcome or mission is null.</exception>
+        public static void Chosen(StageOutcome outcome, Mission mission, SliceFitFacts? slice = null)
         {
             if (outcome == null) throw new ArgumentNullException(nameof(outcome));
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (outcome.IsEvaluation || DutyCatalog.For(DutyResolver.Of(outcome)).RecoveryKind != RecoveryDutyKindEnum.Work) return;
-            RoutingChooserEnum chooser = RoutingChoice.Of(mission, CaptainTargetResolver.Resolve(mission, null, null, CaptainSelectionStrategyEnum.MostRemainingAllowance));
+            RoutingChooserEnum chooser = RoutingChoice.Of(mission, CaptainTargetResolver.Resolve(mission, null, null, CaptainSelectionStrategyEnum.MostRemainingAllowance), slice);
             _Choices.Add(1, new TagList
             {
                 { "source", TelemetryLabel.Of<RoutingChooserEnum>(chooser) },

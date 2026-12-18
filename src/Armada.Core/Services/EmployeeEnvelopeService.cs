@@ -164,6 +164,7 @@ namespace Armada.Core.Services
                 envelope.MaxFiles = measured.MaxFiles;
                 envelope.MaxSteps = measured.MaxSteps;
                 envelope.MaxContextTokens = measured.MaxContextTokens;
+                envelope.Capabilities = current.Configured.FirstOrDefault(c => String.Equals(EnvelopeScopes.KeyOf(c), EnvelopeScopes.KeyOf(envelope), StringComparison.Ordinal))?.Capabilities ?? new List<string>();
                 envelope.Source = EnvelopeSourceEnum.AcceptedMeasured;
                 envelope.Reason ??= measured.Summary;
             }

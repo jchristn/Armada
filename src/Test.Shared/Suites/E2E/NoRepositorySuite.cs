@@ -120,6 +120,8 @@ namespace Test.Shared.Suites.E2E
             try
             {
                 AssertTrue(await Task.WhenAny(started.Task, Task.Delay(60000, token)).ConfigureAwait(false) == started.Task, "launched; " + (await admin.Missions.GetAsync(mission.Id).ConfigureAwait(false))!.Status + " " + String.Join("; ", _Behavior.Errors));
+                // A submission belongs to the attempt that started at StartedUtc, which is written just after the launch.
+                await LiveServerSetup.WaitUntilAsync(async () => (await fx.Server.Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false))!.StartedUtc.HasValue, 60000).ConfigureAwait(false);
                 using McpToolClient run = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", await RunTokenFixture.ForMissionAsync(fx, mission.Id).ConfigureAwait(false));
                 await run.InitializeAsync(token).ConfigureAwait(false);
                 await act(run, mission).ConfigureAwait(false);

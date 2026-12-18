@@ -17,9 +17,10 @@ namespace Armada.Core.Services.Routing
         /// </summary>
         /// <param name="mission">Mission.</param>
         /// <param name="routing">Its resolved routing, or null when none was resolved.</param>
+        /// <param name="slice">The slice it runs, or null. Its record of who chose decides while the mission still has the slice's captain and tier.</param>
         /// <returns>The chooser.</returns>
         /// <exception cref="ArgumentNullException">Thrown when mission is null.</exception>
-        public static RoutingChooserEnum Of(Mission mission, CaptainRoutingResolution? routing)
+        public static RoutingChooserEnum Of(Mission mission, CaptainRoutingResolution? routing, SliceFitFacts? slice = null)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (mission.TierUpCount > 0) return RoutingChooserEnum.Ladder;
@@ -27,6 +28,17 @@ namespace Armada.Core.Services.Routing
             if (source == CaptainTargetSourceEnum.Executive) return RoutingChooserEnum.Executive;
             bool named = source == CaptainTargetSourceEnum.Mission || source == CaptainTargetSourceEnum.Voyage || mission.Tier.HasValue;
             if (!named) return RoutingChooserEnum.Default;
+            if (slice?.ChosenBy != null && slice.Tier == mission.Tier && String.Equals(slice.CaptainTarget?.Describe(), mission.CaptainTarget?.Describe(), StringComparison.Ordinal))
+            {
+                switch (slice.ChosenBy.Value)
+                {
+                    case SliceChoiceSourceEnum.Planner: return RoutingChooserEnum.Planner;
+                    case SliceChoiceSourceEnum.Executive: return RoutingChooserEnum.Executive;
+                    case SliceChoiceSourceEnum.Person: return RoutingChooserEnum.Person;
+                    default: return RoutingChooserEnum.Default;
+                }
+            }
+
             if (!String.IsNullOrEmpty(mission.RequestedByEmployeeId)) return RoutingChooserEnum.Executive;
             if (!String.IsNullOrEmpty(mission.ArchitectSourceMissionId)) return RoutingChooserEnum.Planner;
             return RoutingChooserEnum.Person;

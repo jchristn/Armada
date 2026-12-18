@@ -1185,6 +1185,14 @@
     },
     {
       "kind": "api",
+      "key": "attachArtifact",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Artifacts (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "authenticate",
       "status": "implemented",
       "surface": "command:armada.connect",
@@ -1337,6 +1345,14 @@
     },
     {
       "kind": "api",
+      "key": "cleanScratchWorkspace",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
       "surface": "command:armada.resource.edit",
@@ -1358,6 +1374,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "composePipeline",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -1686,6 +1710,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "deleteArtifact",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",
@@ -2129,6 +2161,14 @@
     },
     {
       "kind": "api",
+      "key": "downloadArtifact",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Artifacts (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "downloadBackup",
       "status": "implemented",
       "surface": "command:armada.backup.download",
@@ -2214,6 +2254,14 @@
       "surface": "",
       "milestone": "",
       "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateArtifacts",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",
@@ -2569,6 +2617,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateScratchWorkspaces",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateSecrets",
       "status": "not-applicable",
       "surface": "",
@@ -2582,6 +2638,14 @@
       "surface": "",
       "milestone": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateToolServers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -2681,6 +2745,14 @@
     },
     {
       "kind": "api",
+      "key": "explainAssignment",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "exportAgentActs",
       "status": "not-applicable",
       "surface": "",
@@ -2734,6 +2806,14 @@
       "surface": "",
       "milestone": "",
       "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
+    },
+    {
+      "kind": "api",
+      "key": "getArtifact",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",
@@ -2998,6 +3078,14 @@
       "surface": "command:armada.employee.actions",
       "milestone": "V5",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeEnvelopes",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -3585,6 +3673,30 @@
     },
     {
       "kind": "api",
+      "key": "getScratchFile",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getScratchTree",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getScratchWorkspace",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSecret",
       "status": "not-applicable",
       "surface": "",
@@ -3662,6 +3774,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "getToolServer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -3953,6 +4073,14 @@
     },
     {
       "kind": "api",
+      "key": "grantToolServer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "healthCheckModelEndpoints",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4089,6 +4217,14 @@
     },
     {
       "kind": "api",
+      "key": "listArtifacts",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Artifacts (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listBatteryPacks",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4190,6 +4326,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Docks"
+    },
+    {
+      "kind": "api",
+      "key": "listEmployeeToolGrants",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -4465,6 +4609,14 @@
     },
     {
       "kind": "api",
+      "key": "listScratchWorkspaces",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSecrets",
       "status": "not-applicable",
       "surface": "",
@@ -4510,6 +4662,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Tenants (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "listToolServers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -4793,6 +4953,14 @@
     },
     {
       "kind": "api",
+      "key": "previewPlanFit",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "previewRetire",
       "status": "implemented",
       "surface": "command:armada.employee.retire",
@@ -4817,11 +4985,27 @@
     },
     {
       "kind": "api",
+      "key": "previewVesselScaffold",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vessels"
+    },
+    {
+      "kind": "api",
       "key": "previewWorkflowProfileForVessel",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Workflow Profiles"
+    },
+    {
+      "kind": "api",
+      "key": "probeToolServer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -4961,6 +5145,14 @@
     },
     {
       "kind": "api",
+      "key": "registerToolServer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rejectProposal",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -4990,6 +5182,14 @@
       "surface": "",
       "milestone": "",
       "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
+    },
+    {
+      "kind": "api",
+      "key": "removeToolServer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
     },
     {
       "kind": "api",
@@ -5169,6 +5369,14 @@
     },
     {
       "kind": "api",
+      "key": "revokeToolServerGrant",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rollbackDeployment",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5273,6 +5481,14 @@
     },
     {
       "kind": "api",
+      "key": "saveScratchFile",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Scratch workspaces (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "saveWorkspaceFile",
       "status": "implemented",
       "surface": "command:armada.vessel.openWorkspace",
@@ -5281,11 +5497,27 @@
     },
     {
       "kind": "api",
+      "key": "scaffoldVessel",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vessels"
+    },
+    {
+      "kind": "api",
       "key": "searchBlackBox",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "searchScratchWorkspace",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Scratch workspaces (2.0.0)"
     },
     {
       "kind": "api",
@@ -5337,6 +5569,14 @@
     },
     {
       "kind": "api",
+      "key": "setEmployeeEnvelope",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "setEmployeeExposure",
       "status": "not-applicable",
       "surface": "",
@@ -5382,6 +5622,14 @@
       "surface": "command:armada.resource.action",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): Set API Key... in a password box (hostClient.setRuntimeLoginApiKey)"
+    },
+    {
+      "kind": "api",
+      "key": "setSliceTarget",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
     },
     {
       "kind": "api",
@@ -5462,6 +5710,14 @@
       "surface": "",
       "milestone": "",
       "notes": "The try it panel of the dashboard; a person sends work from the editor with armada.employee.send"
+    },
+    {
+      "kind": "api",
+      "key": "suggestPipelines",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -5793,6 +6049,14 @@
     },
     {
       "kind": "api",
+      "key": "updateToolServer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateUser",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5822,6 +6086,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Workflow Profiles"
+    },
+    {
+      "kind": "api",
+      "key": "uploadArtifact",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Artifacts (2.0.0)"
     },
     {
       "kind": "api",

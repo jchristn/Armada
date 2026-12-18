@@ -65,10 +65,10 @@ namespace Armada.Core.Services.Routing
             answer.EmployeeReason = await EmployeeReasonAsync(mission, employee, token).ConfigureAwait(false);
 
             CaptainRoutingResolution routing = CaptainTargetResolver.Resolve(mission, null, employee, CaptainSelectionStrategyEnum.MostRemainingAllowance);
-            answer.Chooser = RoutingChoice.Of(mission, routing);
             answer.Target = routing.Target?.Copy();
             answer.TargetSource = routing.Target != null ? routing.TargetSource : null;
             SliceFitFacts? slice = await _SliceFit.ReadMissionAsync(mission, token).ConfigureAwait(false);
+            answer.Chooser = RoutingChoice.Of(mission, routing, slice);
             answer.FitResult = slice?.FitResult;
             if (slice != null) answer.SizeBand = SizeBands.Of(slice.Files, slice.Steps, slice.ContextTokens);
 

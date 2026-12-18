@@ -10,6 +10,8 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Routing;
+    using Armada.Core.Settings;
+    using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -37,6 +39,8 @@ namespace Test.Shared.Suites.Services
                 OrgCase("preview_changes_nothing", "A preview answers the fit of each slice with the vessel's ceiling, and writes nothing", TestTags.Positive, PreviewAsync),
                 OrgCase("tool_authority", "set_employee_envelope needs the Envelope class, and set_slice_target ChooseCaptain that reaches the tier", TestTags.Negative, ToolAuthorityAsync),
                 PlanCase("sent_back_once_then_escalated", "A plan too large is sent back once; the second fails the stage and tells the executive", TestTags.Reliability, SentBackAsync),
+                PlanCase("cheapest_tier_first", "Slices that name no tier go to the lowest tier whose envelope fits, also on a captain whose tier comes from its model", TestTags.Positive, CheapestAsync),
+                OrgCase("dispatch_is_cheapest_first", "A dispatch with estimates goes to the cheapest employee and tier that fit, and a workspace that cannot be made writes nothing", TestTags.Positive, DispatchAsync),
                 PlanCase("no_executive_fails_for_a_person", "Without an executive the second failure fails the stage and notes nobody", TestTags.Reliability, NoExecutiveAsync, false),
                 PlanCase("choices_reach_missions", "A plan that fits dispatches with its employee, captain target, tier and verifier", TestTags.Positive, ChoicesAsync),
                 PlanCase("slice_target_wins", "A person's slice target wins over the planner's, and is refused once the plan is dispatched", TestTags.Positive, SliceTargetAsync),
@@ -178,6 +182,71 @@ namespace Test.Shared.Suites.Services
             AssertEqual("Escalated,SentBack", await OutcomesAsync(h));
             EmployeeInboxItem told = (await h.Org.Db.EmployeeInbox.EnumerateOpenByEmployeeAsync(EmployeeFixture.TenantA, h.Org.Director.Id, 10)).Single(i => i.Kind == InboxItemKindEnum.Note);
             AssertContains("did not fit twice", told.Body);
+        }
+
+        private static async Task CheapestAsync(PlanFitHarness h)
+        {
+            await TierLimitAsync(h.Org, h.Org.Builder, CaptainTierEnum.Economy, 3);
+            await TierLimitAsync(h.Org, h.Org.Builder, CaptainTierEnum.Standard, 10);
+            h.Captain.Tier = null;
+            h.Captain.Model = "qwen2.5-coder:7b";
+            await h.Org.Db.Captains.UpdateAsync(h.Captain);
+            h.Plan = PlanFitHarness.PlanOf(2, 1);
+            foreach (ArchitectPlanMission slice in h.Plan.Missions) slice.Employee = "Builder";
+            PlanFitReport report = await h.Missions.PlanFit.PreviewAsync(h.Org.Admin, new PlanFitPreviewRequest { Plan = h.Plan });
+            AssertEqual("Fits Economy,Fits Economy", String.Join(",", report.Slices.Select(s => s.Result + " " + s.Tier)), String.Join(" | ", report.Findings));
+            AssertTrue(report.Slices.All(s => s.TierFromEnvelope), "the check chose the tier");
+
+            h.Plan.Missions[0].Estimate!.Files = 8;
+            report = await h.Missions.PlanFit.PreviewAsync(h.Org.Admin, new PlanFitPreviewRequest { Plan = h.Plan });
+            AssertFinding(report, 1, "missions[1].estimate", PlanSliceFindingCodeEnum.NoCandidate);
+            await h.Org.Db.Captains.CreateAsync(new Captain("stronger") { TenantId = EmployeeFixture.TenantA, Tier = CaptainTierEnum.Standard });
+            Mission architect = await h.CompletePlanAsync();
+            AssertNotNull(architect.FanOutCompletedUtc, architect.FailureReason ?? MissionNotes.Get(architect, MissionNoteKindEnum.OutputRepair));
+            List<Mission> missions = await h.VoyageMissionsAsync();
+            AssertEqual(CaptainTierEnum.Standard, missions.Single(m => m.ArchitectPlanIndex == 0).Tier);
+            AssertEqual(CaptainTierEnum.Economy, missions.Single(m => m.ArchitectPlanIndex == 1).Tier);
+        }
+
+        private static async Task DispatchAsync(AuthorityFixture fx)
+        {
+            fx.Vessel1.UserId = fx.Admin.UserId;
+            await fx.Db.Vessels.UpdateAsync(fx.Vessel1);
+            await fx.Employees.CaptainAsync("anyone");
+            fx.Builder.Duties = new List<DutyEnum> { DutyEnum.Build };
+            await fx.Db.Employees.UpdateAsync(fx.Builder);
+            Employee helper = await fx.Employees.HireAsync(fx.Admin, "Helper");
+            helper.Duties = new List<DutyEnum> { DutyEnum.Build };
+            helper.ParentEmployeeId = fx.Builder.ParentEmployeeId;
+            await fx.Db.Employees.UpdateAsync(helper);
+            await TierLimitAsync(fx, fx.Builder, CaptainTierEnum.Economy, 3);
+            await TierLimitAsync(fx, helper, CaptainTierEnum.Economy, 6);
+
+            LoggingModule logging = BlackBoxTestKit.Logging();
+            ArmadaSettings settings = new ArmadaSettings();
+            StubGitService git = new StubGitService();
+            DockService docks = new DockService(logging, fx.Db, settings, git);
+            CaptainService captains = new CaptainService(logging, fx.Db, settings, git, docks);
+            AdmiralService admiral = new AdmiralService(logging, fx.Db, settings, captains, new MissionService(logging, fx.Db, settings, docks, captains), new VoyageService(logging, fx.Db), docks);
+            AuthContext director = fx.RunOf((await fx.Db.Employees.ReadAsync(EmployeeFixture.TenantA, fx.Builder.ParentEmployeeId!))!);
+            VoyageCreationRequest request = new VoyageCreationRequest { Title = "cheap", VesselId = fx.Vessel1.Id };
+            request.Missions.Add(new MissionDescription("five files", "a") { Duty = DutyEnum.Build, Estimate = new SliceEstimate { Files = 5 } });
+            Voyage voyage = await admiral.CreateVoyageAsync(director, request);
+            Mission mission = (await fx.Db.Missions.EnumerateByVoyageAsync(voyage.Id)).Single();
+            AssertEqual("Helper Economy", mission.EmployeeName + " " + mission.Tier, "the employee that does it on the lowest tier");
+            PlanSlice slice = (await fx.Db.PlanSlices.ReadAsync(voyage.Id, 1))!;
+            AssertEqual("Helper Fits", slice.EmployeeName + " " + slice.FitResult);
+
+            int voyages = (await fx.Db.Voyages.EnumerateAsync()).Count;
+            request.Missions[0].WorkspaceKind = WorkspaceKindEnum.Scratch;
+            request.Missions[0].Workspace = new ScratchWorkspaceRequest { Template = "no-such-template" };
+            await AssertThrowsAsync<ArgumentException>(() => admiral.CreateVoyageAsync(director, request), "no such template");
+            AssertEqual(voyages, (await fx.Db.Voyages.EnumerateAsync()).Count, "nothing written");
+        }
+
+        private static Task TierLimitAsync(AuthorityFixture fx, Employee employee, CaptainTierEnum tier, int files)
+        {
+            return new EmployeeEnvelopeService(fx.Db).SetAsync(fx.Admin, employee.Id, new EmployeeEnvelopeRequest { Duty = DutyEnum.Build, Tier = tier, MaxFiles = files });
         }
 
         private static async Task NoExecutiveAsync(PlanFitHarness h)

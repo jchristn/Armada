@@ -48,22 +48,34 @@ namespace Test.Shared.Suites.Services
             return Task.CompletedTask;
         }
 
-        private static async Task CheapestAsync(AuthorityFixture fx)
+        private static Task CheapestAsync(AuthorityFixture fx)
         {
-            SliceFitFacts estimate = new SliceFitFacts { Files = 4 };
-            StubSliceFitSource fit = new StubSliceFitSource { FitsFrom = CaptainTierEnum.Standard };
-            Mission mission = new Mission("slice", "d");
-            AssertEqual(CaptainTierEnum.Standard, await CheapestTierChooser.ApplyAsync(fit, mission, estimate).ConfigureAwait(false));
-            AssertEqual(CaptainTierEnum.Standard, mission.Tier);
+            Employee first = new Employee("First", "employee.worker");
+            Employee second = new Employee("Second", "employee.worker");
+            Dictionary<string, List<EmployeeEnvelope>> envelopes = new Dictionary<string, List<EmployeeEnvelope>>
+            {
+                [first.Id] = new List<EmployeeEnvelope> { new EmployeeEnvelope { Tier = CaptainTierEnum.Economy, MaxFiles = 3 }, new EmployeeEnvelope { Tier = CaptainTierEnum.Standard, MaxFiles = 10 } },
+                [second.Id] = new List<EmployeeEnvelope> { new EmployeeEnvelope { Tier = CaptainTierEnum.Economy, MaxFiles = 5 } }
+            };
+            AssertEqual("First Economy", Choice(2, envelopes, first, second));
+            AssertEqual("Second Economy", Choice(4, envelopes, first, second), "another employee does it cheaper");
+            AssertEqual("First Standard", Choice(4, envelopes, first));
+            AssertEqual("First Standard", Choice(8, envelopes, first, second));
+            AssertEqual("First Premium", Choice(20, envelopes, first), "above the tiers known to be too small");
+            AssertEqual("First none", Choice(null, envelopes, first, second), "no estimate decides nothing");
+            envelopes[second.Id] = new List<EmployeeEnvelope>();
+            AssertEqual("Second none", Choice(4, envelopes, second), "without an envelope routing is unchanged");
+            envelopes[second.Id] = new List<EmployeeEnvelope> { new EmployeeEnvelope { MaxFiles = 3 } };
+            AssertEqual("Second Economy", Choice(3, envelopes, second), "an envelope for every tier fits on the lowest");
+            AssertEqual("Second none", Choice(4, envelopes, second), "too large on every tier");
+            AssertNotNull(CheapestTierChooser.Choose(new SliceEstimate { Files = 4 }, DutyEnum.Build, new List<Employee> { second }, envelopes).Envelope, "the limit it is over");
+            return Task.CompletedTask;
+        }
 
-            Mission named = new Mission("slice", "d") { Tier = CaptainTierEnum.Premium };
-            AssertNull(await CheapestTierChooser.ApplyAsync(fit, named, estimate).ConfigureAwait(false));
-            AssertEqual(CaptainTierEnum.Premium, named.Tier);
-            Mission captain = new Mission("slice", "d") { RequestedCaptainId = "cpt_x" };
-            AssertNull(await CheapestTierChooser.ApplyAsync(fit, captain, estimate).ConfigureAwait(false));
-            Mission unknown = new Mission("slice", "d");
-            AssertNull(await CheapestTierChooser.ApplyAsync(new PlanSliceFitSource(fx.Db), unknown, new SliceFitFacts { Files = 2 }).ConfigureAwait(false));
-            AssertNull(unknown.Tier, "without an envelope routing is unchanged");
+        private static string Choice(int? files, Dictionary<string, List<EmployeeEnvelope>> envelopes, params Employee[] employees)
+        {
+            CheapestTierChoice choice = CheapestTierChooser.Choose(files == null ? null : new SliceEstimate { Files = files }, DutyEnum.Build, employees, envelopes);
+            return choice.Employee!.Name + " " + (choice.Tier?.ToString() ?? "none");
         }
 
         private static Task ChooserAsync(AuthorityFixture fx)
@@ -75,6 +87,11 @@ namespace Test.Shared.Suites.Services
             AssertEqual(RoutingChooserEnum.Planner, Of(mission));
             mission.RequestedByEmployeeId = fx.Vp.Id;
             AssertEqual(RoutingChooserEnum.Executive, Of(mission));
+            SliceFitFacts slice = new SliceFitFacts { CaptainTarget = new CaptainTarget { CaptainId = "cpt_x" }, ChosenBy = SliceChoiceSourceEnum.Planner };
+            CaptainRoutingResolution routing = CaptainTargetResolver.Resolve(mission, null, null, CaptainSelectionStrategyEnum.MostRemainingAllowance);
+            AssertEqual(RoutingChooserEnum.Planner, RoutingChoice.Of(mission, routing, slice), "the planner chose it, although an executive dispatched it");
+            slice.CaptainTarget.CaptainId = "cpt_y";
+            AssertEqual(RoutingChooserEnum.Executive, RoutingChoice.Of(mission, routing, slice), "moved to another captain since");
             mission.TierUpCount = 1;
             AssertEqual(RoutingChooserEnum.Ladder, Of(mission));
             return Task.CompletedTask;

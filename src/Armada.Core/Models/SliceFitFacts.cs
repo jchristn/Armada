@@ -1,5 +1,7 @@
 namespace Armada.Core.Models
 {
+    using Armada.Core.Enums;
+
     /// <summary>
     /// The estimate of a slice and the result of its fit check, as routing reads them.
     /// </summary>
@@ -24,5 +26,20 @@ namespace Armada.Core.Models
         /// Context the slice is estimated to need, in tokens.
         /// </summary>
         public int? ContextTokens { get; set; } = null;
+
+        /// <summary>
+        /// Tier the slice was given, or null.
+        /// </summary>
+        public CaptainTierEnum? Tier { get; set; } = null;
+
+        /// <summary>
+        /// Captain target the slice was given, or null.
+        /// </summary>
+        public CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
+        /// Who chose the employee, captain and tier of the slice, or null when that is not known.
+        /// </summary>
+        public SliceChoiceSourceEnum? ChosenBy { get; set; } = null;
     }
 }

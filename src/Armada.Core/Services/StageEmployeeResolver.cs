@@ -112,6 +112,31 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Every employee that stood for the work when <paramref name="resolved"/> was found for its duty, that one first: the
+        /// others as near below the employee that dispatches, or the other shared ones. Only the resolved one when it was
+        /// named, is built in, or nobody dispatches.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="userId">User the work belongs to.</param>
+        /// <param name="dispatchingEmployeeId">Employee that dispatches, or null.</param>
+        /// <param name="duty">Duty.</param>
+        /// <param name="resolved">The employee found.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The employees, at least one.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when resolved is null.</exception>
+        public async Task<List<Employee>> EnumerateConsideredAsync(string? tenantId, string? userId, string? dispatchingEmployeeId, DutyEnum duty, Employee resolved, CancellationToken token = default)
+        {
+            if (resolved == null) throw new ArgumentNullException(nameof(resolved));
+            List<Employee> considered = new List<Employee> { resolved };
+            if (resolved.IsBuiltIn || String.IsNullOrEmpty(tenantId) || String.IsNullOrEmpty(dispatchingEmployeeId)) return considered;
+            List<Employee> group = Closest(await _Database.Employees.EnumerateSubtreeAsync(tenantId, dispatchingEmployeeId, token).ConfigureAwait(false), dispatchingEmployeeId, duty, userId);
+            if (group.Count == 0) group = await SharedAsync(tenantId, dispatchingEmployeeId, duty, userId, token).ConfigureAwait(false);
+            if (!group.Any(e => e.Id == resolved.Id)) return considered;
+            considered.AddRange((await RankAsync(tenantId, group, duty, token).ConfigureAwait(false)).Where(e => e.Id != resolved.Id));
+            return considered;
+        }
+
+        /// <summary>
         /// Read the employee a mission already names: by id, else by the recorded name, else the built-in employee for its
         /// duty. A mission that names no one counts as Build work. A retired employee keeps the work it has.
         /// </summary>
@@ -253,21 +278,33 @@ namespace Armada.Core.Services
             Employee? dispatcher = await _Database.Employees.ReadAsync(request.TenantId, request.DispatchingEmployeeId!, token).ConfigureAwait(false);
             if (dispatcher == null) return;
             List<Employee> below = await _Database.Employees.EnumerateSubtreeAsync(request.TenantId, dispatcher.Id, token).ConfigureAwait(false);
-            Dictionary<string, Employee> byId = below.ToDictionary(e => e.Id, e => e, StringComparer.Ordinal);
-            List<Employee> candidates = below.Where(e => e.Id != dispatcher.Id && Fits(e, duty, request.UserId)).ToList();
-            if (candidates.Count > 0)
+            List<Employee> closest = Closest(below, dispatcher.Id, duty, request.UserId);
+            if (closest.Count > 0)
             {
-                int nearest = candidates.Min(e => Levels(e, dispatcher.Id, byId));
-                List<Employee> closest = candidates.Where(e => Levels(e, dispatcher.Id, byId) == nearest).ToList();
-                facts.Nearest = await BestAsync(request.TenantId, closest, duty, token).ConfigureAwait(false);
+                int nearest = Levels(closest[0], dispatcher.Id, below.ToDictionary(e => e.Id, e => e, StringComparer.Ordinal));
+                facts.Nearest = (await RankAsync(request.TenantId, closest, duty, token).ConfigureAwait(false))[0];
                 facts.NearestReason = nearest + (nearest == 1 ? " level" : " levels") + " below " + dispatcher.Name
                     + (closest.Count > 1 ? ", ahead of " + (closest.Count - 1) + " as near by track record and open work" : "");
                 return;
             }
 
-            List<Employee> shared = (await _Database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(request.TenantId), new EmployeeCriteria { Shared = true, Duty = duty, ExcludeRetired = true }, token).ConfigureAwait(false))
-                .Where(e => e.Id != dispatcher.Id && Fits(e, duty, request.UserId)).ToList();
-            if (shared.Count > 0) facts.Shared = await BestAsync(request.TenantId, shared, duty, token).ConfigureAwait(false);
+            List<Employee> shared = await SharedAsync(request.TenantId, dispatcher.Id, duty, request.UserId, token).ConfigureAwait(false);
+            if (shared.Count > 0) facts.Shared = (await RankAsync(request.TenantId, shared, duty, token).ConfigureAwait(false))[0];
+        }
+
+        private static List<Employee> Closest(List<Employee> below, string dispatcherId, DutyEnum duty, string? userId)
+        {
+            Dictionary<string, Employee> byId = below.ToDictionary(e => e.Id, e => e, StringComparer.Ordinal);
+            List<Employee> candidates = below.Where(e => e.Id != dispatcherId && Fits(e, duty, userId)).ToList();
+            if (candidates.Count == 0) return candidates;
+            int nearest = candidates.Min(e => Levels(e, dispatcherId, byId));
+            return candidates.Where(e => Levels(e, dispatcherId, byId) == nearest).ToList();
+        }
+
+        private async Task<List<Employee>> SharedAsync(string tenantId, string dispatcherId, DutyEnum duty, string? userId, CancellationToken token)
+        {
+            return (await _Database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(tenantId), new EmployeeCriteria { Shared = true, Duty = duty, ExcludeRetired = true }, token).ConfigureAwait(false))
+                .Where(e => e.Id != dispatcherId && Fits(e, duty, userId)).ToList();
         }
 
         private static bool Fits(Employee employee, DutyEnum duty, string? userId)
@@ -289,9 +326,9 @@ namespace Armada.Core.Services
         }
 
         // Track record (share of successful stages of the duty, weighted as the record weighs them) first, then the least open work, then the name.
-        private async Task<Employee> BestAsync(string tenantId, List<Employee> candidates, DutyEnum duty, CancellationToken token)
+        private async Task<List<Employee>> RankAsync(string tenantId, List<Employee> candidates, DutyEnum duty, CancellationToken token)
         {
-            if (candidates.Count == 1) return candidates[0];
+            if (candidates.Count == 1) return candidates;
             Dictionary<string, double> record = new Dictionary<string, double>(StringComparer.Ordinal);
             foreach (Employee candidate in candidates)
             {
@@ -301,7 +338,7 @@ namespace Armada.Core.Services
             }
 
             Dictionary<string, int> open = await _Database.Organization.CountOpenMissionsAsync(tenantId, candidates.Select(c => c.Id).ToList(), token).ConfigureAwait(false);
-            return candidates.OrderByDescending(c => record[c.Id]).ThenBy(c => open.TryGetValue(c.Id, out int n) ? n : 0).ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase).First();
+            return candidates.OrderByDescending(c => record[c.Id]).ThenBy(c => open.TryGetValue(c.Id, out int n) ? n : 0).ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         private async Task ReadStageAsync(StageEmployeeRequest request, PipelineStage stage, StageEmployeeFacts facts, CancellationToken token)

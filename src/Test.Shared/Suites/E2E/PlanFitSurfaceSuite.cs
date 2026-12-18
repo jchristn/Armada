@@ -162,7 +162,10 @@ namespace Test.Shared.Suites.E2E
             PlanSlice? launched = null;
             await LiveServerSetup.WaitUntilAsync(async () => (launched = await fx.Server.Database.PlanSlices.ReadByMissionAsync(one.Id).ConfigureAwait(false))?.RevisionId != null, 60000).ConfigureAwait(false);
             AssertNotNull(launched?.RevisionId, "and, once it runs, to the revision of the employee that builds it");
-            AssertEqual((await fx.Server.Database.Missions.ReadAsync(one.Id).ConfigureAwait(false))!.RevisionId, launched!.RevisionId);
+            // The mission's own row is written a moment after the slice's, with the intent to launch.
+            string? revision = null;
+            await LiveServerSetup.WaitUntilAsync(async () => (revision = (await fx.Server.Database.Missions.ReadAsync(one.Id).ConfigureAwait(false))!.RevisionId) != null, 60000).ConfigureAwait(false);
+            AssertEqual(revision, launched!.RevisionId);
             AssertEqual(WorkTriggerKindEnum.Person, slices[0].TriggerKind);
         }
 

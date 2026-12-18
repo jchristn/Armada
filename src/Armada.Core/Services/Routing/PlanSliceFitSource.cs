@@ -38,26 +38,11 @@ namespace Armada.Core.Services.Routing
                 FitResult = slice.FitResult?.ToString(),
                 Files = slice.Estimate?.Files,
                 Steps = slice.Estimate?.Steps,
-                ContextTokens = slice.Estimate?.ContextTokens
+                ContextTokens = slice.Estimate?.ContextTokens,
+                Tier = slice.Tier,
+                CaptainTarget = slice.CaptainTarget,
+                ChosenBy = slice.ChosenBy
             };
-        }
-
-        /// <inheritdoc />
-        public async Task<bool?> FitsAsync(SliceTierQuery query, CancellationToken token = default)
-        {
-            if (query == null) throw new ArgumentNullException(nameof(query));
-            if (String.IsNullOrEmpty(query.EmployeeId)) return null;
-            EmployeeEnvelope? envelope = EnvelopeScopes.Choose(
-                await _Database.EmployeeEnvelopes.EnumerateByEmployeeAsync(query.TenantId ?? Constants.DefaultTenantId, query.EmployeeId, token).ConfigureAwait(false),
-                query.Duty, query.Tier, null);
-            if (envelope == null) return null;
-            SliceFit fit = new SliceFit();
-            SliceFitChecker.Check(new SliceFitInput
-            {
-                Estimate = new SliceEstimate { Files = query.Files, Steps = query.Steps, ContextTokens = query.ContextTokens },
-                EmployeeEnvelope = envelope
-            }, fit);
-            return fit.Result == SliceFitResultEnum.Fits ? true : SliceFitChecker.Blocks(fit.Result) ? false : null;
         }
     }
 }

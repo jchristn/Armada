@@ -251,6 +251,13 @@ namespace Armada.Core.Services
                 workspace.VoyageId = mission.VoyageId;
             }
 
+            // A workspace over its size cap takes no more work until its owner removes files from it or cleans it.
+            if (workspace.Status == ScratchWorkspaceStatusEnum.Ready && workspace.BytesUsed > workspace.MaxBytes)
+            {
+                workspace = await MeasureAsync(workspace, token).ConfigureAwait(false);
+                if (workspace.BytesUsed > workspace.MaxBytes) throw new StorageLimitExceededException("ScratchWorkspace", workspace.MaxBytes, workspace.BytesUsed, 0);
+            }
+
             if (workspace.Status != ScratchWorkspaceStatusEnum.Ready || String.IsNullOrEmpty(workspace.Path))
             {
                 await CheckTenantStorageAsync(workspace.TenantId, token).ConfigureAwait(false);

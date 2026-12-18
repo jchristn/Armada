@@ -384,6 +384,7 @@ namespace Armada.Core.Services
             // Who does each stage is decided before anything is written, so an employee that cannot take the work creates
             // nothing. The stages of a multi-stage pipeline decide their own employees.
             StageEmployeeResolver employees = new StageEmployeeResolver(_Database);
+            string? dispatcherId = caller != null && Armada.Core.Authorization.CallerKinds.IsRun(caller) ? caller.EmployeeId : null;
             if (pipeline != null && pipeline.IsComposed)
                 await Armada.Core.Services.Routing.PipelineComposer.RequireRunnableAsync(employees, pipeline, vessel.TenantId, caller?.UserId ?? vessel.UserId, caller?.EmployeeId, token).ConfigureAwait(false);
             Dictionary<string, StageEmployeeResolution> resolved = new Dictionary<string, StageEmployeeResolution>(StringComparer.Ordinal);
@@ -400,19 +401,33 @@ namespace Armada.Core.Services
                         Employee = staged ? null : described.Employee,
                         Duty = staged ? null : described.Duty,
                         Stage = stage,
-                        DispatchingEmployeeId = caller != null && Armada.Core.Authorization.CallerKinds.IsRun(caller) ? caller.EmployeeId : null
+                        DispatchingEmployeeId = dispatcherId
                     }, token).ConfigureAwait(false);
                 }
             }
 
+            // A workspace request that cannot be met creates nothing either.
+            ScratchWorkspaceService scratch = new ScratchWorkspaceService(_Database, _Settings, _Logging);
+            foreach (MissionDescription described in missions.Where(m => m.Workspace != null))
+            {
+                await scratch.ValidateRequestAsync(new Mission(described.Title, described.Description)
+                {
+                    TenantId = vessel.TenantId, WorkspaceKind = described.WorkspaceKind, Workspace = described.Workspace, EmployeeId = resolved[EmployeeKey(described, stages[0], staged)].Employee?.Id
+                }, token).ConfigureAwait(false);
+            }
+
             // AG-6.15: missions with estimates or verifiers are plan slices, whoever wrote the plan. They pass the Plan
             // stage's validator and fit check before anything is written.
-            Dictionary<int, Employee> stageEmployees = new Dictionary<int, Employee>();
+            Dictionary<int, List<Employee>> stageEmployees = new Dictionary<int, List<Employee>>();
             for (int index = 0; index < missions.Count; index++)
             {
                 DutyEnum sliceDuty = missions[index].Duty ?? DutyEnum.Build;
                 StageEmployeeResolution? own = stages.Select(stage => resolved[EmployeeKey(missions[index], stage, staged)]).FirstOrDefault(r => !staged || r.Duty == sliceDuty);
-                if (own?.Employee != null) stageEmployees[index + 1] = own.Employee;
+                if (own?.Employee == null) continue;
+                // Others may stand for the work only when the duty found the employee, not when someone named it.
+                bool byDuty = own.Source == StageEmployeeSourceEnum.Subtree || own.Source == StageEmployeeSourceEnum.Shared;
+                stageEmployees[index + 1] = !byDuty ? new List<Employee> { own.Employee }
+                    : await employees.EnumerateConsideredAsync(vessel.TenantId, caller?.UserId ?? vessel.UserId, dispatcherId, sliceDuty, own.Employee, token).ConfigureAwait(false);
             }
             PlanFitReport? fit = await PlanFit.CheckDispatchAsync(caller, vessel, missions, stageEmployees, staged, token).ConfigureAwait(false);
             if (fit != null && !fit.Fits) throw new PlanDoesNotFitException(fit);
@@ -443,7 +458,6 @@ namespace Armada.Core.Services
                 await PersistVoyagePlaybooksAsync(voyage, playbooks, token).ConfigureAwait(false);
                 _Logging.Info(_Header + "creating voyage " + voyage.Id + ": " + voyage.Title + (pipeline != null ? " (pipeline: " + pipeline.Name + ")" : ""));
 
-                ScratchWorkspaceService scratch = new ScratchWorkspaceService(_Database, _Settings, _Logging);
                 Dictionary<int, Mission> roots = new Dictionary<int, Mission>();
                 List<Mission> chain = new List<Mission>();
                 List<Mission> firstStages = new List<Mission>();
@@ -474,10 +488,10 @@ namespace Armada.Core.Services
                         SliceFit? slice = fit?.Slices.FirstOrDefault(f => f.Slice == index + 1);
                         mission.TenantId = voyage.TenantId;
                         mission.UserId = voyage.UserId;
-                        if (slice != null && staged && slice.EmployeeNamed && DutyResolver.Of(mission) == slice.Duty)
+                        if (slice != null && (staged && slice.EmployeeNamed || slice.EmployeeFromEnvelope) && DutyResolver.Of(mission) == slice.Duty)
                         {
                             await assigner.ApplyAsync(mission, slice, token).ConfigureAwait(false);
-                            mission.Title = "[" + mission.EmployeeName + "] " + baseTitle;
+                            if (staged) mission.Title = "[" + mission.EmployeeName + "] " + baseTitle;
                         }
                         if (slice != null && DutyResolver.Of(mission) == slice.Duty) sliceMissions.TryAdd(index, mission);
                         if (slice != null && !first && await assigner.ApplyVerifierAsync(mission, slice, token).ConfigureAwait(false))
@@ -492,13 +506,10 @@ namespace Armada.Core.Services
                         terms.ApplyTo(mission);
                         mission.Mode = md.Mode;
                         mission.WorkspaceKind = md.WorkspaceKind;
-                        if (first)
-                        {
-                            mission.Workspace = md.Workspace;
-                            await scratch.ValidateRequestAsync(mission, token).ConfigureAwait(false);
-                        }
+                        if (first) mission.Workspace = md.Workspace;
                         WorkspaceKindDefaults.Settle(mission);
-                        mission.Tier = md.Tier;
+                        // AG-6.4: a slice that names no tier and no captain goes to the lowest tier whose envelope fits it.
+                        mission.Tier = md.Tier ?? (slice != null && slice.TierFromEnvelope && DutyResolver.Of(mission) == slice.Duty ? slice.Tier : null);
                         if (stage != null)
                         {
                             mission.RequiresReview = stage.RequiresReview;

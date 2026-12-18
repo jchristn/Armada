@@ -14,7 +14,7 @@ namespace Armada.Core.Models
         public string Code { get; set; } = StorageLimitExceededException.ErrorCode;
 
         /// <summary>
-        /// Which limit: Artifact, Lineage, TenantArtifacts or TenantScratch.
+        /// Which limit: Artifact, Lineage, TenantArtifacts, TenantScratch or ScratchWorkspace.
         /// </summary>
         public string Limit { get; set; } = String.Empty;
 

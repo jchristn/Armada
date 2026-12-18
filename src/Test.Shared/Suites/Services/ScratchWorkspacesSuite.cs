@@ -206,6 +206,15 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("TenantScratch", refused.Limit);
                 AssertEqual(100L, refused.UsedBytes);
             }
+
+            await f.Db.Driver.Tenants.UpsertEntitlementsAsync(new TenantEntitlements { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+            Mission later = await f.MissionAsync(m => m.DependsOnMissionId = first.Id).ConfigureAwait(false);
+            workspace = (await f.Db.Driver.ScratchWorkspaces.ReadByMissionAsync(first.Id).ConfigureAwait(false))!;
+            workspace.MaxBytes = 50;
+            await f.Db.Driver.ScratchWorkspaces.UpdateAsync(workspace).ConfigureAwait(false);
+            await AssertThrowsAsync<StorageLimitExceededException>(() => f.Service.PrepareAsync(later, null), "over its own cap").ConfigureAwait(false);
+            File.Delete(Path.Combine(workspace.Path!, "big.txt"));
+            AssertEqual(workspace.Id, (await f.Service.PrepareAsync(later, null).ConfigureAwait(false)).Id, "taken again once files are removed");
         }
 
         private static async Task HostedAsync()
