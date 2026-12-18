@@ -214,8 +214,17 @@ namespace Test.Shared.Suites.Services
                 await UntilIdleAsync(h, thread).ConfigureAwait(false);
                 AssertTrue(h.Runner.Calls.Single().Captain!.Id != antigravity.Id, "never a runtime whose calls cannot be held");
 
-                await h.Threads.UpdateConversationAsync(owner, thread.Id, new ConversationUpdateRequest { CaptainId = antigravity.Id }).ConfigureAwait(false);
-                AssertEqual(409, (await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "again" }).ConfigureAwait(false)).StatusCode);
+                bool refused = false;
+                try
+                {
+                    await h.Threads.UpdateConversationAsync(owner, thread.Id, new ConversationUpdateRequest { CaptainId = antigravity.Id }).ConfigureAwait(false);
+                }
+                catch (ArgumentException)
+                {
+                    refused = true;
+                }
+
+                AssertTrue(refused, "choosing a runtime whose calls cannot be held is refused when it is chosen");
             }));
 
             cases.Add(CaseAsync("prompt_has_the_organization", "A turn reads the executive's own instructions, its team, its objectives, what waits for an answer and what is frozen", async () =>
