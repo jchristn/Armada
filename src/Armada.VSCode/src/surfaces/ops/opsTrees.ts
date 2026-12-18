@@ -21,6 +21,8 @@ const LOGIN_TOOLTIP = {
 import { captainLook, elapsed, humanize, inboxLook, mergeLook, missionLook, StatusLook, voyageLook } from './presentation';
 import { BLOCKER_REASON_LABEL } from '@dashboard/lib/voyageBlockers';
 import { inboxDetail, inboxTitle } from './inboxWords';
+import { REQUEST_TEXT } from '../organization/organizationText';
+import { requestKind } from '../organization/orgRequests';
 
 /** View ids (package.json contributes.views.armada). */
 export const OPS_VIEW_IDS = {
@@ -485,12 +487,14 @@ function mergeItem(entry: MergeEntry, idPrefix: string, store: OpsStore, now: Da
 }
 
 function inboxItem(entry: InboxItem, index: number, idPrefix: string, now: Date): vscode.TreeItem {
+  const request = requestKind(entry);
   const item = new vscode.TreeItem(inboxTitle(entry), vscode.TreeItemCollapsibleState.None);
   item.id = `${idPrefix}:inbox:${entry.kind}:${entry.entityId ?? index}`;
-  item.iconPath = themeIcon(inboxLook(entry.severity));
-  item.description = [entry.entityName ?? undefined, entry.expiresUtc ? `expires ${formatAge(entry.expiresUtc, now)}` : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
+  // A hire or retune request says so first; opening it shows the proposed definition or the diff.
+  item.iconPath = request ? new vscode.ThemeIcon(request === 'hire' ? 'person-add' : 'edit', new vscode.ThemeColor('list.warningForeground')) : themeIcon(inboxLook(entry.severity));
+  item.description = [request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName ?? undefined, entry.expiresUtc ? `expires ${formatAge(entry.expiresUtc, now)}` : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
   item.tooltip = md([`$(${inboxLook(entry.severity).icon}) **${escapeMd(inboxTitle(entry))}**`, escapeMd(inboxDetail(entry)), entry.entityId && code(entry.entityId)]);
-  item.contextValue = `armadaInbox armadaInbox.${entry.kind}${entry.entityType ? ` armadaInbox.entity.${entry.entityType}` : ''}${entry.id ? ' armadaInbox.answerable' : ''}`;
+  item.contextValue = `armadaInbox armadaInbox.${entry.kind}${entry.entityType ? ` armadaInbox.entity.${entry.entityType}` : ''}${entry.id ? ' armadaInbox.answerable' : ''}${request ? ` armadaInbox.request.${request}` : ''}`;
   item.command = { command: OPEN_INBOX_ITEM_COMMAND, title: 'Open', arguments: [entry] };
   return item;
 }

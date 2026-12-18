@@ -35,6 +35,7 @@ import { captainTargetFields, describePreview, targetFromForm } from './captainT
 import { ALERT_ACTIONS } from '../organization/organizationText';
 import { readGitRemoteUrls, sameRepository } from '../../util/repoUrl';
 import { openAsPage } from '../dashboard/pageRouting';
+import { requestKind, reviewRequest } from '../organization/orgRequests';
 import { DetailKind, DetailPanelManager } from './detailPanels';
 import { FormField, showForm } from './formPanel';
 import { openArmadaDocument } from './opsDocuments';
@@ -220,9 +221,20 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
   });
 
   // Needs You
+  register('armada.inbox.review', async (arg) => {
+    const item = inboxItemFrom(arg);
+    if (!item) return;
+    if (await reviewRequest(item)) void store.refresh('inbox');
+    else await vscode.commands.executeCommand('armada.inbox.open', item);
+  });
   register('armada.inbox.open', async (arg) => {
     const item = inboxItemFrom(arg);
     if (!item) return;
+    // A hire or retune request: the proposed definition or the diff, then the decision.
+    if (requestKind(item) && (await reviewRequest(item))) {
+      void store.refresh('inbox');
+      return;
+    }
     // The page where the item is acted on (a mission's review, a CLI permission request, a model alert, ...).
     if (item.href && openAsPage(item.href)) return;
     if (item.kind === 'cli_permission' && item.cliPermission) {
@@ -368,7 +380,7 @@ async function decideCliPermission(item: InboxItem): Promise<void> {
 }
 
 /** The vessel whose repository is open in the workspace, if any. */
-function workspaceVessel(vessels: Vessel[]): Vessel | undefined {
+export function workspaceVessel(vessels: Vessel[]): Vessel | undefined {
   for (const folder of vscode.workspace.workspaceFolders ?? []) {
     const remotes = readGitRemoteUrls(folder.uri.fsPath);
     const match = vessels.find((v) => remotes.some((r) => sameRepository(r, v.repoUrl)) || (v.localPath && folder.uri.fsPath === v.localPath));

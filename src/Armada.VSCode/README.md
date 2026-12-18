@@ -27,7 +27,12 @@ background, appears while work is frozen (click it for the freezes and who can r
   without asking, how often such requests were approved and denied, and where to take it back, then asks to confirm;
   the Admiral may ask for your password again) and **Snooze...** (one hour, four hours, until tomorrow, a week). Deny
   asks for an optional reason the employee reads. When the connection breaks before the Admiral confirms an answer,
-  the extension reads the request again and says whether the answer arrived.
+  the extension reads the request again and says whether the answer arrived. A hire request (an employee hiring past
+  its limits) and a retune request (an employee changing another's definition without the authority to) are marked as
+  such. Opening one, or **Review Request...** in its menu, shows the proposed definition or the diff of each changed
+  field with the employee's reason, then asks: **Approve**, **Edit, Then Approve...** (a hire only: change its name,
+  title, duties, manager or instructions first), **Deny...** with a reason the employee reads, or open the
+  conversation it came from.
 - **Executives**: a chat with an executive, as on the dashboard: the header names the executive (with **Frozen** while
   its work is held) and opens a picker of the executives, a page at a time, with **New executive** (the dashboard's
   create page); another executive starts a new conversation. The info button opens the executive's desk. Your
@@ -51,11 +56,28 @@ background, appears while work is frozen (click it for the freezes and who can r
   archived conversations, and refreshes.
 - **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
   work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
-  what each one means. Click an employee to open its page; right-click to edit it, retire it, or pick from **Employee
-  Actions...** (its duties and revisions, rolling back to a revision, everyone below it, which captains its priorities
-  match now, its prompt for a project profile). The title bar adds an employee and refreshes; the view follows
-  changes live. Retired employees are not shown. Retiring keeps the record, its revisions and its history, and its name
-  stays taken; its direct reports move to the employee you name, or to its manager. Built-in employees cannot be retired.
+  what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
+  employee, a manager at its span limit); a row with advice counts it. Click an employee to open its page in an editor
+  tab; right-click to talk with it, hire under it, move it, retune it, see its trials, edit it, retire it, or pick from
+  **Employee Actions...** (its duties and revisions, rolling back to a revision, everyone below it, which captains its
+  priorities match now, its prompt for a project profile). The title bar hires, adds an employee and refreshes; the
+  view follows changes live. Retired employees are not shown. Retiring keeps the record, its revisions and its history,
+  and its name stays taken; its direct reports move to the employee you name, or to its manager. Built-in employees
+  cannot be retired or retuned.
+  - **Hire an Employee...**: a form with a name, title, template (a job description to start from), duties, manager,
+    instructions and reason. While you fill it in, a line under the fields says what the hire would do: hired now, a
+    hire request that waits for approval, or refused, and which authority would be cut down.
+  - **Move Employee To...**: pick the new manager, or none for an employee that answers to a person. Before anything
+    moves, a confirmation says how many employees move with it and which authority it would lose. A move the Admiral
+    refuses (a cycle, for example) says why and changes nothing.
+  - **Retune Employee...**: new duties, new or additional instructions, a reason (required), and whether to try it
+    first as a trial on a share of real missions or a shadow run that replays finished missions read only. The line
+    under the fields says what it would do. Each retune is a new revision with a diff and your reason, and can be
+    rolled back.
+  - **Employee Trials...**: its trials and shadow runs with their counts; a running one can be stopped, which rolls its
+    revision back.
+  - **Talk With Employee...**: opens a conversation with any employee, on the vessel whose repository is open in this
+    window, so it reads that repository.
 - **Manage**: the dashboard's navigation as a table of contents. Armada Overview, then the dashboard's hubs in its
   order (Operations: Needs You, Dispatch, Fleet Actions, Missions, Activity; Build: Organization, Vessels,
   Captains, Delivery;
@@ -78,7 +100,9 @@ and actions as the browser, following the VS Code theme.
 - **Needs You**: every item waiting for you, each with the button that acts on it (approve or deny a review, answer a
   CLI permission request, act on a model alert, open the failure).
 - **Dispatch**, **Create Voyage** and **Plan on a Vessel**: vessel, pipeline, captain and Harbor pickers, each with a link to
-  manage what it offers; the backlog form picks its vessel.
+  manage what it offers; the backlog form picks its vessel. **Plan on a Vessel** opens a conversation with your
+  executive on the vessel (planning sessions are gone in 2.0.0); the vessel whose repository is open in this window is
+  chosen first.
 - **Activity**: All Activity over the last hour, day, week or month (or all time), API Requests with its chart,
   Events, Signals, the Token Usage heatmap, Captain Usage and Concurrency.
 - **Organization**: the Org Chart and Employees. An employee's page opens from either, from its `emp_` id, or from the
@@ -299,6 +323,11 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Edit Employee... | Pick an employee and edit it |
 | Armada: Employee Actions... | Duties, revisions, roll back, everyone below, priority and prompt previews, retire |
 | Armada: Retire Employee... | Retire an employee after a confirmation, and say who takes over its direct reports |
+| Armada: Hire an Employee... | The hire form, with a preview of what the hire would do |
+| Armada: Move Employee To... | Move an employee under another manager after showing the authority it would lose |
+| Armada: Retune Employee... | Change an employee's duties or instructions as a new revision, optionally tried first |
+| Armada: Employee Trials... | An employee's trials and shadow runs; stop a running one |
+| Armada: Talk With Employee... | A conversation with any employee on the vessel open in this window |
 | Armada: Refresh Organization | Read the organization again |
 | Armada: Process Merge Queue | Land everything queued |
 | Armada: Refresh | Reload the Armada views |

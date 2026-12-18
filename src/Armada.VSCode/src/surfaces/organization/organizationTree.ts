@@ -1,17 +1,19 @@
 /*
- * The Organization view: every employee under its manager, read-only. An employee whose manager the caller may not see
- * stands at the top. A row shows the employee's title and duties (the kinds of work it may be given), opens the
- * employee's page on click, and offers the employee commands in its menu. The tree reloads on employee.changed.
+ * The Organization view: every employee under its manager. An employee whose manager the caller may not see stands at
+ * the top. A row shows the employee's title and duties (the kinds of work it may be given), who hired it, and the
+ * organization's advice about it; it opens the employee's page in an editor tab on click, and offers the employee
+ * commands in its menu (hire under it, move, retune, trials, talk, retire: orgChanges.ts). The tree reloads on
+ * employee.changed.
  */
 
 import * as vscode from 'vscode';
-import { getEmployeeByName, getOrganizationTree } from 'armada-ai-client';
+import { getEmployeeByName, getOrganizationAdvice, getOrganizationTree } from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
-import type { Employee, OrganizationTreeNode } from 'armada-ai-client/types/models';
+import type { Employee, OrganizationAdvice, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { employeeActionIndex, employeeDescription, listEmployees } from './employeeSpec';
-import { dutyLine, EMPLOYEE_TEXT, TREE_TEXT } from './organizationText';
+import { CHANGE_TEXT, dutyLine, EMPLOYEE_TEXT, TREE_TEXT } from './organizationText';
 
 /** View id (package.json contributes.views.armada). */
 export const ORGANIZATION_VIEW_ID = 'armadaOrganization';
@@ -31,12 +33,27 @@ function escapeMarkdown(text: string): string {
   return text.replace(/[\\`*_{}[\]()#+\-.!|<>]/g, (c) => `\\${c}`);
 }
 
+/** What a row says beyond the employee itself: who hired it and the advice about it. */
+export interface EmployeeRowExtras {
+  /** Name of the employee that hired it, when the caller can see it. */
+  hiredBy?: string;
+  advice?: OrganizationAdvice[];
+}
+
+/** Who made an employee and when ("Hired by VP of Product", "Created by a person"). */
+export function provenance(employee: Pick<Employee, 'createdByEmployeeId' | 'createdByUserId' | 'createdUtc'>, hiredBy?: string): string {
+  const who = employee.createdByEmployeeId ? (hiredBy ? tf(CHANGE_TEXT.hiredBy, { name: hiredBy }) : '') : employee.createdByUserId ? t(CHANGE_TEXT.createdByPerson) : '';
+  const when = employee.createdUtc ? tf(CHANGE_TEXT.since, { date: new Date(employee.createdUtc).toLocaleDateString() }) : '';
+  return [who, when].filter(Boolean).join(' \u00b7 ');
+}
+
 /** The tree item for an employee. Pure, for tests. */
-export function employeeItem(node: OrganizationTreeNode, managerName?: string): vscode.TreeItem {
+export function employeeItem(node: OrganizationTreeNode, managerName?: string, extras: EmployeeRowExtras = {}): vscode.TreeItem {
   const employee = node.employee;
+  const advice = extras.advice ?? [];
   const item = new vscode.TreeItem(employee.name, node.reports.length ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.None);
   item.id = `employee:${employee.id}`;
-  item.description = employeeDescription({ title: employee.title, duties: employee.duties, status: employee.status });
+  item.description = [employeeDescription({ title: employee.title, duties: employee.duties, status: employee.status }), advice.length ? tf(CHANGE_TEXT.adviceCount, { count: advice.length }) : ''].filter(Boolean).join(' \u00b7 ');
   item.iconPath = employee.status === 'Frozen'
     ? new vscode.ThemeIcon('debug-pause', new vscode.ThemeColor('list.warningForeground'))
     : new vscode.ThemeIcon(employee.status === 'Retired' ? 'circle-slash' : employee.hasOffice ? 'briefcase' : 'account');
@@ -47,6 +64,8 @@ export function employeeItem(node: OrganizationTreeNode, managerName?: string): 
     managerName ? escapeMarkdown(tf(TREE_TEXT.reportsTo, { name: managerName })) : employee.parentEmployeeId ? '' : t(TREE_TEXT.root),
     node.reports.length ? tf(TREE_TEXT.reports, { count: node.reports.length }) : '',
     employee.shared ? t(TREE_TEXT.shared) : '',
+    escapeMarkdown(provenance(employee, extras.hiredBy)),
+    advice.length ? `${t(CHANGE_TEXT.advice)}:\n${advice.map((a) => `- ${escapeMarkdown(a.message)} ${escapeMarkdown(a.suggestion)}`).join('\n')}` : '',
   ].filter(Boolean).join('\n\n'));
   item.contextValue = `armadaEmployee armadaEmployee.${employee.status.toLowerCase()}${employee.isBuiltIn ? ' armadaEmployee.builtIn' : ' armadaEmployee.own'}`;
   item.command = { command: 'armada.employee.open', title: t('Open'), arguments: [employee.id] };
@@ -58,6 +77,8 @@ export class OrganizationTreeProvider implements vscode.TreeDataProvider<Organiz
   private readonly _IsConnected: () => boolean;
   private readonly _OnDidChange = new vscode.EventEmitter<OrganizationNode | undefined>();
   private _Roots: OrganizationNode[] = [];
+  private _Names = new Map<string, string>();
+  private _Advice = new Map<string, OrganizationAdvice[]>();
   private _Loaded = false;
   private _Error: string | undefined;
   private _Loading: Promise<void> | undefined;
@@ -123,7 +144,11 @@ export class OrganizationTreeProvider implements vscode.TreeDataProvider<Organiz
   }
 
   public getTreeItem(element: OrganizationNode): vscode.TreeItem {
-    if (element.orgKind === 'employee') return employeeItem(element.node, element.parent?.orgKind === 'employee' ? element.parent.node.employee.name : undefined);
+    if (element.orgKind === 'employee') {
+      const employee = element.node.employee;
+      const hiredBy = employee.createdByEmployeeId ? this._Names.get(employee.createdByEmployeeId) : undefined;
+      return employeeItem(element.node, element.parent?.orgKind === 'employee' ? element.parent.node.employee.name : undefined, { hiredBy, advice: this._Advice.get(employee.id) });
+    }
     const item = new vscode.TreeItem(element.label, vscode.TreeItemCollapsibleState.None);
     item.id = `employee:message:${element.icon}`;
     item.iconPath = new vscode.ThemeIcon(element.icon);
@@ -146,8 +171,20 @@ export class OrganizationTreeProvider implements vscode.TreeDataProvider<Organiz
     do {
       this._Stale = false;
       try {
-        const trees = await fetchAllPages((page) => getOrganizationTree(page), { maxResults: PAGE_SIZE });
+        const [trees, advice] = await Promise.all([
+          fetchAllPages((page) => getOrganizationTree(page), { maxResults: PAGE_SIZE }),
+          // Advice is a hint on the rows: a server or a role that cannot read it still shows the tree.
+          getOrganizationAdvice({ maxResults: PAGE_SIZE }).then((p) => p.objects ?? []).catch((): OrganizationAdvice[] => []),
+        ]);
         this._Roots = trees.objects.map((node) => ({ orgKind: 'employee', node }));
+        this._Names = new Map();
+        const visit = (node: OrganizationTreeNode): void => {
+          this._Names.set(node.employee.id, node.employee.name);
+          node.reports.forEach(visit);
+        };
+        trees.objects.forEach(visit);
+        this._Advice = new Map();
+        for (const a of advice) this._Advice.set(a.employeeId, [...(this._Advice.get(a.employeeId) ?? []), a]);
         this._Error = undefined;
       } catch (err) {
         this._Error = describeError(err);
@@ -158,8 +195,8 @@ export class OrganizationTreeProvider implements vscode.TreeDataProvider<Organiz
   }
 }
 
-/** The employee a command was given: a row of the view, an id (emp_...) or a name. */
-async function resolveEmployee(arg: unknown): Promise<string | undefined> {
+/** The employee a command was given: a row of the view, an id (emp_...) or a name; asks when it was given none. */
+export async function resolveEmployee(arg: unknown): Promise<string | undefined> {
   if (arg && typeof arg === 'object' && (arg as OrganizationNode).orgKind === 'employee') return (arg as Extract<OrganizationNode, { orgKind: 'employee' }>).node.employee.id;
   if (typeof arg === 'string' && arg) {
     if (arg.startsWith('emp_')) return arg;

@@ -79,7 +79,7 @@ describe('organization view', () => {
     const first = tree.getChildren();
     tree.refreshIfLoaded();
     await first;
-    assert.strictEqual(mock.requests.length, 2);
+    assert.strictEqual(mock.calls('GET', '/api/v1/organization/tree').length, 2);
   });
 
   it('opens an employee by row, id or name, and says when there is none of that name', async () => {

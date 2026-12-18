@@ -1,7 +1,7 @@
 /*
  * Employees as a record kind (resources/resourceSpec.ts): their list, page, create and edit forms, and the actions
  * beyond them: duties, revisions and rollback, everyone below an employee, the previews of who would run its work and
- * of its prompt, and retiring. An employee is retired and never deleted, so the kind offers no Delete.
+ * of its prompt, retiring, and the organization changes of orgChanges.ts (talk, hire under it, move, retune, trials). An employee is retired and never deleted, so the kind offers no Delete.
  */
 
 import * as vscode from 'vscode';
@@ -12,7 +12,7 @@ import { t, tf } from '../../i18n';
 import { STRATEGY_TEXT } from '../ops/captainTargets';
 import { pickCliPolicy } from '../resources/cliPolicyPicker';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from '../resources/resourceSpec';
-import { DUTY_TEXT, dutyLine, dutyName, EMPLOYEE_TEXT, TREE_TEXT } from './organizationText';
+import { CHANGE_TEXT, DUTY_TEXT, dutyLine, dutyName, EMPLOYEE_TEXT, TREE_TEXT } from './organizationText';
 
 /** What PUT /api/v1/employees/{id} takes; the rest of the record is the server's. */
 const EDITABLE = [
@@ -188,6 +188,12 @@ export function employeeSpec(): ResourceSpec {
       { label: EMPLOYEE_TEXT.previewPriorities, when: active, showResult: EMPLOYEE_TEXT.captainPriorities, run: (r) => api.previewEmployeePriorities({ employee: id(r) }) },
       { label: EMPLOYEE_TEXT.previewPrompt, showResult: EMPLOYEE_TEXT.prompt, run: previewPrompt },
       { label: EMPLOYEE_TEXT.retire, when: (r) => active(r) && r.isBuiltIn !== true, run: retire },
+      // The organization changes (orgChanges.ts), also offered here for the employee's page and Employee Actions.
+      { label: CHANGE_TEXT.talkAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.talk', id(r)) },
+      { label: CHANGE_TEXT.hireAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.hire', id(r)) },
+      { label: CHANGE_TEXT.moveAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.move', id(r)) },
+      { label: CHANGE_TEXT.retuneAction, when: (r) => active(r) && r.isBuiltIn !== true, run: async (r) => vscode.commands.executeCommand('armada.employee.retune', id(r)) },
+      { label: CHANGE_TEXT.trialsAction, run: async (r) => vscode.commands.executeCommand('armada.employee.trials', id(r)) },
     ],
     route: (record) => `/employees/${encodeURIComponent(id(record))}`,
   };

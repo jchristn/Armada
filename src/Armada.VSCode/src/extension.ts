@@ -29,7 +29,7 @@ import { registerLocalCommands, watchNeedsYou } from './surfaces/ops/localComman
 import { registerLoginCommands } from './surfaces/ops/loginCommands';
 import { registerVesselWorkspace } from './surfaces/workspace/vesselFileSystem';
 import { ARMADA_DOCUMENT_SCHEME, ArmadaDocumentProvider } from './surfaces/ops/opsDocuments';
-import { registerOpsCommands } from './surfaces/ops/opsCommands';
+import { registerOpsCommands, workspaceVessel } from './surfaces/ops/opsCommands';
 import { OpsStatusBar } from './surfaces/ops/opsStatusBar';
 import { OpsStore } from './surfaces/ops/opsStore';
 import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, MissionsTreeProvider, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, OPS_VIEW_IDS, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
@@ -37,6 +37,7 @@ import { answerProposal, ProposalAnswer } from './surfaces/ask/proposalAnswers';
 import { OPEN_EXECUTIVE_COMMAND } from './surfaces/dashboard/protocol';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from './surfaces/nav/navLayout';
 import { isNavNode, NAV_REVEAL_COMMAND, NAV_VIEW_ID, navPages, NavTreeProvider } from './surfaces/nav/navTree';
+import { registerOrgChanges } from './surfaces/organization/orgChanges';
 import { EMPLOYEE_EVENT, OrganizationTreeProvider, registerOrganization } from './surfaces/organization/organizationTree';
 import { registerConversations } from './surfaces/ask/conversationsTree';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
@@ -209,8 +210,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   let navCount = 0;
   // Organization: every employee under its manager, reloaded when one changes or the live connection was down.
   context.subscriptions.push(...registerOrganization(organization, async () => connection.connected || connection.connect({ interactive: true })));
+  // Hiring, moving, retuning, trials, and talking with any employee on the vessel open in this window.
+  context.subscriptions.push(...registerOrgChanges({
+    requireConnected: async () => connection.connected || connection.connect({ interactive: true }),
+    openConversation: async (request) => {
+      const conversation = await createConversation({ title: request.title, employeeId: request.employeeId, vesselId: request.vesselId ?? null });
+      await askView.openConversation(conversation.id);
+    },
+    workspaceVesselId: async () => {
+      if (ops.state('fleet') !== 'ready') await ops.refresh('fleet');
+      return workspaceVessel(ops.vessels)?.id;
+    },
+    onChanged: () => organization.refreshIfLoaded(),
+  }));
   context.subscriptions.push(bus.onPoll(() => organization.refreshIfLoaded()), bus.subscribe((event) => {
-    if (event.type === EMPLOYEE_EVENT) organization.refreshIfLoaded();
+    // employee.changed, and from 2.0.0 also employee.hired, employee.retuned and employee.moved.
+    if (event.type === EMPLOYEE_EVENT || event.type.startsWith('employee.')) organization.refreshIfLoaded();
   }));
   context.subscriptions.push(nav, navView, connection.onDidChange(() => nav.refresh()), ops.onDidChange(() => {
     navView.badge = opsTrees.needsYou.badge();

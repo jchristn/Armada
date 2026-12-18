@@ -1066,9 +1066,9 @@
     {
       "kind": "api",
       "key": "approveHireRequest",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.inbox.review",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
@@ -1962,9 +1962,9 @@
     {
       "kind": "api",
       "key": "denyHireRequest",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.inbox.review",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
@@ -2226,9 +2226,9 @@
     {
       "kind": "api",
       "key": "enumerateEmployeeTemplates",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.hire",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
@@ -2498,9 +2498,9 @@
     {
       "kind": "api",
       "key": "enumerateTrials",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.trials",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -3058,9 +3058,9 @@
     {
       "kind": "api",
       "key": "getHireRequest",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.inbox.review",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
@@ -3274,9 +3274,9 @@
     {
       "kind": "api",
       "key": "getOrganizationAdvice",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaOrganization",
+      "milestone": "V5",
       "notes": "Employees and the organization (2.0.0)"
     },
     {
@@ -3826,9 +3826,9 @@
     {
       "kind": "api",
       "key": "hireEmployee",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.hire",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
@@ -4514,9 +4514,9 @@
     {
       "kind": "api",
       "key": "moveEmployee",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.move",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -4602,9 +4602,9 @@
     {
       "kind": "api",
       "key": "previewHire",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.hire",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
@@ -4626,9 +4626,9 @@
     {
       "kind": "api",
       "key": "previewMove",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.move",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -4642,9 +4642,9 @@
     {
       "kind": "api",
       "key": "previewRetune",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.retune",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -4946,9 +4946,9 @@
     {
       "kind": "api",
       "key": "retuneEmployee",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.retune",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -5250,9 +5250,9 @@
     {
       "kind": "api",
       "key": "stopTrial",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.trials",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {

@@ -16,6 +16,7 @@ import { formatAge } from '../../util/format';
 import { DetailField, DetailListItem, DetailPage, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
 import { statusTone } from './detailPages';
 import { showForm } from './formPanel';
+import { workspaceVessel } from './opsCommands';
 import { ACTIVE_MISSION_STATUSES, OpsStore, REVIEW_MISSION_STATUSES } from './opsStore';
 import { elapsed, humanize } from './presentation';
 import { costTotalField, usageCostSections } from './usageCost';
@@ -181,7 +182,8 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
       intro: 'Opens a conversation with your executive on the vessel. It reads the repository, proposes a plan, and dispatches it when you say so.',
       submitLabel: 'Open Conversation',
       fields: [
-        { key: 'vesselId', label: 'Vessel', type: 'select', required: true, options: store.vessels.map((v) => ({ value: v.id, label: v.name })) },
+        // The vessel of the repository open in this window comes first.
+        { key: 'vesselId', label: 'Vessel', type: 'select', required: true, value: workspaceVessel(store.vessels)?.id, options: store.vessels.map((v) => ({ value: v.id, label: v.name })) },
         { key: 'title', label: 'Title', type: 'text', placeholder: 'What are you planning?' },
         { key: 'prompt', label: 'First message', type: 'textarea', placeholder: 'Describe the work to plan.' },
       ],
