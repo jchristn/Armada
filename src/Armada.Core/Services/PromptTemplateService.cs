@@ -491,8 +491,8 @@ namespace Armada.Core.Services
                     string name = MissionPromptBuilder.GetEmployeeVariantTemplateName(employeeTemplateName, variant);
                     PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(name, token).ConfigureAwait(false);
                     if (existing == null || !existing.IsBuiltIn) continue;
-                    string stored = NormalizeLineEndings(existing.Content);
-                    if (!previous.Any(p => NormalizeLineEndings(p) == stored)) continue;
+                    string stored = UntouchedForm(existing.Content);
+                    if (!previous.Any(p => UntouchedForm(p) == stored)) continue;
                     existing.Content = _EmbeddedDefaults.TryGetValue(name, out EmbeddedTemplate? embedded) ? embedded.Content : current;
                     existing.LastUpdateUtc = DateTime.UtcNow;
                     await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
@@ -571,8 +571,8 @@ namespace Armada.Core.Services
                 if (!current.Contains(EmployeeDirectoryPlaceholder, StringComparison.Ordinal)) continue;
                 PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(entry.Key, token).ConfigureAwait(false);
                 if (existing == null || !existing.IsBuiltIn) continue;
-                string stored = NormalizeLineEndings(existing.Content).TrimEnd('\n');
-                if (stored != NormalizeLineEndings(current.Replace(EmployeeDirectoryPlaceholder, String.Empty)).TrimEnd('\n')) continue;
+                if (existing.Content.Contains(EmployeeDirectoryPlaceholder, StringComparison.Ordinal)) continue;
+                if (UntouchedForm(existing.Content) != UntouchedForm(current)) continue;
                 existing.Content = current;
                 existing.LastUpdateUtc = DateTime.UtcNow;
                 await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
@@ -655,9 +655,9 @@ namespace Armada.Core.Services
                     shippedVersions.Add(brief);
                     shippedVersions.Add(ShippedEmployeeContent(previous.Key, brief));
                 }
-                string stored = NormalizeLineEndings(existing.Content);
-                if (stored == NormalizeLineEndings(_EmbeddedDefaults[previous.Key].Content)) continue;
-                if (!shippedVersions.Any(shipped => stored == NormalizeLineEndings(shipped))) continue;
+                if (NormalizeLineEndings(existing.Content) == NormalizeLineEndings(_EmbeddedDefaults[previous.Key].Content)) continue;
+                string stored = UntouchedForm(existing.Content);
+                if (!shippedVersions.Any(shipped => stored == UntouchedForm(shipped))) continue;
                 existing.Content = _EmbeddedDefaults[previous.Key].Content;
                 existing.LastUpdateUtc = DateTime.UtcNow;
                 await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
@@ -850,6 +850,12 @@ namespace Armada.Core.Services
             await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
             _Logging.Info(_Header + "template 'agent.launch_prompt' is no longer built in and nothing reads it; your edited copy was kept");
         }
+
+        // How an employee template is compared with an earlier default: the {EmployeeDirectory} placeholder (AG-3.9) and
+        // trailing white space do not count, so a copy untouched since any earlier default, before or after the placeholder
+        // arrived, is recognized by every upgrade, and the upgrades compose in one start.
+        private static string UntouchedForm(string? value)
+            => NormalizeLineEndings(value).Replace(EmployeeDirectoryPlaceholder, String.Empty, StringComparison.Ordinal).TrimEnd();
 
         private static string NormalizeLineEndings(string? value)
         {

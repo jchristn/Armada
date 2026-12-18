@@ -259,13 +259,54 @@ namespace Test.Shared.Suites.Services
                     PromptTemplate row = (await db.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                     string current = row.Content;
                     row.Content = name == "executive.system" ? PromptTemplateService.AskSystemLastDefault.Replace("\n" + UntrustedContent.AskSection, String.Empty, StringComparison.Ordinal)
-                        : name.EndsWith(".compact", StringComparison.Ordinal) || name.EndsWith(".lean", StringComparison.Ordinal) ? current.Replace("\n" + UntrustedContent.EmployeeGuidance, String.Empty, StringComparison.Ordinal)
-                        : current.Replace(" " + UntrustedContent.EmployeeGuidance, String.Empty, StringComparison.Ordinal);
+                        : OlderDefault(name, false);
                     AssertFalse(UntrustedContent.HasGuidance(row.Content), name + " before");
                     await db.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
                     AssertEqual(current, (await db.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!.Content, name);
                 }
+            }));
+
+            cases.Add(Case("upgrades_compose", "A template untouched since the default before AG-2.28 or the one before AG-3.9 reaches today's default; an edited one is kept", TestTags.Positive, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                PromptTemplateService templates = new PromptTemplateService(db.Driver, BlackBoxTestKit.Logging());
+                await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                string[] names = { "employee.worker", "employee.judge", "employee.worker.compact", "employee.judge.compact", "employee.architect.lean" };
+                foreach (string name in names)
+                {
+                    PromptTemplate row = (await db.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
+                    string current = row.Content;
+                    AssertContains(EmployeeDirectoryService.PromptPlaceholder, current, name + " today");
+                    AssertTrue(UntrustedContent.HasGuidance(current), name + " today has the rule");
+                    string beforeRule = OlderDefault(name, false);
+                    string beforeDirectory = OlderDefault(name, true);
+                    AssertFalse(UntrustedContent.HasGuidance(beforeRule), name + " before AG-2.28");
+                    AssertTrue(UntrustedContent.HasGuidance(beforeDirectory), name + " before AG-3.9 has the rule");
+                    AssertFalse(beforeDirectory.Contains(EmployeeDirectoryService.PromptPlaceholder, StringComparison.Ordinal), name + " before AG-3.9");
+                    foreach (string older in new[] { beforeRule, beforeDirectory })
+                    {
+                        row.Content = older;
+                        await db.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                        await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                        row = (await db.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
+                        AssertEqual(current, row.Content, name + " from " + (older == beforeRule ? "before AG-2.28" : "before AG-3.9"));
+                    }
+
+                    // An edited copy of an older default is never rewritten; its prompt gets the rule and the section.
+                    row.Content = beforeRule + "\nMy own line.";
+                    await db.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                    await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                    AssertEqual(beforeRule + "\nMy own line.", (await db.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!.Content, name + " edited");
+                    string section = "\n\n" + EmployeeDirectoryService.PromptHeading + "\n- Manager: Ada";
+                    AssertContains(EmployeeDirectoryService.PromptHeading, EmployeeDirectoryService.EnsurePromptSection(row.Content, row.Content, section), name + " edited gets the section");
+                }
+
+                PromptTemplate worker = (await db.Driver.PromptTemplates.ReadByNameAsync("employee.worker").ConfigureAwait(false))!;
+                string instructions = await InstructionsAsync(db.Driver, true).ConfigureAwait(false);
+                AssertContains("My own line.", instructions);
+                AssertContains(UntrustedContent.Guidance, UntrustedContent.OutsideText(instructions), "the rule is added to the prompt, not the template");
+                AssertFalse(UntrustedContent.HasGuidance(worker.Content), "the edited template is unchanged");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Untrusted Content", cases: cases);
@@ -336,6 +377,18 @@ namespace Test.Shared.Suites.Services
                 ["mcp.mission_log"] = () => McpLogAsync("get_mission_log"),
                 ["mcp.captain_log"] = () => McpLogAsync("get_captain_log")
             };
+        }
+
+        // What an install stored for a template before AG-2.28 (no rule) or between AG-2.28 and AG-3.9 (the rule, no directory).
+        private static string OlderDefault(string name, bool withRule)
+        {
+            if (EmployeePromptImprovements.Briefs.TryGetValue(name, out string? brief))
+                return PromptTemplateService.ShippedEmployeeContent(name, withRule ? brief : EmployeePromptImprovements.OwnershipBriefs[name]);
+            PromptVariantEnum variant = name.EndsWith(".compact", StringComparison.Ordinal) ? PromptVariantEnum.Compact : PromptVariantEnum.Lean;
+            string employeeTemplateName = name.Substring(0, name.LastIndexOf('.'));
+            IReadOnlyList<string> previous = EmployeePromptVariants.GetPreviousContents(employeeTemplateName, variant);
+            if (!withRule) return previous.First(p => !UntrustedContent.HasGuidance(p));
+            return previous.FirstOrDefault(p => UntrustedContent.HasGuidance(p)) ?? EmployeePromptVariants.GetContent(employeeTemplateName, variant)!;
         }
 
         private static async Task<string> InstructionsAsync(DatabaseDriver db, bool seeded)
