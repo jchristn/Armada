@@ -35,6 +35,11 @@ namespace Armada.Core.Services
         public const string RecoveryAttempted = "captain.recovery_attempted";
 
         /// <summary>
+        /// The captain could not be started again, and the mission had already ended or moved on.
+        /// </summary>
+        public const string RecoveryAbandoned = "captain.recovery_abandoned";
+
+        /// <summary>
         /// The captain reported progress with a status line.
         /// </summary>
         public const string Progress = "captain.progress";

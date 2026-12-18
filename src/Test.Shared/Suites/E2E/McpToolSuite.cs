@@ -2080,6 +2080,11 @@ namespace Test.Shared.Suites.E2E
                 Mission transitioned = JsonHelper.Deserialize<Mission>(text);
                 AssertEqual(missionId, transitioned.Id, "mission id");
                 AssertEqual(MissionStatusEnum.Assigned, transitioned.Status, "mission status");
+                JsonElement listed = await CallToolAsync(mcpClient, sessionId, "enumerate", new { entityType = "events", missionId = missionId, eventType = "mission.status_changed" }).ConfigureAwait(false);
+                ArmadaEvent changed = JsonHelper.Deserialize<EnumerationResult<ArmadaEvent>>(GetToolResultText(listed)).Objects.Single();
+                AssertEqual("Mission " + missionId + " transitioned to Assigned", changed.Message, "the transition is an event");
+                AssertEqual(transitioned.TenantId, changed.TenantId, "which the people of the mission's tenant see");
+                AssertEqual(transitioned.UserId, changed.UserId, "and its owner");
             }));
 
             cases.Add(CaseAsync("armada_transition_mission_status_invalid_transition_returns_error", "ArmadaTransitionMissionStatus_InvalidTransition_ReturnsError", TestTags.Negative, async () =>

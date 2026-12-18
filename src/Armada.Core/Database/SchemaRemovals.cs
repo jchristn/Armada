@@ -40,7 +40,7 @@ namespace Armada.Core.Database
             SchemaRemoval.OfColumn("voyages", "source_planning_message_id", "AG-3.17", "A voyage names the message it came from.", "Every value is in source_message_id."),
             SchemaRemoval.OfColumn("objectives", "planning_session_ids_json", "AG-3.17", "An objective lists its conversations.", "Every id is in conversation_ids_json.", PlanningCarryVerification.Instance),
             SchemaRemoval.OfColumn("objectives", "refinement_session_ids_json", "AG-3.17", "An objective lists its conversations.", "Every id is in conversation_ids_json.", PlanningCarryVerification.Instance),
-            SchemaRemoval.OfTable("signals", "AG-7.18", "Events and messages replaced signals.", "Every progress line, assignment and sent signal is an event. The other types were written beside an event.", SignalCarryVerification.Instance)
+            SchemaRemoval.OfTable("signals", "AG-7.18", "Events and messages replaced signals.", "Every signal that no event repeats is an event. Job failures and mission outcomes were written beside an event.", SignalCarryVerification.Instance)
         };
 
         /// <summary>

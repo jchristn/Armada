@@ -739,7 +739,9 @@ namespace Armada.Server
                     // Emit mission.landing_failed event
                     try
                     {
-                        ArmadaEvent failedEvent = new ArmadaEvent("mission.landing_failed", "Landing failed: " + mission.Title);
+                        ArmadaEvent failedEvent = new ArmadaEvent("mission.landing_failed", "Landing failed: " + mission.Title + (String.IsNullOrWhiteSpace(landingFailureReason) ? "" : " (" + landingFailureReason + ")"));
+                        failedEvent.TenantId = mission.TenantId;
+                        failedEvent.UserId = mission.UserId;
                         failedEvent.EntityType = "mission";
                         failedEvent.EntityId = mission.Id;
                         failedEvent.CaptainId = mission.CaptainId;

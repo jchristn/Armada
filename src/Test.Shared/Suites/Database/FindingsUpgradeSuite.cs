@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.Database
             using DatabaseDriver keep = Driver(isolated, new SchemaPlan(Array.Empty<SchemaRemoval>()));
             await keep.InitializeAsync(ct).ConfigureAwait(false);
             await SeedSignalsAsync(isolated, ct).ConfigureAwait(false);
-            AssertEqual(4, (await VerifyAsync(isolated, ct).ConfigureAwait(false)).Count, "every carried type is missing first; the others were written beside an event");
+            AssertEqual(9, (await VerifyAsync(isolated, ct).ConfigureAwait(false)).Count, "every carried signal is missing first; the others were written beside an event");
 
             await CarryAsync(isolated, ct).ConfigureAwait(false);
             AssertEqual("", String.Join("|", await VerifyAsync(isolated, ct).ConfigureAwait(false)), "all carried");
@@ -89,9 +89,10 @@ namespace Test.Shared.Suites.Database
         private static async Task AssertCarriedAsync(DatabaseDriver db, string provider, CancellationToken ct)
         {
             List<ArmadaEvent> events = new List<ArmadaEvent>();
-            foreach (string type in new[] { "mission.assigned", "captain.progress", "signal.sent" })
+            foreach (string type in new[] { "mission.assigned", "mission.launch_failed", "mission.failed", "captain.progress", "captain.recovery_attempted", "escalation.fired", "signal.sent" })
                 events.AddRange(await db.Events.EnumerateByTypeAsync(type, 100, ct).ConfigureAwait(false));
-            AssertEqual("evt_sig_assign=mission.assigned:Fix the parser|evt_sig_mail=signal.sent:Please look|evt_sig_nudge=signal.sent:|evt_sig_progress=captain.progress:Halfway",
+            AssertEqual("evt_sig_assign=mission.assigned:Fix the parser|evt_sig_error=signal.sent:It broke|evt_sig_escalated=escalation.fired:Escalation: Captain stalled|evt_sig_failed=mission.failed:Mission msn_1 failed: No worktree"
+                + "|evt_sig_launch=mission.launch_failed:Failed to launch agent: not found|evt_sig_mail=signal.sent:Please look|evt_sig_nudge=signal.sent:|evt_sig_progress=captain.progress:Halfway|evt_sig_recover=captain.recovery_attempted:Auto-recovery attempt 1 for mission: Fix the parser",
                 String.Join("|", events.OrderBy(e => e.Id, StringComparer.Ordinal).Select(e => e.Id + "=" + e.EventType + ":" + e.Message)), provider + " what was said is kept, once each");
             ArmadaEvent progress = events.Single(e => e.Id == "evt_sig_progress");
             AssertEqual("ten_carry", progress.TenantId, provider + " tenant kept");
@@ -113,7 +114,14 @@ namespace Test.Shared.Suites.Database
                 + "('sig_mail', " + owner + ", NULL, 'cpt_carry', 'Mail', 'Please look', '" + At + "'), "
                 + "('sig_nudge', " + owner + ", NULL, NULL, 'Nudge', NULL, '" + At + "'), "
                 + "('sig_heartbeat', " + owner + ", 'cpt_carry', NULL, 'Heartbeat', NULL, '" + At + "'), "
-                + "('sig_error', " + owner + ", 'cpt_carry', NULL, 'Error', 'It broke', '" + At + "')", ct).ConfigureAwait(false);
+                + "('sig_error', " + owner + ", 'cpt_carry', NULL, 'Error', 'It broke', '" + At + "'), "
+                + "('sig_launch', " + owner + ", 'cpt_carry', NULL, 'Error', 'Failed to launch agent: not found', '" + At + "'), "
+                + "('sig_failed', " + owner + ", 'cpt_carry', NULL, 'Error', 'Mission msn_1 failed: No worktree', '" + At + "'), "
+                + "('sig_escalated', NULL, NULL, NULL, NULL, 'Error', 'Escalation: Captain stalled', '" + At + "'), "
+                + "('sig_recover', " + owner + ", NULL, 'cpt_carry', 'Assignment', 'Auto-recovery attempt 1 for mission: Fix the parser', '" + At + "'), "
+                + "('sig_outcome', " + owner + ", 'cpt_carry', NULL, 'Error', 'Mission failed: Fix the parser (No worktree)', '" + At + "'), "
+                + "('sig_done', " + owner + ", 'cpt_carry', NULL, 'Completion', 'Work produced: Fix the parser', '" + At + "'), "
+                + "('sig_job', " + owner + ", NULL, NULL, 'Error', '{\"JobId\":\"job_1\",\"Status\":\"Failed\"}', '" + At + "')", ct).ConfigureAwait(false);
         }
 
         private static async Task MigrateBelowAsync(DatabaseDriver db, IsolatedTestDatabase isolated, int version, CancellationToken ct)

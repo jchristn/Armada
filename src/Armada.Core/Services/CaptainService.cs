@@ -763,6 +763,7 @@ namespace Armada.Core.Services
         /// </summary>
         private async Task FinalizeRecoveryFailureAsync(Captain captain, Mission? mission, string reason, MissionFailureKindEnum failureKind, CancellationToken token, Exception? exception = null)
         {
+            bool failed = false;
             if (mission != null &&
                 !MissionStateMachine.IsTerminalOrPostWork(mission.Status))
             {
@@ -771,15 +772,19 @@ namespace Armada.Core.Services
                 mission.FailureKind = failureKind;
                 mission.ProcessId = null;
                 mission.CompletedUtc = DateTime.UtcNow;
-                await Transitions.TryTransitionAsync(mission, new[] { recoveryStatusBefore }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false);
+                failed = await Transitions.TryTransitionAsync(mission, new[] { recoveryStatusBefore }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false);
                 await BlackBox.RecordMissionFailureAsync(mission, recoveryStatusBefore, BlackBoxStepEnum.RecoveryExhausted, context =>
                 {
                     context.Captain = captain;
                     BlackBoxSiteFacts.ApplyException(context, exception);
                     context.Note = "Auto-recovery attempt " + captain.RecoveryAttempts + " of " + _Settings.MaxRecoveryAttempts + " could not continue.";
                 }, token).ConfigureAwait(false);
-                await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.Failed, "Mission failed: " + mission.Title + " (" + reason + ")", mission, captain.Id, token).ConfigureAwait(false);
             }
+
+            if (failed)
+                await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.Failed, "Mission failed: " + mission!.Title + " (" + reason + ")", mission, captain.Id, token).ConfigureAwait(false);
+            else if (mission != null)
+                await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.RecoveryAbandoned, "Recovery given up while the mission is " + mission.Status + ": " + mission.Title + " (" + reason + ")", mission, captain.Id, token).ConfigureAwait(false);
 
             // Failed stall recovery must retain edits, including when the replacement launch throws.
             if (failureKind != MissionFailureKindEnum.StallRecoveryExhausted && !String.IsNullOrEmpty(captain.Assignment?.DockId))

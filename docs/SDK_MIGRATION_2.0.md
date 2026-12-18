@@ -262,7 +262,7 @@ Signals are gone: `client.Signals`, `Signal`, `SignalTypeEnum` and `SendSignalRe
 |---|---|
 | `status.RecentSignals` | `status.RecentEvents` (`EventType`, `Message`, the mission, captain and vessel ids) |
 | Signals of type `Assignment` and `Progress` | Events `mission.assigned` and `captain.progress` |
-| Signals of type `Completion` and `Error` | The mission events that were always written beside them, and `mission.launch_failed` and `captain.recovery_attempted` |
+| Signals of type `Completion` and `Error` | The mission and job events that were written beside them, and `mission.launch_failed`, `captain.recovery_attempted`, `captain.recovery_abandoned` and `escalation.fired` |
 | `SendAsync` with `Mail` or `Nudge` | `client.Messages` |
 | `EnumerationQuery.SignalType`, `ToCaptainId`, `UnreadOnly` | Removed with the list they filtered |
 

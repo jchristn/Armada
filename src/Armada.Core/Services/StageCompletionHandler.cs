@@ -581,6 +581,8 @@ namespace Armada.Core.Services
             if (shouldAttemptLanding && await TryFailForDefinitionOfDoneAsync(mission, dock, token).ConfigureAwait(false))
             {
                 shouldAttemptLanding = false;
+                // The outcome recorded above was work produced; this is the one that counts, with its reason.
+                if (mission.Status == MissionStatusEnum.Failed) await _Context.MissionOutcomeTelemetry.EmitMissionOutcomeTelemetryAsync(mission, captain, token).ConfigureAwait(false);
             }
 
             // Per-vessel auto-land predicate: a change that is too large or touches denied/out-of-scope
@@ -646,6 +648,7 @@ namespace Armada.Core.Services
                                 context.Captain = captain;
                                 BlackBoxSiteFacts.ApplyException(context, ex);
                             }, token).ConfigureAwait(false);
+                            await _Context.MissionOutcomeTelemetry.EmitMissionOutcomeTelemetryAsync(stranded, captain, token).ConfigureAwait(false);
                         }
                     }
                 }

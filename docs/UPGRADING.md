@@ -557,10 +557,11 @@ The `armada backlog` commands keep their names and call the objective routes. Th
 Signals are gone. What Armada itself wrote as a signal is an event, and a defect that one employee finds in another's work is a
 finding ([REST_API.md](REST_API.md#findings)) that must be answered.
 
-Migration 255 carries every stored signal of type `Assignment`, `Progress`, `Mail` and `Nudge` over as an event with the id
-`evt_` followed by the signal's id, with its time, tenant, owner and captain. The read mark and the sender of a message between
-two captains are not kept. `Completion` and `Error` signals repeated an event that is already there, and `Heartbeat` said
-nothing, so they are not copied; the backup holds them. The table `signals` is dropped at the end.
+Migration 255 carries the stored signals over as events with the id `evt_` followed by the signal's id, with their time, tenant,
+owner and captain: assignments, progress lines, recovery attempts, launches and recoveries that failed, escalations, and what
+somebody sent. The read mark and the sender of a message between two captains are not kept. Signals that report the outcome of a
+mission or the failure of a job repeated an event that is already there, and `Heartbeat` said nothing, so they are not copied; the
+backup holds them. The table `signals` is dropped at the end.
 
 | 1.x | 2.0.0 |
 |---|---|
@@ -568,7 +569,8 @@ nothing, so they are not copied; the backup holds them. The table `signals` is d
 | MCP `send_signal`, `delete_signals`; `enumerate` with `signals`, `signalType`, `toCaptainId`, `unreadOnly`, `includeMessage` | `send_message`; `delete_events`; `enumerate` with `events` and `eventType` |
 | WebSocket `list_signals`, `send_signal` | `list_events`, `send_message` |
 | `RecentSignals` in the status answer | `RecentEvents` |
-| Signals of type `Assignment`, `Progress` | Events `mission.assigned`, `captain.progress` |
+| Signals of type `Assignment`, `Progress` | Events `mission.assigned`, `captain.recovery_attempted`, `captain.progress` |
+| Signals of type `Completion`, `Error` | The events of the mission or job, with the reason in the message; `mission.launch_failed`, `captain.recovery_abandoned` and `escalation.fired` |
 | `/signals`, `/signals/{id}`, `/activity?source=signals` | `/activity?source=events` |
 | `signals.json` in a tenant export | Nothing; the events of the tenant are in `events.json` |
 

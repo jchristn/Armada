@@ -3735,6 +3735,59 @@ namespace Test.Shared.Suites.Services
                     AssertNotNull(reloadedCaptain, "Captain should remain readable after launch failure");
                     AssertEqual(CaptainStateEnum.Idle, reloadedCaptain!.State, "Captain should be released back to Idle after launch failure");
                     AssertEqual(0, docks.Count(d => d.Active), "Launch failure should not leave behind an active dock");
+                    // Both steps were signals in 1.x and have no other record.
+                    ArmadaEvent given = (await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.Assigned, 10).ConfigureAwait(false)).Single();
+                    AssertEqual(workerMission.Id, given.MissionId, "the assignment names the mission");
+                    AssertEqual(workerCaptain.Id, given.CaptainId, "and the captain");
+                    ArmadaEvent refused = (await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.LaunchFailed, 10).ConfigureAwait(false)).Single();
+                    AssertEqual(workerMission.Id, refused.MissionId, "the launch failure names the mission");
+                    AssertContains("synthetic launch failure", refused.Message, "and says why");
+                }
+            }));
+
+            cases.Add(CaseAsync("failed_assignment_of_a_mission_that_moved_on_is_recorded", "An assignment that fails after its mission was cancelled leaves an event with the reason and does not claim the mission failed", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    LoggingModule logging = CreateLogging();
+                    ArmadaSettings settings = CreateSettings();
+                    DirCreatingGitStub git = new DirCreatingGitStub();
+                    IDockService dockService = new DockService(logging, testDb.Driver, settings, git);
+                    ICaptainService captainService = new CaptainService(logging, testDb.Driver, settings, git, dockService);
+                    MissionService missionService = new MissionService(logging, testDb.Driver, settings, dockService, captainService);
+                    captainService.OnLaunchAgent = async (Captain c, Mission m, Dock d) =>
+                    {
+                        Mission cancelled = (await testDb.Driver.Missions.ReadAsync(m.Id).ConfigureAwait(false))!;
+                        cancelled.Status = MissionStatusEnum.Cancelled;
+                        await testDb.Driver.Missions.UpdateAsync(cancelled).ConfigureAwait(false);
+                        throw new MissionLaunchConfigurationException("synthetic configuration failure");
+                    };
+
+                    Vessel vessel = new Vessel("launch-failure-vessel", "https://github.com/test/repo.git");
+                    vessel.LocalPath = Path.Combine(Path.GetTempPath(), "armada_test_bare_" + Guid.NewGuid().ToString("N"));
+                    vessel.WorkingDirectory = Path.Combine(Path.GetTempPath(), "armada_test_work_" + Guid.NewGuid().ToString("N"));
+                    vessel.DefaultBranch = "main";
+                    vessel = await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
+
+                    Captain workerCaptain = new Captain("launch-failure-worker");
+                    workerCaptain.State = CaptainStateEnum.Idle;
+                    workerCaptain.AllowedDuties = new List<DutyEnum> { DutyEnum.Build };
+                    workerCaptain = await CaptainAssignmentFixture.CreateAsync(testDb.Driver, workerCaptain).ConfigureAwait(false);
+
+                    Mission workerMission = new Mission("Launch failure mission");
+                    workerMission.VesselId = vessel.Id;
+                    workerMission.EmployeeName = "Worker";
+                    workerMission.Status = MissionStatusEnum.Pending;
+                    workerMission = await testDb.Driver.Missions.CreateAsync(workerMission).ConfigureAwait(false);
+
+                    bool assigned = await missionService.TryAssignAsync(workerMission, vessel).ConfigureAwait(false);
+
+                    AssertFalse(assigned, "the launch failed");
+                    AssertEqual(MissionStatusEnum.Cancelled, (await testDb.Driver.Missions.ReadAsync(workerMission.Id).ConfigureAwait(false))!.Status, "the mission keeps the state it moved to");
+                    AssertEqual(0, (await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.Failed, 10).ConfigureAwait(false)).Count, "nothing says the mission failed");
+                    ArmadaEvent notStarted = (await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.LaunchFailed, 10).ConfigureAwait(false)).Single();
+                    AssertEqual(workerMission.Id, notStarted.MissionId, "the event names the mission");
+                    AssertContains("synthetic configuration failure", notStarted.Message, "and says why it was not started");
                 }
             }));
 

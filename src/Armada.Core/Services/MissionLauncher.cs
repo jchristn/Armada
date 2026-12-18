@@ -1042,7 +1042,9 @@ namespace Armada.Core.Services
 
             await ReleaseClaimedCaptainAsync(mission, captain).ConfigureAwait(false);
             await ReclaimAssignmentDockAsync(mission, dock).ConfigureAwait(false);
-            if (failed) await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.Failed, "Mission failed: " + mission.Title + " (" + reason + ")", mission, captain.Id, CancellationToken.None).ConfigureAwait(false);
+            // A mission that could not be marked failed has still not been started, and its reason is recorded nowhere else.
+            await MissionActivityEvents.RecordAsync(_Database, _Logging, failed ? MissionActivityEvents.Failed : MissionActivityEvents.LaunchFailed,
+                (failed ? "Mission failed: " : "Mission not started: ") + mission.Title + " (" + reason + ")", mission, captain.Id, CancellationToken.None).ConfigureAwait(false);
 
             try
             {
