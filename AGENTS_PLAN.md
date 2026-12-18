@@ -4211,7 +4211,7 @@ rule).
   through A2A and compares the records. Evidence: `E2E.TaskParity`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8
   skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all
   clients. Committed locally, not pushed.
-- [x] **AG-4.19** Conformance and interoperability. `E2E.A2AConformance` is a checklist by method and binding: card
+- [-] **AG-4.19** Conformance and interoperability. `E2E.A2AConformance` is a checklist by method and binding: card
   shape and signature, authentication failures, send, stream, get, list with paging, cancel, subscribe, push,
   input-required, auth-required, error codes. It runs with Voltaic's `A2AClient` and with a second client library that
   shares no code with Voltaic, because a server and a client from one author can agree on the same mistake.
