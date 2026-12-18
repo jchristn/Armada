@@ -113,6 +113,15 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Vault", "update_secret", "PUT", "/secrets/{id}"));
             list.Add(Call("Vault", "delete_secret", "DELETE", "/secrets/{id}"));
             list.Add(Call("Vault", "reveal_secret", "POST", "/secrets/{id}/reveal"));
+            // Triggers (AG-5.7)
+            list.Add(List("Triggers", "list_triggers", "/triggers/enumerate"));
+            list.Add(Call("Triggers", "create_trigger", "POST", "/triggers"));
+            list.Add(Call("Triggers", "get_trigger", "GET", "/triggers/{id}"));
+            list.Add(Call("Triggers", "update_trigger", "PUT", "/triggers/{id}"));
+            list.Add(Call("Triggers", "delete_trigger", "DELETE", "/triggers/{id}"));
+            list.Add(Call("Triggers", "test_trigger", "POST", "/triggers/{id}/test"));
+            list.Add(List("Triggers", "list_trigger_fires", "/triggers/{id}/fires/enumerate"));
+            list.Add(Call("Triggers", "get_trigger_fire", "GET", "/triggers/{id}/fires/{fireId}"));
             list.Add(Call("Vault", "get_outbound_allowed_networks", "GET", "/outbound/allowed-networks"));
             list.Add(Call("Vault", "update_outbound_allowed_networks", "PUT", "/outbound/allowed-networks"));
             list.Add(List("Tenants, users and credentials", "list_account_notices", "/account-notices/enumerate"));
@@ -419,6 +428,28 @@ namespace Armada.Server.WebSocket
             list.Add(Call("A2A", "set_employee_exposure", "PUT", "/employees/{id}/exposure"));
             list.Add(Call("A2A", "list_a2a_signing_keys", "GET", "/a2a/signing-keys"));
             list.Add(Call("A2A", "rotate_a2a_signing_key", "POST", "/a2a/signing-keys/rotate"));
+
+            // Desks, inboxes, reports, notification endpoints and delivery preferences
+            list.Add(Call("Desks and reports", "get_employee_desk", "GET", "/employees/{id}/desk"));
+            list.Add(List("Desks and reports", "list_employee_inbox", "/employees/{id}/inbox/enumerate"));
+            list.Add(Call("Desks and reports", "get_report", "GET", "/reports/{id}"));
+            list.Add(Call("Notification endpoints", "list_notification_events", "GET", "/notification-endpoints/events"));
+            list.Add(Call("Notification endpoints", "create_notification_endpoint", "POST", "/notification-endpoints"));
+            list.Add(Call("Notification endpoints", "get_notification_endpoint", "GET", "/notification-endpoints/{id}"));
+            list.Add(Call("Notification endpoints", "update_notification_endpoint", "PUT", "/notification-endpoints/{id}"));
+            list.Add(Call("Notification endpoints", "delete_notification_endpoint", "DELETE", "/notification-endpoints/{id}"));
+            list.Add(Call("Notification endpoints", "test_notification_endpoint", "POST", "/notification-endpoints/{id}/test"));
+            list.Add(List("Notification endpoints", "list_notification_deliveries", "/notification-endpoints/{id}/deliveries/enumerate"));
+            list.Add(Call("Inbox", "get_delivery_preferences", "GET", "/inbox/preferences"));
+            list.Add(Call("Inbox", "set_delivery_preferences", "PUT", "/inbox/preferences"));
+            list.Add(Call("Standing orders", "create_standing_order", "POST", "/standing-orders"));
+            list.Add(Call("Standing orders", "get_standing_order", "GET", "/standing-orders/{id}"));
+            list.Add(Call("Standing orders", "update_standing_order", "PUT", "/standing-orders/{id}"));
+            list.Add(Call("Standing orders", "pause_standing_order", "POST", "/standing-orders/{id}/pause"));
+            list.Add(Call("Standing orders", "resume_standing_order", "POST", "/standing-orders/{id}/resume"));
+            list.Add(Call("Standing orders", "wake_standing_order", "POST", "/standing-orders/{id}/wake"));
+            list.Add(Call("Standing orders", "enumerate_standing_order_revisions", "POST", "/standing-orders/{id}/revisions/enumerate"));
+            list.Add(Call("Standing orders", "get_wake", "GET", "/wakes/{id}"));
             list.Add(Call("Lineages and freezes", "freeze", "POST", "/freezes"));
             list.Add(Call("Lineages and freezes", "preview_freeze", "POST", "/freezes/preview"));
             list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));
@@ -498,6 +529,11 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Playbooks, profiles, skills and memories", "create_memory", "POST", "/memories"));
             list.Add(Call("Playbooks, profiles, skills and memories", "update_memory", "PUT", "/memories/{id}"));
             list.Add(Call("Playbooks, profiles, skills and memories", "delete_memory", "DELETE", "/memories/{id}"));
+            list.Add(List("Playbooks, profiles, skills and memories", "list_employee_memory", "/employees/{id}/memory/enumerate"));
+            list.Add(Call("Playbooks, profiles, skills and memories", "create_employee_note", "POST", "/employees/{id}/memory"));
+            list.Add(Call("Playbooks, profiles, skills and memories", "get_employee_note", "GET", "/employees/{id}/memory/{memoryId}"));
+            list.Add(Call("Playbooks, profiles, skills and memories", "update_employee_note", "PUT", "/employees/{id}/memory/{memoryId}"));
+            list.Add(Call("Playbooks, profiles, skills and memories", "delete_employee_note", "DELETE", "/employees/{id}/memory/{memoryId}"));
 
             // Check runs and failure causes
             list.Add(Call("Check runs and failure causes", "run_check", "POST", "/check-runs"));
@@ -731,6 +767,10 @@ namespace Armada.Server.WebSocket
                 Type("proposals", "/conversations/{id}/proposals/enumerate", "proposal"),
                 Type("lineages", "/lineages/enumerate", "lineage"),
                 Type("agent_tasks", "/agent-tasks/enumerate", "agent_task"),
+                Type("reports", "/reports/enumerate", "report"),
+                Type("notification_endpoints", "/notification-endpoints/enumerate", "notification_endpoint"),
+                Type("standing_orders", "/standing-orders/enumerate", "standing_order"),
+                Type("wakes", "/wakes/enumerate", "wake"),
                 Type("freezes", "/freezes/enumerate", "freeze"),
                 Type("team_connections", "/team-connections/enumerate", "team_connection", "connections"),
                 Type("trials", "/trials/enumerate", "trial"),
@@ -754,6 +794,8 @@ namespace Armada.Server.WebSocket
                 Type("captain_selection_candidate", "/captain-selection-decisions/{id}/candidates/enumerate", "captain_selection_candidates"),
                 Type("reveals", "/reveals/enumerate", "reveal"),
                 Type("secrets", "/secrets/enumerate", "secret"),
+                Type("triggers", "/triggers/enumerate", "trigger"),
+                Type("trigger_fires", "/triggers/{id}/fires/enumerate", "trigger_fire"),
                 Type("blackbox", "/blackbox/enumerate", "black_box", "blackbox_entries")
             };
         }
@@ -782,6 +824,7 @@ namespace Armada.Server.WebSocket
                 new WebSocketRouteException("GET /api/v1/blackbox/{id}/objects/{name}", "Download: it returns the bytes of a stored object"),
                 new WebSocketRouteException("GET /api/v1/tenants/{id}/exports/{exportId}/download", "Download: it returns an archive"),
                 new WebSocketRouteException("GET /api/v1/audit/agents/export", "Download: it returns a CSV file. The command list_agent_acts pages through the same rows"),
+                new WebSocketRouteException("POST /api/v1/triggers/{id}/webhook", "A sender's delivery: it takes no credential, and its signature over the exact body is the proof"),
                 new WebSocketRouteException("GET /api/v1/status/health", "Health probe, for a caller with no credential"),
                 new WebSocketRouteException("GET /openapi.json", "The OpenAPI document"),
                 new WebSocketRouteException("GET /swagger", "The viewer of the OpenAPI document")

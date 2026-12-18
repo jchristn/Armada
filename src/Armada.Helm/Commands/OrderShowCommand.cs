@@ -1,0 +1,46 @@
+namespace Armada.Helm.Commands
+{
+    using System;
+    using System.ComponentModel;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Models;
+    using Spectre.Console;
+    using Spectre.Console.Cli;
+
+    /// <summary>
+    /// Show a standing order with its latest wakes.
+    /// </summary>
+    [Description("Show a standing order with its latest wakes")]
+    public class OrderShowCommand : BaseCommand<OrderIdSettings>
+    {
+        /// <inheritdoc />
+        public override async Task<int> ExecuteAsync(CommandContext context, OrderIdSettings settings, CancellationToken cancellationToken)
+        {
+            StandingOrderDetail? detail = await GetAsync<StandingOrderDetail>("/api/v1/standing-orders/" + Uri.EscapeDataString(settings.Id.Trim())).ConfigureAwait(false);
+            if (IsJsonMode(settings))
+            {
+                WriteResponseJson(detail);
+                return 0;
+            }
+
+            if (detail == null) return 1;
+            StandingOrder order = detail.Order;
+            StandingOrderDefinition d = order.Definition;
+            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(order.Id) + "[/] " + order.State + ": " + Markup.Escape(d.Title));
+            AnsiConsole.MarkupLine("  Employee " + Markup.Escape(detail.EmployeeName ?? order.EmployeeId) + ", " + d.Action + ", " + Markup.Escape(OrderText.Schedule(order))
+                + " (" + detail.MinIntervalMinutes + "m to " + detail.MaxIntervalMinutes + "m), catch-up " + d.CatchUp + ", revision " + order.Revision);
+            AnsiConsole.MarkupLine("  Objective: " + Markup.Escape(d.Objective));
+            if (d.Healthy != null) AnsiConsole.MarkupLine("  Healthy: " + Markup.Escape(d.Healthy));
+            if (d.MayDo != null) AnsiConsole.MarkupLine("  May do: " + Markup.Escape(d.MayDo));
+            if (d.EscalateTo != null) AnsiConsole.MarkupLine("  Escalate to: " + Markup.Escape(d.EscalateTo));
+            if (order.NextDueUtc.HasValue) AnsiConsole.MarkupLine("  Next due " + order.NextDueUtc.Value.ToString("yyyy-MM-dd HH:mm") + " UTC");
+            if (order.IsHeld) AnsiConsole.MarkupLine("  [gold1]Held:[/] " + Markup.Escape(order.HeldCondition ?? ""));
+            if (order.PausedReason != null) AnsiConsole.MarkupLine("  Paused: " + Markup.Escape(order.PausedReason));
+            if (detail.OpenWake != null) AnsiConsole.MarkupLine("  Running: " + Markup.Escape(detail.OpenWake.Id) + " " + detail.OpenWake.State);
+            foreach (Wake wake in detail.RecentWakes)
+                AnsiConsole.MarkupLine("  " + (wake.EndedUtc ?? wake.CreatedUtc).ToString("yyyy-MM-dd HH:mm") + " " + wake.Outcome + " [dim]" + Markup.Escape(wake.Summary ?? "") + "[/]");
+            return 0;
+        }
+    }
+}

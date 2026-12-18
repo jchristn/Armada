@@ -389,7 +389,7 @@ namespace Armada.Helm.Commands
             {
                 List<ContainmentFinding>? lines = await GetAsync<List<ContainmentFinding>>("/api/v1/doctor").ConfigureAwait(false);
                 findings = ContainmentFinding.Select(lines);
-                if (lines != null) findings.AddRange(lines.Where(l => l.Name == AntigravityProfileEntries.CheckName || l.Name == DoctorCheckNames.ApprovalTokens || l.Name == DoctorCheckNames.RevealTokens || l.Name == DoctorCheckNames.KeyReaders || l.Name == DoctorCheckNames.ExecutiveCaptains));
+                if (lines != null) findings.AddRange(lines.Where(l => l.Name == AntigravityProfileEntries.CheckName || l.Name == DoctorCheckNames.ApprovalTokens || l.Name == DoctorCheckNames.RevealTokens || l.Name == DoctorCheckNames.KeyReaders || l.Name == DoctorCheckNames.ExecutiveCaptains || l.Name == DoctorCheckNames.Triggers));
             }
             catch { }
 

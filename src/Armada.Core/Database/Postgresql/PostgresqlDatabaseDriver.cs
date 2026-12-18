@@ -395,6 +395,8 @@ namespace Armada.Core.Database.Postgresql
             AgentCardOverrides = new AgentCardOverrideMethods(new PostgresqlBlackBoxSqlDialect(this));
             TeamConnections = new TeamConnectionMethods(new PostgresqlBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Triggers = new TriggerMethods(new PostgresqlBlackBoxSqlDialect(this));
+            TriggerFires = new TriggerFireMethods(new PostgresqlBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new PostgresqlBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new PostgresqlBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new PostgresqlBlackBoxSqlDialect(this));
@@ -466,6 +468,10 @@ namespace Armada.Core.Database.Postgresql
             EmployeeInbox = new EmployeeInboxMethods(new PostgresqlBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new PostgresqlBlackBoxSqlDialect(this));
             A2A = new A2AMethods(new PostgresqlBlackBoxSqlDialect(this));
+            RunSessions = new RunSessionMethods(new PostgresqlBlackBoxSqlDialect(this));
+            AttachDeskTables(new PostgresqlBlackBoxSqlDialect(this));
+            StandingOrders = new StandingOrderMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Wakes = new WakeMethods(new PostgresqlBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this);
             ProjectProfiles = new ProjectProfileMethods(this);

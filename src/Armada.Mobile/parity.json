@@ -1497,6 +1497,14 @@
     },
     {
       "kind": "api",
+      "key": "createEmployeeNote",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createEmployeeTemplate",
       "status": "not-applicable",
       "mobile": "",
@@ -1617,6 +1625,14 @@
     },
     {
       "kind": "api",
+      "key": "createNotificationEndpoint",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createObjective",
       "status": "not-applicable",
       "mobile": "",
@@ -1705,11 +1721,27 @@
     },
     {
       "kind": "api",
+      "key": "createStandingOrder",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createTenant",
       "status": "implemented",
       "mobile": "src/screens/system/TenantsTab.tsx",
       "workstream": "W4.4",
       "notes": "Tenants (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "createTrigger",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -1857,6 +1889,14 @@
     },
     {
       "kind": "api",
+      "key": "deleteEmployeeNote",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteEmployeeTemplate",
       "status": "not-applicable",
       "mobile": "",
@@ -1958,6 +1998,14 @@
       "mobile": "src/screens/configuration/EndpointsTab",
       "workstream": "W4.2",
       "notes": "Model endpoints (embedding/inference)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteNotificationEndpoint",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
@@ -2078,6 +2126,14 @@
       "mobile": "src/screens/system/TenantsTab.tsx",
       "workstream": "W4.4",
       "notes": "Tenants (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteTrigger",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -2385,6 +2441,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateEmployeeInbox",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEmployeeRevisions",
       "status": "implemented",
       "mobile": "EmployeeHistory",
@@ -2569,6 +2633,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateNotificationDeliveries",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateNotificationEndpoints",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateObjectives",
       "status": "not-applicable",
       "mobile": "",
@@ -2617,6 +2697,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateReports",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateRunbookExecutions",
       "status": "not-applicable",
       "mobile": "",
@@ -2646,6 +2734,22 @@
       "mobile": "src/screens/system/VaultTab.tsx",
       "workstream": "AG-4.29",
       "notes": "AG-4.29: secrets by name and kind, never a value"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateStandingOrderRevisions",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateStandingOrders",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2689,6 +2793,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateTriggerFires",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTriggers",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
       "key": "enumerateVesselHealth",
       "status": "implemented",
       "mobile": "src/screens/vessels/health",
@@ -2710,6 +2830,14 @@
       "mobile": "src/Armada.Mobile/src/screens/operations/HomeScreen.tsx",
       "workstream": "W2.3",
       "notes": "Used by the existing native workflow, directly or through its shared paged data loader."
+    },
+    {
+      "kind": "api",
+      "key": "enumerateWakes",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -3025,6 +3153,14 @@
     },
     {
       "kind": "api",
+      "key": "getDeliveryPreferences",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getDeployment",
       "status": "implemented",
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
@@ -3065,6 +3201,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeDesk",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeDuties",
       "status": "not-applicable",
       "mobile": "",
@@ -3086,6 +3230,14 @@
       "mobile": "",
       "workstream": "AG-4.29",
       "notes": "offering an employee as an MCP tool is set up at a desk (AG-4.29)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeNote",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Employee memory (2.0.0)"
     },
     {
       "kind": "api",
@@ -3457,6 +3609,14 @@
     },
     {
       "kind": "api",
+      "key": "getNotificationEndpoint",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getObjective",
       "status": "not-applicable",
       "mobile": "",
@@ -3585,6 +3745,14 @@
     },
     {
       "kind": "api",
+      "key": "getReport",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getRequestHistoryEntry",
       "status": "implemented",
       "mobile": "src/screens/activity/RequestsTab.tsx, RequestDetail.tsx",
@@ -3705,6 +3873,14 @@
     },
     {
       "kind": "api",
+      "key": "getStandingOrder",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getStatus",
       "status": "implemented",
       "mobile": "HomeScreen",
@@ -3750,6 +3926,22 @@
       "mobile": "",
       "workstream": "AG-3.25",
       "notes": "trials are started, watched and stopped on the dashboard (History > Trials), in the TUI and the CLI; the app has no trial panel in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "getTrigger",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
+      "key": "getTriggerFire",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -3966,6 +4158,14 @@
       "mobile": "VoyageTreeSection",
       "workstream": "W2.3",
       "notes": "Voyage detail mission tree"
+    },
+    {
+      "kind": "api",
+      "key": "getWake",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -4265,6 +4465,14 @@
     },
     {
       "kind": "api",
+      "key": "listEmployeeMemory",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listEnvironments",
       "status": "implemented",
       "mobile": "src/screens/delivery/EnvironmentsTab.tsx, EnvironmentDetail.tsx",
@@ -4441,6 +4649,14 @@
     },
     {
       "kind": "api",
+      "key": "listNotificationEvents",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listObjectives",
       "status": "implemented",
       "mobile": "src/screens/delivery/ReleaseDetail.tsx, src/screens/activity/HistoryTab.tsx",
@@ -4582,6 +4798,14 @@
       "mobile": "src/screens/system/TenantsTab.tsx",
       "workstream": "W4.4",
       "notes": "Tenants (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "listTriggers",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -4798,6 +5022,14 @@
       "mobile": "",
       "workstream": "W3.1",
       "notes": "Opening an operating-system terminal on a Harbor is a desktop-host action. Mobile workspace execution remains available through the existing workspace command surface."
+    },
+    {
+      "kind": "api",
+      "key": "pauseStandingOrder",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",
@@ -5193,6 +5425,14 @@
     },
     {
       "kind": "api",
+      "key": "resumeStandingOrder",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "retireEmployee",
       "status": "not-applicable",
       "mobile": "",
@@ -5433,6 +5673,14 @@
     },
     {
       "kind": "api",
+      "key": "setDeliveryPreferences",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setEmployeeCliPermissionPolicy",
       "status": "implemented",
       "mobile": "src/screens/organization/EmployeeDetail.tsx",
@@ -5585,6 +5833,22 @@
     },
     {
       "kind": "api",
+      "key": "testNotificationEndpoint",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "testTrigger",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Triggers"
+    },
+    {
+      "kind": "api",
       "key": "transitionMission",
       "status": "implemented",
       "mobile": "MissionsList",
@@ -5689,6 +5953,14 @@
     },
     {
       "kind": "api",
+      "key": "updateEmployeeNote",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Employee memory (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateEmployeeTemplate",
       "status": "not-applicable",
       "mobile": "",
@@ -5782,6 +6054,14 @@
       "mobile": "",
       "workstream": "W4.3",
       "notes": "Mobile shows model profiles read-only (RS-12.16); tier, recovery, and timeout edits stay on the dashboard"
+    },
+    {
+      "kind": "api",
+      "key": "updateNotificationEndpoint",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
     },
     {
       "kind": "api",
@@ -5889,11 +6169,27 @@
     },
     {
       "kind": "api",
+      "key": "updateStandingOrder",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateTenant",
       "status": "implemented",
       "mobile": "src/screens/system/TenantsTab.tsx",
       "workstream": "W4.4",
       "notes": "Tenants (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "updateTrigger",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Triggers"
     },
     {
       "kind": "api",
@@ -5974,6 +6270,14 @@
       "mobile": "RuntimeLoginDetailScreen",
       "workstream": "ML-10.4",
       "notes": "Verify (tenant administrators)"
+    },
+    {
+      "kind": "api",
+      "key": "wakeStandingOrder",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",

@@ -90,6 +90,8 @@ namespace Armada.Core.Services.Authority
 
         public string? ConversationId { get; set; } = null;
 
+        public string? StandingOrderId { get; set; } = null;
+
         // Whether the call would move an employee, give it another owner or change who sees it. Set to null counts too.
         [JsonIgnore]
         public bool ChangesPlace { get; private set; } = false;

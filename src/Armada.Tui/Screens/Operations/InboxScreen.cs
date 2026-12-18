@@ -184,7 +184,8 @@ namespace Armada.Tui.Screens.Operations
                 case ApprovalKindEnum.ModelAlert:
                     return key == 'a' && ModelAlertActions.Show(Context, item.Inbox?.ModelAlert);
                 default:
-                    return false;
+                    if (item.Inbox?.Kind != InboxItemKinds.WakeAttention || (key != 'u' && key != 'p')) return false;
+                    return Answers.Send(item, new InboxAnswerRequest { Option = key == 'u' ? "resume" : "pause" });
             }
         }
 

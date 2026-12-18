@@ -73,6 +73,10 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/freezes/{id}/release");
             Stores("POST /api/v1/organization/manifest/apply");
             Stores("POST /api/v1/organization/manifest/applies/{id}/revert");
+            Stores("POST /api/v1/standing-orders");
+            Stores("POST /api/v1/standing-orders/{id}/wake");
+            None("POST /api/v1/standing-orders/{id}/pause", "Pausing a paused order again leaves it as it is.");
+            None("POST /api/v1/standing-orders/{id}/resume", "Resuming an active order again leaves it as it is.");
             Stores("POST /api/v1/lineages/{id}/close");
             Stores("POST /api/v1/employees/{id}/authority");
             Stores("POST /api/v1/employees/{id}/retune");
@@ -110,6 +114,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/incidents");
             Stores("POST /api/v1/jobs/{id}/cancel");
             Stores("POST /api/v1/memories");
+            Stores("POST /api/v1/employees/{id}/memory");
             Stores("POST /api/v1/merge-queue");
             Stores("POST /api/v1/merge-queue/{id}/process");
             Stores("POST /api/v1/merge-queue/process");
@@ -174,6 +179,11 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/credentials/rotate-issued-before-upgrade");
             Credential("POST /api/v1/credentials/{id}/rotate");
             Stores("POST /api/v1/secrets");
+            Credential("POST /api/v1/notification-endpoints");
+            Stores("POST /api/v1/notification-endpoints/{id}/test");
+            Credential("POST /api/v1/triggers");
+            Stores("POST /api/v1/triggers/{id}/test");
+            None("POST /api/v1/triggers/{id}/webhook", "The signature or the delivery id is the key: a repeat answers Replayed and starts nothing.");
             None("POST /api/v1/account/elevate", "A repeat gives a new elevation, and its answer is a secret.");
             None("POST /api/v1/upgrade-report/seen", "It records that a page was seen, and a repeat records the same.");
             Stores("POST /api/v1/activity/synthetic");
@@ -205,6 +215,9 @@ namespace Armada.Core.Authorization
             Stores("approve_proposal");
             Stores("reject_proposal");
             Stores("answer_inbox_item");
+            Stores("file_report");
+            Credential("create_notification_endpoint");
+            Stores("test_notification_endpoint");
             None("get_usage_selection_settings", "It only reads.");
             None("update_usage_selection_settings", "It sets values, and a repeat sets the same ones.");
             Stores("capture_captain_usage");
@@ -262,6 +275,8 @@ namespace Armada.Core.Authorization
             Stores("apply_manifest");
             Stores("hire_employee");
             Stores("add_remote_employee");
+            Credential("create_trigger");
+            Stores("test_trigger");
             Stores("create_pipeline");
             Stores("create_prompt_template");
             Stores("reset_prompt_template");
@@ -288,6 +303,7 @@ namespace Armada.Core.Authorization
             Stores("act_for_team");
             Stores("request_authority");
             Stores("assign_work");
+            Stores("create_standing_order");
             Stores("deny_deployment");
             None("stop_server", "It stops or replaces the Admiral, which could then not answer a repeat.");
         }

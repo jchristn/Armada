@@ -28,6 +28,7 @@ def _get_kwargs(
     summary_contains: str | Unset = UNSET,
     scope: str | Unset = UNSET,
     min_salience: float | Unset = UNSET,
+    key: str | Unset = UNSET,
     tenant_id: str | Unset = UNSET,
     user_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -69,6 +70,8 @@ def _get_kwargs(
     params["scope"] = scope
 
     params["minSalience"] = min_salience
+
+    params["key"] = key
 
     params["tenantId"] = tenant_id
 
@@ -115,6 +118,7 @@ def sync(
     summary_contains: str | Unset = UNSET,
     scope: str | Unset = UNSET,
     min_salience: float | Unset = UNSET,
+    key: str | Unset = UNSET,
     tenant_id: str | Unset = UNSET,
     user_id: str | Unset = UNSET,
 ) -> EnumerationResultOfMemory:
@@ -148,6 +152,7 @@ def sync(
         summary_contains (str | Unset): Summary (or content) substring (case-insensitive)
         scope (str | Unset): Visibility (TenantWide or UserSpecific)
         min_salience (float | Unset): Minimum salience (0.0-1.0)
+        key (str | Unset): Exact stable key
         tenant_id (str | Unset): Tenant filter for a global administrator
         user_id (str | Unset): Owner filter for an administrator
 
@@ -173,6 +178,7 @@ def sync(
             summary_contains=summary_contains,
             scope=scope,
             min_salience=min_salience,
+            key=key,
             tenant_id=tenant_id,
             user_id=user_id,
         ),
@@ -201,6 +207,7 @@ async def asyncio(
     summary_contains: str | Unset = UNSET,
     scope: str | Unset = UNSET,
     min_salience: float | Unset = UNSET,
+    key: str | Unset = UNSET,
     tenant_id: str | Unset = UNSET,
     user_id: str | Unset = UNSET,
 ) -> EnumerationResultOfMemory:
@@ -234,6 +241,7 @@ async def asyncio(
         summary_contains (str | Unset): Summary (or content) substring (case-insensitive)
         scope (str | Unset): Visibility (TenantWide or UserSpecific)
         min_salience (float | Unset): Minimum salience (0.0-1.0)
+        key (str | Unset): Exact stable key
         tenant_id (str | Unset): Tenant filter for a global administrator
         user_id (str | Unset): Owner filter for an administrator
 
@@ -259,6 +267,7 @@ async def asyncio(
             summary_contains=summary_contains,
             scope=scope,
             min_salience=min_salience,
+            key=key,
             tenant_id=tenant_id,
             user_id=user_id,
         ),

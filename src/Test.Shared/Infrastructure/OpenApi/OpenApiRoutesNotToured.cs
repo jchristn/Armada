@@ -56,6 +56,24 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST hire-requests/{id}/approve",
                 "POST hire-requests/{id}/deny"
             } },
+            { "Only a call of an employee (file_report) makes the report it reads, and the tour is a person. Services.Reports reads one.", new string[]
+            {
+                "GET reports/{id}"
+            } },
+            { "It sends a request to the endpoint, which the tour has nowhere to receive. Services.NotificationSender sends one to an in-process listener.", new string[]
+            {
+                "POST notification-endpoints/{id}/test"
+            } },
+            { "It starts a wake turn of an employee, which runs a captain, or reads the wake that one wrote. E2E.StandingOrders calls them on the scripted captain.", new string[]
+            {
+                "POST standing-orders/{id}/wake",
+                "GET wakes/{id}"
+            } },
+            { "A fire needs a signed delivery or a test that fires, which wakes an employee; the tour only asks what a test would start. E2E.Triggers posts signed deliveries and reads their fires.", new string[]
+            {
+                "POST triggers/{id}/webhook",
+                "GET triggers/{id}/fires/{fireId}"
+            } },
             { "Only a hosted Admiral has the notice it marks. E2E.TokenReveal calls it.", new string[]
             {
                 "POST account-notices/{id}/sent"

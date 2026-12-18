@@ -14,6 +14,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Triggers;
     using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using Armada.Server;
@@ -335,6 +336,7 @@ namespace Test.Shared.Suites.Services
                     AssertContains(UntrustedContent.Guidance, prompt);
                     return prompt;
                 },
+                ["memory.pinned_notes"] = () => Task.FromResult(EmployeeNotesSection.Render(new List<Memory> { new Memory { MemoryScope = MemoryScopeEnum.Employee, EmployeeId = "emp_x", FromUntrusted = true, Pinned = true, Content = _Hostile } }, "emp_x", 4096)),
                 ["mission.resume_note"] = () => Task.FromResult(AdmiralProcessExitHandler.ResumeNote(1, reason)),
                 ["mission.tier_up_note"] = () => Task.FromResult(TierUpMemoryRenderer.Render(new TierUpMemory(reason, BlackBoxStepEnum.StageCheck) { OutputTail = _Hostile }, "Next")),
                 ["mission.rescue_brief"] = () =>
@@ -371,7 +373,10 @@ namespace Test.Shared.Suites.Services
                     new TrackedWorkSnapshot { EntityType = TrackedEntityTypeEnum.Mission, EntityId = "msn_x", Title = "t", State = TrackedWorkStateEnum.Failed, ErrorText = reason }, null)),
                 ["mcp.results"] = McpResultsAsync,
                 ["mcp.mission_log"] = () => McpLogAsync("get_mission_log"),
-                ["mcp.captain_log"] = () => McpLogAsync("get_captain_log")
+                ["mcp.captain_log"] = () => McpLogAsync("get_captain_log"),
+                ["wake.prompt"] = () => Task.FromResult(WakePrompt.Build(new StandingOrder { Definition = new StandingOrderDefinition { Title = "Watch", Objective = "Watch the queue" } }, new Wake { Source = WakeSourceEnum.Manual, Note = _Hostile }, new List<Wake>(), _Hostile, null)),
+                ["wake.trigger_note"] = () => Task.FromResult(WakeScheduler.WrapNote(WakeSourceEnum.Webhook, _Hostile, "trg_x")),
+                ["trigger.digest"] = () => Task.FromResult(TriggerDigestProbe())
             };
         }
 
@@ -385,6 +390,21 @@ namespace Test.Shared.Suites.Services
             IReadOnlyList<string> previous = EmployeePromptVariants.GetPreviousContents(employeeTemplateName, variant);
             if (!withRule) return previous.First(p => !UntrustedContent.HasGuidance(p));
             return previous.FirstOrDefault(p => UntrustedContent.HasGuidance(p)) ?? EmployeePromptVariants.GetContent(employeeTemplateName, variant)!;
+        }
+
+        // An issue whose title, labels and body are the attack, as GitHub delivers it to an intake trigger.
+        private static string TriggerDigestProbe()
+        {
+            Trigger trigger = new Trigger { Name = "issues", Kind = TriggerKindEnum.GitHub, TargetKind = TriggerTargetKindEnum.IntakeRule, IntakeAction = TriggerIntakeActionEnum.CreateObjective };
+            string body = JsonSerializer.Serialize(new
+            {
+                action = "opened",
+                repository = new { full_name = "acme/app" },
+                issue = new { number = 12, title = _Title, body = _Hostile, html_url = "https://example.com/" + _Payload, labels = new[] { new { name = _Payload } } }
+            });
+            TriggerDelivery delivery = TriggerDeliveryReader.ReadGitHub(trigger, "issues", System.Text.Encoding.UTF8.GetBytes(body));
+            TriggerFire fire = new TriggerFire { TriggerId = trigger.Id, Kind = trigger.Kind, EventName = "issues " + _Payload, Action = "opened", SourceId = delivery.SourceId, Summary = delivery.Summary };
+            return TriggerDigest.Render(trigger, new[] { fire }, new Dictionary<string, TriggerDelivery> { [fire.Id] = delivery });
         }
 
         private static async Task<string> InstructionsAsync(DatabaseDriver db, bool seeded)

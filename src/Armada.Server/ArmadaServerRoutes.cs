@@ -103,6 +103,7 @@ namespace Armada.Server
             new StatusRoutes(_Components.Database, _Components.Settings, _Components.Admiral, () => _Server.Stop(), _Components.StartUtc, ArmadaServer.JsonOptions, _Components.Logging, slotManager, rebuildService, _Components.RemoteTunnel.GetStatus, _Components.RemoteTunnel.ReloadAsync, () => _Server.RestartOverride?.Invoke())
             {
                 RuntimeLogins = _Components.RuntimeLoginAccess,
+                Triggers = _Components.Triggers,
                 BlackBox = _Components.BlackBox,
                 Containment = _Components.Containment,
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
@@ -156,6 +157,8 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Needs-you inbox
+            // A person's delivery preferences (AG-5.12), before /inbox/{id} so the fixed path wins.
+            new DeliveryPreferenceRoutes(_Components.DeliveryPreferences, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new InboxRoutes(new InboxService(_Components.Database, _Components.Logging, _Components.Settings), new Armada.Server.Ask.InboxAnswers(_Components.Database, _Components.AskActions, _Components.Logging), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
@@ -212,6 +215,8 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             new MemoryRoutes(new MemoryService(_Components.Database, _Components.Logging))
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new EmployeeMemoryRoutes(new EmployeeMemoryService(_Components.Database, _Components.Settings.Memory, _Components.Logging), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Harbors (host runners)
@@ -347,6 +352,12 @@ namespace Armada.Server
             new LineageRoutes(_Components.Lineages, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new AgentTaskRoutes(_Components.AgentTasks, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new A2AManagementRoutes(new EmployeeExposureService(_Components.Database), () => _Components.A2A?.Signing, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            // Desks, inboxes, reports, notification endpoints and delivery preferences (AG-5.3, AG-5.4, AG-5.10 to AG-5.12)
+            new DeskRoutes(_Components.Database, _Components.Desks, _Components.EmployeeInbox, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new ReportRoutes(_Components.Database, _Components.Reports, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new NotificationEndpointRoutes(_Components.Database, _Components.NotificationEndpoints, _Components.Notifications, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new StandingOrderRoutes(_Components.StandingOrders, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new TriggerRoutes(_Components.Triggers, _Components.TriggerReceiver, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new FreezeRoutes(_Components.Freezes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new DirectoryRoutes(_Components.Directory, _Components.AgentCards, _Components.TeamConnections, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new OrganizationManifestRoutes(_Components.OrganizationManifests, _Components.OrganizationAdvice, new Armada.Core.Services.Organization.StageResolutionPreviewService(_Components.Database), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);

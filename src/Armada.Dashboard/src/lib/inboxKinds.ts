@@ -20,6 +20,8 @@ export const INBOX_KINDS = {
   backgroundJobFailed: 'background_job_failed',
   /** A Pending mission has waited for captain selection for a reason an operator must fix. */
   selectionBlocked: 'selection_blocked',
+  /** A wake of a standing order raised something; the order is held until a person resumes or pauses it. */
+  wakeAttention: 'wake_attention',
 } as const;
 
 /** Inbox kind of a pending CLI tool permission request (InboxItemKinds.CliPermission). */

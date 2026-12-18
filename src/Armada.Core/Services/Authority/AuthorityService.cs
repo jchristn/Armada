@@ -40,6 +40,11 @@ namespace Armada.Core.Services.Authority
         public ILineagePeople? LineagePeople { get; set; } = null;
 
         /// <summary>
+        /// Narrows the authority of the runs of a lineage that a trigger started to the part a person chose (AG-5.7), or null.
+        /// </summary>
+        public ILineageAuthorityLimit? AuthorityLimit { get; set; } = null;
+
+        /// <summary>
         /// Server settings, for the landing mode of a vessel that names none. Null reads as the built-in default.
         /// </summary>
         public ArmadaSettings? Settings
@@ -241,6 +246,12 @@ namespace Armada.Core.Services.Authority
 
             actor.Items = await _Database.AuthorityItems.EnumerateHeldAsync(actor.TenantId, actor.Employee.Id, token).ConfigureAwait(false);
             await ResolveAsync(actor.Items, DateTime.UtcNow, token).ConfigureAwait(false);
+            if (AuthorityLimit != null && !String.IsNullOrEmpty(auth.LineageId))
+            {
+                HashSet<AuthorityKindEnum>? allowed = await AuthorityLimit.ReadAllowedKindsAsync(actor.TenantId, auth.LineageId, token).ConfigureAwait(false);
+                if (allowed != null) actor.Items = actor.Items.Where(i => allowed.Contains(i.Kind)).ToList();
+            }
+
             if (drafts != null) actor.Items.AddRange(drafts);
             actor.Directs = actor.Directs || actor.Employee.HasOffice || actor.Items.Any(i => i.State == AuthorityItemStateEnum.Active);
             if (!actor.Directs)

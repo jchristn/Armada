@@ -66,6 +66,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Hires by one manager in a day (UTC). A hire past it becomes a hire request.
         /// </summary>
-        HireRate
+        HireRate,
+
+        /// <summary>
+        /// Wakes of one employee in an hour, over all its standing orders and triggers.
+        /// </summary>
+        WakeRate
     }
 }

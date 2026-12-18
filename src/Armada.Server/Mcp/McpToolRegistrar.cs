@@ -107,6 +107,14 @@ namespace Armada.Server.Mcp
         /// <param name="trials">Trials, shadow runs and evaluation sets; null builds one over the database.</param>
         /// <param name="peers">Optional peer service, for remove_peer.</param>
         /// <param name="remoteEmployees">Optional remote employee service, for add_remote_employee and refresh_remote_agent_card.</param>
+        /// <param name="employeeInbox">Optional inbox service; without it the inbox tools use one of their own, which files nothing.</param>
+        /// <param name="reports">Optional report service; without it the report tools use one of their own, which announces nothing.</param>
+        /// <param name="notificationEndpoints">Optional notification endpoint service; without it those tools answer Unavailable.</param>
+        /// <param name="notifications">Optional notification dispatcher, which sends a test.</param>
+        /// <param name="standingOrders">Optional standing order service; without it the tools use one of their own, whose wakes
+        /// start nothing until a scheduler runs.</param>
+        /// <param name="wakeOutcomes">Optional wake outcome service, for armada_submit_wake_outcome.</param>
+        /// <param name="triggers">Optional trigger service; without it the trigger tools answer Unavailable.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -166,7 +174,14 @@ namespace Armada.Server.Mcp
             RetuneService? retunes = null,
             TrialService? trials = null,
             Armada.Core.Services.Peers.PeerService? peers = null,
-            Armada.Core.Services.Remote.RemoteEmployeeService? remoteEmployees = null)
+            Armada.Core.Services.Remote.RemoteEmployeeService? remoteEmployees = null,
+            EmployeeInboxService? employeeInbox = null,
+            ReportService? reports = null,
+            NotificationEndpointService? notificationEndpoints = null,
+            NotificationDispatcher? notifications = null,
+            StandingOrderService? standingOrders = null,
+            WakeOutcomeService? wakeOutcomes = null,
+            Armada.Core.Services.Triggers.TriggerService? triggers = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(MapToolExceptions(MarkExperimental(register)));
@@ -180,11 +195,19 @@ namespace Armada.Server.Mcp
 
             authorityGrants ??= new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
             Armada.Core.Services.Hiring.EmployeeTemplateService employeeTemplates = new Armada.Core.Services.Hiring.EmployeeTemplateService(database);
-            Armada.Core.Services.Hiring.HiringService hiring = HiringFor(database, employees, authorityGrants, guardContext.Guard, webSocketHub, askActions);
+            Armada.Core.Services.Hiring.HiringService hiring = HiringFor(database, employees, authorityGrants, guardContext.Guard, webSocketHub, askActions, notifications);
             treeOperations ??= new TreeOperationService(database, employees, settings);
             trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings());
             retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials };
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring);
+            if (standingOrders == null || wakeOutcomes == null)
+            {
+                ArmadaSettings orderSettings = settings ?? new ArmadaSettings();
+                SyslogLogging.LoggingModule orderLogging = logging ?? new SyslogLogging.LoggingModule();
+                LineageContext orderLineages = (missionService as MissionService)?.Lineages ?? new LineageContext(database, orderSettings, orderLogging);
+                wakeOutcomes ??= new WakeOutcomeService(database, orderSettings, orderLogging);
+                standingOrders ??= new StandingOrderService(database, orderSettings, orderLogging, new WakeScheduler(database, orderSettings, orderLogging, wakeOutcomes, orderLineages));
+            }
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, reports ??= new ReportService(database, logging ?? new SyslogLogging.LoggingModule()), standingOrders);
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
@@ -195,6 +218,10 @@ namespace Armada.Server.Mcp
             }
             McpAgentTaskTools.Register(register, agentTasks);
             McpAgentTaskTools.RegisterExposure(register, new EmployeeExposureService(database));
+            McpDeskTools.Register(register, database, employeeInbox ?? new EmployeeInboxService(database, logging ?? new SyslogLogging.LoggingModule()), reports);
+            McpNotificationEndpointTools.Register(register, database, notificationEndpoints, notifications);
+            McpStandingOrderTools.Register(register, standingOrders, wakeOutcomes);
+            McpTriggerTools.Register(register, triggers);
             McpFreezeTools.Register(register, freezes);
             McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database));
             McpRemoteTools.Register(register, peers, remoteEmployees);
@@ -229,7 +256,7 @@ namespace Armada.Server.Mcp
             if (templateService != null) McpPromptTemplateTools.Register(register, database, templateService);
             McpPipelineTools.Register(register, database);
             McpWorkflowProfileTools.Register(register, logging != null ? new WorkflowProfileAccessService(database, new WorkflowProfileService(database, logging)) : null);
-            if (logging != null) McpMemoryTools.Register(register, database, logging);
+            if (logging != null) McpMemoryTools.Register(register, database, logging, settings?.Memory);
             if (settings != null) McpBackupTools.Register(register, database, settings);
             if (modelEndpointService != null) McpModelEndpointTools.Register(register, modelEndpointService, settings != null ? new FirstResponseObservationService(database, settings) : null);
             if (harborService != null) McpHarborTools.Register(register, harborService, new HarborMetricsService(database, harborService, settings?.Harbor ?? new Armada.Core.Settings.HarborServerSettings()), harborJobs);
@@ -347,9 +374,10 @@ namespace Armada.Server.Mcp
                 McpHiringTools.Register(register, new Armada.Core.Services.Hiring.HiringService(database, new EmployeeService(database, new OrganizationTreeService(database)), grants, context.Guard));
             });
             RegisterCatalogGroup("Armada MCP / Peers and remote employees", register => McpRemoteTools.Register(register, null, null));
+            RegisterCatalogGroup("Armada MCP / Triggers", register => McpTriggerTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Pipelines", register => McpPipelineTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Workflow Profiles", register => McpWorkflowProfileTools.Register(register, null));
-            if (logging != null) RegisterCatalogGroup("Armada MCP / Memory", register => McpMemoryTools.Register(register, database, logging));
+            if (logging != null) RegisterCatalogGroup("Armada MCP / Memory", register => McpMemoryTools.Register(register, database, logging, settings?.Memory));
             if (settings != null) RegisterCatalogGroup("Armada MCP / Backup", register => McpBackupTools.Register(register, database, settings));
             if (modelEndpointService != null) RegisterCatalogGroup("Armada MCP / Model Endpoints", register => McpModelEndpointTools.Register(register, modelEndpointService, settings != null ? new FirstResponseObservationService(database, settings) : null));
             if (harborService != null) RegisterCatalogGroup("Armada MCP / Harbors", register => McpHarborTools.Register(register, harborService, new HarborMetricsService(database, harborService, settings?.Harbor ?? new Armada.Core.Settings.HarborServerSettings())));
@@ -378,12 +406,17 @@ namespace Armada.Server.Mcp
         // One hiring service for the MCP tools: hires are broadcast as employee.hired, and a hire request is filed in the
         // conversation the hirer works in when the Ask actions are there.
         private static Armada.Core.Services.Hiring.HiringService HiringFor(DatabaseDriver database, EmployeeService employees, Armada.Core.Services.Authority.AuthorityGrantService grants, LoopGuard guard,
-            Armada.Server.WebSocket.ArmadaWebSocketHub? webSocketHub, Armada.Server.Ask.AskActionService? askActions)
+            Armada.Server.WebSocket.ArmadaWebSocketHub? webSocketHub, Armada.Server.Ask.AskActionService? askActions, NotificationDispatcher? notifications)
         {
             return new Armada.Core.Services.Hiring.HiringService(database, employees, grants, guard)
             {
                 Conversations = askActions?.Conversations,
-                OnHired = hired => webSocketHub?.BroadcastToTenant(hired.TenantId, hired.EventType, hired.Message, hired)
+                OnHired = hired =>
+                {
+                    webSocketHub?.BroadcastToTenant(hired.TenantId, hired.EventType, hired.Message, hired);
+                    NotificationOccurrence? occurrence = NotificationOccurrences.Hired(hired);
+                    if (occurrence != null && notifications != null) _ = Task.Run(() => notifications.RaiseAsync(occurrence));
+                }
             };
         }
 

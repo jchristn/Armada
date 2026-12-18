@@ -199,7 +199,8 @@ namespace Armada.Core.Models
         /// that says what to set. A <see cref="HostedModeRefusedException"/> is Conflict with Code HostedModeRefused, and an
         /// <see cref="OutboundUrlRefusedException"/> InvalidArgument with Code OutboundUrlRefused. A
         /// <see cref="PagingException"/> is InvalidArgument with its own Code. A <see cref="FrozenException"/>, a
-        /// <see cref="GuardTrippedException"/> and a <see cref="PersonOnlyException"/> carry their code and what it is about.
+        /// <see cref="GuardTrippedException"/> and a <see cref="PersonOnlyException"/> carry their code and what it is about, and so
+        /// does a refused trigger write (Forbidden for 403, InvalidArgument for 400).
         /// </summary>
         /// <param name="ex">Exception.</param>
         /// <param name="code">Feature-specific detail code, or null.</param>
@@ -220,6 +221,14 @@ namespace Armada.Core.Models
                 return new McpToolError(McpToolErrorCodeEnum.Conflict, hosted.Message, code ?? HostedModeRefusedException.ErrorCode);
             if (ex is OutboundUrlRefusedException outbound)
                 return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, outbound.Message, code ?? OutboundUrlRefusedException.ErrorCode);
+            if (ex is StandingOrderRefusedException refused)
+                return new McpToolError(refused.IsConflict ? McpToolErrorCodeEnum.Conflict : McpToolErrorCodeEnum.InvalidArgument, refused.Message, code ?? refused.Code);
+            if (ex is Armada.Core.Services.Triggers.TriggerRefusedException trigger)
+            {
+                McpToolErrorCodeEnum kind = trigger.StatusCode == 403 ? McpToolErrorCodeEnum.Forbidden : trigger.StatusCode == 400 ? McpToolErrorCodeEnum.InvalidArgument : McpToolErrorCodeEnum.Conflict;
+                return new McpToolError(kind, trigger.Message, code ?? trigger.Code) { StatusCode = trigger.StatusCode };
+            }
+
             McpToolErrorCodeEnum category = McpToolErrorCodeEnum.Failed;
             if (ex is KeyNotFoundException) category = McpToolErrorCodeEnum.NotFound;
             else if (ex is ArgumentException) category = McpToolErrorCodeEnum.InvalidArgument;

@@ -1473,7 +1473,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-559 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+592 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1563,6 +1563,19 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `reveal_secret` | `POST /api/v1/secrets/{id}/reveal` | `id` | `RevealRequest` | Authenticated |
 | `get_outbound_allowed_networks` | `GET /api/v1/outbound/allowed-networks` |  |  | TenantAdmin |
 | `update_outbound_allowed_networks` | `PUT /api/v1/outbound/allowed-networks` |  | `OutboundAllowedNetworksRequest` | TenantAdmin |
+
+### Triggers
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_triggers` | `POST /api/v1/triggers/enumerate` |  | `TriggerEnumerateRequest` | Authenticated |
+| `create_trigger` | `POST /api/v1/triggers` |  | `TriggerWriteRequest` | TenantAdmin |
+| `get_trigger` | `GET /api/v1/triggers/{id}` | `id` |  | Authenticated |
+| `update_trigger` | `PUT /api/v1/triggers/{id}` | `id` | `TriggerWriteRequest` | TenantAdmin |
+| `delete_trigger` | `DELETE /api/v1/triggers/{id}` | `id` |  | TenantAdmin |
+| `test_trigger` | `POST /api/v1/triggers/{id}/test` | `id` | `TriggerTestRequest` | TenantAdmin |
+| `list_trigger_fires` | `POST /api/v1/triggers/{id}/fires/enumerate` | `id` | `TriggerEnumerateRequest` | Authenticated |
+| `get_trigger_fire` | `GET /api/v1/triggers/{id}/fires/{fireId}` | `id`, `path.fireId` |  | Authenticated |
 
 ### Fleets
 
@@ -1851,6 +1864,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_inbox_item` | `GET /api/v1/inbox/{id}` | `id` |  | Authenticated |
 | `answer_inbox_item` | `POST /api/v1/inbox/{id}/answer` | `id` | `InboxAnswerRequest` | Authenticated |
 | `snooze_inbox_item` | `POST /api/v1/inbox/{id}/snooze` | `id` | `InboxSnoozeRequest` | Authenticated |
+| `get_delivery_preferences` | `GET /api/v1/inbox/preferences` |  |  | Authenticated |
+| `set_delivery_preferences` | `PUT /api/v1/inbox/preferences` |  | `DeliveryPreferences` | Authenticated |
 
 ### Employees and the organization
 
@@ -1937,6 +1952,39 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `set_employee_exposure` | `PUT /api/v1/employees/{id}/exposure` | `id` | `EmployeeExposureRequest` | Authenticated |
 | `list_a2a_signing_keys` | `GET /api/v1/a2a/signing-keys` |  |  | TenantAdmin |
 | `rotate_a2a_signing_key` | `POST /api/v1/a2a/signing-keys/rotate` |  |  | TenantAdmin |
+
+### Desks and reports
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_employee_desk` | `GET /api/v1/employees/{id}/desk` | `id` |  | Authenticated |
+| `list_employee_inbox` | `POST /api/v1/employees/{id}/inbox/enumerate` | `id` | `EmployeeInboxEnumerateRequest` | Authenticated |
+| `get_report` | `GET /api/v1/reports/{id}` | `id` |  | Authenticated |
+
+### Notification endpoints
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_notification_events` | `GET /api/v1/notification-endpoints/events` |  |  | Authenticated |
+| `create_notification_endpoint` | `POST /api/v1/notification-endpoints` |  | `NotificationEndpointRequest` | TenantAdmin |
+| `get_notification_endpoint` | `GET /api/v1/notification-endpoints/{id}` | `id` |  | TenantAdmin |
+| `update_notification_endpoint` | `PUT /api/v1/notification-endpoints/{id}` | `id` | `NotificationEndpointRequest` | TenantAdmin |
+| `delete_notification_endpoint` | `DELETE /api/v1/notification-endpoints/{id}` | `id` |  | TenantAdmin |
+| `test_notification_endpoint` | `POST /api/v1/notification-endpoints/{id}/test` | `id` |  | TenantAdmin |
+| `list_notification_deliveries` | `POST /api/v1/notification-endpoints/{id}/deliveries/enumerate` | `id` | `NotificationDeliveryQuery` | TenantAdmin |
+
+### Standing orders
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `create_standing_order` | `POST /api/v1/standing-orders` |  | `StandingOrderRequest` | Authenticated |
+| `get_standing_order` | `GET /api/v1/standing-orders/{id}` | `id` |  | Authenticated |
+| `update_standing_order` | `PUT /api/v1/standing-orders/{id}` | `id` | `StandingOrderRequest` | Authenticated |
+| `pause_standing_order` | `POST /api/v1/standing-orders/{id}/pause` | `id` | `StandingOrderActRequest` | Authenticated |
+| `resume_standing_order` | `POST /api/v1/standing-orders/{id}/resume` | `id` | `StandingOrderActRequest` | Authenticated |
+| `wake_standing_order` | `POST /api/v1/standing-orders/{id}/wake` | `id` | `StandingOrderActRequest` | Authenticated |
+| `enumerate_standing_order_revisions` | `POST /api/v1/standing-orders/{id}/revisions/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `get_wake` | `GET /api/v1/wakes/{id}` | `id` |  | Authenticated |
 
 ### Directory and cards
 
@@ -2027,6 +2075,11 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `create_memory` | `POST /api/v1/memories` |  | `Memory` | Authenticated |
 | `update_memory` | `PUT /api/v1/memories/{id}` | `id` | `Memory` | Authenticated |
 | `delete_memory` | `DELETE /api/v1/memories/{id}` | `id` |  | Authenticated |
+| `list_employee_memory` | `POST /api/v1/employees/{id}/memory/enumerate` | `id` | `EmployeeMemoryEnumerateRequest` | Authenticated |
+| `create_employee_note` | `POST /api/v1/employees/{id}/memory` | `id` | `MemoryNoteRequest` | Authenticated |
+| `get_employee_note` | `GET /api/v1/employees/{id}/memory/{memoryId}` | `id`, `path.memoryId` |  | Authenticated |
+| `update_employee_note` | `PUT /api/v1/employees/{id}/memory/{memoryId}` | `id`, `path.memoryId` | `MemoryNoteRequest` | Authenticated |
+| `delete_employee_note` | `DELETE /api/v1/employees/{id}/memory/{memoryId}` | `id`, `path.memoryId` |  | Authenticated |
 
 ### Check runs and failure causes
 
@@ -2286,6 +2339,10 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `proposals` | `proposal` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` |
 | `lineages` | `lineage` | `POST /api/v1/lineages/enumerate` |  |
 | `agent_tasks` | `agent_task` | `POST /api/v1/agent-tasks/enumerate` |  |
+| `reports` | `report` | `POST /api/v1/reports/enumerate` |  |
+| `notification_endpoints` | `notification_endpoint` | `POST /api/v1/notification-endpoints/enumerate` |  |
+| `standing_orders` | `standing_order` | `POST /api/v1/standing-orders/enumerate` |  |
+| `wakes` | `wake` | `POST /api/v1/wakes/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
 | `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |
 | `trials` | `trial` | `POST /api/v1/trials/enumerate` |  |
@@ -2309,6 +2366,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `captain_selection_candidate` | `captain_selection_candidates` | `POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate` | `id` |
 | `reveals` | `reveal` | `POST /api/v1/reveals/enumerate` |  |
 | `secrets` | `secret` | `POST /api/v1/secrets/enumerate` |  |
+| `triggers` | `trigger` | `POST /api/v1/triggers/enumerate` |  |
+| `trigger_fires` | `trigger_fire` | `POST /api/v1/triggers/{id}/fires/enumerate` | `id` |
 | `blackbox` | `black_box`, `blackbox_entries` | `POST /api/v1/blackbox/enumerate` |  |
 
 ### Routes with no command
@@ -2331,6 +2390,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `GET /api/v1/blackbox/{id}/objects/{name}` | Download: it returns the bytes of a stored object |
 | `GET /api/v1/tenants/{id}/exports/{exportId}/download` | Download: it returns an archive |
 | `GET /api/v1/audit/agents/export` | Download: it returns a CSV file. The command list_agent_acts pages through the same rows |
+| `POST /api/v1/triggers/{id}/webhook` | A sender's delivery: it takes no credential, and its signature over the exact body is the proof |
 | `GET /api/v1/status/health` | Health probe, for a caller with no credential |
 | `GET /openapi.json` | The OpenAPI document |
 | `GET /swagger` | The viewer of the OpenAPI document |

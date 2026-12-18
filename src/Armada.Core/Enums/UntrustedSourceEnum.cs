@@ -29,6 +29,16 @@ namespace Armada.Core.Enums
         /// <summary>
         /// What the agent behind a remote employee returned (AG-4.13).
         /// </summary>
-        RemoteEmployee
+        RemoteEmployee,
+
+        /// <summary>
+        /// A memory note that came from untrusted content (AG-5.1).
+        /// </summary>
+        MemoryNote,
+        /// <summary>The body of a delivery to a trigger's webhook, or an Armada event a trigger passes on (AG-5.7).</summary>
+        WebhookPayload,
+
+        /// <summary>A GitHub delivery to a trigger: an issue, pull request, comment, release or workflow run (AG-5.7).</summary>
+        GitHubEvent
     }
 }

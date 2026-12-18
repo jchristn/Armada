@@ -268,9 +268,6 @@ namespace Armada.Core.Services
         internal IPlaybookService Playbooks => _Playbooks;
 
         /// <summary>Shared with the Admiral collaborators.</summary>
-        internal IEscalationService? Escalation => _Escalation;
-
-        /// <summary>Shared with the Admiral collaborators.</summary>
         internal StageOutcomeService StageOutcomes => _StageOutcomes;
 
         /// <summary>Shared with the Admiral collaborators.</summary>
@@ -336,7 +333,7 @@ namespace Armada.Core.Services
         private IDockService _Docks;
         private IPlaybookService _Playbooks;
         private VoyageCreationService _VoyageCreation;
-        private IEscalationService? _Escalation;
+        private readonly PoolExhaustionWatcher _PoolExhaustion;
         private readonly StageOutcomeService _StageOutcomes;
         private bool _RetryDispatchNeeded = false;
         private readonly DispatchWakeSignal _DispatchWake = new DispatchWakeSignal();
@@ -358,7 +355,6 @@ namespace Armada.Core.Services
         /// <param name="missions">Mission service.</param>
         /// <param name="voyages">Voyage service.</param>
         /// <param name="docks">Dock service.</param>
-        /// <param name="escalation">Optional escalation service.</param>
         /// <param name="hosts">Host services (process tracking, landing, notifications, login verification, tunnel status), or null for none (R17-3.1).</param>
         public AdmiralService(
             LoggingModule logging,
@@ -368,7 +364,6 @@ namespace Armada.Core.Services
             IMissionService missions,
             IVoyageService voyages,
             IDockService docks,
-            IEscalationService? escalation = null,
             AdmiralHosts? hosts = null)
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
@@ -390,7 +385,7 @@ namespace Armada.Core.Services
             _Docks = docks ?? throw new ArgumentNullException(nameof(docks));
             _Playbooks = new PlaybookService(_Database, _Logging);
             _VoyageCreation = new VoyageCreationService(_Logging, _Database, _Settings, _Missions, _Playbooks);
-            _Escalation = escalation;
+            _PoolExhaustion = new PoolExhaustionWatcher(_Database);
             // DockHosts is assigned after construction, so the provenance probe resolves the host on each probe.
             _StageOutcomes = new StageOutcomeService(_Database, _Logging, new StageProvenanceProbe(_Logging, ProvenanceCommandsFor) { OutboundGuard = new OutboundUrlGuard(_Settings) }, () => (_Missions as MissionService)?.DockHosts);
             if (_Missions is MissionService wired) wired.DispatchRequested = RequestDispatch;
@@ -811,11 +806,8 @@ namespace Armada.Core.Services
                 await RunHealthPhaseAsync("captain pool maintenance", () => MaintainCaptainPoolAsync(token), token).ConfigureAwait(false);
             }
 
-            // Evaluate escalation rules
-            if (_Escalation != null)
-            {
-                await RunHealthPhaseAsync("escalation rules", () => _Escalation.EvaluateAsync(token), token).ConfigureAwait(false);
-            }
+            // An Event trigger on pool.exhausted replaces the PoolExhausted escalation rule (AG-5.17).
+            await RunHealthPhaseAsync("pool exhaustion", () => _PoolExhaustion.ObserveAsync(token), token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />

@@ -112,6 +112,10 @@ namespace Armada.Core.Database.Sqlite
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
             A2A = new A2AMethods(new SqliteBlackBoxSqlDialect(this));
+            RunSessions = new RunSessionMethods(new SqliteBlackBoxSqlDialect(this));
+            AttachDeskTables(new SqliteBlackBoxSqlDialect(this));
+            StandingOrders = new StandingOrderMethods(new SqliteBlackBoxSqlDialect(this));
+            Wakes = new WakeMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -148,6 +152,8 @@ namespace Armada.Core.Database.Sqlite
             AgentCardOverrides = new AgentCardOverrideMethods(new SqliteBlackBoxSqlDialect(this));
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
+            Triggers = new TriggerMethods(new SqliteBlackBoxSqlDialect(this));
+            TriggerFires = new TriggerFireMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
@@ -244,6 +250,10 @@ namespace Armada.Core.Database.Sqlite
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
             A2A = new A2AMethods(new SqliteBlackBoxSqlDialect(this));
+            RunSessions = new RunSessionMethods(new SqliteBlackBoxSqlDialect(this));
+            AttachDeskTables(new SqliteBlackBoxSqlDialect(this));
+            StandingOrders = new StandingOrderMethods(new SqliteBlackBoxSqlDialect(this));
+            Wakes = new WakeMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -280,6 +290,8 @@ namespace Armada.Core.Database.Sqlite
             AgentCardOverrides = new AgentCardOverrideMethods(new SqliteBlackBoxSqlDialect(this));
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
+            Triggers = new TriggerMethods(new SqliteBlackBoxSqlDialect(this));
+            TriggerFires = new TriggerFireMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));

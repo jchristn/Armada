@@ -135,7 +135,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
 
             Memory? memory = await _Database.Memories.ReadAsync(id, token).ConfigureAwait(false);
-            if (memory == null) return null;
+            if (memory == null || memory.MemoryScope != MemoryScopeEnum.Tenant) return null;
             if (!ScopedVisibility.CanView(auth, memory.Scope, memory.TenantId, memory.UserId)) return null;
             return memory;
         }
@@ -159,11 +159,19 @@ namespace Armada.Core.Services
             memory.TenantId = auth.TenantId;
             memory.UserId = auth.UserId;
             memory.Scope = ScopedVisibility.ResolveCreateScope(auth, memory.Scope);
+            // An employee's notes are written through EmployeeMemoryService; here every memory is a tenant memory.
+            memory.MemoryScope = MemoryScopeEnum.Tenant;
+            memory.EmployeeId = null;
+            memory.Pinned = false;
+            memory.WrittenByEmployeeId = auth.EmployeeId;
+            memory.WrittenByUserId = String.IsNullOrEmpty(auth.EmployeeId) ? auth.UserId : null;
+            memory.LineageId = auth.LineageId;
             memory.Version = 1;
             // Whole microseconds, so a CreatedUtc returned by the API excludes this memory as a createdAfter bound.
             memory.CreatedUtc = UtcClock.NowToMicroseconds();
             memory.LastUpdateUtc = memory.CreatedUtc;
 
+            MemoryTelemetry.Written(MemoryScopeEnum.Tenant, String.IsNullOrEmpty(auth.EmployeeId) ? MemoryTelemetry.OriginPerson : MemoryTelemetry.OriginRun);
             _Logging.Info(_Header + "creating " + memory.Type + " memory " + memory.Id + (String.IsNullOrEmpty(memory.Topic) ? "" : " [" + memory.Topic + "]"));
             return await _Database.Memories.CreateAsync(memory, token).ConfigureAwait(false);
         }
@@ -209,7 +217,7 @@ namespace Armada.Core.Services
             CollectionBounds.Validate(memory);
 
             Memory? existing = await _Database.Memories.ReadAsync(memory.Id, token).ConfigureAwait(false);
-            if (existing == null || !ScopedVisibility.CanView(auth, existing.Scope, existing.TenantId, existing.UserId)) throw new KeyNotFoundException("Memory not found: " + memory.Id);
+            if (existing == null || existing.MemoryScope != MemoryScopeEnum.Tenant || !ScopedVisibility.CanView(auth, existing.Scope, existing.TenantId, existing.UserId)) throw new KeyNotFoundException("Memory not found: " + memory.Id);
             if (!ScopedVisibility.CanEdit(auth, existing.Scope, existing.TenantId, existing.UserId)) throw new UnauthorizedAccessException("Not permitted to modify memory " + memory.Id);
 
             // Preserve ownership; only an admin may change scope.
@@ -246,7 +254,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
 
             Memory? existing = await _Database.Memories.ReadAsync(id, token).ConfigureAwait(false);
-            if (existing == null || !ScopedVisibility.CanView(auth, existing.Scope, existing.TenantId, existing.UserId)) throw new KeyNotFoundException("Memory not found: " + id);
+            if (existing == null || existing.MemoryScope != MemoryScopeEnum.Tenant || !ScopedVisibility.CanView(auth, existing.Scope, existing.TenantId, existing.UserId)) throw new KeyNotFoundException("Memory not found: " + id);
             if (!ScopedVisibility.CanEdit(auth, existing.Scope, existing.TenantId, existing.UserId)) throw new UnauthorizedAccessException("Not permitted to delete memory " + id);
 
             _Logging.Info(_Header + "deleting memory " + id);

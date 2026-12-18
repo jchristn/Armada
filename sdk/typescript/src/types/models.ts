@@ -161,6 +161,128 @@ export interface Reveal {
 /** What a secret in the vault is. */
 export type SecretKind = 'Token' | 'Password' | 'SigningKey' | 'WebhookSecret' | 'PeerCredential' | 'Other';
 
+export type TriggerKind = 'Webhook' | 'Event' | 'GitHub';
+export type TriggerTargetKind = 'StandingOrder' | 'Employee' | 'Pipeline' | 'IntakeRule';
+export type TriggerIntakeAction = 'CreateObjective' | 'FileMessage' | 'WakeEmployee';
+export type TriggerFireOutcome = 'Accepted' | 'BadSignature' | 'Replayed' | 'TooLarge' | 'RateLimited' | 'Disabled' | 'Ignored';
+export type TriggerFireResult = 'Waiting' | 'Started' | 'Skipped' | 'Failed' | 'Previewed';
+export type TriggerStartKind = 'Wake' | 'Message' | 'Objective' | 'Voyage';
+
+/** A label of a GitHub issue that sets the kind or priority of the objective it becomes. */
+export interface TriggerLabelMapping {
+  label: string;
+  kind?: ObjectiveKind | null;
+  priority?: ObjectivePriority | null;
+}
+
+/** What starts work when a webhook, an Armada event or GitHub delivers something (AG-5.7). Never carries its secret. */
+export interface Trigger {
+  id: string;
+  tenantId: string;
+  name: string;
+  kind: TriggerKind;
+  enabled: boolean;
+  targetKind: TriggerTargetKind;
+  employeeId: string;
+  standingOrderId: string | null;
+  pipelineId: string | null;
+  vesselId: string | null;
+  intakeAction: TriggerIntakeAction | null;
+  /** The part of the employee's authority the work it starts may use. */
+  authorityKinds: AuthorityKind[];
+  eventTypes: string[];
+  filter: string | null;
+  labelMappings: TriggerLabelMapping[];
+  secretId: string | null;
+  hasSigningSecret: boolean;
+  ratePerMinute: number;
+  /** Where a sender posts, for a Webhook or GitHub trigger. */
+  webhookPath: string | null;
+  createdByUserId: string | null;
+  updatedByUserId: string | null;
+  lastFiredUtc: string | null;
+  lastOutcome: TriggerFireOutcome | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** Body of creating or changing a trigger. On a change, a field left out is kept. */
+export interface TriggerWriteRequest {
+  name?: string;
+  kind?: TriggerKind;
+  enabled?: boolean;
+  targetKind?: TriggerTargetKind;
+  /** Employee id or name. */
+  employee?: string;
+  standingOrderId?: string;
+  pipeline?: string;
+  vesselId?: string;
+  intakeAction?: TriggerIntakeAction;
+  authorityKinds?: AuthorityKind[];
+  eventTypes?: string[];
+  filter?: string;
+  labelMappings?: TriggerLabelMapping[];
+  ratePerMinute?: number;
+  rotateSecret?: boolean;
+}
+
+/** A trigger as written, with its signing secret the one time it is shown (create and rotate). */
+export interface TriggerWriteResult {
+  trigger: Trigger;
+  signingSecret: string | null;
+}
+
+/** One delivery a trigger received, and what it started. A list carries no payload. */
+export interface TriggerFire {
+  id: string;
+  tenantId: string;
+  triggerId: string;
+  kind: TriggerKind;
+  outcome: TriggerFireOutcome;
+  result: TriggerFireResult | null;
+  resultMessage: string | null;
+  startedKind: TriggerStartKind | null;
+  startedId: string | null;
+  batchFireId: string | null;
+  isTest: boolean;
+  deliveryId: string | null;
+  eventName: string | null;
+  action: string | null;
+  sourceId: string | null;
+  /** Outside text, wrapped as untrusted. */
+  summary: string | null;
+  payloadBytes: number;
+  payload?: string | null;
+  lineageId: string | null;
+  createdUtc: string;
+  deliveredUtc: string | null;
+}
+
+/** What a sample payload would start; with fire, the fire it made. */
+export interface TriggerTestResult {
+  triggerId: string;
+  outcome: TriggerFireOutcome;
+  wouldStart: TriggerStartKind | null;
+  employeeId: string | null;
+  employeeName: string | null;
+  authorityKinds: AuthorityKind[];
+  objectiveSourceId: string | null;
+  objectiveTitle: string | null;
+  objectiveKind: ObjectiveKind | null;
+  objectivePriority: ObjectivePriority | null;
+  delivered: string | null;
+  explanation: string;
+  fire: TriggerFire | null;
+}
+
+/** Filters of a trigger list or of a trigger's fires. */
+export interface TriggerQuery {
+  kind?: TriggerKind;
+  employeeId?: string;
+  enabled?: boolean;
+  outcome?: TriggerFireOutcome;
+}
+
 /** A secret in the vault. No list or read carries its value. */
 export interface Secret {
   id: string;
@@ -3987,7 +4109,10 @@ export interface ModelEndpointHealthSweepResponse {
 
 export type MemoryType = 'Episodic' | 'Semantic' | 'Procedural';
 
-export type MemorySourceKind = 'Voyage' | 'Mission' | 'Vessel' | 'Conversation' | 'Manual' | 'Other';
+export type MemorySourceKind = 'Voyage' | 'Mission' | 'Vessel' | 'Conversation' | 'Manual' | 'Other' | 'Lesson';
+
+/** Whose memory a row is (AG-5.1): a 1.x tenant memory, or an employee's own, team or organization note. */
+export type MemoryScope = 'Tenant' | 'Employee' | 'Team' | 'Organization';
 
 export interface Memory {
   id: string;
@@ -4008,8 +4133,55 @@ export interface Memory {
   sourceDetail?: string | null;
   vesselId?: string | null;
   tags: string[];
+  /** Tenant for a 1.x memory; Employee, Team or Organization for an employee's note. */
+  memoryScope?: MemoryScope;
+  /** The employee a note belongs to. */
+  employeeId?: string | null;
+  /** Whether the note is in its owner's pinned set. */
+  pinned?: boolean;
+  /** Whether the note came from untrusted content. */
+  fromUntrusted?: boolean;
+  /** The employee whose run wrote it. */
+  writtenByEmployeeId?: string | null;
+  /** The person who wrote it. */
+  writtenByUserId?: string | null;
+  /** The lineage it was written in. */
+  lineageId?: string | null;
+  /** The member whose message led to it. */
+  requestedByUserId?: string | null;
   createdUtc: string;
   lastUpdateUtc: string;
+}
+
+/** Body of POST and PUT /api/v1/employees/{id}/memory: a note, or the changes to one. */
+export interface MemoryNoteRequest {
+  memoryScope?: MemoryScope;
+  type?: MemoryType;
+  topic?: string;
+  key?: string;
+  summary?: string;
+  content?: string;
+  salience?: number;
+  tags?: string[];
+  pinned?: boolean;
+  fromUntrusted?: boolean;
+  vesselId?: string;
+  sourceDetail?: string;
+  /** The version read. Required to change a note; on create, replaces a keyed note only at that version. */
+  expectedVersion?: number;
+}
+
+/** Query of GET /api/v1/employees/{id}/memory. */
+export interface EmployeeMemoryQuery extends PageParams {
+  /** Also the notes the employee reads, not only those that belong to it. */
+  reads?: boolean;
+  memoryScope?: MemoryScope;
+  pinned?: boolean;
+  key?: string;
+  lineageId?: string;
+  search?: string;
+  type?: MemoryType;
+  topic?: string;
 }
 
 /** Column a memory enumeration sorts by; `order` gives the direction. */
@@ -4037,6 +4209,7 @@ export interface MemoryEnumerateQuery extends PageParams {
   summaryContains?: string;
   scope?: ScopeEnum;
   minSalience?: number;
+  key?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -6837,8 +7010,8 @@ export type LineageState = 'Open' | 'Frozen' | 'Closed';
 export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Server';
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'WakeRate';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate';
 
 /** A person that a lineage runs for. */
 export interface LineagePerson {
@@ -6933,6 +7106,170 @@ export interface LineageQuery extends PageParams {
   rootEmployeeId?: string | null;
   rootLineageId?: string | null;
   causedByLineageId?: string | null;
+}
+
+// ==================== Standing orders and wakes (2.0.0) ====================
+/** The state of a standing order. Frozen: a freeze holds its employee, and it comes back when the freeze is released. */
+export type StandingOrderState = 'Draft' | 'Active' | 'Paused' | 'Frozen';
+/** How a standing order comes due. */
+export type StandingOrderSchedule = 'Interval' | 'Cron';
+/** What a wake does: the employee's turn, or a fixed dispatch of one pipeline. */
+export type StandingOrderAction = 'Wake' | 'Dispatch';
+/** What a standing order does about wakes it missed during a gap. */
+export type WakeCatchUp = 'Skip' | 'RunOnce';
+/** Who made a change of a standing order. */
+export type StandingOrderOrigin = 'Person' | 'Employee' | 'Manager' | 'Admiral';
+/** The state of a wake. */
+export type WakeState = 'Claimed' | 'Running' | 'Ended';
+/** How a wake ended. */
+export type WakeOutcome = 'Quiet' | 'Acted' | 'Attention' | 'Escalated' | 'Failed' | 'Skipped' | 'Unreported';
+/** What started a wake. */
+export type WakeSource = 'Schedule' | 'Manual' | 'Webhook' | 'Event' | 'GitHub' | 'Message' | 'EscalationAnswer' | 'FinishedWork' | 'Task';
+
+/** What a standing order says, as each revision records it. */
+export interface StandingOrderDefinition {
+  title: string;
+  objective: string;
+  healthy: string | null;
+  mayDo: string | null;
+  escalateTo: string | null;
+  schedule: StandingOrderSchedule;
+  minIntervalMinutes: number | null;
+  maxIntervalMinutes: number | null;
+  cronExpression: string | null;
+  timeZone: string | null;
+  action: StandingOrderAction;
+  vesselId: string | null;
+  pipeline: string | null;
+  instructions: string | null;
+  catchUp: WakeCatchUp;
+}
+
+/** A standing order on an employee, with its scheduler state. */
+export interface StandingOrder {
+  id: string;
+  tenantId: string;
+  employeeId: string;
+  definition: StandingOrderDefinition;
+  state: StandingOrderState;
+  revision: number;
+  origin: StandingOrderOrigin;
+  /** The person on whose request it was made; its wakes act within that person's permissions. */
+  requestedByUserId: string | null;
+  createdByEmployeeId: string | null;
+  currentIntervalMinutes: number;
+  nextDueUtc: string | null;
+  lastWakeUtc: string | null;
+  lastOutcome: WakeOutcome | null;
+  lastWakeId: string | null;
+  consecutiveFailures: number;
+  heldByWakeId: string | null;
+  heldCondition: string | null;
+  heldItemId: string | null;
+  pausedReason: string | null;
+  isHeld: boolean;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** One change of a standing order. */
+export interface StandingOrderRevision {
+  standingOrderId: string;
+  number: number;
+  tenantId: string;
+  origin: StandingOrderOrigin;
+  userId: string | null;
+  employeeId: string | null;
+  change: string;
+  reason: string | null;
+  state: StandingOrderState;
+  definition: StandingOrderDefinition;
+  createdUtc: string;
+}
+
+/** One wake of a standing order. */
+export interface Wake {
+  id: string;
+  tenantId: string;
+  standingOrderId: string;
+  employeeId: string;
+  dueUtc: string;
+  source: WakeSource;
+  sourceReference: string | null;
+  note: string | null;
+  state: WakeState;
+  outcome: WakeOutcome | null;
+  summary: string | null;
+  condition: string | null;
+  requestedNextUtc: string | null;
+  attempt: number;
+  claimedBy: string | null;
+  inboxItemId: string | null;
+  turnId: string | null;
+  voyageId: string | null;
+  lineageId: string | null;
+  requestedByUserId: string | null;
+  intervalMinutes: number | null;
+  createdUtc: string;
+  startedUtc: string | null;
+  endedUtc: string | null;
+  lastUpdateUtc: string;
+}
+
+/** A standing order with its bounds, the wake that runs and its latest wakes. */
+export interface StandingOrderDetail {
+  order: StandingOrder;
+  employeeName: string | null;
+  minIntervalMinutes: number;
+  maxIntervalMinutes: number;
+  openWake: Wake | null;
+  recentWakes: Wake[];
+}
+
+/** A new standing order, or the fields of one to change. */
+export interface StandingOrderRequest {
+  employeeId?: string | null;
+  title?: string | null;
+  objective?: string | null;
+  healthy?: string | null;
+  mayDo?: string | null;
+  escalateTo?: string | null;
+  schedule?: StandingOrderSchedule | null;
+  minIntervalMinutes?: number | null;
+  maxIntervalMinutes?: number | null;
+  cronExpression?: string | null;
+  timeZone?: string | null;
+  action?: StandingOrderAction | null;
+  vesselId?: string | null;
+  pipeline?: string | null;
+  instructions?: string | null;
+  catchUp?: WakeCatchUp | null;
+  /** Draft or Active, on create only. */
+  state?: StandingOrderState | null;
+  reason?: string | null;
+}
+
+export interface StandingOrderQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  /** The order's state. */
+  status?: StandingOrderState | null;
+  employeeId?: string | null;
+  action?: StandingOrderAction | null;
+}
+
+export interface WakeQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  /** The wake's state. */
+  status?: WakeState | null;
+  outcome?: WakeOutcome | null;
+  source?: WakeSource | null;
+  employeeId?: string | null;
+  standingOrderId?: string | null;
+  lineageId?: string | null;
 }
 
 // ==================== Agent tasks (2.0.0) ====================
@@ -7953,3 +8290,266 @@ export interface EmployeeTool {
 export interface EmployeeToolRequest { toolName?: string | null; description?: string | null }
 
 export interface EmployeeToolWithdrawal { withdrawn: boolean }
+
+// ==================== Inboxes, desks, reports and notifications (2.0.0, AG-5.3 to AG-5.12) ====================
+
+/** What an item of an employee's inbox is. */
+export type EmployeeInboxKind = 'Message' | 'Note' | 'CompletionNotice' | 'Assignment' | 'ConsultTicket' | 'FindingNotice' | 'Escalation' | 'EscalationAnswer';
+/** Where an item of an employee's inbox stands. */
+export type EmployeeInboxState = 'Pending' | 'Delivered' | 'Done';
+/** How an item of an employee's inbox ended. */
+export type EmployeeInboxOutcome = 'Answered' | 'Failed' | 'Cancelled' | 'Interrupted' | 'Skipped' | 'Acknowledged' | 'Forwarded' | 'Expired';
+/** Urgency of an inbox item: an urgent one is handed over first. */
+export type InboxUrgency = 'Normal' | 'Urgent';
+
+/** One item filed for an employee. */
+export interface EmployeeInboxItem {
+  id: string;
+  tenantId: string;
+  employeeId: string | null;
+  kind: EmployeeInboxKind;
+  state: EmployeeInboxState;
+  outcome: EmployeeInboxOutcome | null;
+  conversationId: string | null;
+  messageId: string | null;
+  senderUserId: string | null;
+  senderEmployeeId: string | null;
+  lineageId: string | null;
+  trackedWorkId: string | null;
+  urgency: InboxUrgency;
+  /** When a stale-able item (a note, notice or consult ticket) expires unread. */
+  expiresUtc: string | null;
+  /** When an item a failed run returned is handed over again. */
+  redeliverUtc: string | null;
+  subjectId: string | null;
+  /** The report it came from, when a manager was handed it after three failed deliveries. */
+  forwardedFromEmployeeId: string | null;
+  body: string | null;
+  showThinking: boolean;
+  afterSequence: number | null;
+  dedupeKey: string | null;
+  deliveryCount: number;
+  turnId: string | null;
+  createdUtc: string;
+  deliveredUtc: string | null;
+  doneUtc: string | null;
+  lastUpdateUtc: string;
+}
+
+/** Filters of an employee's inbox. */
+export interface EmployeeInboxQuery {
+  maxResults?: number;
+  continuationToken?: string | null;
+  state?: EmployeeInboxState;
+  kind?: EmployeeInboxKind;
+  urgency?: InboxUrgency;
+}
+
+/** Health of a report or a desk. */
+export type ReportHealth = 'Healthy' | 'AtRisk' | 'Unhealthy' | 'Unknown';
+/** What a report is. */
+export type ReportKind = 'Status' | 'Incident' | 'Decision' | 'Handoff' | 'Brief';
+/** Who reads a report. */
+export type ReportAudience = 'Manager' | 'Chain' | 'Owner';
+
+/** One line of a desk. */
+export interface DeskEntry {
+  id: string;
+  text: string;
+  state: string | null;
+  by: string | null;
+  utc: string | null;
+}
+
+/** A direct report on a desk. */
+export interface DeskMember {
+  employeeId: string;
+  name: string;
+  duties: string;
+  status: string;
+  doing: string[];
+  incoming: number;
+}
+
+/** The stored, bounded summary of an executive's or manager's area, rebuilt from records. */
+export interface Desk {
+  employeeId: string;
+  tenantId: string;
+  name: string;
+  title: string | null;
+  health: ReportHealth;
+  healthReasons: string[];
+  objectives: DeskEntry[];
+  team: DeskMember[];
+  work: DeskEntry[];
+  proposals: DeskEntry[];
+  escalations: DeskEntry[];
+  freezes: DeskEntry[];
+  wakes: DeskEntry[];
+  reports: DeskEntry[];
+  lastBrief: DeskEntry | null;
+  /** Lists that held more than 25 entries. */
+  truncated: string[];
+  builtUtc: string;
+}
+
+/** A figure of a report. Counted is true only for figures Armada counted itself. */
+export interface ReportMetric {
+  name: string;
+  label: string;
+  value: number;
+  unit: string | null;
+  source: string | null;
+  counted: boolean;
+}
+
+/** A report or brief an employee filed. It never changes. */
+export interface Report {
+  id: string;
+  tenantId: string;
+  employeeId: string;
+  employeeName: string | null;
+  kind: ReportKind;
+  health: ReportHealth;
+  audience: ReportAudience;
+  title: string;
+  body: string | null;
+  metrics: ReportMetric[];
+  issues: string[];
+  decisions: string[];
+  locale: string | null;
+  lineageId: string | null;
+  turnId: string | null;
+  wakeId: string | null;
+  periodStartUtc: string | null;
+  createdUtc: string;
+}
+
+/** Filters of the reports. */
+export interface ReportQuery {
+  maxResults?: number;
+  continuationToken?: string | null;
+  employeeId?: string;
+  belowEmployeeId?: string;
+  kind?: ReportKind;
+  health?: ReportHealth;
+  createdAfter?: string;
+  createdBefore?: string;
+}
+
+/** Severity of a notification event. */
+export type NotificationEventSeverity = 'Info' | 'Warning' | 'Critical';
+/** Where a notification delivery stands. */
+export type NotificationDeliveryState = 'Pending' | 'Delivered' | 'Failed' | 'Suppressed';
+
+/** An event an endpoint subscribes to. */
+export interface NotificationEventDefinition {
+  name: string;
+  severity: NotificationEventSeverity;
+  description: string;
+}
+
+/** An address Armada posts signed JSON events to. No read carries a secret. */
+export interface NotificationEndpoint {
+  id: string;
+  tenantId: string;
+  name: string;
+  url: string;
+  events: string[];
+  minSeverity: NotificationEventSeverity;
+  signingSecretId: string | null;
+  credentialSecretId: string | null;
+  cooldownSeconds: number;
+  active: boolean;
+  createdByUserId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** Body of creating or changing a notification endpoint. On a change, a field left out is kept. */
+export interface NotificationEndpointRequest {
+  name?: string;
+  url?: string;
+  events?: string[];
+  minSeverity?: NotificationEventSeverity;
+  /** A vault secret (id or name) sent as a bearer token; an empty string removes it. */
+  credentialSecret?: string;
+  cooldownSeconds?: number;
+  active?: boolean;
+  rotateSecret?: boolean;
+}
+
+/** An endpoint as written, with its signing secret when it was made or rotated (shown once). */
+export interface NotificationEndpointWriteResult {
+  endpoint: NotificationEndpoint;
+  signingSecret: string | null;
+}
+
+/** One event sent, or to be sent, to an endpoint. */
+export interface NotificationDelivery {
+  id: string;
+  tenantId: string;
+  endpointId: string;
+  eventName: string;
+  severity: NotificationEventSeverity;
+  subjectType: string | null;
+  subjectId: string | null;
+  dedupeKey: string;
+  payload: string;
+  state: NotificationDeliveryState;
+  attempts: number;
+  nextAttemptUtc: string | null;
+  statusCode: number | null;
+  error: string | null;
+  isTest: boolean;
+  createdUtc: string;
+  deliveredUtc: string | null;
+  lastUpdateUtc: string;
+}
+
+/** Filters of an endpoint's delivery log; status is the state. */
+export interface NotificationDeliveryQuery {
+  maxResults?: number;
+  continuationToken?: string | null;
+  status?: NotificationDeliveryState;
+  eventName?: string;
+}
+
+/** What a test of an endpoint did. */
+export interface NotificationTestResult {
+  delivery: NotificationDelivery;
+}
+
+/** How a Needs You item reaches a person. */
+export type DeliveryMode = 'PushNow' | 'HeldForBrief' | 'InAppOnly';
+/** Needs You tier. */
+export type InboxTier = 'Decision' | 'Problem' | 'Notice';
+
+/** How one tier reaches the person. */
+export interface DeliveryTierPreference {
+  tier: InboxTier;
+  mode: DeliveryMode;
+  isDefault?: boolean;
+}
+
+/** How one kind reaches the person, over its tier. */
+export interface DeliveryKindPreference {
+  kind: string;
+  mode: DeliveryMode;
+}
+
+/** Hours in which nothing is pushed, in a time zone; FirstTierBreaks lets Decision items through. */
+export interface QuietHours {
+  timeZone: string;
+  start: string;
+  end: string;
+  firstTierBreaks: boolean;
+}
+
+/** A person's delivery preferences. */
+export interface DeliveryPreferences {
+  userId?: string;
+  tiers: DeliveryTierPreference[];
+  kinds: DeliveryKindPreference[];
+  quietHours: QuietHours | null;
+}

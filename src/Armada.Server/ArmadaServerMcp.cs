@@ -366,7 +366,14 @@ namespace Armada.Server
                 _Components.Retunes,
                 _Components.Trials,
                 _Components.Peers,
-                _Components.RemoteEmployees);
+                _Components.RemoteEmployees,
+                _Components.EmployeeInbox,
+                _Components.Reports,
+                _Components.NotificationEndpoints,
+                _Components.Notifications,
+                _Components.StandingOrders,
+                _Components.WakeOutcomes,
+                _Components.Triggers);
         }
 
         /// <summary>

@@ -37,13 +37,15 @@ def sync(
 ) -> list[DoctorCheckResult]:
     """Run system health diagnostics
 
-     Runs up to 24 system health checks (settings, git, database, server, stalled captains, failed
+     Runs up to 27 system health checks (settings, git, database, server, stalled captains, failed
     missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and
     Antigravity, black box storage, the migration ledger, the containment level harness entries in the
     profile of a captain that cannot be kept away from them, the tokens that may approve for their
-    owner, and for admins the readers of the master key and the executives no captain can run) and
-    returns results as a JSON array. Containment adds a line for authority that should wait for a
-    separate account and one for wide authority on a shared Harbor, when it finds any.
+    owner, for admins the readers of the master key and the executives no captain can run, whether an
+    Admiral holds the wake scheduler's lease, how late the oldest due wake is, and triggers that need a
+    person: no signing secret, or their last deliveries all refused or unable to start) and returns
+    results as a JSON array. Containment adds a line for authority that should wait for a separate
+    account and one for wide authority on a shared Harbor, when it finds any.
 
     """
 
@@ -56,13 +58,15 @@ async def asyncio(
 ) -> list[DoctorCheckResult]:
     """Run system health diagnostics
 
-     Runs up to 24 system health checks (settings, git, database, server, stalled captains, failed
+     Runs up to 27 system health checks (settings, git, database, server, stalled captains, failed
     missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and
     Antigravity, black box storage, the migration ledger, the containment level harness entries in the
     profile of a captain that cannot be kept away from them, the tokens that may approve for their
-    owner, and for admins the readers of the master key and the executives no captain can run) and
-    returns results as a JSON array. Containment adds a line for authority that should wait for a
-    separate account and one for wide authority on a shared Harbor, when it finds any.
+    owner, for admins the readers of the master key and the executives no captain can run, whether an
+    Admiral holds the wake scheduler's lease, how late the oldest due wake is, and triggers that need a
+    person: no signing secret, or their last deliveries all refused or unable to start) and returns
+    results as a JSON array. Containment adds a line for authority that should wait for a separate
+    account and one for wide authority on a shared Harbor, when it finds any.
 
     """
 

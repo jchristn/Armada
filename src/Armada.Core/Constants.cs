@@ -817,6 +817,16 @@ namespace Armada.Core
         public static readonly string AgentTaskEventIdPrefix = "tke_";
 
         /// <summary>
+        /// ID prefix for standing orders (AG-5.5).
+        /// </summary>
+        public static readonly string StandingOrderIdPrefix = "sor_";
+
+        /// <summary>
+        /// ID prefix for wakes, one activation of an employee that no conversation started (AG-5.6).
+        /// </summary>
+        public static readonly string WakeIdPrefix = "wak_";
+
+        /// <summary>
         /// ID prefix for team connections (AG-3.11).
         /// </summary>
         public static readonly string TeamConnectionIdPrefix = "tcn_";
@@ -860,6 +870,31 @@ namespace Armada.Core
         /// ID prefix of one employee or duty a peer may ask for.
         /// </summary>
         public static readonly string PeerScopeIdPrefix = "aps_";
+
+        /// <summary>
+        /// ID prefix for reports and briefs (AG-5.10).
+        /// </summary>
+        public static readonly string ReportIdPrefix = "rpt_";
+
+        /// <summary>
+        /// ID prefix for notification endpoints (AG-5.11).
+        /// </summary>
+        public static readonly string NotificationEndpointIdPrefix = "nep_";
+
+        /// <summary>
+        /// ID prefix for deliveries to notification endpoints (AG-5.11).
+        /// </summary>
+        public static readonly string NotificationDeliveryIdPrefix = "ndl_";
+
+        /// <summary>
+        /// ID prefix for triggers: a webhook, an Armada event or a GitHub delivery that starts work (AG-5.7).
+        /// </summary>
+        public static readonly string TriggerIdPrefix = "trg_";
+
+        /// <summary>
+        /// ID prefix for the fires of a trigger: one delivery it received (AG-5.7).
+        /// </summary>
+        public static readonly string TriggerFireIdPrefix = "tfr_";
 
         /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.

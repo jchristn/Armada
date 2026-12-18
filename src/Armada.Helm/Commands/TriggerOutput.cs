@@ -1,0 +1,33 @@
+namespace Armada.Helm.Commands
+{
+    using System;
+    using Spectre.Console;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// Prints a trigger, and a signing secret the one time it is shown.
+    /// </summary>
+    internal static class TriggerOutput
+    {
+        /// <summary>
+        /// Print a trigger.
+        /// </summary>
+        /// <param name="trigger">The trigger.</param>
+        /// <param name="secret">Its signing secret, or null.</param>
+        internal static void Write(Trigger trigger, string? secret)
+        {
+            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(trigger.Name) + "[/] " + Markup.Escape(trigger.Id) + (trigger.Enabled ? "" : " [yellow](off)[/]"));
+            AnsiConsole.MarkupLine("  Kind: " + trigger.Kind + "   Starts: " + trigger.TargetKind + (trigger.IntakeAction != null ? " (" + trigger.IntakeAction + ")" : ""));
+            AnsiConsole.MarkupLine("  Employee: " + Markup.Escape(trigger.EmployeeId ?? "none") + "   Authority: " + Markup.Escape(trigger.AuthorityKinds.Count == 0 ? "none" : String.Join(", ", trigger.AuthorityKinds)));
+            if (trigger.EventTypes.Count > 0) AnsiConsole.MarkupLine("  Events: " + Markup.Escape(String.Join(", ", trigger.EventTypes)));
+            if (!String.IsNullOrEmpty(trigger.Filter)) AnsiConsole.MarkupLine("  Filter: " + Markup.Escape(trigger.Filter));
+            if (trigger.WebhookPath != null) AnsiConsole.MarkupLine("  Post to: " + Markup.Escape(trigger.WebhookPath) + (trigger.HasSigningSecret ? "" : " [red](no signing secret: every delivery is refused)[/]"));
+            AnsiConsole.MarkupLine("  Rate: " + trigger.RatePerMinute + "/min   Last fired: " + (trigger.LastFiredUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "never") + (trigger.LastOutcome != null ? " " + trigger.LastOutcome : ""));
+            if (secret != null)
+            {
+                AnsiConsole.MarkupLine("[yellow]Signing secret, shown this once:[/]");
+                Console.WriteLine(secret);
+            }
+        }
+    }
+}

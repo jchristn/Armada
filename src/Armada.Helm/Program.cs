@@ -206,6 +206,9 @@ namespace Armada.Helm
             HelpRow("employee revisions <name>", "List the revisions of an employee, or read one (--number, --diff)");
             HelpRow("employee say <name> <message>", "Talk to any employee (--vessel, --conversation, --follow)");
             HelpRow("employee rollback <name> <number>", "Restore an earlier revision (--reason, --evidence)");
+            HelpRow("employee memory list <name>", "An employee's notes (--reads, --pinned, --scope, --key)");
+            HelpRow("employee memory add <name>", "Write a note (--content, --scope, --key, --pin, --untrusted)");
+            HelpRow("employee memory show|update|pin|unpin|remove <name> <id>", "Read, change, pin, unpin or delete a note");
             HelpRow("executive create <name>", "Create an executive (--start, --vessel, --fleet, --captain, --dry-run)");
             HelpRow("executive list | show | retire <name>", "The executives, one of them, or retire one (--successor)");
             HelpRow("executive say <name> <message>", "Talk to an executive (--conversation, --follow)");
@@ -580,6 +583,9 @@ namespace Armada.Helm
                 employee.AddCommand<EmployeeHireCommand>("hire")
                     .WithDescription("Hire an employee from a template or a definition; --dry-run prints the preview")
                     .WithExample("employee", "hire", "\"Data Analyst\"", "--template", "data-analyst", "--manager", "emp_...", "--dry-run");
+                employee.AddCommand<EmployeeInboxCommand>("inbox")
+                    .WithDescription("Show what was filed for an employee: notes, assignments, escalations and the rest")
+                    .WithExample("employee", "inbox", "Chief", "--state", "Pending");
                 employee.AddCommand<EmployeeRollbackCommand>("rollback")
                     .WithDescription("Restore an earlier revision of an employee, as a new revision")
                     .WithExample("employee", "rollback", "Worker", "3", "--reason", "\"Revision 4 skips the tests\"");
@@ -606,6 +612,32 @@ namespace Armada.Helm
                 employee.AddCommand<EmployeeExposeCommand>("expose")
                     .WithDescription("Set who outside the tree may reach an employee over A2A")
                     .WithExample("employee", "expose", "Judge", "Tenant");
+                employee.AddBranch("memory", memory =>
+                {
+                    memory.SetDescription("An employee's notes: its own, its team's as a manager and its organization's as the root");
+                    memory.AddCommand<EmployeeMemoryCommand>("list")
+                        .WithDescription("List an employee's notes; with --reads, also what its runs read")
+                        .WithExample("employee", "memory", "list", "Worker", "--reads", "--pinned");
+                    memory.AddCommand<EmployeeMemoryCommand>("show")
+                        .WithDescription("Show one note, with who wrote it and where it came from")
+                        .WithExample("employee", "memory", "show", "Worker", "mem_abc");
+                    memory.AddCommand<EmployeeMemoryCommand>("add")
+                        .WithDescription("Write a note into an employee's memory")
+                        .WithExample("employee", "memory", "add", "Worker", "--content", "\"Run the linter before committing\"", "--key", "lint", "--pin")
+                        .WithExample("employee", "memory", "add", "CTO", "--scope", "Organization", "--content", "\"Every change needs a test\"");
+                    memory.AddCommand<EmployeeMemoryCommand>("update")
+                        .WithDescription("Change a note; refused if it moved on since --expected-version")
+                        .WithExample("employee", "memory", "update", "Worker", "mem_abc", "--content", "\"Run lint and tests\"");
+                    memory.AddCommand<EmployeeMemoryCommand>("pin")
+                        .WithDescription("Pin a note: every prompt of the employees that read it carries it")
+                        .WithExample("employee", "memory", "pin", "Worker", "mem_abc");
+                    memory.AddCommand<EmployeeMemoryCommand>("unpin")
+                        .WithDescription("Unpin a note")
+                        .WithExample("employee", "memory", "unpin", "Worker", "mem_abc");
+                    memory.AddCommand<EmployeeMemoryCommand>("remove")
+                        .WithDescription("Delete a note")
+                        .WithExample("employee", "memory", "remove", "Worker", "mem_abc");
+                });
                 employee.AddBranch("agent-card", card =>
                 {
                     card.SetDescription("An employee's Agent Card: what it says about the employee to other agents");
@@ -848,6 +880,33 @@ namespace Armada.Helm
                 remote.AddCommand<RemoteAcceptCommand>("accept")
                     .WithDescription("Accept a changed Agent Card, or an agent a peer announced into a tree");
             });
+            config.AddBranch("order", order =>
+            {
+                order.SetDescription("Standing orders: what an employee looks after, and when it wakes");
+                order.AddCommand<OrderListCommand>("list")
+                    .WithDescription("List standing orders");
+                order.AddCommand<OrderShowCommand>("show")
+                    .WithDescription("Show a standing order with its latest wakes");
+                order.AddCommand<OrderWriteCommand>("create")
+                    .WithDescription("Set a standing order on an employee")
+                    .WithExample("order", "create", "--employee", "Watcher", "--objective", "\"Keep main green\"", "--min-minutes", "30");
+                order.AddCommand<OrderWriteCommand>("update")
+                    .WithDescription("Change a standing order; options left out stay as they are");
+                order.AddCommand<OrderActCommand>("pause")
+                    .WithDescription("Pause a standing order");
+                order.AddCommand<OrderActCommand>("resume")
+                    .WithDescription("Resume a paused standing order, or activate a draft");
+                order.AddCommand<OrderActCommand>("wake")
+                    .WithDescription("Wake a standing order now");
+            });
+            config.AddBranch("wake", wake =>
+            {
+                wake.SetDescription("The wakes of standing orders");
+                wake.AddCommand<WakeListCommand>("list")
+                    .WithDescription("List wakes");
+                wake.AddCommand<WakeListCommand>("show")
+                    .WithDescription("Show a wake");
+            });
             config.AddCommand<UnfreezeCommand>("unfreeze")
                 .WithDescription("Release a freeze");
             config.AddBranch("trial", trial =>
@@ -992,6 +1051,36 @@ namespace Armada.Helm
                     .WithDescription("Change what a token may do (--reveal <secrets>)");
             });
 
+            config.AddBranch("report", reports =>
+            {
+                reports.SetDescription("Reports employees file: status, incidents, decisions, handoffs and briefs");
+                reports.AddCommand<ReportListCommand>("list")
+                    .WithDescription("List the reports you may read, newest first")
+                    .WithExample("report", "list", "--health", "Unhealthy");
+                reports.AddCommand<ReportShowCommand>("show")
+                    .WithDescription("Show a report");
+            });
+            config.AddBranch("brief", briefs =>
+            {
+                briefs.SetDescription("Briefs: what a root executive reports to its owner");
+                briefs.AddCommand<BriefShowCommand>("show")
+                    .WithDescription("Show a brief, the newest when no id is given");
+            });
+            config.AddBranch("notify", notify =>
+            {
+                notify.SetDescription("Notification endpoints: addresses Armada posts signed JSON events to");
+                notify.AddCommand<NotifyListCommand>("list")
+                    .WithDescription("List notification endpoints");
+                notify.AddCommand<NotifyAddCommand>("add")
+                    .WithDescription("Add an endpoint; prints its signing secret once")
+                    .WithExample("notify", "add", "pager", "https://hooks.example.com/armada", "--event", "escalation.to_person", "--event", "freeze.placed");
+                notify.AddCommand<NotifyUpdateCommand>("update")
+                    .WithDescription("Change an endpoint; an option left out is kept");
+                notify.AddCommand<NotifyRemoveCommand>("remove")
+                    .WithDescription("Remove an endpoint, its signing secret and its delivery log");
+                notify.AddCommand<NotifyTestCommand>("test")
+                    .WithDescription("Send one signed test event now");
+            });
             config.AddBranch("secret", secrets =>
             {
                 secrets.SetDescription("Manage the vault: secrets the Admiral keeps encrypted");
@@ -1005,6 +1094,18 @@ namespace Armada.Helm
                     .WithDescription("Print the value of a secret and nothing else");
                 secrets.AddCommand<SecretRevealsCommand>("reveals")
                     .WithDescription("List who revealed which secret, when and why");
+            });
+
+            config.AddBranch("trigger", triggers =>
+            {
+                triggers.SetDescription("Manage triggers: what starts work on a webhook, an Armada event or a GitHub delivery");
+                triggers.AddCommand<TriggerListCommand>("list").WithDescription("List triggers");
+                triggers.AddCommand<TriggerShowCommand>("show").WithDescription("Show a trigger");
+                triggers.AddCommand<TriggerCreateCommand>("create").WithDescription("Create a trigger and print its signing secret once");
+                triggers.AddCommand<TriggerUpdateCommand>("update").WithDescription("Change a trigger, turn it on or off, or rotate its secret");
+                triggers.AddCommand<TriggerRemoveCommand>("remove").WithDescription("Delete a trigger");
+                triggers.AddCommand<TriggerTestCommand>("test").WithDescription("Say what a sample payload would start; --fire fires it");
+                triggers.AddCommand<TriggerFiresCommand>("fires").WithDescription("List the deliveries a trigger received and what they started");
             });
 
             config.AddBranch("profile", profile =>

@@ -133,6 +133,17 @@ namespace Armada.Runtimes
         public string? McpSessionToken { get; set; } = null;
 
         /// <summary>
+        /// The harness session of this launch, chosen by Armada, or null to let the harness choose (AG-5.13). Only a runtime
+        /// whose <see cref="SupportsResume"/> is true reads it.
+        /// </summary>
+        public string? SessionId { get; set; } = null;
+
+        /// <summary>
+        /// Whether this launch continues <see cref="SessionId"/> instead of starting it.
+        /// </summary>
+        public bool ResumeSession { get; set; } = false;
+
+        /// <summary>
         /// Armada's full MCP URL when it is not <c>http://host:port/mcp</c> (a Harbor may be given an https address), or null to
         /// use <see cref="McpHost"/> and the port passed to <see cref="StartAsync"/>.
         /// </summary>

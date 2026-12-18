@@ -73,6 +73,7 @@ namespace Armada.Server.Mcp.Tools
                     additionalInstructions = new { type = "string", description = "Instructions added on the vessel or fleet named" },
                     duties = _Strings,
                     routing = new { type = "object", description = "DefaultCaptainId, CaptainPriorities, Ladder, SelectionStrategy, PriorityAvailability, PriorityExhaustion, FirstResponseTimeoutMs, StageBudgetMinutes, OverrunAction" },
+                    turnSettings = new { type = "object", description = "HistoryTurns, TurnTimeoutMinutes, NarrationTimeoutSeconds: the limits of its turns and wakes (WakeTuning)" },
                     skillIds = _Strings,
                     vesselId = _Text,
                     fleetId = _Text,
@@ -109,7 +110,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("retune_employee",
-                "Change the instructions, skills, duties or routing of an employee below you. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
+                "Change the instructions, skills, duties, routing or turn settings of an employee below you. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
                 retune, async args =>
                 {
                     OrganizationChangeToolArgs request = Read(args);

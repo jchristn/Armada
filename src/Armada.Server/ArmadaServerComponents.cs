@@ -44,6 +44,9 @@ namespace Armada.Server
         /// <summary>The server's logging.</summary>
         internal LoggingModule Logging { get; set; } = null!;
 
+        /// <summary>The clock that wakes, triggers, desks, reports and notifications run by. Set before the server starts; tests give one they move.</summary>
+        internal TimeProvider Time { get; set; } = TimeProvider.System;
+
         /// <summary>The server's settings.</summary>
         internal ArmadaSettings Settings { get; set; } = null!;
 
@@ -178,6 +181,53 @@ namespace Armada.Server
 
         /// <summary>Stages of remote employees (AG-4.13).</summary>
         internal Armada.Core.Services.Remote.RemoteStageRunner RemoteStages { get; set; } = null!;
+        /// <summary>Desks of executives and managers (AG-5.4).</summary>
+        internal DeskService Desks { get; set; } = null!;
+
+        /// <summary>Employee inboxes: kinds, redelivery and forwarding (AG-5.3).</summary>
+        internal EmployeeInboxService EmployeeInbox { get; set; } = null!;
+
+        /// <summary>Reports and briefs (AG-5.10).</summary>
+        internal ReportService Reports { get; set; } = null!;
+
+        /// <summary>Notification endpoints (AG-5.11).</summary>
+        internal NotificationEndpointService NotificationEndpoints { get; set; } = null!;
+
+        /// <summary>Raises notification events and sends their deliveries (AG-5.11). Other services raise their events here.</summary>
+        internal NotificationDispatcher Notifications { get; set; } = null!;
+
+        /// <summary>Raises the notification events of conditions (AG-5.11).</summary>
+        internal NotificationMonitor NotificationMonitor { get; set; } = null!;
+
+        /// <summary>Delivery preferences of people (AG-5.12).</summary>
+        internal DeliveryPreferenceService DeliveryPreferences { get; set; } = null!;
+
+        /// <summary>Called after a person's answer to a Needs You item is recorded (withdraws its pushes, AG-5.12).</summary>
+        internal Action<AttentionEvent>? AttentionCommitted { get; set; } = null;
+
+        /// <summary>
+        /// Standing orders, and the wakes a person reads.
+        /// </summary>
+        internal StandingOrderService StandingOrders { get; set; } = null!;
+
+        /// <summary>
+        /// How wakes end: the outcome tool, the end of a wake turn.
+        /// </summary>
+        internal WakeOutcomeService WakeOutcomes { get; set; } = null!;
+
+        /// <summary>
+        /// The wake scheduler, the single owner of "is it time".
+        /// </summary>
+        internal WakeScheduler Wakes { get; set; } = null!;
+
+        /// <summary>Triggers (AG-5.7): their management, what receives deliveries, and what starts their work.</summary>
+        internal Armada.Core.Services.Triggers.TriggerService Triggers { get; set; } = null!;
+
+        /// <summary>Receives webhook, GitHub and event deliveries to triggers.</summary>
+        internal Armada.Core.Services.Triggers.TriggerReceiver TriggerReceiver { get; set; } = null!;
+
+        /// <summary>Starts the work of accepted fires, in batches.</summary>
+        internal Armada.Core.Services.Triggers.TriggerDispatcher TriggerDispatcher { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 

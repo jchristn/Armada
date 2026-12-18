@@ -163,7 +163,7 @@ and its conversations, which then take no more messages.
 ## Settings
 
 The `executives` group of the server settings, edited in Settings or with `PUT /api/v1/settings`. An executive may override
-each of them but the tracker interval in its own turn settings.
+each of them but the tracker interval and `resumeSessions` in its own turn settings.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
@@ -173,6 +173,7 @@ each of them but the tracker interval in its own turn settings.
 | `narrationTimeoutSeconds` | 60 | 10 to 600 | Longest wait for such a line |
 | `reportResultsOnCompletion` | true | | The executive reports back when work finishes |
 | `trackerIntervalSeconds` | 5 | 2 to 300 | How often tracked work is checked between change events |
+| `resumeSessions` | false | | Server only. A conversation whose captain runs Claude Code on the Admiral's host continues the harness session of its last turn and sends only what is new. See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity) |
 
 Conversations are archived after `retention.conversationArchiveAfterDays` (90; 0 never) and deleted after
 `retention.conversationDeleteAfterDays` (0, never). Pinned conversations are kept.

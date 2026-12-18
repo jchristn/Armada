@@ -34,6 +34,17 @@ namespace Armada.Core.Models
         public bool ShowThinking { get; set; } = false;
 
         /// <summary>
+        /// The harness session the turn runs in, or null for none of Armada's choosing (AG-5.13). With
+        /// <see cref="ResumeSession"/> false the session starts under this id; with it true the turn continues it.
+        /// </summary>
+        public string? SessionId { get; set; } = null;
+
+        /// <summary>
+        /// Whether the turn continues <see cref="SessionId"/> instead of starting it.
+        /// </summary>
+        public bool ResumeSession { get; set; } = false;
+
+        /// <summary>
         /// Tenant of the caller (token accounting).
         /// </summary>
         public string? TenantId { get; set; } = null;

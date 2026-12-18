@@ -24,5 +24,10 @@ namespace Armada.Core.Services
         /// Whether every executive has a captain that supports approval gating.
         /// </summary>
         public const string ExecutiveCaptains = "Executive Captains";
+
+        /// <summary>
+        /// Triggers without a signing secret, or whose last deliveries were all refused or could not start (AG-5.7).
+        /// </summary>
+        public const string Triggers = "Triggers";
     }
 }

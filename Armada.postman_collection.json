@@ -615,6 +615,34 @@
             "value": "",
             "type": "string",
             "description": "Agent task ID (tsk_ prefix)."
+        },
+        {
+            "key": "reportId",
+            "value": ""
+        },
+        {
+            "key": "notificationEndpointId",
+            "value": ""
+        },
+        {
+            "key": "standingOrderId",
+            "value": ""
+        },
+        {
+            "key": "wakeId",
+            "value": ""
+        },
+        {
+            "key": "triggerId",
+            "value": ""
+        },
+        {
+            "key": "triggerSecret",
+            "value": ""
+        },
+        {
+            "key": "triggerFireId",
+            "value": ""
         }
     ],
     "item": [
@@ -11453,6 +11481,55 @@
                         "body": {
                             "mode": "raw",
                             "raw": "{\n  \"Minutes\": 1440\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Delivery Preferences",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/inbox/preferences",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "inbox",
+                                "preferences"
+                            ]
+                        },
+                        "description": "How each Needs You tier and kind reaches you (PushNow, HeldForBrief, InAppOnly), and your quiet hours."
+                    }
+                },
+                {
+                    "name": "Set Delivery Preferences",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/inbox/preferences",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "inbox",
+                                "preferences"
+                            ]
+                        },
+                        "description": "Replace your delivery preferences. A kind overrides its tier; quiet hours hold pushes unless FirstTierBreaks lets Decision items through.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Tiers\": [\n        {\n            \"Tier\": \"Notice\",\n            \"Mode\": \"HeldForBrief\"\n        }\n    ],\n    \"Kinds\": [\n        {\n            \"Kind\": \"failed\",\n            \"Mode\": \"PushNow\"\n        }\n    ],\n    \"QuietHours\": {\n        \"TimeZone\": \"Europe/Berlin\",\n        \"Start\": \"22:00\",\n        \"End\": \"07:00\",\n        \"FirstTierBreaks\": true\n    }\n}"
                         }
                     }
                 }
@@ -25514,6 +25591,939 @@
                         "description": "The task's webhooks (tokens are never returned)."
                     },
                     "response": []
+                }
+            ]
+        },
+        {
+            "name": "Employee Inboxes and Desks",
+            "description": "What was filed for an employee (notes, assignments, consult tickets, finding notices, escalations and their answers), and the desk: the stored summary of an executive's or manager's area that its prompt reads. See docs/REPORTS_AND_BRIEFS.md.",
+            "item": [
+                {
+                    "name": "Enumerate Employee Inbox",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/inbox/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "inbox",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of an employee's inbox, newest first. State (Pending, Delivered, Done), Kind and Urgency filter it. A person who may talk to the root executive, a tenant admin, or the run of the employee or a manager above it may read it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"State\": \"Pending\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Employee Desk",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/desk",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "desk"
+                            ]
+                        },
+                        "description": "The desk: objectives owned, the team and what each direct report is doing, work under way with who asked, proposals and escalations waiting, freezes, recent wakes and reports, the last brief, and a health. Rebuilt from records when stale; every list holds at most 25 entries."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Reports and Briefs",
+            "description": "Reports employees file with file_report (Status, Incident, Decision, Handoff) and the brief a root executive writes its owner. A report never changes after it is filed. See docs/REPORTS_AND_BRIEFS.md.",
+            "item": [
+                {
+                    "name": "Enumerate Reports",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/reports/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "reports",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the reports and briefs the caller may read, newest first. Filters: EmployeeId, BelowEmployeeId, Kind, Health, Audience, CreatedAfter, CreatedBefore.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Kind\": \"Brief\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Report",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/reports/{{reportId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "reports",
+                                "{{reportId}}"
+                            ]
+                        },
+                        "description": "One report with its metrics (Counted marks figures Armada counted), issues and decisions."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Notification Endpoints",
+            "description": "Addresses Armada posts signed JSON events to (proposal.waiting, escalation.to_person, freeze.placed, mission.failed and the others). Each request carries X-Armada-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">, X-Armada-Event and X-Armada-Delivery. Tenant admins. See docs/NOTIFICATIONS.md.",
+            "item": [
+                {
+                    "name": "List Notification Events",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/notification-endpoints/events",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "notification-endpoints",
+                                "events"
+                            ]
+                        },
+                        "description": "The events an endpoint subscribes to, with their severity."
+                    }
+                },
+                {
+                    "name": "Create Notification Endpoint",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/notification-endpoints",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "notification-endpoints"
+                            ]
+                        },
+                        "description": "Create an endpoint. The URL passes the outbound address policy. CredentialSecret names a vault secret sent as a bearer token. The answer holds the signing secret, once.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"pager\",\n    \"Url\": \"https://hooks.example.com/armada\",\n    \"Events\": [\n        \"escalation.to_person\",\n        \"freeze.placed\"\n    ],\n    \"MinSeverity\": \"Warning\",\n    \"CooldownSeconds\": 300\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Enumerate Notification Endpoints",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/notification-endpoints/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "notification-endpoints",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the tenant's endpoints, without secrets.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Notification Endpoint",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/notification-endpoints/{{notificationEndpointId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "notification-endpoints",
+                                "{{notificationEndpointId}}"
+                            ]
+                        },
+                        "description": "One endpoint."
+                    }
+                },
+                {
+                    "name": "Update Notification Endpoint",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/notification-endpoints/{{notificationEndpointId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "notification-endpoints",
+                                "{{notificationEndpointId}}"
+                            ]
+                        },
+                        "description": "Change an endpoint; a field left out is kept. RotateSecret returns a new signing secret, once.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Active\": true,\n    \"RotateSecret\": false\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Test Notification Endpoint",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/notification-endpoints/{{notificationEndpointId}}/test",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "notification-endpoints",
+                                "{{notificationEndpointId}}",
+                                "test"
+                            ]
+                        },
+                        "description": "Send one signed test event now and log it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Enumerate Notification Deliveries",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/notification-endpoints/{{notificationEndpointId}}/deliveries/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "notification-endpoints",
+                                "{{notificationEndpointId}}",
+                                "deliveries",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the endpoint's delivery log, newest first. Status filters the state (Pending, Delivered, Failed, Suppressed).",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Failed\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Notification Endpoint",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/notification-endpoints/{{notificationEndpointId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "notification-endpoints",
+                                "{{notificationEndpointId}}"
+                            ]
+                        },
+                        "description": "Delete the endpoint, its signing secret and its delivery log. The credential stays in the vault."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Standing Orders",
+            "item": [
+                {
+                    "name": "Create Standing Order",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/standing-orders",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "standing-orders"
+                            ]
+                        },
+                        "description": "Sets a standing order on an employee: objective, what healthy looks like, what it may do, where it escalates, and an Interval or Cron schedule. Saves standingOrderId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"EmployeeId\": \"{{employeeId}}\",\n    \"Objective\": \"Keep the main branch green\",\n    \"Healthy\": \"The last build of main passed\",\n    \"MayDo\": \"Re-run a flaky check once\",\n    \"EscalateTo\": \"My manager\",\n    \"MinIntervalMinutes\": 30,\n    \"MaxIntervalMinutes\": 720,\n    \"Reason\": \"Watch the build\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('standingOrderId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Standing Orders",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/standing-orders/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "standing-orders",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of standing orders, newest first. Filters: Status, EmployeeId, Action.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Standing Order",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/standing-orders/{{standingOrderId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "standing-orders",
+                                "{{standingOrderId}}"
+                            ]
+                        },
+                        "description": "An order with its bounds, the wake that runs and its ten latest wakes."
+                    }
+                },
+                {
+                    "name": "Update Standing Order",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/standing-orders/{{standingOrderId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "standing-orders",
+                                "{{standingOrderId}}"
+                            ]
+                        },
+                        "description": "Changes the fields given; every change is a revision.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Healthy\": \"The last two builds of main passed\",\n    \"Reason\": \"Tighter\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Pause Standing Order",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/standing-orders/{{standingOrderId}}/pause",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "standing-orders",
+                                "{{standingOrderId}}",
+                                "pause"
+                            ]
+                        },
+                        "description": "Stops the order coming due.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Release freeze week\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Resume Standing Order",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/standing-orders/{{standingOrderId}}/resume",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "standing-orders",
+                                "{{standingOrderId}}",
+                                "resume"
+                            ]
+                        },
+                        "description": "Resumes a paused order or activates a draft; answers a hold.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Back to normal\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Wake Standing Order",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/standing-orders/{{standingOrderId}}/wake",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "standing-orders",
+                                "{{standingOrderId}}",
+                                "wake"
+                            ]
+                        },
+                        "description": "Wakes the order now as a manual wake; does not move the schedule. Saves wakeId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Look now, the deploy just finished\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('wakeId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Standing Order Revisions",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/standing-orders/{{standingOrderId}}/revisions/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "standing-orders",
+                                "{{standingOrderId}}",
+                                "revisions",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Every change of the order, oldest first, with its origin.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Enumerate Wakes",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/wakes/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "wakes",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of wakes, newest first. Filters: Status, Outcome, Source, EmployeeId, StandingOrderId, LineageId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"StandingOrderId\": \"{{standingOrderId}}\",\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Wake",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/wakes/{{wakeId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "wakes",
+                                "{{wakeId}}"
+                            ]
+                        },
+                        "description": "A wake with its outcome and summary."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Triggers",
+            "description": "What starts work on a signed webhook, an Armada event or a GitHub delivery, and the fires each delivery made. Writes are a person's act. See docs/TRIGGERS.md.",
+            "item": [
+                {
+                    "name": "List Triggers",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers?maxResults=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": "The tenant's triggers. Never a secret: HasSigningSecret and WebhookPath."
+                    }
+                },
+                {
+                    "name": "Enumerate Triggers",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of triggers; filters Kind, EmployeeId, Enabled.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Trigger",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers"
+                            ]
+                        },
+                        "description": "Creates a trigger. A tenant admin's act from a signed-in session; no token can. The answer shows the signing secret once: the test script stores it in triggerSecret and the id in triggerId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"deploys\",\n    \"Kind\": \"Webhook\",\n    \"TargetKind\": \"Employee\",\n    \"Employee\": \"{{employeeId}}\",\n    \"AuthorityKinds\": [],\n    \"RatePerMinute\": 60\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const result = pm.response.json();",
+                                    "if (result && result.Trigger) { pm.collectionVariables.set('triggerId', result.Trigger.Id); }",
+                                    "if (result && result.SigningSecret) { pm.collectionVariables.set('triggerSecret', result.SigningSecret); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Trigger",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers/{{triggerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers",
+                                "{{triggerId}}"
+                            ]
+                        },
+                        "description": "One trigger by id or name."
+                    }
+                },
+                {
+                    "name": "Update Trigger",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers/{{triggerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers",
+                                "{{triggerId}}"
+                            ]
+                        },
+                        "description": "Changes a trigger; a field left out is kept. RotateSecret answers a new secret once.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"RatePerMinute\": 30\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Test Trigger",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers/{{triggerId}}/test",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers",
+                                "{{triggerId}}",
+                                "test"
+                            ]
+                        },
+                        "description": "What a sample payload would start, for whom and with which authority. Fire: true fires a test fire.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Payload\": \"{\\\"status\\\":\\\"failed\\\"}\",\n    \"Fire\": false\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Deliver Signed Webhook",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers/{{triggerId}}/webhook",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers",
+                                "{{triggerId}}",
+                                "webhook"
+                            ]
+                        },
+                        "description": "Posts a delivery with no credential. The pre-request script signs the exact body with triggerSecret. 202 accepted, 200 Replayed for the same signature again, 401 BadSignature, 403 TriggerDisabled, 413 PayloadTooLarge, 429 SlowDown. See docs/TRIGGERS.md.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"service\": \"api\",\n    \"status\": \"failed\"\n}"
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "// Signs the exact body with the trigger's signing secret: X-Armada-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of '<t>.<body>'>.",
+                                    "const secret = pm.collectionVariables.get('triggerSecret') || pm.environment.get('triggerSecret');",
+                                    "const body = pm.request.body && pm.request.body.raw ? pm.request.body.raw : '';",
+                                    "const t = Math.floor(Date.now() / 1000).toString();",
+                                    "const v1 = CryptoJS.HmacSHA256(t + '.' + body, secret).toString(CryptoJS.enc.Hex);",
+                                    "pm.request.headers.upsert({ key: 'X-Armada-Signature', value: 't=' + t + ',v1=' + v1 });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Trigger Fires",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers/{{triggerId}}/fires/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers",
+                                "{{triggerId}}",
+                                "fires",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "The deliveries a trigger received, newest first, without payloads; Status filters by outcome.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Trigger Fire",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers/{{triggerId}}/fires/{{triggerFireId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers",
+                                "{{triggerId}}",
+                                "fires",
+                                "{{triggerFireId}}"
+                            ]
+                        },
+                        "description": "One fire with its payload, wrapped as outside text."
+                    }
+                },
+                {
+                    "name": "Delete Trigger",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/triggers/{{triggerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "triggers",
+                                "{{triggerId}}"
+                            ]
+                        },
+                        "description": "Deletes a trigger and its signing secret; its fires stay."
+                    }
                 }
             ]
         }

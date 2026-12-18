@@ -90,6 +90,21 @@ namespace Armada.Core.Models
         public int? MaxConcurrentMissions { get => _MaxConcurrentMissions; set => _MaxConcurrentMissions = CheckLimit(value, nameof(MaxConcurrentMissions)); }
 
         /// <summary>
+        /// Most standing orders, or null for unlimited (AG-5.16).
+        /// </summary>
+        public int? MaxStandingOrders { get => _MaxStandingOrders; set => _MaxStandingOrders = CheckLimit(value, nameof(MaxStandingOrders)); }
+
+        /// <summary>
+        /// Most wakes a day, over all standing orders and triggers, or null for unlimited (AG-5.16).
+        /// </summary>
+        public int? MaxWakesPerDay { get => _MaxWakesPerDay; set => _MaxWakesPerDay = CheckLimit(value, nameof(MaxWakesPerDay)); }
+
+        /// <summary>
+        /// Most triggers, or null for unlimited (AG-5.16).
+        /// </summary>
+        public int? MaxTriggers { get => _MaxTriggers; set => _MaxTriggers = CheckLimit(value, nameof(MaxTriggers)); }
+
+        /// <summary>
         /// Most days the tenant's missions, voyages, events and black box records are kept, or null for the server's
         /// retention. Never longer than the server's.
         /// </summary>
@@ -124,6 +139,9 @@ namespace Armada.Core.Models
         private int? _MaxPeers = null;
         private int? _MaxPeerTasksPerHour = null;
         private int? _MaxConcurrentMissions = null;
+        private int? _MaxStandingOrders = null;
+        private int? _MaxWakesPerDay = null;
+        private int? _MaxTriggers = null;
         private int? _RetentionDays = null;
 
         #endregion

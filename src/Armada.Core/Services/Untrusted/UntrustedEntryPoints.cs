@@ -29,6 +29,10 @@ namespace Armada.Core.Services.Untrusted
             new UntrustedEntryPoint("ask.work_report", "Armada.Core/Services/Ask/AskWorkOutcomeFormatter.cs", UntrustedSourceEnum.CommandOutput, "The output of a failed check in a mission's failure reason."),
             new UntrustedEntryPoint("mcp.results", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.GitHubIssue, "Imported backlog items, check and merge test output, failure reasons and black box evidence that a tool answers with."),
             new UntrustedEntryPoint("mcp.mission_log", "Armada.Server/Mcp/Tools/McpMissionTools.cs", UntrustedSourceEnum.CaptainLog, "A mission's session log."),
+            new UntrustedEntryPoint("memory.pinned_notes", "Armada.Core/Services/EmployeeNotesSection.cs", UntrustedSourceEnum.MemoryNote, "A pinned note that came from untrusted content, in the pinned notes section of an employee's prompt."),
+            new UntrustedEntryPoint("trigger.digest", "Armada.Core/Services/Triggers/TriggerDigest.cs", UntrustedSourceEnum.WebhookPayload, "What webhook, GitHub and event deliveries to a trigger say: the summary, title, link, labels and body an employee is woken with or a pipeline is dispatched with."),
+            new UntrustedEntryPoint("wake.prompt", "Armada.Core/Services/WakePrompt.cs", UntrustedSourceEnum.CommandOutput, "What arrived for an employee since its last wake, and the note of the person who woke it."),
+            new UntrustedEntryPoint("wake.trigger_note", "Armada.Core/Services/WakeScheduler.cs", UntrustedSourceEnum.WebhookPayload, "The note of a wake that a trigger asked for."),
             new UntrustedEntryPoint("mcp.captain_log", "Armada.Server/Mcp/Tools/McpCaptainTools.cs", UntrustedSourceEnum.CaptainLog, "A captain's current log."),
             new UntrustedEntryPoint("remote.result", "Armada.Core/Services/Remote/RemoteResultText.cs", UntrustedSourceEnum.RemoteEmployee, "What a remote employee's agent answers: the text and data of a task's result, which become a stage's output or a task's result.")
         };

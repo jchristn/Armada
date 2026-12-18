@@ -14,7 +14,7 @@ namespace Armada.Core.Models
         public string Kind { get; set; } = "";
 
         /// <summary>
-        /// Key within the kind (endpoint, mission id, or escalation rule and entity).
+        /// Key within the kind (endpoint, mission id, or tenant).
         /// </summary>
         public string Key { get; set; } = "";
 

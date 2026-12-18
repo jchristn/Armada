@@ -21,7 +21,7 @@ namespace Armada.Core.Services
         public static IReadOnlyList<string> Fields { get; } = new List<string>
         {
             "Description", "PromptTemplateName", "PromptTemplateContent", "Duties", "DefaultCaptainId", "CaptainPriorities", "Ladder", "SelectionStrategy",
-            "PriorityAvailability", "PriorityExhaustion", "FirstResponseTimeoutMs", "StageBudgetMinutes", "OverrunAction", "TurnSettings", "Skills"
+            "PriorityAvailability", "PriorityExhaustion", "FirstResponseTimeoutMs", "StageBudgetMinutes", "OverrunAction", "TurnSettings", "Skills", "StandingOrders"
         };
 
         /// <summary>
@@ -39,6 +39,7 @@ namespace Armada.Core.Services
                 case "Duties": return RetuneClassEnum.Duties;
                 case "TurnSettings": return RetuneClassEnum.WakeTuning;
                 case "Skills": return RetuneClassEnum.Skills;
+                case "StandingOrders": return RetuneClassEnum.StandingOrder;
                 case "DefaultCaptainId":
                 case "CaptainPriorities":
                 case "Ladder":

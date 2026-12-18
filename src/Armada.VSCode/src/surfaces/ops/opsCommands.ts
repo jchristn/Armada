@@ -6,6 +6,7 @@
 
 import * as vscode from 'vscode';
 import {
+  answerInboxItem,
   applyModelAlertAction,
   ignoreModelAlert,
   approveMissionReview,
@@ -232,6 +233,17 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
     if (!item) return;
     // A hire or retune request: the proposed definition or the diff, then the decision.
     if (requestKind(item) && (await reviewRequest(item))) {
+      void store.refresh('inbox');
+      return;
+    }
+    if (item.kind === 'wake_attention' && item.id) {
+      const answer = await vscode.window.showQuickPick([
+        { label: `$(debug-continue) ${t('Resume the order')}`, detail: t('The order goes back to its schedule.'), value: 'resume' },
+        { label: `$(debug-pause) ${t('Pause the order')}`, detail: t('The order stops waking until someone resumes it.'), value: 'pause' },
+      ], { title: inboxTitle(item), placeHolder: inboxDetail(item) });
+      if (!answer) return;
+      await answerInboxItem(item.id, { option: answer.value });
+      void vscode.window.showInformationMessage(t('Answered "{{title}}".').replace('{{title}}', inboxTitle(item)));
       void store.refresh('inbox');
       return;
     }

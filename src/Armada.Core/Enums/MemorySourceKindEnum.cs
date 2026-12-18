@@ -37,6 +37,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Any other or unspecified origin.
         /// </summary>
-        Other
+        Other,
+
+        /// <summary>
+        /// A lesson the Recorder wrote when a lineage closed (AG-5.2).
+        /// </summary>
+        Lesson
     }
 }

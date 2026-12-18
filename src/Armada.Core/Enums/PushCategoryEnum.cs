@@ -80,6 +80,18 @@ namespace Armada.Core.Enums
         /// A runtime login signed out or expired, or its automatic sign-in renewal failed twice in a row (1.6.0).
         /// </summary>
         [EnumMember(Value = "RuntimeLogin")]
-        RuntimeLogin
+        RuntimeLogin,
+
+        /// <summary>
+        /// A root executive filed a brief for its owner (2.0.0, AG-5.10).
+        /// </summary>
+        [EnumMember(Value = "Brief")]
+        Brief,
+
+        /// <summary>
+        /// A wake of a standing order found something a person must look at, or Armada paused the order (2.0.0, AG-5.9).
+        /// </summary>
+        [EnumMember(Value = "WakeAttention")]
+        WakeAttention
     }
 }

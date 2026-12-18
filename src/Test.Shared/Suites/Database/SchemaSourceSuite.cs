@@ -93,7 +93,17 @@ namespace Test.Shared.Suites.Database
             A2ASigningKeysSchema.Definition,
             A2APeersSchema.Definition,
             RemoteEmployeesSchema.Definition,
-            EmployeeToolsSchema.Definition
+            EmployeeToolsSchema.Definition,
+            EmployeeMemorySchema.Definition,
+            SessionContinuitySchema.Definition,
+            EmployeeInboxKindsSchema.Definition,
+            ReportsSchema.Definition,
+            NotificationEndpointsSchema.Definition,
+            DeliveryPreferencesSchema.Definition,
+            StandingOrdersSchema.Definition,
+            WakesSchema.Definition,
+            TriggersSchema.Definition,
+            PersistenceLimitsSchema.Definition
         };
 
         /// <summary>

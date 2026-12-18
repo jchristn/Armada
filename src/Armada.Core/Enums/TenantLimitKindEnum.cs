@@ -54,6 +54,24 @@ namespace Armada.Core.Enums
         /// Peers of the tenant that are not removed (AG-4.20).
         /// </summary>
         [EnumMember(Value = "Peers")]
-        Peers
+        Peers,
+
+        /// <summary>
+        /// Triggers (AG-5.16).
+        /// </summary>
+        [EnumMember(Value = "Triggers")]
+        Triggers,
+
+        /// <summary>
+        /// Standing orders in force (AG-5.5).
+        /// </summary>
+        [EnumMember(Value = "StandingOrders")]
+        StandingOrders,
+
+        /// <summary>
+        /// Wakes in the last 24 hours (AG-5.6).
+        /// </summary>
+        [EnumMember(Value = "WakesPerDay")]
+        WakesPerDay
     }
 }
