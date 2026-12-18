@@ -2622,7 +2622,10 @@ namespace Armada.Core.Database.Postgresql.Queries
                 Armada.Core.Database.SecretsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.VaultAccessSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.ConsultsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
-                Armada.Core.Database.AgentMessagesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
+                Armada.Core.Database.AgentMessagesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.EscalationsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.DisputesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.MissionWaitsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
 
             };
         }

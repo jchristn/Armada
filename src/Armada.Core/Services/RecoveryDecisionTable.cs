@@ -36,7 +36,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Statuses of a stage that waits for something other than a captain. It has no process to lose, so no cause touches it.
         /// </summary>
-        public static readonly IReadOnlyList<MissionStatusEnum> WaitingStatuses = new[] { MissionStatusEnum.WaitingForApproval };
+        public static readonly IReadOnlyList<MissionStatusEnum> WaitingStatuses = MissionStateMachine.WaitingStatuses;
 
         /// <summary>
         /// Every status the table covers.
@@ -180,8 +180,14 @@ namespace Armada.Core.Services
                 new RecoveryTableRow("no_op_not_yet_complete", stopped, _AllModes, noOp, _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.NoAction, null, null),
 
-                // A stage that waits for an answer: the answer starts it again, and nothing else does.
-                new RecoveryTableRow("waiting_for_answer", WaitingStatuses.ToArray(), _AllModes, Enum.GetValues<RecoveryCauseEnum>(), _AnyBudget, _AnyKind,
+                // A stage that waits for an answer: the answer starts it again, and nothing else does. A restart finds it waiting and
+                // the sweep delivers an answer given meanwhile. Its work was committed when it began to wait, so a dock lost
+                // while it waits costs nothing: the next run gets a dock built from the branch.
+                new RecoveryTableRow("waiting_restart", WaitingStatuses.ToArray(), _AllModes, restart, _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.NoAction, null, null),
+                new RecoveryTableRow("waiting_dock_lost", WaitingStatuses.ToArray(), _AllModes, hostLost, _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.NoAction, null, null),
+                new RecoveryTableRow("waiting_no_process", WaitingStatuses.ToArray(), _AllModes, stageFailure.Concat(noOp).ToArray(), _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.NoAction, null, null),
 
                 // Work that exists but is not landed.

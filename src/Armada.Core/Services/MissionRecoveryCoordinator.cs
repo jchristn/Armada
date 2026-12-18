@@ -72,6 +72,8 @@ namespace Armada.Core.Services
             MissionStatusEnum.Testing,
             MissionStatusEnum.Verifying,
             MissionStatusEnum.WaitingForApproval,
+            MissionStatusEnum.AwaitingAnswer,
+            MissionStatusEnum.AwaitingAmendment,
             MissionStatusEnum.Review,
             MissionStatusEnum.WorkProduced,
             MissionStatusEnum.PullRequestOpen

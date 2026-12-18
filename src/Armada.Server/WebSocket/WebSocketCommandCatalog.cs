@@ -348,6 +348,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Inbox", "get_inbox_item", "GET", "/inbox/{id}"));
             list.Add(Call("Inbox", "answer_inbox_item", "POST", "/inbox/{id}/answer"));
             list.Add(Call("Inbox", "snooze_inbox_item", "POST", "/inbox/{id}/snooze"));
+            list.Add(Call("Inbox", "dismiss_inbox_notices", "POST", "/inbox/dismiss"));
             list.Add(List("Executives and conversations", "list_conversation_work", "/conversations/{id}/work/enumerate"));
             list.Add(Call("Executives and conversations", "get_conversation_work", "GET", "/conversations/{id}/work/{workId}"));
             list.Add(List("Executives and conversations", "list_conversation_work_missions", "/conversations/{id}/work/{workId}/missions/enumerate"));
@@ -418,6 +419,11 @@ namespace Armada.Server.WebSocket
 
             // Agent tasks
             list.Add(Call("Agent tasks", "get_agent_task", "GET", "/agent-tasks/{id}"));
+            list.Add(Call("Escalations", "get_escalation", "GET", "/escalations/{id}"));
+            list.Add(Call("Escalations", "answer_escalation", "POST", "/escalations/{id}/answer"));
+            list.Add(Call("Escalations", "pass_up_escalation", "POST", "/escalations/{id}/pass-up"));
+            list.Add(Call("Disputes", "get_dispute", "GET", "/disputes/{id}"));
+            list.Add(Call("Disputes", "decide_dispute", "POST", "/disputes/{id}/decide"));
             list.Add(Call("Lineages and freezes", "freeze", "POST", "/freezes"));
             list.Add(Call("Lineages and freezes", "preview_freeze", "POST", "/freezes/preview"));
             list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));
@@ -719,6 +725,8 @@ namespace Armada.Server.WebSocket
                 Type("messages", "/messages/enumerate", "message"),
                 Type("message_threads", "/message-threads/enumerate", "message_thread"),
                 Type("agent_tasks", "/agent-tasks/enumerate", "agent_task"),
+                Type("escalations", "/escalations/enumerate", "escalation"),
+                Type("disputes", "/disputes/enumerate", "dispute"),
                 Type("freezes", "/freezes/enumerate", "freeze"),
                 Type("team_connections", "/team-connections/enumerate", "team_connection", "connections"),
                 Type("trials", "/trials/enumerate", "trial"),

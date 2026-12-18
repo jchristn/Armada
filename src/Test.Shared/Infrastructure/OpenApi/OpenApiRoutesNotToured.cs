@@ -36,6 +36,14 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "GET audit/agents/{id}"
             } },
+            { "Only an employee's run raises an escalation, and the tour is a person. Services.Escalations reads, answers and passes one up.", new string[]
+            {
+                "GET escalations/{id}", "POST escalations/{id}/answer", "POST escalations/{id}/pass-up"
+            } },
+            { "Only a finding that two employees argue over opens a dispute, and the tour is a person. Services.Disputes reads and decides one.", new string[]
+            {
+                "GET disputes/{id}", "POST disputes/{id}/decide"
+            } },
             { "Only a call of an employee (assign_work) makes the task it reads, and the tour is a person. Services.AgentTasks reads one.", new string[]
             {
                 "GET agent-tasks/{id}"

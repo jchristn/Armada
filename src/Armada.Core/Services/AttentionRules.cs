@@ -31,6 +31,9 @@ namespace Armada.Core.Services
             Rule("POST", "/api/v1/model-alerts/{id}/apply", "id", "apply_model_alert_action", "id", AttentionItemKindEnum.ModelAlert, AttentionActEnum.Applied),
             Rule("POST", "/api/v1/model-alerts/{id}/ignore", "id", "ignore_model_alert", "id", AttentionItemKindEnum.ModelAlert, AttentionActEnum.Dismissed),
 
+            Rule("POST", "/api/v1/escalations/{id}/answer", "id", "answer_escalation", "escalationId", AttentionItemKindEnum.Escalation, AttentionActEnum.Answered),
+            Rule("POST", "/api/v1/disputes/{id}/decide", "id", "decide_dispute", "findingId", AttentionItemKindEnum.Dispute, AttentionActEnum.Answered),
+
             // Interventions in open work
             Rule("POST", "/api/v1/missions/{id}/restart", "id", "restart_mission", "missionId", AttentionItemKindEnum.Mission, AttentionActEnum.Retried),
             Rule("POST", "/api/v1/missions/{id}/retry-landing", "id", "retry_landing", "missionId", AttentionItemKindEnum.Mission, AttentionActEnum.Retried),
@@ -46,7 +49,7 @@ namespace Armada.Core.Services
             Rule("PUT", "/api/v1/employees/{id}/locks", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
             Rule("DELETE", "/api/v1/employees/{id}/locks", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
             Rule("POST", "/api/v1/employees/{id}/restore", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
-            // Placing a freeze has no item yet; the freeze itself records who placed it, when and why.
+            // Only the release of a guard's freeze answers an item; the freeze itself records who placed it, when and why.
             Rule("POST", "/api/v1/freezes/{id}/release", "id", "unfreeze", "freezeId", AttentionItemKindEnum.Freeze, AttentionActEnum.Released),
             Rule("POST", "/api/v1/lineages/{id}/close", "id", null, null, AttentionItemKindEnum.Lineage, AttentionActEnum.Closed)
         };

@@ -102,6 +102,7 @@ namespace Armada.Helm.Commands
                     return "red";
                 case VoyageBlockerReasonEnum.HeldForReview:
                 case VoyageBlockerReasonEnum.WaitingForApproval:
+                case VoyageBlockerReasonEnum.AwaitingAnswer:
                 case VoyageBlockerReasonEnum.BackingOff:
                 case VoyageBlockerReasonEnum.RecoveryPending:
                     return "gold1";

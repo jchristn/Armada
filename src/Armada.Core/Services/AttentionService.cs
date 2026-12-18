@@ -172,6 +172,26 @@ namespace Armada.Core.Services
                     Waited(attention, alert.LastRaisedUtc);
                     attention.EmployeeId = alert.EmployeeId;
                     return true;
+                case AttentionItemKindEnum.Escalation:
+                    Escalation? escalation = await _Database.Escalations.ReadAsync(attention.ItemId, token).ConfigureAwait(false);
+                    if (escalation == null || escalation.State != EscalationStateEnum.Open) return false;
+                    Waited(attention, escalation.HeldSinceUtc);
+                    attention.EmployeeId = escalation.EmployeeId;
+                    attention.MissionId = escalation.MissionId;
+                    return true;
+                case AttentionItemKindEnum.Dispute:
+                    Dispute? dispute = await _Database.Disputes.ReadAsync(attention.ItemId, token).ConfigureAwait(false);
+                    if (dispute == null || dispute.State != DisputeStateEnum.Open) return false;
+                    Waited(attention, dispute.HeldSinceUtc);
+                    attention.EmployeeId = dispute.Author.EmployeeId;
+                    attention.MissionId = dispute.MissionId;
+                    return true;
+                case AttentionItemKindEnum.Freeze:
+                    Freeze? freeze = await _Database.Freezes.ReadAsync(attention.ItemId, token).ConfigureAwait(false);
+                    if (freeze == null || freeze.State != FreezeStateEnum.Active || freeze.PlacedBy != FreezePlacerEnum.Guard) return false;
+                    Waited(attention, freeze.CreatedUtc);
+                    if (freeze.Scope == FreezeScopeEnum.Employee || freeze.Scope == FreezeScopeEnum.Subtree) attention.EmployeeId = freeze.ScopeId;
+                    return true;
                 case AttentionItemKindEnum.Mission:
                     Mission? mission = await _Database.Missions.ReadAsync(attention.ItemId, token).ConfigureAwait(false);
                     if (mission == null) return false;

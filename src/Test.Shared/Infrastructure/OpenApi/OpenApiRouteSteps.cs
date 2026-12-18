@@ -127,6 +127,7 @@ namespace Test.Shared.Infrastructure.OpenApi
             Step("POST", "stage-outcomes/reclassify", "{}"),
             Step("PUT", "model-alerts/thresholds", "{\"Defaults\":{},\"Overrides\":[]}"),
             Step("POST", "model-alerts/evaluate"),
+            Step("POST", "inbox/dismiss", "{\"Ids\":[]}"),
 
             Step("POST", "harbors", "{\"Name\":\"tour-harbor\"}", "harbors"),
             Step("PUT", "harbors/{id}", "{\"Name\":\"tour-harbor-two\"}"),

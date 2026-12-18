@@ -53,6 +53,8 @@ namespace Armada.Core.Authorization
             Add("get_lineage", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_consult", "Consult", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_agent_task", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("get_escalation", "Escalation", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("get_dispute", "Dispute", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("preview_freeze", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_organization_tree", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_organization_advice", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
@@ -313,6 +315,10 @@ namespace Armada.Core.Authorization
             Add("send_message", "AgentMessage", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             // assign_work dispatches a voyage or a mission under the assigner's Dispatch authority, which AgentTaskService checks.
             Add("assign_work", "AgentTask", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            // ManagerEscalationService and DisputeService let only the holder answer: the manager it waits for, or a signed-in person.
+            Add("escalate", "Escalation", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            Add("answer_escalation", "Escalation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.Holder);
+            Add("decide_dispute", "Dispute", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.Holder);
             Add("preview_authority", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("revoke_authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             // Employee, pipeline, and prompt-template writes match REST: any authenticated caller, scoped in the tool handlers

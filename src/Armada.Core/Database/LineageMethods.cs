@@ -21,6 +21,8 @@ namespace Armada.Core.Database
 
         private static readonly string _Unfinished = "(EXISTS (SELECT 1 FROM missions m WHERE m.lineage_id = l.id AND m.status IN (" + _UnfinishedStatuses + "))"
             + " OR EXISTS (SELECT 1 FROM voyages v WHERE v.lineage_id = l.id AND v.status IN ('Open', 'InProgress', 'Building'))"
+            + " OR EXISTS (SELECT 1 FROM escalations e WHERE e.lineage_id = l.id AND e.state = 'Open')"
+            + " OR EXISTS (SELECT 1 FROM disputes d WHERE d.lineage_id = l.id AND d.state = 'Open')"
             + " OR EXISTS (SELECT 1 FROM lineages c WHERE c.caused_by_lineage_id = l.id AND c.state <> 'Closed'))";
 
         private readonly BlackBoxSqlDialect _Sql;

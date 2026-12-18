@@ -316,6 +316,21 @@ namespace Armada.Core.Database
         public IAgentMessageMethods AgentMessages { get; protected set; } = null!;
 
         /// <summary>
+        /// Escalations and their history.
+        /// </summary>
+        public IEscalationMethods Escalations { get; protected set; } = null!;
+
+        /// <summary>
+        /// Disputes over findings.
+        /// </summary>
+        public IDisputeMethods Disputes { get; protected set; } = null!;
+
+        /// <summary>
+        /// The waits of missions whose run has ended.
+        /// </summary>
+        public IMissionWaitMethods MissionWaits { get; protected set; } = null!;
+
+        /// <summary>
         /// The agent audit.
         /// </summary>
         public IAgentActMethods AgentActs { get; protected set; } = null!;

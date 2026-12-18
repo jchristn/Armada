@@ -216,6 +216,8 @@ namespace Armada.Tui.Widgets
                 case MissionStatusEnum.Cancelled:
                 case MissionStatusEnum.Blocked:
                 case MissionStatusEnum.WaitingForApproval:
+                case MissionStatusEnum.AwaitingAnswer:
+                case MissionStatusEnum.AwaitingAmendment:
                 case MissionStatusEnum.Review: return StatusSeverityEnum.Warning;
                 case MissionStatusEnum.Assigned:
                 case MissionStatusEnum.InProgress:

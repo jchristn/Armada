@@ -516,6 +516,28 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(PushNotificationKinds.ApproveDenyCategoryId, last.CategoryId, "owner can approve or deny from the notification");
             }));
 
+            cases.Add(CaseAsync("escalations_reach_who_may_answer", "An escalation, a dispute and the freeze of a guard reach the people who may answer, and nobody else (AG-7.9)", async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                PushTestOrg org = await CreateOrgAsync(db).ConfigureAwait(false);
+                RecordingPushTransport transport = new RecordingPushTransport();
+                using PushNotificationService push = new PushNotificationService(db, new ArmadaSettings(), Quiet(), transport);
+                push.Start();
+                PushDevice owner = await AddDeviceAsync(db, org.TenantId, org.Owner).ConfigureAwait(false);
+                PushDevice bystander = await AddDeviceAsync(db, org.TenantId, org.Bystander).ConfigureAwait(false);
+                Employee executive = await db.Employees.CreateAsync(new Employee { TenantId = org.TenantId, Name = "Push lead", OwnerUserId = org.Owner }).ConfigureAwait(false);
+
+                push.OnEscalation(new Escalation { TenantId = org.TenantId, ExecutiveId = executive.Id, Question = "Which port?" }, "Push lead");
+                push.OnDispute(new Dispute { Id = "fnd_push", TenantId = org.TenantId, ExecutiveId = executive.Id, Subject = "No test" }, "Ada", "Ben");
+                push.OnGuardFreeze(new Freeze { TenantId = org.TenantId, Scope = FreezeScopeEnum.Employee, ScopeId = executive.Id, PlacedBy = FreezePlacerEnum.Guard, Guard = GuardEnum.RunsPerDay, Reason = "x" }, executive.Id);
+                push.OnGuardFreeze(new Freeze { TenantId = org.TenantId, Scope = FreezeScopeEnum.Employee, ScopeId = executive.Id, PlacedBy = FreezePlacerEnum.Person, Reason = "by hand" }, executive.Id);
+                await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false);
+                AssertEqual("dispute,escalation,guard_freeze", String.Join(",", transport.Messages.Where(m => m.To == owner.ExpoPushToken).Select(m => m.Data.Kind).OrderBy(k => k, StringComparer.Ordinal)), "the owner of the executive");
+                AssertEqual(0, transport.Messages.Count(m => m.To == bystander.ExpoPushToken), "a person who may not answer");
+                AssertTrue(transport.Messages.Any(m => (m.Title + m.Body).Contains("Which port?", StringComparison.Ordinal)), "the question is in it");
+            }));
+
             cases.Add(CaseAsync("badge_counts_pending_approvals", "The badge is the recipient's pending approvals from their inbox", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

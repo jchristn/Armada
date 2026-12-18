@@ -15,6 +15,9 @@ namespace Armada.Core.Enums
         PeopleOnly,
 
         /// <summary>The runs of employees only, such as the tool a stage submits its result with.</summary>
-        RunsOnly
+        RunsOnly,
+
+        /// <summary>Whoever the record waits for, an employee's run or a person. The service of the tool checks who that is.</summary>
+        Holder
     }
 }

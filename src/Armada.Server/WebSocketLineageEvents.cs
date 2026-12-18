@@ -12,6 +12,11 @@ namespace Armada.Server
     {
         private readonly Func<ArmadaWebSocketHub?> _Hub;
 
+        /// <summary>
+        /// Called with each freeze that was placed or released, after the clients were told.
+        /// </summary>
+        internal Action<FreezeChange>? OnFreeze { get; set; } = null;
+
         internal WebSocketLineageEvents(Func<ArmadaWebSocketHub?> hub)
         {
             _Hub = hub ?? throw new ArgumentNullException(nameof(hub));
@@ -27,6 +32,7 @@ namespace Armada.Server
         public void FreezeChanged(FreezeChange change)
         {
             _Hub()?.BroadcastFreezeChange(change);
+            OnFreeze?.Invoke(change);
         }
     }
 }

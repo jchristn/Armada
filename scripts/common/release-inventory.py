@@ -63,6 +63,7 @@ ENTRIES = [
     ("Docs", "Executives, authority, freezes and lineages, and the Ask Armada page that points to them", r"docs/(ASK_ARMADA_HOME_BASE|EXECUTIVES|AUTHORITY|FREEZES|LINEAGE)\.md$", "AG-2.44", ""),
     ("Docs", "The vault: secrets, reveals and the outbound address policy", r"docs/VAULT\.md$", "AG-4.33", ""),
     ("Docs", "The organization: assigning work and agent tasks, the directory, Agent Cards and skills", r"docs/(AGENT_TASKS|CONSULTS_AND_MESSAGES|DIRECTORY|AGENT_CARDS|SKILLS)\.md$", "AG-3.29", ""),
+    ("Docs", "Escalations, disputes and waiting work", r"docs/ESCALATIONS\.md$", "AG-7.19", ""),
     ("Docs", "The organization: manifests, their schema and an example", r"(docs/ORG_MANIFESTS\.md$|docs/schemas/organization-manifest\.|examples/organizations/)", "AG-3.12", ""),
     ("Docs", "The organization: retunes, locks, trials and shadow runs", r"docs/RETUNING\.md$", "AG-3.6 AG-3.7", ""),
     ("Docs", "The organization: hiring and employee templates, with the 31 role templates", r"(docs/HIRING\.md$|examples/employee-templates/)", "AG-3.1 AG-3.2", ""),

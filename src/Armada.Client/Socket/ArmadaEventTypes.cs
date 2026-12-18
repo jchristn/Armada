@@ -62,6 +62,12 @@ namespace Armada.Client.Socket
         /// <summary>message.sent: a message was sent to employees (id, messageThreadId, senderEmployeeId, urgency, lineageId).</summary>
         public const string MessageSent = "message.sent";
 
+        /// <summary>escalation.changed: an escalation was raised, passed up, answered or cancelled (id, state, level, holderEmployeeId, lineageId, missionId).</summary>
+        public const string EscalationChanged = "escalation.changed";
+
+        /// <summary>dispute.changed: a dispute opened, moved up or was decided (id, state, level, holderEmployeeId, lineageId, missionId).</summary>
+        public const string DisputeChanged = "dispute.changed";
+
         /// <summary>freeze.changed: a freeze was placed or released (id, scope, scopeId, state). The missions it holds change
         /// with it. One of the server reaches only the global administrators.</summary>
         public const string FreezeChanged = "freeze.changed";

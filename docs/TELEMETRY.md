@@ -224,6 +224,10 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_consults_duration_seconds` | histogram | `outcome` | Time from a question to its answer, or to the end of a consult without one |
 | `armada_messages_total` | counter | `kind`, `urgency`, `outcome` | Messages to employees, per recipient. `kind` is the sender, `employee` or `person`; `outcome` is `delivered` (a turn took it up) or `refused` |
 | `armada_messages_delivery_lag_seconds` | histogram | `kind`, `urgency`, `outcome` | Time from sending a message to the turn that took it up |
+| `armada_escalations_total` | counter | `kind`, `level`, `outcome` | Steps of escalations. `kind` is `blocking` or `question`, `level` who holds it |
+| `armada_escalations_time_to_answer_seconds` | histogram | `kind`, `level`, `outcome` | Time from raising an escalation to its answer |
+| `armada_escalations_open` | gauge | none | Escalations that wait for an answer |
+| `armada_disputes_total` | counter | `outcome` | Disputes opened, and how they ended |
 | `armada_guards_frozen_lineages` | gauge | none | Lineages a guard froze and nobody released |
 | `armada_guards_release_duration_seconds` | histogram | none | Time from a guard's freeze to its release |
 | `armada_freezes_total`, `armada_freezes_active` | counter, gauge | `scope`, `origin` | Freezes placed, and freezes in force |

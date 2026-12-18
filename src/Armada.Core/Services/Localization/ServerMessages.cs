@@ -268,6 +268,51 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox title.</summary>
         public const string InboxSelectionBlocked = "Captain selection is waiting: {{mission}}";
 
+        /// <summary>What waits for an item: nothing.</summary>
+        public const string InboxWaitsNothing = "No work waits for this.";
+
+        /// <summary>What waits for an item: the mission that asked.</summary>
+        public const string InboxWaitsMission = "The mission waits until this is answered.";
+
+        /// <summary>What waits for an item: the rest of the voyage.</summary>
+        public const string InboxWaitsVoyage = "The later stages of its voyage wait.";
+
+        /// <summary>What waits for an item: the conversation that asked.</summary>
+        public const string InboxWaitsConversation = "The conversation waits until this is answered.";
+
+        /// <summary>What waits for an item: the deployment.</summary>
+        public const string InboxWaitsDeployment = "The deployment waits until this is answered.";
+
+        /// <summary>What waits for an item: the work a freeze holds.</summary>
+        public const string InboxWaitsFreeze = "Everything this freeze holds waits until it is released.";
+
+        /// <summary>Title of an escalation.</summary>
+        public const string InboxEscalation = "{{employee}} asks: {{question}}";
+
+        /// <summary>Detail of an escalation.</summary>
+        public const string InboxEscalationDetail = "Choose one of its options or write an answer. The answer goes back to {{employee}}.";
+
+        /// <summary>Title of a dispute.</summary>
+        public const string InboxDispute = "{{author}} and {{addressee}} disagree: {{subject}}";
+
+        /// <summary>Detail of a dispute.</summary>
+        public const string InboxDisputeDetail = "Read both positions and decide once. The decision binds both.";
+
+        /// <summary>Title of the freeze of a guard. The detail is its stored reason.</summary>
+        public const string InboxGuardFreeze = "A guard stopped work";
+
+        /// <summary>Title of a lineage that ran for too long. The detail is the stored reason.</summary>
+        public const string InboxLineageRenewal = "Long-running work needs your go-ahead";
+
+        /// <summary>Detail of a guard's freeze without a stored reason.</summary>
+        public const string InboxFreezeDetail = "Release it to let the work start again, or leave it stopped.";
+
+        /// <summary>Title of the push for an escalation.</summary>
+        public const string EscalationPush = "A question for you";
+
+        /// <summary>Title of the push for a dispute.</summary>
+        public const string DisputePush = "A disagreement to decide";
+
         /// <summary>Model alert. The subject lists the model, the employee and the vessel.</summary>
         public const string AlertFirstPass = "First pass {{count}} of {{of}} ({{rate}}): {{subject}}";
 

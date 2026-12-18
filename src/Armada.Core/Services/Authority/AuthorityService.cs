@@ -481,6 +481,8 @@ namespace Armada.Core.Services.Authority
             if (requirement.ResourceType == "Consult" || requirement.ResourceType == "AgentMessage") return true;
             if (requirement.Audience == ToolAudienceEnum.RunsOnly) return requirement.ResourceType == "CliPermission" || (requirement.ResourceType == "Proposal" || requirement.ResourceType == "Employee") && employee.Directs || employee.Mission == null && String.IsNullOrEmpty(actor.ConversationId);
 
+            if (requirement.Audience == ToolAudienceEnum.Holder) return employee.Directs;
+
             // What a turn may not do itself it may propose, so it sees the tools of every kind it could be granted, and those that
             // only a person's approval covers.
             if (!String.IsNullOrEmpty(actor.ConversationId) && requirement.ActionClass != ToolActionClassEnum.Read) return requirement.PersonOnly.All(o => !o.IsWholeOperation);

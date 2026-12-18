@@ -304,6 +304,7 @@ namespace Armada.Core.Authorization
             // InboxRoutes
             Add("POST", "/api/v1/inbox/enumerate", "Inbox", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/inbox/{id}", "Inbox", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/inbox/dismiss", "Inbox", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/inbox/{id}/answer", "Inbox", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/inbox/{id}/snooze", "Inbox", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
@@ -469,6 +470,13 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/message-threads/{id}", "AgentMessage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
             // AgentTaskRoutes: AgentTaskService decides who may see a task.
+            Add("POST", "/api/v1/escalations/enumerate", "Escalation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/escalations/{id}", "Escalation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/escalations/{id}/answer", "Escalation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/escalations/{id}/pass-up", "Escalation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/disputes/enumerate", "Dispute", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/disputes/{id}", "Dispute", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/disputes/{id}/decide", "Dispute", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/agent-tasks/enumerate", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/agent-tasks/{id}", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/lineages/{id}/close", "Lineage", ResourceOperationEnum.Update, PermissionLevel.Authenticated);

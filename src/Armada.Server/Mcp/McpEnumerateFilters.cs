@@ -118,6 +118,8 @@ namespace Armada.Server.Mcp
                 Type("messages", Names(dates, "employeeId", "messageThreadId"), "message"),
                 Type("message_threads", Names(dates, "status", "employeeId"), "message_thread"),
                 Type("agent_tasks", Names(dates, "status", "employeeId", "voyageId", "missionId", "objectiveId"), "agent_task"),
+                Type("escalations", Names(dates, "status", "employeeId", "voyageId", "missionId"), "escalation"),
+                Type("disputes", Names(dates, "status", "employeeId", "voyageId", "missionId"), "dispute"),
                 Type("freezes", Names(dates, "status", "scope", "scopeId", "placedBy"), "freeze"),
                 Type("team_connections", Names(dates, "employeeId"), "team_connection", "connections"),
                 Type("trials", Names(dates, "status", "employeeId"), "trial"),

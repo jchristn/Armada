@@ -254,6 +254,91 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Escalations",
+      "description": "Steps of escalations by level and outcome.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (level,outcome) (increase(armada_escalations_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{level}} {{outcome}}"
+        },
+        {
+          "expr": "armada_escalations_open",
+          "refId": "B",
+          "legendFormat": "open"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Time to an answer",
+      "description": "Median and 95th percentile of the time from raising an escalation to its answer.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le,level) (rate(armada_escalations_time_to_answer_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "median {{level}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,level) (rate(armada_escalations_time_to_answer_seconds_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "p95 {{level}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Disputes",
+      "description": "Disputes opened, and how they ended.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_disputes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
     }
   ]
 }

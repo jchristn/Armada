@@ -199,6 +199,13 @@ namespace Armada.Core.Services
         /// </summary>
         public IProposalParking ProposalParking { get; }
 
+        /// <summary>
+        /// Puts missions into a waiting status and starts them again.
+        /// </summary>
+        public IMissionWaiting Waiting => WaitingMissions;
+
+        internal MissionWaiting WaitingMissions { get; }
+
         internal UnlandedWorkRecovery WorkRecovery { get; }
 
         /// <summary>Shared with the Admiral collaborators.</summary>
@@ -408,7 +415,8 @@ namespace Armada.Core.Services
             StaleCaptains = new AdmiralStaleCaptainCleanup(this);
             WorkRecovery = new UnlandedWorkRecovery(_Settings);
             StageOverruns = new StageOverrunHandler(this);
-            MissionApprovalParking parking = new MissionApprovalParking(this);
+            WaitingMissions = new MissionWaiting(this);
+            MissionApprovalParking parking = new MissionApprovalParking(Database, WaitingMissions);
             ApprovalParking = parking;
             ProposalParking = parking;
             if (_Notifications != null)

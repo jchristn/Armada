@@ -9029,6 +9029,10 @@ then `Warning`), then by `Title`. Every item is returned (no category is capped)
 | `deployment_approval` | `Warning` | `deployment` | Deployment pending approval |
 | `deployment_failed` | `Critical` | `deployment` | Deployment `Failed` or `VerificationFailed` |
 | `proposal` | `Warning` | `proposal` | Pending proposal the caller may approve (`Href` is `/ask/{conversationId}`, or `/missions/{id}` for one of a mission). `MissingKind` names the authority that would have allowed it. A proposal of `request_authority` asks for authority itself: its options are `approve_and_allow` (grant what it asks) and `deny`, with no plain `approve` |
+| `dispute` | `Warning` | `dispute` | Dispute that reached a person, for the people who may decide it. `Dispute` holds both positions |
+| `escalation` | `Info`, `Warning` when it blocks work or is `High`, `Critical` when it is `Critical` | `escalation` | Escalation that reached a person, for the people who may answer it. `Escalation` holds the question, the options and the recommendation |
+| `guard_freeze` | `Critical` | `freeze` | Freeze in force that a guard placed, for the people who may release it |
+| `lineage_renewal` | `Critical` | `freeze` | Lineage that the guard on its age froze. Releasing it renews it |
 | `cli_permission` | `Warning` | `cli_permission_request` | Pending, unexpired [CLI permission request](#cli-permissions) the caller may see (`Href` is `/ask/{conversationId}` for a request from the caller's own conversation, otherwise `/server?tab=cli-permissions&request={id}`; the pre-v1.2.0 `/cli-permissions?request={id}` still redirects there) |
 
 Operational items are scoped like other reads: a global admin sees everything, a tenant admin sees the tenant, and a
@@ -9078,6 +9082,10 @@ mission. See `docs/LOCALIZATION.md`.
 
 `Id` is what the routes below take, `Tier` is `Decision`, `Problem` or `Notice`, and `Options` names the answers the item takes.
 
+`AskedBy` is the name of the employee that asks, `Recommendation` what it recommends and `Waits` what the item holds up
+(`WaitsKey` is its key in the shared catalog); each is empty or null when unknown. Items of one kind from one lineage share
+`GroupKey`, and `GroupAnswer` is true when one answer may go to all of them.
+
 `EntityName` is the display name of the referenced entity (mission title, captain name, deployment environment, merge
 target branch, or the proposal summary); use it instead of parsing `Title`. Deployment items also carry
 `EnvironmentName` and `DeploymentTitle` (null for other kinds); their `Title` is the approval label
@@ -9120,6 +9128,12 @@ that does not cover the act; `404`; `409` already answered, lapsed, or `Stale`.
 
 Hides an item from the caller's own inbox. Body: `{ "Minutes": 1440 }`, 0 to 43200, where 0 shows it again.
 **Response:** `200` `InboxSnooze` with `UntilUtc`.
+
+#### POST /api/v1/inbox/dismiss
+
+Takes notices (tier `Notice`) out of the caller's inbox. Body: `InboxDismissRequest` with `Ids`; leave it empty for all notices.
+Items that wait for an answer are never dismissed.
+**Response:** `200` `InboxDismissResult`: `Dismissed[]`, and `Kept[]` with the ids that are not notices of the caller.
 
 ---
 
@@ -9671,6 +9685,26 @@ or `Closed`.
 
 **Enumerate filters:** `Status` (the state), `RootKind` (`Person`, `Objective`, `Schedule`, `Trigger`, `Peer`),
 `RootReference`, `RootEmployeeId`, `RootLineageId`, `CausedByLineageId`, the dates and the order.
+
+---
+
+### Escalations and disputes
+
+Questions employees could not settle, and findings two employees disagree about (2.0.0). Raising an escalation is an
+employee's act, so it has no route. See [ESCALATIONS.md](ESCALATIONS.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/escalations/enumerate` | One page, newest first. `EscalationEnumerateRequest` |
+| GET | `/api/v1/escalations/{id}` | An `EscalationDetail`: the escalation and its steps, oldest first |
+| POST | `/api/v1/escalations/{id}/answer` | `EscalationAnswerRequest`: `Option` (from 1), `Answer`, or both |
+| POST | `/api/v1/escalations/{id}/pass-up` | `EscalationPassUpRequest`: `Reason` is required. An employee's run only |
+| POST | `/api/v1/disputes/enumerate` | One page, newest first. `DisputeEnumerateRequest` |
+| GET | `/api/v1/disputes/{id}` | The dispute with both positions. The id is the finding's |
+| POST | `/api/v1/disputes/{id}/decide` | `DisputeDecisionRequest`: `Decision` and `Reason`, both required |
+
+`403` with `PersonOnly` is a run or a token answering for a person. `409` is one that has ended, with the code
+`DisputeDecided` for a decided dispute. One the caller may not see answers `404`.
 
 ---
 

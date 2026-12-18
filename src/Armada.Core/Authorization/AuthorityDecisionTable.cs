@@ -73,6 +73,7 @@ namespace Armada.Core.Authorization
                 new AuthorityDecisionRow("An employee asks for a person's act, or calls a tool for people", f => IsEmployee(f) && (f.IsPersonOnly || f.Audience == ToolAudienceEnum.PeopleOnly), refused, AuthorityReasonEnum.PersonOnly, PersonOnlyCode),
                 new AuthorityDecisionRow("An employee calls something with no declaration", f => IsEmployee(f) && !f.IsDeclared, refused, AuthorityReasonEnum.Undeclared),
                 new AuthorityDecisionRow("A run calls a tool for runs", f => IsEmployee(f) && f.Audience == ToolAudienceEnum.RunsOnly, allowed, AuthorityReasonEnum.RunPlumbing),
+                new AuthorityDecisionRow("A run answers what waits for it, which the service checks", f => IsEmployee(f) && f.Audience == ToolAudienceEnum.Holder, allowed, AuthorityReasonEnum.RunPlumbing),
                 new AuthorityDecisionRow("Anyone else calls a tool for runs", f => f.Audience == ToolAudienceEnum.RunsOnly, refused, AuthorityReasonEnum.RunsOnly),
 
                 // People and their credentials: the role, then the person-only rule.

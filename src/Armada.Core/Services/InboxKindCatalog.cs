@@ -25,6 +25,11 @@ namespace Armada.Core.Services
         /// </summary>
         public const string ApproveAndAllow = "approve_and_allow";
 
+        /// <summary>
+        /// The option of an escalation that takes one of the choices its employee offers, by number in Choice.
+        /// </summary>
+        public const string Choose = "choose";
+
         #endregion
 
         #region Private-Members
@@ -70,6 +75,27 @@ namespace Armada.Core.Services
             return Find(InboxItemKinds.Proposal)!.Options.Where(o => (!isRequest || o.Name != "approve") && (canAllow || o.Name != ApproveAndAllow)).ToList();
         }
 
+        /// <summary>
+        /// The options an escalation takes: one of its own choices, when it offers any, or an answer in words.
+        /// </summary>
+        /// <param name="choices">How many choices it offers.</param>
+        /// <returns>The options.</returns>
+        public static List<InboxOption> ForEscalation(int choices)
+        {
+            return Find(InboxItemKinds.Escalation)!.Options.Where(o => choices > 0 || o.Name != Choose).ToList();
+        }
+
+        /// <summary>
+        /// The kind of the item of a freeze that a guard placed: a lineage that ran for too long waits for its renewal, and
+        /// anything else is a stop.
+        /// </summary>
+        /// <param name="guard">The guard.</param>
+        /// <returns>The kind.</returns>
+        public static string ForGuard(GuardEnum? guard)
+        {
+            return guard == GuardEnum.LineageAge ? InboxItemKinds.LineageRenewal : InboxItemKinds.GuardFreeze;
+        }
+
         #endregion
 
         #region Private-Methods
@@ -90,7 +116,7 @@ namespace Armada.Core.Services
                 },
                 new InboxKind
                 {
-                    Name = InboxItemKinds.LandingFailed, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
+                    Name = InboxItemKinds.LandingFailed, GroupAnswer = true, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
                     Options = new[] { new InboxOption { Name = "retry_landing", Tool = "retry_landing", ItemArgument = _Mission } }
                 },
                 new InboxKind { Name = InboxItemKinds.MergeFailed, IdPrefix = Constants.MergeEntryIdPrefix },
@@ -127,7 +153,37 @@ namespace Armada.Core.Services
                 },
                 new InboxKind
                 {
-                    Name = InboxItemKinds.Failed, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
+                    Name = InboxItemKinds.Dispute, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.FindingIdPrefix, AnsweredIn = everywhere,
+                    Options = new[]
+                    {
+                        Decide("uphold", DisputeDecisionEnum.Uphold),
+                        Decide("overrule", DisputeDecisionEnum.Overrule),
+                        Decide("amend_plan", DisputeDecisionEnum.AmendPlan),
+                        Decide("amend_specification", DisputeDecisionEnum.AmendSpecification)
+                    }
+                },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.GuardFreeze, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.FreezeIdPrefix, AnsweredIn = everywhere,
+                    Options = new[] { Release() }
+                },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.Escalation, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.EscalationIdPrefix, AnsweredIn = everywhere,
+                    Options = new[]
+                    {
+                        new InboxOption { Name = Choose, PersonOnly = true, Tool = "answer_escalation", ItemArgument = "escalationId", ReasonArgument = "answer", ChoiceArgument = "option" },
+                        new InboxOption { Name = "answer", PersonOnly = true, Tool = "answer_escalation", ItemArgument = "escalationId", ReasonArgument = "answer" }
+                    }
+                },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.LineageRenewal, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.FreezeIdPrefix, AnsweredIn = everywhere,
+                    Options = new[] { Release() }
+                },
+                new InboxKind
+                {
+                    Name = InboxItemKinds.Failed, GroupAnswer = true, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
                     Options = new[] { new InboxOption { Name = "restart", Tool = "restart_mission", ItemArgument = _Mission } }
                 },
                 new InboxKind { Name = InboxItemKinds.StalledCaptain, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.CaptainIdPrefix },
@@ -141,8 +197,22 @@ namespace Armada.Core.Services
                         new InboxOption { Name = "apply", Tool = "apply_model_alert_action", ItemArgument = "id", ChoiceArgument = "action" },
                         new InboxOption { Name = "ignore", Tool = "ignore_model_alert", ItemArgument = "id" }
                     }
-                }
+                },
+                new InboxKind { Name = InboxItemKinds.BudgetWarning, Tier = InboxTierEnum.Notice, IdPrefix = Constants.BudgetWarningIdPrefix }
             }.AsReadOnly();
+        }
+
+        private static InboxOption Decide(string name, DisputeDecisionEnum decision)
+        {
+            return new InboxOption
+            {
+                Name = name, PersonOnly = true, Tool = "decide_dispute", ItemArgument = "findingId", ReasonArgument = "reason", ChoiceArgument = "decision", ChoiceValue = decision.ToString()
+            };
+        }
+
+        private static InboxOption Release()
+        {
+            return new InboxOption { Name = "release", PersonOnly = true, Tool = "unfreeze", ItemArgument = "freezeId", ReasonArgument = "reason" };
         }
 
         private static InboxOption Command(string name, CliPermissionDecisionEnum decision, bool personOnly, LendableApprovalEnum? lendable)

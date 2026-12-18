@@ -32,7 +32,7 @@ namespace Test.Shared.Suites.Services
 
         private const string SuiteId = "Services.ControlTelemetry";
         private static readonly string[] _Prefixes = { "armada.turns.", "armada.authority.", "armada.proposals.", "armada.approvals.", "armada.reveals.", "armada.elevations.", "armada.attention.", "armada.guards.", "armada.freezes.", "armada.lineages.", "armada.hires.", "armada.consults.", "armada.messages." };
-        private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root", "urgency" };
+        private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root", "urgency", "level" };
 
         #endregion
 
@@ -177,6 +177,20 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(log.Sum("armada.trials.total", "kind=shadow", "outcome=better") >= 1, "trials");
                 AssertTrue(log.Sum("armada.assignments.total", "outcome=accepted") >= 1, "assignments");
                 AssertBounded(log, lead.Id, EmployeeFixture.TenantA, "Worker", "nobody");
+            }));
+
+            cases.Add(Case("escalations_are_counted", "Escalations, their answers and disputes are counted with bounded labels (AG-7.29)", async () =>
+            {
+                using EscalationRig rig = await EscalationRig.CreateAsync().ConfigureAwait(false);
+                using MeasurementLog log = new MeasurementLog("armada.escalations.", "armada.disputes.");
+                Escalation raised = await rig.Escalations.RaiseAsync(rig.Fx.RunOf(rig.Fx.Builder), new EscalateRequest { Question = "A private question?" }).ConfigureAwait(false);
+                await rig.Escalations.AnswerAsync(rig.Fx.RunOf(rig.Fx.Director), raised.Id, new EscalationAnswerRequest { Answer = "A private answer" }).ConfigureAwait(false);
+                await rig.Disputes.OpenAsync(new DisputeOpening { FindingId = "fnd_metric", TenantId = EmployeeFixture.TenantA, Subject = "A private finding", Author = new DisputePosition { Text = "A private view" }, Addressee = new DisputePosition { Text = "A private rebuttal" } }).ConfigureAwait(false);
+                await rig.Disputes.DecideAsync(rig.Fx.Admin, "fnd_metric", new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Uphold, Reason = "A private reason" }).ConfigureAwait(false);
+                AssertTrue(log.Sum("armada.escalations.total", "kind=question", "level=manager", "outcome=raised") >= 1, "raised");
+                AssertTrue(log.Sum("armada.escalations.total", "level=manager", "outcome=answered") >= 1, "answered");
+                AssertTrue(log.Sum("armada.disputes.total", "outcome=opened") >= 1 && log.Sum("armada.disputes.total", "outcome=upheld") >= 1, "disputes");
+                AssertBounded(log, raised.Id, EmployeeFixture.TenantA, "private", "fnd_");
             }));
 
             cases.Add(Case("dashboards_and_rules_query_emitted_series", "The dashboards explain every panel, and they and the alert rules query only series and labels that exist", () =>

@@ -48,7 +48,7 @@ namespace Armada.Core.Services
             foreach (Mission mission in missions)
             {
                 if (mission.Status != MissionStatusEnum.Pending && mission.Status != MissionStatusEnum.Assigned && mission.Status != MissionStatusEnum.Blocked
-                    && mission.Status != MissionStatusEnum.WaitingForApproval) continue;
+                    && !MissionStateMachine.IsWaiting(mission.Status)) continue;
                 try
                 {
                     Mission cancelled = await admiral.CancelMissionAsync(mission, token).ConfigureAwait(false);

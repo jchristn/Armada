@@ -129,6 +129,11 @@ namespace Armada.Core.Authorization
             return a => OptionsOf(a).Any(o => o.Name == option);
         }
 
+        private static Func<PersonOnlyArguments, bool> AnswersWith(params string[] tools)
+        {
+            return a => OptionsOf(a).Any(o => tools.Contains(o.Tool));
+        }
+
         private static bool Same(string? value, string name)
         {
             return String.Equals(value?.Trim(), name, StringComparison.OrdinalIgnoreCase);
@@ -191,6 +196,11 @@ namespace Armada.Core.Authorization
                     .Route(answerRoute, Answers(LendableApprovalEnum.CommandRequest)).Tool(answerTool, Answers(LendableApprovalEnum.CommandRequest)),
                 Act(approvals, "UndeclaredAnswer", "Give an inbox item an answer that its kind does not declare.")
                     .Route(answerRoute, a => !OptionsOf(a).Any()).Tool(answerTool, a => !OptionsOf(a).Any()),
+                new PersonOnlyAct(approvals, "AnswerForPerson", "Answer an escalation or decide a dispute that reached a person.")
+                    {
+                        CheckedIn = nameof(ManagerEscalationService) + "." + nameof(ManagerEscalationService.AnswerAsync) + ", " + nameof(DisputeService) + "." + nameof(DisputeService.DecideAsync)
+                    }
+                    .Route(answerRoute, AnswersWith("answer_escalation", "decide_dispute")).Tool(answerTool, AnswersWith("answer_escalation", "decide_dispute")),
                 Act(approvals, "AllowConversation", "Let a whole conversation act or run commands without asking.")
                     .Route(decideRoute, Decides(nameof(CliPermissionDecisionEnum.AllowForConversation))).Tool(decideTool, Decides(nameof(CliPermissionDecisionEnum.AllowForConversation)))
                     .Route("PUT /api/v1/conversations/{id}", OpensConversation)
@@ -255,7 +265,8 @@ namespace Armada.Core.Authorization
                 // Guard settings are read from settings.json only: no route, tool or command writes them before AG-7.10, and
                 // budgets come with AG-7.16. A release with a higher limit for one lineage comes with AG-7.12.
                 Act(guards, "ChangeGuards", "Change guard or budget settings.", false, "AG-7.10"),
-                new PersonOnlyAct(guards, "ReleaseGuardFreeze", "Release the freeze of a guard.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.ReleaseAsync) },
+                new PersonOnlyAct(guards, "ReleaseGuardFreeze", "Release the freeze of a guard.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.ReleaseAsync) }
+                    .Route(answerRoute, AnswersWith("unfreeze")).Tool(answerTool, AnswersWith("unfreeze")),
                 Act(guards, "ExtendLineage", "Extend a lineage past a ceiling.", false, "AG-7.12"),
 
                 // Evaluation

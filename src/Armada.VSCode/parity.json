@@ -1009,6 +1009,14 @@
     },
     {
       "kind": "api",
+      "key": "answerEscalation",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "answerInboxItem",
       "status": "implemented",
       "surface": "command:armada.inbox.approve",
@@ -1585,6 +1593,14 @@
     },
     {
       "kind": "api",
+      "key": "decideDispute",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteBatteryPack",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2017,6 +2033,14 @@
     },
     {
       "kind": "api",
+      "key": "dismissInboxNotices",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "dispatchMission",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2217,6 +2241,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateDisputes",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEmployeeRevisions",
       "status": "implemented",
       "surface": "command:armada.employee.actions",
@@ -2254,6 +2286,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Environments; the same records through listEnvironments"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateEscalations",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2881,6 +2921,14 @@
     },
     {
       "kind": "api",
+      "key": "getDispute",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getDock",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2974,6 +3022,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "getEscalation",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -4574,6 +4630,14 @@
       "surface": "command:armada.vessel.openWorkspace",
       "milestone": "",
       "notes": "Workspace"
+    },
+    {
+      "kind": "api",
+      "key": "passUpEscalation",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",

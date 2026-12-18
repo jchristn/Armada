@@ -87,6 +87,19 @@ namespace Armada.Client
             return _Transport.PostAsync<InboxSnooze>($"/api/v1/inbox/{ArmadaQueryString.Escape(id)}/snooze", new { Minutes = minutes }, null, token);
         }
 
+        /// <summary>
+        /// Dashboard <c>dismissInboxNotices</c>: POST `/api/v1/inbox/dismiss`. Dismisses notices together; an item that needs an answer stays.
+        /// </summary>
+        /// <param name="request">Which notices; null for every one the caller has.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What was dismissed and what stays.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("dismissInboxNotices")]
+        public Task<InboxDismissResult?> DismissAsync(InboxDismissRequest? request = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<InboxDismissResult>("/api/v1/inbox/dismiss", request ?? new InboxDismissRequest(), null, token);
+        }
+
         #endregion
     }
 }

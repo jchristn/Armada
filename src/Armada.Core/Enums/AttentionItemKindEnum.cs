@@ -42,6 +42,12 @@ namespace Armada.Core.Enums
         Freeze,
 
         /// <summary>A lineage.</summary>
-        Lineage
+        Lineage,
+
+        /// <summary>A question an employee could not settle.</summary>
+        Escalation,
+
+        /// <summary>A finding two employees disagree about.</summary>
+        Dispute
     }
 }

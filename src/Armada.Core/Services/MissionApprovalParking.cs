@@ -2,7 +2,6 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
-    using System.IO;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -10,48 +9,38 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
-    using SyslogLogging;
 
     /// <summary>
-    /// Parks a mission on a command prompt or a proposal and resumes it (AG-2.24, AG-2.21). Parking stops the process, commits the work to the
-    /// mission's branch, gives the dock and the captain back, and leaves the mission in
-    /// <see cref="MissionStatusEnum.WaitingForApproval"/>, where no seat, budget or recovery allowance is used. The answer puts
-    /// it back to Pending with a note that says what was asked and what was decided.
+    /// Parks a mission on a command prompt or a proposal and resumes it (AG-2.24, AG-2.21). <see cref="IMissionWaiting"/> ends
+    /// the run and keeps its work; this class knows which answers a mission waits for, and starts it again in
+    /// <see cref="MissionStatusEnum.WaitingForApproval"/> with a note that says what was asked and what was decided.
     /// </summary>
     internal sealed class MissionApprovalParking : ICliPermissionParking, IProposalParking
     {
-        internal const string ParkedEvent = "mission.waiting_for_approval";
-        internal const string ResumedEvent = "mission.approval_answered";
-
-        private const string _Header = "[MissionApprovalParking] ";
         private const int _MaxProposals = 100;
         private const int _MaxResult = 2000;
-        private static readonly MissionStatusEnum[] _Running = new[] { MissionStatusEnum.InProgress, MissionStatusEnum.Testing };
-        private static readonly MissionStatusEnum[] _Waiting = new[] { MissionStatusEnum.WaitingForApproval };
 
-        private readonly AdmiralService _Admiral;
         private readonly DatabaseDriver _Database;
-        private readonly LoggingModule _Logging;
+        private readonly IMissionWaiting _Waiting;
 
-        internal MissionApprovalParking(AdmiralService admiral)
+        internal MissionApprovalParking(DatabaseDriver database, IMissionWaiting waiting)
         {
-            _Admiral = admiral ?? throw new ArgumentNullException(nameof(admiral));
-            _Database = admiral.Database;
-            _Logging = admiral.Logging;
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _Waiting = waiting ?? throw new ArgumentNullException(nameof(waiting));
         }
 
         /// <inheritdoc />
         public async Task<bool> ParkAsync(CliPermissionRequest request, CancellationToken token = default)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
-            return await ParkAsync(request.MissionId, request.Id, request.ToolName, token).ConfigureAwait(false);
+            return await _Waiting.ParkAsync(request.MissionId, MissionStatusEnum.WaitingForApproval, request.Id, "an answer to " + request.ToolName, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
         public async Task<bool> ParkAsync(Proposal proposal, CancellationToken token = default)
         {
             if (proposal == null) throw new ArgumentNullException(nameof(proposal));
-            bool parked = await ParkAsync(proposal.MissionId, proposal.Id, proposal.ToolName, token).ConfigureAwait(false);
+            bool parked = await _Waiting.ParkAsync(proposal.MissionId, MissionStatusEnum.WaitingForApproval, proposal.Id, "an answer to " + proposal.ToolName, token).ConfigureAwait(false);
 
             // The answer may have come while the process stopped.
             Proposal? now = parked ? await _Database.Proposals.ReadAsync(proposal.TenantId!, proposal.Id, token).ConfigureAwait(false) : null;
@@ -65,48 +54,6 @@ namespace Armada.Core.Services
             if (proposal == null) throw new ArgumentNullException(nameof(proposal));
             Mission? mission = String.IsNullOrEmpty(proposal.MissionId) ? null : await _Database.Missions.ReadAsync(proposal.MissionId, token).ConfigureAwait(false);
             return mission != null && await ResumeAsync(mission, token).ConfigureAwait(false);
-        }
-
-        private async Task<bool> ParkAsync(string? missionId, string askId, string toolName, CancellationToken token)
-        {
-            Mission? mission = String.IsNullOrEmpty(missionId) ? null : await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
-            if (mission == null || !_Running.Contains(mission.Status) || String.IsNullOrEmpty(mission.CaptainId)) return false;
-            Captain? owner = await _Database.Captains.ReadAsync(mission.CaptainId, token).ConfigureAwait(false);
-            if (owner == null) return false;
-            Captain captain = owner.ForMission(mission);
-            if (!await StopAsync(captain, mission, token).ConfigureAwait(false)) return false;
-
-            // The process wrote its last word while it stopped.
-            mission = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
-            if (mission == null || !_Running.Contains(mission.Status) || !String.Equals(mission.CaptainId, captain.Id, StringComparison.Ordinal)) return true;
-            await KeepWorkAsync(captain, mission, token).ConfigureAwait(false);
-
-            string? dockId = mission.DockId;
-            MissionTransitionRequest wait = new MissionTransitionRequest { To = MissionStatusEnum.WaitingForApproval, ExpectedLastUpdateUtc = mission.LastUpdateUtc };
-            wait.AllowedFrom.Add(mission.Status);
-            mission.CaptainId = null;
-            mission.DockId = null;
-            mission.ProcessId = null;
-            mission.StartedUtc = null;
-            mission.AgentOutput = null;
-            if (!await _Admiral.Transitions.TryTransitionAsync(mission, wait, token).ConfigureAwait(false))
-            {
-                _Logging.Warn(_Header + "mission " + mission.Id + " changed while it was parked on " + askId + "; keeping the newer state");
-                return true;
-            }
-
-            if (!String.IsNullOrEmpty(dockId))
-            {
-                Mission holder = mission.AdmissionView();
-                holder.DockId = dockId;
-                await _Admiral.Recovery.ReclaimDockAsync(captain, holder, token).ConfigureAwait(false);
-            }
-
-            await _Admiral.Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
-            _Logging.Info(_Header + "mission " + mission.Id + " waits for the answer to " + askId + " (" + toolName + ")");
-            await EmitAsync(ParkedEvent, "Waiting for an answer to " + toolName + ": " + mission.Title, mission, captain.Id, token).ConfigureAwait(false);
-            _Admiral.RequestDispatch();
-            return true;
         }
 
         /// <inheritdoc />
@@ -139,12 +86,7 @@ namespace Armada.Core.Services
             List<Proposal> proposals = (await _Database.Proposals.EnumerateAsync(new ProposalQuery { TenantId = mission.TenantId, MissionId = mission.Id, MaxResults = _MaxProposals }, token).ConfigureAwait(false)).Objects.Where(p => p.OriginKey == null).OrderBy(p => p.CreatedUtc).ToList();
             if (proposals.Any(p => p.Status == ProposalStatusEnum.Pending || p.Status == ProposalStatusEnum.Approved)) return false;
             List<CliPermissionRequest> answers = requests.Where(r => r.ParkedUtc.HasValue && r.DecisionSource == CliPermissionDecisionSourceEnum.Approver && r.AppliedUtc == null).OrderBy(r => r.CreatedUtc).ToList();
-            MissionNotes.Set(mission, MissionNoteKindEnum.Resume, Note(answers, proposals));
-            if (!await _Admiral.Transitions.TryTransitionAsync(mission, _Waiting, MissionStatusEnum.Pending, null, token).ConfigureAwait(false)) return false;
-            _Logging.Info(_Header + "mission " + mission.Id + " starts again with " + (answers.Count + proposals.Count) + " answer(s)");
-            await EmitAsync(ResumedEvent, "Answered, starting again: " + mission.Title, mission, null, token).ConfigureAwait(false);
-            _Admiral.RequestDispatch();
-            return true;
+            return await _Waiting.ResumeAsync(mission.Id, MissionStatusEnum.WaitingForApproval, Note(answers, proposals), token).ConfigureAwait(false);
         }
 
         private static string Note(List<CliPermissionRequest> answers, List<Proposal> proposals)
@@ -177,43 +119,6 @@ namespace Armada.Core.Services
         private static string Clip(string? text)
         {
             return String.IsNullOrEmpty(text) ? "none" : text.Length <= _MaxResult ? text : text.Substring(0, _MaxResult) + "...";
-        }
-
-        private async Task<bool> StopAsync(Captain captain, Mission mission, CancellationToken token)
-        {
-            if (!captain.ProcessId.HasValue) return true;
-            if (_Admiral.Captains.OnStopAgent == null) return false;
-            try
-            {
-                await _Admiral.Captains.OnStopAgent.Invoke(captain).ConfigureAwait(false);
-                return true;
-            }
-            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
-            {
-                // A Harbor that cannot confirm the stop. The run goes on, and gets the decision when it asks again.
-                _Logging.Warn(_Header + "could not stop mission " + mission.Id + " to wait for an answer: " + ex.Message);
-                return false;
-            }
-        }
-
-        private async Task KeepWorkAsync(Captain captain, Mission mission, CancellationToken token)
-        {
-            Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
-            if (dock == null) return;
-            try
-            {
-                await _Admiral.Missions.CommitDockWorkAsync(mission, captain, dock, token).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is TimeoutException)
-            {
-                _Logging.Warn(_Header + "could not commit the work of mission " + mission.Id + " before it was parked: " + ex.Message);
-            }
-        }
-
-        private Task EmitAsync(string eventType, string message, Mission mission, string? captainId, CancellationToken token)
-        {
-            return _Admiral.EmitEventAsync(eventType, message, entityType: "mission", entityId: mission.Id, captainId: captainId, missionId: mission.Id,
-                vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token, tenantId: mission.TenantId, userId: mission.UserId);
         }
     }
 }

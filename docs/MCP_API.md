@@ -1452,6 +1452,43 @@ Returns the message with its thread and recipients. It takes an `idempotencyKey`
 `ThreadClosed` or `GuardTripped`. The lists are `enumerate` with `entityType: "messages"` (filter `messageThreadId`) and
 `"message_threads"`.
 
+
+### escalate
+
+For the run of an employee only. Asks the level above and returns the escalation (`esc_` prefix). A run with `blocking` ends,
+and its mission waits for the answer. See [ESCALATIONS.md](ESCALATIONS.md).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `question` | string | Yes | The question |
+| `context` | string | No | What is known, what was tried, and what depends on the answer |
+| `options` | array | No | Two to six objects with `label` and `detail` |
+| `recommendation` | integer | With `options` | Number of the option recommended, from 1 |
+| `severity` | string | No | `Normal`, `High` or `Critical` |
+| `blocking` | boolean | No | Whether the work waits |
+| `language` | string | No | Language of the question, `en` by default |
+
+### get_escalation
+
+Takes `escalationId` (required, `esc_` prefix). Returns the escalation with its steps. The list is `enumerate` with
+`entityType: "escalations"`.
+
+### answer_escalation
+
+For the run of the employee that holds the escalation. Takes `escalationId`, and `option` (from 1), `answer`, or both. With `passUp` it goes to the
+next level instead: `reason` is then required, and `question`, `options`, `recommendation` and `language` replace the old ones.
+One that reached a person gets `Code` `PersonOnly`: a person answers it signed in, over REST or in Needs You.
+
+### get_dispute
+
+Takes `findingId` (required, `fnd_` prefix). Returns the dispute with both positions. The list is `enumerate` with
+`entityType: "disputes"`.
+
+### decide_dispute
+
+For the run of the employee that holds the dispute. Takes `findingId`, `decision` (`Uphold`, `Overrule`, `AmendPlan`, `AmendSpecification` or
+`Escalate`) and `reason`, all required. A decided dispute answers `DisputeDecided`.
+
 ### get_agent_task
 
 Takes `taskId` (required, `tsk_` prefix). Returns the task with its history. The list is `enumerate` with
@@ -3416,6 +3453,9 @@ the same rules: an approval is a person's act, and a token needs the matching [l
 | `deployment_approval` | `approve`, `deny` | `Deployment` is lent for `approve` |
 | `cli_permission` | `allow_once`, `deny` | `CommandRequest` is lent for `allow_once` |
 | `cli_permission` | `allow_for_conversation`, `allow_and_remember` | Never |
+| `escalation` | `choose` (with `choice`, the number of the option), `answer` (with `reason`) | Never |
+| `dispute` | `uphold`, `overrule`, `amend_plan`, `amend_specification` (each with `reason`) | Never |
+| `guard_freeze`, `lineage_renewal` | `release` | Never |
 | `landing_failed` | `retry_landing` | Always |
 | `failed` | `restart` | Always |
 | `model_alert` | `apply` (with `choice`), `ignore` | Always |

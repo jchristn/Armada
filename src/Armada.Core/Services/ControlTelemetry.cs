@@ -85,6 +85,8 @@ namespace Armada.Core.Services
             census.Waiting[AttentionItemKindEnum.MissionReview] = (await _Database.Missions.CountByStatusAsync(token).ConfigureAwait(false)).GetValueOrDefault(MissionStatusEnum.Review);
             census.Waiting[AttentionItemKindEnum.Deployment] = (await _Database.Deployments.EnumerateAsync(new DeploymentQuery { Status = DeploymentStatusEnum.PendingApproval, MaxResults = 1 }, token).ConfigureAwait(false)).TotalRecords;
             census.Waiting[AttentionItemKindEnum.ModelAlert] = (await _Database.ModelAlerts.EnumerateOpenAsync(null, token).ConfigureAwait(false)).Count;
+            census.Waiting[AttentionItemKindEnum.Escalation] = (await _Database.Escalations.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter(), new EscalationCriteria { State = EscalationStateEnum.Open, Level = EscalationLevelEnum.Person }, token).ConfigureAwait(false)).TotalRecords;
+            census.Waiting[AttentionItemKindEnum.Dispute] = (await _Database.Disputes.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter(), new DisputeCriteria { State = DisputeStateEnum.Open, Level = EscalationLevelEnum.Person }, token).ConfigureAwait(false)).TotalRecords;
             foreach (LineageRootKindEnum root in Enum.GetValues<LineageRootKindEnum>())
             {
                 long open = 0;

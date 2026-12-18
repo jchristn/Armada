@@ -176,14 +176,14 @@ namespace Armada.Core.Errors
             Refusal("ConsultUnsupported", "No captain that may run the employee can hold itself to reading, so it takes no consults.", "Give the employee a Claude Code or Codex captain, or send it a message."),
             Refusal("ConsultReadOnly", "A turn that answers a consult called a tool that writes.", "Put what you found in the answer."),
             Refusal("ThreadClosed", "The message thread is closed.", "Start a new thread."),
-            Planned("DisputeDecided", ErrorCodeKindEnum.Refusal, "A manager already decided the finding.", "Follow the decision.", "AG-7.6"),
+            Refusal("DisputeDecided", "A manager already decided the finding.", "Follow the decision."),
             Planned("ReleaseBlocked", ErrorCodeKindEnum.Refusal, "A release precondition does not hold. The answer names the condition.", "Fix the condition named, or ask the person who can.", "AG-8.38"),
             Wait("WaitingForApprover", "The person who asked could not do the act, so it waits for somebody who can.", "Ask one of the approvers the proposal names."),
             Wait("NoCaptainInAllowedSet", "No captain the employee is allowed to use can take the work.", "Restart the mission with a captain you choose, or dispatch it again after widening the allowed captains."),
             Wait("LoginSignedOut", "The login of every captain that could run the work is signed out, expired or unreachable.", "Sign the login in again, or verify it."),
             Wait("AllowanceExhausted", "The vendor allowance of every captain that could run the work is used up.", "Wait for the reset, or add a captain on another login."),
-            Planned("AwaitingAmendment", ErrorCodeKindEnum.Wait, "The work waits for a change to the plan.", "Wait. It starts by itself.", "AG-7.3"),
-            Planned("AwaitingAnswer", ErrorCodeKindEnum.Wait, "The work waits for the answer to an escalation.", "Answer the escalation.", "AG-7.7")
+            Wait("AwaitingAmendment", "The work waits for a change to the plan.", "Wait. It starts by itself."),
+            Wait("AwaitingAnswer", "The work waits for the answer to an escalation.", "Answer the escalation.")
         };
 
         private static readonly Dictionary<string, ErrorCodeEntry> _ByCode = Entries.ToDictionary(e => e.Code, StringComparer.Ordinal);

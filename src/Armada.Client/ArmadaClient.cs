@@ -245,6 +245,16 @@ namespace Armada.Client
         public MessagesClient Messages { get; }
 
         /// <summary>
+        /// Escalations: questions employees cannot settle.
+        /// </summary>
+        public EscalationsClient Escalations { get; }
+
+        /// <summary>
+        /// Disputes over findings.
+        /// </summary>
+        public DisputesClient Disputes { get; }
+
+        /// <summary>
         /// Freezes: placed, previewed and released.
         /// </summary>
         public FreezesClient Freezes { get; }
@@ -525,6 +535,8 @@ namespace Armada.Client
             AgentTasks = new AgentTasksClient(_Transport);
             Consults = new ConsultsClient(_Transport);
             Messages = new MessagesClient(_Transport);
+            Escalations = new EscalationsClient(_Transport);
+            Disputes = new DisputesClient(_Transport);
             Freezes = new FreezesClient(_Transport);
             Hiring = new HiringClient(_Transport);
             EmployeeTemplates = new EmployeeTemplatesClient(_Transport);

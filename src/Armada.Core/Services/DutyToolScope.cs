@@ -50,7 +50,8 @@ namespace Armada.Core.Services
             "get_agent_card",
             "consult_employee",
             "get_consult",
-            "send_message"
+            "send_message",
+            "escalate"
         };
 
         #endregion

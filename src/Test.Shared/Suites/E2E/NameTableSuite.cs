@@ -142,6 +142,28 @@ namespace Test.Shared.Suites.E2E
                 Events = new List<string> { "message.sent" },
                 IdPrefix = "emg_"
             },
+            new NameTableRow("Escalation")
+            {
+                Word = "escalation",
+                Routes = new List<string> { "POST /api/v1/escalations/enumerate", "GET /api/v1/escalations/{id}", "POST /api/v1/escalations/{id}/answer", "POST /api/v1/escalations/{id}/pass-up" },
+                Tools = new List<string> { "escalate", "get_escalation", "answer_escalation" },
+                SocketCommands = new List<string> { "pass_up_escalation" },
+                EntityTypes = new List<string> { "escalations" },
+                Commands = new List<string> { "escalation list", "escalation answer" },
+                Client = "EscalationsClient",
+                Events = new List<string> { "escalation.changed" },
+                IdPrefix = "esc_"
+            },
+            new NameTableRow("Dispute")
+            {
+                Word = "dispute",
+                Routes = new List<string> { "POST /api/v1/disputes/enumerate", "GET /api/v1/disputes/{id}", "POST /api/v1/disputes/{id}/decide" },
+                Tools = new List<string> { "get_dispute", "decide_dispute" },
+                EntityTypes = new List<string> { "disputes" },
+                Commands = new List<string> { "dispute list", "dispute decide" },
+                Client = "DisputesClient",
+                Events = new List<string> { "dispute.changed" }
+            },
             new NameTableRow("Freeze")
             {
                 Word = "freeze",

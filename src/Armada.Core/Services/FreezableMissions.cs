@@ -47,7 +47,7 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(reach);
             List<FreezableWorkItem> items = new List<FreezableWorkItem>();
-            foreach (MissionStatusEnum status in _Running.Append(MissionStatusEnum.Pending).Append(MissionStatusEnum.WaitingForApproval).Append(MissionStatusEnum.WorkProduced))
+            foreach (MissionStatusEnum status in _Running.Append(MissionStatusEnum.Pending).Concat(MissionStateMachine.WaitingStatuses).Append(MissionStatusEnum.WorkProduced))
             {
                 List<Mission> missions = (await _Database.Missions.EnumerateByStatusAsync(status, token).ConfigureAwait(false)).Where(m => reach.Holds(m.TenantId, m.EmployeeId, m.LineageId)).ToList();
                 if (status == MissionStatusEnum.WorkProduced && missions.Count > 0)

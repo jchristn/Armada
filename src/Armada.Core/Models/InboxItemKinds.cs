@@ -44,6 +44,21 @@ namespace Armada.Core.Models
         /// <summary>A Pending mission has waited for captain selection for a reason an operator must fix.</summary>
         public const string SelectionBlocked = "selection_blocked";
 
+        /// <summary>A question an employee could not settle has reached a person.</summary>
+        public const string Escalation = "escalation";
+
+        /// <summary>Two employees disagree about a finding, and a person decides.</summary>
+        public const string Dispute = "dispute";
+
+        /// <summary>A guard stopped work, and only a person releases it.</summary>
+        public const string GuardFreeze = "guard_freeze";
+
+        /// <summary>One piece of work has run for longer than its guard allows, and a person says whether it goes on.</summary>
+        public const string LineageRenewal = "lineage_renewal";
+
+        /// <summary>A budget is nearly spent.</summary>
+        public const string BudgetWarning = "budget_warning";
+
         #endregion
     }
 }

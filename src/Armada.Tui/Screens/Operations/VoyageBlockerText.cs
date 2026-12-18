@@ -20,6 +20,8 @@ namespace Armada.Tui.Screens.Operations
                 case VoyageBlockerReasonEnum.WaitingOnDependency: return "Waiting on another stage";
                 case VoyageBlockerReasonEnum.HeldForReview: return "Held for review";
                 case VoyageBlockerReasonEnum.WaitingForApproval: return "Waiting for approval";
+                case VoyageBlockerReasonEnum.AwaitingAnswer: return "Waiting for an answer";
+                case VoyageBlockerReasonEnum.AwaitingAmendment: return "Waiting for a plan change";
                 case VoyageBlockerReasonEnum.AwaitingLanding: return "Awaiting landing";
                 case VoyageBlockerReasonEnum.LandingInProgress: return "Landing in progress";
                 case VoyageBlockerReasonEnum.LandingFailed: return "Landing failed";
@@ -53,12 +55,12 @@ namespace Armada.Tui.Screens.Operations
         /// True when the reason needs a person rather than clearing by itself.
         /// </summary>
         /// <param name="reason">Reason.</param>
-        /// <returns>True for LandingFailed, OverBudget, PausedForPerson, NoEligibleCaptain, HeldForReview and WaitingForApproval.</returns>
+        /// <returns>True for LandingFailed, OverBudget, PausedForPerson, NoEligibleCaptain, HeldForReview, WaitingForApproval and AwaitingAnswer.</returns>
         public static bool NeedsPerson(VoyageBlockerReasonEnum reason)
         {
             return reason == VoyageBlockerReasonEnum.LandingFailed || reason == VoyageBlockerReasonEnum.OverBudget
                 || reason == VoyageBlockerReasonEnum.PausedForPerson || reason == VoyageBlockerReasonEnum.NoEligibleCaptain
-                || reason == VoyageBlockerReasonEnum.HeldForReview || reason == VoyageBlockerReasonEnum.WaitingForApproval;
+                || reason == VoyageBlockerReasonEnum.HeldForReview || reason == VoyageBlockerReasonEnum.WaitingForApproval || reason == VoyageBlockerReasonEnum.AwaitingAnswer;
         }
     }
 }

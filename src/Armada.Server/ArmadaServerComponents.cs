@@ -172,6 +172,16 @@ namespace Armada.Server
         /// </summary>
         internal AgentMessageService AgentMessages { get; set; } = null!;
 
+        /// <summary>
+        /// Escalations: questions employees cannot settle.
+        /// </summary>
+        internal ManagerEscalationService Escalations { get; set; } = null!;
+
+        /// <summary>
+        /// Disputes over findings. The findings service opens them and sets <see cref="DisputeService.Outcomes"/>.
+        /// </summary>
+        internal DisputeService Disputes { get; set; } = null!;
+
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityGrantService AuthorityGrants { get; set; } = null!;

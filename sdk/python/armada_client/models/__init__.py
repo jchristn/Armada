@@ -384,6 +384,12 @@ if TYPE_CHECKING:
     from .directory_line_enum import DirectoryLineEnum
     from .directory_reach import DirectoryReach
     from .directory_reach_enum import DirectoryReachEnum
+    from .dispute import Dispute
+    from .dispute_decision_enum import DisputeDecisionEnum
+    from .dispute_decision_request import DisputeDecisionRequest
+    from .dispute_enumerate_request import DisputeEnumerateRequest
+    from .dispute_position import DisputePosition
+    from .dispute_state_enum import DisputeStateEnum
     from .dock import Dock
     from .dock_operation_result import DockOperationResult
     from .dock_state_enum import DockStateEnum
@@ -466,11 +472,13 @@ if TYPE_CHECKING:
     from .enumeration_result_of_deployment import EnumerationResultOfDeployment
     from .enumeration_result_of_deployment_environment import EnumerationResultOfDeploymentEnvironment
     from .enumeration_result_of_directory_entry import EnumerationResultOfDirectoryEntry
+    from .enumeration_result_of_dispute import EnumerationResultOfDispute
     from .enumeration_result_of_dock import EnumerationResultOfDock
     from .enumeration_result_of_employee import EnumerationResultOfEmployee
     from .enumeration_result_of_employee_revision import EnumerationResultOfEmployeeRevision
     from .enumeration_result_of_employee_template import EnumerationResultOfEmployeeTemplate
     from .enumeration_result_of_employee_template_library_entry import EnumerationResultOfEmployeeTemplateLibraryEntry
+    from .enumeration_result_of_escalation import EnumerationResultOfEscalation
     from .enumeration_result_of_failure_cause_rule import EnumerationResultOfFailureCauseRule
     from .enumeration_result_of_fleet import EnumerationResultOfFleet
     from .enumeration_result_of_fleet_action import EnumerationResultOfFleetAction
@@ -544,6 +552,18 @@ if TYPE_CHECKING:
     from .enumeration_result_of_workspace_active_mission import EnumerationResultOfWorkspaceActiveMission
     from .environment_kind_enum import EnvironmentKindEnum
     from .error_code import ErrorCode
+    from .escalation import Escalation
+    from .escalation_answer_request import EscalationAnswerRequest
+    from .escalation_detail import EscalationDetail
+    from .escalation_enumerate_request import EscalationEnumerateRequest
+    from .escalation_level_enum import EscalationLevelEnum
+    from .escalation_option import EscalationOption
+    from .escalation_option_input import EscalationOptionInput
+    from .escalation_pass_up_request import EscalationPassUpRequest
+    from .escalation_severity_enum import EscalationSeverityEnum
+    from .escalation_state_enum import EscalationStateEnum
+    from .escalation_step import EscalationStep
+    from .escalation_step_enum import EscalationStepEnum
     from .evaluate_captain_request import EvaluateCaptainRequest
     from .evaluation_set_approval import EvaluationSetApproval
     from .evaluation_set_approval_request import EvaluationSetApprovalRequest
@@ -699,6 +719,8 @@ if TYPE_CHECKING:
     from .idempotent_replay_notice import IdempotentReplayNotice
     from .inbox_answer import InboxAnswer
     from .inbox_answer_request import InboxAnswerRequest
+    from .inbox_dismiss_request import InboxDismissRequest
+    from .inbox_dismiss_result import InboxDismissResult
     from .inbox_item import InboxItem
     from .inbox_item_detail import InboxItemDetail
     from .inbox_item_message_params_type_0 import InboxItemMessageParamsType0
@@ -950,6 +972,8 @@ if TYPE_CHECKING:
     from .post_credentials_enumerate_order import PostCredentialsEnumerateOrder
     from .post_deployments_enumerate_status import PostDeploymentsEnumerateStatus
     from .post_deployments_enumerate_verification_status import PostDeploymentsEnumerateVerificationStatus
+    from .post_disputes_enumerate_level import PostDisputesEnumerateLevel
+    from .post_disputes_enumerate_order import PostDisputesEnumerateOrder
     from .post_docks_enumerate_order import PostDocksEnumerateOrder
     from .post_employee_templates_enumerate_duty import PostEmployeeTemplatesEnumerateDuty
     from .post_employee_templates_enumerate_order import PostEmployeeTemplatesEnumerateOrder
@@ -959,6 +983,8 @@ if TYPE_CHECKING:
     from .post_employees_enumerate_duty import PostEmployeesEnumerateDuty
     from .post_employees_enumerate_order import PostEmployeesEnumerateOrder
     from .post_environments_enumerate_kind import PostEnvironmentsEnumerateKind
+    from .post_escalations_enumerate_level import PostEscalationsEnumerateLevel
+    from .post_escalations_enumerate_order import PostEscalationsEnumerateOrder
     from .post_events_enumerate_order import PostEventsEnumerateOrder
     from .post_executives_enumerate_duty import PostExecutivesEnumerateDuty
     from .post_executives_enumerate_order import PostExecutivesEnumerateOrder
@@ -1826,6 +1852,12 @@ _MODULES = {
     "DirectoryLineEnum": ".directory_line_enum",
     "DirectoryReach": ".directory_reach",
     "DirectoryReachEnum": ".directory_reach_enum",
+    "Dispute": ".dispute",
+    "DisputeDecisionEnum": ".dispute_decision_enum",
+    "DisputeDecisionRequest": ".dispute_decision_request",
+    "DisputeEnumerateRequest": ".dispute_enumerate_request",
+    "DisputePosition": ".dispute_position",
+    "DisputeStateEnum": ".dispute_state_enum",
     "Dock": ".dock",
     "DockOperationResult": ".dock_operation_result",
     "DockStateEnum": ".dock_state_enum",
@@ -1906,11 +1938,13 @@ _MODULES = {
     "EnumerationResultOfDeployment": ".enumeration_result_of_deployment",
     "EnumerationResultOfDeploymentEnvironment": ".enumeration_result_of_deployment_environment",
     "EnumerationResultOfDirectoryEntry": ".enumeration_result_of_directory_entry",
+    "EnumerationResultOfDispute": ".enumeration_result_of_dispute",
     "EnumerationResultOfDock": ".enumeration_result_of_dock",
     "EnumerationResultOfEmployee": ".enumeration_result_of_employee",
     "EnumerationResultOfEmployeeRevision": ".enumeration_result_of_employee_revision",
     "EnumerationResultOfEmployeeTemplate": ".enumeration_result_of_employee_template",
     "EnumerationResultOfEmployeeTemplateLibraryEntry": ".enumeration_result_of_employee_template_library_entry",
+    "EnumerationResultOfEscalation": ".enumeration_result_of_escalation",
     "EnumerationResultOfFailureCauseRule": ".enumeration_result_of_failure_cause_rule",
     "EnumerationResultOfFleet": ".enumeration_result_of_fleet",
     "EnumerationResultOfFleetAction": ".enumeration_result_of_fleet_action",
@@ -1984,6 +2018,18 @@ _MODULES = {
     "EnumerationResultOfWorkspaceActiveMission": ".enumeration_result_of_workspace_active_mission",
     "EnvironmentKindEnum": ".environment_kind_enum",
     "ErrorCode": ".error_code",
+    "Escalation": ".escalation",
+    "EscalationAnswerRequest": ".escalation_answer_request",
+    "EscalationDetail": ".escalation_detail",
+    "EscalationEnumerateRequest": ".escalation_enumerate_request",
+    "EscalationLevelEnum": ".escalation_level_enum",
+    "EscalationOption": ".escalation_option",
+    "EscalationOptionInput": ".escalation_option_input",
+    "EscalationPassUpRequest": ".escalation_pass_up_request",
+    "EscalationSeverityEnum": ".escalation_severity_enum",
+    "EscalationStateEnum": ".escalation_state_enum",
+    "EscalationStep": ".escalation_step",
+    "EscalationStepEnum": ".escalation_step_enum",
     "EvaluateCaptainRequest": ".evaluate_captain_request",
     "EvaluationSetApproval": ".evaluation_set_approval",
     "EvaluationSetApprovalRequest": ".evaluation_set_approval_request",
@@ -2139,6 +2185,8 @@ _MODULES = {
     "IdempotentReplayNotice": ".idempotent_replay_notice",
     "InboxAnswer": ".inbox_answer",
     "InboxAnswerRequest": ".inbox_answer_request",
+    "InboxDismissRequest": ".inbox_dismiss_request",
+    "InboxDismissResult": ".inbox_dismiss_result",
     "InboxItem": ".inbox_item",
     "InboxItemDetail": ".inbox_item_detail",
     "InboxItemMessageParamsType0": ".inbox_item_message_params_type_0",
@@ -2388,6 +2436,8 @@ _MODULES = {
     "PostCredentialsEnumerateOrder": ".post_credentials_enumerate_order",
     "PostDeploymentsEnumerateStatus": ".post_deployments_enumerate_status",
     "PostDeploymentsEnumerateVerificationStatus": ".post_deployments_enumerate_verification_status",
+    "PostDisputesEnumerateLevel": ".post_disputes_enumerate_level",
+    "PostDisputesEnumerateOrder": ".post_disputes_enumerate_order",
     "PostDocksEnumerateOrder": ".post_docks_enumerate_order",
     "PostEmployeeTemplatesEnumerateDuty": ".post_employee_templates_enumerate_duty",
     "PostEmployeeTemplatesEnumerateOrder": ".post_employee_templates_enumerate_order",
@@ -2397,6 +2447,8 @@ _MODULES = {
     "PostEmployeesEnumerateDuty": ".post_employees_enumerate_duty",
     "PostEmployeesEnumerateOrder": ".post_employees_enumerate_order",
     "PostEnvironmentsEnumerateKind": ".post_environments_enumerate_kind",
+    "PostEscalationsEnumerateLevel": ".post_escalations_enumerate_level",
+    "PostEscalationsEnumerateOrder": ".post_escalations_enumerate_order",
     "PostEventsEnumerateOrder": ".post_events_enumerate_order",
     "PostExecutivesEnumerateDuty": ".post_executives_enumerate_duty",
     "PostExecutivesEnumerateOrder": ".post_executives_enumerate_order",
@@ -3257,6 +3309,12 @@ __all__ = (
     "DirectoryLineEnum",
     "DirectoryReach",
     "DirectoryReachEnum",
+    "Dispute",
+    "DisputeDecisionEnum",
+    "DisputeDecisionRequest",
+    "DisputeEnumerateRequest",
+    "DisputePosition",
+    "DisputeStateEnum",
     "Dock",
     "DockOperationResult",
     "DockStateEnum",
@@ -3337,11 +3395,13 @@ __all__ = (
     "EnumerationResultOfDeployment",
     "EnumerationResultOfDeploymentEnvironment",
     "EnumerationResultOfDirectoryEntry",
+    "EnumerationResultOfDispute",
     "EnumerationResultOfDock",
     "EnumerationResultOfEmployee",
     "EnumerationResultOfEmployeeRevision",
     "EnumerationResultOfEmployeeTemplate",
     "EnumerationResultOfEmployeeTemplateLibraryEntry",
+    "EnumerationResultOfEscalation",
     "EnumerationResultOfFailureCauseRule",
     "EnumerationResultOfFleet",
     "EnumerationResultOfFleetAction",
@@ -3415,6 +3475,18 @@ __all__ = (
     "EnumerationResultOfWorkspaceActiveMission",
     "EnvironmentKindEnum",
     "ErrorCode",
+    "Escalation",
+    "EscalationAnswerRequest",
+    "EscalationDetail",
+    "EscalationEnumerateRequest",
+    "EscalationLevelEnum",
+    "EscalationOption",
+    "EscalationOptionInput",
+    "EscalationPassUpRequest",
+    "EscalationSeverityEnum",
+    "EscalationStateEnum",
+    "EscalationStep",
+    "EscalationStepEnum",
     "EvaluateCaptainRequest",
     "EvaluationSetApproval",
     "EvaluationSetApprovalRequest",
@@ -3570,6 +3642,8 @@ __all__ = (
     "IdempotentReplayNotice",
     "InboxAnswer",
     "InboxAnswerRequest",
+    "InboxDismissRequest",
+    "InboxDismissResult",
     "InboxItem",
     "InboxItemDetail",
     "InboxItemMessageParamsType0",
@@ -3819,6 +3893,8 @@ __all__ = (
     "PostCredentialsEnumerateOrder",
     "PostDeploymentsEnumerateStatus",
     "PostDeploymentsEnumerateVerificationStatus",
+    "PostDisputesEnumerateLevel",
+    "PostDisputesEnumerateOrder",
     "PostDocksEnumerateOrder",
     "PostEmployeesByIdAuthorityEnumerateOrder",
     "PostEmployeesByIdRevisionsEnumerateOrder",
@@ -3828,6 +3904,8 @@ __all__ = (
     "PostEmployeeTemplatesEnumerateOrder",
     "PostEmployeeTemplatesEnumerateSource",
     "PostEnvironmentsEnumerateKind",
+    "PostEscalationsEnumerateLevel",
+    "PostEscalationsEnumerateOrder",
     "PostEventsEnumerateOrder",
     "PostExecutivesEnumerateDuty",
     "PostExecutivesEnumerateOrder",

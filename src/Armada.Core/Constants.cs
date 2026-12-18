@@ -837,6 +837,26 @@ namespace Armada.Core
         public static readonly string AgentMessageRecipientIdPrefix = "emr_";
 
         /// <summary>
+        /// ID prefix for escalations: a question an employee raises to its manager.
+        /// </summary>
+        public static readonly string EscalationIdPrefix = "esc_";
+
+        /// <summary>
+        /// ID prefix for the history rows of escalations.
+        /// </summary>
+        public static readonly string EscalationStepIdPrefix = "ess_";
+
+        /// <summary>
+        /// ID prefix for findings. A dispute has the id of its finding.
+        /// </summary>
+        public static readonly string FindingIdPrefix = "fnd_";
+
+        /// <summary>
+        /// ID prefix for the warnings that a budget is nearly spent.
+        /// </summary>
+        public static readonly string BudgetWarningIdPrefix = "bdw_";
+
+        /// <summary>
         /// ID prefix for team connections (AG-3.11).
         /// </summary>
         public static readonly string TeamConnectionIdPrefix = "tcn_";

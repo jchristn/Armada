@@ -449,7 +449,9 @@ export type MissionStatus =
   | 'LandingFailed'
   | 'Cancelled'
   | 'Blocked'
-  | 'WaitingForApproval';
+  | 'WaitingForApproval'
+  | 'AwaitingAnswer'
+  | 'AwaitingAmendment';
 
 /** Wire values of VoyageStatusEnum. */
 /** Building: the voyage's missions are still being written; none starts until it is Open. */
@@ -1113,7 +1115,7 @@ export interface VoyageProgress {
 
 /** Why a stage keeps its voyage from finishing (R17-6.1). */
 export type VoyageBlockerReason =
-  | 'WaitingForCapacity' | 'WaitingOnDependency' | 'HeldForReview' | 'WaitingForApproval' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
+  | 'WaitingForCapacity' | 'WaitingOnDependency' | 'HeldForReview' | 'WaitingForApproval' | 'AwaitingAnswer' | 'AwaitingAmendment' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
   | 'BackingOff' | 'OverBudget' | 'PausedForPerson' | 'RecoveryPending' | 'NoEligibleCaptain' | 'Unknown';
 
 /** A suggested action for a voyage blocker; each names an existing mission endpoint. */
@@ -1999,6 +2001,24 @@ export interface InboxItem {
   expiresUtc?: string | null;
   /** model_alert items: the scorecard alert with its suggested actions (Armada.Core.Models.ModelAlert). */
   modelAlert?: ModelAlert | null;
+  /** The employee that asks or whose work it is. */
+  employeeId?: string | null;
+  /** Name of that employee. */
+  askedBy?: string | null;
+  /** What the one who asks recommends, as written. */
+  recommendation?: string | null;
+  /** What waits until it is answered, in English; waitsKey is the same text as a catalog key. */
+  waits?: string;
+  waitsKey?: string;
+  lineageId?: string | null;
+  /** Items with the same key show as one group. */
+  groupKey?: string | null;
+  /** Whether the items of its group can be answered together with the same option. */
+  groupAnswer?: boolean;
+  /** escalation items: the question with its context and options. */
+  escalation?: Escalation | null;
+  /** dispute items: both positions. */
+  dispute?: Dispute | null;
   href: string;
 }
 
@@ -4616,6 +4636,8 @@ export interface InboxItemDetail {
   kind: string;
   options: InboxOption[];
   proposal?: Proposal | null;
+  escalation?: Escalation | null;
+  dispute?: Dispute | null;
 }
 
 export interface InboxAnswerRequest {
@@ -7070,6 +7092,169 @@ export interface MessageThreadQuery extends PageParams {
 
 // ==================== Agent tasks (2.0.0) ====================
 /** The states of a task, as A2A names them. */
+/** Who holds an escalation or a dispute (Armada.Core.Enums.EscalationLevelEnum). */
+export type EscalationLevel = 'Manager' | 'Executive' | 'Person';
+
+export type EscalationState = 'Open' | 'Answered' | 'Cancelled';
+
+export type EscalationSeverity = 'Normal' | 'High' | 'Critical';
+
+export type EscalationStepKind = 'Raised' | 'RaisedAgain' | 'SkippedLevel' | 'PassedUp' | 'TimedOut' | 'Answered' | 'Cancelled';
+
+/** One choice of an escalation. Its number is its place in the list, from 1. */
+export interface EscalationOption {
+  label: string;
+  detail?: string | null;
+}
+
+/** A question an employee could not settle (Armada.Core.Models.Escalation). */
+export interface Escalation {
+  id: string;
+  tenantId?: string | null;
+  state: EscalationState;
+  question: string;
+  context?: string | null;
+  options: EscalationOption[];
+  /** Number of the option the employee recommends. */
+  recommendation?: number | null;
+  severity: EscalationSeverity;
+  /** Whether the work that raised it waits for the answer. */
+  blocking: boolean;
+  language?: string | null;
+  level: EscalationLevel;
+  /** The manager that holds it, or null when a person does. */
+  holderEmployeeId?: string | null;
+  heldSinceUtc: string;
+  missionId?: string | null;
+  voyageId?: string | null;
+  conversationId?: string | null;
+  turnId?: string | null;
+  userId?: string | null;
+  questionKey?: string;
+  answerOption?: number | null;
+  answerText?: string | null;
+  answeredByEmployeeId?: string | null;
+  answeredByUserId?: string | null;
+  answeredUtc?: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  /** The employee that raised it. */
+  employeeId?: string | null;
+  revisionId?: string | null;
+  executiveId?: string | null;
+  lineageId?: string | null;
+  objectiveId?: string | null;
+  duty?: string | null;
+  triggerKind?: string | null;
+  loginId?: string | null;
+}
+
+export interface EscalationStep {
+  id: string;
+  escalationId: string;
+  step: EscalationStepKind;
+  byEmployeeId?: string | null;
+  byUserId?: string | null;
+  toEmployeeId?: string | null;
+  text?: string | null;
+  createdUtc: string;
+}
+
+export interface EscalationDetail {
+  escalation: Escalation;
+  steps: EscalationStep[];
+}
+
+export interface EscalationQuery extends PageParams {
+  status?: EscalationState | null;
+  level?: EscalationLevel | null;
+  employeeId?: string | null;
+  lineageId?: string | null;
+  voyageId?: string | null;
+  missionId?: string | null;
+}
+
+export interface EscalationAnswerRequest {
+  option?: number | null;
+  answer?: string | null;
+}
+
+export interface EscalationPassUpRequest {
+  reason: string;
+  question?: string | null;
+  options?: EscalationOption[] | null;
+  recommendation?: number | null;
+  language?: string | null;
+}
+
+export type DisputeState = 'Open' | 'Decided' | 'Cancelled';
+
+export type DisputeDecision = 'Uphold' | 'Overrule' | 'AmendPlan' | 'AmendSpecification' | 'Escalate';
+
+export interface DisputePosition {
+  employeeId?: string | null;
+  text: string;
+  evidence?: string | null;
+}
+
+/** A finding two employees disagree about; its id is the id of the finding (Armada.Core.Models.Dispute). */
+export interface Dispute {
+  id: string;
+  tenantId?: string | null;
+  state: DisputeState;
+  subject: string;
+  blocking: boolean;
+  /** The one who raised the finding. */
+  author: DisputePosition;
+  /** The one who rejects it. */
+  addressee: DisputePosition;
+  level: EscalationLevel;
+  holderEmployeeId?: string | null;
+  heldSinceUtc: string;
+  missionId?: string | null;
+  voyageId?: string | null;
+  userId?: string | null;
+  findingKey?: string | null;
+  decision?: DisputeDecision | null;
+  decisionReason?: string | null;
+  decidedByEmployeeId?: string | null;
+  decidedByUserId?: string | null;
+  decidedUtc?: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  employeeId?: string | null;
+  revisionId?: string | null;
+  executiveId?: string | null;
+  lineageId?: string | null;
+  objectiveId?: string | null;
+  duty?: string | null;
+  triggerKind?: string | null;
+  loginId?: string | null;
+}
+
+export interface DisputeQuery extends PageParams {
+  status?: DisputeState | null;
+  level?: EscalationLevel | null;
+  employeeId?: string | null;
+  lineageId?: string | null;
+  voyageId?: string | null;
+  missionId?: string | null;
+}
+
+export interface DisputeDecisionRequest {
+  decision: DisputeDecision;
+  reason: string;
+}
+
+export interface InboxDismissRequest {
+  ids?: string[];
+}
+
+export interface InboxDismissResult {
+  dismissed: string[];
+  kept: string[];
+}
+
 export type AgentTaskState = 'Submitted' | 'Working' | 'InputRequired' | 'AuthRequired' | 'Completed' | 'Failed' | 'Canceled' | 'Rejected';
 /** What a task asks for. */
 export type AgentTaskKind = 'Objective' | 'Voyage' | 'Mission' | 'Question' | 'Consult';

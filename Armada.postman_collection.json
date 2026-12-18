@@ -609,6 +609,14 @@
         {
             "key": "messageThreadId",
             "value": ""
+        },
+        {
+            "key": "escalationId",
+            "value": ""
+        },
+        {
+            "key": "disputeId",
+            "value": ""
         }
     ],
     "item": [
@@ -11366,6 +11374,35 @@
                     }
                 },
                 {
+                    "name": "Dismiss Inbox Notices",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/inbox/dismiss",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "inbox",
+                                "dismiss"
+                            ]
+                        },
+                        "description": "Take notices out of your inbox. No ids means all notices.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Ids\": []\n}"
+                        }
+                    }
+                },
+                {
                     "name": "Get Inbox Item",
                     "request": {
                         "method": "GET",
@@ -13387,6 +13424,228 @@
                 }
             ],
             "description": "Messages to employees and their threads (2.0.0). See docs/CONSULTS_AND_MESSAGES.md."
+        },
+        {
+            "name": "Escalations",
+            "item": [
+                {
+                    "name": "Enumerate Escalations",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/escalations/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "escalations",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Questions employees could not settle, newest first.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Open\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('escalationId', body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Escalation",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/escalations/{{escalationId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "escalations",
+                                "{{escalationId}}"
+                            ]
+                        },
+                        "description": "One escalation with its steps."
+                    }
+                },
+                {
+                    "name": "Answer Escalation",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/escalations/{{escalationId}}/answer",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "escalations",
+                                "{{escalationId}}",
+                                "answer"
+                            ]
+                        },
+                        "description": "Answer with the number of an option, in words, or both. One that reached a person needs a signed-in session.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Option\": 1,\n    \"Answer\": \"Tell the other team.\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Pass Escalation Up",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/escalations/{{escalationId}}/pass-up",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "escalations",
+                                "{{escalationId}}",
+                                "pass-up"
+                            ]
+                        },
+                        "description": "For the employee that holds it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Outside my area\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Disputes",
+            "item": [
+                {
+                    "name": "Enumerate Disputes",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/disputes/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "disputes",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Findings two employees disagree about, newest first.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Open\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('disputeId', body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Dispute",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/disputes/{{disputeId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "disputes",
+                                "{{disputeId}}"
+                            ]
+                        },
+                        "description": "Both positions of one dispute. The id is the finding's."
+                    }
+                },
+                {
+                    "name": "Decide Dispute",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/disputes/{{disputeId}}/decide",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "disputes",
+                                "{{disputeId}}",
+                                "decide"
+                            ]
+                        },
+                        "description": "Decide once, with a reason.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Decision\": \"Uphold\",\n    \"Reason\": \"The log shows it.\"\n}"
+                        }
+                    }
+                }
+            ]
         },
         {
             "name": "Agent Audit",

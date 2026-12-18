@@ -1081,6 +1081,14 @@
     },
     {
       "kind": "api",
+      "key": "answerEscalation",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "answerInboxItem",
       "status": "implemented",
       "mobile": "src/components/approvals/ApprovalCard.tsx",
@@ -1657,6 +1665,14 @@
     },
     {
       "kind": "api",
+      "key": "decideDispute",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteBatteryPack",
       "status": "not-applicable",
       "mobile": "",
@@ -2089,6 +2105,14 @@
     },
     {
       "kind": "api",
+      "key": "dismissInboxNotices",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "dispatchMission",
       "status": "implemented",
       "mobile": "src/screens/system/SetupWizard.tsx",
@@ -2289,6 +2313,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateDisputes",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEmployeeRevisions",
       "status": "implemented",
       "mobile": "EmployeeHistory",
@@ -2326,6 +2358,14 @@
       "mobile": "",
       "workstream": "W4.1",
       "notes": "no dashboard page calls it; the Environments tab uses listEnvironments"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateEscalations",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2953,6 +2993,14 @@
     },
     {
       "kind": "api",
+      "key": "getDispute",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getDock",
       "status": "implemented",
       "mobile": "DockDetail",
@@ -3046,6 +3094,14 @@
       "mobile": "src/screens/delivery/EnvironmentsTab.tsx, EnvironmentDetail.tsx",
       "workstream": "W4.1",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "getEscalation",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -4678,6 +4734,14 @@
       "mobile": "",
       "workstream": "W3.1",
       "notes": "Opening an operating-system terminal on a Harbor is a desktop-host action. Mobile workspace execution remains available through the existing workspace command surface."
+    },
+    {
+      "kind": "api",
+      "key": "passUpEscalation",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.21",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",

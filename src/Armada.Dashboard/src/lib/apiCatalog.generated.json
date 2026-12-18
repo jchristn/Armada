@@ -1474,6 +1474,30 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/disputes/enumerate",
+   "summary": "Enumerate disputes",
+   "tag": "Disputes",
+   "requestType": "DisputeEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/disputes/{id}",
+   "summary": "Get a dispute",
+   "tag": "Disputes",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/disputes/{id}/decide",
+   "summary": "Decide a dispute",
+   "tag": "Disputes",
+   "requestType": "DisputeDecisionRequest",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/docks",
    "summary": "List docks",
@@ -1856,6 +1880,38 @@
    "tag": "Environments",
    "requestType": "DeploymentEnvironmentUpsertRequest",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/escalations/enumerate",
+   "summary": "Enumerate escalations",
+   "tag": "Escalations",
+   "requestType": "EscalationEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/escalations/{id}",
+   "summary": "Get an escalation",
+   "tag": "Escalations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/escalations/{id}/answer",
+   "summary": "Answer an escalation",
+   "tag": "Escalations",
+   "requestType": "EscalationAnswerRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/escalations/{id}/pass-up",
+   "summary": "Pass an escalation up",
+   "tag": "Escalations",
+   "requestType": "EscalationPassUpRequest",
+   "auth": "Authenticated"
   },
   {
    "method": "get",
@@ -2423,6 +2479,14 @@
    "summary": "Enumerate historical timeline entries",
    "tag": "History",
    "requestType": "HistoricalTimelineQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/inbox/dismiss",
+   "summary": "Dismiss notices",
+   "tag": "Inbox",
+   "requestType": "InboxDismissRequest",
    "auth": "Authenticated"
   },
   {

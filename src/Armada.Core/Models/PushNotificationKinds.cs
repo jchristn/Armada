@@ -14,6 +14,18 @@ namespace Armada.Core.Models
         /// <summary>A CLI captain's permission prompt is waiting for an approver.</summary>
         public const string CliPermission = InboxItemKinds.CliPermission;
 
+        /// <summary>A question an employee could not settle reached a person.</summary>
+        public const string Escalation = InboxItemKinds.Escalation;
+
+        /// <summary>A finding two employees disagree about reached a person.</summary>
+        public const string Dispute = InboxItemKinds.Dispute;
+
+        /// <summary>A guard stopped work.</summary>
+        public const string GuardFreeze = InboxItemKinds.GuardFreeze;
+
+        /// <summary>Work that ran for too long needs a person to let it go on.</summary>
+        public const string LineageRenewal = InboxItemKinds.LineageRenewal;
+
         /// <summary>A mission is awaiting review.</summary>
         public const string Review = InboxItemKinds.Review;
 

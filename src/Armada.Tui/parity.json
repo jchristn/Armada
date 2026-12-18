@@ -1015,6 +1015,14 @@
     },
     {
       "kind": "api",
+      "key": "answerEscalation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Escalations.AnswerAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "answerInboxItem",
       "status": "implemented",
       "tui": "ArmadaClient.Inbox.AnswerAsync",
@@ -1591,6 +1599,14 @@
     },
     {
       "kind": "api",
+      "key": "decideDispute",
+      "status": "implemented",
+      "tui": "ArmadaClient.Disputes.DecideAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteBatteryPack",
       "status": "implemented",
       "tui": "ArmadaClient.Battery.DeletePackAsync",
@@ -2023,6 +2039,14 @@
     },
     {
       "kind": "api",
+      "key": "dismissInboxNotices",
+      "status": "implemented",
+      "tui": "ArmadaClient.Inbox.DismissAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "dispatchMission",
       "status": "implemented",
       "tui": "ArmadaClient.Missions.DispatchAsync",
@@ -2223,6 +2247,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateDisputes",
+      "status": "implemented",
+      "tui": "ArmadaClient.Disputes.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateEmployeeRevisions",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.EnumerateRevisionsAsync",
@@ -2260,6 +2292,14 @@
       "tui": "ArmadaClient.Environments.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateEscalations",
+      "status": "implemented",
+      "tui": "ArmadaClient.Escalations.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -2887,6 +2927,14 @@
     },
     {
       "kind": "api",
+      "key": "getDispute",
+      "status": "implemented",
+      "tui": "ArmadaClient.Disputes.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getDock",
       "status": "implemented",
       "tui": "ArmadaClient.Docks.GetAsync",
@@ -2980,6 +3028,14 @@
       "tui": "ArmadaClient.Environments.GetAsync",
       "workstream": "W0.2",
       "notes": "Environments"
+    },
+    {
+      "kind": "api",
+      "key": "getEscalation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Escalations.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -4580,6 +4636,14 @@
       "tui": "ArmadaClient.Workspace.OpenTerminalAsync",
       "workstream": "W0.2",
       "notes": "Workspace"
+    },
+    {
+      "kind": "api",
+      "key": "passUpEscalation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Escalations.PassUpAsync",
+      "workstream": "W0.2",
+      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",

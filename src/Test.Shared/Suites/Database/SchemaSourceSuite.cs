@@ -89,7 +89,10 @@ namespace Test.Shared.Suites.Database
             SecretsSchema.Definition,
             VaultAccessSchema.Definition,
             ConsultsSchema.Definition,
-            AgentMessagesSchema.Definition
+            AgentMessagesSchema.Definition,
+            EscalationsSchema.Definition,
+            DisputesSchema.Definition,
+            MissionWaitsSchema.Definition
         };
 
         /// <summary>

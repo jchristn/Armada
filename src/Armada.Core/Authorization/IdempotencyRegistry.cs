@@ -36,6 +36,10 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/conversations/{id}/proposals/{pid}/reject");
             Stores("POST /api/v1/messages");
             Stores("POST /api/v1/inbox/{id}/answer");
+            Stores("POST /api/v1/inbox/dismiss");
+            Stores("POST /api/v1/escalations/{id}/answer");
+            Stores("POST /api/v1/escalations/{id}/pass-up");
+            Stores("POST /api/v1/disputes/{id}/decide");
             Stores("POST /api/v1/inbox/{id}/snooze");
             Stores("POST /api/v1/cli-permissions/requests/{id}/decide");
             Stores("POST /api/v1/cli-permissions/rules");
@@ -282,6 +286,9 @@ namespace Armada.Core.Authorization
             Stores("assign_work");
             Stores("consult_employee");
             Stores("send_message");
+            Stores("escalate");
+            Stores("answer_escalation");
+            Stores("decide_dispute");
             Stores("deny_deployment");
             None("stop_server", "It stops or replaces the Admiral, which could then not answer a repeat.");
         }

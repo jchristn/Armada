@@ -63,9 +63,12 @@ def sync(
     route. review and deployment_approval take approve and deny; proposal takes approve,
     approve_and_allow and deny; cli_permission takes allow_once, allow_for_conversation,
     allow_and_remember and deny; landing_failed takes retry_landing; failed takes restart; model_alert
-    takes apply (with Choice, the suggested action) and ignore. approve_and_allow also gives the
-    employee the authority StandingAllow states: it needs an elevated session and Confirm true, and
-    takes ExpiresUtc. 400 for an option the kind does not declare, 409 when the item no longer waits.
+    takes apply (with Choice, the suggested action) and ignore; escalation takes choose (with Choice,
+    the number of one of its options) and answer (with Reason, the answer); dispute takes uphold,
+    overrule, amend_plan and amend_specification with a Reason; guard_freeze and lineage_renewal take
+    release. approve_and_allow also gives the employee the authority StandingAllow states: it needs an
+    elevated session and Confirm true, and takes ExpiresUtc. 400 for an option the kind does not
+    declare, 409 when the item no longer waits.
 
     Args:
         id (str): Item ID: the ID of the thing behind it
@@ -99,9 +102,12 @@ async def asyncio(
     route. review and deployment_approval take approve and deny; proposal takes approve,
     approve_and_allow and deny; cli_permission takes allow_once, allow_for_conversation,
     allow_and_remember and deny; landing_failed takes retry_landing; failed takes restart; model_alert
-    takes apply (with Choice, the suggested action) and ignore. approve_and_allow also gives the
-    employee the authority StandingAllow states: it needs an elevated session and Confirm true, and
-    takes ExpiresUtc. 400 for an option the kind does not declare, 409 when the item no longer waits.
+    takes apply (with Choice, the suggested action) and ignore; escalation takes choose (with Choice,
+    the number of one of its options) and answer (with Reason, the answer); dispute takes uphold,
+    overrule, amend_plan and amend_specification with a Reason; guard_freeze and lineage_renewal take
+    release. approve_and_allow also gives the employee the authority StandingAllow states: it needs an
+    elevated session and Confirm true, and takes ExpiresUtc. 400 for an option the kind does not
+    declare, 409 when the item no longer waits.
 
     Args:
         id (str): Item ID: the ID of the thing behind it

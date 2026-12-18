@@ -107,7 +107,7 @@ namespace Armada.Core.Services
                     m.Status == MissionStatusEnum.Assigned ||
                     m.Status == MissionStatusEnum.Testing ||
                     m.Status == MissionStatusEnum.Review ||
-                    m.Status == MissionStatusEnum.WaitingForApproval ||
+                    MissionStateMachine.IsWaiting(m.Status) ||
                     m.Status == MissionStatusEnum.PullRequestOpen),
                 MissionCountsByStatus = missions
                     .GroupBy(m => m.Status.ToString(), StringComparer.Ordinal)

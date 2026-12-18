@@ -6,7 +6,7 @@
 import type { LandingPreviewResult, Mission, MissionAssignmentBlockerReason, MissionSummary } from 'armada-ai-client/types/models';
 
 /** Statuses offered by the Missions list's status filter and row Transition Status modal. */
-export const MISSION_LIST_STATUSES = ['Pending', 'Blocked', 'Assigned', 'InProgress', 'WaitingForApproval', 'Verifying', 'WorkProduced', 'Testing', 'Review', 'Complete', 'Failed', 'Cancelled'];
+export const MISSION_LIST_STATUSES = ['Pending', 'Blocked', 'Assigned', 'InProgress', 'WaitingForApproval', 'AwaitingAnswer', 'AwaitingAmendment', 'Verifying', 'WorkProduced', 'Testing', 'Review', 'Complete', 'Failed', 'Cancelled'];
 
 /** Statuses offered by the mission detail's Transition Status modal. */
 export const MISSION_TRANSITION_STATUSES = [

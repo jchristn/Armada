@@ -1142,6 +1142,17 @@ namespace Armada.Core.Settings
         public GuardSettings Guards { get; set; } = new GuardSettings();
 
         /// <summary>
+        /// Missions that wait for an answer: how long a dock is kept and when the manager is told.
+        /// </summary>
+        public WaitingSettings Waiting
+        {
+            get => _Waiting;
+            set => _Waiting = value ?? new WaitingSettings();
+        }
+
+        private WaitingSettings _Waiting = new WaitingSettings();
+
+        /// <summary>
         /// MCP server settings.
         /// </summary>
         public McpSettings Mcp

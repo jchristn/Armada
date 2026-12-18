@@ -19,7 +19,7 @@ namespace Armada.Core.Services
         {
             MissionStatusEnum.Pending, MissionStatusEnum.Assigned, MissionStatusEnum.InProgress, MissionStatusEnum.WorkProduced,
             MissionStatusEnum.PullRequestOpen, MissionStatusEnum.Testing, MissionStatusEnum.Review, MissionStatusEnum.Verifying,
-            MissionStatusEnum.WaitingForApproval
+            MissionStatusEnum.WaitingForApproval, MissionStatusEnum.AwaitingAnswer, MissionStatusEnum.AwaitingAmendment
         };
 
         private static readonly Regex _DiffHeader = new Regex(@"^diff --git a/(?<a>.+?) b/(?<b>.+)$", RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));

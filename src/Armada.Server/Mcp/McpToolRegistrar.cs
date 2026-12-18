@@ -107,6 +107,9 @@ namespace Armada.Server.Mcp
         /// <param name="trials">Trials, shadow runs and evaluation sets; null builds one over the database.</param>
         /// <param name="consults">Optional consult service; without it consult_employee refuses.</param>
         /// <param name="agentMessages">Optional message service; without it a message is stored and filed later.</param>
+        /// <param name="escalations">Optional escalation service; without it the tools use one of their own, which parks no mission and files nothing for
+        /// a manager's turn.</param>
+        /// <param name="disputes">Optional dispute service, as for escalations.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -166,7 +169,9 @@ namespace Armada.Server.Mcp
             RetuneService? retunes = null,
             TrialService? trials = null,
             ConsultService? consults = null,
-            AgentMessageService? agentMessages = null)
+            AgentMessageService? agentMessages = null,
+            ManagerEscalationService? escalations = null,
+            DisputeService? disputes = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(MapToolExceptions(MarkExperimental(register)));
@@ -180,13 +185,15 @@ namespace Armada.Server.Mcp
 
             consults ??= new ConsultService(database, guardContext, agentTasks, logging ?? new SyslogLogging.LoggingModule());
             agentMessages ??= new AgentMessageService(database, guardContext, logging ?? new SyslogLogging.LoggingModule());
+            escalations ??= new ManagerEscalationService(database, null, logging ?? new SyslogLogging.LoggingModule());
+            disputes ??= new DisputeService(database, logging ?? new SyslogLogging.LoggingModule());
             authorityGrants ??= new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
             Armada.Core.Services.Hiring.EmployeeTemplateService employeeTemplates = new Armada.Core.Services.Hiring.EmployeeTemplateService(database);
             Armada.Core.Services.Hiring.HiringService hiring = HiringFor(database, employees, authorityGrants, guardContext.Guard, webSocketHub, askActions);
             treeOperations ??= new TreeOperationService(database, employees, settings);
             trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings());
             retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials };
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, consults, agentMessages);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, consults, agentMessages, escalations, disputes);
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
@@ -197,6 +204,7 @@ namespace Armada.Server.Mcp
             }
             McpAgentTaskTools.Register(register, agentTasks);
             McpContactTools.Register(register, consults, agentMessages);
+            McpEscalationTools.Register(register, escalations, disputes);
             McpFreezeTools.Register(register, freezes);
             McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database));
             McpLineageTools.Register(register, lineages);

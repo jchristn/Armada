@@ -28,5 +28,15 @@ namespace Armada.Core.Models
         /// The proposal with who may approve it and the authority that would allow it from now on, or null for another kind.
         /// </summary>
         public Proposal? Proposal { get; set; } = null;
+
+        /// <summary>
+        /// The question with its context and options, for an escalation.
+        /// </summary>
+        public Escalation? Escalation { get; set; } = null;
+
+        /// <summary>
+        /// Both positions, for a dispute.
+        /// </summary>
+        public Dispute? Dispute { get; set; } = null;
     }
 }

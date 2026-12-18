@@ -247,6 +247,9 @@ refinement (above). The Python modules are under `armada_client.api`.
 | `client.AgentCards` (`AgentCardsClient`) | `getAgentCard`, `updateAgentCard`, `lintAgentCard` | `agent_cards` | Agent Cards ([AGENT_CARDS.md](AGENT_CARDS.md)) |
 | `client.Organization` (`OrganizationClient`) | `connectTeams`, `enumerateTeamConnections`, `getTeamConnection`, `disconnectTeams`, `getOrganizationAdvice` | `team_connections`, `organization` | Team connections and advice, beside the tree |
 | `client.Manifest` (`ManifestClient`) | `exportManifest`, `previewManifest`, `applyManifest`, `enumerateManifestApplies`, `getManifestApply`, `revertManifest` | `organization` | Organization manifests ([ORG_MANIFESTS.md](ORG_MANIFESTS.md)) |
+| `client.Escalations` (`EscalationsClient`) | `enumerateEscalations`, `getEscalation`, `answerEscalation`, `passUpEscalation` | `escalations` | Questions employees could not settle ([ESCALATIONS.md](ESCALATIONS.md)) |
+| `client.Disputes` (`DisputesClient`) | `enumerateDisputes`, `getDispute`, `decideDispute` | `disputes` | Findings two employees disagree about |
+| `client.Inbox` (`InboxClient`) | `dismissInboxNotices` | `inbox` | Taking away the notices of Needs You |
 | `client.AgentTasks` (`AgentTasksClient`) | `enumerateAgentTasks`, `getAgentTask` | `agent_tasks` | Work a manager assigned with `assign_work` ([AGENT_TASKS.md](AGENT_TASKS.md)) |
 | `client.Consults` (`ConsultsClient`) | `enumerateConsults`, `getConsult` | `consults` | Questions employees asked each other ([CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md)) |
 | `client.Messages` (`MessagesClient`) | `sendMessage`, `enumerateMessages`, `enumerateMessageThreads`, `getMessageThread` | `messages`, `message_threads` | Messages to employees and their threads |

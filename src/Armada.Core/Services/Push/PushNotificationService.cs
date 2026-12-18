@@ -120,7 +120,8 @@ namespace Armada.Core.Services.Push
 
         private static readonly HashSet<string> _ApprovalKinds = new HashSet<string>(StringComparer.Ordinal)
         {
-            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission
+            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission, InboxItemKinds.Escalation, InboxItemKinds.Dispute,
+            InboxItemKinds.GuardFreeze, InboxItemKinds.LineageRenewal
         };
 
         #endregion
@@ -460,6 +461,14 @@ namespace Armada.Core.Services.Push
             List<UserMaster> chosen = new List<UserMaster>();
             switch (occurrence.Category)
             {
+                case PushCategoryEnum.Proposal when occurrence.Kind != PushNotificationKinds.Proposal:
+                    // Escalations, disputes and the freezes of guards share the category a person already chose for approvals.
+                    ManagerLine line = new ManagerLine(_Database);
+                    List<string> people = await line.PeopleAsync(occurrence.OwnerUserId, occurrence.LineageId, occurrence.ExecutiveId, token).ConfigureAwait(false);
+                    if (occurrence.ExecutiveId != null) people.AddRange((await _Database.OfficeMembers.EnumerateAsync(tenantId, occurrence.ExecutiveId, new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false)).Objects.Where(m => m.CanApprove).Select(m => m.UserId));
+                    chosen.AddRange(users.Where(u => people.Contains(u.Id, StringComparer.Ordinal)));
+                    if (chosen.Count == 0) chosen.AddRange(admins);
+                    break;
                 case PushCategoryEnum.Proposal:
                     Proposal? proposal = String.IsNullOrEmpty(occurrence.EntityId) ? null : await _Database.Proposals.ReadAsync(tenantId, occurrence.EntityId, token).ConfigureAwait(false);
                     if (proposal == null) break;
@@ -971,6 +980,41 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
+        /// Announce an escalation that reached a person.
+        /// </summary>
+        /// <param name="escalation">Escalation.</param>
+        /// <param name="employeeName">Name of the employee that asks.</param>
+        /// <exception cref="ArgumentNullException">Thrown when escalation is null.</exception>
+        public void OnEscalation(Escalation escalation, string employeeName)
+        {
+            Enqueue(FromEscalation(escalation, employeeName));
+        }
+
+        /// <summary>
+        /// Announce a dispute that reached a person.
+        /// </summary>
+        /// <param name="dispute">Dispute.</param>
+        /// <param name="authorName">Name of the employee that raised the finding.</param>
+        /// <param name="addresseeName">Name of the employee that rejects it.</param>
+        /// <exception cref="ArgumentNullException">Thrown when dispute is null.</exception>
+        public void OnDispute(Dispute dispute, string authorName, string addresseeName)
+        {
+            Enqueue(FromDispute(dispute, authorName, addresseeName));
+        }
+
+        /// <summary>
+        /// Announce the freeze of a guard.
+        /// </summary>
+        /// <param name="freeze">Freeze.</param>
+        /// <param name="executiveId">The executive whose work it stopped, or null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when freeze is null.</exception>
+        public void OnGuardFreeze(Freeze freeze, string? executiveId)
+        {
+            PushOccurrence? occurrence = FromGuardFreeze(freeze, executiveId);
+            if (occurrence != null) Enqueue(occurrence);
+        }
+
+        /// <summary>
         /// Stop the worker and release resources.
         /// </summary>
         public void Dispose()
@@ -984,6 +1028,49 @@ namespace Armada.Core.Services.Push
         #endregion
 
         #region Private-Methods
+
+        internal static PushOccurrence FromEscalation(Escalation escalation, string employeeName)
+        {
+            ArgumentNullException.ThrowIfNull(escalation);
+            PushOccurrence occurrence = new PushOccurrence { Category = PushCategoryEnum.Proposal, Kind = PushNotificationKinds.Escalation };
+            Say(occurrence, ServerMessages.EscalationPush, ServerMessages.InboxEscalation, "employee", PushContentFormatter.Name(employeeName), "question", PushContentFormatter.Summary(escalation.Question));
+            occurrence.EntityId = escalation.Id;
+            occurrence.TenantId = escalation.TenantId;
+            occurrence.OwnerUserId = escalation.UserId;
+            occurrence.LineageId = escalation.LineageId;
+            occurrence.ExecutiveId = escalation.ExecutiveId;
+            occurrence.Url = "/inbox?item=" + escalation.Id;
+            return occurrence;
+        }
+
+        internal static PushOccurrence FromDispute(Dispute dispute, string authorName, string addresseeName)
+        {
+            ArgumentNullException.ThrowIfNull(dispute);
+            PushOccurrence occurrence = new PushOccurrence { Category = PushCategoryEnum.Proposal, Kind = PushNotificationKinds.Dispute };
+            Say(occurrence, ServerMessages.DisputePush, ServerMessages.InboxDispute, "author", PushContentFormatter.Name(authorName), "addressee", PushContentFormatter.Name(addresseeName), "subject", PushContentFormatter.Summary(dispute.Subject));
+            occurrence.EntityId = dispute.Id;
+            occurrence.TenantId = dispute.TenantId;
+            occurrence.OwnerUserId = dispute.UserId;
+            occurrence.LineageId = dispute.LineageId;
+            occurrence.ExecutiveId = dispute.ExecutiveId;
+            occurrence.Url = "/inbox?item=" + dispute.Id;
+            return occurrence;
+        }
+
+        internal static PushOccurrence? FromGuardFreeze(Freeze freeze, string? executiveId)
+        {
+            ArgumentNullException.ThrowIfNull(freeze);
+            if (freeze.PlacedBy != FreezePlacerEnum.Guard || freeze.State != FreezeStateEnum.Active) return null;
+            string kind = InboxKindCatalog.ForGuard(freeze.Guard);
+            PushOccurrence occurrence = new PushOccurrence { Category = PushCategoryEnum.Proposal, Kind = kind };
+            Say(occurrence, kind == InboxItemKinds.LineageRenewal ? ServerMessages.InboxLineageRenewal : ServerMessages.InboxGuardFreeze, ServerMessages.InboxFreezeDetail);
+            occurrence.EntityId = freeze.Id;
+            occurrence.TenantId = freeze.TenantId;
+            occurrence.LineageId = freeze.Scope == FreezeScopeEnum.Lineage ? freeze.ScopeId : null;
+            occurrence.ExecutiveId = executiveId;
+            occurrence.Url = "/inbox?item=" + freeze.Id;
+            return occurrence;
+        }
 
         private static TaskCompletionSource<bool> NewCompletedIdle()
         {

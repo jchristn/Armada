@@ -807,6 +807,22 @@ namespace Armada.Helm
                 lineage.AddCommand<LineageShowCommand>("show")
                     .WithDescription("Show a lineage with its missions and the freeze that holds it");
             });
+            config.AddBranch("escalation", escalation =>
+            {
+                escalation.SetDescription("Questions employees could not settle");
+                escalation.AddCommand<EscalationListCommand>("list")
+                    .WithDescription("List escalations, or show one with its history");
+                escalation.AddCommand<EscalationAnswerCommand>("answer")
+                    .WithDescription("Answer an escalation");
+            });
+            config.AddBranch("dispute", dispute =>
+            {
+                dispute.SetDescription("Findings two employees disagree about");
+                dispute.AddCommand<DisputeListCommand>("list")
+                    .WithDescription("List disputes, or show both positions of one");
+                dispute.AddCommand<DisputeDecideCommand>("decide")
+                    .WithDescription("Decide a dispute");
+            });
             config.AddBranch("a2a", a2a =>
             {
                 a2a.SetDescription("Work employees assign to each other");

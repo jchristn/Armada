@@ -52,6 +52,8 @@ namespace Armada.Core.Services
                     case AttentionItemKindEnum.MissionReview:
                     case AttentionItemKindEnum.Deployment:
                     case AttentionItemKindEnum.ModelAlert:
+                    case AttentionItemKindEnum.Escalation:
+                    case AttentionItemKindEnum.Dispute:
                         return AttentionClassEnum.Answer;
                     default:
                         return AttentionClassEnum.Intervention;

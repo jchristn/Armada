@@ -1,4 +1,4 @@
-import type { AgentMessage, AgentMessageQuery, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
+import type { AgentMessage, AgentMessageQuery, Dispute, DisputeDecisionRequest, DisputeQuery, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, InboxDismissRequest, InboxDismissResult, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
@@ -3414,6 +3414,37 @@ export const getFreeze = (id: string, opts?: RequestOptions) => get<FreezeDetail
 /** Release a freeze, so that the work it holds starts again. */
 export const releaseFreeze = (id: string, reason?: string | null) =>
   post<Freeze>(`/api/v1/freezes/${encodeURIComponent(id)}/release`, { reason: reason ?? null });
+
+// ==================== Escalations and disputes (2.0.0) ====================
+/** One page of the escalations the caller may see, newest first. Raising one is an employee's act, through the MCP tool escalate. */
+export const enumerateEscalations = (query: EscalationQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Escalation>>('/api/v1/escalations/enumerate', query, opts);
+
+/** An escalation with its steps. */
+export const getEscalation = (id: string, opts?: RequestOptions) => get<EscalationDetail>(`/api/v1/escalations/${encodeURIComponent(id)}`, opts);
+
+/** Answer with an option, with words or with both. A mission that waits for it starts again. */
+export const answerEscalation = (id: string, request: EscalationAnswerRequest, opts?: RequestOptions) =>
+  post<Escalation>(`/api/v1/escalations/${encodeURIComponent(id)}/answer`, request, opts);
+
+/** Pass an escalation that a manager holds one level up. */
+export const passUpEscalation = (id: string, request: EscalationPassUpRequest, opts?: RequestOptions) =>
+  post<Escalation>(`/api/v1/escalations/${encodeURIComponent(id)}/pass-up`, request, opts);
+
+/** One page of the disputes the caller may see, newest first. */
+export const enumerateDisputes = (query: DisputeQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Dispute>>('/api/v1/disputes/enumerate', query, opts);
+
+/** Read a dispute by the id of its finding. */
+export const getDispute = (id: string, opts?: RequestOptions) => get<Dispute>(`/api/v1/disputes/${encodeURIComponent(id)}`, opts);
+
+/** Decide a dispute once. The decision binds both employees. */
+export const decideDispute = (id: string, request: DisputeDecisionRequest, opts?: RequestOptions) =>
+  post<Dispute>(`/api/v1/disputes/${encodeURIComponent(id)}/decide`, request, opts);
+
+/** Dismiss notices together; no ids dismisses every notice. Items that need an answer come back in kept. */
+export const dismissInboxNotices = (request: InboxDismissRequest = {}, opts?: RequestOptions) =>
+  post<InboxDismissResult>('/api/v1/inbox/dismiss', request, opts);
 
 // ==================== Agent tasks (2.0.0) ====================
 /** One page of the tasks the caller may see, newest first. Assigning work is an employee's act, through the MCP tool assign_work. */

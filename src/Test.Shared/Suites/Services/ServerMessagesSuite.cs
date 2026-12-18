@@ -200,6 +200,10 @@ namespace Test.Shared.Suites.Services
                         TitleMessage = StageOverrunMessages.Title(action),
                         BodyMessage = StageOverrunMessages.Body(new StageOverrunVerdict { Trigger = trigger, Action = action, ElapsedMinutes = 21 }, "Build", "Ada")
                     });
+            pushes.Add(PushNotificationService.FromEscalation(new Escalation { Question = "Which port?" }, "Ada"));
+            pushes.Add(PushNotificationService.FromDispute(new Dispute { Subject = "No test" }, "Ada", "Ben"));
+            foreach (GuardEnum guard in new[] { GuardEnum.LineageAge, GuardEnum.RunsPerDay })
+                pushes.Add(PushNotificationService.FromGuardFreeze(new Freeze { PlacedBy = FreezePlacerEnum.Guard, Guard = guard, Reason = "x" }, null)!);
             return pushes;
         }
 

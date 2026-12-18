@@ -55,6 +55,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
   - [employee.hired](#employeehired)
   - [task.changed](#taskchanged)
+  - [escalation.changed and dispute.changed](#escalationchanged-and-disputechanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
@@ -761,6 +762,17 @@ consult, `message.sent` for each message to an employee. The payloads carry ids 
 ```json
 { "type": "consult.changed", "data": { "id": "cns_abc123", "state": "Answered", "askerEmployeeId": "emp_abc123", "employeeId": "emp_def456", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
 { "type": "message.sent", "data": { "id": "emg_abc123", "messageThreadId": "mth_abc123", "senderEmployeeId": "emp_abc123", "urgency": "Normal", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
+```
+
+
+### escalation.changed and dispute.changed
+
+Broadcast (2.0.0) to the sockets of the tenant when an escalation or a dispute opens, goes up a level, or ends. `level` is who
+holds it now: `Manager`, `Executive` or `Person`. `holderEmployeeId` is null for a person. The payload carries ids and the state
+only: read `GET /api/v1/escalations/{id}` or `GET /api/v1/disputes/{id}` for the rest. See [ESCALATIONS.md](ESCALATIONS.md).
+
+```json
+{ "type": "escalation.changed", "data": { "id": "esc_abc123", "state": "Open", "level": "Person", "holderEmployeeId": null, "lineageId": "lin_abc123", "missionId": "msn_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
 ```
 
 ### lineage.changed and freeze.changed
@@ -1485,7 +1497,6 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-546 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1863,6 +1874,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_inbox_item` | `GET /api/v1/inbox/{id}` | `id` |  | Authenticated |
 | `answer_inbox_item` | `POST /api/v1/inbox/{id}/answer` | `id` | `InboxAnswerRequest` | Authenticated |
 | `snooze_inbox_item` | `POST /api/v1/inbox/{id}/snooze` | `id` | `InboxSnoozeRequest` | Authenticated |
+| `dismiss_inbox_notices` | `POST /api/v1/inbox/dismiss` |  | `InboxDismissRequest` | Authenticated |
 
 ### Employees and the organization
 
@@ -1948,6 +1960,21 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
 | `get_agent_task` | `GET /api/v1/agent-tasks/{id}` | `id` |  | Authenticated |
+
+### Escalations
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_escalation` | `GET /api/v1/escalations/{id}` | `id` |  | Authenticated |
+| `answer_escalation` | `POST /api/v1/escalations/{id}/answer` | `id` | `EscalationAnswerRequest` | Authenticated |
+| `pass_up_escalation` | `POST /api/v1/escalations/{id}/pass-up` | `id` | `EscalationPassUpRequest` | Authenticated |
+
+### Disputes
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_dispute` | `GET /api/v1/disputes/{id}` | `id` |  | Authenticated |
+| `decide_dispute` | `POST /api/v1/disputes/{id}/decide` | `id` | `DisputeDecisionRequest` | Authenticated |
 
 ### Directory and cards
 
@@ -2283,6 +2310,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `messages` | `message` | `POST /api/v1/messages/enumerate` |  |
 | `message_threads` | `message_thread` | `POST /api/v1/message-threads/enumerate` |  |
 | `agent_tasks` | `agent_task` | `POST /api/v1/agent-tasks/enumerate` |  |
+| `escalations` | `escalation` | `POST /api/v1/escalations/enumerate` |  |
+| `disputes` | `dispute` | `POST /api/v1/disputes/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
 | `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |
 | `trials` | `trial` | `POST /api/v1/trials/enumerate` |  |
