@@ -703,7 +703,7 @@ namespace Test.Shared.Suites.Services
                         await testDb.Driver.PromptTemplates.UpdateAsync(stored).ConfigureAwait(false);
                         await service.SeedDefaultsAsync().ConfigureAwait(false);
                         stored = (await testDb.Driver.PromptTemplates.ReadByNameAsync(variantName).ConfigureAwait(false))!;
-                        AssertEqual(EmployeePromptVariants.GetContent("employee.architect", variant), stored.Content, variantName + " untouched previous variant upgraded");
+                        AssertEqual(service.GetEmbeddedDefault(variantName), stored.Content, variantName + " untouched previous variant upgraded");
                         AssertFalse(stored.Content.Contains("contractVersion", StringComparison.Ordinal), variantName + " leaves the plan format to the output contract");
                         stored.Content = EmployeePromptVariants.GetPreviousContents("employee.architect", variant)[0] + "\nKeep mine.";
                         await testDb.Driver.PromptTemplates.UpdateAsync(stored).ConfigureAwait(false);

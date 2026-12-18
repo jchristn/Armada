@@ -1,5 +1,8 @@
 namespace Armada.Core.Models
 {
+    using System.Collections.Generic;
+    using Armada.Core.Services;
+
     /// <summary>
     /// What a run is told about itself: the employee it works as, what that employee may do, and the work it belongs to.
     /// </summary>
@@ -34,5 +37,23 @@ namespace Armada.Core.Models
         /// The lineage this run belongs to, or null.
         /// </summary>
         public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// Its managers, nearest first, with the way to reach each (AG-3.9).
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<DirectoryEntry> Managers { get; set; } = new List<DirectoryEntry>();
+
+        /// <summary>
+        /// The employees that report to it.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<DirectoryEntry> DirectReports { get; set; } = new List<DirectoryEntry>();
+
+        /// <summary>
+        /// Names of its skills: attached ones and those that reach it.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<string> Skills { get; set; } = new List<string>();
     }
 }

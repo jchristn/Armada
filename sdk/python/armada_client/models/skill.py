@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.scope_enum import ScopeEnum
+from ..models.skill_reach_enum import SkillReachEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
@@ -20,12 +21,15 @@ _WIRE_NAMES = camel_names(
     "Content",
     "IsBuiltIn",
     "Active",
+    "Reach",
     "CreatedUtc",
     "LastUpdateUtc",
     "TenantId",
     "UserId",
     "Description",
     "Category",
+    "ReachEmployeeId",
+    "CreatedByEmployeeId",
 )
 
 
@@ -39,12 +43,15 @@ class Skill:
         content (str):
         is_built_in (bool):
         active (bool):
+        reach (SkillReachEnum):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
         tenant_id (None | str | Unset):
         user_id (None | str | Unset):
         description (None | str | Unset):
         category (None | str | Unset):
+        reach_employee_id (None | str | Unset):
+        created_by_employee_id (None | str | Unset):
     """
 
     id: str
@@ -53,12 +60,15 @@ class Skill:
     content: str
     is_built_in: bool
     active: bool
+    reach: SkillReachEnum
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     description: None | str | Unset = UNSET
     category: None | str | Unset = UNSET
+    reach_employee_id: None | str | Unset = UNSET
+    created_by_employee_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -73,6 +83,8 @@ class Skill:
         is_built_in = self.is_built_in
 
         active = self.active
+
+        reach = self.reach.value
 
         created_utc = utc_text(self.created_utc)
 
@@ -102,6 +114,18 @@ class Skill:
         else:
             category = self.category
 
+        reach_employee_id: None | str | Unset
+        if isinstance(self.reach_employee_id, Unset):
+            reach_employee_id = UNSET
+        else:
+            reach_employee_id = self.reach_employee_id
+
+        created_by_employee_id: None | str | Unset
+        if isinstance(self.created_by_employee_id, Unset):
+            created_by_employee_id = UNSET
+        else:
+            created_by_employee_id = self.created_by_employee_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -112,6 +136,7 @@ class Skill:
                 "Content": content,
                 "IsBuiltIn": is_built_in,
                 "Active": active,
+                "Reach": reach,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
             }
@@ -124,6 +149,10 @@ class Skill:
             field_dict["Description"] = description
         if category is not UNSET:
             field_dict["Category"] = category
+        if reach_employee_id is not UNSET:
+            field_dict["ReachEmployeeId"] = reach_employee_id
+        if created_by_employee_id is not UNSET:
+            field_dict["CreatedByEmployeeId"] = created_by_employee_id
 
         return field_dict
 
@@ -141,6 +170,8 @@ class Skill:
         is_built_in = d.pop("IsBuiltIn")
 
         active = d.pop("Active")
+
+        reach = SkillReachEnum(d.pop("Reach"))
 
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
@@ -182,6 +213,24 @@ class Skill:
 
         category = _parse_category(d.pop("Category", UNSET))
 
+        def _parse_reach_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        reach_employee_id = _parse_reach_employee_id(d.pop("ReachEmployeeId", UNSET))
+
+        def _parse_created_by_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        created_by_employee_id = _parse_created_by_employee_id(d.pop("CreatedByEmployeeId", UNSET))
+
         skill = cls(
             id=id,
             scope=scope,
@@ -189,12 +238,15 @@ class Skill:
             content=content,
             is_built_in=is_built_in,
             active=active,
+            reach=reach,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
             tenant_id=tenant_id,
             user_id=user_id,
             description=description,
             category=category,
+            reach_employee_id=reach_employee_id,
+            created_by_employee_id=created_by_employee_id,
         )
 
         skill.additional_properties = d

@@ -300,7 +300,7 @@ namespace Test.Shared.Suites.Services
 
                     EmployeeOverride extraOnly = new EmployeeOverride { EmployeeName = "Worker", AdditionalInstructions = "PROFILE EXTRA" };
                     string leanWithExtra = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Build, "Worker", "employee.worker", PromptVariantEnum.Lean, templateParams, templates, extraOnly).ConfigureAwait(false);
-                    AssertEqual(StageOutputContract.AppendTo(DutyEnum.Build, templates.GetEmbeddedDefault("employee.worker.lean") + "\n\nPROFILE EXTRA"), leanWithExtra, "the default template name takes the variant; profile instructions still append");
+                    AssertEqual(StageOutputContract.AppendTo(DutyEnum.Build, templates.GetEmbeddedDefault("employee.worker.lean")!.Replace(EmployeeDirectoryService.PromptPlaceholder, "") + "\n\nPROFILE EXTRA"), leanWithExtra, "the default template name takes the variant; profile instructions still append");
 
                     string linterLean = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Lint, "Linter", null, PromptVariantEnum.Lean, templateParams, templates).ConfigureAwait(false);
                     string linterCurrent = await MissionPromptBuilder.ResolveEmployeePromptAsync(DutyEnum.Lint, "Linter", null, PromptVariantEnum.Current, templateParams, templates).ConfigureAwait(false);

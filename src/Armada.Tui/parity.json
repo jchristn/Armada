@@ -1255,6 +1255,14 @@
     },
     {
       "kind": "api",
+      "key": "connectTeams",
+      "status": "implemented",
+      "tui": "ArmadaClient.Organization.ConnectTeamsAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createBacklogItem",
       "status": "implemented",
       "tui": "ArmadaClient.Objectives.CreateBacklogItemAsync",
@@ -1999,6 +2007,14 @@
     },
     {
       "kind": "api",
+      "key": "disconnectTeams",
+      "status": "implemented",
+      "tui": "ArmadaClient.Organization.DisconnectTeamsAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "discoverRuntimeLogins",
       "status": "implemented",
       "tui": "ArmadaClient.RuntimeLogins.DiscoverAsync",
@@ -2431,6 +2447,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateTeamConnections",
+      "status": "implemented",
+      "tui": "ArmadaClient.Organization.EnumerateTeamConnectionsAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateTrackedWork",
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateWorkAsync",
@@ -2535,11 +2559,27 @@
     },
     {
       "kind": "api",
+      "key": "findEmployees",
+      "status": "implemented",
+      "tui": "ArmadaClient.Directory.SearchAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getAgentAct",
       "status": "implemented",
       "tui": "ArmadaClient.AgentAudit.GetAsync",
       "workstream": "W0.2",
       "notes": "Agent audit (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getAgentCard",
+      "status": "implemented",
+      "tui": "ArmadaClient.AgentCards.GetAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
     },
     {
       "kind": "api",
@@ -2828,6 +2868,14 @@
       "tui": "ArmadaClient.Employees.GetRevisionAsync",
       "workstream": "W0.2",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeSkills",
+      "status": "implemented",
+      "tui": "ArmadaClient.Skills.GetForEmployeeAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
     },
     {
       "kind": "api",
@@ -3383,6 +3431,14 @@
     },
     {
       "kind": "api",
+      "key": "getTeamConnection",
+      "status": "implemented",
+      "tui": "ArmadaClient.Organization.GetTeamConnectionAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getTokenUsage",
       "status": "implemented",
       "tui": "ArmadaClient.TokenUsage.GetSummaryAsync",
@@ -3724,6 +3780,14 @@
       "tui": "ArmadaClient.VesselImport.ImportAsync",
       "workstream": "W0.2",
       "notes": "Vessel Import"
+    },
+    {
+      "kind": "api",
+      "key": "lintAgentCard",
+      "status": "implemented",
+      "tui": "ArmadaClient.AgentCards.LintAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
     },
     {
       "kind": "api",
@@ -4927,6 +4991,14 @@
     },
     {
       "kind": "api",
+      "key": "setEmployeeSkills",
+      "status": "implemented",
+      "tui": "ArmadaClient.Skills.SetForEmployeeAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setOfficeMember",
       "status": "implemented",
       "tui": "ArmadaClient.Executives.SetMemberAsync",
@@ -5100,6 +5172,14 @@
       "tui": "ArmadaClient.Captains.UnquarantineAsync",
       "workstream": "W0.2",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "updateAgentCard",
+      "status": "implemented",
+      "tui": "ArmadaClient.AgentCards.UpdateAsync",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections (2.0.0)"
     },
     {
       "kind": "api",

@@ -47,6 +47,8 @@ namespace Armada.Server.Mcp.Tools
         public static readonly IReadOnlyList<string> ReadTools = new List<string>
         {
             "enumerate",
+            "find_employees",
+            "get_agent_card",
             "get_captain",
             "get_dock",
             "get_employee",

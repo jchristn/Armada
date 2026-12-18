@@ -184,7 +184,7 @@ namespace Armada.Core.Services
             }
 
             // Inject the vessel's project-profile skills (best-effort) as a Skills section.
-            string skillsMarkdown = await ResolveSkillsMarkdownAsync(vessel, token).ConfigureAwait(false);
+            string skillsMarkdown = await ResolveSkillsMarkdownAsync(vessel, mission, token).ConfigureAwait(false);
             if (!String.IsNullOrWhiteSpace(skillsMarkdown))
             {
                 sections.Add(new InstructionSection("skills", "## Skills\n\n" + skillsMarkdown + "\n",
@@ -204,6 +204,7 @@ namespace Armada.Core.Services
             EmployeeOverride? employeeOverride = await ResolveEmployeeOverrideAsync(vessel, mission.EmployeeName, token).ConfigureAwait(false);
             string? employeeTemplateName = await ResolveEmployeeTemplateNameAsync(mission, token).ConfigureAwait(false);
             PromptVariantEnum promptVariant = await ResolvePromptVariantAsync(mission, captain, captainEndpoint, captainProfile, token).ConfigureAwait(false);
+            templateParams[EmployeeDirectoryService.PromptParameter] = await RenderDirectorySectionAsync(mission, promptVariant, token).ConfigureAwait(false);
             PromptTemplate? employeeTemplate = await MissionPromptBuilder.ChooseEmployeeTemplateAsync(DutyResolver.Of(mission), mission.EmployeeName, employeeTemplateName, promptVariant, _PromptTemplates, employeeOverride, token).ConfigureAwait(false);
             string? appendedHandoff = DeliverHandoff(templateParams, handoff, employeeTemplate?.Content);
             string employeePrompt = await MissionPromptBuilder.RenderEmployeePromptBodyAsync(DutyResolver.Of(mission), employeeTemplate, templateParams, _PromptTemplates, employeeOverride, token).ConfigureAwait(false);
@@ -212,6 +213,7 @@ namespace Armada.Core.Services
                 ? employeeOverride.PromptTemplateName!.Trim()
                 : !String.IsNullOrWhiteSpace(employeeTemplateName) ? employeeTemplateName!.Trim() : MissionPromptBuilder.GetEmployeeVariantTemplateName(MissionPromptBuilder.GetEmployeeTemplateName(DutyResolver.Of(mission), mission.EmployeeName), promptVariant);
             employeePrompt = _Context.WorkerEnvelopeService.EnsureWorkerEnvelopeSection(employeePrompt, mission, employeeTemplateLabel, templateParams);
+            employeePrompt = EmployeeDirectoryService.EnsurePromptSection(employeePrompt, employeeTemplate?.Content, templateParams[EmployeeDirectoryService.PromptParameter]);
             // A template a person edited keeps its text; the rule is added to the prompt that needs it.
             if (UntrustedContent.HasBlock(employeePrompt + templateParams["MissionTitle"] + templateParams["MissionDescription"]) && !UntrustedContent.HasGuidance(employeePrompt))
                 employeePrompt = employeePrompt.TrimEnd() + "\n\n" + UntrustedContent.Guidance + "\n";
@@ -993,41 +995,62 @@ namespace Armada.Core.Services
             }
         }
 
-        private async Task<string> ResolveSkillsMarkdownAsync(Vessel vessel, CancellationToken token)
+        private async Task<string> RenderDirectorySectionAsync(Mission mission, PromptVariantEnum variant, CancellationToken token)
+        {
+            try
+            {
+                return await new EmployeeDirectoryService(_Database).RenderPromptSectionAsync(mission, variant, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "colleagues section for mission " + mission.Id + " left out: " + ex.Message);
+                return String.Empty;
+            }
+        }
+
+        private async Task<string> ResolveSkillsMarkdownAsync(Vessel vessel, Mission mission, CancellationToken token)
         {
             if (vessel == null) return String.Empty;
 
             try
             {
+                // The project profile's skills, then the skills of the mission's employee (AG-3.8), each once.
+                List<Skill> chosen = new List<Skill>();
                 List<ProjectProfile> profiles = await _Database.ProjectProfiles.EnumerateAllAsync(
                     new ProjectProfileQuery { TenantId = vessel.TenantId, Active = true, MaxResults = 1000 },
                     token).ConfigureAwait(false);
-                if (profiles.Count == 0) return String.Empty;
-
-                ProjectProfile? profile = ProjectProfileService.SelectForVessel(profiles, vessel);
-                if (profile == null || profile.Skills == null || profile.Skills.Count == 0) return String.Empty;
-
-                List<Skill> skills = await _Database.Skills.EnumerateAllAsync(
-                    new SkillQuery { TenantId = vessel.TenantId, Active = true, MaxResults = 1000 },
-                    token).ConfigureAwait(false);
-                if (skills.Count == 0) return String.Empty;
-
-                Dictionary<string, Skill> byId = new Dictionary<string, Skill>(StringComparer.Ordinal);
-                Dictionary<string, Skill> byName = new Dictionary<string, Skill>(StringComparer.OrdinalIgnoreCase);
-                foreach (Skill skill in skills)
+                ProjectProfile? profile = profiles.Count == 0 ? null : ProjectProfileService.SelectForVessel(profiles, vessel);
+                if (profile != null && profile.Skills != null && profile.Skills.Count > 0)
                 {
-                    byId[skill.Id] = skill;
-                    if (!String.IsNullOrWhiteSpace(skill.Name)) byName[skill.Name.Trim()] = skill;
+                    List<Skill> skills = await _Database.Skills.EnumerateAllAsync(
+                        new SkillQuery { TenantId = vessel.TenantId, Active = true, MaxResults = 1000 },
+                        token).ConfigureAwait(false);
+                    Dictionary<string, Skill> byId = new Dictionary<string, Skill>(StringComparer.Ordinal);
+                    Dictionary<string, Skill> byName = new Dictionary<string, Skill>(StringComparer.OrdinalIgnoreCase);
+                    foreach (Skill skill in skills)
+                    {
+                        byId[skill.Id] = skill;
+                        if (!String.IsNullOrWhiteSpace(skill.Name)) byName[skill.Name.Trim()] = skill;
+                    }
+
+                    foreach (string reference in profile.Skills)
+                    {
+                        if (String.IsNullOrWhiteSpace(reference)) continue;
+                        Skill? resolved = null;
+                        if (byId.TryGetValue(reference.Trim(), out Skill? byIdMatch)) resolved = byIdMatch;
+                        else if (byName.TryGetValue(reference.Trim(), out Skill? byNameMatch)) resolved = byNameMatch;
+                        if (resolved != null) chosen.Add(resolved);
+                    }
                 }
 
+                Employee? employee = String.IsNullOrEmpty(mission.EmployeeId) ? null : await _Database.Employees.ReadAsync(mission.EmployeeId, token).ConfigureAwait(false);
+                if (employee != null) chosen.AddRange(await new EmployeeSkillService(_Database).EffectiveAsync(employee, token).ConfigureAwait(false));
+
                 List<string> blocks = new List<string>();
-                foreach (string reference in profile.Skills)
+                HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (Skill resolved in chosen)
                 {
-                    if (String.IsNullOrWhiteSpace(reference)) continue;
-                    Skill? resolved = null;
-                    if (byId.TryGetValue(reference.Trim(), out Skill? byIdMatch)) resolved = byIdMatch;
-                    else if (byName.TryGetValue(reference.Trim(), out Skill? byNameMatch)) resolved = byNameMatch;
-                    if (resolved == null || String.IsNullOrWhiteSpace(resolved.Content)) continue;
+                    if (!seen.Add(resolved.Id) || String.IsNullOrWhiteSpace(resolved.Content)) continue;
                     blocks.Add("### " + resolved.Name + "\n\n" + resolved.Content.Trim());
                 }
 

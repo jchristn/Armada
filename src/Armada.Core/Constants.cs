@@ -833,6 +833,11 @@ namespace Armada.Core
         public static readonly string AgentTaskEventIdPrefix = "tke_";
 
         /// <summary>
+        /// ID prefix for team connections (AG-3.11).
+        /// </summary>
+        public static readonly string TeamConnectionIdPrefix = "tcn_";
+
+        /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.
         /// </summary>
         public const string IdempotencyKeyHeader = "Idempotency-Key";

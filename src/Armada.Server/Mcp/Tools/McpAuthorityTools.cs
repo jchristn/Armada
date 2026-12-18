@@ -94,7 +94,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("whoami",
-                "Say who you are in Armada: your definition as an employee, your place in the organization, what you may do without asking with its limits, and the work this run belongs to. Needs no authority.",
+                "Say who you are in Armada: your definition as an employee, your place in the organization (your managers and direct reports, each with how to reach it), your skills, what you may do without asking with its limits, and the work this run belongs to. Needs no authority. To find anyone else, use find_employees.",
                 new { type = "object", properties = new { } },
                 async args => decisions == null ? Offline() : Result(await decisions.Delegation.WhoAmIAsync(McpToolHelpers.ResolveCallerContext(), McpToolHelpers.CallToken).ConfigureAwait(false)));
 

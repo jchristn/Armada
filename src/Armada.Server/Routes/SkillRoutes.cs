@@ -9,6 +9,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver.Core.OpenApi;
     using Armada.Core.Database;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Server.OpenApi;
 
@@ -18,6 +19,8 @@ namespace Armada.Server.Routes
     public class SkillRoutes
     {
         private readonly DatabaseDriver _database;
+        private readonly SkillService _skills;
+        private readonly EmployeeSkillService _employeeSkills;
         private readonly JsonSerializerOptions _jsonOptions;
         private static readonly JsonSerializerOptions _bodyJsonOptions = new JsonSerializerOptions
         {
@@ -33,6 +36,8 @@ namespace Armada.Server.Routes
         {
             _database = database ?? throw new ArgumentNullException(nameof(database));
             _jsonOptions = jsonOptions ?? throw new ArgumentNullException(nameof(jsonOptions));
+            _skills = new SkillService(_database);
+            _employeeSkills = new EmployeeSkillService(_database);
         }
 
         /// <summary>
@@ -94,27 +99,21 @@ namespace Armada.Server.Routes
 
                 Skill skill = JsonSerializer.Deserialize<Skill>(req.Http.Request.DataAsString, _bodyJsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Skill.");
-                skill.TenantId = ctx.IsAdmin ? (NormalizeEmpty(skill.TenantId) ?? ctx.TenantId) : ctx.TenantId;
-                skill.UserId = ctx.UserId;
-                // Regular users may create their own user-specific skills; admins may create tenant-wide.
-                skill.Scope = ScopedVisibility.ResolveCreateScope(ctx, skill.Scope);
-
-                if (String.IsNullOrWhiteSpace(skill.Name))
+                return await MappedAsync(req, async () =>
                 {
-                    req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Name is required" };
-                }
-
-                Skill created = await _database.Skills.CreateAsync(skill).ConfigureAwait(false);
-                req.Http.Response.StatusCode = 201;
-                return created;
+                    Skill created = await _skills.CreateAsync(ctx, skill, req.Http.Token).ConfigureAwait(false);
+                    req.Http.Response.StatusCode = 201;
+                    return created;
+                }).ConfigureAwait(false);
             },
             api => api
                 .WithTag("Skills")
                 .WithSummary("Create a skill")
+                .WithDescription("Creates a skill. Reach says who has it without attaching it: Tenant (the default, as before), Subtree (ReachEmployeeId and every employee below it) or Employee (ReachEmployeeId alone). Regular users create their own user-specific skills; admins create tenant-wide ones. An employee's run writes skills for employees below it only, with reach Subtree or Employee.")
                 .WithRequestBody(OpenApiJson.BodyFor<Skill>("Skill", true))
                 .WithResponse(201, OpenApiJson.For<Skill>("Created skill"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed")));
 
             app.Get("/api/v1/skills/{id}", async (ApiRequest req) =>
             {
@@ -141,30 +140,9 @@ namespace Armada.Server.Routes
                 AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
                 if (ctx == null) return BuildAuthError(req);
 
-                Skill? existing = await _database.Skills.ReadAsync(req.Parameters["id"], BuildScopedReadQuery(ctx)).ConfigureAwait(false);
-                if (existing == null)
-                {
-                    req.Http.Response.StatusCode = 404;
-                    return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Skill not found" };
-                }
-                if (!ScopedVisibility.CanEdit(ctx, existing.Scope, existing.TenantId, existing.UserId))
-                {
-                    req.Http.Response.StatusCode = 403;
-                    return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "You may only modify your own skills; a tenant-wide skill requires a tenant admin." };
-                }
-
                 Skill incoming = JsonSerializer.Deserialize<Skill>(req.Http.Request.DataAsString, _bodyJsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Skill.");
-                existing.Name = incoming.Name;
-                existing.Description = NormalizeEmpty(incoming.Description);
-                existing.Category = NormalizeEmpty(incoming.Category);
-                existing.Content = incoming.Content ?? String.Empty;
-                existing.Active = incoming.Active;
-                if (ctx.IsAdmin || ctx.IsTenantAdmin) existing.Scope = incoming.Scope;
-                existing.LastUpdateUtc = DateTime.UtcNow;
-
-                Skill updated = await _database.Skills.UpdateAsync(existing).ConfigureAwait(false);
-                return updated;
+                return await MappedAsync(req, async () => await _skills.UpdateAsync(ctx, req.Parameters["id"], incoming, req.Http.Token).ConfigureAwait(false)).ConfigureAwait(false);
             },
             api => api
                 .WithTag("Skills")
@@ -179,28 +157,66 @@ namespace Armada.Server.Routes
                 AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
                 if (ctx == null) return BuildAuthError(req);
 
-                Skill? existing = await _database.Skills.ReadAsync(req.Parameters["id"], BuildScopedReadQuery(ctx)).ConfigureAwait(false);
-                if (existing == null)
+                return await MappedAsync(req, async () =>
                 {
-                    req.Http.Response.StatusCode = 404;
-                    return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Skill not found" };
-                }
-                if (!ScopedVisibility.CanEdit(ctx, existing.Scope, existing.TenantId, existing.UserId))
-                {
-                    req.Http.Response.StatusCode = 403;
-                    return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "You may only delete your own skills; a tenant-wide skill requires a tenant admin." };
-                }
-
-                await _database.Skills.DeleteAsync(existing.Id, BuildScopedReadQuery(ctx)).ConfigureAwait(false);
-                req.Http.Response.StatusCode = 204;
-                return null;
+                    await _skills.DeleteAsync(ctx, req.Parameters["id"], req.Http.Token).ConfigureAwait(false);
+                    req.Http.Response.StatusCode = 204;
+                    return null;
+                }).ConfigureAwait(false);
             },
             api => api
                 .WithTag("Skills")
                 .WithSummary("Delete a skill")
+                .WithDescription("Deletes a skill and takes it off every employee it is attached to.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Skill ID (skl_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+
+            app.Get("/api/v1/employees/{id}/skills", async (ApiRequest req) =>
+            {
+                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
+                if (ctx == null) return BuildAuthError(req);
+                return await MappedAsync(req, async () => await _employeeSkills.ReadAsync(ctx, req.Parameters["id"], req.Http.Token).ConfigureAwait(false)).ConfigureAwait(false);
+            },
+            api => api
+                .WithTag("Skills")
+                .WithSummary("Get the skills of an employee")
+                .WithDescription("The skills attached to an employee, and the skills whose reach (Subtree or Employee) takes them to it. Both reach its prompt beside the project profile's skills, and its Agent Card.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Employee ID (emp_ prefix)"))
+                .WithResponse(200, OpenApiJson.For<EmployeeSkills>("The employee's skills"))
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+
+            app.Put("/api/v1/employees/{id}/skills", async (ApiRequest req) =>
+            {
+                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
+                if (ctx == null) return BuildAuthError(req);
+                EmployeeSkillsRequest body = String.IsNullOrWhiteSpace(req.Http.Request.DataAsString)
+                    ? throw new ArgumentException("A JSON body with Skills (skill IDs or names) is required.")
+                    : JsonSerializer.Deserialize<EmployeeSkillsRequest>(req.Http.Request.DataAsString, _bodyJsonOptions) ?? new EmployeeSkillsRequest();
+                return await MappedAsync(req, async () => await _employeeSkills.SetAsync(ctx, req.Parameters["id"], body, req.Http.Token).ConfigureAwait(false)).ConfigureAwait(false);
+            },
+            api => api
+                .WithTag("Skills")
+                .WithSummary("Set the skills of an employee")
+                .WithDescription("Replaces the skills attached to an employee with the ones named (IDs or names, at most 64). An empty list takes them all off. A person who may edit the employee sets them, and so does the run of an employee above it.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Employee ID (emp_ prefix)"))
+                .WithRequestBody(OpenApiJson.BodyFor<EmployeeSkillsRequest>("Skills to attach", true))
+                .WithResponse(200, OpenApiJson.For<EmployeeSkills>("The employee's skills"))
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed"))
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+        }
+
+        private static async Task<object?> MappedAsync(ApiRequest req, Func<Task<object?>> body)
+        {
+            try
+            {
+                return await body().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
+            {
+                return RouteErrorMapper.ToResponse(req, ex, 409);
+            }
         }
 
         private static ApiErrorResponse BuildAuthError(ApiRequest req)

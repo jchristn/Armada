@@ -1249,6 +1249,14 @@
     },
     {
       "kind": "api",
+      "key": "connectTeams",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "createBacklogItem",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1993,6 +2001,14 @@
     },
     {
       "kind": "api",
+      "key": "disconnectTeams",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "discoverRuntimeLogins",
       "status": "implemented",
       "surface": "command:armada.runtimeLogin.discover",
@@ -2425,6 +2441,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateTeamConnections",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "enumerateTrackedWork",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -2529,11 +2553,27 @@
     },
     {
       "kind": "api",
+      "key": "findEmployees",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "getAgentAct",
       "status": "planned",
       "surface": "",
       "milestone": "",
       "notes": "Agent audit (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getAgentCard",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
     },
     {
       "kind": "api",
@@ -2822,6 +2862,14 @@
       "surface": "command:armada.employee.actions",
       "milestone": "V5",
       "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeSkills",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
     },
     {
       "kind": "api",
@@ -3377,6 +3425,14 @@
     },
     {
       "kind": "api",
+      "key": "getTeamConnection",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "getTokenUsage",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3718,6 +3774,14 @@
       "surface": "command:armada.vessel.import",
       "milestone": "",
       "notes": "Vessel Import"
+    },
+    {
+      "kind": "api",
+      "key": "lintAgentCard",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
     },
     {
       "kind": "api",
@@ -4921,6 +4985,14 @@
     },
     {
       "kind": "api",
+      "key": "setEmployeeSkills",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "setOfficeMember",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5070,6 +5142,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Captains"
+    },
+    {
+      "kind": "api",
+      "key": "updateAgentCard",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
     },
     {
       "kind": "api",

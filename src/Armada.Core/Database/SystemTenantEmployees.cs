@@ -101,6 +101,37 @@ namespace Armada.Core.Database
             }
         }
 
+        /// <summary>
+        /// Give every employee of ten_system whose handle default already has the first free handle from its name, so that it
+        /// can move. Only a store that has handles (migration 218 and later) has anything to do.
+        /// </summary>
+        /// <param name="context">Connection, open transaction and provider.</param>
+        /// <param name="layout">Tables and columns.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        internal async Task FreeHandlesAsync(SchemaStepContext context, SystemTenantLayout layout, CancellationToken token)
+        {
+            if (!layout.Has("employees", "handle")) return;
+            string from = SystemTenantMoveStep.FromLiteral;
+            string to = SystemTenantMoveStep.ToLiteral;
+            List<string[]> taken = await context.QueryAsync("SELECT handle FROM employees WHERE handle IS NOT NULL AND tenant_id IN (" + from + ", " + to + ")",
+                reader => new[] { Text(reader[0]) }, token).ConfigureAwait(false);
+            HashSet<string> used = new HashSet<string>(taken.Select(row => row[0]), StringComparer.Ordinal);
+            List<string[]> clashes = await context.QueryAsync("SELECT s.id, s.name FROM employees s WHERE s.tenant_id = " + from + " AND s.handle IS NOT NULL "
+                + "AND EXISTS (SELECT 1 FROM employees d WHERE d.tenant_id = " + to + " AND d.handle = s.handle) ORDER BY s.id",
+                reader => new[] { Text(reader[0]), Text(reader[1]) }, token).ConfigureAwait(false);
+            foreach (string[] clash in clashes)
+            {
+                string handle = Armada.Core.Services.EmployeeHandles.FirstFree(Armada.Core.Services.EmployeeHandles.FromName(clash[1]), used);
+                used.Add(handle);
+                await context.ExecuteAsync("UPDATE employees SET handle = @handle WHERE id = @id", command =>
+                {
+                    SchemaStepContext.Add(command, "@handle", handle);
+                    SchemaStepContext.Add(command, "@id", clash[0]);
+                }, token).ConfigureAwait(false);
+            }
+        }
+
         #endregion
 
         #region Private-Methods

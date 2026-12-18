@@ -346,6 +346,7 @@ namespace Armada.Server
             new LineageRoutes(_Components.Lineages, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new AgentTaskRoutes(_Components.AgentTasks, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new FreezeRoutes(_Components.Freezes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new DirectoryRoutes(_Components.Directory, _Components.AgentCards, _Components.TeamConnections, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             // The agent audit
             new AgentAuditRoutes(_Components.AgentAudit, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             // Authority of employees, and the approvals lent to tokens

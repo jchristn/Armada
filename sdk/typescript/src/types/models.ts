@@ -1694,6 +1694,12 @@ export interface Skill {
   content: string;
   isBuiltIn: boolean;
   active: boolean;
+  /** Who has it without attaching it: everyone in the tenant, a subtree, or one employee (2.0.0). */
+  reach?: SkillReach;
+  /** The employee a Subtree or Employee skill reaches. */
+  reachEmployeeId?: string | null;
+  /** The employee whose run wrote it, if one did. */
+  createdByEmployeeId?: string | null;
   createdUtc: string;
   lastUpdateUtc: string;
 }
@@ -3478,6 +3484,8 @@ export interface ExecutiveTurnSettings {
 export interface Employee extends EmployeeDefinition {
   id: string;
   tenantId: string | null;
+  /** Unique in the tenant and kept through a rename; the last part of its A2A address (2.0.0). */
+  handle?: string | null;
   userId: string | null;
   scope: ScopeEnum;
   name: string;
@@ -7140,4 +7148,135 @@ export interface FreezeQuery extends PageParams {
   scope?: FreezeScope | null;
   scopeId?: string | null;
   placedBy?: FreezePlacer | null;
+}
+
+// ==================== Directory, Agent Cards, skills and team connections (2.0.0) ====================
+export type SkillReach = 'Tenant' | 'Subtree' | 'Employee';
+export type DirectoryReachKind = 'Self' | 'Direct' | 'ThroughManager' | 'Unreachable';
+export type DirectoryLine = 'Manager' | 'Report' | 'TeamConnection' | 'Shared';
+export type AgentCardLintCode = 'MissingDescription' | 'SkillWithoutExample' | 'OverSizeLimit' | 'NoSkills';
+
+/** How the searching employee reaches a directory entry. */
+export interface DirectoryReach {
+  kind: DirectoryReachKind;
+  line?: DirectoryLine | null;
+  viaEmployeeId?: string | null;
+  viaEmployeeName?: string | null;
+  teamConnectionId?: string | null;
+  text: string;
+}
+
+/** One employee found in the directory. */
+export interface DirectoryEntry {
+  employeeId: string;
+  name: string;
+  handle: string | null;
+  title: string | null;
+  /** Set when the entry is read in full (chain, subtree, connected or shared employees, and people). */
+  description: string | null;
+  duties: Duty[];
+  skills: string[];
+  tags: string[];
+  shared: boolean;
+  hasOffice: boolean;
+  managerEmployeeId: string | null;
+  managerName: string | null;
+  full: boolean;
+  /** Null for a person who names no employee to search from. */
+  reach: DirectoryReach | null;
+}
+
+/** Filters of the directory. */
+export interface DirectorySearchQuery extends PageParams {
+  duty?: Duty | null;
+  /** Skill ID or name. */
+  skill?: string | null;
+  /** A duty or a skill category, lowercase. */
+  tag?: string | null;
+  /** Words that must all appear in the name, handle, title or description. */
+  text?: string | null;
+  /** For a person: the employee to measure reach from. */
+  from?: string | null;
+}
+
+export interface AgentCardInterface { url: string; protocolBinding: string; protocolVersion: string }
+export interface AgentCardProvider { organization: string; url: string }
+export interface AgentCardCapabilities { streaming: boolean; pushNotifications: boolean; extendedAgentCard: boolean }
+export interface AgentCardSkill { id: string; name: string; description: string; tags: string[]; examples?: string[] | null }
+
+/** An A2A 1.0 Agent Card, as Armada generates it for an employee. */
+export interface AgentCard {
+  name: string;
+  description: string;
+  supportedInterfaces: AgentCardInterface[];
+  provider?: AgentCardProvider | null;
+  version: string;
+  documentationUrl?: string | null;
+  capabilities: AgentCardCapabilities;
+  defaultInputModes: string[];
+  defaultOutputModes: string[];
+  skills: AgentCardSkill[];
+  iconUrl?: string | null;
+}
+
+export interface AgentCardSkillOverride {
+  id: string;
+  name?: string | null;
+  description?: string | null;
+  tags?: string[] | null;
+  examples?: string[] | null;
+  hidden?: boolean;
+}
+
+/** What a person or a manager wrote over a generated card. */
+export interface AgentCardOverrides {
+  description?: string | null;
+  documentationUrl?: string | null;
+  iconUrl?: string | null;
+  providerOrganization?: string | null;
+  providerUrl?: string | null;
+  defaultInputModes?: string[] | null;
+  defaultOutputModes?: string[] | null;
+  skills?: AgentCardSkillOverride[];
+}
+
+export interface AgentCardLintFinding { code: AgentCardLintCode; field: string | null; message: string }
+export interface AgentCardLint { passed: boolean; sizeBytes: number; limitBytes: number; findings: AgentCardLintFinding[] }
+
+/** An employee's card with its overrides and lint. */
+export interface AgentCardDetail {
+  employeeId: string;
+  handle: string;
+  exposure: string;
+  revisionNumber: number | null;
+  card: AgentCard;
+  overrides: AgentCardOverrides;
+  lint: AgentCardLint;
+}
+
+/** The skills an employee has: attached ones, and those whose reach takes them to it. */
+export interface EmployeeSkills { employeeId: string; attached: Skill[]; reaching: Skill[] }
+
+/** A line between two teams, the subtrees under two employees. */
+export interface TeamConnection {
+  id: string;
+  tenantId: string | null;
+  firstEmployeeId: string;
+  firstEmployeeName?: string | null;
+  secondEmployeeId: string;
+  secondEmployeeName?: string | null;
+  reason: string | null;
+  createdByUserId: string | null;
+  createdByEmployeeId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+export interface TeamConnectionRequest { firstEmployeeId: string; secondEmployeeId: string; reason?: string | null }
+
+export interface TeamConnectionQuery extends PageParams {
+  /** Only connections that reach this employee. */
+  employeeId?: string | null;
+  createdAfter?: string | null;
+  createdBefore?: string | null;
 }

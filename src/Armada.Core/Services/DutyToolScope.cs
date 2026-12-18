@@ -37,15 +37,17 @@ namespace Armada.Core.Services
         public const int ArmadaToolSchemaTokens = 200;
 
         /// <summary>
-        /// Tools every employee is shown: the stage's handoff artifact, the memory search, the mission's own status, and the
-        /// vessel model-context update the instructions ask for.
+        /// Tools every employee is shown: the stage's handoff artifact, the memory search, the mission's own status, the
+        /// vessel model-context update the instructions ask for, and the directory with its Agent Cards (AG-3.9).
         /// </summary>
         public static readonly IReadOnlyList<string> CommonTools = new List<string>
         {
             "get_handoff_artifact",
             "search_memory",
             "mission_status",
-            "update_vessel_context"
+            "update_vessel_context",
+            "find_employees",
+            "get_agent_card"
         };
 
         #endregion

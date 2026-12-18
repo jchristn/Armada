@@ -103,7 +103,7 @@ namespace Armada.Server.Mcp
         public string? RootLineageId { get; set; }
 
         /// <summary>
-        /// Employee whose revisions to list (employee_revisions).
+        /// Employee whose revisions to list (employee_revisions), or whose team connections (team_connections).
         /// </summary>
         public string? EmployeeId { get; set; }
 

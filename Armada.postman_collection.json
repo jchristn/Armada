@@ -569,6 +569,14 @@
         {
             "key": "enrollmentCode",
             "value": ""
+        },
+        {
+            "key": "teamConnectionId",
+            "value": ""
+        },
+        {
+            "key": "otherEmployeeId",
+            "value": ""
         }
     ],
     "item": [
@@ -23901,6 +23909,274 @@
                             "body": "{\n  \"StartedUtc\": \"2026-11-26T10:00:00Z\",\n  \"FinishedUtc\": \"2026-11-26T12:00:00Z\",\n  \"ArmadaVersion\": \"2.0.0\",\n  \"Packs\": [\n    \"csharp\"\n  ],\n  \"Pipelines\": [\n    {\n      \"Pipeline\": \"Gate-A\",\n      \"RunId\": \"bat_mvq0z9y8x7w6v5u4t3s2r1q0\",\n      \"Status\": \"Completed\",\n      \"Passed\": 99,\n      \"Failed\": 1,\n      \"CouldNotRun\": 0,\n      \"PendingEvaluation\": 0\n    }\n  ],\n  \"Measures\": [\n    {\n      \"Id\": \"G1\",\n      \"Name\": \"Completion rate\",\n      \"Value\": \"99%\",\n      \"Threshold\": \">= 95%\",\n      \"Status\": \"Pass\",\n      \"Detail\": \"99 of 100\"\n    }\n  ],\n  \"Passed\": true,\n  \"Id\": \"gate-20261126-120001000\",\n  \"UploadedUtc\": \"2026-11-26T12:00:01Z\"\n}"
                         }
                     ]
+                }
+            ]
+        },
+        {
+            "name": "Directory and cards",
+            "description": "Find employees by duty, skill, tag or words, read and override their Agent Cards, attach skills to them, and connect teams (AG-3.8 to AG-3.11).",
+            "item": [
+                {
+                    "name": "Search Directory",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/directory?duty=Judge&maxResults=25",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "directory"
+                            ],
+                            "query": [
+                                {
+                                    "key": "duty",
+                                    "value": "Judge"
+                                },
+                                {
+                                    "key": "maxResults",
+                                    "value": "25"
+                                }
+                            ]
+                        },
+                        "description": "Employees found by duty, skill, tag or words, each with how to reach it. A person may name an employee in from to see reach from it."
+                    }
+                },
+                {
+                    "name": "Get Agent Card",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/agent-card",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "agent-card"
+                            ]
+                        },
+                        "description": "The A2A Agent Card generated from the employee's active revision, with its overrides and lint."
+                    }
+                },
+                {
+                    "name": "Update Agent Card",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/agent-card",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "agent-card"
+                            ]
+                        },
+                        "description": "Replaces what is written over the generated card. An empty body restores it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Description\": \"Reviews payment changes\",\n    \"Skills\": [\n        {\n            \"Id\": \"duty-judge\",\n            \"Examples\": [\n                \"Review the retry change\"\n            ]\n        }\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Lint Agent Card",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/agent-card/lint",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "agent-card",
+                                "lint"
+                            ]
+                        },
+                        "description": "What the card lacks: a description, examples, skills, or room."
+                    }
+                },
+                {
+                    "name": "Get Employee Skills",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/skills",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "skills"
+                            ]
+                        },
+                        "description": "The skills attached to an employee and those whose reach takes them to it."
+                    }
+                },
+                {
+                    "name": "Set Employee Skills",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/skills",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "skills"
+                            ]
+                        },
+                        "description": "Replaces the skills attached to an employee, by ID or name.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Skills\": [\n        \"{{skillId}}\"\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Connect Teams",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/team-connections",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "team-connections"
+                            ]
+                        },
+                        "description": "Joins the teams under two employees so that their employees reach each other. Saves teamConnectionId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"FirstEmployeeId\": \"{{employeeId}}\",\n    \"SecondEmployeeId\": \"{{otherEmployeeId}}\",\n    \"Reason\": \"Shared billing work\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('teamConnectionId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Team Connections",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/team-connections/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "team-connections",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the tenant's team connections, newest first.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Team Connection",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/team-connections/{{teamConnectionId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "team-connections",
+                                "{{teamConnectionId}}"
+                            ]
+                        },
+                        "description": "One team connection."
+                    }
+                },
+                {
+                    "name": "Disconnect Teams",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/team-connections/{{teamConnectionId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "team-connections",
+                                "{{teamConnectionId}}"
+                            ]
+                        },
+                        "description": "Removes a team connection."
+                    }
                 }
             ]
         }

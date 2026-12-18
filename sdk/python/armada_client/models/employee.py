@@ -46,6 +46,7 @@ _WIRE_NAMES = camel_names(
     "CreatedUtc",
     "LastUpdateUtc",
     "TenantId",
+    "Handle",
     "UserId",
     "Title",
     "Description",
@@ -86,6 +87,7 @@ class Employee:
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
         tenant_id (None | str | Unset):
+        handle (None | str | Unset):
         user_id (None | str | Unset):
         title (None | str | Unset):
         description (None | str | Unset):
@@ -121,6 +123,7 @@ class Employee:
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
+    handle: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     title: None | str | Unset = UNSET
     description: None | str | Unset = UNSET
@@ -189,6 +192,12 @@ class Employee:
             tenant_id = UNSET
         else:
             tenant_id = self.tenant_id
+
+        handle: None | str | Unset
+        if isinstance(self.handle, Unset):
+            handle = UNSET
+        else:
+            handle = self.handle
 
         user_id: None | str | Unset
         if isinstance(self.user_id, Unset):
@@ -313,6 +322,8 @@ class Employee:
         )
         if tenant_id is not UNSET:
             field_dict["TenantId"] = tenant_id
+        if handle is not UNSET:
+            field_dict["Handle"] = handle
         if user_id is not UNSET:
             field_dict["UserId"] = user_id
         if title is not UNSET:
@@ -409,6 +420,15 @@ class Employee:
             return cast(None | str | Unset, data)
 
         tenant_id = _parse_tenant_id(d.pop("TenantId", UNSET))
+
+        def _parse_handle(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        handle = _parse_handle(d.pop("Handle", UNSET))
 
         def _parse_user_id(data: object) -> None | str | Unset:
             if data is None:
@@ -596,6 +616,7 @@ class Employee:
             created_utc=created_utc,
             last_update_utc=last_update_utc,
             tenant_id=tenant_id,
+            handle=handle,
             user_id=user_id,
             title=title,
             description=description,

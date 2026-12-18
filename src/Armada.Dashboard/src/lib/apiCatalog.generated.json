@@ -2,6 +2,30 @@
  "contractVersion": "2.0",
  "routes": [
   {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/agent-card",
+   "summary": "Get an employee's Agent Card",
+   "tag": "Agent Cards",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employees/{id}/agent-card",
+   "summary": "Override an employee's Agent Card",
+   "tag": "Agent Cards",
+   "requestType": "AgentCardOverrides",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/agent-card/lint",
+   "summary": "Lint an employee's Agent Card",
+   "tag": "Agent Cards",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "post",
    "path": "/api/v1/agent-tasks/enumerate",
    "summary": "Enumerate agent tasks",
@@ -1432,6 +1456,14 @@
    "tag": "Deployments",
    "requestType": "",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/directory",
+   "summary": "Search the directory",
+   "tag": "Directory",
+   "requestType": "",
+   "auth": "Authenticated"
   },
   {
    "method": "get",
@@ -3971,6 +4003,22 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/employees/{id}/skills",
+   "summary": "Get the skills of an employee",
+   "tag": "Skills",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employees/{id}/skills",
+   "summary": "Set the skills of an employee",
+   "tag": "Skills",
+   "requestType": "EmployeeSkillsRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/skills",
    "summary": "List skills",
    "tag": "Skills",
@@ -4184,6 +4232,38 @@
    "tag": "SyntheticActivity",
    "requestType": "SyntheticActivityRequest",
    "auth": "AdminOnly"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/team-connections",
+   "summary": "Connect two teams",
+   "tag": "Team Connections",
+   "requestType": "TeamConnectionRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/team-connections/enumerate",
+   "summary": "Enumerate team connections",
+   "tag": "Team Connections",
+   "requestType": "TeamConnectionEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/team-connections/{id}",
+   "summary": "Disconnect two teams",
+   "tag": "Team Connections",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/team-connections/{id}",
+   "summary": "Get a team connection",
+   "tag": "Team Connections",
+   "requestType": "",
+   "auth": "Authenticated"
   },
   {
    "method": "get",

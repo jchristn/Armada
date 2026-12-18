@@ -116,6 +116,7 @@ namespace Armada.Server.Mcp
                 Type("lineages", Names(dates, "status", "rootKind", "rootEmployeeId", "rootLineageId"), "lineage"),
                 Type("agent_tasks", Names(dates, "status", "employeeId", "voyageId", "missionId", "objectiveId"), "agent_task"),
                 Type("freezes", Names(dates, "status", "scope", "scopeId", "placedBy"), "freeze"),
+                Type("team_connections", Names(dates, "employeeId"), "team_connection", "connections"),
                 Type("memories", Names(dates, "search", "vesselId", "voyageId", "missionId"), "memory"),
                 Type("prompt_templates", Names(dates, "includeDescription"), "prompt_template", "templates", "template"),
                 Type("pipelines", dates, "pipeline"),

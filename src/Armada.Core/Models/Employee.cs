@@ -34,6 +34,13 @@ namespace Armada.Core.Models
         public string? TenantId { get; set; } = null;
 
         /// <summary>
+        /// Short name, unique in the tenant and kept through a rename (AG-3.10): lowercase letters, digits and hyphens. The
+        /// Agent Card's address, the CLI and any tool named for the employee use it. Given from the name when it is stored
+        /// without one.
+        /// </summary>
+        public string? Handle { get; set; } = null;
+
+        /// <summary>
         /// User the employee belongs to. When <see cref="Scope"/> is UserSpecific, only this user and admins see it.
         /// </summary>
         public string? UserId { get; set; } = null;

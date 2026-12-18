@@ -369,6 +369,15 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));
             list.Add(Call("Lineages and freezes", "unfreeze", "POST", "/freezes/{id}/release"));
 
+            // Directory, Agent Cards and team connections
+            list.Add(Call("Directory and cards", "find_employees", "GET", "/directory"));
+            list.Add(Call("Directory and cards", "get_agent_card", "GET", "/employees/{id}/agent-card"));
+            list.Add(Call("Directory and cards", "update_agent_card", "PUT", "/employees/{id}/agent-card"));
+            list.Add(Call("Directory and cards", "lint_agent_card", "GET", "/employees/{id}/agent-card/lint"));
+            list.Add(Call("Directory and cards", "connect_teams", "POST", "/team-connections"));
+            list.Add(Call("Directory and cards", "get_team_connection", "GET", "/team-connections/{id}"));
+            list.Add(Call("Directory and cards", "disconnect_teams", "DELETE", "/team-connections/{id}"));
+
             // Prompt templates and pipelines
             list.Add(List("Prompt templates and pipelines", "list_prompt_templates", "/prompt-templates/enumerate"));
             list.Add(Call("Prompt templates and pipelines", "get_prompt_template", "GET", "/prompt-templates/{name}"));
@@ -413,6 +422,8 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Playbooks, profiles, skills and memories", "create_skill", "POST", "/skills"));
             list.Add(Call("Playbooks, profiles, skills and memories", "update_skill", "PUT", "/skills/{id}"));
             list.Add(Call("Playbooks, profiles, skills and memories", "delete_skill", "DELETE", "/skills/{id}"));
+            list.Add(Call("Playbooks, profiles, skills and memories", "get_employee_skills", "GET", "/employees/{id}/skills"));
+            list.Add(Call("Playbooks, profiles, skills and memories", "set_employee_skills", "PUT", "/employees/{id}/skills"));
             list.Add(Call("Playbooks, profiles, skills and memories", "get_memory", "GET", "/memories/{id}"));
             list.Add(Call("Playbooks, profiles, skills and memories", "create_memory", "POST", "/memories"));
             list.Add(Call("Playbooks, profiles, skills and memories", "update_memory", "PUT", "/memories/{id}"));
@@ -651,6 +662,7 @@ namespace Armada.Server.WebSocket
                 Type("lineages", "/lineages/enumerate", "lineage"),
                 Type("agent_tasks", "/agent-tasks/enumerate", "agent_task"),
                 Type("freezes", "/freezes/enumerate", "freeze"),
+                Type("team_connections", "/team-connections/enumerate", "team_connection", "connections"),
                 Type("agent_audit", "/audit/agents/enumerate"),
                 Type("prompt_templates", "/prompt-templates/enumerate", "prompt_template", "templates", "template"),
                 Type("pipelines", "/pipelines/enumerate", "pipeline"),

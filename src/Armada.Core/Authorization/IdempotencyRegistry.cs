@@ -148,6 +148,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/runbooks/{id}/executions");
             Stores("POST /api/v1/signals");
             Stores("POST /api/v1/skills");
+            Stores("POST /api/v1/team-connections");
             None("POST /api/v1/server/stop", "It stops or replaces the Admiral, which could then not answer a repeat.");
             None("POST /api/v1/server/restart", "It stops or replaces the Admiral, which could then not answer a repeat.");
             None("POST /api/v1/server/rebuild", "It stops or replaces the Admiral, which could then not answer a repeat.");
@@ -257,6 +258,8 @@ namespace Armada.Core.Authorization
             Stores("create_playbook");
             Stores("create_workflow_profile");
             Stores("create_employee");
+            Stores("create_skill");
+            Stores("connect_teams");
             Stores("create_pipeline");
             Stores("create_prompt_template");
             Stores("reset_prompt_template");

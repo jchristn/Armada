@@ -9,6 +9,7 @@ namespace Armada.Core.Database
     using Armada.Core.Database.BlackBox;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// The rows of an employee (employees and its duty, priority and rung tables), shared by both providers. Stateless and
@@ -23,11 +24,11 @@ namespace Armada.Core.Database
             + "priority_exhaustion = @priority_exhaustion, selection_strategy = @selection_strategy, " + StageTimeColumns.Assignments + ", " + ExecutiveTurnColumns.Assignments + ", "
             + "change_number = @change_number, last_update_utc = @last_update_utc";
 
-        private const string _Columns = "id, tenant_id, user_id, scope, name, title, description, parent_employee_id, owner_user_id, created_by_employee_id, "
+        private const string _Columns = "id, tenant_id, handle, user_id, scope, name, title, description, parent_employee_id, owner_user_id, created_by_employee_id, "
             + "created_by_user_id, status, shared, has_office, is_built_in, runtime_kind, exposure, current_revision_id, prompt_template_name, default_captain_id, "
             + "priority_availability, priority_exhaustion, selection_strategy, " + StageTimeColumns.Columns + ", " + ExecutiveTurnColumns.Columns + ", change_number, created_utc, last_update_utc";
 
-        private const string _Values = "@id, @tenant_id, @user_id, @scope, @name, @title, @description, @parent_employee_id, @owner_user_id, @created_by_employee_id, "
+        private const string _Values = "@id, @tenant_id, @handle, @user_id, @scope, @name, @title, @description, @parent_employee_id, @owner_user_id, @created_by_employee_id, "
             + "@created_by_user_id, @status, @shared, @has_office, @is_built_in, @runtime_kind, @exposure, @current_revision_id, @prompt_template_name, @default_captain_id, "
             + "@priority_availability, @priority_exhaustion, @selection_strategy, " + StageTimeColumns.Values + ", " + ExecutiveTurnColumns.Values + ", @change_number, @created_utc, @last_update_utc";
 
@@ -40,14 +41,32 @@ namespace Armada.Core.Database
 
         internal async Task InsertAsync(DbConnection conn, DbTransaction tx, Employee employee, CancellationToken token)
         {
+            employee.Handle = await FreeHandleAsync(conn, tx, employee, token).ConfigureAwait(false);
             await _Sql.ExecuteAsync(conn, tx, "INSERT INTO employees (" + _Columns + ") VALUES (" + _Values + ");", cmd =>
             {
                 Bind(cmd, employee, employee.ChangeNumber);
+                _Sql.Add(cmd, "@handle", employee.Handle);
                 _Sql.Add(cmd, "@created_by_employee_id", employee.CreatedByEmployeeId);
                 _Sql.Add(cmd, "@created_by_user_id", employee.CreatedByUserId);
                 _Sql.AddDate(cmd, "@created_utc", employee.CreatedUtc);
             }, token).ConfigureAwait(false);
             await InsertChildrenAsync(conn, tx, employee, token).ConfigureAwait(false);
+        }
+
+        // The handle the employee asked for, or the first free one its name suggests. The caller holds the tenant's lock.
+        private async Task<string> FreeHandleAsync(DbConnection conn, DbTransaction tx, Employee employee, CancellationToken token)
+        {
+            string wanted = String.IsNullOrWhiteSpace(employee.Handle) ? EmployeeHandles.FromName(employee.Name) : employee.Handle.Trim();
+            if (!EmployeeHandles.IsValid(wanted)) throw new ArgumentException("A handle is " + EmployeeHandles.Shape + ": " + wanted);
+            List<string> taken = await _Sql.QueryAsync(conn, tx, "SELECT handle FROM employees WHERE tenant_id = @tenant_id AND (handle = @handle OR handle LIKE @like);", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant_id", employee.TenantId);
+                _Sql.Add(cmd, "@handle", wanted);
+                _Sql.Add(cmd, "@like", wanted + "-%");
+            }, reader => reader["handle"].ToString()!, token).ConfigureAwait(false);
+            HashSet<string> set = new HashSet<string>(taken, StringComparer.Ordinal);
+            if (!String.IsNullOrWhiteSpace(employee.Handle) && set.Contains(wanted)) throw new DuplicateEntityException("Employee", "handle", wanted, "The handle " + wanted + " is taken in this tenant.");
+            return EmployeeHandles.FirstFree(wanted, set);
         }
 
         /// <summary>
@@ -174,6 +193,7 @@ namespace Armada.Core.Database
             Employee employee = new Employee();
             employee.Id = reader["id"].ToString()!;
             employee.TenantId = BlackBoxSqlDialect.ReadString(reader["tenant_id"]);
+            employee.Handle = BlackBoxSqlDialect.ReadString(reader["handle"]);
             if (Enum.TryParse(BlackBoxSqlDialect.ReadString(reader["cli_permission_policy"]), true, out CliPermissionPolicyEnum policy)) employee.CliPermissionPolicy = policy;
             employee.UserId = BlackBoxSqlDialect.ReadString(reader["user_id"]);
             employee.Scope = BlackBoxSqlDialect.ReadEnum(reader["scope"], ScopeEnum.TenantWide);

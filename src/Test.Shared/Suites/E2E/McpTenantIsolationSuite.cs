@@ -40,6 +40,7 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, string> _ReferenceIdTools = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["create_captain"] = "loginId is the captain's runtime login; RuntimeLoginBindingValidator refuses a missing or foreign one the same way",
+            ["create_skill"] = "employeeId is the employee the skill reaches; SkillService refuses a missing or foreign one the same way",
             ["create_employee"] = "parentEmployeeId, ownerUserId and defaultCaptainId are references; EmployeeService refuses a missing or foreign one the same way",
             ["create_workflow_profile"] = "fleetId and vesselId are the profile's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way",
             ["validate_workflow_profile"] = "fleetId and vesselId are the definition's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way"
@@ -53,6 +54,10 @@ namespace Test.Shared.Suites.E2E
             ["freeze"] = "employee or lineage (FreezeService scopes by caller; covered by freeze_is_tenant_scoped and Services.Freezes)",
             ["preview_freeze"] = "employee or lineage (FreezeService scopes by caller; covered by Services.Freezes)",
             ["unfreeze"] = "freeze (FreezeService scopes by caller; covered by Services.Freezes)",
+            ["update_skill"] = "skill (SkillService reads it through ScopedVisibility; covered by Services.Directory skills_refused)",
+            ["delete_skill"] = "skill (SkillService reads it through ScopedVisibility; covered by Services.Directory skills_refused)",
+            ["connect_teams"] = "employees (TeamConnectionService reads the caller's tenant only; covered by Services.Directory team_connection_rules)",
+            ["disconnect_teams"] = "team connection (TeamConnectionService reads the caller's tenant only; covered by Services.Directory team_connection_rules)",
             ["get_lineage"] = "lineage (LineageService scopes by caller; covered by Services.Lineage)",
             ["get_agent_task"] = "agent task (AgentTaskService.CanSeeAsync refuses another tenant before anything else)",
             ["get_deployment"] = "deployment (DeploymentService scopes by caller)",

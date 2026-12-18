@@ -2981,6 +2981,26 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/directory",
+      "auth": "Authenticated",
+      "resource": "Directory:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<DirectoryEntry>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Directory"
+      ],
+      "summary": "Search the directory",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/docks",
       "auth": "Authenticated",
       "resource": "Dock:Read",
@@ -3254,6 +3274,66 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/agent-card",
+      "auth": "Authenticated",
+      "resource": "AgentCard:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "AgentCardDetail",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Agent Cards"
+      ],
+      "summary": "Get an employee's Agent Card",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/employees/{id}/agent-card",
+      "auth": "Authenticated",
+      "resource": "AgentCard:Update",
+      "requestType": "AgentCardOverrides",
+      "requestRequired": true,
+      "responses": {
+        "200": "AgentCardDetail",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Agent Cards"
+      ],
+      "summary": "Override an employee's Agent Card",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/agent-card/lint",
+      "auth": "Authenticated",
+      "resource": "AgentCard:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "AgentCardLint",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Agent Cards"
+      ],
+      "summary": "Lint an employee's Agent Card",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/employees/{id}/authority",
       "auth": "Authenticated",
@@ -3430,6 +3510,42 @@
         "Employees"
       ],
       "summary": "Roll an employee back",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/skills",
+      "auth": "Authenticated",
+      "resource": "Skill:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeSkills",
+        "404": ""
+      },
+      "tags": [
+        "Skills"
+      ],
+      "summary": "Get the skills of an employee",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/employees/{id}/skills",
+      "auth": "Authenticated",
+      "resource": "Skill:Update",
+      "requestType": "EmployeeSkillsRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "EmployeeSkills",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Skills"
+      ],
+      "summary": "Set the skills of an employee",
       "experimental": false
     },
     {
@@ -8798,7 +8914,8 @@
       "requestRequired": true,
       "responses": {
         "201": "Skill",
-        "400": ""
+        "400": "",
+        "403": "ApiErrorResponse"
       },
       "tags": [
         "Skills"
@@ -9098,6 +9215,87 @@
         "Storage"
       ],
       "summary": "Request background storage collection",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/team-connections",
+      "auth": "Authenticated",
+      "resource": "TeamConnection:Create",
+      "requestType": "TeamConnectionRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "TeamConnection",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Team Connections"
+      ],
+      "summary": "Connect two teams",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/team-connections/enumerate",
+      "auth": "Authenticated",
+      "resource": "TeamConnection:Read",
+      "requestType": "TeamConnectionEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<TeamConnection>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Team Connections"
+      ],
+      "summary": "Enumerate team connections",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/team-connections/{id}",
+      "auth": "Authenticated",
+      "resource": "TeamConnection:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "TeamConnection",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Team Connections"
+      ],
+      "summary": "Disconnect two teams",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/team-connections/{id}",
+      "auth": "Authenticated",
+      "resource": "TeamConnection:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "TeamConnection",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Team Connections"
+      ],
+      "summary": "Get a team connection",
       "experimental": false
     },
     {
@@ -12120,6 +12318,35 @@
       "experimental": false
     },
     {
+      "name": "connect_teams",
+      "auth": "Authenticated",
+      "resource": "TeamConnection:Create",
+      "arguments": [
+        {
+          "name": "firstEmployeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "secondEmployeeId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Join two teams, the subtrees under two employees, so that their employees reach each other directly. As their common manager you connect teams below you; across organizations a person does.",
+      "experimental": false
+    },
+    {
       "name": "create_backlog_item",
       "auth": "TenantAdmin",
       "resource": "Objective:Create",
@@ -13733,6 +13960,60 @@
       "experimental": false
     },
     {
+      "name": "create_skill",
+      "auth": "Authenticated",
+      "resource": "Employee:Create",
+      "arguments": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reach",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "skillId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Create a skill. As an employee, write it for those below you: reach Subtree or Employee and employeeId one of them; they read it in their prompt and their Agent Card lists it.",
+      "experimental": false
+    },
+    {
       "name": "create_workflow_profile",
       "auth": "TenantAdmin",
       "resource": "WorkflowProfile:Create",
@@ -14305,6 +14586,25 @@
       "experimental": false
     },
     {
+      "name": "delete_skill",
+      "auth": "Authenticated",
+      "resource": "Employee:Delete",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "skillId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Delete a skill and take it off every employee. An employee deletes only skills that reach employees below it; name that employee in employeeId.",
+      "experimental": false
+    },
+    {
       "name": "delete_vessel",
       "auth": "TenantAdmin",
       "resource": "Vessel:Delete",
@@ -14439,6 +14739,20 @@
         }
       ],
       "description": "Compare two black box entries (two attempts of a mission, or any two you can see): what differs in captain, runtime, model, employee, status, phase and step, Armada version, failure kind and fingerprint, base commit and target tips, every effective configuration value, and the files each mission changed. At most 100 differences and 200 files per side.",
+      "experimental": false
+    },
+    {
+      "name": "disconnect_teams",
+      "auth": "Authenticated",
+      "resource": "TeamConnection:Delete",
+      "arguments": [
+        {
+          "name": "teamConnectionId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Remove a team connection. List them with enumerate entityType team_connections.",
       "experimental": false
     },
     {
@@ -14985,7 +15299,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -15142,6 +15456,55 @@
       "experimental": false
     },
     {
+      "name": "find_employees",
+      "auth": "Authenticated",
+      "resource": "Directory:Read",
+      "arguments": [
+        {
+          "name": "continuationToken",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "duty",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "maxResults",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "skill",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "skip",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Search the directory: find employees by duty, skill, tag or words, across your whole organization, the shared employees and the teams connected to yours. Each match says how to reach it: Direct (your manager, your reports, a connected team or a shared employee: give it work or ask it), or ThroughManager (ask the common manager named in via). Use it before you guess who owns something or give work to anyone; read one's Agent Card with get_agent_card.",
+      "experimental": false
+    },
+    {
       "name": "fleet_action_run_status",
       "auth": "Authenticated",
       "resource": "FleetActionRun:Read",
@@ -15192,6 +15555,20 @@
         }
       ],
       "description": "Hold an employee, subtree, lineage, tenant or the server until a person releases the freeze. Queued work waits; a running mission finishes and its landing waits. With cancel the running work stops too: its missions end Cancelled, with what they did kept on their branches. A person may freeze an executive whose office they belong to and anything under it. An employee may freeze those below it and their lineages; anything wider becomes a proposal.",
+      "experimental": false
+    },
+    {
+      "name": "get_agent_card",
+      "auth": "Authenticated",
+      "resource": "AgentCard:Read",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Read an employee's Agent Card: what it does, a skill per duty and per skill it has with examples, and the card's lint. Find employees first with find_employees.",
       "experimental": false
     },
     {
@@ -20109,6 +20486,60 @@
       "experimental": false
     },
     {
+      "name": "update_agent_card",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "arguments": [
+        {
+          "name": "defaultInputModes",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "defaultOutputModes",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "documentationUrl",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "iconUrl",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "providerOrganization",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "providerUrl",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "skills",
+          "type": "array<object>",
+          "required": false
+        }
+      ],
+      "description": "Write over the Agent Card of an employee below you (a person: one they may edit). Replaces every override: description, documentationUrl, iconUrl, providerOrganization, providerUrl, defaultInputModes, defaultOutputModes, and skills (by the Id of a generated skill such as duty-build, with name, description, tags, examples or hidden; a new Id adds a skill). Send none to restore the generated card.",
+      "experimental": false
+    },
+    {
       "name": "update_backlog_item",
       "auth": "TenantAdmin",
       "resource": "Objective:Update",
@@ -21459,6 +21890,55 @@
       "experimental": false
     },
     {
+      "name": "update_skill",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "arguments": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reach",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "skillId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Change a skill. Omitted fields stay. An employee changes only skills that reach employees below it.",
+      "experimental": false
+    },
+    {
       "name": "update_usage_selection_settings",
       "auth": "AdminOnly",
       "resource": "Server:Admin",
@@ -22159,7 +22639,7 @@
       "auth": "Authenticated",
       "resource": "Employee:Read",
       "arguments": [],
-      "description": "Say who you are in Armada: your definition as an employee, your place in the organization, what you may do without asking with its limits, and the work this run belongs to. Needs no authority.",
+      "description": "Say who you are in Armada: your definition as an employee, your place in the organization (your managers and direct reports, each with how to reach it), your skills, what you may do without asking with its limits, and the work this run belongs to. Needs no authority. To find anyone else, use find_employees.",
       "experimental": false
     },
     {
@@ -22268,6 +22748,7 @@
       "classify_stage_outcome",
       "clean_up_vessel",
       "close_lineage",
+      "connect_teams",
       "create_battery_pack",
       "create_captain",
       "create_cli_permission_rule",
@@ -22360,6 +22841,7 @@
       "deny_mission_review",
       "diff_blackbox_entries",
       "disable_harbor",
+      "disconnect_teams",
       "discover_runtime_logins",
       "discover_vessels",
       "draft_failure_cause_rule",
@@ -22374,11 +22856,13 @@
       "evaluate_model_endpoint",
       "evaluate_vessel_health",
       "export_blackbox_fixture",
+      "find_employees",
       "fleet_action_run_status",
       "freeze",
       "generate_synthetic_activity",
       "generate_synthetic_token_usage",
       "get_agent_act",
+      "get_agent_card",
       "get_agent_task",
       "get_battery_pack",
       "get_battery_run",
@@ -22412,6 +22896,7 @@
       "get_employee_by_name",
       "get_employee_duties",
       "get_employee_revision",
+      "get_employee_skills",
       "get_environment",
       "get_event",
       "get_executive",
@@ -22469,6 +22954,7 @@
       "get_stage_outcome",
       "get_stage_speed",
       "get_storage",
+      "get_team_connection",
       "get_tenant",
       "get_tenant_entitlements",
       "get_tenant_export",
@@ -22504,6 +22990,7 @@
       "import_github_objectives",
       "import_runtime_login",
       "import_vessels",
+      "lint_agent_card",
       "lint_mission_brief",
       "list_account_notices",
       "list_agent_acts",
@@ -22656,6 +23143,7 @@
       "send_signal",
       "set_captain_cli_permission_policy",
       "set_employee_cli_permission_policy",
+      "set_employee_skills",
       "set_model_profile_revision_compatibility",
       "set_office_member",
       "set_runtime_login_api_key",
@@ -22675,6 +23163,7 @@
       "unfreeze",
       "unpin_blackbox",
       "unstick_dock",
+      "update_agent_card",
       "update_battery_pack_manifest",
       "update_captain",
       "update_cli_permission_rule",
@@ -22757,6 +23246,7 @@
       "classify_stage_outcome": "PUT /api/v1/stage-outcomes/{id}/cause",
       "clean_up_vessel": "POST /api/v1/vessels/{id}/cleanup",
       "close_lineage": "POST /api/v1/lineages/{id}/close",
+      "connect_teams": "POST /api/v1/team-connections",
       "create_battery_pack": "POST /api/v1/battery/packs",
       "create_captain": "POST /api/v1/captains",
       "create_cli_permission_rule": "POST /api/v1/cli-permissions/rules",
@@ -22849,6 +23339,7 @@
       "deny_mission_review": "POST /api/v1/missions/{id}/review/deny",
       "diff_blackbox_entries": "GET /api/v1/blackbox/{id}/diff/{otherId}",
       "disable_harbor": "POST /api/v1/harbors/{id}/disable",
+      "disconnect_teams": "DELETE /api/v1/team-connections/{id}",
       "discover_runtime_logins": "GET /api/v1/runtime-logins/discover",
       "discover_vessels": "POST /api/v1/vessels/import/discover",
       "draft_failure_cause_rule": "POST /api/v1/stage-outcomes/{id}/rule",
@@ -22862,11 +23353,13 @@
       "evaluate_model_endpoint": "POST /api/v1/model-endpoints/{id}/evaluate",
       "evaluate_vessel_health": "POST /api/v1/vessel-health/evaluate",
       "export_blackbox_fixture": "POST /api/v1/blackbox/{id}/export-fixture",
+      "find_employees": "GET /api/v1/directory",
       "fleet_action_run_status": "GET /api/v1/fleet-action-runs/{id}",
       "freeze": "POST /api/v1/freezes",
       "generate_synthetic_activity": "POST /api/v1/activity/synthetic",
       "generate_synthetic_token_usage": "POST /api/v1/token-usage/synthetic",
       "get_agent_act": "GET /api/v1/audit/agents/{id}",
+      "get_agent_card": "GET /api/v1/employees/{id}/agent-card",
       "get_agent_task": "GET /api/v1/agent-tasks/{id}",
       "get_battery_pack": "GET /api/v1/battery/packs/{packId}",
       "get_battery_run": "GET /api/v1/battery/runs/{id}",
@@ -22900,6 +23393,7 @@
       "get_employee_by_name": "GET /api/v1/employees/by-name/{name}",
       "get_employee_duties": "GET /api/v1/employees/{id}/duties",
       "get_employee_revision": "GET /api/v1/employees/{id}/revisions/{number}",
+      "get_employee_skills": "GET /api/v1/employees/{id}/skills",
       "get_environment": "GET /api/v1/environments/{id}",
       "get_event": "GET /api/v1/events/{id}",
       "get_executive": "GET /api/v1/executives/{id}",
@@ -22957,6 +23451,7 @@
       "get_stage_outcome": "GET /api/v1/stage-outcomes/{id}",
       "get_stage_speed": "GET /api/v1/stage-speed",
       "get_storage": "GET /api/v1/storage",
+      "get_team_connection": "GET /api/v1/team-connections/{id}",
       "get_tenant": "GET /api/v1/tenants/{id}",
       "get_tenant_entitlements": "GET /api/v1/tenants/{id}/entitlements",
       "get_tenant_export": "GET /api/v1/tenants/{id}/exports/{exportId}",
@@ -22992,6 +23487,7 @@
       "import_github_objectives": "POST /api/v1/objectives/import/github",
       "import_runtime_login": "POST /api/v1/runtime-logins/{id}/import",
       "import_vessels": "POST /api/v1/vessels/import",
+      "lint_agent_card": "GET /api/v1/employees/{id}/agent-card/lint",
       "lint_mission_brief": "POST /api/v1/missions/lint-brief",
       "list_account_notices": "POST /api/v1/account-notices/enumerate",
       "list_agent_acts": "POST /api/v1/audit/agents/enumerate",
@@ -23143,6 +23639,7 @@
       "send_signal": "POST /api/v1/signals",
       "set_captain_cli_permission_policy": "PUT /api/v1/captains/{id}/cli-permission-policy",
       "set_employee_cli_permission_policy": "PUT /api/v1/employees/{id}/cli-permission-policy",
+      "set_employee_skills": "PUT /api/v1/employees/{id}/skills",
       "set_model_profile_revision_compatibility": "PUT /api/v1/model-profiles/{id}/revisions/{revisionId}/compatible-with",
       "set_office_member": "PUT /api/v1/executives/{id}/members/{userId}",
       "set_runtime_login_api_key": "PUT /api/v1/runtime-logins/{id}/api-key",
@@ -23162,6 +23659,7 @@
       "unfreeze": "POST /api/v1/freezes/{id}/release",
       "unpin_blackbox": "POST /api/v1/blackbox/{id}/unpin",
       "unstick_dock": "POST /api/v1/docks/{id}/unstick",
+      "update_agent_card": "PUT /api/v1/employees/{id}/agent-card",
       "update_battery_pack_manifest": "PUT /api/v1/battery/packs/{packId}/manifest",
       "update_captain": "PUT /api/v1/captains/{id}",
       "update_cli_permission_rule": "PUT /api/v1/cli-permissions/rules/{id}",
@@ -30195,6 +30693,116 @@
       ]
     },
     {
+      "command": "directory search",
+      "description": "Find employees, with how to reach each",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "text",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skill",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "tag",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "doctor",
       "description": "Check system health and report issues",
       "parameters": [
@@ -30260,6 +30868,288 @@
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee agent-card lint",
+      "description": "Check what an employee's Agent Card lacks",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee agent-card set",
+      "description": "Write over an employee's Agent Card",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "description",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "documentation-url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "example",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "hide",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "icon-url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reset",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee agent-card show",
+      "description": "Show an employee's Agent Card; with --json, the card as an A2A client reads it",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -35188,6 +36078,178 @@
           "short": null,
           "valueKind": "scalar",
           "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "org connect",
+      "description": "Connect the teams under two employees, so that their employees reach each other",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "first",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "argument",
+          "name": "second",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "org disconnect",
+      "description": "Remove a team connection",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {

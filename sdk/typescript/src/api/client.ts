@@ -1,6 +1,7 @@
 import type { AgentTask, AgentTaskDetail, AgentTaskQuery, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
+import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models.ts';
@@ -3276,6 +3277,42 @@ export const getOrganizationTree = (
 /** An employee with everyone below it that the caller may see. */
 export const getOrganizationSubtree = (employeeId: string, includeRetired = false, opts?: RequestOptions) =>
   get<OrganizationTreeNode>(`/api/v1/organization/tree/${encodeURIComponent(employeeId)}${cliQuery({ includeRetired: includeRetired ? 'true' : undefined })}`, opts);
+/** Search the directory by duty, skill, tag or words; each match says how to reach it. */
+export const findEmployees = (query: DirectorySearchQuery = {}, opts?: RequestOptions) =>
+  get<EnumerationResult<DirectoryEntry>>(`/api/v1/directory${cliQuery({
+    duty: query.duty ?? undefined, skill: query.skill ?? undefined, tag: query.tag ?? undefined, text: query.text ?? undefined, from: query.from ?? undefined,
+    ...pageQuery(query),
+  })}`, opts);
+/** An employee's Agent Card, generated from its active revision, with its overrides and lint. */
+export const getAgentCard = (employeeId: string, opts?: RequestOptions) =>
+  get<AgentCardDetail>(`${employeePath(employeeId)}/agent-card`, opts);
+/** Replace what is written over an employee's Agent Card; an empty object restores the generated card. */
+export const updateAgentCard = (employeeId: string, overrides: AgentCardOverrides) =>
+  put<AgentCardDetail>(`${employeePath(employeeId)}/agent-card`, overrides);
+/** What an employee's Agent Card lacks. */
+export const lintAgentCard = (employeeId: string, opts?: RequestOptions) =>
+  get<AgentCardLint>(`${employeePath(employeeId)}/agent-card/lint`, opts);
+/** The skills attached to an employee and those whose reach takes them to it. */
+export const getEmployeeSkills = (employeeId: string, opts?: RequestOptions) =>
+  get<EmployeeSkills>(`${employeePath(employeeId)}/skills`, opts);
+/** Replace the skills attached to an employee (IDs or names). */
+export const setEmployeeSkills = (employeeId: string, skills: string[]) =>
+  put<EmployeeSkills>(`${employeePath(employeeId)}/skills`, { skills });
+/** Join the teams under two employees so that their employees reach each other. */
+export const connectTeams = (body: TeamConnectionRequest) => post<TeamConnection>('/api/v1/team-connections', body);
+/** One page of the tenant's team connections, newest first. */
+export const enumerateTeamConnections = (query: TeamConnectionQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<TeamConnection>>('/api/v1/team-connections/enumerate', {
+    ...pageBody(query, 100),
+    ...(query.employeeId ? { EmployeeId: query.employeeId } : {}),
+    ...(query.createdAfter ? { CreatedAfter: query.createdAfter } : {}),
+    ...(query.createdBefore ? { CreatedBefore: query.createdBefore } : {}),
+  }, opts);
+/** One team connection. */
+export const getTeamConnection = (id: string, opts?: RequestOptions) =>
+  get<TeamConnection>(`/api/v1/team-connections/${encodeURIComponent(id)}`, opts);
+/** Separate two teams. */
+export const disconnectTeams = (id: string) => del<TeamConnection>(`/api/v1/team-connections/${encodeURIComponent(id)}`);
 /** How many captains each priority of an employee matches, can take and has free right now; never writes. */
 export const previewEmployeePriorities = (body: EmployeePriorityPreviewRequest, signal?: AbortSignal) =>
   post<EmployeePriorityPreview>('/api/v1/captain-selection/employee-priorities/preview', body, { signal });

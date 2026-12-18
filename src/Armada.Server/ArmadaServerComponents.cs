@@ -128,6 +128,21 @@ namespace Armada.Server
         /// <summary>The server's freeze service.</summary>
         internal FreezeService Freezes { get; set; } = null!;
 
+        /// <summary>The directory: employees finding each other (AG-3.9).</summary>
+        internal EmployeeDirectoryService Directory { get; set; } = null!;
+
+        /// <summary>Agent Cards (AG-3.10).</summary>
+        internal AgentCardService AgentCards { get; set; } = null!;
+
+        /// <summary>Team connections (AG-3.11).</summary>
+        internal TeamConnectionService TeamConnections { get; set; } = null!;
+
+        /// <summary>Skill writes with reach (AG-3.8).</summary>
+        internal SkillService Skills { get; set; } = null!;
+
+        /// <summary>Skills of employees (AG-3.8).</summary>
+        internal EmployeeSkillService EmployeeSkills { get; set; } = null!;
+
         /// <summary>The server's lineage service.</summary>
         internal LineageService Lineages { get; set; } = null!;
 

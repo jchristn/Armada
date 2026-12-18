@@ -40,9 +40,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
             await conn.OpenAsync(token).ConfigureAwait(false);
             using SqliteCommand cmd = conn.CreateCommand();
             cmd.CommandText = @"INSERT INTO skills
-                (id, tenant_id, user_id, scope, name, description, category, content, is_built_in, active, created_utc, last_update_utc)
+                (id, tenant_id, user_id, scope, name, description, category, content, is_built_in, active, reach, reach_employee_id, created_by_employee_id, created_utc, last_update_utc)
                 VALUES
-                (@id, @tenant_id, @user_id, @scope, @name, @description, @category, @content, @is_built_in, @active, @created_utc, @last_update_utc);";
+                (@id, @tenant_id, @user_id, @scope, @name, @description, @category, @content, @is_built_in, @active, @reach, @reach_employee_id, @created_by_employee_id, @created_utc, @last_update_utc);";
             AddParameters(cmd, skill);
             await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
             return skill;
@@ -89,6 +89,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 content = @content,
                 is_built_in = @is_built_in,
                 active = @active,
+                reach = @reach,
+                reach_employee_id = @reach_employee_id,
                 last_update_utc = @last_update_utc
                 WHERE id = @id;";
             AddParameters(cmd, skill);
@@ -232,6 +234,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
             cmd.Parameters.AddWithValue("@content", (object?)skill.Content ?? String.Empty);
             cmd.Parameters.AddWithValue("@is_built_in", skill.IsBuiltIn ? 1 : 0);
             cmd.Parameters.AddWithValue("@active", skill.Active ? 1 : 0);
+            cmd.Parameters.AddWithValue("@reach", skill.Reach.ToString());
+            cmd.Parameters.AddWithValue("@reach_employee_id", (object?)skill.ReachEmployeeId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@created_by_employee_id", (object?)skill.CreatedByEmployeeId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@created_utc", SqliteDatabaseDriver.ToIso8601(skill.CreatedUtc));
             cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(skill.LastUpdateUtc));
         }
@@ -246,6 +251,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 Scope = System.Enum.TryParse<Armada.Core.Enums.ScopeEnum>(reader["scope"]?.ToString(), true, out Armada.Core.Enums.ScopeEnum __sc) ? __sc : Armada.Core.Enums.ScopeEnum.TenantWide,                Name = reader["name"].ToString() ?? String.Empty,
                 Description = SqliteDatabaseDriver.NullableString(reader["description"]),
                 Category = SqliteDatabaseDriver.NullableString(reader["category"]),
+                Reach = System.Enum.TryParse<Armada.Core.Enums.SkillReachEnum>(reader["reach"]?.ToString(), true, out Armada.Core.Enums.SkillReachEnum __reach) ? __reach : Armada.Core.Enums.SkillReachEnum.Tenant,
+                ReachEmployeeId = SqliteDatabaseDriver.NullableString(reader["reach_employee_id"]),
+                CreatedByEmployeeId = SqliteDatabaseDriver.NullableString(reader["created_by_employee_id"]),
                 Content = SqliteDatabaseDriver.NullableString(reader["content"]) ?? String.Empty,
                 IsBuiltIn = Convert.ToInt64(reader["is_built_in"]) == 1,
                 Active = Convert.ToInt64(reader["active"]) == 1,

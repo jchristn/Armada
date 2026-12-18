@@ -90,6 +90,7 @@ export const PROMPT_TEMPLATE_PARAMETER_GROUPS: PromptTemplateParameterGroup[] = 
       { name: '{PreviousStageOutput}', description: 'Agent output from the prior pipeline stage' },
       { name: '{SelectedPlaybooksMarkdown}', description: 'Rendered content of the selected playbooks' },
       { name: '{WorkerEnvelope}', description: 'Worker eligibility envelope for the mission (empty when none)' },
+      { name: '{EmployeeDirectory}', description: 'Colleagues of the mission\'s employee: manager, direct reports and pipeline peers (empty when none)' },
       { name: '{ExistingClaudeMd}', description: "Contents of repo's existing CLAUDE.md" },
     ],
   },

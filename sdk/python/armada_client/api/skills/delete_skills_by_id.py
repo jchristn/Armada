@@ -35,6 +35,8 @@ def sync(
 ) -> None:
     """Delete a skill
 
+     Deletes a skill and takes it off every employee it is attached to.
+
     Args:
         id (str): Skill ID (skl_ prefix)
 
@@ -54,6 +56,8 @@ async def asyncio(
     client: ArmadaClient,
 ) -> None:
     """Delete a skill
+
+     Deletes a skill and takes it off every employee it is attached to.
 
     Args:
         id (str): Skill ID (skl_ prefix)

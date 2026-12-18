@@ -54,6 +54,11 @@ def sync(
 ) -> IdempotentReplayNotice | Skill:
     """Create a skill
 
+     Creates a skill. Reach says who has it without attaching it: Tenant (the default, as before),
+    Subtree (ReachEmployeeId and every employee below it) or Employee (ReachEmployeeId alone). Regular
+    users create their own user-specific skills; admins create tenant-wide ones. An employee's run
+    writes skills for employees below it only, with reach Subtree or Employee.
+
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
             same key and request gets the first answer and runs nothing; another request under the key
@@ -78,6 +83,11 @@ async def asyncio(
     idempotency_key: str | Unset = UNSET,
 ) -> IdempotentReplayNotice | Skill:
     """Create a skill
+
+     Creates a skill. Reach says who has it without attaching it: Tenant (the default, as before),
+    Subtree (ReachEmployeeId and every employee below it) or Employee (ReachEmployeeId alone). Regular
+    users create their own user-specific skills; admins create tenant-wide ones. An employee's run
+    writes skills for employees below it only, with reach Subtree or Employee.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

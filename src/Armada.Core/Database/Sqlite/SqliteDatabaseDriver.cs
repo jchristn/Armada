@@ -147,6 +147,9 @@ namespace Armada.Core.Database.Sqlite
             RecoveryState = new RecoveryStateMethods(this);
             Lineages = new LineageMethods(new SqliteBlackBoxSqlDialect(this));
             Freezes = new FreezeMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeSkills = new EmployeeSkillMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentCardOverrides = new AgentCardOverrideMethods(new SqliteBlackBoxSqlDialect(this));
+            TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
@@ -268,6 +271,9 @@ namespace Armada.Core.Database.Sqlite
             RecoveryState = new RecoveryStateMethods(this);
             Lineages = new LineageMethods(new SqliteBlackBoxSqlDialect(this));
             Freezes = new FreezeMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeSkills = new EmployeeSkillMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentCardOverrides = new AgentCardOverrideMethods(new SqliteBlackBoxSqlDialect(this));
+            TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));

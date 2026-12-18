@@ -90,6 +90,7 @@ namespace Armada.Core.Database
             await layout.SuspendForeignKeysAsync(context, token).ConfigureAwait(false);
             SystemTenantEmployees employees = new SystemTenantEmployees();
             await employees.RunAsync(context, layout, findings, token).ConfigureAwait(false);
+            await employees.FreeHandlesAsync(context, layout, token).ConfigureAwait(false);
             long renamed = employees.Renamed.Count + await SystemTenantNames.RunAsync(context, layout, findings, token).ConfigureAwait(false);
             Dictionary<string, long> deleted = new Dictionary<string, long>(employees.Deleted, StringComparer.Ordinal);
             long samePolicies = await JoinSamePoliciesAsync(context, layout, deleted, token).ConfigureAwait(false);

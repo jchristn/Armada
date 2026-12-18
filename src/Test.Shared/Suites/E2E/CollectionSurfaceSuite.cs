@@ -112,6 +112,9 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/vessels/{id}/concurrency"] = "One vessel's concurrency report: counts, the 100 busiest holding voyages and the 100 longest waits",
             ["GET /api/v1/audit/agents/export"] = "A CSV file of at most 50,000 acts; more is refused. The page is POST /api/v1/audit/agents/enumerate",
             ["GET /api/v1/employees/{id}/duties"] = "One employee's duties (EmployeeDuties): one entry per DutyEnum value at most",
+            ["GET /api/v1/employees/{id}/agent-card"] = "One employee's Agent Card with its overrides and lint; at most 64 overridden skills and a 32 KiB card",
+            ["GET /api/v1/employees/{id}/agent-card/lint"] = "One card's findings: at most one per skill and four more",
+            ["GET /api/v1/employees/{id}/skills"] = "One employee's skills, attached (at most 64) and reaching it",
             ["GET /api/v1/voyages/{id}/tree"] = "One voyage's mission tree, at most 1000 missions with TotalMissions and Truncated; the missions page through POST /api/v1/missions/enumerate",
             ["GET /api/v1/vessels/{id}/landing-preview"] = "One preview",
             ["GET /api/v1/workspace/vessels/{vesselId}/tree"] = "One page of one directory of one working tree (WorkspaceTreeResult carries MaxResults, Skip, ContinuationToken, TotalRecords)",
@@ -185,6 +188,8 @@ namespace Test.Shared.Suites.E2E
 
                     // A page of whole trees. The flat list of the same employees is POST /api/v1/employees/enumerate.
                     if (route.Route == "/api/v1/organization/tree") continue;
+                    // A search across employees whose filters are all query values; the flat list is POST /api/v1/employees/enumerate.
+                    if (route.Route == "/api/v1/directory") continue;
                     if (!keys.Contains("POST " + route.Route + "/enumerate")) problems.Append("GET ").Append(route.Route).Append(" has no POST ").Append(route.Route).Append("/enumerate\n");
                 }
 

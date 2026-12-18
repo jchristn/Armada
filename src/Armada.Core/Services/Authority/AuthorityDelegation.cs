@@ -84,6 +84,7 @@ namespace Armada.Core.Services.Authority
                 LineageId = caller.LineageId ?? actor.Mission?.LineageId
             };
             await _Grants.DescribeAsync(self.Authority, caller, actor.Employee, actor.Items, token).ConfigureAwait(false);
+            await new EmployeeDirectoryService(_Database).DescribeSelfAsync(self, token).ConfigureAwait(false);
             return AuthorityResult<EmployeeSelf>.Success(self);
         }
 

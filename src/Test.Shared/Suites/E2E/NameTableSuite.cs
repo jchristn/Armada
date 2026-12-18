@@ -115,6 +115,42 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "org tree" },
                 Client = "OrganizationClient"
             },
+            new NameTableRow("Agent Card and directory")
+            {
+                Word = "employee",
+                Routes = new List<string> { "GET /api/v1/employees/{id}/agent-card", "PUT /api/v1/employees/{id}/agent-card", "GET /api/v1/employees/{id}/agent-card/lint" },
+                Tools = new List<string> { "get_agent_card", "update_agent_card" },
+                SocketCommands = new List<string> { "lint_agent_card" },
+                Commands = new List<string> { "employee agent-card show", "employee agent-card set", "employee agent-card lint" },
+                Client = "AgentCardsClient"
+            },
+            new NameTableRow("Directory")
+            {
+                Word = "employee",
+                Routes = new List<string> { "GET /api/v1/directory" },
+                Tools = new List<string> { "find_employees" },
+                Commands = new List<string> { "directory search" },
+                Client = "DirectoryClient"
+            },
+            new NameTableRow("Skill of an employee")
+            {
+                Word = "employee",
+                Routes = new List<string> { "GET /api/v1/employees/{id}/skills", "PUT /api/v1/employees/{id}/skills" },
+                Tools = new List<string> { "create_skill", "update_skill", "delete_skill" },
+                SocketCommands = new List<string> { "get_employee_skills", "set_employee_skills" },
+                Client = "SkillsClient"
+            },
+            new NameTableRow("Team connection")
+            {
+                Word = "team-connection",
+                Routes = new List<string> { "POST /api/v1/team-connections", "POST /api/v1/team-connections/enumerate", "GET /api/v1/team-connections/{id}", "DELETE /api/v1/team-connections/{id}" },
+                Tools = new List<string> { "connect_teams", "disconnect_teams" },
+                SocketCommands = new List<string> { "get_team_connection" },
+                EntityTypes = new List<string> { "team_connections" },
+                Commands = new List<string> { "org connect", "org disconnect" },
+                Client = "OrganizationClient",
+                IdPrefix = "tcn_"
+            },
             new NameTableRow("Agent act")
             {
                 Word = "audit/agents",

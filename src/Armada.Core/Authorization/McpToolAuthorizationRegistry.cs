@@ -330,6 +330,16 @@ namespace Armada.Core.Authorization
             Add("create_employee", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Hire);
             Add("update_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("retire_employee", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retire);
+            // The directory and Agent Cards (AG-3.9, AG-3.10): reads that the services hold to what the caller may see, so a
+            // read across organizations needs no ReadAcross; a card and a skill are written for employees below the caller.
+            Add("find_employees", "Directory", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("get_agent_card", "AgentCard", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("update_agent_card", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            Add("create_skill", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            Add("update_skill", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            Add("delete_skill", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            Add("connect_teams", "TeamConnection", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            Add("disconnect_teams", "TeamConnection", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("rollback_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("create_pipeline", "Pipeline", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             Add("update_pipeline", "Pipeline", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);

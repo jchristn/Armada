@@ -13,11 +13,16 @@ from typing import Any
 import pytest
 
 from armada_client import ArmadaApiError, ArmadaClient, api
+from armada_client.api.agent_cards import (
+    get_employees_by_id_agent_card,
+    get_employees_by_id_agent_card_lint,
+    put_employees_by_id_agent_card,
+)
 from armada_client.api.backlog import post_backlog_by_id_refinement_sessions_enumerate
 from armada_client.api.backup import get_backup, post_restore
 from armada_client.api.captain_selection import get_missions_by_id_captain_selection_history
 from armada_client.api.employee_authority import post_employees_by_id_authority_enumerate
-from armada_client.api.employees import post_employees_enumerate
+from armada_client.api.employees import post_employees, post_employees_enumerate
 from armada_client.api.executives import post_executives_enumerate
 from armada_client.api.fleets import delete_fleets_by_id, post_fleets
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
@@ -26,12 +31,21 @@ from armada_client.api.objectives import post_objectives
 from armada_client.api.planning import delete_planning_sessions_by_id, get_planning_sessions_by_id
 from armada_client.api.stage_submissions import get_missions_by_id_submissions
 from armada_client.api.synthetic_activity import post_activity_synthetic
+from armada_client.api.team_connections import (
+    delete_team_connections_by_id,
+    get_team_connections_by_id,
+    post_team_connections,
+)
 from armada_client.api.workspace import (
     get_workspace_vessels_by_vessel_id_file,
     get_workspace_vessels_by_vessel_id_tree,
     put_workspace_vessels_by_vessel_id_file,
 )
 from armada_client.models import (
+    AgentCardDetail,
+    AgentCardOverridesInput,
+    DutyEnum,
+    EmployeeCreateRequest,
     EnumerationQuery,
     Fleet,
     FleetInput,
@@ -40,6 +54,8 @@ from armada_client.models import (
     Objective,
     ObjectiveUpsertRequest,
     SyntheticActivityRequest,
+    TeamConnection,
+    TeamConnectionRequest,
     UsageQueryInput,
     Vessel,
     WorkspaceSaveRequest,
@@ -57,6 +73,7 @@ BODIES: dict[str, Any] = {
 
 # Groups in which every call needs something to exist first. Each has a test below.
 TESTED_ALONE = {
+    "agent_cards",
     "backlog",
     "captain_selection",
     "employee_authority",
@@ -191,3 +208,31 @@ def test_workspace(client: ArmadaClient, vessel: Vessel) -> None:
     put_workspace_vessels_by_vessel_id_file.sync(vessel.id, client=client, body=saved)
     read = get_workspace_vessels_by_vessel_id_file.sync(vessel.id, client=client, path="sdk notes.txt")
     assert read.content == "written by the SDK\n"
+
+
+def test_agent_cards(client: ArmadaClient) -> None:
+    employee = post_employees_enumerate.sync(client=client, body=EnumerationQuery()).objects[0]
+    detail = get_employees_by_id_agent_card.sync(employee.id, client=client)
+    assert isinstance(detail, AgentCardDetail)
+    assert detail.card.name == employee.name
+    assert detail.handle
+    changed = put_employees_by_id_agent_card.sync(
+        employee.id, client=client, body=AgentCardOverridesInput(description="Written by the SDK test")
+    )
+    assert changed.card.description == "Written by the SDK test"
+    assert get_employees_by_id_agent_card_lint.sync(employee.id, client=client).limit_bytes > 0
+    put_employees_by_id_agent_card.sync(employee.id, client=client, body=AgentCardOverridesInput())
+
+
+def test_team_connections(client: ArmadaClient) -> None:
+    first = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK team one", duties=[DutyEnum.BUILD]))
+    second = post_employees.sync(
+        client=client, body=EmployeeCreateRequest(name="SDK team two", duties=[DutyEnum.JUDGE])
+    )
+    connection = post_team_connections.sync(
+        client=client, body=TeamConnectionRequest(first_employee_id=first.id, second_employee_id=second.id)
+    )
+    assert isinstance(connection, TeamConnection)
+    assert connection.id.startswith("tcn_")
+    assert get_team_connections_by_id.sync(connection.id, client=client).id == connection.id
+    delete_team_connections_by_id.sync(connection.id, client=client)

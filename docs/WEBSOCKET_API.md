@@ -1618,7 +1618,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-488 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+497 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2019,6 +2019,18 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 |---|---|---|---|---|
 | `get_agent_task` | `GET /api/v1/agent-tasks/{id}` | `id` |  | Authenticated |
 
+### Directory and cards
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `find_employees` | `GET /api/v1/directory` |  |  | Authenticated |
+| `get_agent_card` | `GET /api/v1/employees/{id}/agent-card` | `id` |  | Authenticated |
+| `update_agent_card` | `PUT /api/v1/employees/{id}/agent-card` | `id` | `AgentCardOverrides` | Authenticated |
+| `lint_agent_card` | `GET /api/v1/employees/{id}/agent-card/lint` | `id` |  | Authenticated |
+| `connect_teams` | `POST /api/v1/team-connections` |  | `TeamConnectionRequest` | Authenticated |
+| `get_team_connection` | `GET /api/v1/team-connections/{id}` | `id` |  | Authenticated |
+| `disconnect_teams` | `DELETE /api/v1/team-connections/{id}` | `id` |  | Authenticated |
+
 ### Prompt templates and pipelines
 
 | Command | Route | Fields | Body | Who |
@@ -2072,6 +2084,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `create_skill` | `POST /api/v1/skills` |  | `Skill` | Authenticated |
 | `update_skill` | `PUT /api/v1/skills/{id}` | `id` | `Skill` | Authenticated |
 | `delete_skill` | `DELETE /api/v1/skills/{id}` | `id` |  | Authenticated |
+| `get_employee_skills` | `GET /api/v1/employees/{id}/skills` | `id` |  | Authenticated |
+| `set_employee_skills` | `PUT /api/v1/employees/{id}/skills` | `id` | `EmployeeSkillsRequest` | Authenticated |
 | `get_memory` | `GET /api/v1/memories/{id}` | `id` |  | Authenticated |
 | `create_memory` | `POST /api/v1/memories` |  | `Memory` | Authenticated |
 | `update_memory` | `PUT /api/v1/memories/{id}` | `id` | `Memory` | Authenticated |
@@ -2336,6 +2350,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `lineages` | `lineage` | `POST /api/v1/lineages/enumerate` |  |
 | `agent_tasks` | `agent_task` | `POST /api/v1/agent-tasks/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
+| `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |
 | `agent_audit` |  | `POST /api/v1/audit/agents/enumerate` |  |
 | `prompt_templates` | `prompt_template`, `templates`, `template` | `POST /api/v1/prompt-templates/enumerate` |  |
 | `pipelines` | `pipeline` | `POST /api/v1/pipelines/enumerate` |  |

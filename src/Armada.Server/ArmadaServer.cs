@@ -411,6 +411,11 @@ namespace Armada.Server
             _Components.Freezes = new FreezeService(_Components.Database, _Components.Logging, missionService.Lineages) { DispatchRequested = admiralService.RequestDispatch };
             _Components.Freezes.Register(new FreezableMissions(_Components.Database, captainService, missionService, admiralService.LandingHolds));
             admiralService.Freezes = _Components.Freezes;
+            _Components.Directory = new EmployeeDirectoryService(_Components.Database);
+            _Components.AgentCards = new AgentCardService(_Components.Database, _Components.Settings);
+            _Components.TeamConnections = new TeamConnectionService(_Components.Database);
+            _Components.Skills = new SkillService(_Components.Database);
+            _Components.EmployeeSkills = new EmployeeSkillService(_Components.Database);
             // Concurrency limit overruns reach the owning tenant's sockets; one without a tenant reaches only global admins.
             _Components.Admiral = admiralService;
             _Components.MergeQueue = new MergeQueueService(_Components.Logging, _Components.Database, _Components.Settings, _Components.Git);

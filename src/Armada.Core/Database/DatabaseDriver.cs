@@ -456,6 +456,33 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Skills attached to employees.
+        /// </summary>
+        public IEmployeeSkillMethods EmployeeSkills
+        {
+            get => _EmployeeSkills;
+            protected set => _EmployeeSkills = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// What is written over the generated Agent Cards.
+        /// </summary>
+        public IAgentCardOverrideMethods AgentCardOverrides
+        {
+            get => _AgentCardOverrides;
+            protected set => _AgentCardOverrides = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Team connections.
+        /// </summary>
+        public ITeamConnectionMethods TeamConnections
+        {
+            get => _TeamConnections;
+            protected set => _TeamConnections = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Trips of the guards.
         /// </summary>
         public IGuardEventMethods GuardEvents
@@ -967,6 +994,9 @@ namespace Armada.Core.Database
         private IRecoveryStateMethods _RecoveryState = null!;
         private ILineageMethods _Lineages = null!;
         private IFreezeMethods _Freezes = null!;
+        private IEmployeeSkillMethods _EmployeeSkills = null!;
+        private IAgentCardOverrideMethods _AgentCardOverrides = null!;
+        private ITeamConnectionMethods _TeamConnections = null!;
         private IDispatchTermsMethods _DispatchTerms = null!;
         private IGuardEventMethods _GuardEvents = null!;
         private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;

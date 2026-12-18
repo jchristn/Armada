@@ -177,6 +177,7 @@ namespace Armada.Server.Mcp
             }
             McpAgentTaskTools.Register(register, agentTasks);
             McpFreezeTools.Register(register, freezes);
+            McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database));
             McpLineageTools.Register(register, lineages);
             authorityGrants ??= new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
             McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants), askActions?.Decisions);
@@ -311,6 +312,7 @@ namespace Armada.Server.Mcp
                 Armada.Core.Services.Authority.AuthorityGrantService grants = new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
                 McpAuthorityTools.Register(register, grants, new ExecutiveCreationService(database, new EmployeeService(database, new OrganizationTreeService(database)), grants), null);
             });
+            RegisterCatalogGroup("Armada MCP / Directory and cards", register => McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database)));
             RegisterCatalogGroup("Armada MCP / Pipelines", register => McpPipelineTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Workflow Profiles", register => McpWorkflowProfileTools.Register(register, null));
             if (logging != null) RegisterCatalogGroup("Armada MCP / Memory", register => McpMemoryTools.Register(register, database, logging));

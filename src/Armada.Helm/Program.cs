@@ -574,15 +574,43 @@ namespace Armada.Helm
                 employee.AddCommand<EmployeeRollbackCommand>("rollback")
                     .WithDescription("Restore an earlier revision of an employee, as a new revision")
                     .WithExample("employee", "rollback", "Worker", "3", "--reason", "\"Revision 4 skips the tests\"");
+                employee.AddBranch("agent-card", card =>
+                {
+                    card.SetDescription("An employee's Agent Card: what it says about the employee to other agents");
+                    card.AddCommand<AgentCardShowCommand>("show")
+                        .WithDescription("Show an employee's Agent Card; with --json, the card as an A2A client reads it")
+                        .WithExample("employee", "agent-card", "show", "Judge");
+                    card.AddCommand<AgentCardSetCommand>("set")
+                        .WithDescription("Write over an employee's Agent Card")
+                        .WithExample("employee", "agent-card", "set", "Judge", "--description", "\"Reviews payment changes\"", "--example", "duty-judge=\"Review the retry change\"");
+                    card.AddCommand<AgentCardLintCommand>("lint")
+                        .WithDescription("Check what an employee's Agent Card lacks")
+                        .WithExample("employee", "agent-card", "lint", "Judge");
+                });
+            });
+
+            config.AddBranch("directory", directory =>
+            {
+                directory.SetDescription("The directory: find employees by duty, skill, tag or words");
+                directory.AddCommand<DirectorySearchCommand>("search")
+                    .WithDescription("Find employees, with how to reach each")
+                    .WithExample("directory", "search", "--duty", "Judge")
+                    .WithExample("directory", "search", "payments", "--from", "Worker");
             });
 
             config.AddBranch("org", org =>
             {
-                org.SetDescription("The organization: who reports to whom");
+                org.SetDescription("The organization: who reports to whom, and the connections between teams");
                 org.AddCommand<OrgTreeCommand>("tree")
                     .WithDescription("Show who reports to whom, for one employee or for everyone")
                     .WithExample("org", "tree")
                     .WithExample("org", "tree", "\"Ask Armada\"", "--json");
+                org.AddCommand<OrgConnectCommand>("connect")
+                    .WithDescription("Connect the teams under two employees, so that their employees reach each other")
+                    .WithExample("org", "connect", "\"Payments lead\"", "\"Platform lead\"", "--reason", "\"Shared billing work\"");
+                org.AddCommand<OrgDisconnectCommand>("disconnect")
+                    .WithDescription("Remove a team connection")
+                    .WithExample("org", "disconnect", "tcn_abc");
             });
 
             config.AddBranch("model-profile", profile =>

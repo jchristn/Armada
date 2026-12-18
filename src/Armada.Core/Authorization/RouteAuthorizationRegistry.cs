@@ -598,6 +598,16 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/skills/{id}", "Skill", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/skills/{id}", "Skill", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/skills/{id}", "Skill", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}/skills", "Skill", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/employees/{id}/skills", "Skill", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/directory", "Directory", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}/agent-card", "AgentCard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/employees/{id}/agent-card", "AgentCard", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}/agent-card/lint", "AgentCard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/team-connections", "TeamConnection", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/team-connections/enumerate", "TeamConnection", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/team-connections/{id}", "TeamConnection", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/team-connections/{id}", "TeamConnection", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
 
             // StatusRoutes
             Add("GET", "/api/v1/status", "Status", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

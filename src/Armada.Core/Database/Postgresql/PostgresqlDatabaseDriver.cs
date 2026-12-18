@@ -393,6 +393,9 @@ namespace Armada.Core.Database.Postgresql
             RecoveryState = new RecoveryStateMethods(this);
             Lineages = new LineageMethods(new PostgresqlBlackBoxSqlDialect(this));
             Freezes = new FreezeMethods(new PostgresqlBlackBoxSqlDialect(this));
+            EmployeeSkills = new EmployeeSkillMethods(new PostgresqlBlackBoxSqlDialect(this));
+            AgentCardOverrides = new AgentCardOverrideMethods(new PostgresqlBlackBoxSqlDialect(this));
+            TeamConnections = new TeamConnectionMethods(new PostgresqlBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new PostgresqlBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new PostgresqlBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new PostgresqlBlackBoxSqlDialect(this));

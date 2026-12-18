@@ -77,7 +77,10 @@ namespace Test.Shared.Suites.Database
             UpgradeReportViewsSchema.Definition,
             ProposalTakenOnSchema.Definition,
             SystemTenantMoveSchema.Definition,
-            AgentTasksSchema.Definition
+            AgentTasksSchema.Definition,
+            DirectorySchema.Definition,
+            AgentCardSchema.Definition,
+            TeamConnectionsSchema.Definition
         };
 
         /// <summary>

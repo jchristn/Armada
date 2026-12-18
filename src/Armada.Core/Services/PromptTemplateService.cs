@@ -36,6 +36,7 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private const string WorkerEnvelopePlaceholder = "{WorkerEnvelope}";
+        private const string EmployeeDirectoryPlaceholder = EmployeeDirectoryService.PromptPlaceholder;
         private string _Header = "[PromptTemplateService] ";
         private DatabaseDriver _Database;
         private LoggingModule _Logging;
@@ -65,6 +66,7 @@ namespace Armada.Core.Services
                 entry.Value.Content = BriefContent(EmployeePromptImprovements.Briefs[entry.Key]);
             }
             AddWorkerEnvelopePlaceholder(_EmbeddedDefaults);
+            AddEmployeeDirectoryPlaceholder(_EmbeddedDefaults);
         }
 
         #endregion
@@ -122,6 +124,7 @@ namespace Armada.Core.Services
 
             // A caller that does not supply the Worker envelope (planning, previews) renders it as no envelope.
             result = result.Replace(WorkerEnvelopePlaceholder, String.Empty);
+            result = result.Replace(EmployeeDirectoryPlaceholder, String.Empty);
             return result;
         }
 
@@ -457,6 +460,7 @@ namespace Armada.Core.Services
             await UpgradeBuiltInMergeConflictAvoidanceAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInEmployeeVariantsAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInModelContextUpdatesAsync(token).ConfigureAwait(false);
+            await UpgradeBuiltInEmployeeDirectoryAsync(token).ConfigureAwait(false);
         }
 
         private async Task UpgradeBuiltInModelContextUpdatesAsync(CancellationToken token)
@@ -489,7 +493,7 @@ namespace Armada.Core.Services
                     if (existing == null || !existing.IsBuiltIn) continue;
                     string stored = NormalizeLineEndings(existing.Content);
                     if (!previous.Any(p => NormalizeLineEndings(p) == stored)) continue;
-                    existing.Content = current;
+                    existing.Content = _EmbeddedDefaults.TryGetValue(name, out EmbeddedTemplate? embedded) ? embedded.Content : current;
                     existing.LastUpdateUtc = DateTime.UtcNow;
                     await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
                     _Logging.Debug(_Header + "upgraded built-in variant template '" + name + "'");
@@ -541,6 +545,38 @@ namespace Armada.Core.Services
                     embedded.Content = embedded.Content.Replace(judgeEvidence, WorkerEnvelopePlaceholder + judgeEvidence);
                 else
                     embedded.Content = embedded.Content.TrimEnd('\n') + WorkerEnvelopePlaceholder + "\n";
+            }
+        }
+
+        private static void AddEmployeeDirectoryPlaceholder(Dictionary<string, EmbeddedTemplate> defaults)
+        {
+            // Every employee duty template, Lean and Compact included, ends with the colleagues section (AG-3.9). The value
+            // is empty for a mission with no employee or nobody to name, so such a prompt is unchanged.
+            foreach (KeyValuePair<string, EmbeddedTemplate> entry in defaults)
+            {
+                if (!entry.Key.StartsWith("employee.", StringComparison.Ordinal)) continue;
+                if (entry.Value.Content.Contains(EmployeeDirectoryPlaceholder, StringComparison.Ordinal)) continue;
+                entry.Value.Content = entry.Value.Content.TrimEnd('\n') + EmployeeDirectoryPlaceholder + "\n";
+            }
+        }
+
+        private async Task UpgradeBuiltInEmployeeDirectoryAsync(CancellationToken token)
+        {
+            // An untouched built-in copy picks up the {EmployeeDirectory} placeholder; an edited one is kept as is, and the
+            // section is appended to its rendered prompt instead (EmployeeDirectoryService.EnsurePromptSection).
+            foreach (KeyValuePair<string, EmbeddedTemplate> entry in _EmbeddedDefaults)
+            {
+                token.ThrowIfCancellationRequested();
+                string current = entry.Value.Content;
+                if (!current.Contains(EmployeeDirectoryPlaceholder, StringComparison.Ordinal)) continue;
+                PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(entry.Key, token).ConfigureAwait(false);
+                if (existing == null || !existing.IsBuiltIn) continue;
+                string stored = NormalizeLineEndings(existing.Content).TrimEnd('\n');
+                if (stored != NormalizeLineEndings(current.Replace(EmployeeDirectoryPlaceholder, String.Empty)).TrimEnd('\n')) continue;
+                existing.Content = current;
+                existing.LastUpdateUtc = DateTime.UtcNow;
+                await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
+                _Logging.Debug(_Header + "added the colleagues placeholder to built-in template '" + entry.Key + "'");
             }
         }
 

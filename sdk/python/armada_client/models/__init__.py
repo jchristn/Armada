@@ -11,6 +11,19 @@ if TYPE_CHECKING:
     from .agent_act_decision_enum import AgentActDecisionEnum
     from .agent_act_query import AgentActQuery
     from .agent_act_result_enum import AgentActResultEnum
+    from .agent_card import AgentCard
+    from .agent_card_capabilities import AgentCardCapabilities
+    from .agent_card_detail import AgentCardDetail
+    from .agent_card_interface import AgentCardInterface
+    from .agent_card_lint import AgentCardLint
+    from .agent_card_lint_code_enum import AgentCardLintCodeEnum
+    from .agent_card_lint_finding import AgentCardLintFinding
+    from .agent_card_overrides import AgentCardOverrides
+    from .agent_card_overrides_input import AgentCardOverridesInput
+    from .agent_card_provider import AgentCardProvider
+    from .agent_card_skill import AgentCardSkill
+    from .agent_card_skill_override import AgentCardSkillOverride
+    from .agent_card_skill_override_input import AgentCardSkillOverrideInput
     from .agent_runtime_enum import AgentRuntimeEnum
     from .agent_task import AgentTask
     from .agent_task_caller_kind_enum import AgentTaskCallerKindEnum
@@ -357,6 +370,10 @@ if TYPE_CHECKING:
     from .deployment_verification_definition_input import DeploymentVerificationDefinitionInput
     from .deployment_verification_definition_input_headers import DeploymentVerificationDefinitionInputHeaders
     from .deployment_verification_status_enum import DeploymentVerificationStatusEnum
+    from .directory_entry import DirectoryEntry
+    from .directory_line_enum import DirectoryLineEnum
+    from .directory_reach import DirectoryReach
+    from .directory_reach_enum import DirectoryReachEnum
     from .dock import Dock
     from .dock_operation_result import DockOperationResult
     from .dock_state_enum import DockStateEnum
@@ -388,6 +405,8 @@ if TYPE_CHECKING:
     from .employee_revision_origin_enum import EmployeeRevisionOriginEnum
     from .employee_revision_state_enum import EmployeeRevisionStateEnum
     from .employee_runtime_kind_enum import EmployeeRuntimeKindEnum
+    from .employee_skills import EmployeeSkills
+    from .employee_skills_request import EmployeeSkillsRequest
     from .employee_status_enum import EmployeeStatusEnum
     from .employee_update_request import EmployeeUpdateRequest
     from .endpoint_health_status_enum import EndpointHealthStatusEnum
@@ -425,6 +444,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_credential import EnumerationResultOfCredential
     from .enumeration_result_of_deployment import EnumerationResultOfDeployment
     from .enumeration_result_of_deployment_environment import EnumerationResultOfDeploymentEnvironment
+    from .enumeration_result_of_directory_entry import EnumerationResultOfDirectoryEntry
     from .enumeration_result_of_dock import EnumerationResultOfDock
     from .enumeration_result_of_employee import EnumerationResultOfEmployee
     from .enumeration_result_of_employee_revision import EnumerationResultOfEmployeeRevision
@@ -479,6 +499,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_skill import EnumerationResultOfSkill
     from .enumeration_result_of_stage_outcome import EnumerationResultOfStageOutcome
     from .enumeration_result_of_storage_host_report import EnumerationResultOfStorageHostReport
+    from .enumeration_result_of_team_connection import EnumerationResultOfTeamConnection
     from .enumeration_result_of_tenant_export import EnumerationResultOfTenantExport
     from .enumeration_result_of_tenant_metadata import EnumerationResultOfTenantMetadata
     from .enumeration_result_of_token_usage_record import EnumerationResultOfTokenUsageRecord
@@ -951,6 +972,7 @@ if TYPE_CHECKING:
     from .post_runtime_logins_enumerate_runtime import PostRuntimeLoginsEnumerateRuntime
     from .post_runtime_logins_enumerate_sort_by import PostRuntimeLoginsEnumerateSortBy
     from .post_signals_enumerate_order import PostSignalsEnumerateOrder
+    from .post_team_connections_enumerate_order import PostTeamConnectionsEnumerateOrder
     from .post_tenants_enumerate_order import PostTenantsEnumerateOrder
     from .post_users_enumerate_order import PostUsersEnumerateOrder
     from .post_vessels_enumerate_order import PostVesselsEnumerateOrder
@@ -1103,6 +1125,7 @@ if TYPE_CHECKING:
     from .skill import Skill
     from .skill_input import SkillInput
     from .skill_query import SkillQuery
+    from .skill_reach_enum import SkillReachEnum
     from .slot_wait_statistics import SlotWaitStatistics
     from .stage_check_reason_enum import StageCheckReasonEnum
     from .stage_check_result import StageCheckResult
@@ -1145,6 +1168,9 @@ if TYPE_CHECKING:
     from .synthetic_activity_request import SyntheticActivityRequest
     from .synthetic_activity_result import SyntheticActivityResult
     from .synthetic_activity_result_created import SyntheticActivityResultCreated
+    from .team_connection import TeamConnection
+    from .team_connection_enumerate_request import TeamConnectionEnumerateRequest
+    from .team_connection_request import TeamConnectionRequest
     from .tenant_create_credential import TenantCreateCredential
     from .tenant_create_request import TenantCreateRequest
     from .tenant_create_result import TenantCreateResult
@@ -1346,6 +1372,19 @@ _MODULES = {
     "AgentActDecisionEnum": ".agent_act_decision_enum",
     "AgentActQuery": ".agent_act_query",
     "AgentActResultEnum": ".agent_act_result_enum",
+    "AgentCard": ".agent_card",
+    "AgentCardCapabilities": ".agent_card_capabilities",
+    "AgentCardDetail": ".agent_card_detail",
+    "AgentCardInterface": ".agent_card_interface",
+    "AgentCardLint": ".agent_card_lint",
+    "AgentCardLintCodeEnum": ".agent_card_lint_code_enum",
+    "AgentCardLintFinding": ".agent_card_lint_finding",
+    "AgentCardOverrides": ".agent_card_overrides",
+    "AgentCardOverridesInput": ".agent_card_overrides_input",
+    "AgentCardProvider": ".agent_card_provider",
+    "AgentCardSkill": ".agent_card_skill",
+    "AgentCardSkillOverride": ".agent_card_skill_override",
+    "AgentCardSkillOverrideInput": ".agent_card_skill_override_input",
     "AgentRuntimeEnum": ".agent_runtime_enum",
     "AgentTask": ".agent_task",
     "AgentTaskCallerKindEnum": ".agent_task_caller_kind_enum",
@@ -1692,6 +1731,10 @@ _MODULES = {
     "DeploymentVerificationDefinitionInput": ".deployment_verification_definition_input",
     "DeploymentVerificationDefinitionInputHeaders": ".deployment_verification_definition_input_headers",
     "DeploymentVerificationStatusEnum": ".deployment_verification_status_enum",
+    "DirectoryEntry": ".directory_entry",
+    "DirectoryLineEnum": ".directory_line_enum",
+    "DirectoryReach": ".directory_reach",
+    "DirectoryReachEnum": ".directory_reach_enum",
     "Dock": ".dock",
     "DockOperationResult": ".dock_operation_result",
     "DockStateEnum": ".dock_state_enum",
@@ -1723,6 +1766,8 @@ _MODULES = {
     "EmployeeRevisionOriginEnum": ".employee_revision_origin_enum",
     "EmployeeRevisionStateEnum": ".employee_revision_state_enum",
     "EmployeeRuntimeKindEnum": ".employee_runtime_kind_enum",
+    "EmployeeSkills": ".employee_skills",
+    "EmployeeSkillsRequest": ".employee_skills_request",
     "EmployeeStatusEnum": ".employee_status_enum",
     "EmployeeUpdateRequest": ".employee_update_request",
     "EndpointHealthStatusEnum": ".endpoint_health_status_enum",
@@ -1758,6 +1803,7 @@ _MODULES = {
     "EnumerationResultOfCredential": ".enumeration_result_of_credential",
     "EnumerationResultOfDeployment": ".enumeration_result_of_deployment",
     "EnumerationResultOfDeploymentEnvironment": ".enumeration_result_of_deployment_environment",
+    "EnumerationResultOfDirectoryEntry": ".enumeration_result_of_directory_entry",
     "EnumerationResultOfDock": ".enumeration_result_of_dock",
     "EnumerationResultOfEmployee": ".enumeration_result_of_employee",
     "EnumerationResultOfEmployeeRevision": ".enumeration_result_of_employee_revision",
@@ -1812,6 +1858,7 @@ _MODULES = {
     "EnumerationResultOfSkill": ".enumeration_result_of_skill",
     "EnumerationResultOfStageOutcome": ".enumeration_result_of_stage_outcome",
     "EnumerationResultOfStorageHostReport": ".enumeration_result_of_storage_host_report",
+    "EnumerationResultOfTeamConnection": ".enumeration_result_of_team_connection",
     "EnumerationResultOfTenantExport": ".enumeration_result_of_tenant_export",
     "EnumerationResultOfTenantMetadata": ".enumeration_result_of_tenant_metadata",
     "EnumerationResultOfTokenUsageRecord": ".enumeration_result_of_token_usage_record",
@@ -2272,6 +2319,7 @@ _MODULES = {
     "PostRuntimeLoginsEnumerateRuntime": ".post_runtime_logins_enumerate_runtime",
     "PostRuntimeLoginsEnumerateSortBy": ".post_runtime_logins_enumerate_sort_by",
     "PostSignalsEnumerateOrder": ".post_signals_enumerate_order",
+    "PostTeamConnectionsEnumerateOrder": ".post_team_connections_enumerate_order",
     "PostTenantsEnumerateOrder": ".post_tenants_enumerate_order",
     "PostUsersEnumerateOrder": ".post_users_enumerate_order",
     "PostVesselsEnumerateOrder": ".post_vessels_enumerate_order",
@@ -2422,6 +2470,7 @@ _MODULES = {
     "Skill": ".skill",
     "SkillInput": ".skill_input",
     "SkillQuery": ".skill_query",
+    "SkillReachEnum": ".skill_reach_enum",
     "SlotWaitStatistics": ".slot_wait_statistics",
     "StageCheckReasonEnum": ".stage_check_reason_enum",
     "StageCheckResult": ".stage_check_result",
@@ -2464,6 +2513,9 @@ _MODULES = {
     "SyntheticActivityRequest": ".synthetic_activity_request",
     "SyntheticActivityResult": ".synthetic_activity_result",
     "SyntheticActivityResultCreated": ".synthetic_activity_result_created",
+    "TeamConnection": ".team_connection",
+    "TeamConnectionEnumerateRequest": ".team_connection_enumerate_request",
+    "TeamConnectionRequest": ".team_connection_request",
     "TenantCreateCredential": ".tenant_create_credential",
     "TenantCreateRequest": ".tenant_create_request",
     "TenantCreateResult": ".tenant_create_result",
@@ -2666,6 +2718,19 @@ __all__ = (
     "AgentActDecisionEnum",
     "AgentActQuery",
     "AgentActResultEnum",
+    "AgentCard",
+    "AgentCardCapabilities",
+    "AgentCardDetail",
+    "AgentCardInterface",
+    "AgentCardLint",
+    "AgentCardLintCodeEnum",
+    "AgentCardLintFinding",
+    "AgentCardOverrides",
+    "AgentCardOverridesInput",
+    "AgentCardProvider",
+    "AgentCardSkill",
+    "AgentCardSkillOverride",
+    "AgentCardSkillOverrideInput",
     "AgentRuntimeEnum",
     "AgentTask",
     "AgentTaskCallerKindEnum",
@@ -3012,6 +3077,10 @@ __all__ = (
     "DeploymentVerificationDefinitionInput",
     "DeploymentVerificationDefinitionInputHeaders",
     "DeploymentVerificationStatusEnum",
+    "DirectoryEntry",
+    "DirectoryLineEnum",
+    "DirectoryReach",
+    "DirectoryReachEnum",
     "Dock",
     "DockOperationResult",
     "DockStateEnum",
@@ -3043,6 +3112,8 @@ __all__ = (
     "EmployeeRevisionOriginEnum",
     "EmployeeRevisionStateEnum",
     "EmployeeRuntimeKindEnum",
+    "EmployeeSkills",
+    "EmployeeSkillsRequest",
     "EmployeeStatusEnum",
     "EmployeeUpdateRequest",
     "EndpointHealthStatusEnum",
@@ -3078,6 +3149,7 @@ __all__ = (
     "EnumerationResultOfCredential",
     "EnumerationResultOfDeployment",
     "EnumerationResultOfDeploymentEnvironment",
+    "EnumerationResultOfDirectoryEntry",
     "EnumerationResultOfDock",
     "EnumerationResultOfEmployee",
     "EnumerationResultOfEmployeeRevision",
@@ -3132,6 +3204,7 @@ __all__ = (
     "EnumerationResultOfSkill",
     "EnumerationResultOfStageOutcome",
     "EnumerationResultOfStorageHostReport",
+    "EnumerationResultOfTeamConnection",
     "EnumerationResultOfTenantExport",
     "EnumerationResultOfTenantMetadata",
     "EnumerationResultOfTokenUsageRecord",
@@ -3592,6 +3665,7 @@ __all__ = (
     "PostRuntimeLoginsEnumerateRuntime",
     "PostRuntimeLoginsEnumerateSortBy",
     "PostSignalsEnumerateOrder",
+    "PostTeamConnectionsEnumerateOrder",
     "PostTenantsEnumerateOrder",
     "PostUsersEnumerateOrder",
     "PostVesselsEnumerateOrder",
@@ -3742,6 +3816,7 @@ __all__ = (
     "Skill",
     "SkillInput",
     "SkillQuery",
+    "SkillReachEnum",
     "SlotWaitStatistics",
     "StageCheckReasonEnum",
     "StageCheckResult",
@@ -3784,6 +3859,9 @@ __all__ = (
     "SyntheticActivityRequest",
     "SyntheticActivityResult",
     "SyntheticActivityResultCreated",
+    "TeamConnection",
+    "TeamConnectionEnumerateRequest",
+    "TeamConnectionRequest",
     "TenantCreateCredential",
     "TenantCreateRequest",
     "TenantCreateResult",

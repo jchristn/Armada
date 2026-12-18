@@ -54,6 +54,7 @@ namespace Armada.Tui.Screens.Configuration
             new PromptParameter("Pipeline Context", "{PreviousStageOutput}", "Agent output from the prior pipeline stage"),
             new PromptParameter("Pipeline Context", "{SelectedPlaybooksMarkdown}", "Rendered content of the selected playbooks"),
             new PromptParameter("Pipeline Context", "{WorkerEnvelope}", "Worker eligibility envelope for the mission (empty when none)"),
+            new PromptParameter("Pipeline Context", "{EmployeeDirectory}", "Colleagues of the mission's employee: manager, direct reports and pipeline peers (empty when none)"),
             new PromptParameter("Pipeline Context", "{ExistingClaudeMd}", "Contents of repo's existing CLAUDE.md"),
             new PromptParameter("Concurrency and Ownership", "{MaxParallelMissionsPerVoyage}", "Vessel's per-voyage mission limit (\"none\" when unlimited)"),
             new PromptParameter("Concurrency and Ownership", "{OwnedPaths}", "Files and directories this mission may change"),

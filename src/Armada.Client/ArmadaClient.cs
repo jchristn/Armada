@@ -250,9 +250,19 @@ namespace Armada.Client
         public AuthorityClient Authority { get; }
 
         /// <summary>
-        /// The organization tree.
+        /// The organization tree and the connections between teams.
         /// </summary>
         public OrganizationClient Organization { get; }
+
+        /// <summary>
+        /// The directory: employees found by duty, skill, tag or words.
+        /// </summary>
+        public DirectoryClient Directory { get; }
+
+        /// <summary>
+        /// Agent Cards of employees.
+        /// </summary>
+        public AgentCardsClient AgentCards { get; }
 
         /// <summary>
         /// Pipelines API calls.
@@ -476,6 +486,8 @@ namespace Armada.Client
             AgentAudit = new AgentAuditClient(_Transport);
             Authority = new AuthorityClient(_Transport);
             Organization = new OrganizationClient(_Transport);
+            Directory = new DirectoryClient(_Transport);
+            AgentCards = new AgentCardsClient(_Transport);
             Lineages = new LineagesClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);
             Freezes = new FreezesClient(_Transport);

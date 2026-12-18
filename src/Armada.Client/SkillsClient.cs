@@ -97,6 +97,40 @@ namespace Armada.Client
             return _Transport.SendNoResultAsync(HttpMethod.Delete, $"/api/v1/skills/{ArmadaQueryString.Escape(id)}", null, null, token);
         }
 
+        /// <summary>
+        /// Dashboard <c>getEmployeeSkills</c>: GET /api/v1/employees/{id}/skills, the skills attached to an employee and those
+        /// whose reach takes them to it.
+        /// </summary>
+        /// <param name="employeeId">Employee ID (emp_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The employee's skills.</returns>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="employeeId"/> is null or empty.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getEmployeeSkills")]
+        public Task<EmployeeSkills?> GetForEmployeeAsync(string employeeId, CancellationToken token = default)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(employeeId);
+            return _Transport.GetAsync<EmployeeSkills>($"/api/v1/employees/{ArmadaQueryString.Escape(employeeId)}/skills", null, token);
+        }
+
+        /// <summary>
+        /// Dashboard <c>setEmployeeSkills</c>: PUT /api/v1/employees/{id}/skills, replacing the skills attached to an employee.
+        /// </summary>
+        /// <param name="employeeId">Employee ID (emp_ prefix).</param>
+        /// <param name="request">Skill IDs or names; an empty list takes them all off.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The employee's skills after the change.</returns>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="employeeId"/> is null or empty.</exception>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("setEmployeeSkills")]
+        public Task<EmployeeSkills?> SetForEmployeeAsync(string employeeId, EmployeeSkillsRequest request, CancellationToken token = default)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(employeeId);
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PutAsync<EmployeeSkills>($"/api/v1/employees/{ArmadaQueryString.Escape(employeeId)}/skills", request, null, token);
+        }
+
         #endregion
     }
 }

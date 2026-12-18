@@ -78,6 +78,22 @@ namespace Armada.Core.Models
         public bool Active { get; set; } = true;
 
         /// <summary>
+        /// Which employees the skill reaches by itself (AG-3.8). Tenant reaches none by itself: it reaches the employees it
+        /// is attached to and the missions of a project profile that names it.
+        /// </summary>
+        public Armada.Core.Enums.SkillReachEnum Reach { get; set; } = Armada.Core.Enums.SkillReachEnum.Tenant;
+
+        /// <summary>
+        /// The employee a Subtree or Employee reach starts from.
+        /// </summary>
+        public string? ReachEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The employee that wrote the skill, when a run did.
+        /// </summary>
+        public string? CreatedByEmployeeId { get; set; } = null;
+
+        /// <summary>
         /// Creation timestamp.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;

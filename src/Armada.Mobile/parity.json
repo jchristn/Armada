@@ -3225,6 +3225,86 @@
     },
     {
       "kind": "api",
+      "key": "findEmployees",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "getAgentCard",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "updateAgentCard",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "lintAgentCard",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeSkills",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "setEmployeeSkills",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "connectTeams",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateTeamConnections",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "getTeamConnection",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "disconnectTeams",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-3.9",
+      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no mobile screen in 2.0.0"
+    },
+    {
+      "kind": "api",
       "key": "getOrganizationTree",
       "status": "implemented",
       "mobile": "OrgChartTab",
