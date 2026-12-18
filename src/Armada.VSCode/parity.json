@@ -6432,6 +6432,14 @@
       "notes": "TUI-only route: TUI-only route"
     },
     {
+      "kind": "tui",
+      "key": "tab:OrganizationHub:directory",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only tab: Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"
+    },
+    {
       "kind": "harbor",
       "key": "menu:About",
       "status": "implemented",

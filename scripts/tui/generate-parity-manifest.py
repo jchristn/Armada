@@ -101,6 +101,10 @@ def main():
         add("setting", field, "planned", "ServerSettingsScreen", "W7.7", "")
     for route in ["/setup"]:
         add("route", route, "extension", "", "", "TUI-only route")
+    # Tabs the TUI has before the dashboard does; once the dashboard has one, its own entry above stands.
+    for key, screen, workstream, notes in [("OrganizationHub:directory", "DirectoryScreen", "AG-3.23", "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)")]:
+        if not any(e["kind"] == "tab" and e["key"] == key for e in entries):
+            add("tab", key, "extension", screen, workstream, notes)
     for name in ["Support.GetI18nCatalogAsync", "Support.GetOpenApiDocumentAsync", "SendRawAsync"]:
         add("api", "tui:" + name.split(".")[-1], "extension", "ArmadaClient." + name, "W0.2", "TUI-only client call")
 

@@ -95,7 +95,8 @@ namespace Armada.Tui.Routing
                 new HubTab("memory", "Memory", "MemoryScreen", "W6.10"));
             HubDefinition organization = new HubDefinition("tab",
                 new HubTab("chart", "Org Chart", "OrgTreeScreen", "AG-1.28"),
-                new HubTab("employees", "Employees", "EmployeesScreen", "W6.4"));
+                new HubTab("employees", "Employees", "EmployeesScreen", "W6.4"),
+                new HubTab("directory", "Directory", "DirectoryScreen", "AG-3.23"));
             HubDefinition delivery = new HubDefinition("tab",
                 new HubTab("deployments", "Deployments", "DeploymentsScreen", "W5.1"),
                 new HubTab("environments", "Environments", "EnvironmentsScreen", "W5.2"),

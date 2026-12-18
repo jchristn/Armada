@@ -5,7 +5,9 @@ namespace Armada.Tui.Screens.Organization
     using System.Linq;
     using Armada.Client;
     using Armada.Client.Socket;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Freezes;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Operations;
@@ -15,9 +17,11 @@ namespace Armada.Tui.Screens.Organization
     using TUIKit.Input;
 
     /// <summary>
-    /// Organization, Org Chart tab (<c>/organization?tab=chart</c>): who reports to whom, read-only. Enter opens an employee,
-    /// Left and Right close and open its reports, <c>+</c> and <c>-</c> do it for everyone, and <c>x</c> shows retired
-    /// employees. The tree is read again when an employee changes. Not thread-safe.
+    /// Organization, Org Chart tab (<c>/organization?tab=chart</c>): who reports to whom. Enter opens an employee, Left and
+    /// Right close and open its reports, <c>+</c> and <c>-</c> do it for everyone, and <c>x</c> shows retired employees.
+    /// <c>n</c> hires under the selected employee, <c>m</c> moves it, <c>f</c> freezes it and Delete retires it; each
+    /// previews what it would do and asks first (<see cref="OrgTreeDialogs"/>). The tree is read again when an employee
+    /// changes. Not thread-safe.
     /// </summary>
     public class OrgTreeScreen : OpsScreen
     {
@@ -57,6 +61,7 @@ namespace Armada.Tui.Screens.Organization
                     hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
                     hints.Add(new KeyValuePair<string, string>("Left/Right", "Collapse or expand"));
                     hints.Add(new KeyValuePair<string, string>("+ -", "Expand or collapse all"));
+                    if (Active()) hints.Add(new KeyValuePair<string, string>("n m f Del", "Hire, move, freeze, retire"));
                 }
 
                 hints.Add(new KeyValuePair<string, string>(".", "Actions"));
@@ -86,7 +91,12 @@ namespace Armada.Tui.Screens.Organization
             : base(route, context, "OrgTreeScreen", "Org Chart")
         {
             Func<bool> any = () => Tree.Current != null;
+            Func<bool> signedIn = () => Context.Session.IsSignedIn;
             Actions.Add(new OpsScreenAction("open", "Open", () => { if (Tree.Current != null) Open(Tree.Current.Employee); }, "enter", any));
+            Actions.Add(new OpsScreenAction("hire", "Hire", Hire, "n", () => signedIn() && (Tree.Current == null || Active())));
+            Actions.Add(new OpsScreenAction("move", "Move To", Move, "m", () => signedIn() && Active()));
+            Actions.Add(new OpsScreenAction("freeze", "Freeze", Freeze, "f", () => signedIn() && Active()));
+            Actions.Add(new OpsScreenAction("retire", "Retire", Retire, "delete", () => signedIn() && Active() && !Tree.Current!.Employee.IsBuiltIn));
             Actions.Add(new OpsScreenAction("expand-all", "Expand all", Tree.ExpandAll, "+", any));
             Actions.Add(new OpsScreenAction("collapse-all", "Collapse all", Tree.CollapseAll, "-", any));
             Actions.Add(new OpsScreenAction("show-retired", "Show retired", ToggleRetired, "x", () => !IncludeRetired));
@@ -211,6 +221,39 @@ namespace Armada.Tui.Screens.Organization
         private void Open(Employee employee)
         {
             Context.Navigate("/employees/" + Uri.EscapeDataString(employee.Id));
+        }
+
+        private bool Active()
+        {
+            return Tree.Current != null && Tree.Current.Employee.Status != EmployeeStatusEnum.Retired;
+        }
+
+        private List<Employee> Everyone()
+        {
+            return Tree.Roots == null ? new List<Employee>() : OrgTreeDialogs.Flatten(Tree.Roots);
+        }
+
+        private void Hire()
+        {
+            new OrgTreeDialogs(Context).Hire(Everyone(), Active() ? Tree.Current!.Employee.Id : null, _ => Load());
+        }
+
+        private void Move()
+        {
+            OrganizationTreeNode? node = Tree.Current;
+            if (node != null) new OrgTreeDialogs(Context).Move(node, Everyone(), Load);
+        }
+
+        private void Retire()
+        {
+            OrganizationTreeNode? node = Tree.Current;
+            if (node != null && !node.Employee.IsBuiltIn) new OrgTreeDialogs(Context).Retire(node, Everyone(), Load);
+        }
+
+        private void Freeze()
+        {
+            OrganizationTreeNode? node = Tree.Current;
+            if (node != null) new FreezeDialogs(Context).Ask(FreezeDialogs.ForEmployee(node.Employee.Id, node.Employee.Name));
         }
 
         private void ToggleRetired()

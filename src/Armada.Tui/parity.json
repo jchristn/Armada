@@ -162,8 +162,8 @@
       "key": "/employees/:id",
       "status": "implemented",
       "tui": "EmployeeScreen",
-      "workstream": "AG-1.28",
-      "notes": "Overview, Definition and History, with compare and roll back"
+      "workstream": "AG-1.28, AG-3.23",
+      "notes": "Overview, Definition, Authority and History: revisions with their diffs and roll back, and the trials of draft revisions"
     },
     {
       "kind": "route",
@@ -314,8 +314,8 @@
       "key": "/organization",
       "status": "implemented",
       "tui": "OrgTreeScreen",
-      "workstream": "AG-1.28",
-      "notes": "Org Chart (read-only) and Employees tabs"
+      "workstream": "AG-1.28, AG-3.23",
+      "notes": "Org Chart (move, retire, freeze and hire with previews and confirmations), Employees and Directory tabs"
     },
     {
       "kind": "route",
@@ -882,8 +882,16 @@
       "key": "OrganizationHub:chart",
       "status": "implemented",
       "tui": "OrgTreeScreen",
-      "workstream": "AG-1.28",
-      "notes": "Org Chart"
+      "workstream": "AG-1.28, AG-3.23",
+      "notes": "Org Chart: move, retire, freeze and hire, each previewed and confirmed"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:directory",
+      "status": "extension",
+      "tui": "DirectoryScreen",
+      "workstream": "AG-3.23",
+      "notes": "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"
     },
     {
       "kind": "tab",

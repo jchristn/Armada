@@ -143,6 +143,7 @@ namespace Test.Shared.Suites.Tui
             stub.Json("POST", RevisionsPath + "enumerate", TuiEntityFixtures.Page(second, first));
             stub.Json("GET", RevisionsPath + "1", first);
             stub.Json("GET", RevisionsPath + "2", second);
+            stub.Page("/api/v1/trials/enumerate", "[]");
             return stub;
         }
 

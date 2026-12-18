@@ -23,7 +23,8 @@ namespace Armada.Tui.Screens.Configuration
     /// employees); panels Overview (ID, name, description, prompt template link, default captain, built-in, active,
     /// created, last updated) and Backing Prompt, an inline editor for the backing prompt template's description and
     /// content (<c>Ctrl+E</c> opens <c>$EDITOR</c>) with Save Prompt, Reset to Default for built-in templates, and Open
-    /// Full Template. The History panel lists the revisions of the definition (<see cref="EmployeeRevisionsPanel"/>).
+    /// Full Template. The History panel lists the revisions of the definition (<see cref="EmployeeRevisionsPanel"/>) and,
+    /// beside them, the trials and shadow runs of draft revisions (<see cref="EmployeeTrialsPanel"/>).
     /// <c>?tab=</c> with <c>overview</c>, <c>definition</c>, <c>authority</c> or <c>history</c> opens a panel, as on the dashboard.
     /// </summary>
     public class EmployeeScreen : EntityDetailScreen<Employee>
@@ -45,6 +46,11 @@ namespace Armada.Tui.Screens.Configuration
         /// Revisions panel.
         /// </summary>
         public EmployeeRevisionsPanel Revisions { get; }
+
+        /// <summary>
+        /// Trials panel.
+        /// </summary>
+        public EmployeeTrialsPanel Trials { get; }
 
         /// <summary>
         /// Authority panel.
@@ -99,6 +105,7 @@ namespace Armada.Tui.Screens.Configuration
             : base(route, context)
         {
             Revisions = new EmployeeRevisionsPanel(context, Reload);
+            Trials = new EmployeeTrialsPanel(context, Reload);
             Authority = new AuthorityPanel(context);
         }
 
@@ -153,6 +160,9 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("compare-current", "Compare with Current", Revisions.CompareWithCurrent, () => OnHistory() && Revisions.Grid.Current != null, "d");
             AddAction("compare-previous", "Compare with Previous", Revisions.CompareWithPrevious, () => OnHistory() && Revisions.HasPrevious(), "p");
             AddAction("rollback", "Roll Back", Revisions.RollBack, () => OnHistory() && CanEditEmployee() && Revisions.CanRollBack(), "b");
+            AddAction("try-revision", "Try This Revision", () => { if (Revisions.Grid.Current != null) Trials.Start(Revisions.Grid.Current); }, () => OnHistory() && CanEditEmployee() && Revisions.Grid.Current?.State == EmployeeRevisionStateEnum.Draft, "T");
+            AddAction("read-trial", "Read Trial", Trials.Read, () => OnHistory() && Trials.Grid.Current != null);
+            AddAction("stop-trial", "Stop Trial", () => Trials.Stop(), () => OnHistory() && CanEditEmployee() && Trials.CanStop(), "X");
             AddAction("grant", "Give a permission", () => Authority.Grant(), () => ActivePanel == "authority" && CanEditEmployee(), "g");
             AddAction("revoke", "Take back", Authority.Revoke, () => ActivePanel == "authority" && CanEditEmployee() && Authority.CanRevoke(), "t");
             AddAction("acts", "Agent Acts", Authority.OpenActs, () => ActivePanel == "authority");
@@ -181,7 +191,8 @@ namespace Armada.Tui.Screens.Configuration
             authority.Add(Authority.Meaning, null, "What this means");
             AddPanel("authority", "Authority", authority);
             StackPanel history = new StackPanel();
-            history.Add(Revisions.Grid, null, "Revisions");
+            history.Add(Revisions.Grid, null, "Revisions", 2);
+            history.Add(Trials.Grid, null, "Trials");
             AddPanel("history", "History", history);
             if (Route.Query.TryGetValue("tab", out string? tab)) ShowPanel(tab);
         }
@@ -231,6 +242,7 @@ namespace Armada.Tui.Screens.Configuration
 
             Authority.Show(p);
             Revisions.Show(p, _LoadedTemplate?.Content, _Captains);
+            Trials.Show(p);
             if (PromptForm == null || !PromptForm.View.IsDirty || Template == null || _LoadedTemplate == null || Template.Name != _LoadedTemplate.Name) ApplyTemplate(_LoadedTemplate);
         }
 
