@@ -25,7 +25,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            TriggerOutput.Write(trigger, null);
+            TriggerOutput.Write(trigger, null, GetBaseUrl());
             return 0;
         }
     }

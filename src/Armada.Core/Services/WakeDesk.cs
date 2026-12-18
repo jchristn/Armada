@@ -89,7 +89,7 @@ namespace Armada.Core.Services
         public static string HrefOf(StandingOrder order)
         {
             ArgumentNullException.ThrowIfNull(order);
-            return "/employees/" + Uri.EscapeDataString(order.EmployeeId) + "?tab=standing-orders&order=" + Uri.EscapeDataString(order.Id);
+            return "/standing-orders/" + Uri.EscapeDataString(order.Id);
         }
 
         /// <inheritdoc />

@@ -20,7 +20,7 @@ namespace Armada.Helm.Commands
         {
             if (!String.IsNullOrWhiteSpace(settings.Id)) return await ShowAsync(settings).ConfigureAwait(false);
             WakeEnumerateRequest query = new WakeEnumerateRequest { Status = settings.Status, StandingOrderId = settings.Order, EmployeeId = settings.Employee };
-            if (!String.IsNullOrWhiteSpace(settings.Outcome)) query.Outcome = Enum.Parse<WakeOutcomeEnum>(settings.Outcome.Trim(), true);
+            query.Outcome = BlackBoxCli.ParseEnum<WakeOutcomeEnum>("--outcome", settings.Outcome);
             EnumerationResult<Wake>? page = await PostAsync<EnumerationResult<Wake>>(AppendPagination("/api/v1/wakes/enumerate", settings), query).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
@@ -28,21 +28,19 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            if (page == null || page.Objects.Count == 0)
-            {
-                AnsiConsole.MarkupLine("[gold1]No wakes.[/]");
-                return 0;
-            }
+            bool filtered = settings.Status != null || settings.Order != null || settings.Employee != null || settings.Outcome != null;
+            if (ListNotes.WroteEmpty(page?.Objects.Count ?? 0, filtered ? "No wake matches." : "No wakes.", filtered ? "Leave out the filters to see all." : "A standing order wakes when it is due. Wake one now with: armada order wake <order>")) return 0;
 
             Table table = new Table();
             foreach (string column in new[] { "ID", "Order", "Source", "State", "Outcome", "Due (UTC)", "Summary" }) table.AddColumn(column);
-            foreach (Wake wake in page.Objects)
+            foreach (Wake wake in page!.Objects)
             {
                 table.AddRow(Markup.Escape(wake.Id), Markup.Escape(wake.StandingOrderId), wake.Source.ToString(), wake.State.ToString(), wake.Outcome?.ToString() ?? "",
                     wake.DueUtc.ToString("yyyy-MM-dd HH:mm"), Markup.Escape(Cut(wake.Summary)));
             }
 
             AnsiConsole.Write(table);
+            ListNotes.WriteRest(page, "--max-results");
             return 0;
         }
 

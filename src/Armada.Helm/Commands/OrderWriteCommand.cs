@@ -6,6 +6,7 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
     using Spectre.Console;
     using Spectre.Console.Cli;
 
@@ -21,7 +22,7 @@ namespace Armada.Helm.Commands
             bool create = context.Name == "create";
             if (!create && String.IsNullOrWhiteSpace(settings.Id))
             {
-                AnsiConsole.MarkupLine("[red]Name the order to update.[/]");
+                HelmConsole.Error.MarkupLine("[red]Name the order to update.[/] List them with: armada order list");
                 return 1;
             }
 
@@ -33,7 +34,7 @@ namespace Armada.Helm.Commands
             };
             if (!String.IsNullOrWhiteSpace(settings.Cron)) request.Schedule = StandingOrderScheduleEnum.Cron;
             if (!String.IsNullOrWhiteSpace(settings.Vessel)) request.Action = StandingOrderActionEnum.Dispatch;
-            if (!String.IsNullOrWhiteSpace(settings.CatchUp)) request.CatchUp = Enum.Parse<WakeCatchUpEnum>(settings.CatchUp.Trim(), true);
+            request.CatchUp = BlackBoxCli.ParseEnum<WakeCatchUpEnum>("--catch-up", settings.CatchUp);
             if (create && settings.Draft) request.State = StandingOrderStateEnum.Draft;
 
             StandingOrder? order = create

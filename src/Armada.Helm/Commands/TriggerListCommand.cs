@@ -25,6 +25,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            if (ListNotes.WroteEmpty(triggers.Count, "No triggers.", "Create one with: armada trigger create --name <name> --kind Webhook --target Employee --employee <name>")) return 0;
             Table table = TableRenderer.CreateTable("Triggers (" + triggers.Count + ")", null);
             foreach (string column in new[] { "Name", "Kind", "Starts", "On", "Last fired", "Id" }) table.AddColumn(column);
             foreach (Trigger trigger in triggers)

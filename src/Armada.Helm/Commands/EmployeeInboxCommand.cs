@@ -27,6 +27,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            if (ListNotes.WroteEmpty(page?.Objects.Count ?? 0, "Nothing in the inbox of " + settings.Name + ".", settings.State == null && settings.Kind == null ? "" : "Leave out the filters to see all.")) return 0;
             Table table = TableRenderer.CreateTable("Inbox of " + Markup.Escape(settings.Name) + " (" + (page?.TotalRecords ?? 0) + ")", null);
             foreach (string column in new[] { "Kind", "Urgency", "State", "Filed", "Body", "Id" }) table.AddColumn(column);
             foreach (EmployeeInboxItem item in page?.Objects ?? new System.Collections.Generic.List<EmployeeInboxItem>())
@@ -37,6 +38,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.Write(table);
+            ListNotes.WriteRest(page!, "--max");
             return 0;
         }
     }

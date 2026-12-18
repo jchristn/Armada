@@ -7153,6 +7153,8 @@ export interface StandingOrder {
   id: string;
   tenantId: string;
   employeeId: string;
+  /** The employee's name when the order was read. */
+  employeeName?: string | null;
   definition: StandingOrderDefinition;
   state: StandingOrderState;
   revision: number;

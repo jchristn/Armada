@@ -88,7 +88,7 @@ describe('Needs You background failures', () => {
 
 describe('Needs You wakes that hold a standing order', () => {
   it('answers resume and pause in place, with the keyboard, and says what each does', async () => {
-    const held = { ...item('wake_attention', 'Director needs you: Keep main green', '/employees/emp_1?tab=standing-orders&order=sor_1'), id: 'wak_1', entityId: 'wak_1' };
+    const held = { ...item('wake_attention', 'Director needs you: Keep main green', '/standing-orders/sor_1'), id: 'wak_1', entityId: 'wak_1' };
     vi.mocked(getInbox).mockResolvedValueOnce([held]).mockResolvedValue([]);
     vi.mocked(answerInboxItem).mockResolvedValue({} as never);
     render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);

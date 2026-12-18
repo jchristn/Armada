@@ -25,21 +25,19 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            if (page == null || page.Objects.Count == 0)
-            {
-                AnsiConsole.MarkupLine("[gold1]No standing orders.[/]");
-                return 0;
-            }
+            bool filtered = settings.Status != null || settings.Employee != null;
+            if (ListNotes.WroteEmpty(page?.Objects.Count ?? 0, filtered ? "No standing order matches." : "No standing orders.", filtered ? "Leave out --status and --employee to see all." : "Create one with: armada order create --employee <name> --objective \"<text>\"")) return 0;
 
             Table table = new Table();
             foreach (string column in new[] { "ID", "Employee", "State", "Schedule", "Next due (UTC)", "Last", "Title" }) table.AddColumn(column);
-            foreach (StandingOrder order in page.Objects)
+            foreach (StandingOrder order in page!.Objects)
             {
-                table.AddRow(Markup.Escape(order.Id), Markup.Escape(order.EmployeeId), order.State + (order.IsHeld ? " (held)" : ""), Markup.Escape(OrderText.Schedule(order)),
+                table.AddRow(Markup.Escape(order.Id), Markup.Escape(order.EmployeeName ?? order.EmployeeId), order.State + (order.IsHeld ? " (held)" : ""), Markup.Escape(OrderText.Schedule(order)),
                     order.NextDueUtc?.ToString("yyyy-MM-dd HH:mm") ?? "", order.LastOutcome?.ToString() ?? "", Markup.Escape(order.Definition.Title));
             }
 
             AnsiConsole.Write(table);
+            ListNotes.WriteRest(page, "--max-results");
             return 0;
         }
     }

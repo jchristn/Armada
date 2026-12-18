@@ -19,6 +19,7 @@ namespace Armada.Core.Database
     internal sealed class StandingOrderMethods : IStandingOrderMethods
     {
         private const string _Columns = "id, tenant_id, employee_id, title, objective, healthy, may_do, escalate_to, schedule, min_interval_minutes, max_interval_minutes, cron_expression, time_zone, action, vessel_id, pipeline, instructions, catch_up, state, revision, origin, requested_by_user_id, created_by_employee_id, current_interval_minutes, next_due_utc, last_wake_utc, last_outcome, last_wake_id, consecutive_failures, held_by_wake_id, held_condition, held_item_id, paused_reason, created_utc, last_update_utc";
+        private const string _EmployeeName = ", (SELECT e.name FROM employees e WHERE e.id = standing_orders.employee_id) AS employee_name";
         private const string _Values = "@id, @tenant, @employee, @title, @objective, @healthy, @may_do, @escalate_to, @schedule, @min_interval, @max_interval, @cron, @time_zone, @action, @vessel, @pipeline, @instructions, @catch_up, @state, @revision, @origin, @requested_by, @created_by_employee, @current_interval, @next_due, @last_wake, @last_outcome, @last_wake_id, @failures, @held_by, @held_condition, @held_item, @paused_reason, @created, @updated";
         private static readonly string _Scheduled = "state IN ('" + StandingOrderStateEnum.Active + "', '" + StandingOrderStateEnum.Frozen + "')";
         private static readonly JsonSerializerOptions _Json = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
@@ -65,7 +66,7 @@ namespace Armada.Core.Database
             ScopedEnumerationSqlQuery sql = ScopedEnumerationQueryBuilder.Build(query, WakeQueries.TenantOnly(filter), false, conditions);
             sql.Parameters.AddRange(parameters);
             long total = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM standing_orders" + sql.Where + ";", cmd => SqlParameterBinder.Bind(_Sql, cmd, sql.Parameters), token).ConfigureAwait(false);
-            List<StandingOrder> page = await _Sql.QueryAsync("SELECT " + _Columns + " FROM standing_orders" + sql.Where + sql.OrderBy + _Sql.Page(query.Offset, query.Limit) + ";",
+            List<StandingOrder> page = await _Sql.QueryAsync("SELECT " + _Columns + _EmployeeName + " FROM standing_orders" + sql.Where + sql.OrderBy + _Sql.Page(query.Offset, query.Limit) + ";",
                 cmd => SqlParameterBinder.Bind(_Sql, cmd, sql.Parameters), Map, token).ConfigureAwait(false);
             return EnumerationResult<StandingOrder>.Create(query, page, total);
         }
@@ -219,7 +220,7 @@ namespace Armada.Core.Database
 
         private Task<List<StandingOrder>> QueryAsync(string where, Action<DbCommand>? bind, string orderBy, int limit, CancellationToken token)
         {
-            return _Sql.QueryAsync("SELECT " + _Columns + " FROM standing_orders WHERE " + where + orderBy + " " + _Sql.Page(0, limit) + ";", bind, Map, token);
+            return _Sql.QueryAsync("SELECT " + _Columns + _EmployeeName + " FROM standing_orders WHERE " + where + orderBy + " " + _Sql.Page(0, limit) + ";", bind, Map, token);
         }
 
         private StandingOrder Map(DbDataReader reader)
@@ -229,6 +230,7 @@ namespace Armada.Core.Database
                 Id = BlackBoxSqlDialect.ReadString(reader["id"])!,
                 TenantId = BlackBoxSqlDialect.ReadString(reader["tenant_id"]) ?? Constants.DefaultTenantId,
                 EmployeeId = BlackBoxSqlDialect.ReadString(reader["employee_id"]) ?? String.Empty,
+                EmployeeName = BlackBoxSqlDialect.ReadString(reader["employee_name"]),
                 Definition = new StandingOrderDefinition
                 {
                     Title = BlackBoxSqlDialect.ReadString(reader["title"]) ?? String.Empty,

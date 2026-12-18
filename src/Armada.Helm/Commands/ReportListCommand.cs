@@ -27,6 +27,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            if (ListNotes.WroteEmpty(page?.Objects.Count ?? 0, "No reports.", "Employees file them with their work; a root executive files a brief.")) return 0;
             Table table = TableRenderer.CreateTable("Reports (" + (page?.TotalRecords ?? 0) + ")", null);
             foreach (string column in new[] { "Filed", "Kind", "Health", "By", "Title", "Id" }) table.AddColumn(column);
             foreach (Report report in page?.Objects ?? new List<Report>())
@@ -36,6 +37,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.Write(table);
+            ListNotes.WriteRest(page!, "--max");
             return 0;
         }
     }

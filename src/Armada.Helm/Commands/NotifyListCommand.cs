@@ -26,6 +26,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            if (ListNotes.WroteEmpty(endpoints.Count, "No notification endpoints.", "Add one with: armada notify add <name> <url>")) return 0;
             Table table = TableRenderer.CreateTable("Notification endpoints (" + endpoints.Count + ")", null);
             foreach (string column in new[] { "Name", "URL", "Events", "Severity", "Active", "Id" }) table.AddColumn(column);
             foreach (NotificationEndpoint endpoint in endpoints)

@@ -32,6 +32,7 @@ _WIRE_NAMES = camel_names(
     "CreatedUtc",
     "LastUpdateUtc",
     "IsHeld",
+    "EmployeeName",
     "RequestedByUserId",
     "CreatedByEmployeeId",
     "NextDueUtc",
@@ -61,6 +62,7 @@ class StandingOrder:
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
         is_held (bool):
+        employee_name (None | str | Unset):
         requested_by_user_id (None | str | Unset):
         created_by_employee_id (None | str | Unset):
         next_due_utc (datetime.datetime | None | Unset):
@@ -85,6 +87,7 @@ class StandingOrder:
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
     is_held: bool
+    employee_name: None | str | Unset = UNSET
     requested_by_user_id: None | str | Unset = UNSET
     created_by_employee_id: None | str | Unset = UNSET
     next_due_utc: datetime.datetime | None | Unset = UNSET
@@ -121,6 +124,12 @@ class StandingOrder:
         last_update_utc = utc_text(self.last_update_utc)
 
         is_held = self.is_held
+
+        employee_name: None | str | Unset
+        if isinstance(self.employee_name, Unset):
+            employee_name = UNSET
+        else:
+            employee_name = self.employee_name
 
         requested_by_user_id: None | str | Unset
         if isinstance(self.requested_by_user_id, Unset):
@@ -206,6 +215,8 @@ class StandingOrder:
                 "IsHeld": is_held,
             }
         )
+        if employee_name is not UNSET:
+            field_dict["EmployeeName"] = employee_name
         if requested_by_user_id is not UNSET:
             field_dict["RequestedByUserId"] = requested_by_user_id
         if created_by_employee_id is not UNSET:
@@ -257,6 +268,15 @@ class StandingOrder:
         last_update_utc = datetime.datetime.fromisoformat(d.pop("LastUpdateUtc"))
 
         is_held = d.pop("IsHeld")
+
+        def _parse_employee_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_name = _parse_employee_name(d.pop("EmployeeName", UNSET))
 
         def _parse_requested_by_user_id(data: object) -> None | str | Unset:
             if data is None:
@@ -385,6 +405,7 @@ class StandingOrder:
             created_utc=created_utc,
             last_update_utc=last_update_utc,
             is_held=is_held,
+            employee_name=employee_name,
             requested_by_user_id=requested_by_user_id,
             created_by_employee_id=created_by_employee_id,
             next_due_utc=next_due_utc,

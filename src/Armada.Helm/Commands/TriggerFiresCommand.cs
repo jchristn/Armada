@@ -27,6 +27,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            if (ListNotes.WroteEmpty(fires.Count, "It has not fired yet.", "Try it with: armada trigger test " + settings.Name)) return 0;
             Table table = TableRenderer.CreateTable("Fires (" + fires.Count + " of " + (page?.TotalRecords ?? 0) + ")", null);
             foreach (string column in new[] { "When", "Outcome", "Result", "Started", "Event", "Id" }) table.AddColumn(column);
             foreach (TriggerFire fire in fires)

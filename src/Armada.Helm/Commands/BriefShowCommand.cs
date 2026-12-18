@@ -37,7 +37,7 @@ namespace Armada.Helm.Commands
 
             if (brief == null)
             {
-                AnsiConsole.MarkupLine("[yellow]No brief yet.[/]");
+                AnsiConsole.MarkupLine("[gold1]No brief yet.[/] A root executive files one on the schedule of its standing order.");
                 return 1;
             }
 

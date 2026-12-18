@@ -27,6 +27,11 @@ namespace Armada.Core.Models
         public string EmployeeId { get; set; } = String.Empty;
 
         /// <summary>
+        /// The employee's name when the order was read, or null.
+        /// </summary>
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
         /// What it says.
         /// </summary>
         public StandingOrderDefinition Definition { get; set; } = new StandingOrderDefinition();
