@@ -14,7 +14,7 @@ import { STRATEGY_TEXT } from '../ops/captainTargets';
 import { pickCliPolicy } from '../resources/cliPolicyPicker';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from '../resources/resourceSpec';
 import { changedBy, changesMarkdown, Names, readPeople, retireConfirmation, showMarkdown, stateWords } from './organizationSay';
-import { CHANGE_TEXT, DUTY_TEXT, dutyLine, dutyName, EMPLOYEE_TEXT, SAY_TEXT, TREE_TEXT } from './organizationText';
+import { CHANGE_TEXT, DUTY_TEXT, dutyLine, dutyName, EMPLOYEE_TEXT, RESTORE_TEXT, SAY_TEXT, SEND_TEXT, TREE_TEXT } from './organizationText';
 
 /** What PUT /api/v1/employees/{id} takes; the rest of the record is the server's. */
 const EDITABLE = [
@@ -168,6 +168,30 @@ async function retire(record: ResourceRecord): Promise<unknown> {
   return result;
 }
 
+/** Brings a retired employee back after saying what returns and what does not, under the manager it had or another one. */
+async function restore(record: ResourceRecord): Promise<unknown> {
+  const name = text(record, 'name');
+  if (record.status !== 'Retired') {
+    void vscode.window.showInformationMessage(`Armada: ${tf(RESTORE_TEXT.notRetired, { name })}`);
+    return undefined;
+  }
+  const button = t(RESTORE_TEXT.button);
+  const other = t(RESTORE_TEXT.otherManager);
+  const choice = await vscode.window.showWarningMessage(tf(RESTORE_TEXT.question, { name }), { modal: true, detail: t(RESTORE_TEXT.effect) }, button, other);
+  let managerId: string | undefined;
+  if (choice === other) {
+    const picked = await vscode.window.showQuickPick([
+      { label: t(RESTORE_TEXT.oldManager), description: '', id: '' },
+      ...(await listEmployees(true)).map((e) => ({ label: e.name, description: employeeDescription(e), id: e.id })),
+    ], { title: tf(RESTORE_TEXT.managerTitle, { name }), matchOnDescription: true });
+    if (!picked) return undefined;
+    managerId = picked.id || undefined;
+  } else if (choice !== button) return undefined;
+  const result = await api.restoreEmployee(id(record), managerId ? { managerId } : {});
+  void vscode.window.showInformationMessage(`Armada: ${tf(RESTORE_TEXT.done, { name })}`);
+  return result;
+}
+
 async function previewPrompt(record: ResourceRecord): Promise<unknown> {
   const profiles = rowsOf(await listAll(api.listProjectProfiles));
   const picked = await vscode.window.showQuickPick(profiles.map((p) => ({ label: text(p, 'name'), description: text(p, 'scope'), id: id(p) })), { title: t(EMPLOYEE_TEXT.projectProfile) });
@@ -235,8 +259,10 @@ export function employeeSpec(): ResourceSpec {
       { label: EMPLOYEE_TEXT.previewPriorities, when: active, showResult: EMPLOYEE_TEXT.captainPriorities, run: (r) => api.previewEmployeePriorities({ employee: id(r) }) },
       { label: EMPLOYEE_TEXT.previewPrompt, showResult: EMPLOYEE_TEXT.prompt, run: previewPrompt },
       { label: EMPLOYEE_TEXT.retire, when: (r) => active(r) && r.isBuiltIn !== true, run: retire },
+      { label: RESTORE_TEXT.action, when: (r) => !active(r), run: restore },
       // The organization changes (orgChanges.ts), also offered here for the employee's page and Employee Actions.
       { label: CHANGE_TEXT.talkAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.talk', id(r)) },
+      { label: SEND_TEXT.action, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.send', id(r)) },
       { label: CHANGE_TEXT.hireAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.hire', id(r)) },
       { label: CHANGE_TEXT.moveAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.move', id(r)) },
       { label: CHANGE_TEXT.retuneAction, when: (r) => active(r) && r.isBuiltIn !== true, run: async (r) => vscode.commands.executeCommand('armada.employee.retune', id(r)) },

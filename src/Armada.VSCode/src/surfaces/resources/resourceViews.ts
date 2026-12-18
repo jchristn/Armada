@@ -7,7 +7,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { t, tf } from '../../i18n';
+import { activeLocale, t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { DetailAction, DetailPage, DetailSection, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from '../ops/detailHtml';
 import { statusTone } from '../ops/detailPages';
@@ -421,7 +421,7 @@ export class ResourceController implements vscode.Disposable {
       else if (body !== entry.html) void entry.panel.webview.postMessage({ type: 'update', html: body });
       entry.html = body;
     } catch (err) {
-      entry.panel.webview.html = `<!DOCTYPE html><html><body style="font-family:var(--vscode-font-family);color:var(--vscode-errorForeground);padding:16px">Could not load this ${escapeHtml(spec.label.toLowerCase())}. ${escapeHtml(describeError(err))}</body></html>`;
+      entry.panel.webview.html = `<!DOCTYPE html><html lang="${escapeHtml(activeLocale())}"><body style="font-family:var(--vscode-font-family);color:var(--vscode-errorForeground);padding:16px" role="alert">${escapeHtml(t('This could not be loaded from Armada.'))} ${escapeHtml(describeError(err))}</body></html>`;
     }
   }
 

@@ -1201,6 +1201,42 @@
         "icon": "$(comment-discussion)"
       },
       {
+        "command": "armada.employee.send",
+        "title": "Send to Employee...",
+        "category": "Armada",
+        "icon": "$(send)"
+      },
+      {
+        "command": "armada.employee.restore",
+        "title": "Bring Back Employee...",
+        "category": "Armada",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "armada.organization.search",
+        "title": "Search the Directory...",
+        "category": "Armada",
+        "icon": "$(search)"
+      },
+      {
+        "command": "armada.organization.clearSearch",
+        "title": "Clear Directory Search",
+        "category": "Armada",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "armada.organization.showRetired",
+        "title": "Show Retired Employees",
+        "category": "Armada",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "armada.organization.hideRetired",
+        "title": "Hide Retired Employees",
+        "category": "Armada",
+        "icon": "$(eye-closed)"
+      },
+      {
         "command": "armada.inbox.review",
         "title": "Review Request...",
         "category": "Armada",
@@ -1735,6 +1771,30 @@
           "when": "armada.connected"
         },
         {
+          "command": "armada.employee.send",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.employee.restore",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.organization.search",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.organization.clearSearch",
+          "when": "armada.connected && armada.organization.searching"
+        },
+        {
+          "command": "armada.organization.showRetired",
+          "when": "armada.connected && !armada.organization.retired"
+        },
+        {
+          "command": "armada.organization.hideRetired",
+          "when": "armada.connected && armada.organization.retired"
+        },
+        {
           "command": "armada.executive.open",
           "when": "false"
         },
@@ -1989,9 +2049,29 @@
           "group": "navigation@1"
         },
         {
-          "command": "armada.organization.refresh",
+          "command": "armada.organization.search",
           "when": "view == armadaOrganization && armada.connected",
           "group": "navigation@2"
+        },
+        {
+          "command": "armada.organization.clearSearch",
+          "when": "view == armadaOrganization && armada.connected && armada.organization.searching",
+          "group": "navigation@3"
+        },
+        {
+          "command": "armada.organization.refresh",
+          "when": "view == armadaOrganization && armada.connected",
+          "group": "navigation@4"
+        },
+        {
+          "command": "armada.organization.showRetired",
+          "when": "view == armadaOrganization && armada.connected && !armada.organization.retired",
+          "group": "1_show@1"
+        },
+        {
+          "command": "armada.organization.hideRetired",
+          "when": "view == armadaOrganization && armada.connected && armada.organization.retired",
+          "group": "1_show@1"
         },
         {
           "command": "armada.ops.refresh",
@@ -2452,7 +2532,7 @@
         },
         {
           "command": "armada.employee.edit",
-          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\b/",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.(active|frozen)\\b/",
           "group": "2_edit@1"
         },
         {
@@ -2464,6 +2544,11 @@
           "command": "armada.employee.talk",
           "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
           "group": "1_open@2"
+        },
+        {
+          "command": "armada.employee.send",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
+          "group": "1_open@3"
         },
         {
           "command": "armada.employee.hire",
@@ -2487,7 +2572,12 @@
         },
         {
           "command": "armada.employee.retire",
-          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.own\\b/",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.(active|frozen)\\b.*armadaEmployee\\.own\\b/",
+          "group": "9_retire@1"
+        },
+        {
+          "command": "armada.employee.restore",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.retired\\b/",
           "group": "9_retire@1"
         },
         {
@@ -2524,6 +2614,13 @@
           "command": "armada.inbox.review",
           "when": "viewItem =~ /armadaInbox\\.request\\./",
           "group": "1_answer@0"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "armada.employee.send",
+          "when": "armada.connected && resourceScheme == file",
+          "group": "z_armada@1"
         }
       ]
     }

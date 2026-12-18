@@ -42,7 +42,7 @@ try {
 
 // The dashboard modules read storage and the client configuration as they load, so they are imported after the
 // bridge, theme and session are in place.
-const [{ default: AppRoutes }, { configureClient, ELEVATION_REQUIRED_CODE, PERSON_ONLY_CODE }, { configurePageSizeStore }, { installDialogEnhancer }, { AuthProvider }, { LocaleProvider }, { ThemeProvider }, { WebSocketProvider }, { NotificationProvider }, { default: ProtectedRoute }, { EmbeddedLayout }] = await Promise.all([
+const [{ default: AppRoutes }, { configureClient }, { configurePageSizeStore }, { installDialogEnhancer }, { AuthProvider }, { LocaleProvider }, { ThemeProvider }, { WebSocketProvider }, { NotificationProvider }, { default: ProtectedRoute }, { EmbeddedLayout }] = await Promise.all([
   import('@dashboard/AppRoutes'),
   import('armada-ai-client'),
   import('@dashboard/lib/pageSizePrefs'),
@@ -58,9 +58,6 @@ const [{ default: AppRoutes }, { configureClient, ELEVATION_REQUIRED_CODE, PERSO
 
 configureClient({
   baseUrl: BRIDGE_ORIGIN,
-  // The host asks for the password (connection/passwordPrompt.ts); the page only says what a refusal means.
-  refusalMessage: (code) => code === PERSON_ONLY_CODE ? 'Only a signed-in person can do this. Run "Armada: Connect" and sign in with your email and password.'
-    : code === ELEVATION_REQUIRED_CODE ? 'Nothing was changed. This needs your password.' : null,
   platform: { saveFile: async (file) => post({ type: 'saveFile', filename: file.filename, base64: await blobToBase64(file.body) }) },
 });
 configurePageSizeStore({

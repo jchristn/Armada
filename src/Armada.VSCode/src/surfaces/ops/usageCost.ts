@@ -83,7 +83,7 @@ export function usageCostSections(summary: TokenUsageSummaryResult | undefined |
     kind: 'fields',
     title: t('Cost by provider'),
     rows: (summary.costByProvider ?? []).map((row) => ({
-      label: row.provider === 'unknown' ? 'Unknown provider' : row.provider,
+      label: row.provider === 'unknown' ? t('Unknown provider') : row.provider,
       value: `${costText(row.cost)} · ${formatTokens(row.totalTokens)}`,
     })),
   });
@@ -91,7 +91,7 @@ export function usageCostSections(summary: TokenUsageSummaryResult | undefined |
     kind: 'fields',
     title: t('Cost by model'),
     rows: modelRows(summary).map((row) => ({
-      label: row.model === OTHER_MODELS_KEY ? 'Other models' : row.model,
+      label: row.model === OTHER_MODELS_KEY ? t('Other models') : row.model,
       value: `${costText(row.cost)} · ${formatTokens(row.totalTokens)}`,
     })),
   });

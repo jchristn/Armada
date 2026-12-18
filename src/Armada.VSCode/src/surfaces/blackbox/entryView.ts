@@ -2,6 +2,7 @@ import * as crypto from 'crypto';
 import * as vscode from 'vscode';
 import { getBlackBox, getVesselBlackBoxDoctor, listBlackBoxNotes } from 'armada-ai-client';
 import type { BlackBoxDoctorPage, BlackBoxEntrySummary, BlackBoxNote } from 'armada-ai-client/types/blackbox';
+import { t } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { entryLabel } from '../../util/format';
 import { CommandConnection } from './blackBoxCommands';
@@ -40,7 +41,7 @@ export class EntryViewManager implements vscode.Disposable {
     if (panel) {
       panel.reveal();
     } else {
-      panel = vscode.window.createWebviewPanel('armadaBlackBox', `Black Box: ${entry.missionId ?? entry.voyageId ?? entry.id}`, vscode.ViewColumn.Active, {
+      panel = vscode.window.createWebviewPanel('armadaBlackBox', `${t('Black Box')}: ${entry.missionId ?? entry.voyageId ?? entry.id}`, vscode.ViewColumn.Active, {
         enableScripts: true,
         retainContextWhenHidden: false,
         localResourceRoots: [],
@@ -92,7 +93,7 @@ export class EntryViewManager implements vscode.Disposable {
           doctor = null;
         }
       }
-      panel.title = `Black Box: ${entry.missionId ?? entry.voyageId ?? entry.id}`;
+      panel.title = `${t('Black Box')}: ${entry.missionId ?? entry.voyageId ?? entry.id}`;
       panel.webview.html = renderEntryHtml(entry, notes, nonce, panel.webview.cspSource, { dashboardUrl: connection.dashboardUrl, doctor });
     } catch (err) {
       panel.webview.html = renderEntryErrorHtml(entryLabel(summary), describeError(err), nonce);

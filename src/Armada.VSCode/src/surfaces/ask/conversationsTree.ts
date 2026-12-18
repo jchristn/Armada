@@ -16,7 +16,8 @@ import {
   updateConversation,
 } from 'armada-ai-client';
 import type { Conversation } from 'armada-ai-client/types/models';
-import { t } from '../../i18n';
+import { t, tf } from '../../i18n';
+import { describeError } from '../../transport/errors';
 import { formatAge } from '../../util/format';
 
 /** View id (package.json contributes.views.armada). */
@@ -37,18 +38,18 @@ export interface ConversationsChat {
 
 /** The tree item for a conversation (pure, for tests). */
 export function conversationItem(thread: Conversation, openId: string | null, now: Date = new Date()): vscode.TreeItem {
-  const item = new vscode.TreeItem(thread.title || 'Conversation', vscode.TreeItemCollapsibleState.None);
+  const item = new vscode.TreeItem(thread.title || t('Conversation'), vscode.TreeItemCollapsibleState.None);
   item.id = `conversation:${thread.id}`;
   const open = thread.id === openId;
   item.iconPath = new vscode.ThemeIcon(open ? 'comment-draft' : thread.pinned ? 'pinned' : thread.archived ? 'archive' : 'comment-discussion');
   const unread = thread.unreadCount ?? 0;
-  item.description = [unread ? `${unread} unread` : '', open ? 'open' : '', formatAge(thread.lastMessageUtc ?? thread.createdUtc, now)].filter(Boolean).join(' · ');
+  item.description = [unread ? tf('{{count}} unread', { count: unread }) : '', open ? t('in the chat') : '', t(formatAge(thread.lastMessageUtc ?? thread.createdUtc, now))].filter(Boolean).join(' · ');
   const tooltip = new vscode.MarkdownString(undefined, true);
-  tooltip.appendMarkdown(`**${escapeMarkdown(thread.title || 'Conversation')}**\n\n`);
+  tooltip.appendMarkdown(`**${escapeMarkdown(thread.title || t('Conversation'))}**\n\n`);
   if (thread.summaryText) tooltip.appendMarkdown(`${escapeMarkdown(thread.summaryText)}\n\n`);
-  tooltip.appendMarkdown([`${thread.messageCount ?? 0} messages`, thread.pinned ? 'pinned' : '', thread.archived ? 'archived' : ''].filter(Boolean).join(' · '));
+  tooltip.appendMarkdown([tf('{count, plural, one {# message} other {# messages}}', { count: thread.messageCount ?? 0 }), thread.pinned ? t('pinned') : '', thread.archived ? t('archived') : ''].filter(Boolean).join(' · '));
   item.tooltip = tooltip;
-  item.command = { command: 'armada.conversations.open', title: 'Open', arguments: [thread.id] };
+  item.command = { command: 'armada.conversations.open', title: t('Open'), arguments: [thread.id] };
   item.contextValue = [
     'armadaConversation',
     thread.pinned ? 'armadaConversation.pinned' : 'armadaConversation.unpinned',
@@ -191,10 +192,10 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
   const tree = new ConversationsTreeProvider(chat, isConnected);
   const view = vscode.window.createTreeView(CONVERSATIONS_VIEW_ID, { treeDataProvider: tree, canSelectMany: true });
   const updateView = (): void => {
-    view.description = tree.search ? `"${tree.search}"` : tree.includeArchived ? 'with archived' : undefined;
+    view.description = tree.search ? `"${tree.search}"` : tree.includeArchived ? t('with archived') : undefined;
     view.message = tree.error
-      ? `Could not load conversations: ${tree.error}`
-      : tree.hasMore ? `Showing the ${tree.threads.length} most recent. Search to find older conversations.` : tree.search && !tree.threads.length ? `No conversations match "${tree.search}".` : undefined;
+      ? tf('Could not load conversations: {{error}}', { error: tree.error })
+      : tree.hasMore ? tf('Showing the {{count}} most recent. Search to find older conversations.', { count: tree.threads.length }) : tree.search && !tree.threads.length ? tf('No conversations match "{{search}}".', { search: tree.search }) : undefined;
     void vscode.commands.executeCommand('setContext', 'armada.conversations.filtered', !!tree.search);
     void vscode.commands.executeCommand('setContext', 'armada.conversations.archived', tree.includeArchived);
   };
@@ -211,7 +212,7 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
     try {
       await work();
     } catch (e) {
-      void vscode.window.showErrorMessage(`Armada: ${label} failed: ${e instanceof Error ? e.message : String(e)}`);
+      void vscode.window.showErrorMessage(`Armada: ${label} ${describeError(e)}`);
     }
   };
   const update = async (thread: Conversation, patch: Parameters<typeof updateConversation>[1]): Promise<void> => {
@@ -233,49 +234,52 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
   register('armada.conversations.new', () => chat.newConversation());
   register('armada.conversations.refresh', () => tree.reload());
   register('armada.conversations.search', async () => {
-    const search = await vscode.window.showInputBox({ title: t('Search conversations'), prompt: 'Titles, summaries and messages (empty lists every conversation)', value: tree.search });
+    const search = await vscode.window.showInputBox({ title: t('Search conversations'), prompt: t('Titles, summaries and messages (empty lists every conversation)'), value: tree.search });
     if (search !== undefined) await tree.setSearch(search);
   });
   register('armada.conversations.clearSearch', () => tree.setSearch(''));
   register('armada.conversations.showArchived', () => tree.setIncludeArchived(true));
   register('armada.conversations.hideArchived', () => tree.setIncludeArchived(false));
-  register('armada.conversations.rename', (item) => run('Rename', async () => {
+  register('armada.conversations.rename', (item) => run(t('The conversation could not be renamed.'), async () => {
     const thread = targets(item, undefined)[0];
     if (!thread) return;
-    const title = await vscode.window.showInputBox({ title: 'Rename conversation', value: thread.title || '', validateInput: (v) => (v.trim() ? undefined : 'Enter a title') });
+    const title = await vscode.window.showInputBox({ title: t('Rename conversation'), value: thread.title || '', validateInput: (v) => (v.trim() ? undefined : t('Enter a title')) });
     if (title !== undefined) await update(thread, { title: title.trim() });
   }));
-  for (const [id, label, patch] of [
-    ['armada.conversations.pin', 'Pin', { pinned: true }],
-    ['armada.conversations.unpin', 'Unpin', { pinned: false }],
-    ['armada.conversations.archive', 'Archive', { archived: true }],
-    ['armada.conversations.unarchive', 'Unarchive', { archived: false }],
-  ] as Array<[string, string, Parameters<typeof updateConversation>[1]]>) {
-    register(id, (item, selected) => run(label, async () => {
+  for (const [id, patch] of [
+    ['armada.conversations.pin', { pinned: true }],
+    ['armada.conversations.unpin', { pinned: false }],
+    ['armada.conversations.archive', { archived: true }],
+    ['armada.conversations.unarchive', { archived: false }],
+  ] as Array<[string, Parameters<typeof updateConversation>[1]]>) {
+    register(id, (item, selected) => run(t('The conversation could not be changed.'), async () => {
       for (const thread of targets(item, selected)) await update(thread, patch);
     }));
   }
-  register('armada.conversations.markRead', (item, selected) => run('Mark read', async () => {
+  register('armada.conversations.markRead', (item, selected) => run(t('The conversation could not be marked as read.'), async () => {
     for (const thread of targets(item, selected)) {
       await markConversationRead(thread.id);
       tree.upsert({ ...thread, unreadCount: 0 });
     }
   }));
-  register('armada.conversations.markUnread', (item, selected) => run('Mark unread', async () => {
+  register('armada.conversations.markUnread', (item, selected) => run(t('The conversation could not be marked as unread.'), async () => {
     for (const thread of targets(item, selected)) tree.upsert({ ...thread, ...(await markConversationUnread(thread.id)) });
   }));
-  register('armada.conversations.summarize', (item) => run('Summarize', async () => {
+  register('armada.conversations.summarize', (item) => run(t('The conversation could not be summarized.'), async () => {
     const thread = targets(item, undefined)[0];
     if (!thread) return;
     await summarizeConversation(thread.id);
-    void vscode.window.showInformationMessage(`Armada: summarizing "${thread.title || 'Conversation'}". The summary shows when you hover over it in Conversations.`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Summarizing "{{title}}". Hover over it in Conversations to read the summary.', { title: thread.title || t('Conversation') })}`);
   }));
-  register('armada.conversations.delete', (item, selected) => run('Delete', async () => {
+  register('armada.conversations.delete', (item, selected) => run(t('The conversation could not be deleted.'), async () => {
     const threads = targets(item, selected);
     if (!threads.length) return;
-    const what = threads.length === 1 ? `the conversation "${threads[0].title || 'Conversation'}"` : `${threads.length} conversations`;
-    if ((await vscode.window.showWarningMessage(`Delete ${what}? This cannot be undone.`, { modal: true }, 'Delete')) !== 'Delete') return;
-    const ids = threads.map((t) => t.id);
+    const question = threads.length === 1
+      ? tf('Delete the conversation "{{title}}"? This cannot be undone.', { title: threads[0].title || t('Conversation') })
+      : tf('Delete {{count}} conversations? This cannot be undone.', { count: threads.length });
+    const button = t('Delete');
+    if ((await vscode.window.showWarningMessage(question, { modal: true }, button)) !== button) return;
+    const ids = threads.map((thread) => thread.id);
     await deleteConversations(ids);
     tree.remove(ids);
     await chat.threadsDeleted(ids);

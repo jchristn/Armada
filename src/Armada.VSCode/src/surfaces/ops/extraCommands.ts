@@ -9,6 +9,7 @@ import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
 import { buildExplorerOperations, ExplorerOperation, OpenApiSpec, schemaExample } from '@dashboard/lib/apiExplorer';
 import { ConnectionManager } from '../../connection/connectionManager';
+import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { openAsPage } from '../dashboard/pageRouting';
 import { CONTRACT_HEADERS, credentialHeaders } from '../../transport/hostClient';
@@ -39,7 +40,7 @@ export function homePage(store: OpsStore, connection: { baseUrl?: string; versio
   const voyages = store.voyages.filter((v) => v.voyage.status === 'Open' || v.voyage.status === 'InProgress');
   const missionRow = (m: (typeof store.missions)[number]): DetailListItem => ({
     label: m.title || m.id,
-    description: [store.vesselName(m.vesselId), store.captainName(m.captainId), ACTIVE_MISSION_STATUSES.includes(m.status) ? elapsed(m.startedUtc ?? m.createdUtc, null, now) : formatAge(m.completedUtc ?? m.lastUpdateUtc, now)].filter(Boolean).join(' · '),
+    description: [store.vesselName(m.vesselId), store.captainName(m.captainId), ACTIVE_MISSION_STATUSES.includes(m.status) ? elapsed(m.startedUtc ?? m.createdUtc, null, now) : t(formatAge(m.completedUtc ?? m.lastUpdateUtc, now))].filter(Boolean).join(' · '),
     status: { label: humanize(m.status), tone: statusTone(m.status) },
     link: { command: 'armada.mission.open', args: [m.id] },
   });
@@ -62,14 +63,14 @@ export function homePage(store: OpsStore, connection: { baseUrl?: string; versio
           { label: 'Active missions', value: String(active.length) },
           { label: 'Waiting for review', value: String(review.length) },
           { label: 'Needs you', value: String(store.inbox.length) },
-          { label: 'Captains', value: `${working} working, ${store.captains.length - working} not working, ${store.captains.length} total` },
-          { label: 'Vessels', value: `${store.vessels.length} in ${store.fleets.length} ${store.fleets.length === 1 ? 'fleet' : 'fleets'}` },
+          { label: 'Captains', value: tf('{{working}} working, {{idle}} not working, {{total}} total', { working, idle: store.captains.length - working, total: store.captains.length }) },
+          { label: 'Vessels', value: tf('{{vessels}} in {count, plural, one {# fleet} other {# fleets}}', { vessels: store.vessels.length, count: store.fleets.length }) },
           { label: 'Merge queue', value: String(store.mergeQueue.filter((e) => e.status === 'Queued' || e.status === 'Testing').length) },
         ],
       },
-      { kind: 'list', title: `Needs you (${store.inbox.length})`, items: store.inbox.slice(0, 15).map((item) => ({ label: inboxTitle(item), description: inboxDetail(item), status: { label: humanize(item.kind), tone: statusTone(String(item.severity) === 'Critical' ? 'Failed' : 'Review') }, link: { command: 'armada.inbox.open', args: [item] } })), empty: 'Nothing needs you right now.' },
-      { kind: 'list', title: `Active missions (${active.length})`, items: active.map(missionRow), empty: 'No mission is running.' },
-      { kind: 'list', title: `Active voyages (${voyages.length})`, items: voyages.map((v) => ({ label: v.voyage.title, description: `${v.completedMissions}/${v.totalMissions} complete${v.failedMissions ? `, ${v.failedMissions} failed` : ''}`, status: { label: humanize(v.voyage.status), tone: statusTone(v.voyage.status) }, link: { command: 'armada.voyage.open', args: [v.voyage.id] } })), empty: 'No voyage is running.' },
+      { kind: 'list', title: tf('Needs you ({{count}})', { count: store.inbox.length }), items: store.inbox.slice(0, 15).map((item) => ({ label: inboxTitle(item), description: inboxDetail(item), status: { label: humanize(item.kind), tone: statusTone(String(item.severity) === 'Critical' ? 'Failed' : 'Review') }, link: { command: 'armada.inbox.open', args: [item] } })), empty: 'Nothing needs you right now.' },
+      { kind: 'list', title: tf('Active missions ({{count}})', { count: active.length }), items: active.map(missionRow), empty: 'No mission is running.' },
+      { kind: 'list', title: tf('Active voyages ({{count}})', { count: voyages.length }), items: voyages.map((v) => ({ label: v.voyage.title, description: [tf('{{done}} of {{total}} complete', { done: v.completedMissions, total: v.totalMissions }), v.failedMissions ? tf('{{count}} failed', { count: v.failedMissions }) : ''].filter(Boolean).join(', '), status: { label: humanize(v.voyage.status), tone: statusTone(v.voyage.status) }, link: { command: 'armada.voyage.open', args: [v.voyage.id] } })), empty: 'No voyage is running.' },
       { kind: 'list', title: 'Recent failures', items: failed.map(missionRow), empty: 'No recent failures.' },
     ],
   };
@@ -141,13 +142,13 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     const dayLabel = (iso: string): string => new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
     const hourLabel = (iso: string): string => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const page: DetailPage = {
-      title: 'Activity Charts',
+      title: t('Activity Charts'),
       actions: [{ label: 'Refresh', command: 'armada.charts', primary: true }],
       sections: [
         { kind: 'fields', rows: [
-          { label: 'Missions (14 days)', value: history ? `${history.totalCount} total, ${history.completeCount} complete, ${history.failedCount} failed` : 'unavailable' },
-          { label: 'Tokens (14 days)', value: tokens ? `${tokens.totalTokens.toLocaleString()} (${tokens.inputTokens.toLocaleString()} in, ${tokens.outputTokens.toLocaleString()} out, ${tokens.cachedTokens.toLocaleString()} cached)` : 'unavailable' },
-          { label: 'API requests (24 hours)', value: requests ? `${requests.totalCount.toLocaleString()} total, ${Math.round(requests.successRate * 1000) / 10}% success, ${Math.round(requests.averageDurationMs)} ms average` : 'unavailable' },
+          { label: 'Missions (14 days)', value: history ? tf('{{total}} total, {{complete}} complete, {{failed}} failed', { total: history.totalCount, complete: history.completeCount, failed: history.failedCount }) : t('unavailable') },
+          { label: 'Tokens (14 days)', value: tokens ? tf('{{total}} ({{input}} in, {{output}} out, {{cached}} cached)', { total: tokens.totalTokens.toLocaleString(), input: tokens.inputTokens.toLocaleString(), output: tokens.outputTokens.toLocaleString(), cached: tokens.cachedTokens.toLocaleString() }) : t('unavailable') },
+          { label: 'API requests (24 hours)', value: requests ? tf('{{total}} total, {{percent}}% success, {{ms}} ms average', { total: requests.totalCount.toLocaleString(), percent: Math.round(requests.successRate * 1000) / 10, ms: Math.round(requests.averageDurationMs) }) : t('unavailable') },
           ...(costTotalField(tokens) ? [costTotalField(tokens) as DetailField] : []),
         ] },
         { kind: 'bars', title: 'Missions per day', note: 'last 14 days', bars: (history?.buckets ?? []).map((b) => ({ label: dayLabel(b.startUtc), parts: [{ value: b.completeCount, tone: 'ok', name: 'Complete' }, { value: b.failedCount, tone: 'error', name: 'Failed' }, { value: b.otherCount, tone: 'muted', name: 'Other' }] })) },
@@ -162,7 +163,7 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
       existing.webview.html = renderDetailHtml(page, crypto.randomBytes(16).toString('base64'));
       return;
     }
-    const panel = vscode.window.createWebviewPanel('armada.charts', 'Activity Charts', vscode.ViewColumn.Active, { enableScripts: true });
+    const panel = vscode.window.createWebviewPanel('armada.charts', t('Activity Charts'), vscode.ViewColumn.Active, { enableScripts: true });
     panel.webview.onDidReceiveMessage((message: unknown) => {
       if (isDetailMessage(message)) void vscode.commands.executeCommand(message.command, ...message.args);
     });
@@ -196,13 +197,13 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
     if (!(await requireConnected())) return;
     let root: string | undefined;
     if (connection.state.target?.kind === 'local') {
-      const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: 'Find Repositories', title: 'Import vessels: folder to search for git repositories' });
+      const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: 'Find Repositories', title: t('Import vessels: folder to search for git repositories') });
       root = picked?.[0]?.fsPath;
     } else {
       root = await browseAdmiralFolders();
     }
     if (!root) return;
-    const found = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Armada: looking for repositories...' }, () => api.discoverVesselImport({ Roots: [root as string], MaxDepth: 4 }));
+    const found = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: t('Armada: looking for repositories...') }, () => api.discoverVesselImport({ Roots: [root as string], MaxDepth: 4 }));
     const candidates = (found.candidates ?? []).filter((c) => !c.existingVesselId);
     if (!candidates.length) {
       void vscode.window.showInformationMessage(`Armada: no new repositories under ${root}.`);
@@ -229,7 +230,7 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
       openApi = (await response.json()) as OpenApiSpec;
       operations = buildExplorerOperations(openApi);
     }
-    const picked = await vscode.window.showQuickPick(operations.map((op) => ({ label: `${op.method.toUpperCase()} ${op.path}`, description: op.summary, detail: op.tag, op })), { title: 'Armada API: pick an operation', matchOnDescription: true, matchOnDetail: true });
+    const picked = await vscode.window.showQuickPick(operations.map((op) => ({ label: `${op.method.toUpperCase()} ${op.path}`, description: op.summary, detail: op.tag, op })), { title: t('Armada API: pick an operation'), matchOnDescription: true, matchOnDetail: true });
     if (!picked) return;
     const op = picked.op;
     let path = op.path;
@@ -277,7 +278,7 @@ async function browseAdmiralFolders(): Promise<string | undefined> {
     const listing = await api.browseAllVesselImport(path);
     const here = listing.path ?? '';
     const items: Array<vscode.QuickPickItem & { go?: string | null; choose?: string }> = [];
-    if (here) items.push({ label: '$(check) Search this folder', description: here, choose: here });
+    if (here) items.push({ label: `$(check) ${t('Search this folder')}`, description: here, choose: here });
     if (listing.parent !== null && here) items.push({ label: '$(arrow-up) ..', description: listing.parent ?? 'top', go: listing.parent });
     for (const entry of listing.entries ?? []) {
       items.push({ label: `${entry.isGitRepository ? '$(repo)' : '$(folder)'} ${entry.name}`, description: entry.isGitRepository ? 'git repository' : '', detail: entry.path, go: entry.path });

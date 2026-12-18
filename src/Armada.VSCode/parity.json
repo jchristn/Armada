@@ -1018,10 +1018,10 @@
     {
       "kind": "api",
       "key": "acceptAgentCard",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
     },
     {
       "kind": "api",
@@ -1034,10 +1034,10 @@
     {
       "kind": "api",
       "key": "addRemoteEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
     },
     {
       "kind": "api",
@@ -1050,10 +1050,10 @@
     {
       "kind": "api",
       "key": "announceRemoteAgent",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "Called by the remote agent itself, not by a person"
     },
     {
       "kind": "api",
@@ -1186,10 +1186,10 @@
     {
       "kind": "api",
       "key": "cancelAgentTask",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Agent tasks (2.0.0)"
+      "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
     },
     {
       "kind": "api",
@@ -2162,10 +2162,10 @@
     {
       "kind": "api",
       "key": "enumerateAgentTasks",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Agent tasks (2.0.0)"
+      "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
     },
     {
       "kind": "api",
@@ -2474,10 +2474,10 @@
     {
       "kind": "api",
       "key": "enumeratePeers",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
     },
     {
       "kind": "api",
@@ -2658,10 +2658,10 @@
     {
       "kind": "api",
       "key": "findEmployees",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "command:armada.organization.search",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
@@ -2682,10 +2682,10 @@
     {
       "kind": "api",
       "key": "getAgentTask",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Agent tasks (2.0.0)"
+      "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
     },
     {
       "kind": "api",
@@ -2962,10 +2962,10 @@
     {
       "kind": "api",
       "key": "getEmployeeMcpTool",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
     },
     {
       "kind": "api",
@@ -3378,10 +3378,10 @@
     {
       "kind": "api",
       "key": "getPeer",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
     },
     {
       "kind": "api",
@@ -3458,10 +3458,10 @@
     {
       "kind": "api",
       "key": "getRemoteEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
     },
     {
       "kind": "api",
@@ -3922,10 +3922,10 @@
     {
       "kind": "api",
       "key": "hireRemoteEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
     },
     {
       "kind": "api",
@@ -4002,10 +4002,10 @@
     {
       "kind": "api",
       "key": "listA2ASigningKeys",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "A2A (2.0.0)"
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
     },
     {
       "kind": "api",
@@ -4626,10 +4626,10 @@
     {
       "kind": "api",
       "key": "offerEmployeeMcpTool",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
     },
     {
       "kind": "api",
@@ -4746,9 +4746,9 @@
     {
       "kind": "api",
       "key": "previewRetire",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.retire",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -4882,10 +4882,10 @@
     {
       "kind": "api",
       "key": "refreshRemoteAgentCard",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
     },
     {
       "kind": "api",
@@ -4906,10 +4906,10 @@
     {
       "kind": "api",
       "key": "registerPeer",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
     },
     {
       "kind": "api",
@@ -4938,10 +4938,10 @@
     {
       "kind": "api",
       "key": "removePeer",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
     },
     {
       "kind": "api",
@@ -5034,9 +5034,9 @@
     {
       "kind": "api",
       "key": "restoreEmployee",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.restore",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -5050,9 +5050,9 @@
     {
       "kind": "api",
       "key": "retireEmployeeWithReason",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.retire",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -5146,10 +5146,10 @@
     {
       "kind": "api",
       "key": "rotateA2ASigningKey",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "A2A (2.0.0)"
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
     },
     {
       "kind": "api",
@@ -5290,10 +5290,10 @@
     {
       "kind": "api",
       "key": "setEmployeeExposure",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "A2A (2.0.0)"
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
     },
     {
       "kind": "api",
@@ -5634,10 +5634,10 @@
     {
       "kind": "api",
       "key": "updatePeer",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
     },
     {
       "kind": "api",
@@ -5826,10 +5826,10 @@
     {
       "kind": "api",
       "key": "withdrawEmployeeMcpTool",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
     },
     {
       "kind": "api",
@@ -7022,6 +7022,14 @@
       "surface": "command:armada.sendFixThisToChat",
       "milestone": "V0",
       "notes": "Hands the FIX THIS brief to the editor's chat with the brief attached"
+    },
+    {
+      "kind": "vscode",
+      "key": "send-to-employee",
+      "status": "extension",
+      "surface": "command:armada.employee.send",
+      "milestone": "V5",
+      "notes": "Sends a message with the lines selected in the editor to an employee, in a new conversation"
     }
   ]
 }

@@ -4,7 +4,7 @@
  * and links run extension commands through the host, which accepts only armada.* commands. Pure, for tests.
  */
 
-import { t } from '../../i18n';
+import { activeLocale, t, tf } from '../../i18n';
 
 /** Tone of a status pill. */
 export type Tone = 'info' | 'ok' | 'warn' | 'error' | 'muted';
@@ -88,7 +88,7 @@ function renderSection(section: DetailSection): string {
         const value = r.code ? `<code>${escapeHtml(r.value)}</code>` : escapeHtml(r.value);
         return `<tr><th scope="row">${escapeHtml(t(r.label))}</th><td>${r.link ? `<a href="#" ${linkAttrs(r.link)}>${value}</a>` : value}</td></tr>`;
       }).join('');
-      return `<section>${section.title ? `<h2>${escapeHtml(section.title)}</h2>` : ''}<table class="fields">${rows}</table></section>`;
+      return `<section>${section.title ? `<h2>${escapeHtml(t(section.title))}</h2>` : ''}<table class="fields">${rows}</table></section>`;
     }
     case 'text':
       return `<section><h2>${escapeHtml(t(section.title))}</h2><div class="text ${section.tone ?? ''}">${escapeHtml(section.text)}</div></section>`;
@@ -106,16 +106,17 @@ function renderSection(section: DetailSection): string {
       const max = Math.max(1, ...section.bars.map((b) => b.parts.reduce((sum, p) => sum + p.value, 0)));
       const rows = section.bars.map((b) => {
         const total = b.parts.reduce((sum, p) => sum + p.value, 0);
-        const parts = b.parts.filter((p) => p.value > 0).map((p) => `<span class="${p.tone}" style="width:${(p.value / max) * 100}%" title="${escapeHtml(`${p.name}: ${p.value.toLocaleString()}`)}"></span>`).join('');
+        const parts = b.parts.filter((p) => p.value > 0).map((p) => `<span class="${p.tone}" style="width:${(p.value / max) * 100}%" title="${escapeHtml(`${t(p.name)}: ${p.value.toLocaleString()}`)}"></span>`).join('');
         return `<div class="bar-row"><span class="bar-label">${escapeHtml(b.label)}</span><span class="bar-track">${parts}</span><span class="bar-value">${total.toLocaleString()}</span></div>`;
       }).join('');
-      const legend = Array.from(new Map(section.bars.flatMap((b) => b.parts).map((p) => [p.name, p.tone])).entries()).map(([name, tone]) => `<span class="legend"><span class="swatch ${tone}"></span>${escapeHtml(name)}</span>`).join('');
-      return `<section><h2>${escapeHtml(t(section.title))}${section.note ? ` <span class="muted">${escapeHtml(t(section.note))}</span>` : ''}</h2><div class="legends">${legend}</div><div class="bars">${rows || '<p class="muted">No data.</p>'}</div></section>`;
+      const legend = Array.from(new Map(section.bars.flatMap((b) => b.parts).map((p) => [p.name, p.tone])).entries()).map(([name, tone]) => `<span class="legend"><span class="swatch ${tone}"></span>${escapeHtml(t(name))}</span>`).join('');
+      return `<section><h2>${escapeHtml(t(section.title))}${section.note ? ` <span class="muted">${escapeHtml(t(section.note))}</span>` : ''}</h2><div class="legends">${legend}</div><div class="bars">${rows || `<p class="muted">${escapeHtml(t('No data.'))}</p>`}</div></section>`;
     }
     case 'progress': {
       const total = Math.max(section.total, 1);
+      const counts = tf('{{done}} complete · {{running}} running · {{failed}} failed · {{total}} total', { done: section.done, running: section.running, failed: section.failed, total: section.total });
       const pct = (n: number): string => `${Math.round((n / total) * 1000) / 10}%`;
-      return `<section>${section.title ? `<h2>${escapeHtml(section.title)}</h2>` : ''}<div class="progress" role="img" aria-label="${section.done} of ${section.total} complete, ${section.failed} failed"><span class="ok" style="width:${pct(section.done)}"></span><span class="error" style="width:${pct(section.failed)}"></span><span class="info" style="width:${pct(section.running)}"></span></div><p class="muted">${section.done} complete · ${section.running} running · ${section.failed} failed · ${section.total} total</p></section>`;
+      return `<section>${section.title ? `<h2>${escapeHtml(t(section.title))}</h2>` : ''}<div class="progress" role="img" aria-label="${escapeHtml(counts)}"><span class="ok" style="width:${pct(section.done)}"></span><span class="error" style="width:${pct(section.failed)}"></span><span class="info" style="width:${pct(section.running)}"></span></div><p class="muted">${escapeHtml(counts)}</p></section>`;
     }
   }
 }
@@ -124,14 +125,14 @@ function renderSection(section: DetailSection): string {
 export function renderDetailContent(page: DetailPage): string {
   const actions = page.actions.map((a) => `<button class="${a.primary ? '' : 'secondary'}" ${linkAttrs(a)}>${escapeHtml(t(a.label))}</button>`).join('');
   return `<header><h1>${escapeHtml(page.title)} ${page.status ? pill(page.status) : ''}</h1>${page.subtitle ? `<div class="subtitle"><code>${escapeHtml(page.subtitle)}</code> <a href="#" ${linkAttrs({ command: 'armada.copyText', args: [page.subtitle] })} title="${escapeHtml(t('Copy'))}">${escapeHtml(t('Copy'))}</a></div>` : ''}</header>
-<div class="toolbar" role="toolbar">${actions}</div>
+<div class="toolbar" role="toolbar" aria-label="${escapeHtml(t('Actions'))}">${actions}</div>
 ${page.sections.map(renderSection).join('\n')}`;
 }
 
 /** The whole page. Updates arrive as {type:'update', html} messages and replace #content in place. */
 export function renderDetailHtml(page: DetailPage, nonce: string): string {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(activeLocale())}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">

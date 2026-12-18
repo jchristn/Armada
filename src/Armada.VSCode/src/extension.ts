@@ -216,6 +216,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     openConversation: async (request) => {
       const conversation = await createConversation({ title: request.title, employeeId: request.employeeId, vesselId: request.vesselId ?? null });
       await askView.openConversation(conversation.id);
+      if (request.message) await askView.sendMessage(request.message);
     },
     workspaceVesselId: async () => {
       if (ops.state('fleet') !== 'ready') await ops.refresh('fleet');

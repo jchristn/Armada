@@ -153,7 +153,7 @@ document.querySelector('input, select, textarea')?.focus();
  * politely to screen readers; stale answers are dropped.
  */
 export function showForm<T>(spec: FormSpec, onSubmit: (values: Record<string, string>) => Promise<{ error: string } | { result: T }>, onChange?: FormChangeHandler): Promise<T | undefined> {
-  const panel = vscode.window.createWebviewPanel('armada.form', spec.title, vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true });
+  const panel = vscode.window.createWebviewPanel('armada.form', t(spec.title), vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true });
   panel.webview.html = renderFormHtml(spec, crypto.randomBytes(16).toString('base64'));
   return new Promise((resolve) => {
     let settled = false;

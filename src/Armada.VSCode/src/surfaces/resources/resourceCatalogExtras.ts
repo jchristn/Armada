@@ -348,7 +348,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       {
         label: 'Set CLI Tool Permission Policy...',
         run: async (r) => {
-          const policy = await pickCliPolicy(str(r, 'name'), 'Use the server default');
+          const policy = await pickCliPolicy(str(r, 'name'), t('Use the server default'));
           return policy ? api.setCaptainCliPermissionPolicy(id(r), policy.value) : undefined;
         },
       },

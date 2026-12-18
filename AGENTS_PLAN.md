@@ -4277,8 +4277,10 @@ rule).
 - [ ] **AG-4.29** Mobile. Tasks waiting on a person appear in Needs You like any proposal, marked with the peer that
   is waiting. The employee summary shows its exposure. Nothing else: peers and remote employees are set up at a
   desk. Secrets are listed by name and never revealed on a phone. Evidence:
-- [ ] **AG-4.30** VS Code. The directory in the organization view and a "send to employee" command. Parity.
-  Evidence:
+- [x] **AG-4.30** VS Code. The directory in the organization view and a "send to employee" command. Parity. Evidence:
+  `i18nWebviews.test.ts`, the Organization directory and send tests; VS Code 297 of 297, typecheck and lint clean,
+  `VsCode.Parity`, 878 parity entries. Rendered at 320 px in en, de, ja, fr, dark and light; not tried in a running VS
+  Code. 2026-12-18. Committed locally, not pushed.
 - [ ] **AG-4.31** Harbor, Proxy, Onboarding. Harbor: not applicable, since a remote employee runs on no Harbor and
   an exposed local one launches as any other job. Proxy: the relay of AG-4.17, with the Admiral refusing the secret
   reveal and writes to secrets on relayed traffic (AG-1.32, AG-4.2), and a line per instance in the portal saying

@@ -309,9 +309,9 @@ describe('entry view insight extras', () => {
     assert.ok(html.includes('recovered 67% of 3 tracked runs'));
     assert.ok(html.includes('<a href="http://armada.test:7890/dashboard/runbooks/rbk_1">Landing &lt;runbook&gt;</a>'));
     assert.ok(html.includes('<h2>Recurring on this vessel (last 30 days)</h2>'));
-    assert.ok(html.includes('recommended 6 times by <code>BBX-LAND-001</code>'));
+    assert.ok(html.includes('recommended 6 times (<code>BBX-LAND-001</code>)'));
     assert.ok(html.includes('href="http://armada.test:7890/dashboard/blackbox/bbx_9"'));
-    assert.ok(html.includes('7 more recurring recommendations'));
+    assert.ok(html.includes('More recurring recommendations on this vessel: 7.'));
     assert.ok(html.includes('data-action="timeline"'));
     assert.ok(html.includes('data-action="compareAttempts"'));
   });

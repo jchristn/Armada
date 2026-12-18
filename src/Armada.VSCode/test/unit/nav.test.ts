@@ -117,7 +117,7 @@ describe('conversations', () => {
 
   it('marks the conversation open in the chat, and archived ones', () => {
     const open = conversationItem(thread(), 'ath_1', NOW) as unknown as TreeItem;
-    assert.match(String(open.description), /\bopen\b/);
+    assert.match(String(open.description), /\bin the chat\b/);
     assert.strictEqual((open.iconPath as ThemeIcon).id, 'comment-draft');
     const archived = conversationItem(thread({ archived: true, title: '' }), null, NOW) as unknown as TreeItem;
     assert.strictEqual(archived.label, 'Conversation');

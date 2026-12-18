@@ -9,6 +9,7 @@
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
 import { sendElevated } from 'armada-ai-client';
+import { activeLocale, t, tf } from '../../i18n';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { CONTRACT_HEADERS, credentialHeaders, dashboardPageUrl, normalizeBaseUrl } from '../../transport/hostClient';
 import { ArmadaEventBus } from '../../transport/eventBus';
@@ -51,7 +52,7 @@ function fallbackTitle(path: string): string {
     voyages: 'Voyage', activity: 'Activity', vessels: 'Vessels', fleets: 'Fleet', captains: 'Captains', delivery: 'Delivery',
     organization: 'Organization', employees: 'Employee', configuration: 'Configuration', 'api-explorer': 'API Explorer', server: 'Settings', evaluations: 'Evaluations',
   };
-  return names[area] ?? area.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  return names[area] ? t(names[area]) : area.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
 
 /** What the page tabs have done, for diagnostics and the integration tests. */
@@ -203,7 +204,7 @@ export class DashboardPages implements vscode.Disposable {
     ].join('; ');
     const initJson = JSON.stringify(init).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     webview.html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="${activeLocale()}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
@@ -267,10 +268,10 @@ export class DashboardPages implements vscode.Disposable {
         if (/^(https?|mailto):/i.test(message.url)) await vscode.env.openExternal(vscode.Uri.parse(message.url));
         return;
       case 'saveFile': {
-        const target = await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.file(message.filename), saveLabel: 'Save' });
+        const target = await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.file(message.filename), saveLabel: t('Save') });
         if (target) {
           await vscode.workspace.fs.writeFile(target, Buffer.from(message.base64, 'base64'));
-          void vscode.window.showInformationMessage(`Armada: saved ${target.fsPath}.`);
+          void vscode.window.showInformationMessage(`Armada: ${tf('Saved {{path}}.', { path: target.fsPath })}`);
         }
         return;
       }
@@ -296,7 +297,7 @@ export class DashboardPages implements vscode.Disposable {
     const post = (reply: HostMessage) => void page.panel.webview.postMessage(reply);
     const active = this._Connection.active;
     if (!active) {
-      post({ type: 'fetchError', id: message.id, message: 'Not connected to an Admiral. Run "Armada: Connect".' });
+      post({ type: 'fetchError', id: message.id, message: t('Not connected to an Admiral. Run "Armada: Connect".') });
       return;
     }
     const headers = new Headers();

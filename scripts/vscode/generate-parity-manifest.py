@@ -120,10 +120,27 @@ IMPLEMENTED_API = {
     "getHireRequest": "command:armada.inbox.review",
     "approveHireRequest": "command:armada.inbox.review",
     "denyHireRequest": "command:armada.inbox.review",
+    "findEmployees": "command:armada.organization.search",
+    "previewRetire": "command:armada.employee.retire",
+    "retireEmployeeWithReason": "command:armada.employee.retire",
+    "restoreEmployee": "command:armada.employee.restore",
     # Called by dashboard pages, which open in editor tabs from Manage.
     "getStageSpeed": "view:armadaNav",
     "getCaptainStageSpeed": "view:armadaNav",
     "getVoyageBlockers": "view:armadaNav",
+}
+
+# Agents outside Armada (2.0.0, Phase 4): set up and watched somewhere other than the editor, with the reason.
+_PEERS = "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
+_REMOTE = "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
+_EXPOSURE = "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
+_TASKS = "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
+NOT_APPLICABLE_API = {
+    **{name: _PEERS for name in ("enumeratePeers", "getPeer", "registerPeer", "removePeer", "updatePeer")},
+    **{name: _REMOTE for name in ("acceptAgentCard", "addRemoteEmployee", "getRemoteEmployee", "hireRemoteEmployee", "refreshRemoteAgentCard")},
+    "announceRemoteAgent": "Called by the remote agent itself, not by a person",
+    **{name: _EXPOSURE for name in ("setEmployeeExposure", "getEmployeeMcpTool", "offerEmployeeMcpTool", "withdrawEmployeeMcpTool", "listA2ASigningKeys", "rotateA2ASigningKey")},
+    **{name: _TASKS for name in ("enumerateAgentTasks", "getAgentTask", "cancelAgentTask")},
 }
 
 # Dashboard surfaces of the organization, by kind and key: new entries are written as implemented. Its hub tabs
@@ -148,6 +165,7 @@ VSCODE_EXTENSIONS = [
     ("failures-in-explorer", "setting:armada.failures.showInExplorer", "V0", "Optional copy of the Failures view in the Explorer (owner decision 4)"),
     ("fix-this-to-chat", "command:armada.sendFixThisToChat", "V0", "Hands the FIX THIS brief to the editor's chat with the brief attached"),
     ("conflict-decorations", "setting:armada.decorations.enabled", "V0", "File decorations for conflicted files and hotspot directories of the open repository's vessel"),
+    ("send-to-employee", "command:armada.employee.send", "V5", "Sends a message with the lines selected in the editor to an employee, in a new conversation"),
 ]
 
 
@@ -198,7 +216,9 @@ def build(old):
         if known and (not prev or prev["status"] == "planned"):
             entries.append({"kind": kind, "key": key, "status": "implemented", "surface": known, "milestone": stone, "notes": notes})
             return
-        if kind == "api" and status == "implemented" and prev and prev["status"] == "planned":
+        if kind == "api" and status == "implemented" and prev and prev["status"] in ("planned", "not-applicable"):
+            prev = None
+        if kind == "api" and status == "not-applicable" and prev and prev["status"] == "planned":
             prev = None
         if prev:
             entries.append(prev)
@@ -223,6 +243,8 @@ def build(old):
     for area, name, kind, text in server_exports():
         if name in IMPLEMENTED_API:
             add("api", name, "implemented", IMPLEMENTED_API[name], "V0" if "BlackBox" in name or name == "previewMissionOverlap" else "V5", area)
+        elif name in NOT_APPLICABLE_API:
+            add("api", name, "not-applicable", "", "", NOT_APPLICABLE_API[name])
         else:
             add("api", name, "planned", "", "", area)
     for ev in events():

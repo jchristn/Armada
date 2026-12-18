@@ -31,6 +31,10 @@ export const fake = {
   statusBarItems: [] as FakeStatusBarItem[],
   logLines: [] as string[],
   treeViews: [] as string[],
+  /** The last tree view made, as the extension left it. */
+  treeView: undefined as any,
+  /** The editor in front, or undefined. */
+  activeTextEditor: undefined as any,
   /** The last value set for each context key through setContext. */
   contextKeys(): Map<string, unknown> {
     const map = new Map<string, unknown>();
@@ -58,6 +62,8 @@ export const fake = {
     this.executeHandlers.clear();
     this.statusBarItems = [];
     this.logLines = [];
+    this.treeView = undefined;
+    this.activeTextEditor = undefined;
     this.treeViews = [];
   },
 };
@@ -206,6 +212,9 @@ function message(level: 'info' | 'warning' | 'error', queue: Responder[], text: 
 }
 
 export const window = {
+  get activeTextEditor() {
+    return fake.activeTextEditor;
+  },
   registerWebviewViewProvider: () => new Disposable(() => undefined),
   showInformationMessage: (text: string, ...rest: any[]) => message('info', fake.info, text, ...rest),
   showWarningMessage: (text: string, ...rest: any[]) => message('warning', fake.warning, text, ...rest),
@@ -224,7 +233,8 @@ export const window = {
   },
   createTreeView: (id: string) => {
     fake.treeViews.push(id);
-    return { badge: undefined, description: undefined, dispose: () => undefined };
+    fake.treeView = { badge: undefined, description: undefined, message: undefined, dispose: () => undefined };
+    return fake.treeView;
   },
   registerFileDecorationProvider: () => new Disposable(() => undefined),
   createWebviewPanel: () => {
@@ -260,6 +270,7 @@ export const env = {
 };
 
 export const workspace = {
+  asRelativePath: (uri: Uri) => uri.fsPath.replace(/^\/repo\//, ''),
   get workspaceFolders() {
     return fake.workspaceFolders;
   },

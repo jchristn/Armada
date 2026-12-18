@@ -1,4 +1,5 @@
 import type { BlackBoxDoctorPage, BlackBoxEntry, BlackBoxNote, BlackBoxProposedChange, BlackBoxRecord, BlackBoxRecoveryPath, BlackBoxResilience } from 'armada-ai-client/types/blackbox';
+import { activeLocale, t, tf } from '../../i18n';
 import { dashboardPageUrl } from '../../transport/hostClient';
 import { directoryPath, entryKind, entryLabel, filePath, formatDate, isOpen } from '../../util/format';
 
@@ -47,7 +48,7 @@ export function renderEntryHtml(entry: BlackBoxEntry, notes: BlackBoxNote[], non
   const sections: string[] = [];
 
   sections.push(section('Summary', [
-    analysis.summary ? `<p>${escapeHtml(analysis.summary)}</p>` : '<p class="muted">No analysis summary yet (the entry may still be enriching).</p>',
+    analysis.summary ? `<p>${escapeHtml(analysis.summary)}</p>` : muted(t('No analysis summary yet. Armada may still be working on it.')),
     table([
       ['Entry', entry.id],
       ['Mission', entry.missionId],
@@ -56,7 +57,7 @@ export function renderEntryHtml(entry: BlackBoxEntry, notes: BlackBoxNote[], non
       ['Kind', entryKind(entry)],
       ['Attempt', entry.attempt],
       ['Triage', analysis.triage?.verdict ? `${analysis.triage.verdict}${analysis.triage.confidence !== undefined ? ` (${analysis.triage.confidence})` : ''}` : entry.triage],
-      ['Resolution', entry.resolution ?? 'Open'],
+      ['Resolution', t(entry.resolution ?? 'Open')],
       ['Captured', entry.createdUtc],
       ['Capture mode', entry.captureMode ?? record.captureMode],
     ]),
@@ -85,8 +86,8 @@ export function renderEntryHtml(entry: BlackBoxEntry, notes: BlackBoxNote[], non
     ['Git operation', mech.gitOperation],
     ['Reason', cls.rawReason],
   ])];
-  if (mech.commandOutputTail) how.push(`<details><summary>Command output (tail)</summary><pre>${escapeHtml(mech.commandOutputTail)}</pre></details>`);
-  if (mech.gitStderrTail) how.push(`<details><summary>Git stderr (tail)</summary><pre>${escapeHtml(mech.gitStderrTail)}</pre></details>`);
+  if (mech.commandOutputTail) how.push(`<details><summary>${escapeHtml(t('Command output (tail)'))}</summary><pre>${escapeHtml(mech.commandOutputTail)}</pre></details>`);
+  if (mech.gitStderrTail) how.push(`<details><summary>${escapeHtml(t('Git stderr (tail)'))}</summary><pre>${escapeHtml(mech.gitStderrTail)}</pre></details>`);
   sections.push(section('How', how));
 
   sections.push(section('Status', [table([
@@ -98,22 +99,22 @@ export function renderEntryHtml(entry: BlackBoxEntry, notes: BlackBoxNote[], non
   const why = analysis.why ?? [];
   sections.push(section('Why', [why.length
     ? `<ul>${why.map((w) => `<li>${escapeHtml(w.statement)}${w.ruleId ? ` <code>${escapeHtml(w.ruleId)}</code>` : ''}${w.confidence !== undefined ? ` <span class="muted">(${escapeHtml(w.confidence)})</span>` : ''}</li>`).join('')}</ul>`
-    : `<p class="muted">${escapeHtml(cls.suspectedCause ? `Suspected cause: ${cls.suspectedCause}` : 'No findings recorded.')}</p>`]));
+    : muted(cls.suspectedCause ? tf('Suspected cause: {{cause}}', { cause: cls.suspectedCause }) : t('No findings recorded.'))]));
 
   if (conflict.isConflict || (conflict.conflictedFiles?.length ?? 0) > 0 || (conflict.conflictingMissions?.length ?? 0) > 0) {
     const files = (conflict.conflictedFiles ?? []).map(filePath).filter((p): p is string => !!p);
     const dirs = (conflict.conflictedDirectories ?? []).map((d) => ({ path: directoryPath(d), count: d.fileCount }));
     const missions = conflict.conflictingMissions ?? [];
     const parts: string[] = [];
-    if (missions.length) parts.push(`<h3>Conflicting missions</h3><ul>${missions.map((m) => `<li><code>${escapeHtml(m.missionId ?? (m.isOutsideArmada ? 'outside Armada' : ''))}</code> ${escapeHtml(m.title ?? '')}${m.commitHash ? ` <code>${escapeHtml(m.commitHash.slice(0, 12))}</code>` : ''}${m.landedUtc ? ` <span class="muted">landed ${escapeHtml(formatDate(m.landedUtc))}</span>` : ''}${(m.overlappingFiles ?? []).length ? `<br><span class="muted">overlapping: ${escapeHtml((m.overlappingFiles ?? []).join(', '))}${(m.overlappingFileTotal ?? 0) > (m.overlappingFiles ?? []).length ? ` and ${escapeHtml((m.overlappingFileTotal ?? 0) - (m.overlappingFiles ?? []).length)} more` : ''}</span>` : ''}</li>`).join('')}</ul>`);
-    if (files.length) parts.push(`<h3>Files (${conflict.conflictedFileTotal ?? files.length})</h3><ul>${files.map((f) => `<li><code>${escapeHtml(f)}</code></li>`).join('')}</ul>`);
-    if (dirs.length) parts.push(`<h3>Directories</h3><ul>${dirs.map((d) => `<li><code>${escapeHtml(d.path ?? '')}</code>${d.count !== undefined ? ` (${escapeHtml(d.count)})` : ''}</li>`).join('')}</ul>`);
+    if (missions.length) parts.push(`<h3>${escapeHtml(t('Conflicting missions'))}</h3><ul>${missions.map((m) => `<li><code>${escapeHtml(m.missionId ?? (m.isOutsideArmada ? t('outside Armada') : ''))}</code> ${escapeHtml(m.title ?? '')}${m.commitHash ? ` <code>${escapeHtml(m.commitHash.slice(0, 12))}</code>` : ''}${m.landedUtc ? ` <span class="muted">${escapeHtml(tf('landed {{date}}', { date: formatDate(m.landedUtc) }))}</span>` : ''}${(m.overlappingFiles ?? []).length ? `<br><span class="muted">${escapeHtml(overlapText(m.overlappingFiles ?? [], m.overlappingFileTotal ?? 0))}</span>` : ''}</li>`).join('')}</ul>`);
+    if (files.length) parts.push(`<h3>${escapeHtml(tf('Files ({{count}})', { count: conflict.conflictedFileTotal ?? files.length }))}</h3><ul>${files.map((f) => `<li><code>${escapeHtml(f)}</code></li>`).join('')}</ul>`);
+    if (dirs.length) parts.push(`<h3>${escapeHtml(t('Directories'))}</h3><ul>${dirs.map((d) => `<li><code>${escapeHtml(d.path ?? '')}</code>${d.count !== undefined ? ` (${escapeHtml(d.count)})` : ''}</li>`).join('')}</ul>`);
     sections.push(section('Conflict', parts));
   }
 
   const recs = analysis.configRecommendations ?? [];
   if (recs.length) {
-    sections.push(section('What would have prevented it', [`<ul>${recs.map((r) => `<li><strong>${escapeHtml(r.setting)}</strong>${r.scope ? ` (${escapeHtml(r.scope)})` : ''}: ${escapeHtml(r.currentValue ?? '?')} to ${escapeHtml(r.suggestedValue ?? '?')}. ${escapeHtml(r.rationale ?? '')}${r.howToApply ? `<br><span class="muted">${escapeHtml(r.howToApply)}</span>` : ''}</li>`).join('')}</ul>`]));
+    sections.push(section('What would have prevented it', [`<ul>${recs.map((r) => `<li><strong>${escapeHtml(r.setting)}</strong>${r.scope ? ` (${escapeHtml(r.scope)})` : ''}: ${escapeHtml(changeText(r.currentValue, r.suggestedValue))}. ${escapeHtml(r.rationale ?? '')}${r.howToApply ? `<br><span class="muted">${escapeHtml(r.howToApply)}</span>` : ''}</li>`).join('')}</ul>`]));
   }
 
   const improvements = analysis.armadaImprovements ?? [];
@@ -123,12 +124,12 @@ export function renderEntryHtml(entry: BlackBoxEntry, notes: BlackBoxNote[], non
 
   const paths = analysis.recoveryPaths ?? [];
   sections.push(section('Recovery', [paths.length
-    ? `<ol>${paths.map((p) => `<li><strong>${escapeHtml(p.title)}</strong> <code>${escapeHtml(p.id)}</code>${p.risk ? ` <span class="muted">risk ${escapeHtml(p.risk)}</span>` : ''}${p.dataLossRisk ? ' <span class="danger">data loss risk</span>' : ''}${p.expectedOutcome ? `<br>${escapeHtml(p.expectedOutcome)}` : ''}${recoveryExtras(p, dashboard)}${(p.steps ?? []).length ? `<ul>${(p.steps ?? []).map((s) => `<li>${escapeHtml(s.description ?? s.cliCommand ?? s.mcpCommand ?? s.restCommand ?? '')}</li>`).join('')}</ul>` : ''}<br><button data-action="runRecovery" data-path="${escapeHtml(p.id)}" title="Dry run first; nothing runs until you confirm">Dry Run ${escapeHtml(p.id)}</button></li>`).join('')}</ol>`
-    : '<p class="muted">No recovery paths recorded.</p>']));
+    ? `<ol>${paths.map((p) => `<li><strong>${escapeHtml(p.title)}</strong> <code>${escapeHtml(p.id)}</code>${p.risk ? ` <span class="muted">${escapeHtml(tf('risk: {{risk}}', { risk: t(p.risk) }))}</span>` : ''}${p.dataLossRisk ? ` <span class="danger">${escapeHtml(t('data loss risk'))}</span>` : ''}${p.expectedOutcome ? `<br>${escapeHtml(p.expectedOutcome)}` : ''}${recoveryExtras(p, dashboard)}${(p.steps ?? []).length ? `<ul>${(p.steps ?? []).map((s) => `<li>${escapeHtml(s.description ?? s.cliCommand ?? s.mcpCommand ?? s.restCommand ?? '')}</li>`).join('')}</ul>` : ''}<br><button data-action="runRecovery" data-path="${escapeHtml(p.id)}" title="${escapeHtml(t('Dry run first; nothing runs until you confirm'))}">${escapeHtml(tf('Dry Run {{id}}', { id: p.id }))}</button></li>`).join('')}</ol>`
+    : muted(t('No recovery paths recorded.'))]));
 
   const attempts = record.attempts ?? [];
   if (attempts.length) {
-    sections.push(section('Attempts', [`<ul>${attempts.map((a) => `<li>Attempt ${escapeHtml(a.attempt ?? '?')}: ${escapeHtml(a.kind ?? '')} ${escapeHtml(a.reasonExcerpt ?? '')}${a.runtime ? ` <span class="muted">${escapeHtml(a.runtime)}${a.model ? ` ${escapeHtml(a.model)}` : ''}</span>` : ''}</li>`).join('')}</ul>`]));
+    sections.push(section('Attempts', [`<ul>${attempts.map((a) => `<li>${escapeHtml(tf('Attempt {{number}}', { number: a.attempt ?? '?' }))}: ${escapeHtml(a.kind ?? '')} ${escapeHtml(a.reasonExcerpt ?? '')}${a.runtime ? ` <span class="muted">${escapeHtml(a.runtime)}${a.model ? ` ${escapeHtml(a.model)}` : ''}</span>` : ''}</li>`).join('')}</ul>`]));
   }
 
   const doctor = options.doctor;
@@ -137,19 +138,19 @@ export function renderEntryHtml(entry: BlackBoxEntry, notes: BlackBoxNote[], non
       const example = dashboard
         ? `<a href="${escapeHtml(dashboardPageUrl(dashboard, `/blackbox/${encodeURIComponent(f.exampleEntryId)}`))}">${escapeHtml(f.exampleEntryId)}</a>`
         : `<code>${escapeHtml(f.exampleEntryId)}</code>`;
-      return `<li><strong>${escapeHtml(f.setting)}</strong>: ${escapeHtml(f.currentValue ?? '?')} to ${escapeHtml(f.suggestedValue ?? '?')}, recommended ${escapeHtml(f.count)} time${f.count === 1 ? '' : 's'}${f.ruleId ? ` by <code>${escapeHtml(f.ruleId)}</code>` : ''}${f.lastSeenUtc ? ` <span class="muted">last ${escapeHtml(formatDate(f.lastSeenUtc))}</span>` : ''}<br><span class="muted">Example ${example}${f.applicable ? ' (can be applied from that entry)' : ''}</span></li>`;
+      return `<li><strong>${escapeHtml(f.setting)}</strong>: ${escapeHtml(changeText(f.currentValue, f.suggestedValue))}, ${escapeHtml(tf('{count, plural, one {recommended # time} other {recommended # times}}', { count: f.count }))}${f.ruleId ? ` (<code>${escapeHtml(f.ruleId)}</code>)` : ''}${f.lastSeenUtc ? ` <span class="muted">${escapeHtml(tf('last on {{date}}', { date: formatDate(f.lastSeenUtc) }))}</span>` : ''}<br><span class="muted">${escapeHtml(t('Example'))}: ${example}${f.applicable ? ` (${escapeHtml(t('can be applied from that entry'))})` : ''}</span></li>`;
     }).join('');
-    const more = doctor.totalRecords > doctor.objects.length ? `<p class="muted">${escapeHtml(doctor.totalRecords - doctor.objects.length)} more recurring recommendations on this vessel.</p>` : '';
-    sections.push(section(`Recurring on this vessel (last ${doctor.windowDays ?? 30} days)`, [`<ul>${rows}</ul>`, more]));
+    const more = doctor.totalRecords > doctor.objects.length ? muted(tf('More recurring recommendations on this vessel: {{count}}.', { count: doctor.totalRecords - doctor.objects.length })) : '';
+    sections.push(section(tf('Recurring on this vessel (last {{days}} days)', { days: doctor.windowDays ?? 30 }), [`<ul>${rows}</ul>`, more]));
   }
 
   sections.push(section('Notes', [notes.length
-    ? `<ul>${notes.map((n) => `<li><span class="muted">${escapeHtml(n.authorKind ?? 'Operator')} ${escapeHtml(formatDate(n.createdUtc))}</span><br>${escapeHtml(n.body)}</li>`).join('')}</ul>`
-    : '<p class="muted">No notes.</p>']));
+    ? `<ul>${notes.map((n) => `<li><span class="muted">${escapeHtml(t(n.authorKind ?? 'Operator'))} ${escapeHtml(formatDate(n.createdUtc))}</span><br>${escapeHtml(n.body)}</li>`).join('')}</ul>`
+    : muted(t('No notes.'))]));
 
   const open = isOpen(entry);
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(activeLocale())}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
@@ -159,7 +160,7 @@ export function renderEntryHtml(entry: BlackBoxEntry, notes: BlackBoxNote[], non
 body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); padding: 0 16px 24px; line-height: 1.45; overflow-wrap: anywhere; }
 h1 { font-size: 1.3em; margin: 16px 0 4px; } h2 { font-size: 1.1em; border-bottom: 1px solid var(--vscode-panel-border); padding-bottom: 4px; margin-top: 20px; }
 h3 { font-size: 1em; margin-bottom: 4px; }
-table { border-collapse: collapse; max-width: 100%; } td { padding: 2px 12px 2px 0; vertical-align: top; } td:first-child { color: var(--vscode-descriptionForeground); white-space: nowrap; }
+table { border-collapse: collapse; max-width: 100%; } td, th { padding: 2px 12px 2px 0; vertical-align: top; } th { text-align: left; font-weight: normal; color: var(--vscode-descriptionForeground); white-space: nowrap; }
 li { margin-bottom: 6px; }
 code { font-family: var(--vscode-editor-font-family); }
 pre { background: var(--vscode-textCodeBlock-background); padding: 8px; overflow-x: auto; max-height: 320px; overflow-wrap: normal; white-space: pre; }
@@ -176,19 +177,19 @@ li > button { margin-top: 4px; }
 </style>
 </head>
 <body>
-<h1>${escapeHtml(entryLabel(entry))}${suspectedDefect(entry) ? ` <span class="badge">${escapeHtml(analysis.triage?.suspected ? 'Suspected Armada defect (prior only)' : 'Suspected Armada defect')}</span>` : ''}</h1>
-<div class="toolbar" role="toolbar" aria-label="Black box actions">
-<button data-action="copyFixThis">Copy FIX THIS</button>
-<button data-action="openFixThis" class="secondary">Open FIX THIS in Editor</button>
-<button data-action="sendToChat" class="secondary">Send FIX THIS to Chat</button>
-<button data-action="runRecovery" class="secondary">Run Recovery Path...</button>
-${open ? '<button data-action="resolve" class="secondary">Resolve</button>' : ''}
-<button data-action="addNote" class="secondary">Add Note</button>
-<button data-action="askArmada" class="secondary">Ask an Executive About This Failure</button>
-${(resilience?.proposedChanges ?? []).length ? '<button data-action="draftFix" class="secondary">Draft Armada Fix Mission</button>' : ''}
-<button data-action="timeline" class="secondary">Timeline</button>
-<button data-action="compareAttempts" class="secondary">Compare Attempts</button>
-<button data-action="refresh" class="secondary">Refresh</button>
+<h1>${escapeHtml(entryLabel(entry))}${suspectedDefect(entry) ? ` <span class="badge">${escapeHtml(analysis.triage?.suspected ? t('Suspected Armada defect (prior only)') : t('Suspected Armada defect'))}</span>` : ''}</h1>
+<div class="toolbar" role="toolbar" aria-label="${escapeHtml(t('Black box actions'))}">
+<button data-action="copyFixThis">${escapeHtml(t('Copy FIX THIS'))}</button>
+<button data-action="openFixThis" class="secondary">${escapeHtml(t('Open FIX THIS in Editor'))}</button>
+<button data-action="sendToChat" class="secondary">${escapeHtml(t('Send FIX THIS to Chat'))}</button>
+<button data-action="runRecovery" class="secondary">${escapeHtml(t('Run Recovery Path...'))}</button>
+${open ? `<button data-action="resolve" class="secondary">${escapeHtml(t('Resolve'))}</button>` : ''}
+<button data-action="addNote" class="secondary">${escapeHtml(t('Add Note'))}</button>
+<button data-action="askArmada" class="secondary">${escapeHtml(t('Ask an Executive About This Failure'))}</button>
+${(resilience?.proposedChanges ?? []).length ? `<button data-action="draftFix" class="secondary">${escapeHtml(t('Draft Armada Fix Mission'))}</button>` : ''}
+<button data-action="timeline" class="secondary">${escapeHtml(t('Timeline'))}</button>
+<button data-action="compareAttempts" class="secondary">${escapeHtml(t('Compare Attempts'))}</button>
+<button data-action="refresh" class="secondary">${escapeHtml(t('Refresh'))}</button>
 </div>
 ${sections.join('\n')}
 <script nonce="${nonce}">
@@ -214,7 +215,7 @@ document.addEventListener('click', (event) => {
 /** The page shown when an entry cannot be loaded: the entry label, the error and a Retry button. */
 export function renderEntryErrorHtml(label: string, message: string, nonce: string): string {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(activeLocale())}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
@@ -230,8 +231,8 @@ button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-off
 </head>
 <body>
 <h1>${escapeHtml(label)}</h1>
-<p class="error" role="alert">Could not load this black box entry. ${escapeHtml(message)}</p>
-<button data-action="refresh">Retry</button>
+<p class="error" role="alert">${escapeHtml(t('This black box entry could not be loaded.'))} ${escapeHtml(message)}</p>
+<button data-action="refresh">${escapeHtml(t('Retry'))}</button>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
 document.querySelector('button[data-action="refresh"]').addEventListener('click', () => vscode.postMessage({ action: 'refresh' }));
@@ -265,26 +266,26 @@ export function changeBrief(change: BlackBoxProposedChange): string {
 export function renderResilience(res: BlackBoxResilience, entry: BlackBoxEntry, record: Partial<BlackBoxRecord>): string {
   const changes = rankedChanges(res);
   if (!res.inScope && !changes.length) {
-    return `<p class="muted">${escapeHtml(res.noChangeReason || 'No Armada change suggested: the failure is outside Armada\'s handoff and landing.')}</p>`;
+    return muted(res.noChangeReason || t('No Armada change suggested: the failure is outside Armada\'s handoff and landing.'));
   }
   const build = [res.armadaVersion ?? record.site?.armadaVersion ?? entry.armadaVersion, (res.armadaCommit ?? record.site?.armadaCommit ?? entry.armadaCommit) ? `commit ${res.armadaCommit ?? record.site?.armadaCommit ?? entry.armadaCommit}` : ''].filter(Boolean).join(' ');
   const occurrences = res.occurrences30Days ?? 1;
   const parts: string[] = [];
-  if (res.inScope) parts.push('<p class="muted">Armada\'s handoff and landing could have been more resilient here: look for the Armada fix (with a test) first.</p>');
+  if (res.inScope) parts.push(muted(t('Armada\'s handoff and landing could have been more resilient here: look for the Armada fix (with a test) first.')));
   parts.push(table([
-    ['Scope', res.inScope ? `Handoff and landing${res.scopeReason ? ` (${res.scopeReason})` : ''}` : 'Outside handoff and landing'],
-    ['Self-healable', res.selfHealable ?? 'Unknown'],
+    ['Scope', res.inScope ? `${t('Handoff and landing')}${res.scopeReason ? ` (${res.scopeReason})` : ''}` : t('Outside handoff and landing')],
+    ['Self-healable', t(res.selfHealable ?? 'Unknown')],
     ['Armada could have', res.selfHealingProposal ?? undefined],
     ['Detection gap', res.detectionGap ? `${res.detectionGapKind ? `${res.detectionGapKind}: ` : ''}${res.detectionGap}` : undefined],
     ['Invariant', res.invariant ?? undefined],
-    ['Severity', res.severity ? `${res.severity} (${occurrences} in 30 days${(res.armadaVersionCount ?? 0) > 1 ? `, ${res.armadaVersionCount} Armada versions` : ''})` : undefined],
+    ['Severity', res.severity ? `${t(res.severity)} (${[tf('{{count}} in 30 days', { count: occurrences }), (res.armadaVersionCount ?? 0) > 1 ? tf('{{count}} Armada versions', { count: res.armadaVersionCount }) : ''].filter(Boolean).join(', ')})` : undefined],
     ['Armada already attempted', (res.attemptedRecoveries ?? []).join('; ') || undefined],
     ['Regression test', res.regressionTest ? `${res.regressionTest.suite}: ${res.regressionTest.description}` : undefined],
   ]));
   const pointers = res.codePointers ?? [];
-  if (pointers.length) parts.push(`<h3>Code pointers${build ? ` (Armada ${escapeHtml(build)})` : ''}</h3><ul>${pointers.map((p) => `<li><code>${escapeHtml(p)}</code></li>`).join('')}</ul>`);
+  if (pointers.length) parts.push(`<h3>${escapeHtml(t('Code pointers'))}${build ? ` (Armada ${escapeHtml(build)})` : ''}</h3><ul>${pointers.map((p) => `<li><code>${escapeHtml(p)}</code></li>`).join('')}</ul>`);
   if (changes.length) {
-    parts.push(`<h3>Proposed Armada changes</h3><ol>${changes.map((c) => `<li><strong>${escapeHtml(c.title)}</strong>${c.severity ? ` <span class="muted">(${escapeHtml(c.severity)})</span>` : ''}<br>${escapeHtml(c.change)}${c.acceptanceTest ? `<br><span class="muted">Acceptance test: ${escapeHtml(c.acceptanceTest)}</span>` : ''}</li>`).join('')}</ol>`);
+    parts.push(`<h3>${escapeHtml(t('Proposed Armada changes'))}</h3><ol>${changes.map((c) => `<li><strong>${escapeHtml(c.title)}</strong>${c.severity ? ` <span class="muted">(${escapeHtml(c.severity)})</span>` : ''}<br>${escapeHtml(c.change)}${c.acceptanceTest ? `<br><span class="muted">${escapeHtml(tf('Acceptance test: {{test}}', { test: c.acceptanceTest }))}</span>` : ''}</li>`).join('')}</ol>`);
   }
   return parts.join('');
 }
@@ -292,24 +293,39 @@ export function renderResilience(res: BlackBoxResilience, entry: BlackBoxEntry, 
 /** Success rate and runbook link of a recovery path. */
 export function recoveryExtras(p: BlackBoxRecoveryPath, dashboard: string): string {
   const parts: string[] = [];
-  if (typeof p.successRate === 'number') parts.push(`<span class="muted">recovered ${escapeHtml(Math.round(p.successRate * 100))}% of ${escapeHtml(p.trackedRuns ?? 0)} tracked runs</span>`);
+  if (typeof p.successRate === 'number') parts.push(`<span class="muted">${escapeHtml(tf('recovered {{percent}}% of {{runs}} tracked runs', { percent: Math.round(p.successRate * 100), runs: p.trackedRuns ?? 0 }))}</span>`);
   if (p.runbookId) {
     const name = escapeHtml(p.runbookTitle || p.runbookId);
     parts.push(dashboard
-      ? `Runbook: <a href="${escapeHtml(dashboardPageUrl(dashboard, `/runbooks/${encodeURIComponent(p.runbookId)}`))}">${name}</a>`
-      : `Runbook: ${name} <code>${escapeHtml(p.runbookId)}</code>`);
+      ? `${escapeHtml(t('Runbook'))}: <a href="${escapeHtml(dashboardPageUrl(dashboard, `/runbooks/${encodeURIComponent(p.runbookId)}`))}">${name}</a>`
+      : `${escapeHtml(t('Runbook'))}: ${name} <code>${escapeHtml(p.runbookId)}</code>`);
   }
   return parts.length ? `<br>${parts.join(' ')}` : '';
 }
 
+function muted(text: string): string {
+  return `<p class="muted">${escapeHtml(text)}</p>`;
+}
+
+/** "30 to 60": what a setting is and what it should become. */
+function changeText(current: string | null | undefined, suggested: string | null | undefined): string {
+  return tf('{{current}} to {{suggested}}', { current: current ?? '?', suggested: suggested ?? '?' });
+}
+
+/** The files two missions both changed, with how many more there are. */
+function overlapText(files: string[], total: number): string {
+  const shown = tf('overlapping: {{files}}', { files: files.join(', ') });
+  return total > files.length ? `${shown} ${tf('and {{count}} more', { count: total - files.length })}` : shown;
+}
+
 function section(title: string, body: string[]): string {
-  return `<section><h2>${escapeHtml(title)}</h2>${body.join('')}</section>`;
+  return `<section><h2>${escapeHtml(t(title))}</h2>${body.join('')}</section>`;
 }
 
 function table(rows: Array<[string, unknown]>): string {
   const visible = rows.filter(([, v]) => v !== undefined && v !== null && v !== '');
-  if (!visible.length) return '<p class="muted">Not recorded.</p>';
-  return `<table>${visible.map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`).join('')}</table>`;
+  if (!visible.length) return muted(t('Not recorded.'));
+  return `<table>${visible.map(([k, v]) => `<tr><th scope="row">${escapeHtml(t(k))}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</table>`;
 }
 
 /** True when a webview message is well formed. */

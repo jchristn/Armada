@@ -201,6 +201,48 @@ export const CHANGE_TEXT = keys({
   adviceCount: '{count, plural, one {# piece of advice} other {# pieces of advice}}',
 });
 
+/** The directory search, retired employees and remote employees in the Organization view. */
+export const DIRECTORY_TEXT = keys({
+  search: 'Search the directory',
+  searchPrompt: 'Words from the name, title or description. Narrow it with duty:Build, skill:name or tag:name.',
+  searchExample: 'For example: payments duty:Build',
+  unknownDuty: 'There is no duty "{{duty}}". Use one of: {{duties}}.',
+  showing: 'Directory: "{{search}}"',
+  matches: '{count, plural, one {# employee matches} other {# employees match}}. Clear the search to see the whole organization.',
+  noMatch: 'Nobody matches. Try fewer words, or another duty.',
+  retiredShown: 'with retired',
+  skills: 'Skills: {{skills}}',
+  remote: 'An agent outside Armada does its work.',
+  exposedTenant: 'Other agents of your organization may reach it with a credential.',
+  exposedPublic: 'Anyone may read its Agent Card. Sending it a task needs a credential.',
+});
+
+/** Bringing back a retired employee. */
+export const RESTORE_TEXT = keys({
+  action: 'Bring Back...',
+  pick: 'Whom do you bring back?',
+  nobody: 'No employee is retired.',
+  question: 'Bring {{name}} back?',
+  effect: 'It takes work again with the definition it had, under its old manager if that one still works here. Permissions that stopped stay stopped, and the employees that moved stay where they are.',
+  button: 'Bring back',
+  otherManager: 'Choose another manager...',
+  managerTitle: 'Who manages {{name}} now?',
+  oldManager: 'The manager it had',
+  done: '{{name}} is back.',
+  notRetired: '{{name}} is not retired.',
+});
+
+/** Sending a message, with the code selected in the editor, to an employee. */
+export const SEND_TEXT = keys({
+  action: 'Send a Message...',
+  title: 'Send to {{name}}',
+  prompt: 'What do you want it to do? Its answer arrives in the chat.',
+  promptSelection: 'What do you want it to do? The selected lines of {{file}} go with it. Its answer arrives in the chat.',
+  promptFile: 'What do you want it to do? The path of {{file}} goes with it. Its answer arrives in the chat.',
+  empty: 'Write a message.',
+  remote: '{{name}} is a remote employee: an agent outside Armada. It takes work from its manager and from pipeline stages, not from a conversation.',
+});
+
 /** Permissions, states, fields, retirements and revisions in words (organizationSay.ts). */
 export const SAY_TEXT = keys({
   instructions: 'Instructions',
