@@ -456,6 +456,11 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// The A2A binding: tasks reached over A2A, message claims, push configurations and deliveries, card signing keys.
+        /// </summary>
+        public IA2AMethods A2A { get; protected set; } = null!;
+
+        /// <summary>
         /// Team connections.
         /// </summary>
         public ITeamConnectionMethods TeamConnections
@@ -490,6 +495,33 @@ namespace Armada.Core.Database
         {
             get => _EmployeeTemplates;
             protected set => _EmployeeTemplates = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Peers, the outside callers of A2A (AG-4.12).
+        /// </summary>
+        public IA2APeerMethods A2APeers
+        {
+            get => _A2APeers;
+            protected set => _A2APeers = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// The agents of remote employees (AG-4.13).
+        /// </summary>
+        public IRemoteAgentMethods RemoteAgents
+        {
+            get => _RemoteAgents;
+            protected set => _RemoteAgents = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// The names of employees offered as MCP tools (AG-4.15).
+        /// </summary>
+        public IEmployeeToolMethods EmployeeTools
+        {
+            get => _EmployeeTools;
+            protected set => _EmployeeTools = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
@@ -1025,6 +1057,9 @@ namespace Armada.Core.Database
         private ITeamConnectionMethods _TeamConnections = null!;
         private ISecretMethods _VaultSecrets = null!;
         private IEmployeeTemplateMethods _EmployeeTemplates = null!;
+        private IA2APeerMethods _A2APeers = null!;
+        private IRemoteAgentMethods _RemoteAgents = null!;
+        private IEmployeeToolMethods _EmployeeTools = null!;
         private IDispatchTermsMethods _DispatchTerms = null!;
         private IGuardEventMethods _GuardEvents = null!;
         private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;

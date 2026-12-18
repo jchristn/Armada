@@ -229,6 +229,8 @@ namespace Armada.Onboarding.Admiral
                     MaxEmployees = entitlements.MaxEmployees,
                     MaxExecutives = entitlements.MaxExecutives,
                     MaxShadowReplaysPerDay = entitlements.MaxShadowReplaysPerDay,
+                    MaxPeers = entitlements.MaxPeers,
+                    MaxPeerTasksPerHour = entitlements.MaxPeerTasksPerHour,
                     MaxConcurrentMissions = entitlements.MaxConcurrentMissions,
                     RetentionDays = entitlements.RetentionDays
                 };
@@ -245,6 +247,8 @@ namespace Armada.Onboarding.Admiral
                     MaxEmployees = saved.MaxEmployees,
                     MaxExecutives = saved.MaxExecutives,
                     MaxShadowReplaysPerDay = saved.MaxShadowReplaysPerDay,
+                    MaxPeers = saved.MaxPeers,
+                    MaxPeerTasksPerHour = saved.MaxPeerTasksPerHour,
                     MaxConcurrentMissions = saved.MaxConcurrentMissions,
                     RetentionDays = saved.RetentionDays,
                     LastUpdateUtc = saved.LastUpdateUtc

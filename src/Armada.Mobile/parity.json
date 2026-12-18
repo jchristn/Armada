@@ -1089,6 +1089,14 @@
     },
     {
       "kind": "api",
+      "key": "acceptAgentCard",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "addBlackBoxNote",
       "status": "implemented",
       "mobile": "src/screens/blackbox/BlackBoxPanel.tsx (NoteSheet)",
@@ -1097,11 +1105,27 @@
     },
     {
       "kind": "api",
+      "key": "addRemoteEmployee",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "adoptRuntimeLogin",
       "status": "not-applicable",
       "mobile": "",
       "workstream": "ML-10.4",
       "notes": "Not on mobile by design (ML-10.4): logins are created, adopted, imported, discovered and deleted on the login's host (dashboard Logins tab, armada runtime-login, Harbor); the phone never creates login directories. The Logins tab says where to add one."
+    },
+    {
+      "kind": "api",
+      "key": "announceRemoteAgent",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -1230,6 +1254,14 @@
       "mobile": "src/screens/vessels",
       "workstream": "W3.1",
       "notes": "Vessels"
+    },
+    {
+      "kind": "api",
+      "key": "cancelAgentTask",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-3.25",
+      "notes": "Agent tasks (2.0.0)"
     },
     {
       "kind": "api",
@@ -2513,6 +2545,14 @@
     },
     {
       "kind": "api",
+      "key": "enumeratePeers",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateProposals",
       "status": "implemented",
       "mobile": "src/Armada.Mobile/src/components/approvals/ApprovalCard.tsx",
@@ -2993,6 +3033,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeMcpTool",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeRevision",
       "status": "not-applicable",
       "mobile": "",
@@ -3401,6 +3449,14 @@
     },
     {
       "kind": "api",
+      "key": "getPeer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "getPipeline",
       "status": "implemented",
       "mobile": "src/screens/configuration/PipelinesTab, PipelineDetail",
@@ -3470,6 +3526,14 @@
       "mobile": "ReliabilityTab",
       "workstream": "W4.3",
       "notes": "Captains hub Reliability tab"
+    },
+    {
+      "kind": "api",
+      "key": "getRemoteEmployee",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -3929,6 +3993,14 @@
     },
     {
       "kind": "api",
+      "key": "hireRemoteEmployee",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "ignoreModelAlert",
       "status": "not-applicable",
       "mobile": "",
@@ -3998,6 +4070,14 @@
       "mobile": "",
       "workstream": "W2.2",
       "notes": "the overlap preview the app calls includes the brief lint (briefLint), so the app does not call the lint route separately"
+    },
+    {
+      "kind": "api",
+      "key": "listA2ASigningKeys",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "A2A (2.0.0)"
     },
     {
       "kind": "api",
@@ -4649,6 +4729,14 @@
     },
     {
       "kind": "api",
+      "key": "offerEmployeeMcpTool",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
       "mobile": "RuntimeLoginDetailScreen",
@@ -4897,6 +4985,14 @@
     },
     {
       "kind": "api",
+      "key": "refreshRemoteAgentCard",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "refreshStorage",
       "status": "implemented",
       "mobile": "src/screens/system/StorageTab.tsx",
@@ -4910,6 +5006,14 @@
       "mobile": "src/screens/system/WeathertopSettingsSection.tsx",
       "workstream": "W3.2",
       "notes": "Test connection in the Usage Cost (Weathertop) section (administrators); the shared dashboard API client."
+    },
+    {
+      "kind": "api",
+      "key": "registerPeer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -4934,6 +5038,14 @@
       "mobile": "src/screens/executives/ExecutiveDetailScreen.tsx",
       "workstream": "AG-2.40",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "removePeer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -5137,6 +5249,14 @@
     },
     {
       "kind": "api",
+      "key": "rotateA2ASigningKey",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "A2A (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rotateCredential",
       "status": "not-applicable",
       "mobile": "",
@@ -5270,6 +5390,14 @@
       "mobile": "src/screens/organization/EmployeeDetail.tsx",
       "workstream": "W1.2",
       "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "setEmployeeExposure",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "A2A (2.0.0)"
     },
     {
       "kind": "api",
@@ -5609,6 +5737,14 @@
     },
     {
       "kind": "api",
+      "key": "updatePeer",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "updatePipeline",
       "status": "implemented",
       "mobile": "src/screens/configuration/PipelinesTab, PipelineDetail",
@@ -5790,6 +5926,14 @@
       "mobile": "AuthContext",
       "workstream": "W0.4",
       "notes": "session validation, admin flags, password-change state"
+    },
+    {
+      "kind": "api",
+      "key": "withdrawEmployeeMcpTool",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",

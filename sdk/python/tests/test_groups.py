@@ -22,6 +22,11 @@ from armada_client.api.backup import get_backup, post_restore
 from armada_client.api.captain_selection import get_missions_by_id_captain_selection_history
 from armada_client.api.employee_authority import post_employees_by_id_authority_enumerate
 from armada_client.api.employee_templates import get_employee_templates_library_by_name
+from armada_client.api.employee_tools import (
+    delete_employees_by_id_mcp_tool,
+    get_employees_by_id_mcp_tool,
+    put_employees_by_id_mcp_tool,
+)
 from armada_client.api.employees import (
     get_employees_by_id_locks,
     post_employees,
@@ -37,6 +42,7 @@ from armada_client.api.missions import post_missions
 from armada_client.api.objectives import post_objectives
 from armada_client.api.organization import get_organization_manifest, post_organization_manifest_apply_preview
 from armada_client.api.outbound import get_outbound_allowed_networks, put_outbound_allowed_networks
+from armada_client.api.remote_employees import get_remote_employees_by_id, post_remote_employees_announcements
 from armada_client.api.secrets import (
     delete_secrets_by_id,
     get_secrets_by_id,
@@ -61,6 +67,8 @@ from armada_client.models import (
     DutyEnum,
     EmployeeCreateRequest,
     EmployeeLocks,
+    EmployeeTool,
+    EmployeeToolRequest,
     EnumerationQuery,
     Fleet,
     FleetInput,
@@ -73,6 +81,7 @@ from armada_client.models import (
     ObjectiveUpsertRequest,
     OutboundAllowedNetworkEntry,
     OutboundAllowedNetworksRequest,
+    RemoteAnnouncement,
     RetirePreview,
     RetireRequest,
     RetunePreview,
@@ -104,7 +113,9 @@ TESTED_ALONE = {
     "agent_cards",
     "captain_selection",
     "employee_authority",
+    "employee_tools",
     "handoff_artifacts",
+    "remote_employees",
     "stage_submissions",
     "synthetic_activity",
     "workspace",
@@ -322,3 +333,31 @@ def test_manifests(client: ArmadaClient) -> None:
     )
     assert not broken.valid
     assert broken.errors
+
+
+def test_employee_tools(client: ArmadaClient) -> None:
+    employee = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK tool", duties=[DutyEnum.JUDGE]))
+    tool = put_employees_by_id_mcp_tool.sync(
+        employee.id, client=client, body=EmployeeToolRequest(tool_name="ask_sdk_tool")
+    )
+    assert isinstance(tool, EmployeeTool)
+    assert get_employees_by_id_mcp_tool.sync(employee.id, client=client).tool_name == "ask_sdk_tool"
+    assert delete_employees_by_id_mcp_tool.sync(employee.id, client=client).withdrawn
+    with pytest.raises(ArmadaApiError) as caught:
+        get_employees_by_id_mcp_tool.sync(employee.id, client=client)
+    assert caught.value.status == 404
+
+
+def test_remote_employees(client: ArmadaClient) -> None:
+    """Adding one needs an agent outside Armada; Services.RemoteEmployees covers that with a stand-in agent."""
+    employee = post_employees.sync(
+        client=client, body=EmployeeCreateRequest(name="SDK not remote", duties=[DutyEnum.JUDGE])
+    )
+    with pytest.raises(ArmadaApiError) as caught:
+        get_remote_employees_by_id.sync(employee.id, client=client)
+    assert caught.value.status == 404
+    with pytest.raises(ArmadaApiError) as refused:
+        post_remote_employees_announcements.sync(
+            client=client, body=RemoteAnnouncement(card_url="https://agent.example.com")
+        )
+    assert refused.value.status == 401

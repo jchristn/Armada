@@ -37,6 +37,12 @@ namespace Armada.Core.Enums
         /// The stage finished without changes, a commit or its completion line.
         /// </summary>
         [EnumMember(Value = "NoOp")]
-        NoOp
+        NoOp,
+
+        /// <summary>
+        /// The agent behind a remote employee could not be reached, or its changed Agent Card is not accepted (AG-4.13).
+        /// </summary>
+        [EnumMember(Value = "RemoteUnavailable")]
+        RemoteUnavailable
     }
 }

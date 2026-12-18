@@ -603,6 +603,9 @@ namespace Armada.Helm
                     .WithExample("employee", "lock", "Judge", "--field", "Ladder", "--reason", "\"Tuned by hand\"");
                 employee.AddCommand<EmployeeUnlockCommand>("unlock")
                     .WithDescription("Remove locks from an employee");
+                employee.AddCommand<EmployeeExposeCommand>("expose")
+                    .WithDescription("Set who outside the tree may reach an employee over A2A")
+                    .WithExample("employee", "expose", "Judge", "Tenant");
                 employee.AddBranch("agent-card", card =>
                 {
                     card.SetDescription("An employee's Agent Card: what it says about the employee to other agents");
@@ -615,6 +618,33 @@ namespace Armada.Helm
                     card.AddCommand<AgentCardLintCommand>("lint")
                         .WithDescription("Check what an employee's Agent Card lacks")
                         .WithExample("employee", "agent-card", "lint", "Judge");
+                });
+            });
+
+            config.AddBranch("a2a", a2a =>
+            {
+                a2a.SetDescription("A2A: call any A2A agent, read Agent Cards and directories, and list the work asked of employees");
+                a2a.AddCommand<A2AAgentCardCommand>("agent-card")
+                    .WithDescription("Read the Agent Card an A2A agent serves")
+                    .WithExample("a2a", "agent-card", "https://armada.example.com/a2a/default/judge");
+                a2a.AddCommand<A2ADirectoryCommand>("directory")
+                    .WithDescription("List the Agent Cards an Admiral's tenant shows you")
+                    .WithExample("a2a", "directory", "https://armada.example.com/a2a/default");
+                a2a.AddCommand<A2ASendCommand>("send")
+                    .WithDescription("Send a message to an A2A agent")
+                    .WithExample("a2a", "send", "Judge", "\"Is the retry change safe?\"", "--stream");
+                a2a.AddCommand<AgentTasksCommand>("tasks")
+                    .WithDescription("List agent tasks, or show one with its history");
+                a2a.AddBranch("peer", peer =>
+                {
+                    peer.SetDescription("Peers: other agent systems that may send tasks to exposed employees");
+                    peer.AddCommand<PeerAddCommand>("add")
+                        .WithDescription("Register a peer; its credential is shown once")
+                        .WithExample("a2a", "peer", "add", "partner", "--duty", "Judge", "--per-hour", "20");
+                    peer.AddCommand<PeerListCommand>("list")
+                        .WithDescription("List the peers of the tenant");
+                    peer.AddCommand<PeerRemoveCommand>("remove")
+                        .WithDescription("Remove a peer; its credential stops working at once");
                 });
             });
 
@@ -807,11 +837,16 @@ namespace Armada.Helm
                 lineage.AddCommand<LineageShowCommand>("show")
                     .WithDescription("Show a lineage with its missions and the freeze that holds it");
             });
-            config.AddBranch("a2a", a2a =>
+            config.AddBranch("remote", remote =>
             {
-                a2a.SetDescription("Work employees assign to each other");
-                a2a.AddCommand<AgentTasksCommand>("tasks")
-                    .WithDescription("List agent tasks, or show one with its history");
+                remote.SetDescription("Remote employees: agents outside Armada hired as employees");
+                remote.AddCommand<RemoteAddCommand>("add")
+                    .WithDescription("Hire an agent outside Armada as a remote employee")
+                    .WithExample("remote", "add", "https://agent.example.com", "--duty", "Judge", "--manager", "\"Review lead\"");
+                remote.AddCommand<RemoteRefreshCommand>("refresh")
+                    .WithDescription("Fetch a remote employee's Agent Card now, and show its changes");
+                remote.AddCommand<RemoteAcceptCommand>("accept")
+                    .WithDescription("Accept a changed Agent Card, or an agent a peer announced into a tree");
             });
             config.AddCommand<UnfreezeCommand>("unfreeze")
                 .WithDescription("Release a freeze");

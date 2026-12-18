@@ -1017,6 +1017,14 @@
     },
     {
       "kind": "api",
+      "key": "acceptAgentCard",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "addBlackBoxNote",
       "status": "implemented",
       "surface": "command:armada.addNote",
@@ -1025,11 +1033,27 @@
     },
     {
       "kind": "api",
+      "key": "addRemoteEmployee",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "adoptRuntimeLogin",
       "status": "implemented",
       "surface": "command:armada.runtimeLogin.discover",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): Discover Runtime Logins on a Host adopts the chosen candidate (hostClient.adoptRuntimeLogin)"
+    },
+    {
+      "kind": "api",
+      "key": "announceRemoteAgent",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -1158,6 +1182,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Vessels"
+    },
+    {
+      "kind": "api",
+      "key": "cancelAgentTask",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Agent tasks (2.0.0)"
     },
     {
       "kind": "api",
@@ -2441,6 +2473,14 @@
     },
     {
       "kind": "api",
+      "key": "enumeratePeers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateProposals",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -2921,6 +2961,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeMcpTool",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeRevision",
       "status": "implemented",
       "surface": "command:armada.employee.actions",
@@ -3329,6 +3377,14 @@
     },
     {
       "kind": "api",
+      "key": "getPeer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "getPipeline",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3398,6 +3454,14 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Reliability (1.5.0): dashboard Reliability, Battery Runs and mission pages in editor tabs"
+    },
+    {
+      "kind": "api",
+      "key": "getRemoteEmployee",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -3857,6 +3921,14 @@
     },
     {
       "kind": "api",
+      "key": "hireRemoteEmployee",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "ignoreModelAlert",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3926,6 +3998,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "listA2ASigningKeys",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "A2A (2.0.0)"
     },
     {
       "kind": "api",
@@ -4545,6 +4625,14 @@
     },
     {
       "kind": "api",
+      "key": "offerEmployeeMcpTool",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
       "surface": "command:armada.resource.action",
@@ -4793,6 +4881,14 @@
     },
     {
       "kind": "api",
+      "key": "refreshRemoteAgentCard",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "refreshStorage",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4806,6 +4902,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Usage; Server Settings \"Test connection\" (admin) and the embedded Server page Test connection"
+    },
+    {
+      "kind": "api",
+      "key": "registerPeer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -4830,6 +4934,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Executives. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "removePeer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -5033,6 +5145,14 @@
     },
     {
       "kind": "api",
+      "key": "rotateA2ASigningKey",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "A2A (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rotateCredential",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5166,6 +5286,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "setEmployeeExposure",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "A2A (2.0.0)"
     },
     {
       "kind": "api",
@@ -5505,6 +5633,14 @@
     },
     {
       "kind": "api",
+      "key": "updatePeer",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "updatePipeline",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5686,6 +5822,14 @@
       "surface": "command:armada.connect",
       "milestone": "",
       "notes": "Auth"
+    },
+    {
+      "kind": "api",
+      "key": "withdrawEmployeeMcpTool",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",

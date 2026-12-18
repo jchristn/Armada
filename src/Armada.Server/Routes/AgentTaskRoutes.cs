@@ -71,6 +71,13 @@ namespace Armada.Server.Routes
                 api => Errors(Id(api.WithTag(_Tag).WithSummary("Get an agent task")
                 .WithDescription("Returns a task with its history, oldest step first, at most 200 steps. A task that stands for a voyage is brought up to date with it first.")))
                 .WithResponse(200, OpenApiJson.For<AgentTaskDetail>("Task with its history")));
+
+            app.Post("/api/v1/agent-tasks/{id}/cancel", req => HandleAsync(req, authenticate, authz, async ctx =>
+                await _Tasks.CancelAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false)),
+                api => Errors(Id(api.WithTag(_Tag).WithSummary("Cancel an agent task")
+                .WithDescription("Cancels a task that has not ended: the voyage it stands for is cancelled with it, and a question not yet read is withdrawn. Whoever asked for the task may cancel it, and so may an administrator of the tenant. A task that has ended answers 409. A task an A2A caller made shows Canceled to that caller too.")))
+                .WithResponse(200, OpenApiJson.For<AgentTask>("The task, Canceled"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The task has ended")));
         }
 
         #endregion

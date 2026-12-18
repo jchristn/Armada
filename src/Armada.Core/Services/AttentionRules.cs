@@ -46,6 +46,9 @@ namespace Armada.Core.Services
             Rule("PUT", "/api/v1/employees/{id}/locks", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
             Rule("DELETE", "/api/v1/employees/{id}/locks", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
             Rule("POST", "/api/v1/employees/{id}/restore", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Edited),
+            // A changed Agent Card and an announced draft wait for a person (AG-4.13, AG-4.14).
+            Rule("POST", "/api/v1/remote-employees/{id}/accept-card", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Approved),
+            Rule("POST", "/api/v1/remote-employees/{id}/hire", "id", null, null, AttentionItemKindEnum.Employee, AttentionActEnum.Approved),
             // Placing a freeze has no item yet; the freeze itself records who placed it, when and why.
             Rule("POST", "/api/v1/freezes/{id}/release", "id", "unfreeze", "freezeId", AttentionItemKindEnum.Freeze, AttentionActEnum.Released),
             Rule("POST", "/api/v1/lineages/{id}/close", "id", null, null, AttentionItemKindEnum.Lineage, AttentionActEnum.Closed)

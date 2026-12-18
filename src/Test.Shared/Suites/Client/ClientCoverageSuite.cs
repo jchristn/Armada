@@ -26,6 +26,8 @@ namespace Test.Shared.Suites.Client
 
         private const string Destructive = "Destructive to the shared live test server; request and reply shape covered by Client.Destructive (recording stub), the route by Client.RouteSurface, and the screen flow by Tui.Admin.ServerSettings";
 
+        private const string RemoteAgent = "Needs an agent outside Armada to fetch a card from; the live calls run against an in-process stand-in agent in Services.RemoteEmployees and the route by Client.RouteSurface";
+
         /// <summary>
         /// Client methods not called by a live contract suite, with where they are covered.
         /// </summary>
@@ -52,6 +54,12 @@ namespace Test.Shared.Suites.Client
             ["RuntimeLogins.OpenTerminalAsync"] = "Opens a real sign-in terminal on the login's host, so the live contract suites do not call it; the route is checked by Client.RouteSurface, its 503, 404 and 409 answers by E2E.RuntimeLogin, and the Harbor capability gate and launcher by Services.RuntimeLoginTerminal with fake launchers",
             ["Workspace.OpenTerminalAsync"] = "Opens a real terminal window on the machine that holds the checkout, so the live contract suites do not call it; the route is checked by Client.RouteSurface and its answers (Harbor, older Harbor, owner, refused roots, Admiral host) by Services.WorkspaceTerminal",
             ["TokenUsage.ImportSyntheticAsync"] = "Live SDK import, replay, scope, summary, and conflict coverage in E2E.TokenUsageSyntheticApi",
+            ["A2AManagement.AcceptAgentCardAsync"] = RemoteAgent,
+            ["A2AManagement.AddRemoteEmployeeAsync"] = RemoteAgent,
+            ["A2AManagement.AnnounceRemoteAgentAsync"] = RemoteAgent,
+            ["A2AManagement.HireRemoteEmployeeAsync"] = RemoteAgent,
+            ["A2AManagement.RefreshRemoteAgentCardAsync"] = RemoteAgent,
+            ["A2AManagement.GetRemoteEmployeeAsync"] = RemoteAgent,
             ["Server.RestartAsync"] = Destructive,
             ["Server.ResetAsync"] = Destructive,
             ["Server.RebuildAsync"] = Destructive,

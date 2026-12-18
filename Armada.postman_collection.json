@@ -595,12 +595,26 @@
             "value": ""
         },
         {
-            "key": "agentTaskId",
+            "key": "managerEmployeeId",
             "value": ""
         },
         {
-            "key": "managerEmployeeId",
-            "value": ""
+            "key": "a2aHandle",
+            "value": "",
+            "type": "string",
+            "description": "Handle of an exposed employee, set by A2A > Expose an Employee."
+        },
+        {
+            "key": "a2aTaskId",
+            "value": "",
+            "type": "string",
+            "description": "A2A task ID, set by A2A > SendMessage."
+        },
+        {
+            "key": "agentTaskId",
+            "value": "",
+            "type": "string",
+            "description": "Agent task ID (tsk_ prefix)."
         }
     ],
     "item": [
@@ -25030,6 +25044,476 @@
                         },
                         "description": "Removes a team connection."
                     }
+                }
+            ]
+        },
+        {
+            "name": "A2A",
+            "description": "Employees as A2A agents (docs/A2A_API.md). Management routes under /api/v1, and the protocol under /a2a/{tenant}/{handle} with both bindings. Set a2aHandle with Expose an Employee first. Streaming (message:stream, tasks/{id}:subscribe) answers Server-Sent Events, which Postman shows as one response; use armada a2a send --stream or an A2A client.",
+            "item": [
+                {
+                    "name": "Expose an Employee",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/exposure",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "exposure"
+                            ]
+                        },
+                        "description": "Set who outside the tree may reach the employee over A2A: None, Tenant or Public. Raising it is a person's act (403 PersonOnly for a token); lowering it is not.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Exposure\": \"Tenant\"\n}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200) { const e = pm.response.json(); if (e.Handle) pm.collectionVariables.set('a2aHandle', e.Handle); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "List Card Signing Keys",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/signing-keys",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "signing-keys"
+                            ]
+                        },
+                        "description": "The keys that still verify a card of the tenant, newest first: the active key and previous keys inside a2a.previousKeyDays. Public halves only. Tenant administrators."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Rotate the Card Signing Key",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/signing-keys/rotate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "signing-keys",
+                                "rotate"
+                            ]
+                        },
+                        "description": "A new key signs the tenant's cards from now on; the previous one stays in the key set for a2a.previousKeyDays. Tenant administrators.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Cancel an Agent Task",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/agent-tasks/{{agentTaskId}}/cancel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "agent-tasks",
+                                "{{agentTaskId}}",
+                                "cancel"
+                            ]
+                        },
+                        "description": "Cancel a task that has not ended, with the voyage it stands for. Whoever asked for it may, and so may an administrator; an ended task answers 409.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Directory",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}?maxResults=25",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "25"
+                                }
+                            ]
+                        },
+                        "description": "The Agent Cards of the tenant the caller may see, paged with maxResults and continuationToken. Not part of A2A itself; it answers like a list of cards."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Card Key Set (JWKS)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/.well-known/jwks.json",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                ".well-known",
+                                "jwks.json"
+                            ]
+                        },
+                        "description": "The public keys that sign the tenant's cards. No credential.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Agent Card",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/.well-known/agent-card.json",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                ".well-known",
+                                "agent-card.json"
+                            ]
+                        },
+                        "description": "The employee's signed Agent Card, with ETag and Cache-Control. A Public employee's card needs no credential; a Tenant employee's does. A retired or unexposed employee answers 404."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Extended Agent Card",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/extendedAgentCard",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "extendedAgentCard"
+                            ]
+                        },
+                        "description": "The card an authenticated caller gets, with the skills the public card hides."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "SendMessage (JSON-RPC)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}"
+                            ]
+                        },
+                        "description": "JSON-RPC binding: every A2A method is posted to the agent's address. The answer is the task; an error carries the Armada code in error.data.armadaCode.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"SendMessage\",\n  \"params\": {\n    \"message\": {\n      \"role\": \"ROLE_USER\",\n      \"messageId\": \"{{$guid}}\",\n      \"parts\": [\n        {\n          \"text\": \"What is the build status?\"\n        }\n      ]\n    }\n  }\n}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200) { const b = pm.response.json(); if (b.result && b.result.task) pm.collectionVariables.set('a2aTaskId', b.result.task.id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SendMessage (HTTP+JSON)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/message:send",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "message:send"
+                            ]
+                        },
+                        "description": "HTTP+JSON binding of SendMessage. Add configuration.returnImmediately to get the task back at once.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"message\": {\n    \"role\": \"ROLE_USER\",\n    \"messageId\": \"{{$guid}}\",\n    \"parts\": [\n      {\n        \"text\": \"What is the build status?\"\n      }\n    ]\n  }\n}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200) { const b = pm.response.json(); if (b.task) pm.collectionVariables.set('a2aTaskId', b.task.id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ListTasks",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/tasks?pageSize=10",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "tasks"
+                            ],
+                            "query": [
+                                {
+                                    "key": "pageSize",
+                                    "value": "10"
+                                }
+                            ]
+                        },
+                        "description": "The caller's own tasks with this employee, newest first (A2A's ListTasks paging)."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GetTask",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/tasks/{{a2aTaskId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "tasks",
+                                "{{a2aTaskId}}"
+                            ]
+                        },
+                        "description": "One task with its history."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "CancelTask",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/tasks/{{a2aTaskId}}:cancel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "tasks",
+                                "{{a2aTaskId}}:cancel"
+                            ]
+                        },
+                        "description": "Cancel the task; the Armada task record and its voyage are canceled too. An ended task answers TaskNotCancelable.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Create Push Config",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/tasks/{{a2aTaskId}}/pushNotificationConfigs",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "tasks",
+                                "{{a2aTaskId}}",
+                                "pushNotificationConfigs"
+                            ]
+                        },
+                        "description": "Register a webhook for the task's updates. Each delivery is signed (X-Armada-Signature: t=<unix>,v1=<hex HMAC-SHA256 of t.body with the token>) and logged; the address must pass the outbound address policy.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"url\": \"https://hooks.example.com/a2a\",\n  \"token\": \"choose-a-secret\"\n}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "List Push Configs",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "A2A-Version",
+                                "value": "1.0"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/tasks/{{a2aTaskId}}/pushNotificationConfigs",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "tasks",
+                                "{{a2aTaskId}}",
+                                "pushNotificationConfigs"
+                            ]
+                        },
+                        "description": "The task's webhooks (tokens are never returned)."
+                    },
+                    "response": []
                 }
             ]
         }

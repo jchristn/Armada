@@ -77,6 +77,8 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/employees/{id}/authority");
             Stores("POST /api/v1/employees/{id}/retune");
             Stores("POST /api/v1/employees/{id}/trials");
+            Stores("POST /api/v1/agent-tasks/{id}/cancel");
+            Stores("POST /api/v1/a2a/signing-keys/rotate");
             Stores("POST /api/v1/runtime-logins");
             Stores("POST /api/v1/runtime-logins/adopt");
             Stores("POST /api/v1/runtime-logins/{id}/verify");
@@ -147,6 +149,12 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/signals");
             Stores("POST /api/v1/skills");
             Stores("POST /api/v1/team-connections");
+            Stores("POST /api/v1/a2a/peers");
+            Stores("POST /api/v1/remote-employees");
+            Stores("POST /api/v1/remote-employees/{id}/hire");
+            None("POST /api/v1/remote-employees/announcements", "A peer, not a person, calls it, and announcing the same card URL again renews the one draft employee.");
+            None("POST /api/v1/remote-employees/{id}/refresh", "It fetches the card again and creates nothing; a repeat finds the card unchanged.");
+            None("POST /api/v1/remote-employees/{id}/accept-card", "It accepts the card kept aside, which a repeat finds already accepted and answers 409.");
             None("POST /api/v1/server/stop", "It stops or replaces the Admiral, which could then not answer a repeat.");
             None("POST /api/v1/server/restart", "It stops or replaces the Admiral, which could then not answer a repeat.");
             None("POST /api/v1/server/rebuild", "It stops or replaces the Admiral, which could then not answer a repeat.");
@@ -253,6 +261,7 @@ namespace Armada.Core.Authorization
             Stores("connect_teams");
             Stores("apply_manifest");
             Stores("hire_employee");
+            Stores("add_remote_employee");
             Stores("create_pipeline");
             Stores("create_prompt_template");
             Stores("reset_prompt_template");

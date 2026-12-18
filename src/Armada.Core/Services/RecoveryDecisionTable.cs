@@ -109,6 +109,7 @@ namespace Armada.Core.Services
                 case RecoveryCauseEnum.AdmiralRestart: return "Admiral restarts";
                 case RecoveryCauseEnum.HostLost: return "Host losses";
                 case RecoveryCauseEnum.NoOp: return "No-op completions";
+                case RecoveryCauseEnum.RemoteUnavailable: return "Unreachable remote employees";
                 default: return cause.ToString();
             }
         }
@@ -149,7 +150,8 @@ namespace Armada.Core.Services
             RecoveryCauseEnum[] stageFailure = { RecoveryCauseEnum.ModelTimeout, RecoveryCauseEnum.ProcessExit };
             RecoveryCauseEnum[] hostLost = { RecoveryCauseEnum.HostLost };
             RecoveryCauseEnum[] noOp = { RecoveryCauseEnum.NoOp };
-            RecoveryCauseEnum[] afterRun = { RecoveryCauseEnum.ModelTimeout, RecoveryCauseEnum.ProcessExit, RecoveryCauseEnum.HostLost };
+            RecoveryCauseEnum[] remote = { RecoveryCauseEnum.RemoteUnavailable };
+            RecoveryCauseEnum[] afterRun = { RecoveryCauseEnum.ModelTimeout, RecoveryCauseEnum.ProcessExit, RecoveryCauseEnum.HostLost, RecoveryCauseEnum.RemoteUnavailable };
             RecoveryDutyKindEnum[] work = { RecoveryDutyKindEnum.Work };
             RecoveryDutyKindEnum[] notWork = { RecoveryDutyKindEnum.Review, RecoveryDutyKindEnum.Planning };
             const string UsedUp = "{cause} used up ({used} of {limit}{history}).";
@@ -175,10 +177,17 @@ namespace Armada.Core.Services
                     WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp, _Open),
                 // A freeze holds the stage (AG-2.48): whatever stopped it and whatever allowance is left, it does not start again
                 // until a person releases the freeze, and nothing is spent.
-                new RecoveryTableRow("frozen_stage_held", stopped, _AllModes, restart.Concat(stageFailure).Concat(hostLost).ToArray(), _AnyBudget, _AnyKind,
+                new RecoveryTableRow("frozen_stage_held", stopped, _AllModes, restart.Concat(stageFailure).Concat(hostLost).Concat(remote).ToArray(), _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.HoldWhileFrozen, "mission.held_by_freeze", null, _Frozen),
                 new RecoveryTableRow("no_op_not_yet_complete", stopped, _AllModes, noOp, _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.NoAction, null, null),
+
+                // A stage of a remote employee whose agent could not be reached (AG-4.13): sent again while the allowance
+                // lasts, counted apart from every other cause, then failed.
+                new RecoveryTableRow("remote_unavailable_requeue", stopped, _AllModes, remote, _Within, _AnyKind,
+                    WorkRecoveryActionEnum.Requeue, "mission.redispatched", null, _Open),
+                new RecoveryTableRow("remote_unavailable_exhausted", stopped, _AllModes, remote, _Exhausted, _AnyKind,
+                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp, _Open),
 
                 // A stage that waits for an answer: the answer starts it again, and nothing else does.
                 new RecoveryTableRow("waiting_for_answer", WaitingStatuses.ToArray(), _AllModes, Enum.GetValues<RecoveryCauseEnum>(), _AnyBudget, _AnyKind,

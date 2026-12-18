@@ -53,6 +53,16 @@ namespace Armada.Onboarding.Admiral
         public int? MaxShadowReplaysPerDay { get; set; } = null;
 
         /// <summary>
+        /// Peers that are not removed (AG-4.20).
+        /// </summary>
+        public int? MaxPeers { get; set; } = null;
+
+        /// <summary>
+        /// Tasks all the tenant's peers may send in an hour (AG-4.20).
+        /// </summary>
+        public int? MaxPeerTasksPerHour { get; set; } = null;
+
+        /// <summary>
         /// Concurrent missions.
         /// </summary>
         public int? MaxConcurrentMissions { get; set; } = null;

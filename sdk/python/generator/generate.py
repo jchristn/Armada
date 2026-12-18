@@ -157,7 +157,11 @@ def untyped_methods(document: Document, package: Path) -> list[str]:
     modules = {file.stem: file for file in (package / "api").rglob("*.py") if file.stem != "__init__"}
     for method, path, operation in operations(document):
         route = f"{method.upper()} {path}"
-        name = re.sub(r"(?<!^)(?=[A-Z])", "_", operation["operationId"]).lower()
+        # As the generator names it: a word starts at a capital, and after a digit (getA2aSigningKeys -> get_a2_a_signing_keys).
+        name = re.sub(r"(?<!^)(?=[A-Z])|(?<=[0-9])(?=[a-zA-Z])", "_", operation["operationId"]).lower().replace("__", "_")
+        # The generator splits a digit run inside a word its own way (A2APeers is a2_a_peers), so match without underscores.
+        if name not in modules:
+            name = next((stem for stem in modules if stem.replace("_", "") == name.replace("_", "")), name)
         module = modules.pop(name, None)
         if module is None:
             problems.append(f"{route}: no method ({name})")

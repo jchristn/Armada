@@ -167,6 +167,15 @@ namespace Armada.Core.Services.Authority
                 if (!successorChain.Any(e => String.Equals(e.Id, selfId, StringComparison.Ordinal))) needs.Target = AuthorityTargetEnum.Outside;
             }
 
+            // Consulting outside is scoped by the remote employee alone, wherever it sits in the tree (AG-4.13).
+            if (kind == AuthorityKindEnum.ConsultOutside)
+            {
+                if (target != null) demand.With(AuthorityScopeKindEnum.RemoteEmployee, target.Id);
+                needs.Target = AuthorityTargetEnum.Below;
+                needs.Demands.Add(demand);
+                return;
+            }
+
             if (target != null) demand.With(AuthorityScopeKindEnum.Subtree, target.Id);
             foreach (Employee above in chain) demand.With(AuthorityScopeKindEnum.Subtree, above.Id);
 

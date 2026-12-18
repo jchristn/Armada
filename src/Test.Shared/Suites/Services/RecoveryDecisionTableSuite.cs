@@ -180,6 +180,8 @@ namespace Test.Shared.Suites.Services
             ["host_lost_relaunch"] = new ExpectedRow(WorkRecoveryActionEnum.Relaunch, "mission.resumed"),
             ["host_lost_exhausted"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
             ["frozen_stage_held"] = new ExpectedRow(WorkRecoveryActionEnum.HoldWhileFrozen, "mission.held_by_freeze"),
+            ["remote_unavailable_requeue"] = new ExpectedRow(WorkRecoveryActionEnum.Requeue, "mission.redispatched"),
+            ["remote_unavailable_exhausted"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
             ["no_op_not_yet_complete"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["restart_resume_landing"] = new ExpectedRow(WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_resumed"),
             ["restart_requeue_merge_entry"] = new ExpectedRow(WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_requeued"),

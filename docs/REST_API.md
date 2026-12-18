@@ -1196,7 +1196,7 @@ once `DeletionScheduledUtc` passes (checked every 5 minutes). Each change record
 The tenant's plan limits (2.0.0). Global admins, or a tenant admin of the tenant.
 
 **Response:** `200 OK` - `TenantEntitlements`: `TenantId`, `PlanName`, `MaxUsers`, `MaxCaptains`, `MaxHarbors`,
-`MaxVessels`, `MaxEmployees`, `MaxExecutives`, `MaxConcurrentMissions`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
+`MaxVessels`, `MaxEmployees`, `MaxExecutives`, `MaxPeers`, `MaxPeerTasksPerHour`, `MaxConcurrentMissions`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
 never given entitlements returns all nulls.
 
 #### PUT /api/v1/tenants/{id}/entitlements
@@ -9690,6 +9690,28 @@ them, and an admin those of the tenant. Any other answers `404`.
 
 **Enumerate filters:** `Status` (the state), `Kind`, `EmployeeId` (the employee that assigned or was assigned it),
 `LineageId`, `VoyageId`, `MissionId`, `ObjectiveId`, the dates and the order.
+
+---
+### Peers, remote employees and employee tools
+
+2.0.0. See [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/a2a/peers` | Register a peer (`A2APeerRequest`). A person's act, tenant admin. Answers `A2APeerRegistration`: the peer and its credential, shown once |
+| POST | `/api/v1/a2a/peers/enumerate` | One page of `A2APeer`. Filters: `State`, the dates and the order |
+| GET | `/api/v1/a2a/peers/{id}` | One `A2APeer` |
+| PUT | `/api/v1/a2a/peers/{id}` | Change its scope, rates or state (`Active`, `Suspended`). A person's act, tenant admin |
+| DELETE | `/api/v1/a2a/peers/{id}` | Remove it: its credential stops working at once |
+| POST | `/api/v1/remote-employees` | Fetch an agent's card and hire it as an employee (`RemoteEmployeeRequest`). Needs Hire for the manager |
+| GET | `/api/v1/remote-employees/{id}` | A `RemoteEmployee`: the employee, its agent and the changes of a card that waits |
+| POST | `/api/v1/remote-employees/{id}/refresh` | Fetch the card again |
+| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept the changed card. A person's act; `409` when no card waits |
+| POST | `/api/v1/remote-employees/{id}/hire` | Accept an announced draft into a tree (`RemoteHireRequest`) |
+| POST | `/api/v1/remote-employees/announcements` | A peer announces an agent with a lifetime (`RemoteAnnouncement`); its bearer token is the peer credential, `401` without one |
+| GET | `/api/v1/employees/{id}/mcp-tool` | The `EmployeeTool` the employee is offered as; `404` when it is not |
+| PUT | `/api/v1/employees/{id}/mcp-tool` | Offer it on the MCP server (`EmployeeToolRequest`), owner or admin; `409` when another employee has the name |
+| DELETE | `/api/v1/employees/{id}/mcp-tool` | Stop offering it |
 
 ---
 ### Agent audit

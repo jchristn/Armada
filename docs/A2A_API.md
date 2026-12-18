@@ -1,0 +1,163 @@
+# A2A: employees as agents
+
+Armada serves an employee whose `Exposure` is `Tenant` or `Public` as an [A2A 1.0](https://a2a-protocol.org) agent, with
+both bindings (JSON-RPC and HTTP+JSON), streaming, push notifications and signed Agent Cards. Another Admiral, another
+vendor's agent, or a script with an A2A client talks to it the way it talks to any A2A agent. Every task it asks for is an
+agent task ([AGENT_TASKS.md](AGENT_TASKS.md)): the same record MCP's `assign_work` makes, with the caller recorded.
+
+## Addresses
+
+| What | Address | Credential |
+|---|---|---|
+| An employee | `/a2a/{tenant}/{handle}` (JSON-RPC: post every method here) | A credential of the tenant, or a peer's |
+| Its card | `/a2a/{tenant}/{handle}/.well-known/agent-card.json` | None for `Public`; a credential for `Tenant` |
+| HTTP+JSON | `/a2a/{tenant}/{handle}/message:send`, `/message:stream`, `/tasks`, `/tasks/{id}`, `/tasks/{id}:cancel`, `/tasks/{id}:subscribe`, `/tasks/{id}/pushNotificationConfigs[/{configId}]`, `/extendedAgentCard` | As the employee |
+| Directory | `GET /a2a/{tenant}?maxResults=25&continuationToken=...` | A credential of the tenant |
+| Card keys | `/a2a/{tenant}/.well-known/jwks.json` | None |
+
+The handle is the employee's (see [AGENT_CARDS.md](AGENT_CARDS.md)). A retired employee, an employee whose exposure is
+`None`, and every employee of another tenant answer 404. A missing or bad credential answers 401 with
+`WWW-Authenticate: Bearer`. The full list is the "A2A protocol" section of [API_SURFACE_2.0.md](API_SURFACE_2.0.md).
+
+A peer ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)) sends its credential as its bearer token, and only to its own tenant. It
+sees the employees its scope names, by ID or by duty; any other answers 404. Each task it sends is checked against its rates
+and the tenant's (`SlowDown` when one is used up), joins the lineage of a task Armada sent it when it names one, else opens a
+lineage whose root is the peer, and is recorded in the agent audit with the peer as its principal.
+
+## Exposure
+
+```bash
+armada employee expose Judge Tenant          # PUT /api/v1/employees/{id}/exposure
+armada employee expose Judge None
+```
+
+Raising exposure is a person's act: a token, an employee's run and the MCP tool `set_employee_exposure` may only lower it
+(`PersonOnly`). The employee's owner, a tenant administrator or an administrator may change it.
+
+## Cards
+
+The card is the employee's Agent Card with the bindings of `a2a.bindings`, the bearer scheme, and the capabilities
+`streaming` and `pushNotifications`. It is signed (ES256, a detached JWS in `signatures`) with the tenant's key, and served
+with an `ETag` and `Cache-Control: public, max-age=300`: it changes only with a revision of the employee or a new key. An
+authenticated caller may read the extended card, which also lists the skills the public card hides.
+
+Each tenant has one active key. `POST /api/v1/a2a/signing-keys/rotate` (tenant administrators) makes a new one; the
+previous key stays in the key set for `a2a.previousKeyDays`, so a card signed just before the rotation still verifies. The key set lists at most 20 keys. Each private key is a
+secret of the tenant in the vault (kind `SigningKey`), read only to sign, and deleted when its key retires.
+`GET /api/v1/a2a/signing-keys` lists the keys (public halves only).
+
+## What a message does
+
+| Employee | Message | Task |
+|---|---|---|
+| Runs turns (an executive, a manager, a contributor with turns) | A question | A turn in the employee's conversation; the conversation a `contextId` names when it is the same employee's. The reply completes the task |
+| Has a mission duty | Names a workspace (message `metadata.vesselId`, optional `title`) | A mission on that vessel |
+| No fitting duty | Anything | `Rejected`, `armadaCode` `NoFittingDuty` |
+| Frozen | Anything | `Rejected`, `armadaCode` `Frozen`. The card is still served |
+
+States map one to one (`Services.A2AStateMapping`): `Submitted`, `Working`, `InputRequired`, `AuthRequired`, `Completed`,
+`Failed`, `Canceled`, `Rejected`. A task's history is `agent_task_events`; the caller's own messages and the employee's
+answers are kept there too. A repeated `messageId` from the same caller returns the task it made the first time.
+
+When a turn leaves a proposal (an act outside the employee's authority):
+
+- if the caller is a person who may approve it, the task is `InputRequired` and the caller answers `approve` or `deny`;
+- otherwise it is `AuthRequired`, the proposal is in Needs You for the people who may decide it, and the caller cannot
+  approve it (a message answers `WaitingForApprover`). The task resumes when a person decides.
+
+`CancelTask`, `POST /api/v1/agent-tasks/{id}/cancel`, the MCP tool `cancel_agent_task` and `armada a2a` all cancel the same
+task, with the voyage it stands for.
+
+## Errors
+
+A protocol error is the A2A error (`TaskNotFound`, `TaskNotCancelable`, `InvalidParams`, ...) and carries the Armada code in
+`error.data.armadaCode` (JSON-RPC) or `armadaCode` (HTTP+JSON). A rejected task carries it in its status message's
+`metadata.armadaCode`. The codes are those of `GET /api/v1/error-codes`.
+
+## Push notifications
+
+`CreateTaskPushNotificationConfig` registers a webhook. Its address must pass the outbound address policy of the vault ([VAULT.md](VAULT.md)) for no tenant: public addresses
+only, since Voltaic's endpoint takes one policy for every agent, so a tenant's allowed private networks do not apply to a push. Each delivery is a POST of the stream event with:
+
+- `X-Armada-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>" keyed with the config's token>`;
+- `X-Armada-Delivery: <apd_ id>`, and `traceparent`.
+
+Voltaic retries a failed delivery; every attempt is in `a2a_push_deliveries`. A webhook's token and authentication are a
+secret of the tenant in the vault (kind `WebhookSecret`), deleted with the configuration, and never returned.
+
+## Settings
+
+| Key | Default | Meaning |
+|---|---|---|
+| `a2a.enabled` | `true` | Serve `/a2a` at all |
+| `a2a.publicBaseUrl` | none | The address cards advertise; otherwise the request's own |
+| `a2a.bindings` | `["JSONRPC", "HTTP+JSON"]` | Which bindings cards advertise and the host serves |
+| `a2a.maxMessageBytes` | 4194304 | Largest request body (65536 to 8388608); larger answers 413 |
+| `a2a.previousKeyDays` | 7 | How long a rotated key still verifies (1 to 90) |
+
+They are read from `settings.json` at start; the settings route does not change them.
+
+## Calling an employee
+
+C# with Voltaic's client:
+
+```csharp
+using HttpClient http = new HttpClient();
+http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+using A2AClient client = new A2AClient("https://armada.example.com/a2a/default/judge", http);
+SendMessageResponse sent = await client.SendMessageAsync(new SendMessageRequest
+{
+    Message = new Message { Role = Role.User, MessageId = Guid.NewGuid().ToString("N"), Parts = new List<Part> { Part.FromText("Is the retry change safe?") } }
+});
+Console.WriteLine(sent.Task!.Status.State);
+await foreach (StreamResponse update in client.SubscribeToTaskAsync(new SubscribeToTaskRequest { Id = sent.Task.Id }))
+    Console.WriteLine(update.StatusUpdate?.Status.State);
+```
+
+The same call over HTTP+JSON, in TypeScript and Python:
+
+```ts
+const res = await fetch('https://armada.example.com/a2a/default/judge/message:send', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'A2A-Version': '1.0' },
+  body: JSON.stringify({ message: { role: 'ROLE_USER', messageId: crypto.randomUUID(), parts: [{ text: 'Is the retry change safe?' }] } }),
+});
+const { task } = await res.json();
+```
+
+```python
+import uuid, httpx
+res = httpx.post("https://armada.example.com/a2a/default/judge/message:send",
+    headers={"Authorization": f"Bearer {token}", "A2A-Version": "1.0"},
+    json={"message": {"role": "ROLE_USER", "messageId": uuid.uuid4().hex, "parts": [{"text": "Is the retry change safe?"}]}})
+task = res.json()["task"]
+```
+
+From the CLI:
+
+```bash
+armada a2a agent-card Judge                        # or any agent's URL
+armada a2a directory https://armada.example.com/a2a/default
+armada a2a send Judge "Is the retry change safe?" --stream
+armada a2a send https://agents.example.com/reviewer "Review it" --agent-token "$TOKEN"
+armada a2a tasks
+```
+
+`armada a2a` sends the target Admiral's credential only to the target Admiral; another agent gets `--agent-token`, or none.
+
+## Management surface
+
+| Surface | Names |
+|---|---|
+| REST | `PUT /api/v1/employees/{id}/exposure`, `GET /api/v1/a2a/signing-keys`, `POST /api/v1/a2a/signing-keys/rotate`, `POST /api/v1/agent-tasks/{id}/cancel` |
+| MCP | `set_employee_exposure` (lowers only), `cancel_agent_task` |
+| WebSocket | `set_employee_exposure`, `list_a2a_signing_keys`, `rotate_a2a_signing_key`, `cancel_agent_task` |
+| .NET | `client.A2A.SetExposureAsync`, `ListSigningKeysAsync`, `RotateSigningKeyAsync`; `client.AgentTasks.CancelAsync` |
+| TypeScript | `setEmployeeExposure`, `listA2ASigningKeys`, `rotateA2ASigningKey`, `cancelAgentTask` |
+| Postman | the `A2A` folder |
+
+## Metrics and traces
+
+`armada.a2a.requests.total` (by method), `armada.a2a.tasks.total` (by outcome), `armada.a2a.push.deliveries.total` (by
+outcome) and `armada.a2a.cards.total` (by kind). A request's `traceparent` is kept, and push deliveries send one. See
+[TELEMETRY.md](TELEMETRY.md).

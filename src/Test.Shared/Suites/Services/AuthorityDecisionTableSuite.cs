@@ -94,7 +94,7 @@ namespace Test.Shared.Suites.Services
         {
             AssertEqual(String.Join(",", Enum.GetNames<AuthorityKindEnum>()), String.Join(",", AuthorityKindCatalog.Rows.Select(r => r.Kind)), "one row for each kind, in order");
             AssertEqual(16, AuthorityKindCatalog.Rows.Count);
-            AssertEqual("Publish,PostOutward,UseToolServer,ConsultOutside,SetStandingOrders", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith != null).Select(r => r.Kind)));
+            AssertEqual("Publish,PostOutward,UseToolServer,SetStandingOrders", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith != null).Select(r => r.Kind)));
             foreach (AuthorityKindDefinition row in AuthorityKindCatalog.Rows) AssertTrue(row.RequiredScopes.All(row.Scopes.Contains), row.Kind + " requires a scope it takes");
         }
 

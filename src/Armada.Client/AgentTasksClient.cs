@@ -59,6 +59,22 @@ namespace Armada.Client
             return _Transport.GetAsync<AgentTaskDetail>(Root + "/" + ArmadaQueryString.Escape(id), null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/agent-tasks/{id}/cancel: cancel a task that has not ended, with the voyage it stands for. Whoever asked
+        /// for it may cancel it, and so may an administrator.
+        /// </summary>
+        /// <param name="id">Task id (tsk_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The task, Canceled.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 when the task has ended), timeout, or transport failure.</exception>
+        [DashboardExport("cancelAgentTask")]
+        public Task<AgentTask?> CancelAsync(string id, CancellationToken token = default)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(id);
+            return _Transport.PostAsync<AgentTask>(Root + "/" + ArmadaQueryString.Escape(id) + "/cancel", new object(), null, token);
+        }
+
         #endregion
     }
 }

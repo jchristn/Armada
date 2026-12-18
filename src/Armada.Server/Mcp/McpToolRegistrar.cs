@@ -105,6 +105,8 @@ namespace Armada.Server.Mcp
         /// <param name="treeOperations">Moves, retirements and restorations; null builds one over the database.</param>
         /// <param name="retunes">Retunes and locks; null builds one over the database.</param>
         /// <param name="trials">Trials, shadow runs and evaluation sets; null builds one over the database.</param>
+        /// <param name="peers">Optional peer service, for remove_peer.</param>
+        /// <param name="remoteEmployees">Optional remote employee service, for add_remote_employee and refresh_remote_agent_card.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -162,7 +164,9 @@ namespace Armada.Server.Mcp
             Armada.Core.Services.Organization.OrganizationAdviceService? advice = null,
             TreeOperationService? treeOperations = null,
             RetuneService? retunes = null,
-            TrialService? trials = null)
+            TrialService? trials = null,
+            Armada.Core.Services.Peers.PeerService? peers = null,
+            Armada.Core.Services.Remote.RemoteEmployeeService? remoteEmployees = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(MapToolExceptions(MarkExperimental(register)));
@@ -190,8 +194,10 @@ namespace Armada.Server.Mcp
                 lineages ??= new LineageService(database, guardContext);
             }
             McpAgentTaskTools.Register(register, agentTasks);
+            McpAgentTaskTools.RegisterExposure(register, new EmployeeExposureService(database));
             McpFreezeTools.Register(register, freezes);
             McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database));
+            McpRemoteTools.Register(register, peers, remoteEmployees);
             McpLineageTools.Register(register, lineages);
             McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants), askActions?.Decisions);
             McpOrganizationTools.Register(register,
@@ -340,6 +346,7 @@ namespace Armada.Server.Mcp
                 LineageContext context = new LineageContext(database, settings ?? new ArmadaSettings(), logging ?? new SyslogLogging.LoggingModule());
                 McpHiringTools.Register(register, new Armada.Core.Services.Hiring.HiringService(database, new EmployeeService(database, new OrganizationTreeService(database)), grants, context.Guard));
             });
+            RegisterCatalogGroup("Armada MCP / Peers and remote employees", register => McpRemoteTools.Register(register, null, null));
             RegisterCatalogGroup("Armada MCP / Pipelines", register => McpPipelineTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Workflow Profiles", register => McpWorkflowProfileTools.Register(register, null));
             if (logging != null) RegisterCatalogGroup("Armada MCP / Memory", register => McpMemoryTools.Register(register, database, logging));

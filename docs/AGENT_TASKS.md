@@ -26,7 +26,13 @@ it. When a task ends, the manager hears of it: the result is filed as a note in 
 it, or in the manager's management thread.
 
 Read tasks with `POST /api/v1/agent-tasks/enumerate` and `GET /api/v1/agent-tasks/{id}`, the MCP tool `get_agent_task`,
-`enumerate` with `entityType: "agent_tasks"`, `armada a2a tasks [id]`, or `client.AgentTasks` in the .NET client. Each change
+`enumerate` with `entityType: "agent_tasks"`, `armada a2a tasks [id]`, or `client.AgentTasks` in the .NET client. Cancel one
+that has not ended with `POST /api/v1/agent-tasks/{id}/cancel`, the MCP tool `cancel_agent_task` or
+`client.AgentTasks.CancelAsync`: whoever asked for it may, and so may an administrator; its voyage is canceled with it.
+
+A task can also come from outside the tree: a person or another agent sends a message to an exposed employee over A2A
+([A2A_API.md](A2A_API.md)). The record is the same (`E2E.TaskParity` compares one made through `assign_work` with one made
+over A2A); only the caller differs, `Person` or `Peer`, and the protocol's task id is kept beside it. Each change
 sends `task.changed` on the WebSocket with `id`, `kind`, `state`, `employeeId`, `callerEmployeeId` and `lineageId`.
 
 ## Refusals

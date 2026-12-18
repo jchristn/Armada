@@ -235,6 +235,11 @@ namespace Armada.Client
         public AgentTasksClient AgentTasks { get; }
 
         /// <summary>
+        /// A2A management: peers, remote employees and employees offered as MCP tools.
+        /// </summary>
+        public A2AManagementClient A2AManagement { get; }
+
+        /// <summary>
         /// Freezes: placed, previewed and released.
         /// </summary>
         public FreezesClient Freezes { get; }
@@ -513,6 +518,7 @@ namespace Armada.Client
             Manifest = new ManifestClient(_Transport);
             Lineages = new LineagesClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);
+            A2AManagement = new A2AManagementClient(_Transport);
             Freezes = new FreezesClient(_Transport);
             Hiring = new HiringClient(_Transport);
             EmployeeTemplates = new EmployeeTemplatesClient(_Transport);

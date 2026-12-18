@@ -121,6 +121,7 @@ namespace Armada.Server.Mcp
                 Type("employee_templates", Names(dates, "source", "duty"), "employee_template"),
                 Type("employee_template_library", Names()),
                 Type("hire_requests", Names("employeeId", "status"), "hire_request"),
+                Type("peers", Names(dates, "status"), "peer"),
                 Type("memories", Names(dates, "search", "vesselId", "voyageId", "missionId"), "memory"),
                 Type("prompt_templates", Names(dates, "includeDescription"), "prompt_template", "templates", "template"),
                 Type("pipelines", dates, "pipeline"),

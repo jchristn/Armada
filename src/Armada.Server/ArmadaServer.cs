@@ -1020,6 +1020,8 @@ namespace Armada.Server
             };
 
             AgentTaskWiring.Apply(_Components, missionService.Lineages);
+            RemoteWiring.Apply(_Components, missionService);
+            _Components.A2A = await Armada.Server.A2A.A2AWiring.ApplyAsync(_Components, Routes.AuthenticateRequestAsync).ConfigureAwait(false);
 
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();
@@ -1090,6 +1092,10 @@ namespace Armada.Server
                 _Components.Logging.Warn(_Header + "MCP required-argument guard not installed; the MCP library's tools/call dispatcher could not be captured");
             if (!Armada.Server.Mcp.McpToolListFilter.Install(_Components.McpServer, _Components.Authority))
                 _Components.Logging.Warn(_Header + "MCP tool list filter not installed; every caller sees every tool, and the check at each call still applies");
+            // Employees offered as tools (AG-4.15): added to each caller's own list, and called through the unknown tool handler.
+            _Components.EmployeeTools.IsServerTool = name => Armada.Core.Authorization.McpToolAuthorizationRegistry.TryGet(name, out _);
+            if (!Armada.Server.Mcp.McpEmployeeToolHost.Install(_Components.McpServer, _Components.EmployeeTools))
+                _Components.Logging.Warn(_Header + "MCP employee tools not listed; the MCP library's tools/list method could not be read, and calls still work");
             // Black box resources and prompts (Voltaic resource templates and prompts; plan 8.2).
             if (_Components.BlackBox != null) Armada.Server.Mcp.Tools.McpBlackBoxResources.Register(_Components.McpServer, _Components.BlackBox.Service);
             // Black box recovery runs and recommendation applies execute their recorded action through the registered
@@ -1208,6 +1214,7 @@ namespace Armada.Server
                 _Components.Logging.Warn(_Header + "error stopping the black box on shutdown: " + ex.Message);
             }
             _Components.TokenSource.Cancel();
+            _Components.A2A?.Dispose();
             _Components.AskTracker?.Stop();
             _Components.PushNotifications?.Dispose();
             _Components.FleetActionRunner?.Stop();

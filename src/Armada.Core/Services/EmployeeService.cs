@@ -190,7 +190,8 @@ namespace Armada.Core.Services
         }
 
         // With authority, even an empty list, the employee gets an office. ExecutiveCreationService checks who may do that.
-        internal async Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, EmployeeChangeNote? note, List<AuthorityItem>? office, CancellationToken token)
+        internal async Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, EmployeeChangeNote? note, List<AuthorityItem>? office, CancellationToken token,
+            EmployeeRuntimeKindEnum runtimeKind = EmployeeRuntimeKindEnum.Local)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (employee == null) throw new ArgumentNullException(nameof(employee));
@@ -205,7 +206,7 @@ namespace Armada.Core.Services
             employee.IsBuiltIn = false;
             employee.HasOffice = office != null;
             employee.Exposure = EmployeeExposureEnum.None;
-            employee.RuntimeKind = EmployeeRuntimeKindEnum.Local;
+            employee.RuntimeKind = runtimeKind;
             refused = await PlaceAsync(caller, employee, employee.ParentEmployeeId, employee.OwnerUserId, token).ConfigureAwait(false)
                 ?? await CheckDefaultCaptainAsync(caller, employee, token).ConfigureAwait(false);
             if (refused != null) return refused;
@@ -750,6 +751,9 @@ namespace Armada.Core.Services
                 if (owner != null) return Invalid("OwnerUserId applies only to an employee with no manager");
                 Employee? manager = await ReadAsync(caller, managerId, token).ConfigureAwait(false);
                 if (manager == null || !String.Equals(manager.TenantId, employee.TenantId, StringComparison.Ordinal)) return ManagerNotFound(managerId);
+
+                // A remote employee is an agent outside Armada: it manages no one (AG-4.13).
+                if (manager.RuntimeKind == EmployeeRuntimeKindEnum.Remote) return Invalid(manager.Name + " is a remote employee, and a remote employee manages no one.");
                 employee.ParentEmployeeId = managerId;
                 employee.OwnerUserId = null;
                 return null;

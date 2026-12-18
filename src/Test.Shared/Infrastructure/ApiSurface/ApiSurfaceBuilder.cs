@@ -43,7 +43,19 @@ namespace Test.Shared.Infrastructure.ApiSurface
             document.WebSocket = BuildWebSocket();
             document.Cli = BuildCli(Armada.Helm.Program.DescribeCommandModelXml());
             document.Settings = BuildSettings();
+            document.Protocol = BuildProtocol();
             return document;
+        }
+
+        /// <summary>
+        /// Build the protocol section from the A2A binding's endpoints.
+        /// </summary>
+        /// <returns>The endpoints, by route and method.</returns>
+        public static List<ApiProtocolEndpoint> BuildProtocol()
+        {
+            return Armada.Server.A2A.A2AProtocolSurface.Endpoints
+                .Select(e => new ApiProtocolEndpoint { Method = e.Method, Route = e.Route, Binding = e.Binding, Operation = e.Operation, Auth = e.Auth })
+                .OrderBy(e => e.Route, StringComparer.Ordinal).ThenBy(e => e.Method, StringComparer.Ordinal).ToList();
         }
 
         /// <summary>

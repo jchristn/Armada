@@ -3,6 +3,30 @@
  "routes": [
   {
    "method": "get",
+   "path": "/api/v1/a2a/signing-keys",
+   "summary": "List the card signing keys",
+   "tag": "A2A",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/a2a/signing-keys/rotate",
+   "summary": "Rotate the card signing key",
+   "tag": "A2A",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employees/{id}/exposure",
+   "summary": "Set an employee's exposure",
+   "tag": "A2A",
+   "requestType": "EmployeeExposureRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/employees/{id}/agent-card",
    "summary": "Get an employee's Agent Card",
    "tag": "Agent Cards",
@@ -37,6 +61,14 @@
    "method": "get",
    "path": "/api/v1/agent-tasks/{id}",
    "summary": "Get an agent task",
+   "tag": "Agent tasks",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/agent-tasks/{id}/cancel",
+   "summary": "Cancel an agent task",
    "tag": "Agent tasks",
    "requestType": "",
    "auth": "Authenticated"
@@ -1592,6 +1624,30 @@
    "tag": "Employee Templates",
    "requestType": "EmployeeTemplateRequest",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/employees/{id}/mcp-tool",
+   "summary": "Stop offering an employee as an MCP tool",
+   "tag": "Employee Tools",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/mcp-tool",
+   "summary": "Get the MCP tool an employee is offered as",
+   "tag": "Employee Tools",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employees/{id}/mcp-tool",
+   "summary": "Offer an employee as an MCP tool",
+   "tag": "Employee Tools",
+   "requestType": "EmployeeToolRequest",
+   "auth": "Authenticated"
   },
   {
    "method": "post",
@@ -3282,6 +3338,46 @@
    "auth": "TenantAdmin"
   },
   {
+   "method": "post",
+   "path": "/api/v1/a2a/peers",
+   "summary": "Register a peer",
+   "tag": "Peers",
+   "requestType": "A2APeerRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/a2a/peers/enumerate",
+   "summary": "Enumerate peers",
+   "tag": "Peers",
+   "requestType": "A2APeerEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/a2a/peers/{id}",
+   "summary": "Remove a peer",
+   "tag": "Peers",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/a2a/peers/{id}",
+   "summary": "Get a peer",
+   "tag": "Peers",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/a2a/peers/{id}",
+   "summary": "Change a peer",
+   "tag": "Peers",
+   "requestType": "A2APeerRequest",
+   "auth": "TenantAdmin"
+  },
+  {
    "method": "get",
    "path": "/api/v1/pipelines",
    "summary": "List all pipelines",
@@ -3654,6 +3750,54 @@
    "path": "/api/v1/reliability/summary",
    "summary": "Reliability per model and employee",
    "tag": "Reliability",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/remote-employees",
+   "summary": "Add a remote employee",
+   "tag": "Remote Employees",
+   "requestType": "RemoteEmployeeRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/remote-employees/announcements",
+   "summary": "Announce an agent",
+   "tag": "Remote Employees",
+   "requestType": "RemoteAnnouncement",
+   "auth": "NoAuthRequired"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/remote-employees/{id}",
+   "summary": "Get a remote employee",
+   "tag": "Remote Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/remote-employees/{id}/accept-card",
+   "summary": "Accept a changed Agent Card",
+   "tag": "Remote Employees",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/remote-employees/{id}/hire",
+   "summary": "Accept an announced remote employee",
+   "tag": "Remote Employees",
+   "requestType": "RemoteHireRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/remote-employees/{id}/refresh",
+   "summary": "Refresh a remote employee's Agent Card",
+   "tag": "Remote Employees",
    "requestType": "",
    "auth": "Authenticated"
   },

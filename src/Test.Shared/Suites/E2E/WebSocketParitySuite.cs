@@ -60,7 +60,7 @@ namespace Test.Shared.Suites.E2E
             cases.Add(Case("every_command_has_a_route", "Every command, enumerate type and exception names a route of the surface", () =>
             {
                 ApiSurfaceDocument surface = ApiSurfaceFiles.LoadBaseline();
-                HashSet<string> routes = new HashSet<string>(surface.Rest.Select(r => r.Method + " " + r.Route), StringComparer.Ordinal);
+                HashSet<string> routes = new HashSet<string>(surface.Rest.Select(r => r.Method + " " + r.Route).Concat(surface.Protocol.Select(p => p.Method + " " + p.Route)), StringComparer.Ordinal);
                 List<string> unknown = ReachedRoutes().Concat(WebSocketSurface.RouteExceptions.Select(e => e.Route)).Where(r => !routes.Contains(r)).ToList();
                 AssertTrue(unknown.Count == 0, "not in the surface: " + String.Join(", ", unknown));
 

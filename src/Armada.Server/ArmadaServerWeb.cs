@@ -153,6 +153,10 @@ namespace Armada.Server
                 ctx.Response.Headers[ArmadaConstants.ContractHeader] = ArmadaConstants.ContractVersion;
                 _Components.SocketCommandOrigin.Accept(ctx);
 
+                // A2A (AG-4.4) speaks its own protocol and versions, authenticates its own callers, and never reaches
+                // the REST route table.
+                if (_Components.A2A != null && await _Components.A2A.TryHandleAsync(ctx).ConfigureAwait(false)) return;
+
                 // A client on another contract major is refused before anything else reads its request, the WebSocket
                 // handshake included.
                 if (await _Server.Routes.RefuseOtherContractAsync(ctx).ConfigureAwait(false)) return;

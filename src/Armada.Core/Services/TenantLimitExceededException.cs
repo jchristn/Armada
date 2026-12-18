@@ -64,6 +64,7 @@ namespace Armada.Core.Services
                 case TenantLimitKindEnum.Employees: return "employees besides the built-in ones";
                 case TenantLimitKindEnum.Executives: return "executives besides the built-in one";
                 case TenantLimitKindEnum.ShadowReplays: return "missions replayed by shadow runs in 24 hours";
+                case TenantLimitKindEnum.Peers: return "peers";
                 default: return kind.ToString().ToLowerInvariant();
             }
         }

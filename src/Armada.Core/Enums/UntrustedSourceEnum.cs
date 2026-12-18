@@ -24,6 +24,11 @@ namespace Armada.Core.Enums
         RepositoryFile,
 
         /// <summary>Facts and evidence stored in a black box entry.</summary>
-        BlackBoxEvidence
+        BlackBoxEvidence,
+
+        /// <summary>
+        /// What the agent behind a remote employee returned (AG-4.13).
+        /// </summary>
+        RemoteEmployee
     }
 }

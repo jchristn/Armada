@@ -163,7 +163,21 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The card with its overrides and lint.</returns>
         /// <exception cref="ArgumentNullException">Thrown when employee is null.</exception>
-        public async Task<AgentCardDetail> GenerateAsync(Employee employee, CancellationToken token = default)
+        public Task<AgentCardDetail> GenerateAsync(Employee employee, CancellationToken token = default)
+        {
+            return GenerateAsync(employee, false, token);
+        }
+
+        /// <summary>
+        /// Generate the card of an employee as it is now, optionally with the skills its overrides hide: the extended card
+        /// an authenticated caller of the employee's own tenant reads over A2A (AG-4.5).
+        /// </summary>
+        /// <param name="employee">Employee.</param>
+        /// <param name="includeHidden">True to keep the skills the overrides hide.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The card with its overrides and lint.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when employee is null.</exception>
+        public async Task<AgentCardDetail> GenerateAsync(Employee employee, bool includeHidden, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(employee);
             string tenantId = employee.TenantId ?? Constants.DefaultTenantId;
@@ -222,7 +236,7 @@ namespace Armada.Core.Services
                 });
             }
 
-            card.Skills = ApplySkillOverrides(generated, overrides.Skills);
+            card.Skills = ApplySkillOverrides(generated, overrides.Skills, includeHidden);
             AgentCardDetail detail = new AgentCardDetail
             {
                 EmployeeId = employee.Id,
@@ -305,7 +319,7 @@ namespace Armada.Core.Services
             return line.Length == 0 ? null : line.Length > 200 ? line.Substring(0, 200) : line;
         }
 
-        private static List<AgentCardSkill> ApplySkillOverrides(List<AgentCardSkill> generated, List<AgentCardSkillOverride> overrides)
+        private static List<AgentCardSkill> ApplySkillOverrides(List<AgentCardSkill> generated, List<AgentCardSkillOverride> overrides, bool includeHidden)
         {
             Dictionary<string, AgentCardSkillOverride> byId = new Dictionary<string, AgentCardSkillOverride>(StringComparer.Ordinal);
             foreach (AgentCardSkillOverride skill in overrides) byId[skill.Id] = skill;
@@ -318,7 +332,7 @@ namespace Armada.Core.Services
                     continue;
                 }
 
-                if (change.Hidden) continue;
+                if (change.Hidden && !includeHidden) continue;
                 if (!String.IsNullOrWhiteSpace(change.Name)) skill.Name = change.Name.Trim();
                 if (!String.IsNullOrWhiteSpace(change.Description)) skill.Description = change.Description.Trim();
                 if (change.Tags != null) skill.Tags = change.Tags.ToList();
@@ -327,7 +341,7 @@ namespace Armada.Core.Services
             }
 
             HashSet<string> known = new HashSet<string>(generated.Select(s => s.Id), StringComparer.Ordinal);
-            foreach (AgentCardSkillOverride added in overrides.Where(o => !known.Contains(o.Id) && !o.Hidden && !String.IsNullOrWhiteSpace(o.Name) && !String.IsNullOrWhiteSpace(o.Description)))
+            foreach (AgentCardSkillOverride added in overrides.Where(o => !known.Contains(o.Id) && (includeHidden || !o.Hidden) && !String.IsNullOrWhiteSpace(o.Name) && !String.IsNullOrWhiteSpace(o.Description)))
             {
                 result.Add(new AgentCardSkill
                 {

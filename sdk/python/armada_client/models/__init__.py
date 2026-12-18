@@ -4,6 +4,13 @@ from importlib import import_module
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from .a2a_peer import A2APeer
+    from .a2a_peer_enumerate_request import A2APeerEnumerateRequest
+    from .a2a_peer_registration import A2APeerRegistration
+    from .a2a_peer_request import A2APeerRequest
+    from .a2a_peer_state_enum import A2APeerStateEnum
+    from .a2a_signing_key import A2ASigningKey
+    from .a2a_signing_key_state_enum import A2ASigningKeyStateEnum
     from .account_change_enum import AccountChangeEnum
     from .account_notice import AccountNotice
     from .admiral_runtime_inventory import AdmiralRuntimeInventory
@@ -30,6 +37,7 @@ if TYPE_CHECKING:
     from .agent_task_detail import AgentTaskDetail
     from .agent_task_enumerate_request import AgentTaskEnumerateRequest
     from .agent_task_event import AgentTaskEvent
+    from .agent_task_event_kind_enum import AgentTaskEventKindEnum
     from .agent_task_kind_enum import AgentTaskKindEnum
     from .agent_task_state_enum import AgentTaskStateEnum
     from .api_error_category import ApiErrorCategory
@@ -397,6 +405,7 @@ if TYPE_CHECKING:
     from .employee_duty import EmployeeDuty
     from .employee_enumerate_request import EmployeeEnumerateRequest
     from .employee_exposure_enum import EmployeeExposureEnum
+    from .employee_exposure_request import EmployeeExposureRequest
     from .employee_lock import EmployeeLock
     from .employee_lock_request import EmployeeLockRequest
     from .employee_locks import EmployeeLocks
@@ -421,11 +430,15 @@ if TYPE_CHECKING:
     from .employee_template_library_entry import EmployeeTemplateLibraryEntry
     from .employee_template_request import EmployeeTemplateRequest
     from .employee_template_source_enum import EmployeeTemplateSourceEnum
+    from .employee_tool import EmployeeTool
+    from .employee_tool_request import EmployeeToolRequest
+    from .employee_tool_withdrawal import EmployeeToolWithdrawal
     from .employee_update_request import EmployeeUpdateRequest
     from .endpoint_health_status_enum import EndpointHealthStatusEnum
     from .enroll_request import EnrollRequest
     from .enumeration_order_enum import EnumerationOrderEnum
     from .enumeration_query import EnumerationQuery
+    from .enumeration_result_of_a2a_peer import EnumerationResultOfA2APeer
     from .enumeration_result_of_account_notice import EnumerationResultOfAccountNotice
     from .enumeration_result_of_agent_act import EnumerationResultOfAgentAct
     from .enumeration_result_of_agent_task import EnumerationResultOfAgentTask
@@ -911,6 +924,8 @@ if TYPE_CHECKING:
     from .playbook_delete_result import PlaybookDeleteResult
     from .playbook_delivery_mode_enum import PlaybookDeliveryModeEnum
     from .playbook_input import PlaybookInput
+    from .post_a2a_peers_enumerate_order import PostA2APeersEnumerateOrder
+    from .post_a2a_peers_enumerate_state import PostA2APeersEnumerateState
     from .post_account_notices_enumerate_order import PostAccountNoticesEnumerateOrder
     from .post_agent_tasks_enumerate_kind import PostAgentTasksEnumerateKind
     from .post_agent_tasks_enumerate_order import PostAgentTasksEnumerateOrder
@@ -1051,8 +1066,16 @@ if TYPE_CHECKING:
     from .reliability_summary_row import ReliabilitySummaryRow
     from .reliability_summary_row_failure_kinds import ReliabilitySummaryRowFailureKinds
     from .reliability_summary_row_runtime_failure_kinds import ReliabilitySummaryRowRuntimeFailureKinds
+    from .remote_agent import RemoteAgent
+    from .remote_agent_state_enum import RemoteAgentStateEnum
+    from .remote_announcement import RemoteAnnouncement
+    from .remote_announcement_result import RemoteAnnouncementResult
     from .remote_control_settings import RemoteControlSettings
     from .remote_control_settings_input import RemoteControlSettingsInput
+    from .remote_employee import RemoteEmployee
+    from .remote_employee_request import RemoteEmployeeRequest
+    from .remote_hire_request import RemoteHireRequest
+    from .remote_protocol_enum import RemoteProtocolEnum
     from .remote_tunnel_capability_manifest import RemoteTunnelCapabilityManifest
     from .remote_tunnel_state_enum import RemoteTunnelStateEnum
     from .remote_tunnel_status import RemoteTunnelStatus
@@ -1427,6 +1450,13 @@ if TYPE_CHECKING:
     from .workspace_tree_result import WorkspaceTreeResult
 
 _MODULES = {
+    "A2APeer": ".a2a_peer",
+    "A2APeerEnumerateRequest": ".a2a_peer_enumerate_request",
+    "A2APeerRegistration": ".a2a_peer_registration",
+    "A2APeerRequest": ".a2a_peer_request",
+    "A2APeerStateEnum": ".a2a_peer_state_enum",
+    "A2ASigningKey": ".a2a_signing_key",
+    "A2ASigningKeyStateEnum": ".a2a_signing_key_state_enum",
     "AccountChangeEnum": ".account_change_enum",
     "AccountNotice": ".account_notice",
     "AdmiralRuntimeInventory": ".admiral_runtime_inventory",
@@ -1453,6 +1483,7 @@ _MODULES = {
     "AgentTaskDetail": ".agent_task_detail",
     "AgentTaskEnumerateRequest": ".agent_task_enumerate_request",
     "AgentTaskEvent": ".agent_task_event",
+    "AgentTaskEventKindEnum": ".agent_task_event_kind_enum",
     "AgentTaskKindEnum": ".agent_task_kind_enum",
     "AgentTaskStateEnum": ".agent_task_state_enum",
     "ApiErrorCategory": ".api_error_category",
@@ -1820,6 +1851,7 @@ _MODULES = {
     "EmployeeDuty": ".employee_duty",
     "EmployeeEnumerateRequest": ".employee_enumerate_request",
     "EmployeeExposureEnum": ".employee_exposure_enum",
+    "EmployeeExposureRequest": ".employee_exposure_request",
     "EmployeeLock": ".employee_lock",
     "EmployeeLockRequest": ".employee_lock_request",
     "EmployeeLocks": ".employee_locks",
@@ -1844,11 +1876,15 @@ _MODULES = {
     "EmployeeTemplateLibraryEntry": ".employee_template_library_entry",
     "EmployeeTemplateRequest": ".employee_template_request",
     "EmployeeTemplateSourceEnum": ".employee_template_source_enum",
+    "EmployeeTool": ".employee_tool",
+    "EmployeeToolRequest": ".employee_tool_request",
+    "EmployeeToolWithdrawal": ".employee_tool_withdrawal",
     "EmployeeUpdateRequest": ".employee_update_request",
     "EndpointHealthStatusEnum": ".endpoint_health_status_enum",
     "EnrollRequest": ".enroll_request",
     "EnumerationOrderEnum": ".enumeration_order_enum",
     "EnumerationQuery": ".enumeration_query",
+    "EnumerationResultOfA2APeer": ".enumeration_result_of_a2a_peer",
     "EnumerationResultOfAccountNotice": ".enumeration_result_of_account_notice",
     "EnumerationResultOfAgentAct": ".enumeration_result_of_agent_act",
     "EnumerationResultOfAgentTask": ".enumeration_result_of_agent_task",
@@ -2332,6 +2368,8 @@ _MODULES = {
     "PlaybookDeleteResult": ".playbook_delete_result",
     "PlaybookDeliveryModeEnum": ".playbook_delivery_mode_enum",
     "PlaybookInput": ".playbook_input",
+    "PostA2APeersEnumerateOrder": ".post_a2a_peers_enumerate_order",
+    "PostA2APeersEnumerateState": ".post_a2a_peers_enumerate_state",
     "PostAccountNoticesEnumerateOrder": ".post_account_notices_enumerate_order",
     "PostAgentTasksEnumerateKind": ".post_agent_tasks_enumerate_kind",
     "PostAgentTasksEnumerateOrder": ".post_agent_tasks_enumerate_order",
@@ -2464,8 +2502,16 @@ _MODULES = {
     "ReliabilitySummaryRow": ".reliability_summary_row",
     "ReliabilitySummaryRowFailureKinds": ".reliability_summary_row_failure_kinds",
     "ReliabilitySummaryRowRuntimeFailureKinds": ".reliability_summary_row_runtime_failure_kinds",
+    "RemoteAgent": ".remote_agent",
+    "RemoteAgentStateEnum": ".remote_agent_state_enum",
+    "RemoteAnnouncement": ".remote_announcement",
+    "RemoteAnnouncementResult": ".remote_announcement_result",
     "RemoteControlSettings": ".remote_control_settings",
     "RemoteControlSettingsInput": ".remote_control_settings_input",
+    "RemoteEmployee": ".remote_employee",
+    "RemoteEmployeeRequest": ".remote_employee_request",
+    "RemoteHireRequest": ".remote_hire_request",
+    "RemoteProtocolEnum": ".remote_protocol_enum",
     "RemoteTunnelCapabilityManifest": ".remote_tunnel_capability_manifest",
     "RemoteTunnelStateEnum": ".remote_tunnel_state_enum",
     "RemoteTunnelStatus": ".remote_tunnel_status",
@@ -2839,6 +2885,13 @@ _MODULES = {
 }
 
 __all__ = (
+    "A2APeer",
+    "A2APeerEnumerateRequest",
+    "A2APeerRegistration",
+    "A2APeerRequest",
+    "A2APeerStateEnum",
+    "A2ASigningKey",
+    "A2ASigningKeyStateEnum",
     "AccountChangeEnum",
     "AccountNotice",
     "AdmiralRuntimeInventory",
@@ -2865,6 +2918,7 @@ __all__ = (
     "AgentTaskDetail",
     "AgentTaskEnumerateRequest",
     "AgentTaskEvent",
+    "AgentTaskEventKindEnum",
     "AgentTaskKindEnum",
     "AgentTaskStateEnum",
     "ApiErrorCategory",
@@ -3232,6 +3286,7 @@ __all__ = (
     "EmployeeDuty",
     "EmployeeEnumerateRequest",
     "EmployeeExposureEnum",
+    "EmployeeExposureRequest",
     "EmployeeLock",
     "EmployeeLockRequest",
     "EmployeeLocks",
@@ -3256,11 +3311,15 @@ __all__ = (
     "EmployeeTemplateLibraryEntry",
     "EmployeeTemplateRequest",
     "EmployeeTemplateSourceEnum",
+    "EmployeeTool",
+    "EmployeeToolRequest",
+    "EmployeeToolWithdrawal",
     "EmployeeUpdateRequest",
     "EndpointHealthStatusEnum",
     "EnrollRequest",
     "EnumerationOrderEnum",
     "EnumerationQuery",
+    "EnumerationResultOfA2APeer",
     "EnumerationResultOfAccountNotice",
     "EnumerationResultOfAgentAct",
     "EnumerationResultOfAgentTask",
@@ -3744,6 +3803,8 @@ __all__ = (
     "PlaybookDeleteResult",
     "PlaybookDeliveryModeEnum",
     "PlaybookInput",
+    "PostA2APeersEnumerateOrder",
+    "PostA2APeersEnumerateState",
     "PostAccountNoticesEnumerateOrder",
     "PostAgentTasksEnumerateKind",
     "PostAgentTasksEnumerateOrder",
@@ -3876,8 +3937,16 @@ __all__ = (
     "ReliabilitySummaryRow",
     "ReliabilitySummaryRowFailureKinds",
     "ReliabilitySummaryRowRuntimeFailureKinds",
+    "RemoteAgent",
+    "RemoteAgentStateEnum",
+    "RemoteAnnouncement",
+    "RemoteAnnouncementResult",
     "RemoteControlSettings",
     "RemoteControlSettingsInput",
+    "RemoteEmployee",
+    "RemoteEmployeeRequest",
+    "RemoteHireRequest",
+    "RemoteProtocolEnum",
     "RemoteTunnelCapabilityManifest",
     "RemoteTunnelStateEnum",
     "RemoteTunnelStatus",

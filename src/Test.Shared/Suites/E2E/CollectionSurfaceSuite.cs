@@ -34,6 +34,8 @@ namespace Test.Shared.Suites.E2E
         {
             ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/conversations/actions"] = "Fixed catalog defined in code",
+            ["GET /api/v1/a2a/signing-keys"] = "A tenant's card signing keys that still verify: the active key and the ones rotated out within a2a.previousKeyDays, at most A2ACardSigning.MaxValidKeys (20)",
+            ["POST /api/v1/a2a/signing-keys/rotate"] = "A tenant's card signing keys that still verify: the active key and the ones rotated out within a2a.previousKeyDays, at most A2ACardSigning.MaxValidKeys (20)",
             ["GET /api/v1/doctor"] = "One result for each check defined in code",
             ["GET /api/v1/missions/{id}/submissions"] = "One mission's newest 200 stage submissions (StageSubmissionAccessService.MaxSubmissions)",
         };
@@ -44,6 +46,7 @@ namespace Test.Shared.Suites.E2E
         {
             ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/executives/templates"] = "Fixed catalog defined in code",
+            ["GET /api/v1/a2a/signing-keys"] = "A tenant's card signing keys that still verify: the active key and the ones rotated out within a2a.previousKeyDays, at most A2ACardSigning.MaxValidKeys (20)",
             ["GET /api/v1/credentials/{id}/reveal-scope"] = "The reveal scope of one token: at most RevealScopeRequest.MaxSecrets (100) secrets",
             ["GET /api/v1/outbound/allowed-networks"] = "The tenant's outbound allow list: at most OutboundAllowedNetworksRequest.MaxNetworks (100) entries",
             ["GET /api/v1/employees/{id}/locks"] = "The locks of one employee: at most one per definition field",
@@ -53,6 +56,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/conversations/actions"] = "Fixed catalog defined in code",
             ["GET /api/v1/whoami"] = "The caller",
             ["GET /api/v1/organization/manifest"] = "One manifest document of the organization (AG-3.12)",
+            ["GET /api/v1/employees/{id}/mcp-tool"] = "The one tool an employee is offered as, or 404",
             ["GET /api/v1/credentials/{id}/approvals"] = "The approvals lent to one token, replaced as a whole (at most CollectionLimits.MaxConfigItems)",
             ["GET /api/v1/tenants/{id}/entitlements"] = "One tenant's plan limits (2.0.0)",
             ["GET /api/v1/tenants/{id}/usage"] = "One tenant's usage summary (2.0.0)",

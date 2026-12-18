@@ -1473,7 +1473,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-543 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+559 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1928,6 +1928,15 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
 | `get_agent_task` | `GET /api/v1/agent-tasks/{id}` | `id` |  | Authenticated |
+| `cancel_agent_task` | `POST /api/v1/agent-tasks/{id}/cancel` | `id` |  | Authenticated |
+
+### A2A
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `set_employee_exposure` | `PUT /api/v1/employees/{id}/exposure` | `id` | `EmployeeExposureRequest` | Authenticated |
+| `list_a2a_signing_keys` | `GET /api/v1/a2a/signing-keys` |  |  | TenantAdmin |
+| `rotate_a2a_signing_key` | `POST /api/v1/a2a/signing-keys/rotate` |  |  | TenantAdmin |
 
 ### Directory and cards
 
@@ -1940,6 +1949,23 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `connect_teams` | `POST /api/v1/team-connections` |  | `TeamConnectionRequest` | Authenticated |
 | `get_team_connection` | `GET /api/v1/team-connections/{id}` | `id` |  | Authenticated |
 | `disconnect_teams` | `DELETE /api/v1/team-connections/{id}` | `id` |  | Authenticated |
+
+### Peers and remote employees
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `register_peer` | `POST /api/v1/a2a/peers` |  | `A2APeerRequest` | TenantAdmin |
+| `get_peer` | `GET /api/v1/a2a/peers/{id}` | `id` |  | Authenticated |
+| `update_peer` | `PUT /api/v1/a2a/peers/{id}` | `id` | `A2APeerRequest` | TenantAdmin |
+| `remove_peer` | `DELETE /api/v1/a2a/peers/{id}` | `id` |  | TenantAdmin |
+| `add_remote_employee` | `POST /api/v1/remote-employees` |  | `RemoteEmployeeRequest` | Authenticated |
+| `get_remote_employee` | `GET /api/v1/remote-employees/{id}` | `id` |  | Authenticated |
+| `refresh_remote_agent_card` | `POST /api/v1/remote-employees/{id}/refresh` | `id` |  | Authenticated |
+| `accept_agent_card` | `POST /api/v1/remote-employees/{id}/accept-card` | `id` |  | Authenticated |
+| `hire_remote_employee` | `POST /api/v1/remote-employees/{id}/hire` | `id` | `RemoteHireRequest` | Authenticated |
+| `get_employee_mcp_tool` | `GET /api/v1/employees/{id}/mcp-tool` | `id` |  | Authenticated |
+| `offer_employee_mcp_tool` | `PUT /api/v1/employees/{id}/mcp-tool` | `id` | `EmployeeToolRequest` | Authenticated |
+| `withdraw_employee_mcp_tool` | `DELETE /api/v1/employees/{id}/mcp-tool` | `id` |  | Authenticated |
 
 ### Prompt templates and pipelines
 
@@ -2266,6 +2292,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `employee_templates` | `employee_template` | `POST /api/v1/employee-templates/enumerate` |  |
 | `hire_requests` | `hire_request` | `POST /api/v1/hire-requests/enumerate` |  |
 | `employee_template_library` |  | `POST /api/v1/employee-templates/library/enumerate` |  |
+| `peers` | `peer` | `POST /api/v1/a2a/peers/enumerate` |  |
 | `agent_audit` |  | `POST /api/v1/audit/agents/enumerate` |  |
 | `prompt_templates` | `prompt_template`, `templates`, `template` | `POST /api/v1/prompt-templates/enumerate` |  |
 | `pipelines` | `pipeline` | `POST /api/v1/pipelines/enumerate` |  |
@@ -2291,6 +2318,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `POST /api/v1/employees/{id}/retire` | Same act as DELETE /api/v1/employees/{id}, which the command retire_employee sends |
 | `POST /api/v1/authenticate` | Sign-in: a password stays off the socket, and a socket needs a credential to open |
 | `POST /api/v1/onboarding` | Sign-in: it creates the first credential of a person and takes a password |
+| `POST /api/v1/remote-employees/announcements` | A peer calls it with its peer credential, which opens no socket |
 | `POST /api/v1/tenants/lookup` | Sign-in: it is asked before there is a credential |
 | `PUT /api/v1/account/password` | Sign-in: a password stays off the socket |
 | `POST /api/v1/account/elevate` | Sign-in: a password stays off the socket. A command carries the elevation |
@@ -2306,6 +2334,21 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `GET /api/v1/status/health` | Health probe, for a caller with no credential |
 | `GET /openapi.json` | The OpenAPI document |
 | `GET /swagger` | The viewer of the OpenAPI document |
+| `GET /a2a/{tenant}` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `GET /a2a/{tenant}/.well-known/jwks.json` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `GET /a2a/{tenant}/{handle}/.well-known/agent-card.json` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `POST /a2a/{tenant}/{handle}` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `POST /a2a/{tenant}/{handle}/message:send` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `POST /a2a/{tenant}/{handle}/message:stream` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `GET /a2a/{tenant}/{handle}/tasks` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `GET /a2a/{tenant}/{handle}/tasks/{id}` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `POST /a2a/{tenant}/{handle}/tasks/{id}:cancel` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `POST /a2a/{tenant}/{handle}/tasks/{id}:subscribe` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `POST /a2a/{tenant}/{handle}/tasks/{id}/pushNotificationConfigs` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `GET /a2a/{tenant}/{handle}/tasks/{id}/pushNotificationConfigs` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `GET /a2a/{tenant}/{handle}/tasks/{id}/pushNotificationConfigs/{configId}` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `DELETE /a2a/{tenant}/{handle}/tasks/{id}/pushNotificationConfigs/{configId}` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
+| `GET /a2a/{tenant}/{handle}/extendedAgentCard` | A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON) |
 
 <!-- END GENERATED: commands -->
 

@@ -46,6 +46,16 @@ namespace Armada.Core.Models
         public string? TurnId { get; set; } = null;
 
         /// <summary>
+        /// What the step holds: a change of state (the default), or an A2A message or artifact in <see cref="Payload"/>.
+        /// </summary>
+        public AgentTaskEventKindEnum Kind { get; set; } = AgentTaskEventKindEnum.State;
+
+        /// <summary>
+        /// The A2A message or artifact as JSON, for a step that holds one; null for a change of state.
+        /// </summary>
+        public string? Payload { get; set; } = null;
+
+        /// <summary>
         /// When it happened.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;

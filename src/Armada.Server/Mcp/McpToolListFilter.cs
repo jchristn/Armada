@@ -1,10 +1,8 @@
 namespace Armada.Server.Mcp
 {
     using System;
-    using System.Collections;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Reflection;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Models;
@@ -42,9 +40,8 @@ namespace Armada.Server.Mcp
         {
             if (server == null) throw new ArgumentNullException(nameof(server));
             if (authority == null) throw new ArgumentNullException(nameof(authority));
-            FieldInfo? field = typeof(McpHttpServer).GetField("_Methods", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field?.GetValue(server) is not IDictionary methods || !methods.Contains(ToolsListMethod)) return false;
-            if (methods[ToolsListMethod] is not Func<RpcParameters, CancellationToken, Task<object>> original) return false;
+            Func<RpcParameters, CancellationToken, Task<object>>? original = VoltaicMethodTable.Find(server, ToolsListMethod);
+            if (original == null) return false;
             server.RegisterMethod(ToolsListMethod, async (RpcParameters? parameters, CancellationToken token) =>
             {
                 object answer = await original(parameters!, token).ConfigureAwait(false);

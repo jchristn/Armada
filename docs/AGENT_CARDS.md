@@ -2,8 +2,9 @@
 
 Every employee has an Agent Card: what it says about itself to other agents, in the shape of an
 [A2A 1.0](https://a2a-protocol.org) `AgentCard`. Armada generates it from the employee as it is now, so it changes with
-every revision, rename and new skill. Nothing is published: `Exposure` stays `None` until a person raises it (Phase 4 serves
-cards at `/a2a/{tenant}/{handle}` and `/.well-known/agent-card.json`).
+every revision, rename and new skill. Nothing is published: `Exposure` stays `None` until a person raises it
+(`armada employee expose`). An exposed employee's card is served, signed, at
+`/a2a/{tenant}/{handle}/.well-known/agent-card.json`; see [A2A_API.md](A2A_API.md).
 
 ```bash
 armada employee agent-card show Judge

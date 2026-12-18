@@ -1142,6 +1142,15 @@ namespace Armada.Core.Settings
         public GuardSettings Guards { get; set; } = new GuardSettings();
 
         /// <summary>
+        /// Remote employees and peers (AG-4.12 to AG-4.15).
+        /// </summary>
+        public RemoteEmployeeSettings RemoteEmployees
+        {
+            get => _RemoteEmployees;
+            set => _RemoteEmployees = value ?? new RemoteEmployeeSettings();
+        }
+
+        /// <summary>
         /// MCP server settings.
         /// </summary>
         public McpSettings Mcp
@@ -1167,6 +1176,16 @@ namespace Armada.Core.Settings
         {
             get => _Access;
             set => _Access = value ?? new AccessSettings();
+        }
+
+        /// <summary>
+        /// The A2A server (2.0.0, AG-4.4), written as "a2a" in settings.json. Never null; setting null restores the defaults.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("a2a")]
+        public A2ASettings A2A
+        {
+            get => _A2A;
+            set => _A2A = value ?? new A2ASettings();
         }
 
         /// <summary>
@@ -1522,6 +1541,7 @@ namespace Armada.Core.Settings
         private int _MaxProcessExitRecoveries = 3;
         private int _MaxAdmiralRestartRecoveries = 5;
         private int _MaxHostLostRecoveries = 3;
+        private RemoteEmployeeSettings _RemoteEmployees = new RemoteEmployeeSettings();
         private int _MaxIdenticalProvisionFailures = 8;
         private int _MaxOutputRepairAttempts = 1;
         private int _MaxMissionRecoveryAttempts = 2;
@@ -1539,6 +1559,7 @@ namespace Armada.Core.Settings
         private McpSettings _Mcp = new McpSettings();
         private LoginRateLimitSettings _LoginRateLimit = new LoginRateLimitSettings();
         private AccessSettings _Access = new AccessSettings();
+        private A2ASettings _A2A = new A2ASettings();
         private VaultSettings _Vault = new VaultSettings();
         private string? _PortalUrl = null;
         private TenantRateLimitSettings _TenantRateLimit = new TenantRateLimitSettings();

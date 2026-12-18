@@ -168,6 +168,12 @@ namespace Armada.Core.Enums
         /// <summary>
         /// The vendor allowance of every captain that could run it is used up until it resets.
         /// </summary>
-        AllowanceExhausted
+        AllowanceExhausted,
+
+        /// <summary>
+        /// The mission's employee is remote, and its agent cannot be reached, its announcement lapsed, it waits to be accepted,
+        /// or its changed Agent Card waits for a person (AG-4.13). It starts when the agent takes work again.
+        /// </summary>
+        RemoteUnavailable
     }
 }

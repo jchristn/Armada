@@ -29,7 +29,8 @@ namespace Armada.Core.Services.Untrusted
             new UntrustedEntryPoint("ask.work_report", "Armada.Core/Services/Ask/AskWorkOutcomeFormatter.cs", UntrustedSourceEnum.CommandOutput, "The output of a failed check in a mission's failure reason."),
             new UntrustedEntryPoint("mcp.results", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.GitHubIssue, "Imported backlog items, check and merge test output, failure reasons and black box evidence that a tool answers with."),
             new UntrustedEntryPoint("mcp.mission_log", "Armada.Server/Mcp/Tools/McpMissionTools.cs", UntrustedSourceEnum.CaptainLog, "A mission's session log."),
-            new UntrustedEntryPoint("mcp.captain_log", "Armada.Server/Mcp/Tools/McpCaptainTools.cs", UntrustedSourceEnum.CaptainLog, "A captain's current log.")
+            new UntrustedEntryPoint("mcp.captain_log", "Armada.Server/Mcp/Tools/McpCaptainTools.cs", UntrustedSourceEnum.CaptainLog, "A captain's current log."),
+            new UntrustedEntryPoint("remote.result", "Armada.Core/Services/Remote/RemoteResultText.cs", UntrustedSourceEnum.RemoteEmployee, "What a remote employee's agent answers: the text and data of a task's result, which become a stage's output or a task's result.")
         };
 
         #endregion

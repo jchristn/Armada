@@ -38,7 +38,17 @@ namespace Test.Shared.Infrastructure.OpenApi
             } },
             { "Only a call of an employee (assign_work) makes the task it reads, and the tour is a person. Services.AgentTasks reads one.", new string[]
             {
-                "GET agent-tasks/{id}"
+                "GET agent-tasks/{id}",
+                "POST agent-tasks/{id}/cancel"
+            } },
+            { "It fetches an Agent Card from an agent outside Armada, or is called by a peer with its credential. Services.RemoteEmployees calls them against an in-process stand-in agent.", new string[]
+            {
+                "GET remote-employees/{id}",
+                "POST remote-employees",
+                "POST remote-employees/announcements",
+                "POST remote-employees/{id}/accept-card",
+                "POST remote-employees/{id}/hire",
+                "POST remote-employees/{id}/refresh"
             } },
             { "Only an employee's hire past a guard, or without Hire authority, files a hire request, and the tour is a person. Services.Hiring reads and edits one.", new string[]
             {

@@ -4,6 +4,148 @@
   "contractVersion": "2.0",
   "rest": [
     {
+      "method": "POST",
+      "route": "/api/v1/a2a/peers",
+      "auth": "TenantAdmin",
+      "resource": "Peer:Create",
+      "requestType": "A2APeerRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "A2APeerRegistration",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Peers"
+      ],
+      "summary": "Register a peer",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/a2a/peers/enumerate",
+      "auth": "Authenticated",
+      "resource": "Peer:Read",
+      "requestType": "A2APeerEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<A2APeer>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Peers"
+      ],
+      "summary": "Enumerate peers",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/a2a/peers/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Peer:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "A2APeer",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Peers"
+      ],
+      "summary": "Remove a peer",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/a2a/peers/{id}",
+      "auth": "Authenticated",
+      "resource": "Peer:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "A2APeer",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Peers"
+      ],
+      "summary": "Get a peer",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/a2a/peers/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Peer:Update",
+      "requestType": "A2APeerRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "A2APeer",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Peers"
+      ],
+      "summary": "Change a peer",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/a2a/signing-keys",
+      "auth": "TenantAdmin",
+      "resource": "A2ASigningKey:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "List<A2ASigningKey>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "A2A"
+      ],
+      "summary": "List the card signing keys",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/a2a/signing-keys/rotate",
+      "auth": "TenantAdmin",
+      "resource": "A2ASigningKey:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "List<A2ASigningKey>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "A2A"
+      ],
+      "summary": "Rotate the card signing key",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/account-notices",
       "auth": "Authenticated",
@@ -160,6 +302,27 @@
         "Agent tasks"
       ],
       "summary": "Get an agent task",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/agent-tasks/{id}/cancel",
+      "auth": "Authenticated",
+      "resource": "AgentTask:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "AgentTask",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Agent tasks"
+      ],
+      "summary": "Cancel an agent task",
       "experimental": false
     },
     {
@@ -3561,6 +3724,26 @@
       "experimental": false
     },
     {
+      "method": "PUT",
+      "route": "/api/v1/employees/{id}/exposure",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "requestType": "EmployeeExposureRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "Employee",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "A2A"
+      ],
+      "summary": "Set an employee's exposure",
+      "experimental": false
+    },
+    {
       "method": "DELETE",
       "route": "/api/v1/employees/{id}/locks",
       "auth": "Authenticated",
@@ -3621,6 +3804,67 @@
         "Employees"
       ],
       "summary": "Lock an employee against retuning",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/employees/{id}/mcp-tool",
+      "auth": "Authenticated",
+      "resource": "EmployeeTool:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeToolWithdrawal",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee Tools"
+      ],
+      "summary": "Stop offering an employee as an MCP tool",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/mcp-tool",
+      "auth": "Authenticated",
+      "resource": "EmployeeTool:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeTool",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employee Tools"
+      ],
+      "summary": "Get the MCP tool an employee is offered as",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/employees/{id}/mcp-tool",
+      "auth": "Authenticated",
+      "resource": "EmployeeTool:Update",
+      "requestType": "EmployeeToolRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeTool",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employee Tools"
+      ],
+      "summary": "Offer an employee as an MCP tool",
       "experimental": false
     },
     {
@@ -8177,6 +8421,127 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/remote-employees",
+      "auth": "Authenticated",
+      "resource": "RemoteEmployee:Create",
+      "requestType": "RemoteEmployeeRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "RemoteEmployee",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Remote Employees"
+      ],
+      "summary": "Add a remote employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/remote-employees/announcements",
+      "auth": "NoAuthRequired",
+      "resource": "RemoteEmployee:Create",
+      "requestType": "RemoteAnnouncement",
+      "requestRequired": true,
+      "responses": {
+        "200": "RemoteAnnouncementResult",
+        "400": "",
+        "401": "ApiErrorResponse"
+      },
+      "tags": [
+        "Remote Employees"
+      ],
+      "summary": "Announce an agent",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/remote-employees/{id}",
+      "auth": "Authenticated",
+      "resource": "RemoteEmployee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RemoteEmployee",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Remote Employees"
+      ],
+      "summary": "Get a remote employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/remote-employees/{id}/accept-card",
+      "auth": "Authenticated",
+      "resource": "RemoteEmployee:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RemoteEmployee",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Remote Employees"
+      ],
+      "summary": "Accept a changed Agent Card",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/remote-employees/{id}/hire",
+      "auth": "Authenticated",
+      "resource": "RemoteEmployee:Update",
+      "requestType": "RemoteHireRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "RemoteEmployee",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Remote Employees"
+      ],
+      "summary": "Accept an announced remote employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/remote-employees/{id}/refresh",
+      "auth": "Authenticated",
+      "resource": "RemoteEmployee:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RemoteEmployee",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Remote Employees"
+      ],
+      "summary": "Refresh a remote employee's Agent Card",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/request-history",
       "auth": "Authenticated",
@@ -12042,6 +12407,70 @@
       "experimental": false
     },
     {
+      "name": "add_remote_employee",
+      "auth": "Authenticated",
+      "resource": "Employee:Create",
+      "arguments": [
+        {
+          "name": "credentialSecretId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "duties",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "mcpTool",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "parentEmployeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "protocol",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Hire an agent outside Armada as a remote employee, or accept one a peer announced (give its employeeId). For A2A, its Agent Card is fetched from endpoint and its signature checked; for MCP, mcpTool names the tool that takes the work. A remote employee takes duties that need no repository (not Build, Test or Manage) and manages no one. Needs your Hire authority. Sending it work afterwards needs ConsultOutside for it.",
+      "experimental": false
+    },
+    {
       "name": "add_vessel",
       "auth": "TenantAdmin",
       "resource": "Vessel:Create",
@@ -12608,6 +13037,20 @@
         }
       ],
       "description": "Create a ZIP backup of the Armada database and settings for disaster recovery. Uses SQLite online backup API for a consistent snapshot.",
+      "experimental": false
+    },
+    {
+      "name": "cancel_agent_task",
+      "auth": "Authenticated",
+      "resource": "AgentTask:Update",
+      "arguments": [
+        {
+          "name": "taskId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Cancel a task that has not ended: the voyage it stands for is cancelled with it, and a question not yet read is withdrawn. Only whoever asked for the task, or an administrator, may cancel it. A task that has ended is refused.",
       "experimental": false
     },
     {
@@ -15521,7 +15964,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, peers, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -19520,6 +19963,20 @@
       "experimental": false
     },
     {
+      "name": "refresh_remote_agent_card",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Fetch a remote employee's Agent Card now. A changed card is kept aside and shown as a list of changes; the employee takes no work until a person accepts it. Needs ConsultOutside for the employee.",
+      "experimental": false
+    },
+    {
       "name": "reject_proposal",
       "auth": "Authenticated",
       "resource": "Conversation:Execute",
@@ -19565,6 +20022,20 @@
         }
       ],
       "description": "Lift a captain's quarantine, returning it to the Idle pool so tier selection can hand it work again.",
+      "experimental": false
+    },
+    {
+      "name": "remove_peer",
+      "auth": "TenantAdmin",
+      "resource": "Peer:Delete",
+      "arguments": [
+        {
+          "name": "peerId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Remove a peer: its credential stops working at once, and the tasks it sent stay in the audit trail. List peers with enumerate entityType peers. A person or a tenant admin's session does it.",
       "experimental": false
     },
     {
@@ -20578,6 +21049,25 @@
         }
       ],
       "description": "Set or clear an employee's CLI tool permission policy (Refuse, ApproveInArmada, or Bypass; omit policy to inherit the captain's, then the server default). It wins over the policy of the captain the employee runs on. Requires a global admin or a tenant admin of the employee's tenant. Bypass runs the CLI with its permission-bypass flag: the employee can run any command as the Admiral's user.",
+      "experimental": false
+    },
+    {
+      "name": "set_employee_exposure",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "exposure",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Lower who outside the tree may reach an employee over A2A: Public to Tenant or None, Tenant to None. Raising it is a person's act and is refused here with PersonOnly. The owner and the tenant's administrators may change it.",
       "experimental": false
     },
     {
@@ -23031,6 +23521,8 @@
       "code"
     ],
     "commands": [
+      "accept_agent_card",
+      "add_remote_employee",
       "adopt_runtime_login",
       "annotate_blackbox",
       "answer_inbox_item",
@@ -23051,6 +23543,7 @@
       "blackbox.list",
       "browse_vessel_import_directories",
       "build_vessel_context",
+      "cancel_agent_task",
       "cancel_battery_run",
       "cancel_fleet_action_run",
       "cancel_job",
@@ -23220,6 +23713,7 @@
       "get_employee_by_name",
       "get_employee_duties",
       "get_employee_locks",
+      "get_employee_mcp_tool",
       "get_employee_revision",
       "get_employee_skills",
       "get_employee_template",
@@ -23265,12 +23759,14 @@
       "get_organization_advice",
       "get_organization_tree",
       "get_outbound_allowed_networks",
+      "get_peer",
       "get_pipeline",
       "get_playbook",
       "get_project_profile",
       "get_prompt_template",
       "get_release",
       "get_reliability_summary",
+      "get_remote_employee",
       "get_request_history",
       "get_request_history_summary",
       "get_runbook",
@@ -23319,6 +23815,7 @@
       "grant_authority",
       "health_check_model_endpoints",
       "hire_employee",
+      "hire_remote_employee",
       "ignore_model_alert",
       "import_check_run",
       "import_employee_template",
@@ -23327,6 +23824,7 @@
       "import_vessels",
       "lint_agent_card",
       "lint_mission_brief",
+      "list_a2a_signing_keys",
       "list_account_notices",
       "list_agent_acts",
       "list_authority",
@@ -23414,6 +23912,7 @@
       "merge_vessel_branches",
       "migrate_blackbox_storage",
       "move_employee",
+      "offer_employee_mcp_tool",
       "open_runtime_login_terminal",
       "open_workspace_terminal",
       "pin_blackbox",
@@ -23448,12 +23947,15 @@
       "rebuild_server",
       "reclassify_stage_outcomes",
       "refresh_release",
+      "refresh_remote_agent_card",
       "refresh_storage",
       "refresh_usage_pricing",
+      "register_peer",
       "register_push_device",
       "reject_proposal",
       "release_captain",
       "remove_office_member",
+      "remove_peer",
       "rename_workspace_entry",
       "reorder_objectives",
       "repair_dock",
@@ -23478,6 +23980,7 @@
       "rollback_deployment",
       "rollback_employee",
       "rollback_server",
+      "rotate_a2a_signing_key",
       "rotate_credential",
       "rotate_credentials_issued_before_upgrade",
       "run_battery",
@@ -23495,6 +23998,7 @@
       "send_signal",
       "set_captain_cli_permission_policy",
       "set_employee_cli_permission_policy",
+      "set_employee_exposure",
       "set_employee_skills",
       "set_model_profile_revision_compatibility",
       "set_office_member",
@@ -23543,6 +24047,7 @@
       "update_model_profile",
       "update_objective",
       "update_outbound_allowed_networks",
+      "update_peer",
       "update_pipeline",
       "update_playbook",
       "update_project_profile",
@@ -23572,10 +24077,13 @@
       "vessel_health",
       "voyage_tree",
       "whoami",
+      "withdraw_employee_mcp_tool",
       "withdraw_evaluation_set",
       "write_battery_pack_file"
     ],
     "commandRoutes": {
+      "accept_agent_card": "POST /api/v1/remote-employees/{id}/accept-card",
+      "add_remote_employee": "POST /api/v1/remote-employees",
       "adopt_runtime_login": "POST /api/v1/runtime-logins/adopt",
       "annotate_blackbox": "POST /api/v1/blackbox/{id}/notes",
       "answer_inbox_item": "POST /api/v1/inbox/{id}/answer",
@@ -23595,6 +24103,7 @@
       "blackbox.list": "POST /api/v1/blackbox/enumerate",
       "browse_vessel_import_directories": "GET /api/v1/vessels/import/browse",
       "build_vessel_context": "POST /api/v1/vessels/{id}/build-context",
+      "cancel_agent_task": "POST /api/v1/agent-tasks/{id}/cancel",
       "cancel_battery_run": "POST /api/v1/battery/runs/{id}/cancel",
       "cancel_fleet_action_run": "POST /api/v1/fleet-action-runs/{id}/cancel",
       "cancel_job": "POST /api/v1/jobs/{id}/cancel",
@@ -23763,6 +24272,7 @@
       "get_employee_by_name": "GET /api/v1/employees/by-name/{name}",
       "get_employee_duties": "GET /api/v1/employees/{id}/duties",
       "get_employee_locks": "GET /api/v1/employees/{id}/locks",
+      "get_employee_mcp_tool": "GET /api/v1/employees/{id}/mcp-tool",
       "get_employee_revision": "GET /api/v1/employees/{id}/revisions/{number}",
       "get_employee_skills": "GET /api/v1/employees/{id}/skills",
       "get_employee_template": "GET /api/v1/employee-templates/{id}",
@@ -23808,12 +24318,14 @@
       "get_organization_advice": "GET /api/v1/organization/advice",
       "get_organization_tree": "GET /api/v1/organization/tree",
       "get_outbound_allowed_networks": "GET /api/v1/outbound/allowed-networks",
+      "get_peer": "GET /api/v1/a2a/peers/{id}",
       "get_pipeline": "GET /api/v1/pipelines/{name}",
       "get_playbook": "GET /api/v1/playbooks/{id}",
       "get_project_profile": "GET /api/v1/project-profiles/{id}",
       "get_prompt_template": "GET /api/v1/prompt-templates/{name}",
       "get_release": "GET /api/v1/releases/{id}",
       "get_reliability_summary": "GET /api/v1/reliability/summary",
+      "get_remote_employee": "GET /api/v1/remote-employees/{id}",
       "get_request_history": "GET /api/v1/request-history/{id}",
       "get_request_history_summary": "GET /api/v1/request-history/summary",
       "get_runbook": "GET /api/v1/runbooks/{id}",
@@ -23862,6 +24374,7 @@
       "grant_authority": "POST /api/v1/employees/{id}/authority",
       "health_check_model_endpoints": "POST /api/v1/model-endpoints/health-check",
       "hire_employee": "POST /api/v1/employees/hire",
+      "hire_remote_employee": "POST /api/v1/remote-employees/{id}/hire",
       "ignore_model_alert": "POST /api/v1/model-alerts/{id}/ignore",
       "import_check_run": "POST /api/v1/check-runs/import",
       "import_employee_template": "POST /api/v1/employee-templates/import",
@@ -23870,6 +24383,7 @@
       "import_vessels": "POST /api/v1/vessels/import",
       "lint_agent_card": "GET /api/v1/employees/{id}/agent-card/lint",
       "lint_mission_brief": "POST /api/v1/missions/lint-brief",
+      "list_a2a_signing_keys": "GET /api/v1/a2a/signing-keys",
       "list_account_notices": "POST /api/v1/account-notices/enumerate",
       "list_agent_acts": "POST /api/v1/audit/agents/enumerate",
       "list_authority": "POST /api/v1/employees/{id}/authority/enumerate",
@@ -23957,6 +24471,7 @@
       "merge_vessel_branches": "POST /api/v1/vessels/{id}/branches/merge",
       "migrate_blackbox_storage": "POST /api/v1/blackbox/storage/migrate",
       "move_employee": "POST /api/v1/employees/{id}/move",
+      "offer_employee_mcp_tool": "PUT /api/v1/employees/{id}/mcp-tool",
       "open_runtime_login_terminal": "POST /api/v1/runtime-logins/{id}/open-terminal",
       "open_workspace_terminal": "POST /api/v1/workspace/vessels/{vesselId}/open-terminal",
       "pin_blackbox": "POST /api/v1/blackbox/{id}/pin",
@@ -23991,12 +24506,15 @@
       "rebuild_server": "POST /api/v1/server/rebuild",
       "reclassify_stage_outcomes": "POST /api/v1/stage-outcomes/reclassify",
       "refresh_release": "POST /api/v1/releases/{id}/refresh",
+      "refresh_remote_agent_card": "POST /api/v1/remote-employees/{id}/refresh",
       "refresh_storage": "POST /api/v1/storage/refresh",
       "refresh_usage_pricing": "POST /api/v1/usage/pricing/refresh",
+      "register_peer": "POST /api/v1/a2a/peers",
       "register_push_device": "POST /api/v1/push/devices",
       "reject_proposal": "POST /api/v1/conversations/{id}/proposals/{pid}/reject",
       "release_captain": "POST /api/v1/captains/{id}/unquarantine",
       "remove_office_member": "DELETE /api/v1/executives/{id}/members/{userId}",
+      "remove_peer": "DELETE /api/v1/a2a/peers/{id}",
       "rename_workspace_entry": "POST /api/v1/workspace/vessels/{vesselId}/rename",
       "reorder_objectives": "POST /api/v1/objectives/reorder",
       "repair_dock": "POST /api/v1/docks/{id}/repair",
@@ -24020,6 +24538,7 @@
       "rollback_deployment": "POST /api/v1/deployments/{id}/rollback",
       "rollback_employee": "POST /api/v1/employees/{id}/revisions/{number}/rollback",
       "rollback_server": "POST /api/v1/server/rollback",
+      "rotate_a2a_signing_key": "POST /api/v1/a2a/signing-keys/rotate",
       "rotate_credential": "POST /api/v1/credentials/{id}/rotate",
       "rotate_credentials_issued_before_upgrade": "POST /api/v1/credentials/rotate-issued-before-upgrade",
       "run_battery": "POST /api/v1/battery/runs",
@@ -24037,6 +24556,7 @@
       "send_signal": "POST /api/v1/signals",
       "set_captain_cli_permission_policy": "PUT /api/v1/captains/{id}/cli-permission-policy",
       "set_employee_cli_permission_policy": "PUT /api/v1/employees/{id}/cli-permission-policy",
+      "set_employee_exposure": "PUT /api/v1/employees/{id}/exposure",
       "set_employee_skills": "PUT /api/v1/employees/{id}/skills",
       "set_model_profile_revision_compatibility": "PUT /api/v1/model-profiles/{id}/revisions/{revisionId}/compatible-with",
       "set_office_member": "PUT /api/v1/executives/{id}/members/{userId}",
@@ -24085,6 +24605,7 @@
       "update_model_profile": "PUT /api/v1/model-profiles/{id}",
       "update_objective": "PUT /api/v1/objectives/{id}",
       "update_outbound_allowed_networks": "PUT /api/v1/outbound/allowed-networks",
+      "update_peer": "PUT /api/v1/a2a/peers/{id}",
       "update_pipeline": "PUT /api/v1/pipelines/{name}",
       "update_playbook": "PUT /api/v1/playbooks/{id}",
       "update_project_profile": "PUT /api/v1/project-profiles/{id}",
@@ -24114,6 +24635,7 @@
       "vessel_health": "GET /api/v1/vessels/{id}/health",
       "voyage_tree": "GET /api/v1/voyages/{id}/tree",
       "whoami": "GET /api/v1/whoami",
+      "withdraw_employee_mcp_tool": "DELETE /api/v1/employees/{id}/mcp-tool",
       "withdraw_evaluation_set": "DELETE /api/v1/evaluation-sets/{packId}",
       "write_battery_pack_file": "PUT /api/v1/battery/packs/{packId}/files"
     },
@@ -25142,6 +25664,19 @@
         "generic": false
       },
       {
+        "type": "peer.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "change",
+          "peerState",
+          "agentState"
+        ],
+        "generic": false
+      },
+      {
         "type": "proposal.changed",
         "scope": "user",
         "hasMessage": false,
@@ -25322,6 +25857,618 @@
     ]
   },
   "cli": [
+    {
+      "command": "a2a agent-card",
+      "description": "Read the Agent Card an A2A agent serves",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "agent-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "jwks",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "timeout",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "a2a directory",
+      "description": "List the Agent Cards an Admiral's tenant shows you",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "agent-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "jwks",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "timeout",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "a2a peer add",
+      "description": "Register a peer; its credential is shown once",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "at-once",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "description",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "per-day",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "per-hour",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "a2a peer list",
+      "description": "List the peers of the tenant",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "state",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "a2a peer remove",
+      "description": "Remove a peer; its credential stops working at once",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "peer",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "a2a send",
+      "description": "Send a message to an A2A agent",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "text",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "argument",
+          "name": "url-or-employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "agent-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "context",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "stream",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "task",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "timeout",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
     {
       "command": "a2a tasks",
       "description": "List agent tasks, or show one with its history",
@@ -31324,6 +32471,92 @@
       "command": "employee agent-card show",
       "description": "Show an employee's Agent Card; with --json, the card as an A2A client reads it",
       "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee expose",
+      "description": "Set who outside the tree may reach an employee over A2A",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "exposure",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "EmployeeExposureEnum",
+          "required": true
+        },
         {
           "kind": "argument",
           "name": "name",
@@ -39065,6 +40298,320 @@
       ]
     },
     {
+      "command": "remote accept",
+      "description": "Accept a changed Agent Card, or an agent a peer announced into a tree",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "manager",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "remote add",
+      "description": "Hire an agent outside Armada as a remote employee",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "endpoint",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "credential-secret",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "manager",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "mcp-tool",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "protocol",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "remote refresh",
+      "description": "Fetch a remote employee's Agent Card now, and show its changes",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "manager",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "reset",
       "description": "Destructively reset all Armada data back to zero",
       "parameters": [
@@ -43717,6 +45264,42 @@
   ],
   "settings": [
     {
+      "key": "a2a",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "a2a.bindings",
+      "type": "array<string>",
+      "default": "[\"JSONRPC\",\"HTTP\\u002BJSON\"]",
+      "experimental": false
+    },
+    {
+      "key": "a2a.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "a2a.maxMessageBytes",
+      "type": "int",
+      "default": "4194304",
+      "experimental": false
+    },
+    {
+      "key": "a2a.previousKeyDays",
+      "type": "int",
+      "default": "7",
+      "experimental": false
+    },
+    {
+      "key": "a2a.publicBaseUrl",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
       "key": "access",
       "type": "object",
       "default": null,
@@ -45716,6 +47299,48 @@
       "experimental": false
     },
     {
+      "key": "remoteEmployees",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "remoteEmployees.cardRefreshMinutes",
+      "type": "int",
+      "default": "60",
+      "experimental": false
+    },
+    {
+      "key": "remoteEmployees.maxRecoveries",
+      "type": "int",
+      "default": "3",
+      "experimental": false
+    },
+    {
+      "key": "remoteEmployees.pollIntervalMs",
+      "type": "int",
+      "default": "2000",
+      "experimental": false
+    },
+    {
+      "key": "remoteEmployees.sweepIntervalSeconds",
+      "type": "int",
+      "default": "60",
+      "experimental": false
+    },
+    {
+      "key": "remoteEmployees.taskTimeoutSeconds",
+      "type": "int",
+      "default": "600",
+      "experimental": false
+    },
+    {
+      "key": "remoteEmployees.toolCallWaitSeconds",
+      "type": "int",
+      "default": "20",
+      "experimental": false
+    },
+    {
       "key": "reposDirectory",
       "type": "string",
       "default": "\"~/.armada/repos\"",
@@ -46546,6 +48171,113 @@
       "type": "bool",
       "default": "true",
       "experimental": false
+    }
+  ],
+  "protocol": [
+    {
+      "method": "GET",
+      "route": "/a2a/{tenant}",
+      "binding": "Armada",
+      "operation": "Directory: the cards the caller may see, paged (maxResults, continuationToken)",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "GET",
+      "route": "/a2a/{tenant}/.well-known/jwks.json",
+      "binding": "Armada",
+      "operation": "The public keys that sign the tenant's cards",
+      "auth": "None"
+    },
+    {
+      "method": "POST",
+      "route": "/a2a/{tenant}/{handle}",
+      "binding": "JSONRPC",
+      "operation": "Every A2A method",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "GET",
+      "route": "/a2a/{tenant}/{handle}/.well-known/agent-card.json",
+      "binding": "HTTP+JSON",
+      "operation": "Agent Card",
+      "auth": "None when the exposure is Public, otherwise A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "GET",
+      "route": "/a2a/{tenant}/{handle}/extendedAgentCard",
+      "binding": "HTTP+JSON",
+      "operation": "GetExtendedAgentCard",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "POST",
+      "route": "/a2a/{tenant}/{handle}/message:send",
+      "binding": "HTTP+JSON",
+      "operation": "SendMessage",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "POST",
+      "route": "/a2a/{tenant}/{handle}/message:stream",
+      "binding": "HTTP+JSON",
+      "operation": "SendStreamingMessage",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "GET",
+      "route": "/a2a/{tenant}/{handle}/tasks",
+      "binding": "HTTP+JSON",
+      "operation": "ListTasks",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "GET",
+      "route": "/a2a/{tenant}/{handle}/tasks/{id}",
+      "binding": "HTTP+JSON",
+      "operation": "GetTask",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "GET",
+      "route": "/a2a/{tenant}/{handle}/tasks/{id}/pushNotificationConfigs",
+      "binding": "HTTP+JSON",
+      "operation": "ListTaskPushNotificationConfig",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "POST",
+      "route": "/a2a/{tenant}/{handle}/tasks/{id}/pushNotificationConfigs",
+      "binding": "HTTP+JSON",
+      "operation": "CreateTaskPushNotificationConfig",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "DELETE",
+      "route": "/a2a/{tenant}/{handle}/tasks/{id}/pushNotificationConfigs/{configId}",
+      "binding": "HTTP+JSON",
+      "operation": "DeleteTaskPushNotificationConfig",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "GET",
+      "route": "/a2a/{tenant}/{handle}/tasks/{id}/pushNotificationConfigs/{configId}",
+      "binding": "HTTP+JSON",
+      "operation": "GetTaskPushNotificationConfig",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "POST",
+      "route": "/a2a/{tenant}/{handle}/tasks/{id}:cancel",
+      "binding": "HTTP+JSON",
+      "operation": "CancelTask",
+      "auth": "A credential of the tenant, or a peer's"
+    },
+    {
+      "method": "POST",
+      "route": "/a2a/{tenant}/{handle}/tasks/{id}:subscribe",
+      "binding": "HTTP+JSON",
+      "operation": "SubscribeToTask",
+      "auth": "A credential of the tenant, or a peer's"
     }
   ]
 }

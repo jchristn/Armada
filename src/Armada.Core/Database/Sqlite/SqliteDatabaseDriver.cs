@@ -111,6 +111,7 @@ namespace Armada.Core.Database.Sqlite
             Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
+            A2A = new A2AMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -152,6 +153,9 @@ namespace Armada.Core.Database.Sqlite
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
+            A2APeers = new A2APeerMethods(new SqliteBlackBoxSqlDialect(this));
+            RemoteAgents = new RemoteAgentMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeTools = new EmployeeToolMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
@@ -239,6 +243,7 @@ namespace Armada.Core.Database.Sqlite
             Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
+            A2A = new A2AMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -280,6 +285,9 @@ namespace Armada.Core.Database.Sqlite
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
+            A2APeers = new A2APeerMethods(new SqliteBlackBoxSqlDialect(this));
+            RemoteAgents = new RemoteAgentMethods(new SqliteBlackBoxSqlDialect(this));
+            EmployeeTools = new EmployeeToolMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));

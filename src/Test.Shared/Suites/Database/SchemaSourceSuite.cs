@@ -87,7 +87,13 @@ namespace Test.Shared.Suites.Database
             ManifestAppliesSchema.Definition,
             ConversationCarrySchema.Definition,
             SecretsSchema.Definition,
-            VaultAccessSchema.Definition
+            VaultAccessSchema.Definition,
+            A2ATasksSchema.Definition,
+            A2APushSchema.Definition,
+            A2ASigningKeysSchema.Definition,
+            A2APeersSchema.Definition,
+            RemoteEmployeesSchema.Definition,
+            EmployeeToolsSchema.Definition
         };
 
         /// <summary>

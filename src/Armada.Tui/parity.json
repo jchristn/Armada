@@ -1023,6 +1023,14 @@
     },
     {
       "kind": "api",
+      "key": "acceptAgentCard",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.AcceptAgentCardAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "addBlackBoxNote",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBox.AddNoteAsync",
@@ -1031,11 +1039,27 @@
     },
     {
       "kind": "api",
+      "key": "addRemoteEmployee",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.AddRemoteEmployeeAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "adoptRuntimeLogin",
       "status": "implemented",
       "tui": "ArmadaClient.RuntimeLogins.AdoptAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "announceRemoteAgent",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.AnnounceRemoteAgentAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -1164,6 +1188,14 @@
       "tui": "ArmadaClient.Vessels.BuildContextAsync",
       "workstream": "W0.2",
       "notes": "Vessels"
+    },
+    {
+      "kind": "api",
+      "key": "cancelAgentTask",
+      "status": "implemented",
+      "tui": "ArmadaClient.AgentTasks.CancelAsync",
+      "workstream": "W0.2",
+      "notes": "Agent tasks (2.0.0)"
     },
     {
       "kind": "api",
@@ -2447,6 +2479,14 @@
     },
     {
       "kind": "api",
+      "key": "enumeratePeers",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.EnumeratePeersAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateProposals",
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateProposalsAsync",
@@ -2927,6 +2967,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeMcpTool",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.GetEmployeeMcpToolAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeRevision",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.GetRevisionAsync",
@@ -3335,6 +3383,14 @@
     },
     {
       "kind": "api",
+      "key": "getPeer",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.GetPeerAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "getPipeline",
       "status": "implemented",
       "tui": "ArmadaClient.Pipelines.GetAsync",
@@ -3404,6 +3460,14 @@
       "tui": "ArmadaClient.Reliability.GetSummaryAsync",
       "workstream": "W0.2",
       "notes": "Reliability (1.5.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getRemoteEmployee",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.GetRemoteEmployeeAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -3863,6 +3927,14 @@
     },
     {
       "kind": "api",
+      "key": "hireRemoteEmployee",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.HireRemoteEmployeeAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "ignoreModelAlert",
       "status": "implemented",
       "tui": "ArmadaClient.ModelAlerts.IgnoreAsync",
@@ -3932,6 +4004,14 @@
       "tui": "ArmadaClient.BlackBoxInsights.LintMissionBriefAsync",
       "workstream": "BB",
       "notes": "Alt+P dispatch preview on Dispatch, Create Voyage and Create Mission (no vessel chosen)"
+    },
+    {
+      "kind": "api",
+      "key": "listA2ASigningKeys",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.ListSigningKeysAsync",
+      "workstream": "W0.2",
+      "notes": "A2A (2.0.0)"
     },
     {
       "kind": "api",
@@ -4551,6 +4631,14 @@
     },
     {
       "kind": "api",
+      "key": "offerEmployeeMcpTool",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.OfferEmployeeMcpToolAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
       "tui": "ArmadaClient.RuntimeLogins.OpenTerminalAsync",
@@ -4799,6 +4887,14 @@
     },
     {
       "kind": "api",
+      "key": "refreshRemoteAgentCard",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.RefreshRemoteAgentCardAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "refreshStorage",
       "status": "implemented",
       "tui": "ArmadaClient.Server.RefreshStorageAsync",
@@ -4812,6 +4908,14 @@
       "tui": "ServerSettingsScreen",
       "workstream": "W0.2",
       "notes": "Usage Cost (Weathertop) Test connection in Server settings"
+    },
+    {
+      "kind": "api",
+      "key": "registerPeer",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.RegisterPeerAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -4836,6 +4940,14 @@
       "tui": "ArmadaClient.Executives.RemoveMemberAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "removePeer",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.RemovePeerAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -5039,6 +5151,14 @@
     },
     {
       "kind": "api",
+      "key": "rotateA2ASigningKey",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.RotateSigningKeyAsync",
+      "workstream": "W0.2",
+      "notes": "A2A (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rotateCredential",
       "status": "implemented",
       "tui": "ArmadaClient.Credentials.RotateAsync",
@@ -5172,6 +5292,14 @@
       "tui": "ArmadaClient.CliPermissions.SetEmployeePolicyAsync",
       "workstream": "W0.2",
       "notes": "CLI tool permissions"
+    },
+    {
+      "kind": "api",
+      "key": "setEmployeeExposure",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.SetExposureAsync",
+      "workstream": "W0.2",
+      "notes": "A2A (2.0.0)"
     },
     {
       "kind": "api",
@@ -5535,6 +5663,14 @@
     },
     {
       "kind": "api",
+      "key": "updatePeer",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.UpdatePeerAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "updatePipeline",
       "status": "implemented",
       "tui": "ArmadaClient.Pipelines.UpdateAsync",
@@ -5716,6 +5852,14 @@
       "tui": "ArmadaClient.Auth.WhoamiAsync",
       "workstream": "W0.2",
       "notes": "Auth"
+    },
+    {
+      "kind": "api",
+      "key": "withdrawEmployeeMcpTool",
+      "status": "implemented",
+      "tui": "ArmadaClient.A2AManagement.WithdrawEmployeeMcpToolAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",

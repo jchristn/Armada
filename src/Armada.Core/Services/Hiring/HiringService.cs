@@ -13,6 +13,7 @@ namespace Armada.Core.Services.Hiring
     using Armada.Core.Models;
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Authority;
+    using Armada.Core.Services.Remote;
 
     /// <summary>
     /// Hiring (AG-3.1). A person hires as with create_employee, and may grant the hire authority as with a grant. An employee
@@ -22,7 +23,7 @@ namespace Armada.Core.Services.Hiring
     /// hirer and an origin the server derives: PersonDirected, with the message, when a person's message started the turn,
     /// and SelfInitiated otherwise. Thread safe.
     /// </summary>
-    public sealed class HiringService
+    public sealed class HiringService : IRemoteHire
     {
         #region Public-Members
 
@@ -207,6 +208,65 @@ namespace Armada.Core.Services.Hiring
                 Outcome = HireOutcomeEnum.Hired, Employee = hired, Revision = written.Revision, Authority = items,
                 Message = "Hired " + hired.Name + " (" + hired.Id + ")." + (cut.Count == 0 ? "" : " " + String.Join(" ", cut))
             });
+        }
+
+        /// <summary>
+        /// Hire a remote employee (AG-4.13): an agent outside Armada, already checked, whose runtime kind is Remote. Its manager, when
+        /// it has one, must pass the tree's Span and TreeDepth guards as any hire and move does.
+        /// </summary>
+        /// <param name="caller">Who hires it. Its authority was decided before.</param>
+        /// <param name="employee">The employee.</param>
+        /// <param name="reason">Why, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result; TreeRefused when a guard refuses the manager.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, string? reason, CancellationToken token)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(employee);
+            string tenantId = String.IsNullOrEmpty(employee.TenantId) ? TenantOf(caller) : employee.TenantId;
+            EmployeeWriteResult? refused = await TreeRefusalAsync(caller, tenantId, employee.ParentEmployeeId, token).ConfigureAwait(false);
+            if (refused != null) return refused;
+            EmployeeWriteResult written = await _Employees.CreateAsync(caller, employee, new EmployeeChangeNote { Reason = reason }, null, token, EmployeeRuntimeKindEnum.Remote).ConfigureAwait(false);
+            if (written.Status == EmployeeWriteStatusEnum.Ok && written.Employee != null && !String.IsNullOrEmpty(written.Employee.ParentEmployeeId))
+                await RecordHiredAsync(caller, new HirePlan(), written.Employee, token).ConfigureAwait(false);
+            return written;
+        }
+
+        /// <summary>
+        /// Place an announced remote employee under a manager, or under its owner, with its duties (AG-4.14). The manager must
+        /// pass the tree's Span and TreeDepth guards.
+        /// </summary>
+        /// <param name="caller">Who accepts it. Its authority was decided before.</param>
+        /// <param name="employee">The employee.</param>
+        /// <param name="parentEmployeeId">Its manager, or null.</param>
+        /// <param name="duties">Its duties, or null to keep them.</param>
+        /// <param name="reason">Why, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result; TreeRefused when a guard refuses the manager.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<EmployeeWriteResult> PlaceAsync(AuthContext caller, Employee employee, string? parentEmployeeId, List<DutyEnum>? duties, string? reason, CancellationToken token)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(employee);
+            string? managerId = String.IsNullOrWhiteSpace(parentEmployeeId) ? null : parentEmployeeId.Trim();
+            string tenantId = String.IsNullOrEmpty(employee.TenantId) ? TenantOf(caller) : employee.TenantId;
+            EmployeeWriteResult? refused = await TreeRefusalAsync(caller, tenantId, managerId, token).ConfigureAwait(false);
+            if (refused != null) return refused;
+            AuthContext owner = new AuthContext
+            {
+                IsAuthenticated = true, TenantId = tenantId, UserId = caller.UserId ?? employee.OwnerUserId, IsTenantAdmin = true, AuthMethod = "remote-hire"
+            };
+            EmployeeUpdateRequest update = new EmployeeUpdateRequest { Reason = reason, Duties = duties };
+            if (managerId != null)
+            {
+                update.ParentEmployeeId = managerId;
+                update.ParentEmployeeIdPresent = true;
+            }
+
+            EmployeeWriteResult written = await _Employees.UpdateAsync(owner, employee.Id, update, update, token).ConfigureAwait(false);
+            if (written.Status == EmployeeWriteStatusEnum.Ok && written.Employee != null) await RecordHiredAsync(caller, new HirePlan(), written.Employee, token).ConfigureAwait(false);
+            return written;
         }
 
         /// <summary>
@@ -677,6 +737,27 @@ namespace Armada.Core.Services.Hiring
                 DecidedByUserId = proposal.DecidedByUserId, DecidedUtc = proposal.DecidedUtc, DecisionReason = proposal.DecisionReason,
                 ResultText = proposal.ResultText ?? proposal.ErrorText, CreatedUtc = proposal.CreatedUtc
             };
+        }
+
+        // A remote employee joins the tree as a leaf, so it fits where a hire fits: the manager keeps within the Span guard and
+        // the new employee within the TreeDepth guard. A refusal by an employee's run is recorded as its guard event.
+        private async Task<EmployeeWriteResult?> TreeRefusalAsync(AuthContext caller, string tenantId, string? managerId, CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(managerId)) return null;
+            List<Employee> chain = await _Database.Employees.EnumerateChainAsync(tenantId, managerId, token).ConfigureAwait(false);
+            if (!chain.Any(e => e.Id == managerId)) return null;
+            List<Employee> team = await _Database.Employees.EnumerateSubtreeAsync(tenantId, managerId, token).ConfigureAwait(false);
+            HireGuardFacts facts = new HireGuardFacts
+            {
+                TenantId = tenantId, HirerEmployeeId = caller.EmployeeId, ManagerEmployeeId = managerId, LineageId = caller.LineageId, Depth = chain.Count,
+                Reports = team.Count(e => e.ParentEmployeeId == managerId && e.Status != EmployeeStatusEnum.Retired)
+            };
+            HireGuardLine? tripped = _Guard.DescribeHire(facts).FirstOrDefault(l => (l.Guard == GuardEnum.TreeDepth || l.Guard == GuardEnum.Span) && !l.Passes);
+            if (tripped == null) return null;
+            GuardEvent? trip = _Guard.EvaluateHire(facts);
+            string detail = trip != null && trip.Guard == tripped.Guard ? trip.Detail : tripped.Guard + " guard: " + tripped.Used + " is over the limit of " + tripped.Limit + ".";
+            if (trip != null && trip.Guard == tripped.Guard && !String.IsNullOrEmpty(caller.EmployeeId)) await _Guard.RecordAsync(trip, token).ConfigureAwait(false);
+            return new EmployeeWriteResult { Status = EmployeeWriteStatusEnum.TreeRefused, Message = detail };
         }
 
         private static EmployeeRevisionOriginEnum Origin(AuthContext caller)

@@ -178,6 +178,21 @@ The "Armada Organization" dashboard shows headcount, depth and span, with hires,
 lookups and the guard trips of hiring and retuning. Employee names never appear in a metric; the organization chart is in
 the product.
 
+### Peers and remote employees
+
+Added in 2.0.0 (AG-4.32). Peer names, employee names and endpoints never appear in a metric.
+
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_a2a_peer_tasks_total` | counter | `outcome` (`admitted`, `out_of_scope`, `rate_limited`, `other`) | Tasks peers asked to send, by what Armada decided |
+| `armada_a2a_auth_failures_total` | counter | `reason` | Peer credentials that were refused: a wrong, suspended or removed one |
+| `armada_a2a_remote_tasks_total` | counter | `protocol` (`A2A`, `Mcp`), `state` | Tasks sent to remote employees, by how they ended |
+| `armada_a2a_remote_task_duration_seconds` | histogram | `protocol`, `state` | How long a task sent to a remote employee took, to its end |
+| `armada_a2a_card_fetches_total` | counter | `outcome` (`unchanged`, `changed`, `refused`, `failed`) | Fetches of remote Agent Cards. `refused` is a signature that does not verify |
+
+A rising `armada_a2a_auth_failures_total` is a peer with an old credential, or someone guessing. Many `rate_limited`
+outcomes mean a peer's rates or the tenant's `MaxPeerTasksPerHour` are too low for what it sends.
+
 ### WebSocket commands
 
 Added in 2.0.0. Clients run commands over the socket, and each command calls the REST route it maps to.
@@ -220,6 +235,10 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
 | `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped. `delegation_depth` is an assignment nested deeper than `Guards.DelegationDepth` allows |
 | `armada_assignments_total` | counter | `outcome` | Work a manager assigned with `assign_work`. `outcome` is `accepted` or `refused` when it is assigned, and `completed` or `failed` when its task ends |
+| `armada_a2a_requests_total` | counter | `method` | A2A requests: `SendMessage`, `CancelTask`, `Card`, `ExtendedCard`, `Directory`, `KeySet` ([A2A_API.md](A2A_API.md)) |
+| `armada_a2a_tasks_total` | counter | `outcome` | A2A tasks: `accepted` or `rejected` when asked for, then the state each reached |
+| `armada_a2a_push_deliveries_total` | counter | `outcome` | Push notification attempts: `succeeded`, `retrying` or `abandoned` |
+| `armada_a2a_cards_total` | counter | `kind` | Agent Card reads: `public` (no credential) or `tenant` |
 | `armada_guards_frozen_lineages` | gauge | none | Lineages a guard froze and nobody released |
 | `armada_guards_release_duration_seconds` | histogram | none | Time from a guard's freeze to its release |
 | `armada_freezes_total`, `armada_freezes_active` | counter, gauge | `scope`, `origin` | Freezes placed, and freezes in force |

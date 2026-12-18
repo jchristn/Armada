@@ -1,10 +1,8 @@
 namespace Armada.Server.Mcp
 {
     using System;
-    using System.Collections;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Reflection;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
@@ -53,7 +51,7 @@ namespace Armada.Server.Mcp
             if (server == null) throw new ArgumentNullException(nameof(server));
             if (requiredByTool == null) throw new ArgumentNullException(nameof(requiredByTool));
 
-            Func<RpcParameters, CancellationToken, Task<object>>? original = CaptureOriginal(typeof(McpHttpServer), server);
+            Func<RpcParameters, CancellationToken, Task<object>>? original = VoltaicMethodTable.Find(server, ToolsCallMethod);
             if (original == null) return false;
             server.RegisterMethod(ToolsCallMethod, Wrap(original, requiredByTool));
             return true;
@@ -118,15 +116,6 @@ namespace Armada.Server.Mcp
 
                 return original(parameters!, token);
             };
-        }
-
-        private static Func<RpcParameters, CancellationToken, Task<object>>? CaptureOriginal(Type serverType, object server)
-        {
-            FieldInfo? field = serverType.GetField("_Methods", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field == null) return null;
-            if (field.GetValue(server) is not IDictionary methods) return null;
-            if (!methods.Contains(ToolsCallMethod)) return null;
-            return methods[ToolsCallMethod] as Func<RpcParameters, CancellationToken, Task<object>>;
         }
 
         #endregion

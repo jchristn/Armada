@@ -159,6 +159,7 @@ namespace Armada.Server.Routes
                 Get("/employee-templates/library", typeof(PagedQuery)),
                 Post("/employee-templates/library/enumerate", typeof(PagedQuery)),
                 Post("/hire-requests/enumerate", typeof(HireRequestEnumerateRequest), "*", "order"),
+                Post("/a2a/peers/enumerate", typeof(A2APeerEnumerateRequest), With(new string[] { "*", "state" }, _Dates)),
                 Post("/audit/agents/enumerate", typeof(AgentActQuery), "*"),
                 Pair("/memories", typeof(MemoryEnumerateRequest), With(new string[] { "*", "vesselId", "voyageId", "missionId" }, _Owner, _Dates)),
 

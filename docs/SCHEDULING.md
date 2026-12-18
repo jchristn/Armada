@@ -122,6 +122,7 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `SliceOverlap` | The first stage of a plan slice waits for an earlier or running slice of the same plan that is not disjoint from it; the summary names the shared path (1.7.0). |
 | `LaunchFailing` | The captain could not be started on the host the mission was placed on; the next attempt is shown as "Automatic retry". |
 | `PlacementWaiting` | A captain is free, but no host can take the mission's dock yet (for example Require Harbor is on and no Harbor is connected). |
+| `RemoteUnavailable` | The stage is a remote employee's, and its agent is not available: unreachable, its card changed and not yet accepted, or its announcement lapsed (2.0.0). See [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md). |
 
 ## Deadlocks and starvation
 

@@ -74,6 +74,17 @@ namespace Armada.Core.Models
         public int? MaxShadowReplaysPerDay { get => _MaxShadowReplaysPerDay; set => _MaxShadowReplaysPerDay = CheckLimit(value, nameof(MaxShadowReplaysPerDay)); }
 
         /// <summary>
+        /// Most peers that are not removed (AG-4.20). Null is unlimited.
+        /// </summary>
+        public int? MaxPeers { get => _MaxPeers; set => _MaxPeers = CheckLimit(value, nameof(MaxPeers)); }
+
+        /// <summary>
+        /// Most A2A tasks the tenant accepts from all its peers together in one hour (AG-4.20). Null is unlimited; each peer's own
+        /// rate still applies.
+        /// </summary>
+        public int? MaxPeerTasksPerHour { get => _MaxPeerTasksPerHour; set => _MaxPeerTasksPerHour = CheckLimit(value, nameof(MaxPeerTasksPerHour)); }
+
+        /// <summary>
         /// Most missions assigned or in progress at once, or null for unlimited.
         /// </summary>
         public int? MaxConcurrentMissions { get => _MaxConcurrentMissions; set => _MaxConcurrentMissions = CheckLimit(value, nameof(MaxConcurrentMissions)); }
@@ -110,6 +121,8 @@ namespace Armada.Core.Models
         private int? _MaxEmployees = null;
         private int? _MaxExecutives = null;
         private int? _MaxShadowReplaysPerDay = null;
+        private int? _MaxPeers = null;
+        private int? _MaxPeerTasksPerHour = null;
         private int? _MaxConcurrentMissions = null;
         private int? _RetentionDays = null;
 

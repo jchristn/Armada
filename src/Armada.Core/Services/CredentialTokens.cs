@@ -20,6 +20,11 @@ namespace Armada.Core.Services
         public const string HarnessPrefix = "armada_harness_";
 
         /// <summary>
+        /// Start of every peer credential (AG-4.12).
+        /// </summary>
+        public const string PeerPrefix = "armada_peer_";
+
+        /// <summary>
         /// Create a random value.
         /// </summary>
         /// <param name="kind">Kind of credential.</param>
@@ -27,6 +32,15 @@ namespace Armada.Core.Services
         public static string Create(CredentialKindEnum kind)
         {
             return "armada_" + kind.ToString().ToLowerInvariant() + "_" + Random();
+        }
+
+        /// <summary>
+        /// Create the random credential of a peer (AG-4.12).
+        /// </summary>
+        /// <returns>The value.</returns>
+        public static string CreatePeer()
+        {
+            return PeerPrefix + Random();
         }
 
         /// <summary>

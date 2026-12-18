@@ -696,7 +696,8 @@ export type MissionAssignmentBlockerReason =
   | 'SliceOverlap'
   | 'NoCaptainInAllowedSet'
   | 'LoginSignedOut'
-  | 'AllowanceExhausted';
+  | 'AllowanceExhausted'
+  | 'RemoteUnavailable';
 
 export interface MissionAssignmentCaptainStatus {
   captainId: string;
@@ -6927,6 +6928,22 @@ export type AgentTaskKind = 'Objective' | 'Voyage' | 'Mission' | 'Question';
 export type AgentTaskCallerKind = 'Employee' | 'Person' | 'Peer';
 
 /** One request to an employee: a manager's assignment to a direct report, made with the MCP tool assign_work. */
+/** A key that signs a tenant's Agent Cards (AG-4.6). Only the public half is ever served. */
+export interface A2ASigningKey {
+  id: string;
+  tenantId: string;
+  algorithm: string;
+  /** The public key as a JSON Web Key. */
+  publicJwk: string;
+  secretId: string | null;
+  state: 'Active' | 'Previous' | 'Retired';
+  createdByUserId: string | null;
+  createdUtc: string;
+  retiredUtc: string | null;
+  /** Until when a Previous key still verifies a card. */
+  validUntilUtc: string | null;
+}
+
 export interface AgentTask {
   id: string;
   tenantId: string | null;
@@ -7773,3 +7790,119 @@ export interface HireRequestAnswer {
   hire?: HireRequest | null;
   reason?: string | null;
 }
+
+// ==================== Peers, remote employees and employees as MCP tools (AG-4.12 to AG-4.15) ====================
+
+export type A2APeerState = 'Active' | 'Suspended' | 'Removed';
+export type RemoteProtocol = 'A2A' | 'Mcp';
+export type RemoteAgentState = 'Draft' | 'Available' | 'CardChanged' | 'Unavailable';
+
+/** Another agent system that may send tasks to this Admiral's exposed employees. */
+export interface A2APeer {
+  id: string;
+  tenantId: string | null;
+  name: string;
+  description: string | null;
+  state: A2APeerState;
+  /** Employees (IDs) it may address; empty with no duties means none. */
+  employees: string[];
+  /** Duties it may ask for. */
+  duties: Duty[];
+  tasksPerHour: number;
+  tasksAtOnce: number;
+  tasksPerDay: number;
+  credentialPreview: string | null;
+  /** The vault secret (PeerCredential) that holds its credential; a new value rotates it. */
+  secretId: string;
+  createdByUserId: string | null;
+  lastSeenUtc: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+export interface A2APeerRequest {
+  name?: string | null;
+  description?: string | null;
+  employees?: string[] | null;
+  duties?: Duty[] | null;
+  tasksPerHour?: number | null;
+  tasksAtOnce?: number | null;
+  tasksPerDay?: number | null;
+  state?: A2APeerState | null;
+  reason?: string | null;
+}
+
+/** A registered peer and its credential, shown once. */
+export interface A2APeerRegistration { peer: A2APeer; credential: string }
+
+export interface A2APeerQuery extends PageParams {
+  state?: A2APeerState | null;
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+}
+
+/** The agent behind a remote employee. */
+export interface RemoteAgent {
+  employeeId: string;
+  tenantId: string | null;
+  protocol: RemoteProtocol;
+  endpoint: string;
+  mcpTool: string | null;
+  credentialSecretId: string | null;
+  state: RemoteAgentState;
+  cardJson: string | null;
+  cardETag: string | null;
+  cardSigned: boolean;
+  cardVerified: boolean;
+  cardNote: string | null;
+  pendingCardJson: string | null;
+  pendingCardVerified: boolean;
+  cardFetchedUtc: string | null;
+  cardRefreshUtc: string | null;
+  announcedByPeerId: string | null;
+  announcementExpiresUtc: string | null;
+  acceptedUtc: string | null;
+  lastError: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+export interface RemoteEmployee {
+  employee: Employee;
+  agent: RemoteAgent;
+  /** The changes of a refreshed card that waits for a person, one line each. */
+  cardChanges: string[];
+}
+
+export interface RemoteEmployeeRequest {
+  name?: string | null;
+  description?: string | null;
+  protocol: RemoteProtocol;
+  endpoint: string;
+  mcpTool?: string | null;
+  credentialSecretId?: string | null;
+  duties?: Duty[] | null;
+  parentEmployeeId?: string | null;
+  reason?: string | null;
+}
+
+export interface RemoteHireRequest { parentEmployeeId?: string | null; duties?: Duty[] | null; reason?: string | null }
+
+export interface RemoteAnnouncement { cardUrl: string; lifetimeSeconds?: number; duties?: Duty[] | null }
+
+export interface RemoteAnnouncementResult { employeeId: string; accepted: boolean; expiresUtc: string }
+
+/** An employee offered as a tool on the Admiral's MCP server. */
+export interface EmployeeTool {
+  employeeId: string;
+  tenantId: string | null;
+  toolName: string;
+  description: string | null;
+  createdByUserId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+export interface EmployeeToolRequest { toolName?: string | null; description?: string | null }
+
+export interface EmployeeToolWithdrawal { withdrawn: boolean }
