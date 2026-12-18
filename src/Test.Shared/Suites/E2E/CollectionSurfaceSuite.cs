@@ -42,6 +42,8 @@ namespace Test.Shared.Suites.E2E
         // single object, a summary, or a bounded read rather than a collection of stored rows.
         private static readonly Dictionary<string, string> _SingleObjectReads = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["GET /api/v1/guards"] = "The guards, a fixed catalog, and the limits a person set for the tenant or a team; there are few, and a person sets each",
+            ["GET /api/v1/guards/effective"] = "One row for each guard defined in code",
             ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/executives/templates"] = "Fixed catalog defined in code",
             ["GET /api/v1/credentials/{id}/reveal-scope"] = "The reveal scope of one token: at most RevealScopeRequest.MaxSecrets (100) secrets",

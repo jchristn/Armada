@@ -35,7 +35,14 @@ namespace Armada.Core.Services
                 GuardActionEnum.Refuse => "refused",
                 GuardActionEnum.FreezeLineage => "frozen",
                 GuardActionEnum.FreezeOrganization => "frozen",
+                GuardActionEnum.FreezeThread => "frozen",
+                GuardActionEnum.FreezeScope => "frozen",
                 GuardActionEnum.RequestApproval => "escalated",
+                GuardActionEnum.Escalate => "escalated",
+                GuardActionEnum.Skip => "skipped",
+                GuardActionEnum.Stop => "stopped",
+                GuardActionEnum.CloseThread => "stopped",
+                GuardActionEnum.ReturnOpen => "returned",
                 _ => TelemetryLabel.Other
             };
             _Trips.Add(1, new TagList { { "guard", TelemetryLabel.Of<GuardEnum>(trip.Guard) }, { "action", action } });

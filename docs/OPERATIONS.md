@@ -681,9 +681,8 @@ are set on the model profile, described in [REST_API.md](REST_API.md#model-profi
 A freeze holds work until a person releases it, and guards place freezes by themselves when agents keep causing more work.
 `armada freeze tenant --cancel --reason "..."` stops everything in the tenant now and holds the rest, also across a restart;
 `armada unfreeze <freeze>` lets it go. The Stop All buttons of the clients do the same. What a freeze does to each kind of
-work, who may place and release one, and the `guards.*` settings are in [FREEZES.md](FREEZES.md). The retune guards
-(`guards.retuneInterval`, `guards.retuneEvidence`, `guards.retuneOscillation`, `guards.shadowReplays`) are in
-[RETUNING.md](RETUNING.md#guards).
+work, and who may place and release one, is in [FREEZES.md](FREEZES.md). Every guard, its limit and how to change it is in
+[GUARDS.md](GUARDS.md).
 
 ## Hiring
 

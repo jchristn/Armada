@@ -402,6 +402,7 @@ namespace Armada.Core.Database.Postgresql
             EmployeeTemplates = new EmployeeTemplateMethods(new PostgresqlBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new PostgresqlBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new PostgresqlBlackBoxSqlDialect(this));
+            GuardLimits = new GuardLimitMethods(new PostgresqlBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new PostgresqlBlackBoxSqlDialect(this));
             RetuneTrials = new RetuneTrialMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeLocks = new EmployeeLockMethods(new PostgresqlBlackBoxSqlDialect(this));

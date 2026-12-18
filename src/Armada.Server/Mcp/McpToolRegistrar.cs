@@ -185,15 +185,16 @@ namespace Armada.Server.Mcp
 
             consults ??= new ConsultService(database, guardContext, agentTasks, logging ?? new SyslogLogging.LoggingModule());
             agentMessages ??= new AgentMessageService(database, guardContext, logging ?? new SyslogLogging.LoggingModule());
-            escalations ??= new ManagerEscalationService(database, null, logging ?? new SyslogLogging.LoggingModule());
-            disputes ??= new DisputeService(database, logging ?? new SyslogLogging.LoggingModule());
+            escalations ??= new ManagerEscalationService(database, null, guardContext.Guard, logging ?? new SyslogLogging.LoggingModule());
+            disputes ??= new DisputeService(database, guardContext.Guard, logging ?? new SyslogLogging.LoggingModule());
             authorityGrants ??= new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
             Armada.Core.Services.Hiring.EmployeeTemplateService employeeTemplates = new Armada.Core.Services.Hiring.EmployeeTemplateService(database);
             Armada.Core.Services.Hiring.HiringService hiring = HiringFor(database, employees, authorityGrants, guardContext.Guard, webSocketHub, askActions);
             treeOperations ??= new TreeOperationService(database, employees, settings);
-            trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings());
-            retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials };
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, consults, agentMessages, escalations, disputes);
+            trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings()) { Guard = guardContext.Guard };
+            retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials, Guard = guardContext.Guard };
+            GuardService guards = new GuardService(database, settings ?? new ArmadaSettings(), guardContext);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, consults, agentMessages, escalations, disputes, guards);
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
@@ -208,6 +209,7 @@ namespace Armada.Server.Mcp
             McpFreezeTools.Register(register, freezes);
             McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database));
             McpLineageTools.Register(register, lineages);
+            McpGuardTools.Register(register, guards);
             McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants), askActions?.Decisions);
             McpOrganizationTools.Register(register,
                 manifests ?? new Armada.Core.Services.Organization.OrganizationManifestService(database, employees, authorityGrants, new Armada.Core.Services.Authority.AuthorityService(database), treeOperations),

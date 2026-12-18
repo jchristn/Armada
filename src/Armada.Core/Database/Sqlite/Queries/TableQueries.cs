@@ -2918,7 +2918,9 @@ namespace Armada.Core.Database.Sqlite.Queries
                 Armada.Core.Database.AgentMessagesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
                 Armada.Core.Database.EscalationsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
                 Armada.Core.Database.DisputesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
-                Armada.Core.Database.MissionWaitsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite)
+                Armada.Core.Database.MissionWaitsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
+                Armada.Core.Database.GuardLimitsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
+                Armada.Core.Database.GuardEventChainSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite)
 
             };
         }

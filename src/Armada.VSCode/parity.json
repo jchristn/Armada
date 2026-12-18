@@ -1249,6 +1249,14 @@
     },
     {
       "kind": "api",
+      "key": "clearGuardLimit",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearProxySessionInstance",
       "status": "not-applicable",
       "surface": "",
@@ -2337,6 +2345,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateGuardEvents",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateHarbors",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2945,6 +2961,14 @@
     },
     {
       "kind": "api",
+      "key": "getEffectiveGuards",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployee",
       "status": "implemented",
       "surface": "command:armada.employee.open",
@@ -3118,6 +3142,14 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Reliability (1.5.0): dashboard Reliability, Battery Runs and mission pages in editor tabs"
+    },
+    {
+      "kind": "api",
+      "key": "getGuards",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -5265,6 +5297,14 @@
     },
     {
       "kind": "api",
+      "key": "setGuardLimit",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setOfficeMember",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5302,6 +5342,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Vessel Health"
+    },
+    {
+      "kind": "api",
+      "key": "settleFreeze",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",

@@ -149,6 +149,9 @@ namespace Test.Shared.Suites.Services
             AssertEqual("Guard RunsPerDay tripped", frozen.Detail);
             AuthContext member = AuthorityFixture.AsPerson(rig.Fx.Employees.UserA);
             AssertEqual(0, (await ItemsAsync(rig, member)).Count);
+            Employee vp = (await rig.Db.Employees.ReadAsync(rig.Fx.Vp.Id))!;
+            vp.HasOffice = true;
+            await rig.Db.Employees.UpdateAsync(vp, null, null);
             await rig.Db.OfficeMembers.SetAsync(new OfficeMember { TenantId = EmployeeFixture.TenantA, EmployeeId = rig.Fx.Vp.Id, UserId = member.UserId!, CanApprove = true });
             AssertEqual(2, (await ItemsAsync(rig, member)).Count, "an approver of the office");
             InboxAnswerResult<InboxAnswer> result = await Answers(rig).AnswerAsync(rig.Fx.Admin, work.Id, new InboxAnswerRequest { Option = "release", Reason = "Checked" }, AttentionSignals.Read(_ => null, null));

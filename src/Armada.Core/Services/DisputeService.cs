@@ -31,11 +31,6 @@ namespace Armada.Core.Services
         public IManagementTurns? Turns { get; set; } = null;
 
         /// <summary>
-        /// Service time, which the guard settings give.
-        /// </summary>
-        public IEscalationLimits Limits { get; set; } = new DefaultEscalationLimits();
-
-        /// <summary>
         /// Carries a decision out on the finding. Null until the findings service registers itself.
         /// </summary>
         public IDisputeOutcomes? Outcomes { get; set; } = null;
@@ -58,6 +53,7 @@ namespace Armada.Core.Services
         private const int _MaxSweep = 500;
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
+        private readonly LoopGuard _Guard;
         private readonly Func<DateTime> _UtcNow;
         private readonly ManagerLine _Line;
 
@@ -69,13 +65,15 @@ namespace Armada.Core.Services
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database driver.</param>
+        /// <param name="guard">The guards: service time.</param>
         /// <param name="logging">Logging.</param>
         /// <param name="utcNow">The time, which a test moves; null for the clock.</param>
-        /// <exception cref="ArgumentNullException">Thrown when database or logging is null.</exception>
-        public DisputeService(DatabaseDriver database, LoggingModule logging, Func<DateTime>? utcNow = null)
+        /// <exception cref="ArgumentNullException">Thrown when database, guard or logging is null.</exception>
+        public DisputeService(DatabaseDriver database, LoopGuard guard, LoggingModule logging, Func<DateTime>? utcNow = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _Guard = guard ?? throw new ArgumentNullException(nameof(guard));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
             _Line = new ManagerLine(database);
         }
@@ -293,11 +291,10 @@ namespace Armada.Core.Services
                 try
                 {
                     Employee? holder = await _Database.Employees.ReadAsync(dispute.HolderEmployeeId, token).ConfigureAwait(false);
-                    TimeSpan limit = Limits.ServiceTime(dispute.TenantId, dispute.HolderEmployeeId);
-                    bool late = limit > TimeSpan.Zero && _UtcNow() - dispute.HeldSinceUtc >= limit;
-                    if (!late && ManagerLine.CanHold(holder)) continue;
+                    GuardEvent? late = await _Guard.TestServiceTimeAsync(dispute.TenantId, dispute.HolderEmployeeId, dispute.LineageId, dispute.Id, (long)(_UtcNow() - dispute.HeldSinceUtc).TotalMinutes, token).ConfigureAwait(false);
+                    if (late == null && ManagerLine.CanHold(holder)) continue;
                     Employee? next = await _Line.AboveAsync(dispute.TenantId, dispute.HolderEmployeeId, token).ConfigureAwait(false);
-                    string why = (holder?.Name ?? "The manager") + (late ? " did not decide within " + (int)limit.TotalMinutes + " minutes." : " takes no work any more.");
+                    string why = (holder?.Name ?? "The manager") + (late != null ? " did not decide within " + late.Limit + " minutes." : " takes no work any more.");
                     if (!await MoveUpAsync(dispute, next, why, token).ConfigureAwait(false)) continue;
                     EscalationTelemetry.CountDispute(nameof(EscalationStepEnum.TimedOut));
                     moved++;

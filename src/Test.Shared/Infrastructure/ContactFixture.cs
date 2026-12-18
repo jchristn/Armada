@@ -87,6 +87,7 @@ namespace Test.Shared.Infrastructure
             _Tasks = new AgentTaskService(fx.Db, fx.Authority, Lineages, admiral, Logging) { Turns = Turns };
             Consults = NewConsults(null);
             Messages = new AgentMessageService(fx.Db, Lineages, Logging) { Turns = Turns };
+            Lineages.Guard.Threads = Messages;
         }
 
         /// <summary>

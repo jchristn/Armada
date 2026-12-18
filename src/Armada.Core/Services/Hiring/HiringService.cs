@@ -13,6 +13,7 @@ namespace Armada.Core.Services.Hiring
     using Armada.Core.Models;
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Authority;
+    using Armada.Core.Settings;
 
     /// <summary>
     /// Hiring (AG-3.1). A person hires as with create_employee, and may grant the hire authority as with a grant. An employee
@@ -363,8 +364,9 @@ namespace Armada.Core.Services.Hiring
 
             plan.Note = await NoteAsync(caller, plan.Hirer, request.Reason, token).ConfigureAwait(false);
             plan.Facts = await CountAsync(tenantId, caller, plan, token).ConfigureAwait(false);
-            plan.Guards = _Guard.DescribeHire(plan.Facts);
-            plan.Trip = _Guard.EvaluateHire(plan.Facts);
+            GuardSettings limits = await _Guard.Policy.EffectiveAsync(tenantId, managerId, null, token).ConfigureAwait(false);
+            plan.Guards = LoopGuard.DescribeHire(plan.Facts, limits);
+            plan.Trip = _Guard.EvaluateHire(plan.Facts, limits);
             return plan;
         }
 

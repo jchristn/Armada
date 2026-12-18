@@ -218,7 +218,7 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
 | `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
-| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped. `delegation_depth` is an assignment nested deeper than `Guards.DelegationDepth` allows |
+| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped, one label per guard of [Guards](GUARDS.md#the-guards) in snake case. `action` is what the guard did: `refused`, `frozen`, `escalated` (to a manager or a person), `skipped`, `stopped` or `returned` |
 | `armada_assignments_total` | counter | `outcome` | Work a manager assigned with `assign_work`. `outcome` is `accepted` or `refused` when it is assigned, and `completed` or `failed` when its task ends |
 | `armada_consults_total` | counter | `outcome` | Questions an employee asked another. `outcome` is `answered` (inside the call), `ticketed` (answered later), `timed_out`, `refused` or `failed` |
 | `armada_consults_duration_seconds` | histogram | `outcome` | Time from a question to its answer, or to the end of a consult without one |
@@ -259,7 +259,8 @@ label. Search for it as structured metadata:
 ### Alert rules
 
 The stack loads `docker/armada/observability/prometheus-rules.yml`. Its first rule, `ArmadaLineageFrozen`, fires when a lineage has
-been frozen for more than an hour, by a guard or by a person. Prometheus lists alerts at http://127.0.0.1:9090/alerts. The stack has no
+been frozen for more than an hour, by a guard or by a person. `ArmadaGuardTripsHigh` fires when guards tripped more than 20 times
+in the last hour, for ten minutes: agents go in circles, or a limit is too low. Prometheus lists alerts at http://127.0.0.1:9090/alerts. The stack has no
 Alertmanager, so nobody is notified until you add yours to `prometheus.yml`.
 
 ## Docker stack

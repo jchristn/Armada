@@ -60,19 +60,21 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public async Task<bool> CloseThreadAsync(string id, string reason, CancellationToken token = default)
+        public Task<bool> CloseThreadAsync(string id, string reason, CancellationToken token = default)
         {
-            int changed = 0;
-            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
-            {
-                changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE message_threads SET state = 'Closed', closed_reason = @reason, last_update_utc = @now WHERE id = @id AND state = 'Open';", cmd =>
-                {
-                    _Sql.Add(cmd, "@id", id);
-                    _Sql.Add(cmd, "@reason", reason);
-                    _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
-                }, token).ConfigureAwait(false);
-            }, token).ConfigureAwait(false);
-            return changed == 1;
+            return MoveThreadAsync(id, "state <> 'Closed'", MessageThreadStateEnum.Closed, reason, token);
+        }
+
+        /// <inheritdoc />
+        public Task<bool> FreezeThreadAsync(string id, string reason, CancellationToken token = default)
+        {
+            return MoveThreadAsync(id, "state = 'Open'", MessageThreadStateEnum.Frozen, reason, token);
+        }
+
+        /// <inheritdoc />
+        public Task<bool> ReleaseThreadAsync(string id, CancellationToken token = default)
+        {
+            return MoveThreadAsync(id, "state = 'Frozen'", MessageThreadStateEnum.Open, null, token);
         }
 
         /// <inheritdoc />
@@ -380,6 +382,22 @@ namespace Armada.Core.Database
                 InboxItemId = BlackBoxSqlDialect.ReadString(reader["inbox_item_id"]),
                 DeliveredUtc = _Sql.ReadDate(reader["delivered_utc"])
             };
+        }
+
+        private async Task<bool> MoveThreadAsync(string id, string from, MessageThreadStateEnum to, string? reason, CancellationToken token)
+        {
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE message_threads SET state = @state, closed_reason = @reason, last_update_utc = @now WHERE id = @id AND " + from + ";", cmd =>
+                {
+                    _Sql.Add(cmd, "@id", id);
+                    _Sql.Add(cmd, "@state", to.ToString());
+                    _Sql.Add(cmd, "@reason", reason);
+                    _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return changed == 1;
         }
     }
 }

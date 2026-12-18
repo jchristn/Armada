@@ -2395,6 +2395,46 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/guards",
+   "summary": "Get the guards",
+   "tag": "Guards",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/guards",
+   "summary": "Set a guard's limit",
+   "tag": "Guards",
+   "requestType": "GuardSetRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/guards/effective",
+   "summary": "Explain the guards in force",
+   "tag": "Guards",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/guards/events/enumerate",
+   "summary": "Enumerate guard trips",
+   "tag": "Guards",
+   "requestType": "GuardEventEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/guards/{setting}",
+   "summary": "Remove a guard's limit",
+   "tag": "Guards",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/handoff-artifacts/{id}",
    "summary": "Get a handoff artifact",
    "tag": "HandoffArtifacts",

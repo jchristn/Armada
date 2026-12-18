@@ -45,7 +45,7 @@ sends `task.changed` on the WebSocket with `id`, `kind`, `state`, `employeeId`, 
 
 Depth counts assignments inside assignments: a manager working on a task of depth 2 that assigns more work makes a task of
 depth 3. The setting is `guards.delegationDepth` with `enabled` and `limit`, like the other guards in
-[FREEZES.md](FREEZES.md).
+[GUARDS.md](GUARDS.md).
 
 ## Management turns
 

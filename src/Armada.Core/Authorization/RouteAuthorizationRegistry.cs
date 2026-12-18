@@ -441,6 +441,12 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/freezes/enumerate", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/freezes/{id}", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/freezes/{id}/release", "Freeze", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            // GuardRoutes (AG-7.10): GuardService lets a signed-in person change a limit, for the tenant or a team.
+            Add("GET", "/api/v1/guards", "Guard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/guards", "Guard", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/guards/{setting}", "Guard", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/guards/effective", "Guard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/guards/events/enumerate", "Guard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             // Hiring (AG-3.1): a person hires as with create employee; approving a hire request runs it as the approver.
             Add("POST", "/api/v1/employees/hire", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/hire/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

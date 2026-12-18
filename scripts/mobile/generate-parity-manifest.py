@@ -52,7 +52,7 @@ AREA_WORKSTREAMS = {
     "Objectives": "W3.3", "Planning Sessions": "W3.3",
     "Deployments": "W4.1", "Environments": "W4.1", "Releases": "W4.1", "Incidents": "W4.1", "Runbooks": "W4.1",
     "Check Runs": "W4.1",
-    "Lineages and freezes (2.0.0)": "AG-2.40", "Agent audit (2.0.0)": "AG-2.40", "Account notices (2.0.0)": "W4.4", "Employees and the organization (2.0.0)": "AG-1.30", "Pipelines": "W4.2", "Prompt Templates": "W4.2", "Playbooks": "W4.2", "Skills directory": "W4.2",
+    "Lineages and freezes (2.0.0)": "AG-2.40", "Guards (2.0.0)": "AG-7.33", "Agent audit (2.0.0)": "AG-2.40", "Account notices (2.0.0)": "W4.4", "Employees and the organization (2.0.0)": "AG-1.30", "Pipelines": "W4.2", "Prompt Templates": "W4.2", "Playbooks": "W4.2", "Skills directory": "W4.2",
     "Memories": "W4.2", "Workflow Profiles": "W4.2", "Project profiles": "W4.2", "Harbors (host runners)": "W4.2",
     "Model endpoints (embedding/inference)": "W4.2",
     "Request History": "W4.3", "History": "W4.3", "Background jobs": "W4.3",

@@ -14,6 +14,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using SyslogLogging;
 
     /// <summary>
     /// Trials and shadow runs of draft revisions (AG-3.7). A trial gives the revision a share of the employee's real
@@ -53,6 +54,11 @@ namespace Armada.Core.Services
         /// </summary>
         public const int MinimumRuns = 5;
 
+        /// <summary>
+        /// The guards. The Admiral sets its own, which tells clients of a trip; without it the service keeps one of its own.
+        /// </summary>
+        public LoopGuard Guard { get; set; }
+
         #endregion
 
         #region Private-Members
@@ -87,6 +93,9 @@ namespace Armada.Core.Services
             _Employees = employees ?? throw new ArgumentNullException(nameof(employees));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
+            LoggingModule quiet = new LoggingModule();
+            quiet.Settings.EnableConsole = false;
+            Guard = new LoopGuard(database, settings, quiet, new FreezeRegistry(database, quiet), _UtcNow);
         }
 
         #endregion
@@ -130,7 +139,7 @@ namespace Armada.Core.Services
             }
 
             List<Mission> sources = await SourcesAsync(employee, options, refusals, token).ConfigureAwait(false);
-            GuardLimitSettings cap = _Settings.Guards.ShadowReplays;
+            GuardLimitSettings cap = (await Guard.Policy.EffectiveAsync(employee.TenantId, employee.Id, null, token).ConfigureAwait(false)).ShadowReplays;
             if (cap.Enabled && sources.Count > cap.Limit)
                 refusals.Add(Refusal(GuardTrippedException.ErrorCode, "A shadow run replays at most " + cap.Limit + " missions and this one asks for " + sources.Count + "."));
             await CheckRuntimesAsync(employee, refusals, token).ConfigureAwait(false);
@@ -628,14 +637,13 @@ namespace Armada.Core.Services
             OrganizationRefusal? guard = refusals.FirstOrDefault(r => r.Code == GuardTrippedException.ErrorCode);
             if (guard != null)
             {
-                GuardLimitSettings cap = _Settings.Guards.ShadowReplays;
+                GuardLimitSettings cap = (await Guard.Policy.EffectiveAsync(employee.TenantId, employee.Id, null, token).ConfigureAwait(false)).ShadowReplays;
                 GuardEvent trip = new GuardEvent
                 {
                     TenantId = employee.TenantId, Guard = GuardEnum.ShadowReplays, Action = GuardDecisionTable.For(GuardEnum.ShadowReplays).Action, EmployeeId = employee.Id,
                     Limit = cap.Limit, Used = options.MissionIds?.Count ?? options.ReplayCount ?? 0, Detail = guard.Message, CreatedUtc = _UtcNow()
                 };
-                await _Database.GuardEvents.CreateAsync(trip, token).ConfigureAwait(false);
-                LineageTelemetry.Tripped(trip);
+                await Guard.RecordAsync(trip, token).ConfigureAwait(false);
                 throw new GuardTrippedException(trip);
             }
 

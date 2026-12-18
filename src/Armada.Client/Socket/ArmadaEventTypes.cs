@@ -72,6 +72,10 @@ namespace Armada.Client.Socket
         /// with it. One of the server reaches only the global administrators.</summary>
         public const string FreezeChanged = "freeze.changed";
 
+        /// <summary>guard.tripped: a guard tripped (id, guard, action, lineageId, employeeId, freezeId, limit, used). Read the
+        /// guard events for the reason and the acts that led to it.</summary>
+        public const string GuardTripped = "guard.tripped";
+
         /// <summary>login.renewal_failed: a runtime login's idle sign-in renewal failed twice in a row (an
         /// <see cref="Armada.Core.Models.ArmadaEvent"/>).</summary>
         public const string LoginRenewalFailed = "login.renewal_failed";

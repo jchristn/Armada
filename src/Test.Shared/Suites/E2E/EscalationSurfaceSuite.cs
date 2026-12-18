@@ -89,7 +89,7 @@ namespace Test.Shared.Suites.E2E
             {
                 LoggingModule logging = new LoggingModule();
                 logging.Settings.EnableConsole = false;
-                await new DisputeService(db, logging).OpenAsync(new DisputeOpening
+                await new DisputeService(db, new LineageContext(db, fx.Settings, logging).Guard, logging).OpenAsync(new DisputeOpening
                 {
                     FindingId = id, TenantId = owner.TenantId, UserId = owner.UserId, Subject = "No test",
                     Author = new DisputePosition { Text = "There is none." }, Addressee = new DisputePosition { Text = "It is covered." }

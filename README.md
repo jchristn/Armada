@@ -523,7 +523,7 @@ Armada:   Mission "Add request logging" landed on main.
 Armada:   "Rate limiting" finished: 1 of 1 missions landed.
 ```
 
-Executives, their offices and settings are in [docs/EXECUTIVES.md](docs/EXECUTIVES.md), what they may do without asking in [docs/AUTHORITY.md](docs/AUTHORITY.md), and how to stop them in [docs/FREEZES.md](docs/FREEZES.md); TUI keys are in [docs/TUI.md](docs/TUI.md#executives).
+Executives, their offices and settings are in [docs/EXECUTIVES.md](docs/EXECUTIVES.md), what they may do without asking in [docs/AUTHORITY.md](docs/AUTHORITY.md), how to stop them in [docs/FREEZES.md](docs/FREEZES.md), and the limits that stop them by themselves in [docs/GUARDS.md](docs/GUARDS.md); TUI keys are in [docs/TUI.md](docs/TUI.md#executives).
 
 ---
 
@@ -1360,7 +1360,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Topic | Read |
 |-------|------|
 | First steps | [GETTING_STARTED.md](GETTING_STARTED.md), [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md) |
-| Executives, authority and approvals | [docs/EXECUTIVES.md](docs/EXECUTIVES.md), [docs/AUTHORITY.md](docs/AUTHORITY.md), [docs/FREEZES.md](docs/FREEZES.md), [docs/LINEAGE.md](docs/LINEAGE.md) |
+| Executives, authority and approvals | [docs/EXECUTIVES.md](docs/EXECUTIVES.md), [docs/AUTHORITY.md](docs/AUTHORITY.md), [docs/FREEZES.md](docs/FREEZES.md), [docs/GUARDS.md](docs/GUARDS.md), [docs/LINEAGE.md](docs/LINEAGE.md) |
 | Open models in mixed pipelines | [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md), [docs/MODEL_GUIDANCE.md](docs/MODEL_GUIDANCE.md), [docs/MODEL_HETEROGENEITY.md](docs/MODEL_HETEROGENEITY.md) |
 | Runtimes and captains | [docs/CAPTAINS.md](docs/CAPTAINS.md), [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md), [docs/SCHEDULING.md](docs/SCHEDULING.md) |
 | Pipelines and employees | [docs/PIPELINES.md](docs/PIPELINES.md), [docs/EMPLOYEES.md](docs/EMPLOYEES.md), [docs/EMPLOYEES_GUIDE.md](docs/EMPLOYEES_GUIDE.md), [docs/DUTIES.md](docs/DUTIES.md) |

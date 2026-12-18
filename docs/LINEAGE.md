@@ -5,7 +5,7 @@ of three missions, one of them fails and is reworked, and the executive reports 
 When you want to know why something took four hours and nineteen missions, you open that one lineage.
 
 With this page you can find the lineage of a piece of work, read what it caused, freeze or close it, and understand the
-hop and depth numbers on missions. Lineages are also what the [guards](FREEZES.md#guards) count and what a lineage
+hop and depth numbers on missions. Lineages are also what the [guards](GUARDS.md) count and what a lineage
 [freeze](FREEZES.md) holds.
 
 ## Where a lineage starts

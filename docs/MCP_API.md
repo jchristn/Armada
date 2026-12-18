@@ -985,6 +985,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `merge_queue` | `status` (Queued/Testing/Passed/Failed/Landed/Cancelled), `createdAfter`, `createdBefore` |
 | `harbors` | `createdAfter`, `createdBefore`, `order`. Counted and paged in the database within the caller's tenant, newest first, ties by id. |
 | `freezes` | `status` (Active/Released), `scope`, `scopeId`, `placedBy` (Person/Manager/Guard), `createdAfter`, `createdBefore`, `order`. Active rows carry `HeldCount` and `RunningCount` |
+| `guard_events` | `guard`, `employeeId`, `lineageId`, `createdAfter`, `createdBefore`, `order`. Each row has its `Chain` |
 | `lineages` | `status` (Open/Frozen/Closed), `rootKind`, `rootEmployeeId`, `rootLineageId`, `createdAfter`, `createdBefore`, `order`. A person sees the lineages that run for them |
 | `employees` | `status` (Active/Frozen/Retired), `duty`, `parentEmployeeId` (direct reports), `createdAfter`, `createdBefore`, `order`. The caller's scope applies in the database before counting. |
 | `employee_revisions` | `employeeId` (required), `createdAfter`, `createdBefore`, `order`. Newest first. `NotFound` for an employee outside the caller's scope. |
@@ -1356,7 +1357,7 @@ Delete a memory that has become stale or is no longer relevant. Args: `memoryId`
 ## Freezes and Lineages
 
 Added in 2.0.0. `freeze` with `cancel` takes the place of `stop_all`. The rules are in
-[REST_API.md](REST_API.md#freezes) and [OPERATIONS.md](OPERATIONS.md#freezes-and-guards).
+[FREEZES.md](FREEZES.md) and [GUARDS.md](GUARDS.md).
 
 ### freeze
 
@@ -1384,11 +1385,24 @@ Changes nothing.
 |---|---|---|---|
 | `freezeId` | string | Yes | Freeze ID (`frz_` prefix) |
 | `reason` | string | No | Why |
+| `action` | string | No | `Release` (default) or `CloseLineage`. For a guard's freeze, which only a signed-in person settles |
+| `limit` | integer | No | A higher limit for the lineage. For a guard's freeze, which only a signed-in person settles |
 
 Releases a freeze, and the work it held starts again. It takes an approver of the frozen scope: the owner of its executive,
 a member of its office who may approve, or a tenant admin; a global admin for a freeze of the server. Anyone else gets
 `Forbidden` with a message that names the executive whose approvers may. A run or an Ask captain gets `Code` `PersonOnly`,
 and so does every token for a freeze that a guard placed, since MCP takes no session.
+
+### explain_guard
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `guard` | string | No | One guard, for example `HopLimit`: the `Guard` of a `GuardTripped` refusal. None for all |
+| `employeeId` | string | No | Employee, by ID or name. A run that names neither an employee nor a lineage asks about itself |
+| `lineageId` | string | No | Lineage ID (`lin_` prefix) |
+
+Returns, for each guard, the limits that apply, where each comes from, how much is used, what the guard does and what to do
+instead. Changing a limit and releasing a guard's freeze have no tool: both are a person's acts.
 
 ### get_lineage
 

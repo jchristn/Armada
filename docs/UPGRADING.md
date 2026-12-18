@@ -333,8 +333,8 @@ armada unfreeze frz_...
 ```
 
 The loop guards place freezes too: 200 turns and missions under one request, or 2,000 a day in one organization. A
-person's own direct dispatch does not count. Raise or turn off a guard under `guards` in `settings.json`. See
-[FREEZES.md](FREEZES.md).
+person's own direct dispatch does not count. Change a limit with `armada guard set`, or for the
+whole server under `guards` in `settings.json`. See [GUARDS.md](GUARDS.md).
 
 #### Text the server writes
 

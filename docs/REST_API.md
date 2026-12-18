@@ -102,6 +102,7 @@ camelizes REST responses.
   - [Backup and Restore](#backup-and-restore)
   - [Workspace](#workspace)
   - [Freezes](#freezes)
+  - [Guards](#guards)
   - [Hiring](#hiring)
   - [Employee templates](#employee-templates)
   - [Lineages](#lineages)
@@ -449,6 +450,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/playbooks`, `/api/v1/playbooks/{id}` | GET | Authenticated | Category B (`scope`). Reads return tenant-wide + own. |
 | `/api/v1/playbooks` (POST), `/api/v1/playbooks/{id}` (PUT/DELETE) | POST/PUT/DELETE | TenantAdmin | Writes require a tenant admin |
 | `/api/v1/prompt-templates` | ALL | Authenticated | Category B (`scope`). Reads return tenant-wide + own; edits/deletes/reset gated by ownership. Tenant-wide requires a tenant admin. |
+| `/api/v1/guards` | ALL | Authenticated | Everyone in the tenant reads. A limit for the tenant takes a tenant admin, one for a team an approver of that executive, and both a signed-in person ([Guards](#guards)) |
 | `/api/v1/freezes` | ALL | Authenticated | The service decides who may place and who may release one ([Freezes](#freezes)) |
 | `/api/v1/lineages` | ALL | Authenticated | A person sees the lineages that run for them, an admin those of the tenant |
 | `/api/v1/employees` | ALL | Authenticated | Reads return tenant-wide employees and the caller's own. A caller who is no admin creates, changes and retires only its own user-specific employees (`403` on a tenant-wide one). An employee the caller may not see is `404` |
@@ -9571,8 +9573,8 @@ curl -X POST http://localhost:7890/api/v1/prompt-templates/employee.worker/reset
 ### Freezes
 
 A freeze (`frz_` prefix, 2.0.0) holds work until a person releases it. It is stored, so it holds across a restart. It takes
-the place of `POST /api/v1/captains/stop-all`. How to use one, and the guards that place them, is in
-[FREEZES.md](FREEZES.md).
+the place of `POST /api/v1/captains/stop-all`. How to use one is in [FREEZES.md](FREEZES.md), and the guards that place them
+are in [GUARDS.md](GUARDS.md).
 
 | Method | Route | Purpose |
 |---|---|---|
@@ -9580,7 +9582,7 @@ the place of `POST /api/v1/captains/stop-all`. How to use one, and the guards th
 | POST | `/api/v1/freezes/preview` | What it would hold and stop. `FreezeRequest`; `200` with a `FreezePreview`. Changes nothing |
 | POST | `/api/v1/freezes/enumerate` | One page. `FreezeEnumerateRequest`; an active freeze carries `HeldCount` and `RunningCount` |
 | GET | `/api/v1/freezes/{id}` | The freeze with the work it holds (`FreezeDetail`) |
-| POST | `/api/v1/freezes/{id}/release` | Release it. Optional `FreezeReleaseRequest` (`Reason`); `200` with the `Freeze` |
+| POST | `/api/v1/freezes/{id}/release` | Release it. Optional `FreezeReleaseRequest`; `200` with the `Freeze` |
 
 **`FreezeRequest`:**
 
@@ -9591,6 +9593,14 @@ the place of `POST /api/v1/captains/stop-all`. How to use one, and the guards th
 | `TenantId` | Another tenant, with scope `Tenant`. Global admins only |
 | `Reason` | Required, except for a preview. Everyone the freeze holds sees it |
 | `Cancel` | `true` also stops what runs now |
+
+**`FreezeReleaseRequest`:**
+
+| Field | Description |
+|---|---|
+| `Reason` | Why, shown with the freeze |
+| `Action` | `Release` (the default) or `CloseLineage`, which cancels the work left in a lineage that a guard froze and closes it |
+| `Limit` | For a lineage that a guard froze: the new limit for that lineage only. `400` with the lowest that works when it is too low |
 
 What a freeze does to the work in its scope:
 
@@ -9619,6 +9629,55 @@ server.
 
 Refusals put a `HoldErrorDetail` in `Data`: `Code` (`Frozen`, `GuardTripped` or `PersonOnly`), and `FreezeId`, or `Guard`
 with its `Limit` and `Used`.
+
+---
+
+### Guards
+
+A guard counts what agents cause and stops what passes a limit (2.0.0). The guards, their limits and which limit applies are in
+[GUARDS.md](GUARDS.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/v1/guards` | `GuardTable`: `Server` (the limits of the server), `Set` (what was set in the tenant) and `StricterOnly` |
+| PUT | `/api/v1/guards` | Set a limit. `GuardSetRequest`; `200` with the `GuardLimit`. Takes a signed-in person |
+| DELETE | `/api/v1/guards/{setting}` | Remove a set limit, with `?employeeId=` for a team's; `200` with the `GuardLimitInForce` that applies now, `404` when none was set. Takes a signed-in person |
+| GET | `/api/v1/guards/effective` | `GuardsInForce`: the limits that apply, where each comes from, what is used and what the guard does. `?guard=`, `?employeeId=` (ID or name) and `?lineageId=` narrow it |
+| POST | `/api/v1/guards/events/enumerate` | One page of trips, newest first. `GuardEventEnumerateRequest` (`Guard`, `EmployeeId`, `LineageId`, `RootLineageId`, `FreezeId`) |
+
+**`GuardSetRequest`:**
+
+| Field | Description |
+|---|---|
+| `Setting` | Required. The name of the limit, for example `lineageWork` |
+| `Limit` | The new limit, at least 1. Left out, the limit stays and only `Enabled` changes |
+| `Enabled` | `false` switches the guard off. Not for a team |
+| `EmployeeId` | An executive, for its team. None for the tenant |
+
+Every token is refused with `403` `PersonOnly` on the two changes, and a session that gave no password lately with
+`ElevationRequired`. A team's limit, and on a hosted server a tenant's, may only
+be stricter than the one above it; anything looser answers `400`.
+
+```bash
+curl "http://localhost:7890/api/v1/guards/effective?guard=LineageWork&lineageId=lin_abc123"
+```
+
+```json
+{
+  "LineageId": "lin_abc123",
+  "Guards": [
+    {
+      "Guard": "LineageWork",
+      "Action": "FreezeLineage",
+      "Limits": [ { "Setting": "lineageWork", "Enabled": true, "Limit": 200, "Source": "Server", "Used": 41 } ]
+    }
+  ]
+}
+```
+
+**`GuardEvent`:** `Guard`, `Action`, `Limit`, `Used`, `Detail`, the lineage and its root, `EmployeeId`, `OtherEmployeeId` and
+`Subject` for a pair of employees, `FreezeId` when it froze something, and `Chain`: the lineages from the root to the one that
+tripped, then the newest turns and missions in it, at most 25.
 
 ---
 

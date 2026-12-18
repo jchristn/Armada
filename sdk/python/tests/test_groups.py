@@ -31,6 +31,7 @@ from armada_client.api.employees import (
 )
 from armada_client.api.executives import post_executives_enumerate
 from armada_client.api.fleets import delete_fleets_by_id, post_fleets
+from armada_client.api.guards import delete_guards_by_setting, get_guards, get_guards_effective, put_guards
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
 from armada_client.api.hiring import post_employees_hire_preview
 from armada_client.api.messages import get_message_threads_by_id, post_messages
@@ -66,6 +67,9 @@ from armada_client.models import (
     EnumerationQuery,
     Fleet,
     FleetInput,
+    GuardEnum,
+    GuardLimitScopeEnum,
+    GuardSetRequest,
     HireOutcomeEnum,
     HireRequestInput,
     ManifestApplyRequest,
@@ -311,6 +315,18 @@ def test_hiring(client: ArmadaClient) -> None:
     )
     assert preview.outcome == HireOutcomeEnum.HIRED
     assert preview.employee.name == "SDK Tester"
+
+
+def test_guards(client: ArmadaClient) -> None:
+    client.elevate(PASSWORD)
+    stored = put_guards.sync(client=client, body=GuardSetRequest(setting="lineageWork", limit=150))
+    assert (stored.scope, stored.limit) == (GuardLimitScopeEnum.TENANT, 150)
+    assert [limit.setting for limit in get_guards.sync(client=client).set_] == ["lineageWork"]
+    answer = get_guards_effective.sync(client=client, guard="LineageWork")
+    assert answer.guards[0].guard == GuardEnum.LINEAGE_WORK
+    assert answer.guards[0].limits[0].limit == 150
+    client.elevate(PASSWORD)
+    assert delete_guards_by_setting.sync("lineageWork", client=client).limit == 200
 
 
 def test_manifests(client: ArmadaClient) -> None:

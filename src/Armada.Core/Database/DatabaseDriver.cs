@@ -527,6 +527,15 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Guard limits that people set, and the exchange counters.
+        /// </summary>
+        public IGuardLimitMethods GuardLimits
+        {
+            get => _GuardLimits;
+            protected set => _GuardLimits = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Records of manifest applies.
         /// </summary>
         public IManifestApplyMethods ManifestApplies
@@ -1052,6 +1061,7 @@ namespace Armada.Core.Database
         private IEmployeeTemplateMethods _EmployeeTemplates = null!;
         private IDispatchTermsMethods _DispatchTerms = null!;
         private IGuardEventMethods _GuardEvents = null!;
+        private IGuardLimitMethods _GuardLimits = null!;
         private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;
         private IManifestApplyMethods _ManifestApplies = null!;
         private IOrganizationReadMethods _Organization = null!;

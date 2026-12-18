@@ -176,6 +176,18 @@ namespace Test.Shared.Suites.E2E
                 Events = new List<string> { "freeze.changed" },
                 IdPrefix = "frz_"
             },
+            new NameTableRow("Guard")
+            {
+                Word = "guard",
+                Routes = new List<string> { "GET /api/v1/guards", "PUT /api/v1/guards", "DELETE /api/v1/guards/{setting}", "GET /api/v1/guards/effective", "POST /api/v1/guards/events/enumerate" },
+                Tools = new List<string> { "explain_guard" },
+                SocketCommands = new List<string> { "get_guards", "set_guard", "clear_guard" },
+                EntityTypes = new List<string> { "guard_events" },
+                Commands = new List<string> { "guard show", "guard set", "guard events", "guard explain" },
+                Client = "GuardsClient",
+                Events = new List<string> { "guard.tripped" },
+                IdPrefix = "gev_"
+            },
             new NameTableRow("Hiring")
             {
                 Word = "employee",

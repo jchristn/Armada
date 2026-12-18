@@ -1255,6 +1255,14 @@
     },
     {
       "kind": "api",
+      "key": "clearGuardLimit",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.ClearAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearProxySessionInstance",
       "status": "implemented",
       "tui": "ArmadaClient.Auth.ClearProxySessionInstanceAsync",
@@ -2343,6 +2351,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateGuardEvents",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.EnumerateEventsAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateHarbors",
       "status": "implemented",
       "tui": "ArmadaClient.Harbors.EnumerateAsync",
@@ -2951,6 +2967,14 @@
     },
     {
       "kind": "api",
+      "key": "getEffectiveGuards",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.ExplainAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployee",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.GetAsync",
@@ -3124,6 +3148,14 @@
       "tui": "ArmadaClient.Reliability.GetGateReportAsync",
       "workstream": "W0.2",
       "notes": "Reliability (1.5.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getGuards",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -5271,6 +5303,14 @@
     },
     {
       "kind": "api",
+      "key": "setGuardLimit",
+      "status": "implemented",
+      "tui": "ArmadaClient.Guards.SetAsync",
+      "workstream": "W0.2",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setOfficeMember",
       "status": "implemented",
       "tui": "ArmadaClient.Executives.SetMemberAsync",
@@ -5308,6 +5348,14 @@
       "tui": "ArmadaClient.VesselHealth.SetOverrideAsync",
       "workstream": "W0.2",
       "notes": "Vessel Health"
+    },
+    {
+      "kind": "api",
+      "key": "settleFreeze",
+      "status": "implemented",
+      "tui": "ArmadaClient.SettleFreezeAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",

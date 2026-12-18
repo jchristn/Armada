@@ -17,14 +17,17 @@ namespace Armada.Core.Services.Organization
     public sealed class SpanLimitAdvice : IOrganizationAdviceSource
     {
         private readonly ArmadaSettings _Settings;
+        private readonly GuardPolicy? _Policy;
 
         /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="settings">The Admiral's settings, whose <see cref="GuardSettings.Span"/> is the limit.</param>
+        /// <param name="policy">The limits that people set over it, or null for the Admiral's alone.</param>
         /// <exception cref="ArgumentNullException">Thrown when settings is null.</exception>
-        public SpanLimitAdvice(ArmadaSettings settings)
+        public SpanLimitAdvice(ArmadaSettings settings, GuardPolicy? policy = null)
         {
+            _Policy = policy;
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         }
 
@@ -50,18 +53,18 @@ namespace Armada.Core.Services.Organization
         /// <param name="token">Cancellation token.</param>
         /// <returns>Advice.</returns>
         /// <exception cref="ArgumentNullException">Thrown when employees is null.</exception>
-        public Task<List<OrganizationAdvice>> ReadAsync(string tenantId, IReadOnlyList<Employee> employees, CancellationToken token = default)
+        public async Task<List<OrganizationAdvice>> ReadAsync(string tenantId, IReadOnlyList<Employee> employees, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(employees);
             List<OrganizationAdvice> advice = new List<OrganizationAdvice>();
-            GuardLimitSettings span = _Settings.Guards.Span;
-            if (!span.Enabled) return Task.FromResult(advice);
             List<Employee> active = employees.Where(e => e.Status != EmployeeStatusEnum.Retired).ToList();
             Dictionary<string, int> reports = active.Where(e => !String.IsNullOrEmpty(e.ParentEmployeeId))
                 .GroupBy(e => e.ParentEmployeeId!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
             foreach (Employee manager in active)
             {
-                if (!reports.TryGetValue(manager.Id, out int count) || count < span.Limit) continue;
+                if (!reports.TryGetValue(manager.Id, out int count)) continue;
+                GuardLimitSettings span = _Policy == null ? _Settings.Guards.Span : (await _Policy.EffectiveAsync(tenantId, manager.Id, null, token).ConfigureAwait(false)).Span;
+                if (!span.Enabled || count < span.Limit) continue;
                 advice.Add(new OrganizationAdvice
                 {
                     Kind = OrganizationAdviceKindEnum.AtSpanLimit,
@@ -72,7 +75,7 @@ namespace Armada.Core.Services.Organization
                 });
             }
 
-            return Task.FromResult(advice);
+            return advice;
         }
     }
 }

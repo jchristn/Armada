@@ -5,6 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -17,7 +18,7 @@ namespace Armada.Core.Services
     /// turn reads it as outside text. An employee's message is refused, in this order, when a freeze holds it, without a line
     /// to a recipient, at the hop limit, at the thread size and at the send rate. Thread safe.
     /// </summary>
-    public sealed class AgentMessageService
+    public sealed class AgentMessageService : IGuardThreads
     {
         #region Public-Members
 
@@ -213,6 +214,14 @@ namespace Armada.Core.Services
             return unfiled.Count;
         }
 
+        /// <inheritdoc />
+        public Task StopAsync(string threadId, GuardEvent trip, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(trip);
+            string reason = trip.Detail ?? trip.Guard.ToString();
+            return trip.Action == GuardActionEnum.CloseThread ? _Database.AgentMessages.CloseThreadAsync(threadId, reason, token) : _Database.AgentMessages.FreezeThreadAsync(threadId, reason, token);
+        }
+
         #endregion
 
         #region Private-Methods
@@ -276,15 +285,11 @@ namespace Armada.Core.Services
             if (thread != null)
             {
                 if (thread.State == MessageThreadStateEnum.Closed) throw Closed(thread);
-                try
-                {
-                    await _Lineages.Guard.CheckThreadSizeAsync(tenant, sender?.Id, position?.LineageId ?? thread.LineageId, thread.MessageCount + 1, token).ConfigureAwait(false);
-                }
-                catch (GuardTrippedException trip)
-                {
-                    await _Database.AgentMessages.CloseThreadAsync(thread.Id, trip.Message, token).ConfigureAwait(false);
-                    throw;
-                }
+                if (thread.State == MessageThreadStateEnum.Frozen && CallerKinds.IsRun(caller))
+                    throw new OrganizationRefusedException(FrozenException.ErrorCode, "Thread " + thread.Id + " is held: " + thread.ClosedReason + " A person who writes in it opens it again.");
+                await _Lineages.Guard.CheckThreadSizeAsync(tenant, sender?.Id, position?.LineageId ?? thread.LineageId, thread.Id, thread.MessageCount + 1, token).ConfigureAwait(false);
+                if (thread.State == MessageThreadStateEnum.Frozen && await _Database.AgentMessages.ReleaseThreadAsync(thread.Id, token).ConfigureAwait(false))
+                    await _Lineages.Guard.RecordStateAsync(tenant, thread.Id, "person:" + Guid.NewGuid().ToString("N"), token).ConfigureAwait(false);
             }
 
             if (sender != null) await _Lineages.Guard.CheckSendRateAsync(tenant, sender.Id, position?.LineageId, since => ConsultService.SentSinceAsync(_Database, sender.Id, since, token), token).ConfigureAwait(false);
@@ -322,6 +327,7 @@ namespace Armada.Core.Services
             await NameAsync(new List<AgentMessage> { message }, token).ConfigureAwait(false);
             Sent(message);
             await DeliverAsync(message, token).ConfigureAwait(false);
+            if (sender != null) await CountExchangesAsync(message, sender, employees, token).ConfigureAwait(false);
             return message;
         }
 
@@ -331,6 +337,29 @@ namespace Armada.Core.Services
             LineageOpening opening = new LineageOpening { TenantId = tenant, RootReference = thread.Id, RootEmployeeId = rootEmployeeId };
             if (!String.IsNullOrEmpty(caller.UserId)) opening.UserIds.Add(caller.UserId);
             return (await _Lineages.FindOrOpenAsync(opening, token).ConfigureAwait(false)).Id;
+        }
+
+        // The message that reaches the limit still goes through, and holds the thread for the next one.
+        private async Task CountExchangesAsync(AgentMessage message, Employee sender, List<Employee> employees, CancellationToken token)
+        {
+            foreach (Employee employee in employees)
+            {
+                try
+                {
+                    await _Lineages.Guard.CountExchangeAsync(new GuardExchange
+                    {
+                        TenantId = message.TenantId, FromEmployeeId = sender.Id, ToEmployeeId = employee.Id, Subject = message.MessageThreadId, ThreadId = message.MessageThreadId, LineageId = message.LineageId
+                    }, token).ConfigureAwait(false);
+                }
+                catch (GuardTrippedException trip)
+                {
+                    await _Database.AgentMessages.FreezeThreadAsync(message.MessageThreadId, trip.Message, token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    _Logging.Warn(_Header + "message " + message.Id + " was sent, but the exchange with " + employee.Id + " was not counted: " + ex.Message);
+                }
+            }
         }
 
         // The message is stored by now. A recipient that cannot be reached is tried again when the Admiral starts.

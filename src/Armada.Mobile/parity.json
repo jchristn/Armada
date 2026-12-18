@@ -1321,6 +1321,14 @@
     },
     {
       "kind": "api",
+      "key": "clearGuardLimit",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearProxySessionInstance",
       "status": "implemented",
       "mobile": "proxyApi.logoutInstance (AuthContext.proxyChangeInstance)",
@@ -2409,6 +2417,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateGuardEvents",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateHarbors",
       "status": "implemented",
       "mobile": "src/screens/configuration/HarborsTab.tsx",
@@ -3017,6 +3033,14 @@
     },
     {
       "kind": "api",
+      "key": "getEffectiveGuards",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployee",
       "status": "implemented",
       "mobile": "EmployeeDetail",
@@ -3190,6 +3214,14 @@
       "mobile": "ReliabilityTab",
       "workstream": "W4.3",
       "notes": "latest gate report on the Reliability tab"
+    },
+    {
+      "kind": "api",
+      "key": "getGuards",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -5369,6 +5401,14 @@
     },
     {
       "kind": "api",
+      "key": "setGuardLimit",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.33",
+      "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "setOfficeMember",
       "status": "implemented",
       "mobile": "src/screens/executives/ExecutiveDetailScreen.tsx",
@@ -5406,6 +5446,14 @@
       "mobile": "src/screens/vessels/health",
       "workstream": "W3.1",
       "notes": "Vessel Health"
+    },
+    {
+      "kind": "api",
+      "key": "settleFreeze",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",

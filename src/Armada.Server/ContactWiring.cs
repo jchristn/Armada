@@ -47,6 +47,8 @@ namespace Armada.Server
                 })
             };
 
+            lineages.Guard.Threads = components.AgentMessages;
+
             Func<Turn, bool, string?, Task>? ended = components.AskTurns.OnTurnEnded;
             components.AskTurns.OnTurnEnded = async (turn, finished, text) =>
             {

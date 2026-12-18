@@ -27,5 +27,10 @@ namespace Armada.Core.Models
         /// Trips of this organization.
         /// </summary>
         public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The trip that placed this freeze, or null for any.
+        /// </summary>
+        public string? FreezeId { get; set; } = null;
     }
 }

@@ -20,7 +20,7 @@ namespace Armada.Core.Services
     /// it reaches a person. A manager that does not answer within the service time loses it to the next level. A person is never
     /// timed out and never answered for. Thread safe.
     /// </summary>
-    public sealed class ManagerEscalationService
+    public sealed class ManagerEscalationService : IGuardEscalations
     {
         #region Public-Members
 
@@ -51,11 +51,6 @@ namespace Armada.Core.Services
         public IManagementTurns? Turns { get; set; } = null;
 
         /// <summary>
-        /// Service time and repeats, which the guard settings give.
-        /// </summary>
-        public IEscalationLimits Limits { get; set; } = new DefaultEscalationLimits();
-
-        /// <summary>
         /// Called after each change, for clients that listen.
         /// </summary>
         public Action<EscalationChange>? OnChanged { get; set; } = null;
@@ -73,6 +68,7 @@ namespace Armada.Core.Services
         private const int _MaxSweep = 500;
         private readonly DatabaseDriver _Database;
         private readonly IMissionWaiting? _Waiting;
+        private readonly LoopGuard _Guard;
         private readonly LoggingModule _Logging;
         private readonly Func<DateTime> _UtcNow;
         private readonly ManagerLine _Line;
@@ -86,14 +82,16 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="waiting">Parks and resumes missions. Null lets a blocking mission go on.</param>
+        /// <param name="guard">The guards: repeats, service time and re-escalation.</param>
         /// <param name="logging">Logging.</param>
         /// <param name="utcNow">The time, which a test moves; null for the clock.</param>
-        /// <exception cref="ArgumentNullException">Thrown when database or logging is null.</exception>
-        public ManagerEscalationService(DatabaseDriver database, IMissionWaiting? waiting, LoggingModule logging, Func<DateTime>? utcNow = null)
+        /// <exception cref="ArgumentNullException">Thrown when database, guard or logging is null.</exception>
+        public ManagerEscalationService(DatabaseDriver database, IMissionWaiting? waiting, LoopGuard guard, LoggingModule logging, Func<DateTime>? utcNow = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Waiting = waiting;
+            _Guard = guard ?? throw new ArgumentNullException(nameof(guard));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
             _Line = new ManagerLine(database);
         }
@@ -129,7 +127,10 @@ namespace Armada.Core.Services
 
             List<Escalation> same = await _Database.Escalations.EnumerateSameAsync(tenantId, employee.Id, lineageId, mission?.Id, key, token).ConfigureAwait(false);
             Escalation? open = same.FirstOrDefault(e => e.State == EscalationStateEnum.Open);
-            if (open != null)
+            if (open != null && await _Guard.TestAsync(new GuardCheck
+                {
+                    Guard = GuardEnum.RepeatEscalation, TenantId = tenantId, EmployeeId = employee.Id, LineageId = lineageId, Subject = open.Id, Used = same.Count(e => e.State == EscalationStateEnum.Open) + 1, OncePerSinceUtc = open.CreatedUtc
+                }, token).ConfigureAwait(false) != null)
             {
                 if (request.Blocking && open.Blocking && mission != null && mission.Id == open.MissionId) StartParking(open);
                 return open;
@@ -145,8 +146,10 @@ namespace Armada.Core.Services
             else
             {
                 Escalation last = answered[0];
-                int skipAt = Limits.RaisesBeforeSkip(tenantId, employee.Id);
-                bool skip = skipAt > 0 && answered.Count >= skipAt;
+                bool skip = await _Guard.TestAsync(new GuardCheck
+                {
+                    Guard = GuardEnum.ReEscalation, TenantId = tenantId, EmployeeId = employee.Id, OtherEmployeeId = last.AnsweredByEmployeeId, LineageId = lineageId, Subject = last.Id, Used = answered.Count
+                }, token).ConfigureAwait(false) != null;
                 first = skip ? EscalationStepEnum.SkippedLevel : EscalationStepEnum.RaisedAgain;
                 Employee? before = String.IsNullOrEmpty(last.AnsweredByEmployeeId) ? null : await _Database.Employees.ReadAsync(last.AnsweredByEmployeeId, token).ConfigureAwait(false);
                 holder = before == null ? null : skip || !ManagerLine.CanHold(before) ? await _Line.AboveAsync(tenantId, before.Id, token).ConfigureAwait(false) : before;
@@ -235,6 +238,7 @@ namespace Armada.Core.Services
             EscalationTelemetry.Answered(escalation.Blocking, escalation.Level, escalation.AnsweredUtc.Value - escalation.CreatedUtc);
             _Logging.Info(_Header + escalation.Id + " answered by " + (escalation.AnsweredByEmployeeId ?? escalation.AnsweredByUserId));
             Changed(escalation);
+            if (!String.IsNullOrEmpty(escalation.LineageId)) await _Guard.RecordAnswerAsync(escalation.TenantId, escalation.LineageId, escalation.QuestionKey, token).ConfigureAwait(false);
             await DeliverAnswerAsync(escalation, token).ConfigureAwait(false);
             return escalation;
         }
@@ -337,11 +341,10 @@ namespace Armada.Core.Services
 
                     if (escalation.HolderEmployeeId == null) continue;
                     Employee? holder = await _Database.Employees.ReadAsync(escalation.HolderEmployeeId, token).ConfigureAwait(false);
-                    TimeSpan limit = Limits.ServiceTime(escalation.TenantId, escalation.HolderEmployeeId);
-                    bool late = limit > TimeSpan.Zero && _UtcNow() - escalation.HeldSinceUtc >= limit;
-                    if (!late && ManagerLine.CanHold(holder)) continue;
+                    GuardEvent? late = await _Guard.TestServiceTimeAsync(escalation.TenantId, escalation.HolderEmployeeId, escalation.LineageId, escalation.Id, (long)(_UtcNow() - escalation.HeldSinceUtc).TotalMinutes, token).ConfigureAwait(false);
+                    if (late == null && ManagerLine.CanHold(holder)) continue;
                     Employee? next = await _Line.AboveAsync(escalation.TenantId, escalation.HolderEmployeeId, token).ConfigureAwait(false);
-                    string why = late ? (holder?.Name ?? "The manager") + " did not answer within " + (int)limit.TotalMinutes + " minutes." : (holder?.Name ?? "The manager") + " takes no work any more.";
+                    string why = late != null ? (holder?.Name ?? "The manager") + " did not answer within " + late.Limit + " minutes." : (holder?.Name ?? "The manager") + " takes no work any more.";
                     if (await MoveUpAsync(escalation, next, new EscalationStep { Step = EscalationStepEnum.TimedOut, ByEmployeeId = holder?.Id, Text = why }, token).ConfigureAwait(false)) changed++;
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException))
@@ -377,6 +380,56 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(escalation);
             string choice = escalation.AnswerOption is int number && number >= 1 && number <= escalation.Options.Count ? "Option " + number + ", " + escalation.Options[number - 1].Label + "." : String.Empty;
             return (choice + " " + escalation.AnswerText).Trim();
+        }
+
+        /// <summary>
+        /// Ask the common manager of the employees in a trip, or a person when there is none, what becomes of the work a guard
+        /// stopped. One that is open about the same trip is returned.
+        /// </summary>
+        /// <param name="trip">The trip.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Id of the escalation.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when trip is null.</exception>
+        public async Task<string?> RaiseAsync(GuardEvent trip, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(trip);
+            string about = trip.Guard + " " + trip.Subject;
+            string key = KeyOf("guard " + about);
+            Escalation? open = String.IsNullOrEmpty(trip.EmployeeId) ? null
+                : (await _Database.Escalations.EnumerateSameAsync(trip.TenantId, trip.EmployeeId, trip.LineageId, null, key, token).ConfigureAwait(false)).FirstOrDefault(e => e.State == EscalationStateEnum.Open);
+            if (open != null) return open.Id;
+
+            Employee? employee = String.IsNullOrEmpty(trip.EmployeeId) ? null : await _Database.Employees.ReadAsync(trip.EmployeeId, token).ConfigureAwait(false);
+            Employee? holder = Turns == null || employee == null ? null
+                : String.IsNullOrEmpty(trip.OtherEmployeeId) || trip.OtherEmployeeId == employee.Id ? await _Line.FirstAsync(trip.TenantId, employee.Id, trip.LineageId, token).ConfigureAwait(false)
+                : await _Line.CommonAsync(trip.TenantId, employee.Id, trip.OtherEmployeeId, trip.LineageId, token).ConfigureAwait(false);
+            Lineage? lineage = String.IsNullOrEmpty(trip.LineageId) ? null : await _Database.Lineages.ReadAsync(trip.LineageId, token).ConfigureAwait(false);
+            DateTime now = _UtcNow();
+            Escalation escalation = new Escalation
+            {
+                TenantId = trip.TenantId,
+                Question = Clip("The guard " + trip.Guard + " stopped work" + (employee == null ? "" : " of " + employee.Name) + ". " + trip.Detail + " What should happen now?", MaxTextLength),
+                Context = String.IsNullOrEmpty(trip.Subject) ? null : "It is about " + trip.Subject + ".",
+                Severity = EscalationSeverityEnum.High,
+                Level = ManagerLine.LevelOf(holder),
+                HolderEmployeeId = holder?.Id,
+                HeldSinceUtc = now,
+                UserId = lineage?.People.FirstOrDefault()?.UserId,
+                QuestionKey = key,
+                EmployeeId = employee?.Id,
+                RevisionId = employee?.CurrentRevisionId,
+                ExecutiveId = await _Line.ExecutiveAsync(trip.TenantId, employee?.Id, trip.LineageId, token).ConfigureAwait(false),
+                LineageId = trip.LineageId,
+                ObjectiveId = lineage?.RootKind == LineageRootKindEnum.Objective ? lineage.RootReference : null,
+                TriggerKind = WorkTriggerKindEnum.Employee,
+                CreatedUtc = now,
+                LastUpdateUtc = now
+            };
+            await _Database.Escalations.CreateAsync(escalation, new EscalationStep { Step = EscalationStepEnum.Raised, ByEmployeeId = employee?.Id, ToEmployeeId = holder?.Id, CreatedUtc = now }, token).ConfigureAwait(false);
+            _Logging.Info(_Header + "the guard " + trip.Guard + " raised " + escalation.Id + " to " + (holder?.Id ?? "a person"));
+            EscalationTelemetry.Count(false, escalation.Level, EscalationStepEnum.Raised);
+            await ArrivedAsync(escalation, employee, holder, null, token).ConfigureAwait(false);
+            return escalation.Id;
         }
 
         #endregion
@@ -590,6 +643,11 @@ namespace Armada.Core.Services
             return checkedOptions;
         }
 
+        private static string Clip(string text, int max)
+        {
+            return text.Length <= max ? text : text.Substring(0, max);
+        }
+
         private static string Required(string? text, string name)
         {
             return Optional(text, name) ?? throw new ArgumentException(name + " is required.");
@@ -602,7 +660,8 @@ namespace Armada.Core.Services
             return trimmed.Length <= MaxTextLength ? trimmed : throw new ArgumentException(name + " takes at most " + MaxTextLength + " characters.");
         }
 
-        private static string KeyOf(string question)
+        // What makes it the same question: its words, in any case and with any punctuation.
+        internal static string KeyOf(string question)
         {
             string words = String.Join(' ', new string(question.ToLowerInvariant().Select(c => Char.IsLetterOrDigit(c) ? c : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries));
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(words.Length == 0 ? question : words))).ToLowerInvariant();

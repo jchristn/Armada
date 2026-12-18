@@ -167,5 +167,22 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>Missions.</returns>
         Task<List<LineageMission>> EnumerateMissionsAsync(string id, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// The missions of a lineage that have not reached a final status.
+        /// </summary>
+        /// <param name="id">Lineage id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Mission ids.</returns>
+        Task<List<string>> EnumerateUnfinishedMissionsAsync(string id, CancellationToken token = default);
+
+        /// <summary>
+        /// Cancel the voyages of a lineage that have not finished.
+        /// </summary>
+        /// <param name="id">Lineage id.</param>
+        /// <param name="nowUtc">Time (UTC).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many changed.</returns>
+        Task<int> CancelVoyagesAsync(string id, DateTime nowUtc, CancellationToken token = default);
     }
 }

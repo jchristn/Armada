@@ -114,6 +114,52 @@
       ]
     },
     {
+      "id": 10,
+      "type": "bargauge",
+      "title": "Trips by guard, last 24 hours",
+      "description": "Which limit agents run into most. A guard at the top that people keep releasing has a limit that is too low; the others point at work that goes in circles.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sort_desc(sum by (guard) (increase(armada_guards_trips_total[24h])) > 0)",
+          "refId": "A",
+          "legendFormat": "{{guard}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Trips per hour against the alert",
+      "description": "All guard trips in the last hour. ArmadaGuardTripsHigh fires above 20 for ten minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum by (service) (increase(armada_guards_trips_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{service}}"
+        }
+      ]
+    },
+    {
       "id": 5,
       "type": "timeseries",
       "title": "Time to release",
@@ -126,7 +172,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 13
+        "y": 21
       },
       "targets": [
         {
@@ -160,7 +206,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 13
+        "y": 21
       },
       "targets": [
         {
@@ -183,7 +229,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 21
+        "y": 29
       },
       "targets": [
         {
@@ -206,7 +252,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 21
+        "y": 29
       },
       "targets": [
         {
@@ -234,7 +280,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 37
       },
       "targets": [
         {

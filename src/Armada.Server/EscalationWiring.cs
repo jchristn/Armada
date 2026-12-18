@@ -29,17 +29,20 @@ namespace Armada.Server
         /// <param name="components">The Admiral's components.</param>
         /// <param name="admiral">The Admiral service, which parks missions.</param>
         /// <param name="push">Push notifications.</param>
+        /// <param name="guard">The guards, whose trips escalate.</param>
         /// <param name="lineageEvents">Receives the freezes.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        internal static void Apply(ArmadaServerComponents components, AdmiralService admiral, PushNotificationService push, WebSocketLineageEvents? lineageEvents)
+        internal static void Apply(ArmadaServerComponents components, AdmiralService admiral, PushNotificationService push, LoopGuard guard, WebSocketLineageEvents? lineageEvents)
         {
             ArgumentNullException.ThrowIfNull(components);
             ArgumentNullException.ThrowIfNull(admiral);
             ArgumentNullException.ThrowIfNull(push);
+            ArgumentNullException.ThrowIfNull(guard);
             IManagementTurns? turns = components.AgentTasks.Turns;
-            ManagerEscalationService escalations = new ManagerEscalationService(components.Database, admiral.Waiting, components.Logging) { Turns = turns };
-            DisputeService disputes = new DisputeService(components.Database, components.Logging) { Turns = turns };
+            ManagerEscalationService escalations = new ManagerEscalationService(components.Database, admiral.Waiting, guard, components.Logging) { Turns = turns };
+            DisputeService disputes = new DisputeService(components.Database, guard, components.Logging) { Turns = turns };
             admiral.Waiting.Turns = turns;
+            guard.Escalations = escalations;
             components.Escalations = escalations;
             components.Disputes = disputes;
 

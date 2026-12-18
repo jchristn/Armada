@@ -231,6 +231,10 @@ namespace Armada.Core.Services
                 }
             }
 
+            // AG-7.11: a change the lineage has not held before starts the exchanges counted in it over.
+            if (dock != null && DutyResolver.Of(mission) == DutyEnum.Build && !String.IsNullOrEmpty(mission.LineageId) && !String.IsNullOrWhiteSpace(mission.DiffSnapshot))
+                await _Context.Lineages.Guard.RecordCommitAsync(mission.TenantId, mission.LineageId, mission.DiffSnapshot, token).ConfigureAwait(false);
+
             bool failedForScopeViolation = false;
             if (dock != null)
             {

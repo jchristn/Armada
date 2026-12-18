@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -494,36 +495,50 @@ namespace Armada.Core.Services
             });
         }
 
-        // The freezes of guards that the caller may release: FreezeService decides it again when they do.
+        // The freezes of guards that the caller may settle: FreezeService decides it again when they do.
         private async Task<List<InboxItem>> GuardFreezesAsync(AuthContext auth, string kind, CancellationToken token)
         {
             List<InboxItem> items = new List<InboxItem>();
             if (CallerKinds.IsRun(auth)) return items;
-            ManagerLine line = new ManagerLine(_Database);
+            FreezeApprovers approvers = new FreezeApprovers(_Database);
             List<Freeze> active = await _Database.Freezes.EnumerateActiveAsync(auth.IsAdmin ? null : auth.TenantId, token).ConfigureAwait(false);
-            foreach (Freeze freeze in active.Where(f => f.PlacedBy == FreezePlacerEnum.Guard && InboxKindCatalog.ForGuard(f.Guard) == kind).OrderByDescending(f => f.CreatedUtc))
+            foreach (Freeze freeze in active.Where(f => f.PlacedBy == FreezePlacerEnum.Guard && InboxKindCatalog.ForGuard(f.Guard) == kind).OrderByDescending(f => f.CreatedUtc).ThenBy(f => f.Id, StringComparer.Ordinal))
             {
-                string? lineageId = freeze.Scope == FreezeScopeEnum.Lineage ? freeze.ScopeId : null;
-                string? employeeId = freeze.Scope == FreezeScopeEnum.Employee || freeze.Scope == FreezeScopeEnum.Subtree ? freeze.ScopeId : null;
-                if (lineageId != null) employeeId = (await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false))?.RootEmployeeId;
-                string? executiveId = await line.ExecutiveAsync(freeze.TenantId, employeeId, null, token).ConfigureAwait(false);
-                if (!await line.CoversAsync(auth, freeze.TenantId, null, lineageId, executiveId, true, token).ConfigureAwait(false)) continue;
-                items.Add(new InboxItem
-                {
-                    Kind = kind,
-                    Severity = InboxSeverityEnum.Critical,
-                    EntityName = lineageId ?? employeeId,
-                    EntityType = "freeze",
-                    EntityId = freeze.Id,
-                    EmployeeId = employeeId,
-                    ExecutiveId = executiveId,
-                    LineageId = lineageId,
-                    WaitsKey = ServerMessages.InboxWaitsFreeze,
-                    Href = lineageId == null ? "/inbox?item=" + freeze.Id : "/lineages/" + Uri.EscapeDataString(lineageId)
-                }.SayOrQuote(new ServerMessage(kind == InboxItemKinds.LineageRenewal ? ServerMessages.InboxLineageRenewal : ServerMessages.InboxGuardFreeze), freeze.Reason, new ServerMessage(ServerMessages.InboxFreezeDetail)));
+                if (await approvers.WhyNotAsync(auth, freeze, token).ConfigureAwait(false) != null) continue;
+                items.Add(await GuardFreezeItemAsync(freeze, kind, token).ConfigureAwait(false));
             }
 
             return items;
+        }
+
+        private async Task<InboxItem> GuardFreezeItemAsync(Freeze freeze, string kind, CancellationToken token)
+        {
+            string? lineageId = freeze.Scope == FreezeScopeEnum.Lineage ? freeze.ScopeId : null;
+            string? employeeId = freeze.Scope == FreezeScopeEnum.Employee || freeze.Scope == FreezeScopeEnum.Subtree ? freeze.ScopeId : null;
+            if (lineageId != null) employeeId = (await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false))?.RootEmployeeId;
+            Employee? employee = String.IsNullOrEmpty(employeeId) ? null : await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+            string subject = employee?.Name ?? freeze.ScopeId ?? "";
+            InboxItem item = new InboxItem
+            {
+                Kind = kind,
+                Severity = InboxSeverityEnum.Critical,
+                EntityName = subject,
+                EntityType = "freeze",
+                EntityId = freeze.Id,
+                EmployeeId = employeeId,
+                ExecutiveId = await new ManagerLine(_Database).ExecutiveAsync(freeze.TenantId, employeeId, null, token).ConfigureAwait(false),
+                LineageId = lineageId,
+                WaitsKey = ServerMessages.InboxWaitsFreeze,
+                Href = lineageId == null ? "/inbox?item=" + freeze.Id : "/lineages/" + Uri.EscapeDataString(lineageId),
+                Options = InboxKindCatalog.ForGuardFreeze(freeze).Select(o => o.Name).ToList()
+            };
+            ServerMessage title = kind == InboxItemKinds.LineageRenewal ? new ServerMessage(ServerMessages.InboxLineageRenewal)
+                : new ServerMessage(lineageId != null ? ServerMessages.InboxGuardFroze : ServerMessages.InboxGuardFrozeOrganization, "subject", subject);
+            EnumerationResult<GuardEvent> trips = await _Database.GuardEvents.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter { TenantId = freeze.TenantId }, new GuardEventCriteria { FreezeId = freeze.Id }, token).ConfigureAwait(false);
+            GuardEvent? trip = trips.Objects.FirstOrDefault();
+            if (trip == null) return item.SayOrQuote(title, freeze.Reason, new ServerMessage(ServerMessages.InboxFreezeDetail));
+            return item.Say(title, new ServerMessage(lineageId != null ? ServerMessages.InboxGuardFrozeDetail : ServerMessages.InboxGuardFrozeOrganizationDetail,
+                "guard", trip.Guard.ToString(), "used", trip.Used.ToString(CultureInfo.InvariantCulture), "limit", trip.Limit.ToString(CultureInfo.InvariantCulture)));
         }
 
         private async Task<InboxItem> ReviewItemAsync(Mission mission, CancellationToken token)

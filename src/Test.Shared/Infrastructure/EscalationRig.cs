@@ -29,6 +29,8 @@ namespace Test.Shared.Infrastructure
 
         internal RecordingManagementTurns Turns { get; private set; } = null!;
 
+        internal LoopGuard Guard { get; private set; } = null!;
+
         internal ManagerEscalationService Escalations { get; private set; } = null!;
 
         internal DisputeService Disputes { get; private set; } = null!;
@@ -56,8 +58,9 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         internal void Restart()
         {
-            Escalations = new ManagerEscalationService(Db, Run.Admiral.Waiting, Logging, () => Now) { Turns = Turns, OnReachedPerson = e => { lock (Reached) Reached.Add(e); }, OnChanged = c => { lock (Changes) Changes.Add(c); } };
-            Disputes = new DisputeService(Db, Logging, () => Now) { Turns = Turns };
+            Guard = new LineageContext(Db, Settings, Logging, () => Now).Guard;
+            Escalations = new ManagerEscalationService(Db, Run.Admiral.Waiting, Guard, Logging, () => Now) { Turns = Turns, OnReachedPerson = e => { lock (Reached) Reached.Add(e); }, OnChanged = c => { lock (Changes) Changes.Add(c); } };
+            Disputes = new DisputeService(Db, Guard, Logging, () => Now) { Turns = Turns };
         }
 
         /// <summary>

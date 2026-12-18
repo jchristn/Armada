@@ -6839,7 +6839,9 @@ export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Serve
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'FanOutWidth' | 'RepeatEscalation' | 'ReviewRounds' | 'NoProgress' | 'PingPong' | 'ThreadSize' | 'SendRate' | 'WakeRate' | 'EscalationServiceTime' | 'ReEscalation' | 'InboundPeerRate' | 'Budget';
+export type GuardAction = 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval' | 'Skip' | 'Escalate' | 'Stop' | 'FreezeThread' | 'CloseThread' | 'ReturnOpen' | 'FreezeScope';
+export type GuardLimitScope = 'Server' | 'Tenant' | 'Subtree' | 'Lineage';
 
 /** A person that a lineage runs for. */
 export interface LineagePerson {
@@ -6904,7 +6906,7 @@ export interface GuardEvent {
   id: string;
   tenantId: string | null;
   guard: GuardName;
-  action: 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval';
+  action: GuardAction;
   lineageId: string | null;
   rootLineageId: string | null;
   employeeId: string | null;
@@ -6912,7 +6914,99 @@ export interface GuardEvent {
   limit: number;
   used: number;
   detail: string;
+  /** What the two employees exchanged messages about, for a guard that counts by subject. */
+  subject: string | null;
+  otherEmployeeId: string | null;
+  escalationId: string | null;
+  /** The acts that led to the trip, the root first. */
+  chain: GuardAct[];
   createdUtc: string;
+}
+
+/** One act in the chain that led to a guard trip. */
+export interface GuardAct {
+  kind: 'Lineage' | 'Mission' | 'Turn';
+  id: string;
+  title: string;
+  employeeId: string | null;
+  hop: number | null;
+  createdUtc: string;
+}
+
+/** A limit as it applies to one subject, and where it comes from. */
+export interface GuardLimitInForce {
+  setting: string;
+  unit: string;
+  enabled: boolean;
+  limit: number;
+  source: GuardLimitScope;
+  sourceId: string | null;
+  used: number | null;
+}
+
+/** What a guard counts, what it does, and the limits that apply. */
+export interface GuardExplanation {
+  guard: GuardName;
+  counts: string;
+  action: GuardAction;
+  escalates: boolean;
+  tripsAtLimit: boolean;
+  advice: string;
+  limits: GuardLimitInForce[];
+}
+
+export interface GuardsInForce {
+  employeeId: string | null;
+  lineageId: string | null;
+  guards: GuardExplanation[];
+}
+
+/** A limit that a person set for a tenant, a team or one lineage. */
+export interface GuardLimit {
+  tenantId: string;
+  scope: GuardLimitScope;
+  scopeId: string;
+  setting: string;
+  enabled: boolean;
+  limit: number;
+  setByUserId: string | null;
+  setUtc: string;
+}
+
+/** The server's limits and what was set over them. */
+export interface GuardTable {
+  server: GuardExplanation[];
+  set: GuardLimit[];
+  /** True on a hosted server, where a tenant may only be stricter. */
+  stricterOnly: boolean;
+}
+
+export interface GuardSetRequest {
+  setting: string;
+  limit?: number | null;
+  enabled?: boolean | null;
+  employeeId?: string | null;
+}
+
+export interface GuardSubject {
+  guard?: GuardName | null;
+  employeeId?: string | null;
+  lineageId?: string | null;
+}
+
+export interface GuardEventQuery extends PageParams {
+  guard?: GuardName | null;
+  employeeId?: string | null;
+  lineageId?: string | null;
+  rootLineageId?: string | null;
+  freezeId?: string | null;
+}
+
+/** How a freeze is settled. `limit` and `CloseLineage` are for a lineage that a guard froze. */
+export interface FreezeReleaseRequest {
+  reason?: string | null;
+  action?: 'Release' | 'CloseLineage';
+  limit?: number | null;
 }
 
 export interface LineageDetail {

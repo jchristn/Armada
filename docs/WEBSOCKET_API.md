@@ -52,6 +52,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [captain.changed](#captainchanged)
   - [employee.changed](#employeechanged)
   - [lineage.changed and freeze.changed](#lineagechanged-and-freezechanged)
+  - [guard.tripped](#guardtripped)
   - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
   - [employee.hired](#employeehired)
   - [task.changed](#taskchanged)
@@ -130,7 +131,7 @@ entitled to:
 | Event family | Delivered to |
 |---|---|
 | Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
-| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
+| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `guard.tripped`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
 | Ask Armada events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
 | CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the conversation or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
@@ -797,6 +798,15 @@ The `freeze` and `unfreeze` commands run as their routes, so the rules of
 [FREEZES.md](FREEZES.md#who-may-freeze-and-release) decide who may place and release a freeze, and a refusal carries the same
 status and message as on REST. A member of an executive's office may freeze it; releasing takes an approver of the office, a
 tenant admin, or for a freeze of the server a global admin.
+
+### guard.tripped
+
+Broadcast (2.0.0) to the sockets of the tenant each time a [guard](GUARDS.md) trips. Read the whole trip, with the acts that led
+to it, with the `guard_events` enumeration.
+
+```json
+{ "type": "guard.tripped", "data": { "id": "gev_abc123", "guard": "LineageWork", "action": "FreezeLineage", "lineageId": "lin_abc123", "employeeId": "emp_abc123", "freezeId": "frz_abc123", "limit": 200, "used": 201 }, "timestamp": "2026-12-18T09:00:00Z" }
+```
 
 ---
 
@@ -1497,6 +1507,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
+547 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1955,6 +1966,16 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `send_message` | `POST /api/v1/messages` |  | `MessageSendRequest` | Authenticated |
 | `get_message_thread` | `GET /api/v1/message-threads/{id}` | `id` |  | Authenticated |
 
+
+### Guards
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_guards` | `GET /api/v1/guards` |  |  | Authenticated |
+| `set_guard` | `PUT /api/v1/guards` |  | `GuardSetRequest` | Authenticated |
+| `clear_guard` | `DELETE /api/v1/guards/{setting}` | `id` |  | Authenticated |
+| `explain_guard` | `GET /api/v1/guards/effective` |  |  | Authenticated |
+
 ### Agent tasks
 
 | Command | Route | Fields | Body | Who |
@@ -2313,6 +2334,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `escalations` | `escalation` | `POST /api/v1/escalations/enumerate` |  |
 | `disputes` | `dispute` | `POST /api/v1/disputes/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
+| `guard_events` | `guard_event` | `POST /api/v1/guards/events/enumerate` |  |
 | `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |
 | `trials` | `trial` | `POST /api/v1/trials/enumerate` |  |
 | `employee_templates` | `employee_template` | `POST /api/v1/employee-templates/enumerate` |  |

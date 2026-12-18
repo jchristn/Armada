@@ -91,8 +91,18 @@ namespace Armada.Core.Services
 
             if (worker == null) return Unavailable("Automatic Judge rework is unavailable because the reviewed Worker could not be found in the dependency chain.");
 
+            ReviewRoundGuard rounding = new ReviewRoundGuard(_Database, _Context.Lineages.Guard, new HandoffArtifactService(_Database, _Logging));
+            bool automatic = !operatorRestart && landingConflict == null;
+            if (automatic)
+            {
+                // AG-7.11: rounds that find the same in the same diff stop here, before another captain repeats them.
+                GuardEvent? noProgress = await rounding.TestProgressAsync(judge, worker, byId, token).ConfigureAwait(false);
+                if (noProgress != null) return Unavailable(noProgress.Detail);
+            }
+
             // RS-5.5: JudgeReworkRounds, raised (never lowered) by the Worker captain's model profile.
             RecoveryPolicy reworkPolicy = await RecoveryPolicyResolver.ResolveForCaptainIdAsync(_Database, _Settings, worker.CaptainId, token).ConfigureAwait(false);
+            reworkPolicy.JudgeReworkRounds = await rounding.RoundsSetAsync(judge, token).ConfigureAwait(false) ?? reworkPolicy.JudgeReworkRounds;
 
             // Give the Worker bounded rework, then move up the tier-up ladder one captain per round (RS-5.6), up to
             // MaxTierUps hops. Unchanged rejected work, or the same affected case reported again, switches earlier.
@@ -113,13 +123,23 @@ namespace Armada.Core.Services
                 ReworkRepeatedCase = repeatedCase ? currentCase : null,
                 WorkerReadOnly = MissionModeContract.IsReadOnly(worker.Mode)
             }, reworkPolicy);
-            if (decision.First.Action == RecoveryActionEnum.Fail) return Unavailable(decision.First.Reason ?? "Automatic Judge rework is unavailable.");
+            if (decision.First.Action == RecoveryActionEnum.Fail)
+            {
+                if (automatic) await rounding.RoundsSpentAsync(judge, worker, rounds, token).ConfigureAwait(false);
+                return Unavailable(decision.First.Reason ?? "Automatic Judge rework is unavailable.");
+            }
+
             if (decision.First.Action == RecoveryActionEnum.TierUp)
             {
                 string tierUpTrigger = decision.First.Reason + " ";
                 if (await _Context.MissionCaptainRouter.HasStrictCaptainOverrideAsync(worker, token).ConfigureAwait(false))
+                {
+                    if (automatic) await rounding.RoundsSpentAsync(judge, worker, rounds, token).ConfigureAwait(false);
                     return Unavailable(tierUpTrigger + "Strict captain selection prevents automatic tier-up; no captain substitution was made.");
+                }
+
                 Captain? alternative = await CaptainTierUpSelector.SelectAsync(_Database, worker, worker.CaptainId, voyageMissions, token).ConfigureAwait(false);
+                if (alternative == null && automatic) await rounding.RoundsSpentAsync(judge, worker, rounds, token).ConfigureAwait(false);
                 if (alternative == null) return Unavailable(tierUpTrigger + "No eligible Worker captain is available for Judge-requested tier-up: none on a higher rung of the Worker employee's tier-up ladder or, with no ladder, with a higher tier. Check captain availability, scope, tier, employee priorities and the tier-up ladder.");
                 tierUpTo = alternative.Id;
             }

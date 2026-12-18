@@ -30,6 +30,11 @@ namespace Armada.Core.Services
         /// </summary>
         public Action? DispatchRequested { get; set; } = null;
 
+        /// <summary>
+        /// Changes the status of missions that are cancelled with their lineage. The Admiral sets its own, which tells clients.
+        /// </summary>
+        public MissionTransitions Transitions { get; set; }
+
         private readonly string _Header = "[FreezeService] ";
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
@@ -51,6 +56,7 @@ namespace Armada.Core.Services
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Lineages = lineages ?? throw new ArgumentNullException(nameof(lineages));
             _Gate = new FreezeGate(database);
+            Transitions = new MissionTransitions(database);
         }
 
         /// <summary>
@@ -123,15 +129,50 @@ namespace Armada.Core.Services
         /// <exception cref="KeyNotFoundException">The freeze does not exist or is not visible.</exception>
         /// <exception cref="PersonOnlyException">A run asks, or a guard placed it and the caller is not a signed-in person.</exception>
         /// <exception cref="UnauthorizedAccessException">The caller is not in the approver set of the frozen scope.</exception>
-        public async Task<Freeze> ReleaseAsync(AuthContext caller, string id, string? reason, string? from, CancellationToken token = default)
+        public Task<Freeze> ReleaseAsync(AuthContext caller, string id, string? reason, string? from, CancellationToken token = default)
         {
+            return SettleAsync(caller, id, new FreezeReleaseRequest { Reason = reason }, from, token);
+        }
+
+        /// <summary>
+        /// Release a freeze, or decide what becomes of the lineage that a guard froze: release it with a higher limit for this
+        /// lineage only, or close it and cancel its work (AG-7.12).
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="id">Freeze id.</param>
+        /// <param name="request">The reason, and for a guard's freeze of a lineage the limit or the close.</param>
+        /// <param name="from">Client it comes from.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The freeze.</returns>
+        /// <exception cref="ArgumentNullException">caller or request is null, or id is empty.</exception>
+        /// <exception cref="ArgumentException">A limit or a close was asked for a freeze that takes neither, or the limit lets nothing through.</exception>
+        /// <exception cref="KeyNotFoundException">The freeze does not exist or is not visible.</exception>
+        /// <exception cref="PersonOnlyException">A run asks, or a guard placed it and the caller is not a signed-in person.</exception>
+        /// <exception cref="UnauthorizedAccessException">The caller is not in the approver set of the frozen scope.</exception>
+        /// <exception cref="InvalidOperationException">The freeze was released before, or work in the lineage did not confirm that it stopped.</exception>
+        public async Task<Freeze> SettleAsync(AuthContext caller, string id, FreezeReleaseRequest request, string? from, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
             Freeze freeze = await ReadVisibleAsync(caller, id, token).ConfigureAwait(false);
             if (IsRun(caller) || caller.ConversationId != null) throw new PersonOnlyException("Only a person can release a freeze. An agent cannot release one, not even its own.");
-            string? refusal = await WhyNotReleaseAsync(caller, freeze, token).ConfigureAwait(false);
+            string? refusal = await new FreezeApprovers(_Database).WhyNotAsync(caller, freeze, token).ConfigureAwait(false);
             if (refusal != null) throw new UnauthorizedAccessException(refusal);
             if (freeze.PlacedBy == FreezePlacerEnum.Guard && !IsSession(caller))
                 throw new PersonOnlyException("A guard placed this freeze, so only a person signed in to Armada can release it. A token cannot. Sign in and release it there.");
-            if (await _Lineages.Freezes.ReleaseAsync(freeze, caller.UserId, from, reason, token).ConfigureAwait(false)) DispatchRequested?.Invoke();
+            bool close = request.Action == FreezeReleaseActionEnum.CloseLineage;
+            if (close || request.Limit.HasValue) await CheckDecisionAsync(freeze, request, token).ConfigureAwait(false);
+            LineageCloser closer = new LineageCloser(_Database, _Lineages, Transitions);
+            List<Lineage> closing = new List<Lineage>();
+            if (close)
+            {
+                await EmptyAsync(freeze, caller.UserId, token).ConfigureAwait(false);
+                closing = await closer.CancelWaitingAsync(freeze, token).ConfigureAwait(false);
+            }
+
+            bool released = await _Lineages.Freezes.ReleaseAsync(freeze, caller.UserId, from, request.Reason, token).ConfigureAwait(false);
+            if (released && request.Limit.HasValue) await _Lineages.Guard.ExtendAsync(freeze, request.Limit.Value, caller.UserId, token).ConfigureAwait(false);
+            await closer.CloseAsync(closing, caller.UserId, token).ConfigureAwait(false);
+            if (released) DispatchRequested?.Invoke();
             return await _Database.Freezes.ReadAsync(freeze.Id, token).ConfigureAwait(false) ?? freeze;
         }
 
@@ -187,6 +228,29 @@ namespace Armada.Core.Services
             foreach (Freeze freeze in (await _Database.Freezes.EnumerateActiveAsync(null, token).ConfigureAwait(false)).Where(f => f.Cancel)) await CancelRunningAsync(freeze, token).ConfigureAwait(false);
         }
 
+        private async Task CheckDecisionAsync(Freeze freeze, FreezeReleaseRequest request, CancellationToken token)
+        {
+            if (freeze.PlacedBy != FreezePlacerEnum.Guard || freeze.Scope != FreezeScopeEnum.Lineage || freeze.Guard == null)
+                throw new ArgumentException("Limit and CloseLineage are for a lineage that a guard froze. Release this freeze as it is.", nameof(request));
+            if (freeze.State != FreezeStateEnum.Active) throw new InvalidOperationException("This freeze was released already.");
+            if (!request.Limit.HasValue) return;
+            if (request.Action == FreezeReleaseActionEnum.CloseLineage) throw new ArgumentException("Give a Limit to let the lineage go on, or close it. Not both.", nameof(request));
+            long smallest = await _Lineages.Guard.SmallestExtensionAsync(freeze, token).ConfigureAwait(false);
+            if (request.Limit.Value < smallest) throw new ArgumentException("The lineage already used that much. Limit must be at least " + smallest + ".", nameof(request));
+            if (request.Limit.Value > Int32.MaxValue) throw new ArgumentException("Limit is at most " + Int32.MaxValue + ".", nameof(request));
+        }
+
+        // Stop what runs and cancel what waits under the root, while the freeze still keeps new work from starting.
+        private async Task EmptyAsync(Freeze freeze, string? userId, CancellationToken token)
+        {
+            Freeze stop = new Freeze
+            {
+                Id = freeze.Id, TenantId = freeze.TenantId, Scope = freeze.Scope, ScopeId = freeze.ScopeId, Reason = freeze.Reason, Cancel = true, PlacedBy = freeze.PlacedBy, Guard = freeze.Guard, PlacedByUserId = userId, CreatedUtc = freeze.CreatedUtc
+            };
+            List<string> failures = await CancelRunningAsync(stop, token, true).ConfigureAwait(false);
+            if (failures.Count > 0) throw new InvalidOperationException("The lineage is still frozen, because some of its work did not stop: " + String.Join(" ", failures) + " Try again when it has.");
+        }
+
         private static bool IsRun(AuthContext caller)
         {
             return caller.EmployeeId != null || caller.RunTokenId != null || caller.TurnId != null || caller.MissionId != null;
@@ -228,7 +292,7 @@ namespace Armada.Core.Services
             return items;
         }
 
-        private async Task<List<string>> CancelRunningAsync(Freeze freeze, CancellationToken token)
+        private async Task<List<string>> CancelRunningAsync(Freeze freeze, CancellationToken token, bool waiting = false)
         {
             List<string> failures = new List<string>();
             await _CancelLock.WaitAsync(token).ConfigureAwait(false);
@@ -238,7 +302,7 @@ namespace Armada.Core.Services
                 FreezeReach reach = await _Gate.ReachAsync(freeze, token).ConfigureAwait(false);
                 foreach (IFreezableWork work in _Work.OrderByDescending(w => w.Kind))
                 {
-                    foreach (FreezableWorkItem item in (await work.ListAsync(reach, token).ConfigureAwait(false)).Where(i => i.Running))
+                    foreach (FreezableWorkItem item in (await work.ListAsync(reach, token).ConfigureAwait(false)).Where(i => i.Running || waiting))
                     {
                         try
                         {
@@ -346,41 +410,5 @@ namespace Armada.Core.Services
         }
 
         // Null when the caller is in the approver set of the frozen scope, or else the refusal in plain words.
-        private async Task<string?> WhyNotReleaseAsync(AuthContext caller, Freeze freeze, CancellationToken token)
-        {
-            if (caller.IsAdmin) return null;
-            if (freeze.Scope == FreezeScopeEnum.Server) return "Only a global admin can release a freeze of the whole server.";
-            if (caller.IsTenantAdmin) return null;
-            if (freeze.Scope == FreezeScopeEnum.Tenant) return "Only a tenant admin can release a freeze of the whole tenant.";
-            string? employeeId = freeze.ScopeId;
-            if (freeze.Scope == FreezeScopeEnum.Lineage)
-            {
-                Lineage? lineage = await _Database.Lineages.ReadAsync(freeze.ScopeId!, token).ConfigureAwait(false);
-                employeeId = lineage?.RootEmployeeId;
-                if (lineage != null && employeeId == null)
-                    return RunsFor(lineage, caller) ? null : "Only the people this lineage runs for and the tenant admins can release this freeze.";
-            }
-
-            Employee? executive = employeeId == null || freeze.TenantId == null ? null : await ExecutiveOfAsync(freeze.TenantId, employeeId, token).ConfigureAwait(false);
-            if (executive == null) return "Only a tenant admin can release this freeze.";
-            if (!String.IsNullOrEmpty(caller.UserId) && executive.OwnerUserId == caller.UserId) return null;
-            if (executive.HasOffice && !String.IsNullOrEmpty(caller.UserId))
-            {
-                OfficeMember? member = await _Database.OfficeMembers.ReadAsync(executive.TenantId!, executive.Id, caller.UserId, token).ConfigureAwait(false);
-                if (member?.CanApprove == true) return null;
-            }
-
-            return "Only the approvers of " + executive.Name + " can release this freeze: its owner, the members of its office who may approve, and the tenant admins.";
-        }
-
-        // The executive that approves for an employee: itself when it has an office, the nearest one above it that does, or else
-        // the top of its tree, as for a proposal.
-        private async Task<Employee?> ExecutiveOfAsync(string tenantId, string employeeId, CancellationToken token)
-        {
-            Dictionary<string, Employee> chain = (await _Database.Employees.EnumerateChainAsync(tenantId, employeeId, token).ConfigureAwait(false)).ToDictionary(e => e.Id, StringComparer.Ordinal);
-            chain.Remove(employeeId, out Employee? at);
-            while (at != null && !at.HasOffice && at.ParentEmployeeId != null && chain.Remove(at.ParentEmployeeId, out Employee? parent)) at = parent;
-            return at;
-        }
     }
 }

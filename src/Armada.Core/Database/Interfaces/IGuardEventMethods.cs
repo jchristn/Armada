@@ -39,5 +39,14 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>True when it did.</returns>
         Task<bool> ExistsSinceAsync(GuardEnum guard, string? employeeId, DateTime sinceUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// The newest missions and turns of a lineage, oldest first, for the chain of a trip.
+        /// </summary>
+        /// <param name="lineageId">Lineage id.</param>
+        /// <param name="limit">Most acts to return.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The acts.</returns>
+        Task<List<GuardAct>> ReadActsAsync(string lineageId, int limit, CancellationToken token = default);
     }
 }

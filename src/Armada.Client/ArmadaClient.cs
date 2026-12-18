@@ -230,6 +230,11 @@ namespace Armada.Client
         public LineagesClient Lineages { get; }
 
         /// <summary>
+        /// Guards: limits, which apply, and trips.
+        /// </summary>
+        public GuardsClient Guards { get; }
+
+        /// <summary>
         /// Agent tasks: the work managers assigned to their direct reports.
         /// </summary>
         public AgentTasksClient AgentTasks { get; }
@@ -532,6 +537,7 @@ namespace Armada.Client
             AgentCards = new AgentCardsClient(_Transport);
             Manifest = new ManifestClient(_Transport);
             Lineages = new LineagesClient(_Transport);
+            Guards = new GuardsClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);
             Consults = new ConsultsClient(_Transport);
             Messages = new MessagesClient(_Transport);

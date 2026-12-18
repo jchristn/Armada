@@ -262,12 +262,13 @@ namespace Armada.Core.Authorization
                 Act(secrets, "LendReveal", "Give a token the right to reveal.", true).Route("PUT /api/v1/credentials/{id}/reveal-scope"),
 
                 // Guards
-                // Guard settings are read from settings.json only: no route, tool or command writes them before AG-7.10, and
-                // budgets come with AG-7.16. A release with a higher limit for one lineage comes with AG-7.12.
-                Act(guards, "ChangeGuards", "Change guard or budget settings.", false, "AG-7.10"),
-                new PersonOnlyAct(guards, "ReleaseGuardFreeze", "Release the freeze of a guard.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.ReleaseAsync) }
-                    .Route(answerRoute, AnswersWith("unfreeze")).Tool(answerTool, AnswersWith("unfreeze")),
-                Act(guards, "ExtendLineage", "Extend a lineage past a ceiling.", false, "AG-7.12"),
+                // Budgets come with AG-7.16 and add their routes to this act.
+                Act(guards, "ChangeGuards", "Change guard or budget settings.").Route("PUT /api/v1/guards").Route("DELETE /api/v1/guards/{setting}"),
+                new PersonOnlyAct(guards, "ReleaseGuardFreeze", "Release the freeze of a guard.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.SettleAsync) }
+                    .Route(answerRoute, Answers("release")).Tool(answerTool, Answers("release")),
+                new PersonOnlyAct(guards, "ExtendLineage", "Give a lineage that a guard froze a higher limit, or close it.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.SettleAsync) }
+                    .Route(answerRoute, Answers("raise_limit")).Tool(answerTool, Answers("raise_limit"))
+                    .Route(answerRoute, Answers("close_lineage")).Tool(answerTool, Answers("close_lineage")),
 
                 // Evaluation
                 Act(PersonOnlyAreaEnum.Evaluation, "ApproveEvaluationSet", "Approve the evaluation set that gates a retune.").Route("PUT /api/v1/evaluation-sets/{packId}")

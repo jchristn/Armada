@@ -1063,7 +1063,7 @@ namespace Armada.Core.Services.Push
             if (freeze.PlacedBy != FreezePlacerEnum.Guard || freeze.State != FreezeStateEnum.Active) return null;
             string kind = InboxKindCatalog.ForGuard(freeze.Guard);
             PushOccurrence occurrence = new PushOccurrence { Category = PushCategoryEnum.Proposal, Kind = kind };
-            Say(occurrence, kind == InboxItemKinds.LineageRenewal ? ServerMessages.InboxLineageRenewal : ServerMessages.InboxGuardFreeze, ServerMessages.InboxFreezeDetail);
+            Say(occurrence, kind == InboxItemKinds.LineageRenewal ? ServerMessages.InboxLineageRenewal : ServerMessages.GuardFreezePush, ServerMessages.InboxFreezeDetail);
             occurrence.EntityId = freeze.Id;
             occurrence.TenantId = freeze.TenantId;
             occurrence.LineageId = freeze.Scope == FreezeScopeEnum.Lineage ? freeze.ScopeId : null;

@@ -28,13 +28,30 @@ namespace Armada.Core.Database.Interfaces
         Task<MessageThread?> ReadThreadAsync(string id, CancellationToken token = default);
 
         /// <summary>
-        /// Close a thread.
+        /// Close a thread for good.
+        /// </summary>
+        /// <param name="id">Thread id.</param>
+        /// <param name="reason">Why.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it was not closed.</returns>
+        Task<bool> CloseThreadAsync(string id, string reason, CancellationToken token = default);
+
+        /// <summary>
+        /// Hold an open thread.
         /// </summary>
         /// <param name="id">Thread id.</param>
         /// <param name="reason">Why.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>True when it was open.</returns>
-        Task<bool> CloseThreadAsync(string id, string reason, CancellationToken token = default);
+        Task<bool> FreezeThreadAsync(string id, string reason, CancellationToken token = default);
+
+        /// <summary>
+        /// Open a thread that was held.
+        /// </summary>
+        /// <param name="id">Thread id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it was held.</returns>
+        Task<bool> ReleaseThreadAsync(string id, CancellationToken token = default);
 
         /// <summary>
         /// Store a message with its recipients at the end of its thread, and number it.

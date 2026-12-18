@@ -154,6 +154,9 @@ namespace Armada.Server
         /// <summary>Skills of employees (AG-3.8).</summary>
         internal EmployeeSkillService EmployeeSkills { get; set; } = null!;
 
+        /// <summary>The guard limits, which apply, and their trips (AG-7.10).</summary>
+        internal GuardService Guards { get; set; } = null!;
+
         /// <summary>The server's lineage service.</summary>
         internal LineageService Lineages { get; set; } = null!;
 

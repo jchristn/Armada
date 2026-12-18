@@ -34,5 +34,11 @@ namespace Armada.Server
             _Hub()?.BroadcastFreezeChange(change);
             OnFreeze?.Invoke(change);
         }
+
+        /// <inheritdoc />
+        public void GuardTripped(GuardTripped trip)
+        {
+            _Hub()?.BroadcastGuardTripped(trip);
+        }
     }
 }

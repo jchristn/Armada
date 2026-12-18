@@ -36,6 +36,7 @@ namespace Armada.Core.Services
 
         private const string _Comment = "comment";
         private const string _Deployment = "deploymentId";
+        private const string _Freeze = "freezeId";
         private const string _Mission = "missionId";
         private const string _Request = "requestId";
 
@@ -94,6 +95,18 @@ namespace Armada.Core.Services
         public static string ForGuard(GuardEnum? guard)
         {
             return guard == GuardEnum.LineageAge ? InboxItemKinds.LineageRenewal : InboxItemKinds.GuardFreeze;
+        }
+
+        /// <summary>
+        /// The answers a guard's freeze takes. Only a lineage can be given a higher limit or be closed.
+        /// </summary>
+        /// <param name="freeze">The freeze.</param>
+        /// <returns>The options.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when freeze is null.</exception>
+        public static List<InboxOption> ForGuardFreeze(Freeze freeze)
+        {
+            ArgumentNullException.ThrowIfNull(freeze);
+            return Find(ForGuard(freeze.Guard))!.Options.Where(o => freeze.Scope == FreezeScopeEnum.Lineage || o.Name == "release").ToList();
         }
 
         #endregion
@@ -165,7 +178,7 @@ namespace Armada.Core.Services
                 new InboxKind
                 {
                     Name = InboxItemKinds.GuardFreeze, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.FreezeIdPrefix, AnsweredIn = everywhere,
-                    Options = new[] { Release() }
+                    Options = FreezeOptions()
                 },
                 new InboxKind
                 {
@@ -179,7 +192,7 @@ namespace Armada.Core.Services
                 new InboxKind
                 {
                     Name = InboxItemKinds.LineageRenewal, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.FreezeIdPrefix, AnsweredIn = everywhere,
-                    Options = new[] { Release() }
+                    Options = FreezeOptions()
                 },
                 new InboxKind
                 {
@@ -210,9 +223,14 @@ namespace Armada.Core.Services
             };
         }
 
-        private static InboxOption Release()
+        private static InboxOption[] FreezeOptions()
         {
-            return new InboxOption { Name = "release", PersonOnly = true, Tool = "unfreeze", ItemArgument = "freezeId", ReasonArgument = "reason" };
+            return new[]
+            {
+                new InboxOption { Name = "release", PersonOnly = true, Tool = "unfreeze", ItemArgument = _Freeze, ReasonArgument = "reason" },
+                new InboxOption { Name = "raise_limit", PersonOnly = true, Tool = "unfreeze", ItemArgument = _Freeze, ReasonArgument = "reason", ChoiceArgument = "limit" },
+                new InboxOption { Name = "close_lineage", PersonOnly = true, Tool = "unfreeze", ItemArgument = _Freeze, ReasonArgument = "reason", ChoiceArgument = "action", ChoiceValue = nameof(FreezeReleaseActionEnum.CloseLineage) }
+            };
         }
 
         private static InboxOption Command(string name, CliPermissionDecisionEnum decision, bool personOnly, LendableApprovalEnum? lendable)

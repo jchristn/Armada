@@ -173,11 +173,16 @@ namespace Armada.Helm
             HelpRow("captain stop <id|name>", "Recall a captain");
             HelpRow("captain remove <id|name>", "Remove a captain");
 
-            HelpHeading("Freezes");
+            HelpHeading("Freezes and guards");
             HelpRow("freeze tenant --cancel", "Stop all work and hold the rest");
             HelpRow("freeze <employee|subtree|lineage> <id>", "Hold part of the work (--reason, --cancel, --dry-run)");
             HelpRow("freeze list", "What is frozen and what it holds");
             HelpRow("unfreeze <id>", "Release a freeze; held work starts again");
+            HelpRow("unfreeze <id> --limit <n> | --close", "Settle a guard's freeze: go on up to a limit, or cancel the rest");
+            HelpRow("guard show", "Limits that stop runaway work, and where each comes from");
+            HelpRow("guard explain [guard]", "What a guard does and how much is used (--employee, --lineage)");
+            HelpRow("guard events", "What the guards stopped (--guard, --employee, --lineage)");
+            HelpRow("guard set <limit> <value>", "Change a limit (--off, --on, --default, --employee)");
             HelpRow("lineage list", "What each piece of work caused");
             HelpRow("lineage show <id>", "Its missions and the freeze that holds it");
             HelpRow("a2a tasks [id]", "Work managers assigned to their reports (--status, --employee)");
@@ -798,6 +803,21 @@ namespace Armada.Helm
                     .WithDescription("Freeze an employee with everyone below it");
                 freeze.AddCommand<FreezeCommand>("lineage")
                     .WithDescription("Freeze everything one piece of work caused");
+            });
+            config.AddBranch("guard", guard =>
+            {
+                guard.SetDescription("The limits that stop agents from keeping each other busy");
+                guard.AddCommand<GuardShowCommand>("show")
+                    .WithDescription("Show every limit and where it comes from");
+                guard.AddCommand<GuardSetCommand>("set")
+                    .WithDescription("Change a limit for the tenant, or with --employee for an executive's team")
+                    .WithExample("guard", "set", "lineageWork", "400")
+                    .WithExample("guard", "set", "lineageWork", "--default");
+                guard.AddCommand<GuardEventsCommand>("events")
+                    .WithDescription("List guard trips, newest first");
+                guard.AddCommand<GuardExplainCommand>("explain")
+                    .WithDescription("Which limits apply, how much is used, and what happens at the limit")
+                    .WithExample("guard", "explain", "--lineage", "lin_abc123");
             });
             config.AddBranch("lineage", lineage =>
             {

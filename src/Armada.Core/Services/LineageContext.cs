@@ -110,6 +110,7 @@ namespace Armada.Core.Services
         /// <returns>Where they stand.</returns>
         /// <exception cref="ArgumentNullException">work is null.</exception>
         /// <exception cref="FrozenException">A run dispatches it and a freeze holds the lineage or the tenant.</exception>
+        /// <exception cref="GuardTrippedException">A run dispatches it and the work would be past the hop limit.</exception>
         public async Task<LineagePosition> AttachAsync(LineageAttachment work, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(work);
@@ -119,6 +120,7 @@ namespace Armada.Core.Services
             {
                 FreezeHold? hold = await Gate.FindHoldAsync(work.TenantId ?? "", work.Caller!.EmployeeId, run.LineageId, token).ConfigureAwait(false);
                 if (hold != null) throw new FrozenException(hold);
+                await Guard.CheckHopAsync(work.TenantId, work.Caller.EmployeeId, run.LineageId, run.Hop + 1, token).ConfigureAwait(false);
                 position = new LineagePosition { LineageId = run.LineageId, Hop = run.Hop + 1, Depth = run.Depth + 1 };
             }
             else if (work.ObjectiveId == null && work.Voyage != null && !String.IsNullOrEmpty(work.Voyage.LineageId))
@@ -227,6 +229,7 @@ namespace Armada.Core.Services
             {
                 FreezeHold? hold = await Gate.FindHoldAsync(opening.TenantId ?? "", opening.RootEmployeeId, cause.Id, token).ConfigureAwait(false);
                 if (hold != null) throw new FrozenException(hold);
+                await Guard.CheckHopAsync(opening.TenantId, opening.RootEmployeeId, cause.Id, opening.Cause!.Hop, token).ConfigureAwait(false);
             }
             if (opening.RootEmployeeId != null && (cause != null || opening.RootKind != LineageRootKindEnum.Person))
                 await Guard.CheckRootsOpenedAsync(opening.TenantId, opening.RootEmployeeId, cause?.Id, token).ConfigureAwait(false);

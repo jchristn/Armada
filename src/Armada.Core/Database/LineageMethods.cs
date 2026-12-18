@@ -177,6 +177,27 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<string>> EnumerateUnfinishedMissionsAsync(string id, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            return _Sql.QueryAsync("SELECT id FROM missions WHERE lineage_id = @id AND status IN (" + _UnfinishedStatuses + ") ORDER BY created_utc, id;", cmd => _Sql.Add(cmd, "@id", id), reader => reader["id"].ToString()!, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<int> CancelVoyagesAsync(string id, DateTime nowUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) => changed = await _Sql.ExecuteAsync(conn, tx,
+                "UPDATE voyages SET status = 'Cancelled', completed_utc = @now, last_update_utc = @now WHERE lineage_id = @id AND status IN ('Open', 'InProgress', 'Building');", cmd =>
+                {
+                    _Sql.Add(cmd, "@id", id);
+                    _Sql.AddDate(cmd, "@now", nowUtc);
+                }, token).ConfigureAwait(false), token).ConfigureAwait(false);
+            return changed;
+        }
+
+        /// <inheritdoc />
         public Task<List<string>> SetFrozenAsync(string rootLineageId, bool frozen, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(rootLineageId)) throw new ArgumentNullException(nameof(rootLineageId));

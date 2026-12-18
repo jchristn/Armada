@@ -92,7 +92,9 @@ namespace Test.Shared.Suites.Database
             AgentMessagesSchema.Definition,
             EscalationsSchema.Definition,
             DisputesSchema.Definition,
-            MissionWaitsSchema.Definition
+            MissionWaitsSchema.Definition,
+            GuardLimitsSchema.Definition,
+            GuardEventChainSchema.Definition
         };
 
         /// <summary>

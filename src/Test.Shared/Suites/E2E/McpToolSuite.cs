@@ -287,6 +287,7 @@ namespace Test.Shared.Suites.E2E
                     "preview_freeze",
                     "unfreeze",
                     "get_lineage",
+                    "explain_guard",
                     "delete_captain",
                     "get_captain_log",
                     "send_signal",

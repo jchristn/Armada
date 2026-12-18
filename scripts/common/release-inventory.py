@@ -60,7 +60,7 @@ ENTRIES = [
     ("API artifacts", "Black box record schema", r"docs/(BLACKBOX_SCHEMA\.md|blackbox-record\.schema\.json)$", "AG-1.9 AG-12.2", ""),
 
     ("Docs", "Employee and duty pages", r"docs/(EMPLOYEES(_GUIDE)?|DUTIES)\.md$", "AG-1.34", ""),
-    ("Docs", "Executives, authority, freezes and lineages, and the Ask Armada page that points to them", r"docs/(ASK_ARMADA_HOME_BASE|EXECUTIVES|AUTHORITY|FREEZES|LINEAGE)\.md$", "AG-2.44", ""),
+    ("Docs", "Executives, authority, freezes, guards and lineages, and the Ask Armada page that points to them", r"docs/(ASK_ARMADA_HOME_BASE|EXECUTIVES|AUTHORITY|FREEZES|GUARDS|LINEAGE)\.md$", "AG-2.44", ""),
     ("Docs", "The vault: secrets, reveals and the outbound address policy", r"docs/VAULT\.md$", "AG-4.33", ""),
     ("Docs", "The organization: assigning work and agent tasks, the directory, Agent Cards and skills", r"docs/(AGENT_TASKS|CONSULTS_AND_MESSAGES|DIRECTORY|AGENT_CARDS|SKILLS)\.md$", "AG-3.29", ""),
     ("Docs", "Escalations, disputes and waiting work", r"docs/ESCALATIONS\.md$", "AG-7.19", ""),

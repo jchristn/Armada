@@ -18,5 +18,11 @@ namespace Armada.Core.Services.Interfaces
         /// </summary>
         /// <param name="change">What changed.</param>
         void FreezeChanged(FreezeChange change);
+
+        /// <summary>
+        /// A guard tripped.
+        /// </summary>
+        /// <param name="trip">The trip.</param>
+        void GuardTripped(GuardTripped trip);
     }
 }

@@ -121,6 +121,7 @@ namespace Armada.Server.Mcp
                 Type("escalations", Names(dates, "status", "employeeId", "voyageId", "missionId"), "escalation"),
                 Type("disputes", Names(dates, "status", "employeeId", "voyageId", "missionId"), "dispute"),
                 Type("freezes", Names(dates, "status", "scope", "scopeId", "placedBy"), "freeze"),
+                Type("guard_events", Names(dates, "guard", "employeeId", "lineageId", "rootLineageId"), "guard_event"),
                 Type("team_connections", Names(dates, "employeeId"), "team_connection", "connections"),
                 Type("trials", Names(dates, "status", "employeeId"), "trial"),
                 Type("employee_templates", Names(dates, "source", "duty"), "employee_template"),

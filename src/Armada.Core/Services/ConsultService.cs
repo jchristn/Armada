@@ -11,6 +11,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Untrusted;
+    using Armada.Core.Settings;
     using SyslogLogging;
 
     /// <summary>
@@ -260,6 +261,7 @@ namespace Armada.Core.Services
             await guard.CheckHopAsync(tenant, asker.Id, consult.LineageId, consult.Hop, token).ConfigureAwait(false);
             await guard.CheckConsultStackAsync(tenant, asker.Id, consult.LineageId, consult.Depth, await IsInChainAsync(parent, answerer.Id, token).ConfigureAwait(false) ? answerer.Name : null, token).ConfigureAwait(false);
             await guard.CheckSendRateAsync(tenant, asker.Id, consult.LineageId, since => SentSinceAsync(_Database, asker.Id, since, token), token).ConfigureAwait(false);
+            await guard.CountExchangeAsync(new GuardExchange { TenantId = tenant, FromEmployeeId = asker.Id, ToEmployeeId = answerer.Id, Subject = "consult:" + ManagerEscalationService.KeyOf(question), LineageId = consult.LineageId }, token).ConfigureAwait(false);
 
             if (consult.LineageId == null)
             {
@@ -309,7 +311,7 @@ namespace Armada.Core.Services
         {
             Consult consult = live.Consult;
             string outcome = ConsultTelemetry.Failed;
-            int? minutes = _Lineages.Guard.ConsultMinutes();
+            int? minutes = await MinutesAsync(consult).ConfigureAwait(false);
             TimeSpan? limit = minutes == null ? null : _TimeLimit ?? TimeSpan.FromMinutes(minutes.Value);
             using CancellationTokenSource over = new CancellationTokenSource();
             if (limit != null) over.CancelAfter(limit.Value);
@@ -332,7 +334,7 @@ namespace Armada.Core.Services
             catch (OperationCanceledException) when (over.IsCancellationRequested)
             {
                 consult.State = ConsultStateEnum.Unanswered;
-                consult.ErrorText = await TimeTextAsync(consult).ConfigureAwait(false);
+                consult.ErrorText = await TimeTextAsync(consult, minutes ?? 0).ConfigureAwait(false);
                 outcome = ConsultTelemetry.TimedOut;
             }
             catch (OperationCanceledException)
@@ -378,11 +380,25 @@ namespace Armada.Core.Services
             Changed(consult);
         }
 
-        private async Task<string> TimeTextAsync(Consult consult)
+        // A consult always ends, so a limit that cannot be read is the default one.
+        private async Task<int?> MinutesAsync(Consult consult)
         {
             try
             {
-                return (await _Lineages.Guard.RecordConsultTimeAsync(consult).ConfigureAwait(false)).Detail ?? "No answer came in time.";
+                return await _Lineages.Guard.ConsultMinutesAsync(consult).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "could not read the consult time of " + consult.Id + ": " + ex.Message);
+                return new GuardSettings().ConsultTime.Limit;
+            }
+        }
+
+        private async Task<string> TimeTextAsync(Consult consult, int minutes)
+        {
+            try
+            {
+                return (await _Lineages.Guard.RecordConsultTimeAsync(consult, minutes).ConfigureAwait(false))?.Detail ?? "No answer came in time.";
             }
             catch (Exception ex)
             {

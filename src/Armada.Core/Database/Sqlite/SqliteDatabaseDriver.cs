@@ -159,6 +159,7 @@ namespace Armada.Core.Database.Sqlite
             EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
+            GuardLimits = new GuardLimitMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
             RetuneTrials = new RetuneTrialMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeLocks = new EmployeeLockMethods(new SqliteBlackBoxSqlDialect(this));
@@ -292,6 +293,7 @@ namespace Armada.Core.Database.Sqlite
             EmployeeTemplates = new EmployeeTemplateMethods(new SqliteBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new SqliteBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new SqliteBlackBoxSqlDialect(this));
+            GuardLimits = new GuardLimitMethods(new SqliteBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new SqliteBlackBoxSqlDialect(this));
             RetuneTrials = new RetuneTrialMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeLocks = new EmployeeLockMethods(new SqliteBlackBoxSqlDialect(this));

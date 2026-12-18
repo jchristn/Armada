@@ -88,6 +88,16 @@ namespace Armada.Server.Mcp
         public Armada.Core.Enums.FreezePlacerEnum? PlacedBy { get; set; }
 
         /// <summary>
+        /// The guard that tripped (guard_events only).
+        /// </summary>
+        public Armada.Core.Enums.GuardEnum? Guard { get; set; }
+
+        /// <summary>
+        /// The lineage it tripped in (guard_events only).
+        /// </summary>
+        public string? LineageId { get; set; }
+
+        /// <summary>
         /// What started the work (lineages only).
         /// </summary>
         public Armada.Core.Enums.LineageRootKindEnum? RootKind { get; set; }
@@ -98,7 +108,7 @@ namespace Armada.Server.Mcp
         public string? RootEmployeeId { get; set; }
 
         /// <summary>
-        /// Only the lineages under this root (lineages only).
+        /// Only the lineages under this root (lineages), or the trips in them (guard_events).
         /// </summary>
         public string? RootLineageId { get; set; }
 

@@ -67,6 +67,7 @@ namespace Test.Shared.Suites.E2E
             ["answer_escalation"] = "escalation (read like get_escalation; covered by Services.Escalations nobody_answers_for_a_person)",
             ["get_dispute"] = "dispute (DisputeService reads the caller's tenant only; covered by Services.Disputes visibility)",
             ["decide_dispute"] = "dispute (read like get_dispute; covered by Services.Disputes who_decides)",
+            ["explain_guard"] = "employee or lineage (GuardService reads the caller's tenant and LineageService scopes by caller; covered by Services.GuardPolicy)",
             ["get_agent_task"] = "agent task (AgentTaskService.CanSeeAsync refuses another tenant before anything else)",
             ["get_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["approve_deployment"] = "deployment (DeploymentService scopes by caller)",

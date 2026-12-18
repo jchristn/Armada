@@ -298,20 +298,32 @@ namespace Armada.Core.Services.Localization
         /// <summary>Detail of a dispute.</summary>
         public const string InboxDisputeDetail = "Read both positions and decide once. The decision binds both.";
 
-        /// <summary>Title of the freeze of a guard. The detail is its stored reason.</summary>
-        public const string InboxGuardFreeze = "A guard stopped work";
-
         /// <summary>Title of a lineage that ran for too long. The detail is the stored reason.</summary>
         public const string InboxLineageRenewal = "Long-running work needs your go-ahead";
 
         /// <summary>Detail of a guard's freeze without a stored reason.</summary>
         public const string InboxFreezeDetail = "Release it to let the work start again, or leave it stopped.";
 
+        /// <summary>Title of the push notification about the freeze of a guard, which names no work.</summary>
+        public const string GuardFreezePush = "A guard stopped work";
+
         /// <summary>Title of the push for an escalation.</summary>
         public const string EscalationPush = "A question for you";
 
         /// <summary>Title of the push for a dispute.</summary>
         public const string DisputePush = "A disagreement to decide";
+
+        /// <summary>Inbox title. The subject is an executive or the id of a lineage.</summary>
+        public const string InboxGuardFroze = "A guard froze work: {{subject}}";
+
+        /// <summary>Inbox detail. The guard is its stable name.</summary>
+        public const string InboxGuardFrozeDetail = "{{guard}} counted {{used}} and the limit is {{limit}}. Release it to allow as much again, raise the limit for this work only, or close it and cancel what is left.";
+
+        /// <summary>Inbox title. The subject is an executive.</summary>
+        public const string InboxGuardFrozeOrganization = "A guard froze the organization of {{subject}}";
+
+        /// <summary>Inbox detail. The guard is its stable name.</summary>
+        public const string InboxGuardFrozeOrganizationDetail = "{{guard}} counted {{used}} and the limit is {{limit}}. Release it to allow as much again today. It stays frozen until then.";
 
         /// <summary>Model alert. The subject lists the model, the employee and the vessel.</summary>
         public const string AlertFirstPass = "First pass {{count}} of {{of}} ({{rate}}): {{subject}}";

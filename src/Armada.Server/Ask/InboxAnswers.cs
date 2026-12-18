@@ -81,6 +81,12 @@ namespace Armada.Server.Ask
                 detail.Options = InboxKindCatalog.ForEscalation(detail.Escalation?.Options.Count ?? 0);
             }
 
+            if (found.Value.Name == InboxItemKinds.GuardFreeze || found.Value.Name == InboxItemKinds.LineageRenewal)
+            {
+                Freeze? held = await _Database.Freezes.ReadAsync(itemId, token).ConfigureAwait(false);
+                if (held != null) detail.Options = InboxKindCatalog.ForGuardFreeze(held);
+            }
+
             if (found.Value.Name != InboxItemKinds.Proposal) return new InboxAnswerResult<InboxItemDetail> { Value = detail };
             detail.Proposal = await _Actions.Decisions.ReadAsync(auth, itemId, token).ConfigureAwait(false);
             detail.Options = InboxKindCatalog.ForProposal(detail.Proposal?.ToolName, detail.Proposal?.StandingAllow != null);
@@ -256,9 +262,9 @@ namespace Armada.Server.Ask
                         kind = dispute?.State == DisputeStateEnum.Open ? InboxItemKinds.Dispute : null;
                         break;
                     case InboxItemKinds.GuardFreeze:
-                        // FreezeService decides who releases it.
                         Freeze? freeze = await _Database.Freezes.ReadAsync(itemId, token).ConfigureAwait(false);
-                        exists = freeze != null && freeze.PlacedBy == FreezePlacerEnum.Guard && (auth.IsAdmin || String.Equals(auth.TenantId, freeze.TenantId, StringComparison.Ordinal));
+                        exists = freeze != null && freeze.PlacedBy == FreezePlacerEnum.Guard && (auth.IsAdmin || freeze.TenantId == auth.TenantId)
+                            && await new FreezeApprovers(_Database).WhyNotAsync(auth, freeze, token).ConfigureAwait(false) == null;
                         kind = freeze?.State == FreezeStateEnum.Active ? InboxKindCatalog.ForGuard(freeze.Guard) : null;
                         break;
                     case InboxItemKinds.MergeFailed:

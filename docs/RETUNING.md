@@ -49,8 +49,9 @@ A delegated item may only narrow these.
 | `RetuneOscillation` | On | A self-initiated retune that brings back an earlier revision; a person decides (`NeedsApproval`) |
 | `ShadowReplays` | 20 replays per shadow run | A shadow run asking for more |
 
-A trip answers `GuardTripped` with the guard named, records a guard event and counts in `armada.guard.trips.total`. The
-settings are `guards.retuneInterval`, `guards.retuneEvidence`, `guards.retuneOscillation` and `guards.shadowReplays`.
+A trip answers `GuardTripped` with the guard named, records a guard event and counts in `armada_guards_trips_total`. The
+settings are `guards.retuneInterval`, `guards.retuneEvidence`, `guards.retuneOscillation` and `guards.shadowReplays`; see
+[GUARDS.md](GUARDS.md#changing-a-limit).
 
 ## Locks
 

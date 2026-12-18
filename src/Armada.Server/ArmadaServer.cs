@@ -414,7 +414,8 @@ namespace Armada.Server
             };
             missionService.Lineages.Events = new WebSocketLineageEvents(() => _Components.WebSocketHub);
             _Components.Lineages = new LineageService(_Components.Database, missionService.Lineages);
-            _Components.Freezes = new FreezeService(_Components.Database, _Components.Logging, missionService.Lineages) { DispatchRequested = admiralService.RequestDispatch };
+            _Components.Guards = new GuardService(_Components.Database, _Components.Settings, missionService.Lineages);
+            _Components.Freezes = new FreezeService(_Components.Database, _Components.Logging, missionService.Lineages) { DispatchRequested = admiralService.RequestDispatch, Transitions = missionService.Transitions };
             _Components.Freezes.Register(new FreezableMissions(_Components.Database, captainService, missionService, admiralService.LandingHolds));
             admiralService.Freezes = _Components.Freezes;
             _Components.Directory = new EmployeeDirectoryService(_Components.Database);
@@ -426,15 +427,17 @@ namespace Armada.Server
             _Components.OrganizationManifests = new Armada.Core.Services.Organization.OrganizationManifestService(_Components.Database, _Components.Employees, _Components.AuthorityGrants, _Components.Authority, _Components.TreeOperations, _Components.AgentCards);
             _Components.OrganizationAdvice = new Armada.Core.Services.Organization.OrganizationAdviceService(_Components.Database);
             _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.AgentCardLintAdvice(_Components.AgentCards));
-            _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.SpanLimitAdvice(_Components.Settings));
+            _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.SpanLimitAdvice(_Components.Settings, missionService.Lineages.Guard.Policy));
             _Components.Trials = new TrialService(_Components.Database, _Components.Employees, _Components.Settings)
             {
                 Admiral = admiralService,
+                Guard = missionService.Lineages.Guard,
                 OnTrialChanged = change => _Components.WebSocketHub?.BroadcastOrganizationChange(change)
             };
             _Components.Retunes = new RetuneService(_Components.Database, _Components.Employees, _Components.Settings)
             {
                 Trials = _Components.Trials,
+                Guard = missionService.Lineages.Guard,
                 OnRetuned = change => _Components.WebSocketHub?.BroadcastOrganizationChange(change)
             };
             missionService.TrialRouter = _Components.Trials;
@@ -1021,7 +1024,7 @@ namespace Armada.Server
 
             AgentTaskWiring.Apply(_Components, missionService.Lineages);
             ContactWiring.Apply(_Components, missionService.Lineages, admiralService.Turns);
-            EscalationWiring.Apply(_Components, admiralService, pushNotifications, missionService.Lineages.Events as WebSocketLineageEvents);
+            EscalationWiring.Apply(_Components, admiralService, pushNotifications, missionService.Lineages.Guard, missionService.Lineages.Events as WebSocketLineageEvents);
 
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();

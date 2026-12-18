@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -11,6 +11,10 @@ from ..models.guard_action_enum import GuardActionEnum
 from ..models.guard_enum import GuardEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
+
+if TYPE_CHECKING:
+    from ..models.guard_act import GuardAct
+
 
 T = TypeVar("T", bound="GuardEvent")
 
@@ -21,12 +25,16 @@ _WIRE_NAMES = camel_names(
     "Limit",
     "Used",
     "Detail",
+    "Chain",
     "CreatedUtc",
     "TenantId",
     "LineageId",
     "RootLineageId",
     "EmployeeId",
     "FreezeId",
+    "Subject",
+    "OtherEmployeeId",
+    "EscalationId",
 )
 
 
@@ -40,12 +48,16 @@ class GuardEvent:
         limit (int):
         used (int):
         detail (str):
+        chain (list[GuardAct]):
         created_utc (datetime.datetime):
         tenant_id (None | str | Unset):
         lineage_id (None | str | Unset):
         root_lineage_id (None | str | Unset):
         employee_id (None | str | Unset):
         freeze_id (None | str | Unset):
+        subject (None | str | Unset):
+        other_employee_id (None | str | Unset):
+        escalation_id (None | str | Unset):
     """
 
     id: str
@@ -54,12 +66,16 @@ class GuardEvent:
     limit: int
     used: int
     detail: str
+    chain: list[GuardAct]
     created_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
     lineage_id: None | str | Unset = UNSET
     root_lineage_id: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     freeze_id: None | str | Unset = UNSET
+    subject: None | str | Unset = UNSET
+    other_employee_id: None | str | Unset = UNSET
+    escalation_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -74,6 +90,11 @@ class GuardEvent:
         used = self.used
 
         detail = self.detail
+
+        chain = []
+        for chain_item_data in self.chain:
+            chain_item = chain_item_data.to_dict()
+            chain.append(chain_item)
 
         created_utc = utc_text(self.created_utc)
 
@@ -107,6 +128,24 @@ class GuardEvent:
         else:
             freeze_id = self.freeze_id
 
+        subject: None | str | Unset
+        if isinstance(self.subject, Unset):
+            subject = UNSET
+        else:
+            subject = self.subject
+
+        other_employee_id: None | str | Unset
+        if isinstance(self.other_employee_id, Unset):
+            other_employee_id = UNSET
+        else:
+            other_employee_id = self.other_employee_id
+
+        escalation_id: None | str | Unset
+        if isinstance(self.escalation_id, Unset):
+            escalation_id = UNSET
+        else:
+            escalation_id = self.escalation_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -117,6 +156,7 @@ class GuardEvent:
                 "Limit": limit,
                 "Used": used,
                 "Detail": detail,
+                "Chain": chain,
                 "CreatedUtc": created_utc,
             }
         )
@@ -130,11 +170,19 @@ class GuardEvent:
             field_dict["EmployeeId"] = employee_id
         if freeze_id is not UNSET:
             field_dict["FreezeId"] = freeze_id
+        if subject is not UNSET:
+            field_dict["Subject"] = subject
+        if other_employee_id is not UNSET:
+            field_dict["OtherEmployeeId"] = other_employee_id
+        if escalation_id is not UNSET:
+            field_dict["EscalationId"] = escalation_id
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.guard_act import GuardAct  # noqa: PLC0415
+
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         id = d.pop("Id")
 
@@ -147,6 +195,13 @@ class GuardEvent:
         used = d.pop("Used")
 
         detail = d.pop("Detail")
+
+        chain = []
+        _chain = d.pop("Chain")
+        for chain_item_data in _chain:
+            chain_item = GuardAct.from_dict(chain_item_data)
+
+            chain.append(chain_item)
 
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
@@ -195,6 +250,33 @@ class GuardEvent:
 
         freeze_id = _parse_freeze_id(d.pop("FreezeId", UNSET))
 
+        def _parse_subject(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        subject = _parse_subject(d.pop("Subject", UNSET))
+
+        def _parse_other_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        other_employee_id = _parse_other_employee_id(d.pop("OtherEmployeeId", UNSET))
+
+        def _parse_escalation_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        escalation_id = _parse_escalation_id(d.pop("EscalationId", UNSET))
+
         guard_event = cls(
             id=id,
             guard=guard,
@@ -202,12 +284,16 @@ class GuardEvent:
             limit=limit,
             used=used,
             detail=detail,
+            chain=chain,
             created_utc=created_utc,
             tenant_id=tenant_id,
             lineage_id=lineage_id,
             root_lineage_id=root_lineage_id,
             employee_id=employee_id,
             freeze_id=freeze_id,
+            subject=subject,
+            other_employee_id=other_employee_id,
+            escalation_id=escalation_id,
         )
 
         guard_event.additional_properties = d

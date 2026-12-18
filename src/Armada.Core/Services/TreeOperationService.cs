@@ -94,10 +94,11 @@ namespace Armada.Core.Services
                     if (manager.Status == EmployeeStatusEnum.Retired) preview.Refusals.Add(OrganizationWriteResults.Refusal("ManagerRetired", manager.Name + " is retired. Name an active manager."));
                     if (subtree.Any(e => e.Id == manager.Id) || manager.Id == employee.Id) preview.Refusals.Add(OrganizationWriteResults.Refusal("Cycle", "The move would put " + employee.Name + " below itself. Choose a manager outside its own team."));
                     List<Employee> reports = await DirectReportsAsync(tenantId, manager.Id, token).ConfigureAwait(false);
-                    GuardLimitSettings span = _Settings.Guards.Span;
+                    GuardSettings limits = await new GuardPolicy(_Database, _Settings).EffectiveAsync(tenantId, manager.Id, null, token).ConfigureAwait(false);
+                    GuardLimitSettings span = limits.Span;
                     if (span.Enabled && !String.Equals(employee.ParentEmployeeId, manager.Id, StringComparison.Ordinal) && reports.Count >= span.Limit)
                         preview.Refusals.Add(OrganizationWriteResults.Refusal("TooManyReports", manager.Name + " has " + reports.Count + " direct reports and the limit is " + span.Limit + " (the Span guard). Choose another manager."));
-                    GuardLimitSettings depth = _Settings.Guards.TreeDepth;
+                    GuardLimitSettings depth = limits.TreeDepth;
                     if (depth.Enabled)
                     {
                         int deepest = (await _Database.Employees.EnumerateChainAsync(tenantId, manager.Id, token).ConfigureAwait(false)).Count + Height(employee.Id, subtree);

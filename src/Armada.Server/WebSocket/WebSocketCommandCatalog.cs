@@ -417,6 +417,12 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Consults and messages", "send_message", "POST", "/messages"));
             list.Add(Call("Consults and messages", "get_message_thread", "GET", "/message-threads/{id}"));
 
+            // Guards
+            list.Add(Call("Guards", "get_guards", "GET", "/guards"));
+            list.Add(Call("Guards", "set_guard", "PUT", "/guards"));
+            list.Add(Call("Guards", "clear_guard", "DELETE", "/guards/{setting}"));
+            list.Add(Call("Guards", "explain_guard", "GET", "/guards/effective"));
+
             // Agent tasks
             list.Add(Call("Agent tasks", "get_agent_task", "GET", "/agent-tasks/{id}"));
             list.Add(Call("Escalations", "get_escalation", "GET", "/escalations/{id}"));
@@ -728,6 +734,7 @@ namespace Armada.Server.WebSocket
                 Type("escalations", "/escalations/enumerate", "escalation"),
                 Type("disputes", "/disputes/enumerate", "dispute"),
                 Type("freezes", "/freezes/enumerate", "freeze"),
+                Type("guard_events", "/guards/events/enumerate", "guard_event"),
                 Type("team_connections", "/team-connections/enumerate", "team_connection", "connections"),
                 Type("trials", "/trials/enumerate", "trial"),
                 Type("employee_templates", "/employee-templates/enumerate", "employee_template"),

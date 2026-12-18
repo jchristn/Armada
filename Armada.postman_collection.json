@@ -14131,6 +14131,135 @@
             "description": "Freezes (2.0.0, in place of stop all): hold part of the work, or all of it, and release it later. An executive may freeze the employees below it."
         },
         {
+            "name": "Guards",
+            "item": [
+                {
+                    "name": "Get Guards",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards"
+                            ]
+                        },
+                        "description": "The server's limits and what was set over them."
+                    }
+                },
+                {
+                    "name": "Explain Guards",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards/effective?lineageId={{lineageId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards",
+                                "effective"
+                            ],
+                            "query": [
+                                {
+                                    "key": "lineageId",
+                                    "value": "{{lineageId}}"
+                                }
+                            ]
+                        },
+                        "description": "The limits that apply to a lineage or an employee, how much is used, and what each guard does."
+                    }
+                },
+                {
+                    "name": "Set Guard Limit",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards"
+                            ]
+                        },
+                        "description": "Sets a limit for the tenant, or with EmployeeId for an executive's team. Takes a signed-in person.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Setting\": \"lineageWork\",\n    \"Limit\": 150\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Clear Guard Limit",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards/lineageWork",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards",
+                                "lineageWork"
+                            ]
+                        },
+                        "description": "Removes the limit that was set; answers with the one that applies now. Takes a signed-in person."
+                    }
+                },
+                {
+                    "name": "Enumerate Guard Events",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards/events/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards",
+                                "events",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of guard trips, newest first, each with the acts that led to it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                }
+            ],
+            "description": "Guards (2.0.0): the limits that stop agents from keeping each other busy. See docs/GUARDS.md."
+        },
+        {
             "name": "Hiring",
             "description": "Hiring (2.0.0): a person or an employee hires an employee from a template or a definition. Past a guard, or without Hire authority, an employee's hire becomes a hire request a person decides.",
             "item": [

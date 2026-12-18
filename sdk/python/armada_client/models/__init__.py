@@ -490,6 +490,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_git_hub_pull_request_comment import EnumerationResultOfGitHubPullRequestComment
     from .enumeration_result_of_git_hub_pull_request_detail import EnumerationResultOfGitHubPullRequestDetail
     from .enumeration_result_of_git_hub_pull_request_review import EnumerationResultOfGitHubPullRequestReview
+    from .enumeration_result_of_guard_event import EnumerationResultOfGuardEvent
     from .enumeration_result_of_handoff_artifact import EnumerationResultOfHandoffArtifact
     from .enumeration_result_of_harbor import EnumerationResultOfHarbor
     from .enumeration_result_of_harbor_job_record import EnumerationResultOfHarborJobRecord
@@ -620,6 +621,7 @@ if TYPE_CHECKING:
     from .freeze_hold import FreezeHold
     from .freeze_placer_enum import FreezePlacerEnum
     from .freeze_preview import FreezePreview
+    from .freeze_release_action_enum import FreezeReleaseActionEnum
     from .freeze_release_request import FreezeReleaseRequest
     from .freeze_request import FreezeRequest
     from .freeze_scope_enum import FreezeScopeEnum
@@ -671,9 +673,19 @@ if TYPE_CHECKING:
     from .git_hub_pull_request_comment import GitHubPullRequestComment
     from .git_hub_pull_request_detail import GitHubPullRequestDetail
     from .git_hub_pull_request_review import GitHubPullRequestReview
+    from .guard_act import GuardAct
+    from .guard_act_kind_enum import GuardActKindEnum
     from .guard_action_enum import GuardActionEnum
     from .guard_enum import GuardEnum
     from .guard_event import GuardEvent
+    from .guard_event_enumerate_request import GuardEventEnumerateRequest
+    from .guard_explanation import GuardExplanation
+    from .guard_limit import GuardLimit
+    from .guard_limit_in_force import GuardLimitInForce
+    from .guard_limit_scope_enum import GuardLimitScopeEnum
+    from .guard_set_request import GuardSetRequest
+    from .guard_table import GuardTable
+    from .guards_in_force import GuardsInForce
     from .handoff_artifact import HandoffArtifact
     from .handoff_finding import HandoffFinding
     from .handoff_finding_severity_enum import HandoffFindingSeverityEnum
@@ -1956,6 +1968,7 @@ _MODULES = {
     "EnumerationResultOfGitHubPullRequestComment": ".enumeration_result_of_git_hub_pull_request_comment",
     "EnumerationResultOfGitHubPullRequestDetail": ".enumeration_result_of_git_hub_pull_request_detail",
     "EnumerationResultOfGitHubPullRequestReview": ".enumeration_result_of_git_hub_pull_request_review",
+    "EnumerationResultOfGuardEvent": ".enumeration_result_of_guard_event",
     "EnumerationResultOfHandoffArtifact": ".enumeration_result_of_handoff_artifact",
     "EnumerationResultOfHarbor": ".enumeration_result_of_harbor",
     "EnumerationResultOfHarborJobRecord": ".enumeration_result_of_harbor_job_record",
@@ -2086,6 +2099,7 @@ _MODULES = {
     "FreezeHold": ".freeze_hold",
     "FreezePlacerEnum": ".freeze_placer_enum",
     "FreezePreview": ".freeze_preview",
+    "FreezeReleaseActionEnum": ".freeze_release_action_enum",
     "FreezeReleaseRequest": ".freeze_release_request",
     "FreezeRequest": ".freeze_request",
     "FreezeScopeEnum": ".freeze_scope_enum",
@@ -2137,9 +2151,19 @@ _MODULES = {
     "GitHubPullRequestComment": ".git_hub_pull_request_comment",
     "GitHubPullRequestDetail": ".git_hub_pull_request_detail",
     "GitHubPullRequestReview": ".git_hub_pull_request_review",
+    "GuardAct": ".guard_act",
+    "GuardActKindEnum": ".guard_act_kind_enum",
     "GuardActionEnum": ".guard_action_enum",
     "GuardEnum": ".guard_enum",
     "GuardEvent": ".guard_event",
+    "GuardEventEnumerateRequest": ".guard_event_enumerate_request",
+    "GuardExplanation": ".guard_explanation",
+    "GuardLimit": ".guard_limit",
+    "GuardLimitInForce": ".guard_limit_in_force",
+    "GuardLimitScopeEnum": ".guard_limit_scope_enum",
+    "GuardSetRequest": ".guard_set_request",
+    "GuardTable": ".guard_table",
+    "GuardsInForce": ".guards_in_force",
     "HandoffArtifact": ".handoff_artifact",
     "HandoffFinding": ".handoff_finding",
     "HandoffFindingSeverityEnum": ".handoff_finding_severity_enum",
@@ -3413,6 +3437,7 @@ __all__ = (
     "EnumerationResultOfGitHubPullRequestComment",
     "EnumerationResultOfGitHubPullRequestDetail",
     "EnumerationResultOfGitHubPullRequestReview",
+    "EnumerationResultOfGuardEvent",
     "EnumerationResultOfHandoffArtifact",
     "EnumerationResultOfHarbor",
     "EnumerationResultOfHarborJobRecord",
@@ -3543,6 +3568,7 @@ __all__ = (
     "FreezeHold",
     "FreezePlacerEnum",
     "FreezePreview",
+    "FreezeReleaseActionEnum",
     "FreezeReleaseRequest",
     "FreezeRequest",
     "FreezeScopeEnum",
@@ -3594,9 +3620,19 @@ __all__ = (
     "GitHubPullRequestComment",
     "GitHubPullRequestDetail",
     "GitHubPullRequestReview",
+    "GuardAct",
     "GuardActionEnum",
+    "GuardActKindEnum",
     "GuardEnum",
     "GuardEvent",
+    "GuardEventEnumerateRequest",
+    "GuardExplanation",
+    "GuardLimit",
+    "GuardLimitInForce",
+    "GuardLimitScopeEnum",
+    "GuardSetRequest",
+    "GuardsInForce",
+    "GuardTable",
     "HandoffArtifact",
     "HandoffFinding",
     "HandoffFindingSeverityEnum",

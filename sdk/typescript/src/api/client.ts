@@ -1,4 +1,4 @@
-import type { AgentMessage, AgentMessageQuery, Dispute, DisputeDecisionRequest, DisputeQuery, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, InboxDismissRequest, InboxDismissResult, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
+import type { AgentMessage, AgentMessageQuery, Dispute, DisputeDecisionRequest, DisputeQuery, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, InboxDismissRequest, InboxDismissResult, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardsInForce, GuardSubject, GuardTable, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
@@ -3414,6 +3414,24 @@ export const getFreeze = (id: string, opts?: RequestOptions) => get<FreezeDetail
 /** Release a freeze, so that the work it holds starts again. */
 export const releaseFreeze = (id: string, reason?: string | null) =>
   post<Freeze>(`/api/v1/freezes/${encodeURIComponent(id)}/release`, { reason: reason ?? null });
+/** Settle a guard's freeze of a lineage: go on up to a higher limit, or cancel what is left and close it. */
+export const settleFreeze = (id: string, body: FreezeReleaseRequest) =>
+  post<Freeze>(`/api/v1/freezes/${encodeURIComponent(id)}/release`, body, { timeout: 120000 });
+
+// ==================== Guards (2.0.0) ====================
+/** The server's limits and what was set over them in the tenant. */
+export const getGuards = (opts?: RequestOptions) => get<GuardTable>('/api/v1/guards', opts);
+/** Set a limit for the tenant, or with `employeeId` for an executive's team. Takes a signed-in person. */
+export const setGuardLimit = (body: GuardSetRequest) => put<GuardLimit>('/api/v1/guards', body);
+/** Remove a set limit. Answers with the limit that applies now. */
+export const clearGuardLimit = (setting: string, employeeId?: string | null) =>
+  del<GuardLimitInForce>(`/api/v1/guards/${encodeURIComponent(setting)}${cliQuery({ employeeId })}`);
+/** The limits that apply to an employee or a lineage, how much is used, and what each guard does. */
+export const getEffectiveGuards = (subject: GuardSubject = {}, opts?: RequestOptions) =>
+  get<GuardsInForce>(`/api/v1/guards/effective${cliQuery({ guard: subject.guard, employeeId: subject.employeeId, lineageId: subject.lineageId })}`, opts);
+/** One page of guard trips, newest first. */
+export const enumerateGuardEvents = (query: GuardEventQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<GuardEvent>>('/api/v1/guards/events/enumerate', query, opts);
 
 // ==================== Escalations and disputes (2.0.0) ====================
 /** One page of the escalations the caller may see, newest first. Raising one is an employee's act, through the MCP tool escalate. */

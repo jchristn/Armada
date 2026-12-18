@@ -21,5 +21,19 @@ namespace Armada.Helm.Commands
         [Description("Why it is released")]
         [CommandOption("--reason <TEXT>")]
         public string? Reason { get; set; }
+
+        /// <summary>
+        /// A higher limit for a lineage that a guard froze.
+        /// </summary>
+        [Description("For a lineage a guard froze: let this lineage alone go on up to this limit")]
+        [CommandOption("--limit <LIMIT>")]
+        public long? Limit { get; set; }
+
+        /// <summary>
+        /// Close the lineage that a guard froze.
+        /// </summary>
+        [Description("For a lineage a guard froze: cancel what is left of it and close it")]
+        [CommandOption("--close")]
+        public bool Close { get; set; }
     }
 }
