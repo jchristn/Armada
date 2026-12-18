@@ -80,6 +80,32 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Refuse an assignment nested deeper than the delegation depth allows. Every refusal is a trip: each is one act an
+        /// employee tried, and a person reads them in the lineage.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee that assigns.</param>
+        /// <param name="lineageId">The lineage of the run that assigns, or null.</param>
+        /// <param name="depth">Depth the new assignment would have: one for an assignment made outside any other.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="GuardTrippedException">The depth is over the limit.</exception>
+        public async Task CheckDelegationDepthAsync(string? tenantId, string employeeId, string? lineageId, int depth, CancellationToken token = default)
+        {
+            GuardLimitSettings guard = _Settings.Guards.DelegationDepth;
+            if (!guard.Enabled || depth <= guard.Limit) return;
+            Lineage? lineage = String.IsNullOrEmpty(lineageId) ? null : await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false);
+            GuardEvent trip = new GuardEvent
+            {
+                TenantId = tenantId, Guard = GuardEnum.DelegationDepth, Action = GuardDecisionTable.For(GuardEnum.DelegationDepth).Action, LineageId = lineageId, RootLineageId = lineage?.RootLineageId, EmployeeId = employeeId,
+                Limit = guard.Limit, Used = depth, CreatedUtc = _UtcNow(),
+                Detail = "This assignment would be " + depth + " assignments deep and the limit is " + guard.Limit + ". Do the work yourself, or tell the employee that assigned it to you."
+            };
+            await WriteAsync(trip, token).ConfigureAwait(false);
+            throw new GuardTrippedException(trip);
+        }
+
+        /// <summary>
         /// Check the guards that count work, after work was added to a lineage.
         /// </summary>
         /// <param name="lineage">The lineage.</param>

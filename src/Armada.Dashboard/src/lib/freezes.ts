@@ -33,6 +33,7 @@ export const GUARD_TEXT: Record<string, string> = {
   LineageAge: 'Limit: one piece of work ran too long',
   RootsOpened: 'Limit: too many new pieces of work in a short time',
   RunsPerDay: 'Limit: too many runs in one day',
+  DelegationDepth: 'Limit: assignments nested too deep',
 };
 
 /** The page of what is frozen, or null for a scope without one. */

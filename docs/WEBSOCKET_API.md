@@ -1618,7 +1618,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-487 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+488 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2013,6 +2013,12 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_freeze` | `GET /api/v1/freezes/{id}` | `id` |  | Authenticated |
 | `unfreeze` | `POST /api/v1/freezes/{id}/release` | `id` | `FreezeReleaseRequest` | Authenticated |
 
+### Agent tasks
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_agent_task` | `GET /api/v1/agent-tasks/{id}` | `id` |  | Authenticated |
+
 ### Prompt templates and pipelines
 
 | Command | Route | Fields | Body | Who |
@@ -2328,6 +2334,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `conversation_tool_calls` | `conversation_tool_call` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` |
 | `proposals` | `proposal` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` |
 | `lineages` | `lineage` | `POST /api/v1/lineages/enumerate` |  |
+| `agent_tasks` | `agent_task` | `POST /api/v1/agent-tasks/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
 | `agent_audit` |  | `POST /api/v1/audit/agents/enumerate` |  |
 | `prompt_templates` | `prompt_template`, `templates`, `template` | `POST /api/v1/prompt-templates/enumerate` |  |

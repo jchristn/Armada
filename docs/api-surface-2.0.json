@@ -124,6 +124,46 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/agent-tasks/enumerate",
+      "auth": "Authenticated",
+      "resource": "AgentTask:Read",
+      "requestType": "AgentTaskEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<AgentTask>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Agent tasks"
+      ],
+      "summary": "Enumerate agent tasks",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/agent-tasks/{id}",
+      "auth": "Authenticated",
+      "resource": "AgentTask:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "AgentTaskDetail",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Agent tasks"
+      ],
+      "summary": "Get an agent task",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/audit/agents/enumerate",
       "auth": "Authenticated",
       "resource": "AgentAct:Read",
@@ -11749,6 +11789,55 @@
       "experimental": false
     },
     {
+      "name": "assign_work",
+      "auth": "Authenticated",
+      "resource": "AgentTask:Create",
+      "arguments": [
+        {
+          "name": "employee",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "instructions",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "objectiveId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pipeline",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Assign work to one of your direct reports. Kinds: Question (answered by its next turn; needs instructions), Objective (it plans and assigns the work itself; needs objectiveId), Mission (one mission it runs; needs vesselId and instructions) and Voyage (a voyage on a pipeline; needs vesselId). A Mission or a Voyage is dispatched now and needs your Dispatch authority; without it the call is refused with AuthorityRequired, and you ask your manager or use request_authority. Question and Objective go to an employee that runs turns (the Manage duty, or an office). Returns the task (tsk_); when it ends, its result comes back to you as a note. Assignments nested deeper than the delegation depth are refused with GuardTripped.",
+      "experimental": false
+    },
+    {
       "name": "authorize_captain_selection_recovery",
       "auth": "TenantAdmin",
       "resource": "Mission:Update",
@@ -14896,7 +14985,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, agent_audit, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -15103,6 +15192,20 @@
         }
       ],
       "description": "Hold an employee, subtree, lineage, tenant or the server until a person releases the freeze. Queued work waits; a running mission finishes and its landing waits. With cancel the running work stops too: its missions end Cancelled, with what they did kept on their branches. A person may freeze an executive whose office they belong to and anything under it. An employee may freeze those below it and their lineages; anything wider becomes a proposal.",
+      "experimental": false
+    },
+    {
+      "name": "get_agent_task",
+      "auth": "Authenticated",
+      "resource": "AgentTask:Read",
+      "arguments": [
+        {
+          "name": "taskId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Read a task with its history: who assigned what to whom, its state (A2A's: Submitted, Working, InputRequired, AuthRequired, Completed, Failed, Canceled, Rejected), the voyage, mission or conversation it stands for, and its result.",
       "experimental": false
     },
     {
@@ -22276,6 +22379,7 @@
       "generate_synthetic_activity",
       "generate_synthetic_token_usage",
       "get_agent_act",
+      "get_agent_task",
       "get_battery_pack",
       "get_battery_run",
       "get_blackbox_bundle",
@@ -22763,6 +22867,7 @@
       "generate_synthetic_activity": "POST /api/v1/activity/synthetic",
       "generate_synthetic_token_usage": "POST /api/v1/token-usage/synthetic",
       "get_agent_act": "GET /api/v1/audit/agents/{id}",
+      "get_agent_task": "GET /api/v1/agent-tasks/{id}",
       "get_battery_pack": "GET /api/v1/battery/packs/{packId}",
       "get_battery_run": "GET /api/v1/battery/runs/{id}",
       "get_blackbox_bundle": "POST /api/v1/blackbox/bundle",
@@ -24378,6 +24483,21 @@
         "generic": false
       },
       {
+        "type": "task.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "kind",
+          "state",
+          "employeeId",
+          "callerEmployeeId",
+          "lineageId"
+        ],
+        "generic": false
+      },
+      {
         "type": "turn.changed",
         "scope": "user",
         "hasMessage": false,
@@ -24468,6 +24588,100 @@
     ]
   },
   "cli": [
+    {
+      "command": "a2a tasks",
+      "description": "List agent tasks, or show one with its history",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "task",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "status",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
     {
       "command": "action cancel",
       "description": "Cancel a fleet action run",
@@ -40863,6 +41077,24 @@
       "key": "guards",
       "type": "object",
       "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.delegationDepth",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.delegationDepth.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.delegationDepth.limit",
+      "type": "int",
+      "default": "4",
       "experimental": false
     },
     {

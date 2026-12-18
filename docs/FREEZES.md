@@ -85,6 +85,7 @@ agent handed on, never counts.
 | `objectiveAge` | 30 days | The same, for the lineage of an objective. On when `lineageAge` is on | Freezes the lineage |
 | `runsPerDay` | 2000 | Turns and missions of one organization in a day (UTC) | Freezes the executive with everyone below it |
 | `rootsOpened` | 200 | Lineages an organization opens by itself in a day (UTC) | Refuses the next with `GuardTripped` until the day ends |
+| `delegationDepth` | 4 | Assignments nested inside assignments (`assign_work`) | Refuses the assignment with `GuardTripped`; the manager does the work or tells whoever assigned it |
 
 Each is an object with `enabled` and `limit` (at least 1) in `settings.json`, for example:
 

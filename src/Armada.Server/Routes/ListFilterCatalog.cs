@@ -147,6 +147,7 @@ namespace Armada.Server.Routes
                 Post("/conversations/{id}/work/{workId}/targets/enumerate", query),
                 Post("/inbox/enumerate", query),
                 Post("/lineages/enumerate", typeof(LineageEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
+                Post("/agent-tasks/enumerate", typeof(AgentTaskEnumerateRequest), With(new string[] { "*", "status", "voyageId", "missionId" }, _Dates)),
                 Post("/freezes/enumerate", typeof(FreezeEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
                 Post("/audit/agents/enumerate", typeof(AgentActQuery), "*"),
                 Post("/planning-sessions/enumerate", query, With(_Owner, _Dates, "status", "captainId", "fleetId", "vesselId")),

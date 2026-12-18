@@ -100,6 +100,8 @@ namespace Armada.Server.Mcp
         /// runs the work stops it.</param>
         /// <param name="lineages">Optional lineage service; without it the lineage tool uses one of its own.</param>
         /// <param name="agentAudit">Optional agent audit, for the enumerate type agent_audit.</param>
+        /// <param name="agentTasks">Optional task service; without it the task tools use one of their own, which files nothing for
+        /// the turns of employees.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -153,13 +155,19 @@ namespace Armada.Server.Mcp
             FreezeService? freezes = null,
             LineageService? lineages = null,
             AgentAuditService? agentAudit = null,
-            Armada.Core.Services.Authority.AuthorityGrantService? authorityGrants = null)
+            Armada.Core.Services.Authority.AuthorityGrantService? authorityGrants = null,
+            AgentTaskService? agentTasks = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(MapToolExceptions(MarkExperimental(register)));
             employees ??= new EmployeeService(database, new OrganizationTreeService(database));
             McpStatusTools.Register(register, admiral, onStop);
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads);
+            if (agentTasks == null)
+            {
+                LineageContext taskLineages = (missionService as MissionService)?.Lineages ?? new LineageContext(database, settings ?? new ArmadaSettings(), logging ?? new SyslogLogging.LoggingModule());
+                agentTasks = new AgentTaskService(database, new Armada.Core.Services.Authority.AuthorityService(database), taskLineages, admiral, logging ?? new SyslogLogging.LoggingModule());
+            }
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks);
             McpEmployeeTools.Register(register, employees);
             if (freezes == null || lineages == null)
             {
@@ -167,6 +175,7 @@ namespace Armada.Server.Mcp
                 freezes ??= new FreezeService(database, logging ?? new SyslogLogging.LoggingModule(), context);
                 lineages ??= new LineageService(database, context);
             }
+            McpAgentTaskTools.Register(register, agentTasks);
             McpFreezeTools.Register(register, freezes);
             McpLineageTools.Register(register, lineages);
             authorityGrants ??= new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));

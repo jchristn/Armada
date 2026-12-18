@@ -1,4 +1,4 @@
-import type { Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
+import type { AgentTask, AgentTaskDetail, AgentTaskQuery, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
@@ -3337,3 +3337,10 @@ export const getFreeze = (id: string, opts?: RequestOptions) => get<FreezeDetail
 /** Release a freeze, so that the work it holds starts again. */
 export const releaseFreeze = (id: string, reason?: string | null) =>
   post<Freeze>(`/api/v1/freezes/${encodeURIComponent(id)}/release`, { reason: reason ?? null });
+
+// ==================== Agent tasks (2.0.0) ====================
+/** One page of the tasks the caller may see, newest first. Assigning work is an employee's act, through the MCP tool assign_work. */
+export const enumerateAgentTasks = (query: AgentTaskQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<AgentTask>>('/api/v1/agent-tasks/enumerate', query, opts);
+/** A task with its history. */
+export const getAgentTask = (id: string, opts?: RequestOptions) => get<AgentTaskDetail>(`/api/v1/agent-tasks/${encodeURIComponent(id)}`, opts);

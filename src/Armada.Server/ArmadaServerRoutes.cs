@@ -344,6 +344,7 @@ namespace Armada.Server
 
             // Lineages and freezes
             new LineageRoutes(_Components.Lineages, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new AgentTaskRoutes(_Components.AgentTasks, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new FreezeRoutes(_Components.Freezes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             // The agent audit
             new AgentAuditRoutes(_Components.AgentAudit, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);

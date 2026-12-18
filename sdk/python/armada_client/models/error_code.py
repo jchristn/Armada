@@ -69,6 +69,7 @@ class ErrorCode(OpenStrEnum):
     MALFORMED_JSON = "MalformedJson"
     MANAGER_NOT_FOUND = "ManagerNotFound"
     MANAGER_RETIRED = "ManagerRetired"
+    NOT_DIRECT_REPORT = "NotDirectReport"
     NOT_IMPORTABLE = "NotImportable"
     NOT_REVEALABLE = "NotRevealable"
     NOT_SELECTED = "NotSelected"

@@ -454,6 +454,7 @@ namespace Armada.Core.Database.Postgresql
             RunTokens = new RunTokenMethods(new PostgresqlBlackBoxSqlDialect(this));
             Turns = new TurnMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new PostgresqlBlackBoxSqlDialect(this));
+            AgentTasks = new AgentTaskMethods(new PostgresqlBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this);
             ProjectProfiles = new ProjectProfileMethods(this);

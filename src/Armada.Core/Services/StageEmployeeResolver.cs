@@ -72,6 +72,8 @@ namespace Armada.Core.Services
         public async Task<StageEmployeeResolution> ResolveAsync(StageEmployeeRequest request, CancellationToken token = default)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
+            if (request.Duty.HasValue && Enum.IsDefined(request.Duty.Value) && DutyCatalog.For(request.Duty.Value).RunsAs == DutyRunKindEnum.Turn)
+                throw new ArgumentException("The duty " + request.Duty.Value + " runs as turns of its employee, never as a mission or a stage. Assign the work to the employee with assign_work instead.", nameof(request));
             StageEmployeeFacts facts = new StageEmployeeFacts
             {
                 AssignedName = String.IsNullOrWhiteSpace(request.Employee) ? null : request.Employee.Trim(),

@@ -2111,6 +2111,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateAgentTasks",
+      "status": "implemented",
+      "tui": "ArmadaClient.AgentTasks.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Agent tasks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateAuthority",
       "status": "implemented",
       "tui": "ArmadaClient.Authority.EnumerateAsync",
@@ -2532,6 +2540,14 @@
       "tui": "ArmadaClient.AgentAudit.GetAsync",
       "workstream": "W0.2",
       "notes": "Agent audit (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getAgentTask",
+      "status": "implemented",
+      "tui": "ArmadaClient.AgentTasks.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Agent tasks (2.0.0)"
     },
     {
       "kind": "api",

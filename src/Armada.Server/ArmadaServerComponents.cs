@@ -130,6 +130,12 @@ namespace Armada.Server
 
         /// <summary>The server's lineage service.</summary>
         internal LineageService Lineages { get; set; } = null!;
+
+        /// <summary>
+        /// Agent tasks: assigning work and the task record.
+        /// </summary>
+        internal AgentTaskService AgentTasks { get; set; } = null!;
+
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityGrantService AuthorityGrants { get; set; } = null!;

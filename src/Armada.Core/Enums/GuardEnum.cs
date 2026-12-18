@@ -26,6 +26,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Turns and missions of an organization in a day.
         /// </summary>
-        RunsPerDay
+        RunsPerDay,
+
+        /// <summary>
+        /// Assignments nested inside assignments.
+        /// </summary>
+        DelegationDepth
     }
 }

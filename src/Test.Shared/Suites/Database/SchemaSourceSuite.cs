@@ -76,7 +76,8 @@ namespace Test.Shared.Suites.Database
             ActInsideLimitsSchema.Definition,
             UpgradeReportViewsSchema.Definition,
             ProposalTakenOnSchema.Definition,
-            SystemTenantMoveSchema.Definition
+            SystemTenantMoveSchema.Definition,
+            AgentTasksSchema.Definition
         };
 
         /// <summary>

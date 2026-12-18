@@ -61,6 +61,7 @@ ENTRIES = [
 
     ("Docs", "Employee and duty pages", r"docs/(EMPLOYEES(_GUIDE)?|DUTIES)\.md$", "AG-1.34", ""),
     ("Docs", "Executives, authority, freezes and lineages, and the Ask Armada page that points to them", r"docs/(ASK_ARMADA_HOME_BASE|EXECUTIVES|AUTHORITY|FREEZES|LINEAGE)\.md$", "AG-2.44", ""),
+    ("Docs", "The organization: assigning work and agent tasks", r"docs/AGENT_TASKS\.md$", "AG-3.29", ""),
     ("Docs", "Harness guides", r"docs/(INSTRUCTIONS_FOR_\w+|\w+_AS_ORCHESTRATOR)\.md$", "AG-2.9 AG-12.7", ""),
     ("Docs", "Upgrading and compatibility", r"docs/(UPGRADING|COMPATIBILITY)\.md$", "AG-12.5", ""),
     ("Docs", "Routing, pipelines, recovery and captains", r"docs/(CAPTAIN_ROUTING|PIPELINES|RECOVERY|CAPTAINS|OPEN_MODELS|MODEL_HETEROGENEITY)\.md$", "AG-2.1 AG-6.30 AG-7.30", ""),

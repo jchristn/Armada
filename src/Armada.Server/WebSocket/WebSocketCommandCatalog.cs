@@ -361,6 +361,9 @@ namespace Armada.Server.WebSocket
             // Lineages and freezes
             list.Add(Call("Lineages and freezes", "get_lineage", "GET", "/lineages/{id}"));
             list.Add(Call("Lineages and freezes", "close_lineage", "POST", "/lineages/{id}/close"));
+
+            // Agent tasks
+            list.Add(Call("Agent tasks", "get_agent_task", "GET", "/agent-tasks/{id}"));
             list.Add(Call("Lineages and freezes", "freeze", "POST", "/freezes"));
             list.Add(Call("Lineages and freezes", "preview_freeze", "POST", "/freezes/preview"));
             list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));
@@ -646,6 +649,7 @@ namespace Armada.Server.WebSocket
                 Type("conversation_tool_calls", "/conversations/{id}/tool-calls/enumerate", "conversation_tool_call"),
                 Type("proposals", "/conversations/{id}/proposals/enumerate", "proposal"),
                 Type("lineages", "/lineages/enumerate", "lineage"),
+                Type("agent_tasks", "/agent-tasks/enumerate", "agent_task"),
                 Type("freezes", "/freezes/enumerate", "freeze"),
                 Type("agent_audit", "/audit/agents/enumerate"),
                 Type("prompt_templates", "/prompt-templates/enumerate", "prompt_template", "templates", "template"),

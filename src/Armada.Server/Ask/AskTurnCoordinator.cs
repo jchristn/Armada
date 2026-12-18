@@ -54,6 +54,12 @@ namespace Armada.Server.Ask
         public Func<Conversation, string, Task>? OnConversationText { get; set; } = null;
 
         /// <summary>
+        /// Called when a stored turn ended, with whether it finished with a reply and the reply or the error, or null. The
+        /// tasks the turn read are settled from it.
+        /// </summary>
+        public Func<Turn, bool, string?, Task>? OnTurnEnded { get; set; } = null;
+
+        /// <summary>
         /// Where the acts of an interrupted turn are read from, to tell the turn after it. The default reads the proposals
         /// of the conversation.
         /// </summary>
@@ -308,6 +314,24 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
+        /// File a note its sender prepared in a conversation, with the sender, lineage and key it carries, and start a turn
+        /// that reads it when the conversation is free.
+        /// </summary>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <param name="note">The note.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when the conversation is gone or the key was used before.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when note is null.</exception>
+        public async Task<bool> TellAsync(string conversationId, EmployeeInboxItem note, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(note);
+            Conversation? conversation = String.IsNullOrEmpty(conversationId) ? null : await _Conversations.ReadConversationInternalAsync(conversationId).ConfigureAwait(false);
+            if (conversation == null || !await _Queue.FileNoteAsync(conversation, note, token).ConfigureAwait(false)) return false;
+            await StartNextAsync(conversation.Id, token).ConfigureAwait(false);
+            return true;
+        }
+
+        /// <summary>
         /// Stop the running turn of a conversation because a person has to answer a permission prompt first. The answer wakes
         /// the executive (<see cref="TurnCliPermissionParking"/>).
         /// </summary>
@@ -467,6 +491,7 @@ namespace Armada.Server.Ask
             string state = "failed";
             string? messageId = null;
             string? error = null;
+            string? replyText = null;
             InterruptedTurnNote? told = null;
             // Set once the reply is being stored with the runner's tool calls; a failure after that must not store them twice.
             bool finishing = false;
@@ -551,6 +576,7 @@ namespace Armada.Server.Ask
                     reply.ContentText = result.Response.Reply;
                     reply.ThinkingText = result.Response.Thinking;
                     reply.Metrics = result.Response.Metrics;
+                    replyText = reply.ContentText;
                     state = "completed";
                 }
                 else
@@ -605,6 +631,7 @@ namespace Armada.Server.Ask
             {
                 await DisposeItemsAsync(handle, state).ConfigureAwait(false);
                 await EndTurnAsync(handle, state, error, told).ConfigureAwait(false);
+                await NotifyTurnEndedAsync(handle, state, replyText ?? error).ConfigureAwait(false);
                 await CancelPendingCliPermissionsAsync(conversation.Id).ConfigureAwait(false);
                 Release(handle);
                 Emit(conversation, "turn.changed", new { conversationId = conversation.Id, turnId = handle.TurnId, state, messageId, error });
@@ -918,6 +945,21 @@ namespace Armada.Server.Ask
             }
 
             _Dispatcher.SlotFreed();
+        }
+
+        private async Task NotifyTurnEndedAsync(AskTurnHandle handle, string state, string? text)
+        {
+            Func<Turn, bool, string?, Task>? ended = OnTurnEnded;
+            if (ended == null || !handle.Stored) return;
+            try
+            {
+                handle.Turn.State = state == "completed" ? TurnStateEnum.Finished : state == "cancelled" ? TurnStateEnum.Cancelled : TurnStateEnum.Failed;
+                await ended(handle.Turn, state == "completed", text).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "end of turn " + handle.TurnId + " was not passed on: " + ex.Message);
+            }
         }
 
         // Say in the conversation that a turn was cut off by a restart. Safe to run twice.

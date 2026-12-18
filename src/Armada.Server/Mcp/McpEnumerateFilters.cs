@@ -114,6 +114,7 @@ namespace Armada.Server.Mcp
                 Type("agent_audit", Names(dates, "employeeId", "missionId", "status")),
                 Type("employee_revisions", Names(dates, "employeeId"), "employee_revision"),
                 Type("lineages", Names(dates, "status", "rootKind", "rootEmployeeId", "rootLineageId"), "lineage"),
+                Type("agent_tasks", Names(dates, "status", "employeeId", "voyageId", "missionId", "objectiveId"), "agent_task"),
                 Type("freezes", Names(dates, "status", "scope", "scopeId", "placedBy"), "freeze"),
                 Type("memories", Names(dates, "search", "vesselId", "voyageId", "missionId"), "memory"),
                 Type("prompt_templates", Names(dates, "includeDescription"), "prompt_template", "templates", "template"),

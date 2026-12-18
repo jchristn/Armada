@@ -115,6 +115,22 @@ namespace Armada.Core.Services
                 ToolScope = Tools(null, "voyage_status", "get_mission_log", "create_memory", "update_memory", "delete_memory"),
                 RecoveryKind = RecoveryDutyKindEnum.Planning,
                 EndsWithCompletionLine = false
+            },
+            new DutyDefinition(DutyEnum.Manage)
+            {
+                FallbackPrompt = "You are an Armada manager. Read what waits for you, assign work to your direct reports, take on their requests where your authority allows, and report the results to whoever assigned the work to you.",
+                ToolScope = Tools(null, "assign_work", "get_agent_task", "act_for_team", "request_authority"),
+                EndsWithCompletionLine = false,
+                WorkspaceKinds = new List<WorkspaceKindEnum> { WorkspaceKindEnum.None }.AsReadOnly(),
+                RunsAs = DutyRunKindEnum.Turn
+            },
+            new DutyDefinition(DutyEnum.Converse)
+            {
+                FallbackPrompt = "You are an Armada executive. Answer the people in your office and act for them inside your authority.",
+                ToolScope = Tools(null),
+                EndsWithCompletionLine = false,
+                WorkspaceKinds = new List<WorkspaceKindEnum> { WorkspaceKindEnum.None }.AsReadOnly(),
+                RunsAs = DutyRunKindEnum.Turn
             }
         }.AsReadOnly();
 

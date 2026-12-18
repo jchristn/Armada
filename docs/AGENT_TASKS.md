@@ -1,0 +1,64 @@
+# Assigning work and management turns
+
+In 2.0.0 an employee can assign work to the employees that report to it, and a manager runs turns of its own to plan that
+work and to answer its team. This page covers the task record that each assignment makes, the management turn, and the
+limits on both.
+
+## Tasks
+
+A manager's run calls the MCP tool `assign_work` with one of its direct reports and a kind:
+
+| Kind | What happens | Needs |
+|---|---|---|
+| `Question` | It is filed for the report's turns. The reply of the turn that reads it answers it | `instructions`; a report that runs turns |
+| `Objective` | It is filed for the report's turns, which plan and assign the work. It completes when the objective does | `objectiveId`; a report that runs turns |
+| `Mission` | One mission is dispatched at once, run by the report | `vesselId`, `instructions`; a report with a mission duty; the manager's `Dispatch` |
+| `Voyage` | A voyage is dispatched at once on the vessel's pipeline or the one named | `vesselId`; the manager's `Dispatch` |
+
+Each assignment makes a task (`tsk_` prefix) in `agent_tasks`, with its history in `agent_task_events`. Its `State` uses
+the names of A2A: `Submitted`, `Working`, `InputRequired`, `AuthRequired`, `Completed`, `Failed`, `Canceled`, `Rejected`.
+A task carries the same attribution as other work: the employee it was assigned to, its revision, the executive at the top
+of its tree, the lineage and objective, the duty and the trigger `Employee`.
+
+A task of a voyage or a mission follows its voyage: `Working` when the work starts, and `Completed`, `Failed` or
+`Canceled` when the voyage ends. A question completes with the reply of the turn that read it, and a turn that fails fails
+it. When a task ends, the manager hears of it: the result is filed as a note in the conversation of the run that assigned
+it, or in the manager's management thread.
+
+Read tasks with `POST /api/v1/agent-tasks/enumerate` and `GET /api/v1/agent-tasks/{id}`, the MCP tool `get_agent_task`,
+`enumerate` with `entityType: "agent_tasks"`, `armada a2a tasks [id]`, or `client.AgentTasks` in the .NET client. Each change
+sends `task.changed` on the WebSocket with `id`, `kind`, `state`, `employeeId`, `callerEmployeeId` and `lineageId`.
+
+## Refusals
+
+| Case | Answer |
+|---|---|
+| The caller is a person, not an employee's run | `Forbidden`, `PersonOnly` |
+| The employee is not a direct report of the caller | `Forbidden`, `NotDirectReport`, with the names of the direct reports |
+| A `Mission` or a `Voyage` without the caller's `Dispatch` | `Forbidden`, `AuthorityRequired`; ask the manager above, or `request_authority` |
+| The assignment would be nested deeper than `guards.delegationDepth` (4) | `GuardTripped`, recorded as a guard trip with the guard `delegation_depth` |
+| A field the kind needs is missing, or the report cannot take the kind | `InvalidArgument` |
+| A freeze holds the work | `Frozen` |
+
+Depth counts assignments inside assignments: a manager working on a task of depth 2 that assigns more work makes a task of
+depth 3. The setting is `guards.delegationDepth` with `enabled` and `limit`, like the other guards in
+[FREEZES.md](FREEZES.md).
+
+## Management turns
+
+An employee with the duty `Manage` and no office of its own has one conversation for its management, its management
+thread, made the first time something is filed for it. A turn starts there when:
+
+- work is assigned to it,
+- work it assigned ends (the completion notice), or
+- one of its direct reports asks for something outside its authority (a proposal). The note names the proposal, and the
+  manager may take it on with `act_for_team` when its own authority covers it.
+
+These are the turns of conversations: one turn at a time per conversation, and a turn reads everything that waits. Freezes,
+lineages and guards apply as they do to an executive's turns. The duty `Converse` is the executive's: it marks an employee
+that talks with people in an office. Neither duty can be asked for by a pipeline stage, a mission or a voyage.
+
+## Metrics
+
+`armada_assignments_total` counts assignments by `outcome`: `accepted` and `refused` when work is assigned, and `completed`
+and `failed` when its task ends. See [TELEMETRY.md](TELEMETRY.md).

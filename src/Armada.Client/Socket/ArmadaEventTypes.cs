@@ -52,6 +52,9 @@ namespace Armada.Client.Socket
         /// <summary>lineage.changed: a lineage opened, closed, froze or was let go (id, rootLineageId, state).</summary>
         public const string LineageChanged = "lineage.changed";
 
+        /// <summary>task.changed: an agent task was made or changed state (id, kind, state, employeeId, callerEmployeeId, lineageId).</summary>
+        public const string TaskChanged = "task.changed";
+
         /// <summary>freeze.changed: a freeze was placed or released (id, scope, scopeId, state). The missions it holds change
         /// with it. One of the server reaches only the global administrators.</summary>
         public const string FreezeChanged = "freeze.changed";

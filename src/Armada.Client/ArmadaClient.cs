@@ -230,6 +230,11 @@ namespace Armada.Client
         public LineagesClient Lineages { get; }
 
         /// <summary>
+        /// Agent tasks: the work managers assigned to their direct reports.
+        /// </summary>
+        public AgentTasksClient AgentTasks { get; }
+
+        /// <summary>
         /// Freezes: placed, previewed and released.
         /// </summary>
         public FreezesClient Freezes { get; }
@@ -472,6 +477,7 @@ namespace Armada.Client
             Authority = new AuthorityClient(_Transport);
             Organization = new OrganizationClient(_Transport);
             Lineages = new LineagesClient(_Transport);
+            AgentTasks = new AgentTasksClient(_Transport);
             Freezes = new FreezesClient(_Transport);
             Pipelines = new PipelinesClient(_Transport);
             PlanningSessions = new PlanningSessionsClient(_Transport);

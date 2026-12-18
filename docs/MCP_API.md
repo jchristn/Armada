@@ -1391,6 +1391,31 @@ and so does every token for a freeze that a guard placed, since MCP takes no ses
 Takes `lineageId` (required, `lin_` prefix). Returns the lineage with the totals of its root, its missions, the lineages it
 caused, the freeze that holds it and its guard events.
 
+### assign_work
+
+For the run of an employee only. Assigns work to one of the caller's direct reports and returns the task (`tsk_` prefix).
+See [AGENT_TASKS.md](AGENT_TASKS.md).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `employee` | string | Yes | The direct report, by id or name |
+| `kind` | string | Yes | `Question`, `Objective`, `Mission` or `Voyage` |
+| `title` | string | No | Short title; defaults to the first line of `instructions` |
+| `instructions` | string | For `Question` and `Mission` | What to do or answer |
+| `objectiveId` | string | For `Objective` | The objective (`obj_` prefix) |
+| `vesselId` | string | For `Mission` and `Voyage` | The vessel (`vsl_` prefix) |
+| `pipeline` | string | No | Pipeline id or name for a `Voyage` |
+
+A `Mission` or a `Voyage` is dispatched at once and needs the caller's `Dispatch` authority: without it the answer is
+`Forbidden` with `Code` `AuthorityRequired` and the authority detail. A `Question` or an `Objective` goes to an employee that
+runs turns (the `Manage` duty, or an office). Someone who is not a direct report gets `Code` `NotDirectReport`, and an
+assignment nested deeper than `guards.delegationDepth` gets `GuardTripped`. It takes an `idempotencyKey`.
+
+### get_agent_task
+
+Takes `taskId` (required, `tsk_` prefix). Returns the task with its history. The list is `enumerate` with
+`entityType: "agent_tasks"`.
+
 ---
 
 ## CLI Permissions

@@ -823,6 +823,16 @@ namespace Armada.Core
         public static readonly string AttentionEventIdPrefix = "ate_";
 
         /// <summary>
+        /// ID prefix for agent tasks: one request to an employee, from another employee or from outside.
+        /// </summary>
+        public static readonly string AgentTaskIdPrefix = "tsk_";
+
+        /// <summary>
+        /// ID prefix for the history rows of agent tasks.
+        /// </summary>
+        public static readonly string AgentTaskEventIdPrefix = "tke_";
+
+        /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.
         /// </summary>
         public const string IdempotencyKeyHeader = "Idempotency-Key";

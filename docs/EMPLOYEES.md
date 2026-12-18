@@ -72,6 +72,7 @@ At startup Armada makes sure that each tenant has these. They are tenant-wide, a
 | Test Engineer | `Test` | `employee.test_engineer` |
 | Linter | `Lint` | `employee.linter` |
 | Recorder | `Record` | `employee.recorder` |
+| (none) | `Manage`, `Converse` | Give either duty to an employee of yours; it then runs turns of its own ([AGENT_TASKS.md](AGENT_TASKS.md)) |
 
 When an employee of yours already has one of the names, the built-in one is created as `<name> (built-in)`. Work that gives
 the name `TestEngineer` still reaches Test Engineer.

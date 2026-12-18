@@ -52,6 +52,16 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Records memories.
         /// </summary>
-        Record
+        Record,
+
+        /// <summary>
+        /// Manages a team: assigns work, answers requests from below and decides. Runs as turns only.
+        /// </summary>
+        Manage,
+
+        /// <summary>
+        /// Talks with people in an office. Runs as turns only.
+        /// </summary>
+        Converse
     }
 }

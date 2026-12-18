@@ -1,0 +1,64 @@
+namespace Armada.Client
+{
+    using System;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Client.Http;
+    using Armada.Core.Client;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// Agent task API calls (<c>/api/v1/agent-tasks</c>): the tasks that assignments made. Assigning work is an employee's act,
+    /// through the MCP tool assign_work.
+    /// </summary>
+    public sealed class AgentTasksClient
+    {
+        #region Private-Members
+
+        private const string Root = "/api/v1/agent-tasks";
+        private readonly ArmadaTransport _Transport;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        internal AgentTasksClient(ArmadaTransport transport)
+        {
+            _Transport = transport ?? throw new ArgumentNullException(nameof(transport));
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// POST /api/v1/agent-tasks/enumerate: one page of the tasks the caller may see, newest first.
+        /// </summary>
+        /// <param name="query">Paging and filters, or null for the first page of 10.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("enumerateAgentTasks")]
+        public Task<EnumerationResult<AgentTask>?> EnumerateAsync(AgentTaskEnumerateRequest? query = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<AgentTask>>(Root + "/enumerate", query ?? new AgentTaskEnumerateRequest(), null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/agent-tasks/{id}: a task with its history.
+        /// </summary>
+        /// <param name="id">Task id (tsk_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The task with its history.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getAgentTask")]
+        public Task<AgentTaskDetail?> GetAsync(string id, CancellationToken token = default)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(id);
+            return _Transport.GetAsync<AgentTaskDetail>(Root + "/" + ArmadaQueryString.Escape(id), null, token);
+        }
+
+        #endregion
+    }
+}

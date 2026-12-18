@@ -11,6 +11,7 @@ namespace Armada.Core.Settings
         private GuardLimitSettings _ObjectiveAge = new GuardLimitSettings(30);
         private GuardLimitSettings _RootsOpened = new GuardLimitSettings(200);
         private GuardLimitSettings _RunsPerDay = new GuardLimitSettings(2000);
+        private GuardLimitSettings _DelegationDepth = new GuardLimitSettings(4);
 
         /// <summary>
         /// Turns and missions under one root.
@@ -55,6 +56,16 @@ namespace Armada.Core.Settings
         {
             get => _RunsPerDay;
             set => _RunsPerDay = value ?? new GuardLimitSettings(2000);
+        }
+
+        /// <summary>
+        /// Assignments nested inside assignments: a manager's assignment counts one, and an assignment its report makes while
+        /// working on it counts two.
+        /// </summary>
+        public GuardLimitSettings DelegationDepth
+        {
+            get => _DelegationDepth;
+            set => _DelegationDepth = value ?? new GuardLimitSettings(4);
         }
     }
 }

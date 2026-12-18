@@ -9641,6 +9641,25 @@ or `Closed`.
 `RootReference`, `RootEmployeeId`, `RootLineageId`, `CausedByLineageId`, the dates and the order.
 
 ---
+
+### Agent tasks
+
+A task (`tsk_` prefix, 2.0.0) is one piece of work a manager assigned to a direct report with the MCP tool `assign_work`.
+Assigning is an employee's act, so these routes only read. See [AGENT_TASKS.md](AGENT_TASKS.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/agent-tasks/enumerate` | One page, newest first. `AgentTaskEnumerateRequest` |
+| GET | `/api/v1/agent-tasks/{id}` | An `AgentTaskDetail`: the task and its history, oldest step first, at most 200 steps |
+
+`State` uses the names of A2A: `Submitted`, `Working`, `InputRequired`, `AuthRequired`, `Completed`, `Failed`, `Canceled`,
+`Rejected`. `Kind` is `Objective`, `Voyage`, `Mission` or `Question`. A person sees the tasks they asked for or that run for
+them, and an admin those of the tenant. Any other answers `404`.
+
+**Enumerate filters:** `Status` (the state), `Kind`, `EmployeeId` (the employee that assigned or was assigned it),
+`LineageId`, `VoyageId`, `MissionId`, `ObjectiveId`, the dates and the order.
+
+---
 ### Agent audit
 
 One row for each call an employee or a peer makes (2.0.0): who, for which person, under which run, what, the decision and the
@@ -9695,7 +9714,7 @@ change only those. An employee the caller may not see, another tenant's included
 | `OwnerUserId` | Person a root answers to, by default the caller. Not allowed with a manager |
 | `Scope` | `TenantWide` or `UserSpecific`. A caller who is no admin gets `UserSpecific` |
 | `Shared` | Whether every manager may give it work. Admins only |
-| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`. None gives `General` |
+| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
 | `PromptTemplateName` | Prompt template. On create, the default is the template of the first duty |
 | `DefaultCaptainId` | Preferred captain. On update, null clears it |
 | `CaptainPriorities`, `Ladder` | Captain matchers, described below, at most 256 each. `Ladder` runs from the lowest rung up. An empty list clears |
@@ -14679,6 +14698,8 @@ the matrix and each route's section describe. `/openapi.json` and `/swagger` rem
 | 497 | POST | `/api/v1/executives` | Create an executive | Authenticated |
 | 498 | GET | `/api/v1/upgrade-report` | Read what the last upgrade changed | Authenticated |
 | 499 | POST | `/api/v1/upgrade-report/seen` | Record that the page was seen | Authenticated |
+| 500 | POST | `/api/v1/agent-tasks/enumerate` | Enumerate agent tasks | Authenticated |
+| 501 | GET | `/api/v1/agent-tasks/{id}` | Get an agent task | Authenticated |
 
 ---
 

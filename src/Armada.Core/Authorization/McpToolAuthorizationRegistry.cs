@@ -56,6 +56,7 @@ namespace Armada.Core.Authorization
             Add("get_objective", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_employee", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_lineage", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("get_agent_task", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("preview_freeze", "Freeze", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_organization_tree", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_pipeline", "Pipeline", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
@@ -320,6 +321,8 @@ namespace Armada.Core.Authorization
             Add("grant_authority", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("act_for_team", "Proposal", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("request_authority", "Proposal", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            // assign_work dispatches a voyage or a mission under the assigner's Dispatch authority, which AgentTaskService checks.
+            Add("assign_work", "AgentTask", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("preview_authority", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("revoke_authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             // Employee, pipeline, and prompt-template writes match REST: any authenticated caller, scoped in the tool handlers

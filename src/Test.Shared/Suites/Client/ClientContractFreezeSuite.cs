@@ -11,7 +11,7 @@ namespace Test.Shared.Suites.Client
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Armada.Client contract against a live server for freezes and lineages (AG-2.19, AG-2.20).
+    /// Armada.Client contract against a live server for freezes and lineages (AG-2.19, AG-2.20), and agent tasks (AG-3.4).
     /// </summary>
     public sealed class ClientContractFreezeSuite : IArmadaTestSuite
     {
@@ -25,7 +25,8 @@ namespace Test.Shared.Suites.Client
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
-                ClientContract.Case(Suite, this, "freeze_and_close", "A lineage is previewed, frozen, listed, read, released and closed", FreezeAsync)
+                ClientContract.Case(Suite, this, "freeze_and_close", "A lineage is previewed, frozen, listed, read, released and closed", FreezeAsync),
+                ClientContract.Case(Suite, this, "agent_tasks_read", "Agent tasks are listed with their filters, and a task that does not exist is not found", AgentTasksAsync)
             };
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: freezes and lineages", cases: cases);
         }
@@ -44,6 +45,13 @@ namespace Test.Shared.Suites.Client
             AssertEqual(FreezeStateEnum.Released, (await c.Freezes.ReleaseAsync(freeze.Id, "seen"))!.State);
             await c.Missions.DeleteAsync(mission.Id);
             AssertEqual(LineageStateEnum.Closed, (await c.Lineages.CloseAsync(mission.LineageId!))!.State);
+        }
+
+        private static async Task AgentTasksAsync(ArmadaClient c, E2EServerFixture fx)
+        {
+            EnumerationResult<AgentTask> page = (await c.AgentTasks.EnumerateAsync(new AgentTaskEnumerateRequest { Status = "Completed", Kind = AgentTaskKindEnum.Question, MaxResults = 5 }))!;
+            AssertTrue(page.Objects.All(t => t.State == AgentTaskStateEnum.Completed && t.Kind == AgentTaskKindEnum.Question), "filtered");
+            await ClientContract.ExpectErrorAsync(() => c.AgentTasks.GetAsync("tsk_missing"), "missing task", 404, 404);
         }
     }
 }

@@ -127,6 +127,31 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
+        /// Store a note that its sender prepared: who sent it, in which lineage, under which key. It becomes a note of this
+        /// conversation.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="note">The note. Its kind, conversation and employee are set here.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when a note with its key was stored before.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversation or note is null, or the note has no body.</exception>
+        public async Task<bool> FileNoteAsync(Conversation conversation, EmployeeInboxItem note, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(conversation);
+            ArgumentNullException.ThrowIfNull(note);
+            if (String.IsNullOrWhiteSpace(note.Body)) throw new ArgumentNullException(nameof(note));
+            note.Kind = InboxItemKindEnum.Note;
+            note.State = InboxItemStateEnum.Pending;
+            note.TenantId = conversation.TenantId ?? Constants.DefaultTenantId;
+            note.EmployeeId = conversation.EmployeeId;
+            note.ConversationId = conversation.Id;
+            note.Body = note.Body.Trim();
+            bool stored = await _Database.EmployeeInbox.TryCreateAsync(note, token).ConfigureAwait(false);
+            if (stored) CrashPoints.Hit(CrashPointNames.InboxItemFiled);
+            return stored;
+        }
+
+        /// <summary>
         /// What waits in a conversation, oldest first, without the items whose message is gone, which are dropped.
         /// </summary>
         /// <param name="conversation">Conversation.</param>

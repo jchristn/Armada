@@ -18,7 +18,8 @@ namespace Armada.Core.Services
             new GuardRule(GuardEnum.LineageWork, "turns and missions under one root", GuardActionEnum.FreezeLineage),
             new GuardRule(GuardEnum.LineageAge, "days since the root was opened", GuardActionEnum.FreezeLineage),
             new GuardRule(GuardEnum.RootsOpened, "lineages the organization opened by itself today", GuardActionEnum.Refuse),
-            new GuardRule(GuardEnum.RunsPerDay, "turns and missions in the organization today", GuardActionEnum.FreezeOrganization)
+            new GuardRule(GuardEnum.RunsPerDay, "turns and missions in the organization today", GuardActionEnum.FreezeOrganization),
+            new GuardRule(GuardEnum.DelegationDepth, "assignments nested inside assignments", GuardActionEnum.Refuse)
         };
 
         /// <summary>

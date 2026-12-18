@@ -2105,6 +2105,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateAgentTasks",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Agent tasks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateAuthority",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2526,6 +2534,14 @@
       "surface": "",
       "milestone": "",
       "notes": "Agent audit (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getAgentTask",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Agent tasks (2.0.0)"
     },
     {
       "kind": "api",

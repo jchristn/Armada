@@ -28,6 +28,10 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "GET audit/agents/{id}"
             } },
+            { "Only a call of an employee (assign_work) makes the task it reads, and the tour is a person. Services.AgentTasks reads one.", new string[]
+            {
+                "GET agent-tasks/{id}"
+            } },
             { "Only a hosted Admiral has the notice it marks. E2E.TokenReveal calls it.", new string[]
             {
                 "POST account-notices/{id}/sent"

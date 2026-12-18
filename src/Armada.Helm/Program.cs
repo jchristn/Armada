@@ -180,6 +180,7 @@ namespace Armada.Helm
             HelpRow("unfreeze <id>", "Release a freeze; held work starts again");
             HelpRow("lineage list", "What each piece of work caused");
             HelpRow("lineage show <id>", "Its missions and the freeze that holds it");
+            HelpRow("a2a tasks [id]", "Work managers assigned to their reports (--status, --employee)");
 
             HelpHeading("Runtime logins (armada runtime-login ...)");
             HelpRow("runtime-login list", "Vendor accounts captains run as (--runtime, --status)");
@@ -718,6 +719,12 @@ namespace Armada.Helm
                     .WithDescription("List lineages");
                 lineage.AddCommand<LineageShowCommand>("show")
                     .WithDescription("Show a lineage with its missions and the freeze that holds it");
+            });
+            config.AddBranch("a2a", a2a =>
+            {
+                a2a.SetDescription("Work employees assign to each other");
+                a2a.AddCommand<AgentTasksCommand>("tasks")
+                    .WithDescription("List agent tasks, or show one with its history");
             });
             config.AddCommand<UnfreezeCommand>("unfreeze")
                 .WithDescription("Release a freeze");

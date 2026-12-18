@@ -54,6 +54,7 @@ namespace Test.Shared.Suites.E2E
             ["preview_freeze"] = "employee or lineage (FreezeService scopes by caller; covered by Services.Freezes)",
             ["unfreeze"] = "freeze (FreezeService scopes by caller; covered by Services.Freezes)",
             ["get_lineage"] = "lineage (LineageService scopes by caller; covered by Services.Lineage)",
+            ["get_agent_task"] = "agent task (AgentTaskService.CanSeeAsync refuses another tenant before anything else)",
             ["get_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["approve_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["deny_deployment"] = "deployment (DeploymentService scopes by caller)",

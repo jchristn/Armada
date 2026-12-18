@@ -3,9 +3,11 @@ from ..enums import OpenStrEnum
 
 class DutyEnum(OpenStrEnum):
     BUILD = "Build"
+    CONVERSE = "Converse"
     GENERAL = "General"
     JUDGE = "Judge"
     LINT = "Lint"
+    MANAGE = "Manage"
     PLAN = "Plan"
     RECORD = "Record"
     REVIEW_USABILITY = "ReviewUsability"

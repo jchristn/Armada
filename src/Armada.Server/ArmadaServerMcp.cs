@@ -360,7 +360,8 @@ namespace Armada.Server
                 _Components.Freezes,
                 _Components.Lineages,
                 _Components.AgentAudit,
-                _Components.AuthorityGrants);
+                _Components.AuthorityGrants,
+                _Components.AgentTasks);
         }
 
         /// <summary>

@@ -281,6 +281,7 @@ namespace Armada.Core.Authorization
             Stores("grant_authority");
             Stores("act_for_team");
             Stores("request_authority");
+            Stores("assign_work");
             Stores("deny_deployment");
             None("stop_server", "It stops or replaces the Admiral, which could then not answer a repeat.");
         }

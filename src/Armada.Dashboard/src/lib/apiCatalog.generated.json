@@ -3,6 +3,22 @@
  "routes": [
   {
    "method": "post",
+   "path": "/api/v1/agent-tasks/enumerate",
+   "summary": "Enumerate agent tasks",
+   "tag": "Agent tasks",
+   "requestType": "AgentTaskEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/agent-tasks/{id}",
+   "summary": "Get an agent task",
+   "tag": "Agent tasks",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/audit/agents/enumerate",
    "summary": "Enumerate agent acts",
    "tag": "Audit",

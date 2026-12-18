@@ -1005,6 +1005,8 @@ namespace Armada.Server
                 return expired;
             };
 
+            AgentTaskWiring.Apply(_Components, missionService.Lineages);
+
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();
             Routes.InitializeDashboard();

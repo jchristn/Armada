@@ -20,10 +20,17 @@ Every duty is one value of `DutyEnum` (`src/Armada.Core/Enums/DutyEnum.cs`) and 
 | `ReviewUsability` | Usability Engineer | A result | Usability, Consistency, Edge Cases, Residual Risks | Work |
 | `Judge` | Judge | A verdict | Correctness, Blast Radius, Source Fidelity, Verdict | Review |
 | `Record` | Recorder | Anything. It has no contract | | Planning |
+| `Manage` | none | Runs as turns, not stages | | |
+| `Converse` | none | Runs as turns, not stages | | |
 
 A plan is submitted with `armada_submit_plan`, a result with `armada_submit_result` and a verdict with
 `armada_submit_verdict`. Stages of every duty but `Plan`, `Judge` and `Record` end with the line
 `[ARMADA:RESULT] COMPLETE`.
+
+`Manage` and `Converse` (2.0.0) are not kinds of stage. An employee that holds one runs turns of its own: a manager's
+turn starts when work is assigned to it, when work it assigned ends, or when one of its reports asks for authority; an
+executive's turn starts when a person writes in its office. A pipeline stage, a mission or a voyage cannot ask for either,
+and `armada mission create --duty` does not offer them. See [AGENT_TASKS.md](AGENT_TASKS.md).
 
 The last column decides what Armada may do with a stage that stopped without a result ([RECOVERY.md](RECOVERY.md)). Only
 Work stages tier up to a stronger captain and have their checks run between stages.
@@ -42,7 +49,7 @@ Four more properties differ by duty:
 A captain on the API endpoint runtime is shown only the tools of its duty. All duties have `get_handoff_artifact`,
 `search_memory`, `mission_status` and `update_vessel_context`, plus the submit tool above. `Plan` adds `voyage_status`,
 `Judge` adds `get_mission_log`, and `Record` adds `voyage_status`, `get_mission_log`, `create_memory`, `update_memory` and
-`delete_memory`.
+`delete_memory`. `Manage` adds `assign_work`, `get_agent_task`, `act_for_team` and `request_authority`.
 
 The list limits what the captain sees. It grants and refuses nothing: a tool that the mission's token permits can be
 called whether or not it is on the list.

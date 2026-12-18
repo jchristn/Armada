@@ -62,5 +62,10 @@ namespace Test.Shared.Suites.Services
 
         /// <summary>Whether a model profile's file limit applies to it.</summary>
         public bool HasFileLimit { get; init; } = true;
+
+        /// <summary>
+        /// Whether the duty runs as turns of the employee's own (Manage, Converse) rather than as missions.
+        /// </summary>
+        public bool RunsAsTurn { get; set; } = false;
     }
 }

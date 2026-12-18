@@ -319,6 +319,11 @@ namespace Armada.Core.Database
         public IEmployeeInboxMethods EmployeeInbox { get; protected set; } = null!;
 
         /// <summary>
+        /// Agent tasks, their history and the threads of management turns.
+        /// </summary>
+        public IAgentTaskMethods AgentTasks { get; protected set; } = null!;
+
+        /// <summary>
         /// The agent audit.
         /// </summary>
         public IAgentActMethods AgentActs { get; protected set; } = null!;

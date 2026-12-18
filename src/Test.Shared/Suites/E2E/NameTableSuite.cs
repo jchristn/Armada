@@ -65,6 +65,17 @@ namespace Test.Shared.Suites.E2E
                 Events = new List<string> { "lineage.changed" },
                 IdPrefix = "lin_"
             },
+            new NameTableRow("Task")
+            {
+                Word = "agent_task",
+                Routes = new List<string> { "POST /api/v1/agent-tasks/enumerate", "GET /api/v1/agent-tasks/{id}" },
+                Tools = new List<string> { "assign_work", "get_agent_task" },
+                EntityTypes = new List<string> { "agent_tasks" },
+                Commands = new List<string> { "a2a tasks" },
+                Client = "AgentTasksClient",
+                Events = new List<string> { "task.changed" },
+                IdPrefix = "tsk_"
+            },
             new NameTableRow("Freeze")
             {
                 Word = "freeze",

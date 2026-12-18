@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using System.Text;
     using System.Text.RegularExpressions;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -72,14 +73,37 @@ namespace Test.Shared.Suites.Services
                     AssertTrue(start >= 0, place.Key + " no longer holds '" + place.Value + "'; correct _WrittenLists in DutyCatalogSuite");
                     int end = text.IndexOf(place.Key.StartsWith("docs/", StringComparison.Ordinal) ? "\n\n" : "\n", start, StringComparison.Ordinal);
                     string list = end < 0 ? text.Substring(start) : text.Substring(start, end - start);
-                    foreach (DutyEnum duty in Enum.GetValues<DutyEnum>())
+                    // A list of the kinds of work a mission is names only the duties that run as missions.
+                    foreach (DutyEnum duty in Enum.GetValues<DutyEnum>().Where(d => !_MissionLists.Contains(place.Key) || DutyCatalog.For(d).RunsAs == DutyRunKindEnum.Mission))
                         if (!Regex.IsMatch(list, "\\b" + duty + "\\b")) missing.Add(duty + " in " + place.Key + ", at '" + place.Value + "'");
+                    if (_MissionLists.Contains(place.Key))
+                        foreach (DutyDefinition turn in DutyCatalog.Rows.Where(r => r.RunsAs == DutyRunKindEnum.Turn))
+                            if (Regex.IsMatch(list, "\\b" + turn.Duty + "\\b")) missing.Add("not " + turn.Duty + ", which runs as turns, in " + place.Key);
                 }
                 AssertTrue(missing.Count == 0, "Add (docs/DUTIES.md, step 5):\n" + String.Join("\n", missing));
                 return Task.CompletedTask;
             }));
 
-            foreach (DutyExpectation expectation in _Expectations)
+            foreach (DutyExpectation expectation in _Expectations.Where(e => e.RunsAsTurn))
+            {
+                DutyExpectation e = expectation;
+                cases.Add(Case("turn_duty_" + e.Duty.ToString().ToLowerInvariant(), e.Duty + " runs as turns of its own, with no workspace and no mission", async () =>
+                {
+                    DutyDefinition row = DutyCatalog.For(e.Duty);
+                    AssertEqual(DutyRunKindEnum.Turn, row.RunsAs, "runs as turns");
+                    AssertEqual("None", String.Join(",", row.WorkspaceKinds), "no workspace");
+                    AssertNull(row.BuiltInEmployeeName, "no built-in employee");
+                    AssertEqual(DutyEnum.General, DutyResolver.OfName(e.EmployeeName), "no name of 1.x implies it");
+                    AssertFalse(row.EndsWithCompletionLine, "a turn ends with its reply");
+                    AssertEqual(e.FallbackPromptSha256, Sha256(row.FallbackPrompt ?? String.Empty), "fallback prompt: " + row.FallbackPrompt);
+                    string tools = "get_handoff_artifact,search_memory,mission_status,update_vessel_context" + (e.OwnTools.Length > 0 ? "," + e.OwnTools : String.Empty);
+                    AssertEqual(tools, String.Join(",", row.ToolScope), "tool scope");
+                    using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    await AssertThrowsAsync<ArgumentException>(() => new StageEmployeeResolver(db.Driver).ResolveAsync(new StageEmployeeRequest { TenantId = Constants.DefaultTenantId, Duty = e.Duty }), "a stage cannot ask for it");
+                }));
+            }
+
+            foreach (DutyExpectation expectation in _Expectations.Where(e => !e.RunsAsTurn))
             {
                 DutyExpectation e = expectation;
                 cases.Add(Case("equals_1_8_0_" + e.Duty.ToString().ToLowerInvariant(), e.Duty + " behaves as " + (e.Duty <= DutyEnum.Record ? "the " + e.EmployeeName + " employee did in 1.8.0" : "its expectation says"), async () =>
@@ -168,6 +192,13 @@ namespace Test.Shared.Suites.Services
             new KeyValuePair<string, string>("docs/EMPLOYEES.md", "| Name | Duty | Prompt template |"),
             new KeyValuePair<string, string>("docs/REST_API.md", "| `Duties` | `General`"),
             new KeyValuePair<string, string>("docs/TELEMETRY.md", "The `duty` label says")
+        };
+
+        // Lists of the kinds of work a mission is, which name only the duties that run as missions.
+        private static readonly HashSet<string> _MissionLists = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "src/Armada.Helm/Commands/MissionCreateSettings.cs",
+            "src/Armada.Helm/Commands/VoyageCreateSettings.cs"
         };
 
         private static readonly IReadOnlyList<DutyExpectation> _Expectations = new List<DutyExpectation>
@@ -301,6 +332,21 @@ namespace Test.Shared.Suites.Services
                 Template = "employee.recorder",
                 ReviewsOrPlans = true,
                 EndsWithCompletionLine = false
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Manage,
+                EmployeeName = "Manager",
+                RunsAsTurn = true,
+                FallbackPromptSha256 = "9b1828e425bbc3e5facc3fa940745c1df6245e2f571a948cc3fa0e5a8c3131a1",
+                OwnTools = "assign_work,get_agent_task,act_for_team,request_authority"
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Converse,
+                EmployeeName = "Chief Executive",
+                RunsAsTurn = true,
+                FallbackPromptSha256 = "8ec3272ed719a4134681ea27244abc84d10517b64f87434d68dbb1e278e271d5"
             }
         };
 

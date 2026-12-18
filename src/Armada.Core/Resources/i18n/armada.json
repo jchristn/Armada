@@ -10151,7 +10151,15 @@
         "{count, plural, one {# active mission} other {# active missions}}": "{count, plural, one {# misión activa} other {# misiones activas}}",
         "{count, plural, one {# other item needs you} other {# other items need you}}": "{count, plural, one {# elemento más te necesita} other {# elementos más te necesitan}}",
         "{count, plural, one {# request waits for your answer} other {# requests wait for your answer}}": "{count, plural, one {# solicitud espera tu respuesta} other {# solicitudes esperan tu respuesta}}",
-        "{{count}} freezes": "{{count}} congelaciones"
+        "{{count}} freezes": "{{count}} congelaciones",
+        "Duty name: Manage": "Dirigir",
+        "Duty name: Converse": "Conversar",
+        "Plans the work of a team in turns of its own, assigns it to direct reports and answers their requests.": "Planifica el trabajo de un equipo en turnos propios, lo asigna a sus subordinados directos y responde a sus solicitudes.",
+        "Talks with people in turns of its own and directs the organization below it.": "Habla con las personas en turnos propios y dirige la organización que tiene por debajo.",
+        "plans and assigns the work of a team": "planifica y asigna el trabajo de un equipo",
+        "talks with people": "habla con las personas",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "Matriz JSON de funciones: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. Una función es un tipo de trabajo que se le puede dar al empleado.",
+        "Limit: assignments nested too deep": "Límite: asignaciones anidadas demasiado profundas"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -19359,7 +19367,15 @@
         "{count, plural, one {# active mission} other {# active missions}}": "{count, plural, one {# 个活动任务} other {# 个活动任务}}",
         "{count, plural, one {# other item needs you} other {# other items need you}}": "{count, plural, one {另有 # 项需要你} other {另有 # 项需要你}}",
         "{count, plural, one {# request waits for your answer} other {# requests wait for your answer}}": "{count, plural, one {# 个请求等待你的回答} other {# 个请求等待你的回答}}",
-        "{{count}} freezes": "{{count}} 个冻结"
+        "{{count}} freezes": "{{count}} 个冻结",
+        "Duty name: Manage": "管理",
+        "Duty name: Converse": "对话",
+        "Plans the work of a team in turns of its own, assigns it to direct reports and answers their requests.": "在自己的轮次中规划团队的工作，把工作分配给直接下属，并答复他们的请求。",
+        "Talks with people in turns of its own and directs the organization below it.": "在自己的轮次中与人交谈，并指导其下的组织。",
+        "plans and assigns the work of a team": "规划并分配团队的工作",
+        "talks with people": "与人交谈",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "职责的 JSON 数组：General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse。职责是可以交给员工的一类工作。",
+        "Limit: assignments nested too deep": "限制：分配嵌套过深"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -28531,7 +28547,15 @@
         "{count, plural, one {# active mission} other {# active missions}}": "{count, plural, one {# 個進行中的任務} other {# 個進行中的任務}}",
         "{count, plural, one {# other item needs you} other {# other items need you}}": "{count, plural, one {另有 # 項需要你} other {另有 # 項需要你}}",
         "{count, plural, one {# request waits for your answer} other {# requests wait for your answer}}": "{count, plural, one {# 個請求等待你的回答} other {# 個請求等待你的回答}}",
-        "{{count}} freezes": "{{count}} 個凍結"
+        "{{count}} freezes": "{{count}} 個凍結",
+        "Duty name: Manage": "管理",
+        "Duty name: Converse": "對話",
+        "Plans the work of a team in turns of its own, assigns it to direct reports and answers their requests.": "在自己的輪次中規劃團隊的工作，把工作分派給直屬下屬，並回覆他們的請求。",
+        "Talks with people in turns of its own and directs the organization below it.": "在自己的輪次中與人交談，並指導其下的組織。",
+        "plans and assigns the work of a team": "規劃並分派團隊的工作",
+        "talks with people": "與人交談",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "職責的 JSON 陣列：General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse。職責是可以交給員工的一類工作。",
+        "Limit: assignments nested too deep": "限制：分派巢狀過深"
       },
       "sections": {}
     },
@@ -37664,7 +37688,15 @@
         "{count, plural, one {# active mission} other {# active missions}}": "{count, plural, one {# 個進行緊嘅任務} other {# 個進行緊嘅任務}}",
         "{count, plural, one {# other item needs you} other {# other items need you}}": "{count, plural, one {仲有 # 項需要你} other {仲有 # 項需要你}}",
         "{count, plural, one {# request waits for your answer} other {# requests wait for your answer}}": "{count, plural, one {# 個請求等緊你回覆} other {# 個請求等緊你回覆}}",
-        "{{count}} freezes": "{{count}} 個凍結"
+        "{{count}} freezes": "{{count}} 個凍結",
+        "Duty name: Manage": "管理",
+        "Duty name: Converse": "傾偈",
+        "Plans the work of a team in turns of its own, assigns it to direct reports and answers their requests.": "喺自己嘅輪次入面規劃團隊嘅工作，分派俾直屬下屬，並回覆佢哋嘅請求。",
+        "Talks with people in turns of its own and directs the organization below it.": "喺自己嘅輪次入面同人傾偈，並指導佢下面嘅組織。",
+        "plans and assigns the work of a team": "規劃同分派團隊嘅工作",
+        "talks with people": "同人傾偈",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "職責嘅 JSON 陣列：General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse。職責係可以交俾員工嘅一類工作。",
+        "Limit: assignments nested too deep": "限制：分派嵌套得太深"
       },
       "sections": {}
     },
@@ -46814,7 +46846,15 @@
         "{count, plural, one {# active mission} other {# active missions}}": "{count, plural, one {進行中のミッション # 件} other {進行中のミッション # 件}}",
         "{count, plural, one {# other item needs you} other {# other items need you}}": "{count, plural, one {ほかに # 件があなたを必要としています} other {ほかに # 件があなたを必要としています}}",
         "{count, plural, one {# request waits for your answer} other {# requests wait for your answer}}": "{count, plural, one {# 件の依頼があなたの回答を待っています} other {# 件の依頼があなたの回答を待っています}}",
-        "{{count}} freezes": "凍結 {{count}} 件"
+        "{{count}} freezes": "凍結 {{count}} 件",
+        "Duty name: Manage": "管理",
+        "Duty name: Converse": "対話",
+        "Plans the work of a team in turns of its own, assigns it to direct reports and answers their requests.": "自分のターンでチームの作業を計画し、直属の部下に割り当て、その依頼に応えます。",
+        "Talks with people in turns of its own and directs the organization below it.": "自分のターンで人と話し、その下の組織を指揮します。",
+        "plans and assigns the work of a team": "チームの作業を計画して割り当てます",
+        "talks with people": "人と話します",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "職務の JSON 配列: General、Plan、Specify、Build、Test、Lint、ReviewUsability、Judge、Record、Manage、Converse。職務とは、従業員に任せられる作業の種類です。",
+        "Limit: assignments nested too deep": "制限: 割り当ての入れ子が深すぎます"
       },
       "sections": {}
     },
@@ -55954,7 +55994,15 @@
         "{count, plural, one {# active mission} other {# active missions}}": "{count, plural, one {# aktive Mission} other {# aktive Missionen}}",
         "{count, plural, one {# other item needs you} other {# other items need you}}": "{count, plural, one {# weiterer Eintrag braucht dich} other {# weitere Einträge brauchen dich}}",
         "{count, plural, one {# request waits for your answer} other {# requests wait for your answer}}": "{count, plural, one {# Anfrage wartet auf deine Antwort} other {# Anfragen warten auf deine Antwort}}",
-        "{{count}} freezes": "{{count}} Einfrierungen"
+        "{{count}} freezes": "{{count}} Einfrierungen",
+        "Duty name: Manage": "Leiten",
+        "Duty name: Converse": "Gespräch führen",
+        "Plans the work of a team in turns of its own, assigns it to direct reports and answers their requests.": "Plant in eigenen Runden die Arbeit eines Teams, weist sie direkten Untergebenen zu und beantwortet ihre Anfragen.",
+        "Talks with people in turns of its own and directs the organization below it.": "Spricht in eigenen Runden mit Menschen und leitet die Organisation unter sich.",
+        "plans and assigns the work of a team": "plant und verteilt die Arbeit eines Teams",
+        "talks with people": "spricht mit Menschen",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "JSON-Array der Aufgaben: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. Eine Aufgabe ist eine Art von Arbeit, die der Mitarbeiter bekommen darf.",
+        "Limit: assignments nested too deep": "Limit: Zuweisungen zu tief verschachtelt"
       },
       "sections": {}
     },
@@ -65094,7 +65142,15 @@
         "{count, plural, one {# active mission} other {# active missions}}": "{count, plural, one {# mission active} other {# missions actives}}",
         "{count, plural, one {# other item needs you} other {# other items need you}}": "{count, plural, one {# autre élément vous attend} other {# autres éléments vous attendent}}",
         "{count, plural, one {# request waits for your answer} other {# requests wait for your answer}}": "{count, plural, one {# demande attend votre réponse} other {# demandes attendent votre réponse}}",
-        "{{count}} freezes": "{{count}} gels"
+        "{{count}} freezes": "{{count}} gels",
+        "Duty name: Manage": "Diriger",
+        "Duty name: Converse": "Converser",
+        "Plans the work of a team in turns of its own, assigns it to direct reports and answers their requests.": "Planifie le travail d'une équipe lors de ses propres tours, le confie à ses subordonnés directs et répond à leurs demandes.",
+        "Talks with people in turns of its own and directs the organization below it.": "Discute avec les personnes lors de ses propres tours et dirige l'organisation placée sous lui.",
+        "plans and assigns the work of a team": "planifie et répartit le travail d'une équipe",
+        "talks with people": "discute avec les personnes",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "Tableau JSON des fonctions : General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. Une fonction est un type de travail qui peut être confié à l'employé.",
+        "Limit: assignments nested too deep": "Limite : affectations imbriquées trop profondément"
       },
       "sections": {}
     },
@@ -74234,7 +74290,15 @@
         "{count, plural, one {# active mission} other {# active missions}}": "{count, plural, one {# missione attiva} other {# missioni attive}}",
         "{count, plural, one {# other item needs you} other {# other items need you}}": "{count, plural, one {# altro elemento ha bisogno di te} other {# altri elementi hanno bisogno di te}}",
         "{count, plural, one {# request waits for your answer} other {# requests wait for your answer}}": "{count, plural, one {# richiesta attende la tua risposta} other {# richieste attendono la tua risposta}}",
-        "{{count}} freezes": "{{count}} congelamenti"
+        "{{count}} freezes": "{{count}} congelamenti",
+        "Duty name: Manage": "Gestisci",
+        "Duty name: Converse": "Conversa",
+        "Plans the work of a team in turns of its own, assigns it to direct reports and answers their requests.": "Pianifica il lavoro di un team in turni propri, lo assegna ai sottoposti diretti e risponde alle loro richieste.",
+        "Talks with people in turns of its own and directs the organization below it.": "Parla con le persone in turni propri e dirige l'organizzazione sotto di sé.",
+        "plans and assigns the work of a team": "pianifica e assegna il lavoro di un team",
+        "talks with people": "parla con le persone",
+        "JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. A duty is a kind of work the employee may be given.": "Array JSON delle mansioni: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse. Una mansione è un tipo di lavoro che si può affidare al dipendente.",
+        "Limit: assignments nested too deep": "Limite: assegnazioni annidate troppo in profondità"
       },
       "sections": {}
     }

@@ -3438,7 +3438,7 @@ export type EmployeePriorityExhaustion = 'Wait' | 'UseEligibleCaptain';
 
 // ---- Employees and the organization (2.0.0) ----
 
-export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record';
+export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record' | 'Manage' | 'Converse';
 export type EmployeeStatus = 'Active' | 'Frozen' | 'Retired';
 export type EmployeeRevisionOrigin = 'Person' | 'PersonDirected' | 'SelfInitiated' | 'Manifest' | 'Upgrade';
 
@@ -6885,7 +6885,7 @@ export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Serve
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun' | 'PlanningSession' | 'RefinementSession';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth';
 
 /** A person that a lineage runs for. */
 export interface LineagePerson {
@@ -6980,6 +6980,90 @@ export interface LineageQuery extends PageParams {
   rootEmployeeId?: string | null;
   rootLineageId?: string | null;
   causedByLineageId?: string | null;
+}
+
+// ==================== Agent tasks (2.0.0) ====================
+/** The states of a task, as A2A names them. */
+export type AgentTaskState = 'Submitted' | 'Working' | 'InputRequired' | 'AuthRequired' | 'Completed' | 'Failed' | 'Canceled' | 'Rejected';
+/** What a task asks for. */
+export type AgentTaskKind = 'Objective' | 'Voyage' | 'Mission' | 'Question';
+/** Who asked for a task. */
+export type AgentTaskCallerKind = 'Employee' | 'Person' | 'Peer';
+
+/** One request to an employee: a manager's assignment to a direct report, made with the MCP tool assign_work. */
+export interface AgentTask {
+  id: string;
+  tenantId: string | null;
+  kind: AgentTaskKind;
+  state: AgentTaskState;
+  callerKind: AgentTaskCallerKind;
+  /** Employee that assigned it. */
+  callerEmployeeId: string | null;
+  callerUserId: string | null;
+  /** Conversation of the run that assigned it, where its completion notice goes. */
+  callerConversationId: string | null;
+  contextId: string | null;
+  title: string;
+  instructions: string | null;
+  vesselId: string | null;
+  /** Voyage it dispatched, for a Voyage or a Mission. */
+  voyageId: string | null;
+  missionId: string | null;
+  /** Management thread of the employee it was filed in, for an Objective or a Question. */
+  conversationId: string | null;
+  inboxItemId: string | null;
+  turnId: string | null;
+  parentTaskId: string | null;
+  hop: number;
+  /** How many assignments deep it is; 1 for one a manager made outside any other. */
+  depth: number;
+  resultText: string | null;
+  errorText: string | null;
+  /** Employee it was assigned to. */
+  employeeId: string | null;
+  revisionId: string | null;
+  executiveId: string | null;
+  lineageId: string | null;
+  objectiveId: string | null;
+  duty: Duty | null;
+  triggerKind: string | null;
+  loginId: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  completedUtc: string | null;
+}
+
+/** One step of a task's history. */
+export interface AgentTaskEvent {
+  id: string;
+  taskId: string;
+  tenantId: string | null;
+  sequence: number;
+  state: AgentTaskState;
+  text: string | null;
+  turnId: string | null;
+  createdUtc: string;
+}
+
+/** A task with its history, oldest step first. */
+export interface AgentTaskDetail {
+  task: AgentTask;
+  events: AgentTaskEvent[];
+}
+
+export interface AgentTaskQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  /** The task state. */
+  status?: AgentTaskState | null;
+  kind?: AgentTaskKind | null;
+  /** Employee that assigned or was assigned the task. */
+  employeeId?: string | null;
+  lineageId?: string | null;
+  voyageId?: string | null;
+  missionId?: string | null;
+  objectiveId?: string | null;
 }
 
 /** What to hold. `scopeId` is an employee or a lineage; the scopes Tenant and Server take none. */

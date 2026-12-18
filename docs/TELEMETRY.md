@@ -74,7 +74,8 @@ as `armada_*_total` series:
 | `armada_vessel_import_items_total`      | Vessel import items processed; label `outcome` (Created, SkippedExisting, SkippedNotSelected, Failed) |
 
 The `duty` label says what the employee does in the stage: `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`,
-`Judge`, `Record`, or `General` for an employee with no other duty. It replaced the `persona` label in 2.0.0; see
+`Judge`, `Record`, or `General` for an employee with no other duty. A task's attribution carries `Manage` or `Converse` for
+work an employee does in its own turns. It replaced the `persona` label in 2.0.0; see
 [UPGRADING.md](UPGRADING.md#the-persona-metric-label-is-now-duty). The stage metrics label the model by name. A model name
 longer than 64 characters or containing whitespace is reported as `Other`. No employee name and no mission, captain,
 employee or tenant identifier is ever a label.
@@ -206,7 +207,8 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
 | `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
-| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped |
+| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped. `delegation_depth` is an assignment nested deeper than `Guards.DelegationDepth` allows |
+| `armada_assignments_total` | counter | `outcome` | Work a manager assigned with `assign_work`. `outcome` is `accepted` or `refused` when it is assigned, and `completed` or `failed` when its task ends |
 | `armada_guards_frozen_lineages` | gauge | none | Lineages a guard froze and nobody released |
 | `armada_guards_release_duration_seconds` | histogram | none | Time from a guard's freeze to its release |
 | `armada_freezes_total`, `armada_freezes_active` | counter, gauge | `scope`, `origin` | Freezes placed, and freezes in force |

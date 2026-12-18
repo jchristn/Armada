@@ -12,6 +12,13 @@ if TYPE_CHECKING:
     from .agent_act_query import AgentActQuery
     from .agent_act_result_enum import AgentActResultEnum
     from .agent_runtime_enum import AgentRuntimeEnum
+    from .agent_task import AgentTask
+    from .agent_task_caller_kind_enum import AgentTaskCallerKindEnum
+    from .agent_task_detail import AgentTaskDetail
+    from .agent_task_enumerate_request import AgentTaskEnumerateRequest
+    from .agent_task_event import AgentTaskEvent
+    from .agent_task_kind_enum import AgentTaskKindEnum
+    from .agent_task_state_enum import AgentTaskStateEnum
     from .api_error_category import ApiErrorCategory
     from .api_error_data import ApiErrorData
     from .api_error_response import ApiErrorResponse
@@ -389,6 +396,7 @@ if TYPE_CHECKING:
     from .enumeration_query import EnumerationQuery
     from .enumeration_result_of_account_notice import EnumerationResultOfAccountNotice
     from .enumeration_result_of_agent_act import EnumerationResultOfAgentAct
+    from .enumeration_result_of_agent_task import EnumerationResultOfAgentTask
     from .enumeration_result_of_armada_event import EnumerationResultOfArmadaEvent
     from .enumeration_result_of_authority_item import EnumerationResultOfAuthorityItem
     from .enumeration_result_of_battery_pack_info import EnumerationResultOfBatteryPackInfo
@@ -848,6 +856,8 @@ if TYPE_CHECKING:
     from .playbook_delivery_mode_enum import PlaybookDeliveryModeEnum
     from .playbook_input import PlaybookInput
     from .post_account_notices_enumerate_order import PostAccountNoticesEnumerateOrder
+    from .post_agent_tasks_enumerate_kind import PostAgentTasksEnumerateKind
+    from .post_agent_tasks_enumerate_order import PostAgentTasksEnumerateOrder
     from .post_audit_agents_enumerate_decision import PostAuditAgentsEnumerateDecision
     from .post_audit_agents_enumerate_order import PostAuditAgentsEnumerateOrder
     from .post_audit_agents_enumerate_result import PostAuditAgentsEnumerateResult
@@ -1337,6 +1347,13 @@ _MODULES = {
     "AgentActQuery": ".agent_act_query",
     "AgentActResultEnum": ".agent_act_result_enum",
     "AgentRuntimeEnum": ".agent_runtime_enum",
+    "AgentTask": ".agent_task",
+    "AgentTaskCallerKindEnum": ".agent_task_caller_kind_enum",
+    "AgentTaskDetail": ".agent_task_detail",
+    "AgentTaskEnumerateRequest": ".agent_task_enumerate_request",
+    "AgentTaskEvent": ".agent_task_event",
+    "AgentTaskKindEnum": ".agent_task_kind_enum",
+    "AgentTaskStateEnum": ".agent_task_state_enum",
     "ApiErrorCategory": ".api_error_category",
     "ApiErrorData": ".api_error_data",
     "ApiErrorResponse": ".api_error_response",
@@ -1714,6 +1731,7 @@ _MODULES = {
     "EnumerationQuery": ".enumeration_query",
     "EnumerationResultOfAccountNotice": ".enumeration_result_of_account_notice",
     "EnumerationResultOfAgentAct": ".enumeration_result_of_agent_act",
+    "EnumerationResultOfAgentTask": ".enumeration_result_of_agent_task",
     "EnumerationResultOfArmadaEvent": ".enumeration_result_of_armada_event",
     "EnumerationResultOfAuthorityItem": ".enumeration_result_of_authority_item",
     "EnumerationResultOfBatteryPackInfo": ".enumeration_result_of_battery_pack_info",
@@ -2171,6 +2189,8 @@ _MODULES = {
     "PlaybookDeliveryModeEnum": ".playbook_delivery_mode_enum",
     "PlaybookInput": ".playbook_input",
     "PostAccountNoticesEnumerateOrder": ".post_account_notices_enumerate_order",
+    "PostAgentTasksEnumerateKind": ".post_agent_tasks_enumerate_kind",
+    "PostAgentTasksEnumerateOrder": ".post_agent_tasks_enumerate_order",
     "PostAuditAgentsEnumerateDecision": ".post_audit_agents_enumerate_decision",
     "PostAuditAgentsEnumerateOrder": ".post_audit_agents_enumerate_order",
     "PostAuditAgentsEnumerateResult": ".post_audit_agents_enumerate_result",
@@ -2647,6 +2667,13 @@ __all__ = (
     "AgentActQuery",
     "AgentActResultEnum",
     "AgentRuntimeEnum",
+    "AgentTask",
+    "AgentTaskCallerKindEnum",
+    "AgentTaskDetail",
+    "AgentTaskEnumerateRequest",
+    "AgentTaskEvent",
+    "AgentTaskKindEnum",
+    "AgentTaskStateEnum",
     "ApiErrorCategory",
     "ApiErrorData",
     "ApiErrorResponse",
@@ -3024,6 +3051,7 @@ __all__ = (
     "EnumerationQuery",
     "EnumerationResultOfAccountNotice",
     "EnumerationResultOfAgentAct",
+    "EnumerationResultOfAgentTask",
     "EnumerationResultOfArmadaEvent",
     "EnumerationResultOfAuthorityItem",
     "EnumerationResultOfBatteryPackInfo",
@@ -3481,6 +3509,8 @@ __all__ = (
     "PlaybookDeliveryModeEnum",
     "PlaybookInput",
     "PostAccountNoticesEnumerateOrder",
+    "PostAgentTasksEnumerateKind",
+    "PostAgentTasksEnumerateOrder",
     "PostAuditAgentsEnumerateDecision",
     "PostAuditAgentsEnumerateOrder",
     "PostAuditAgentsEnumerateResult",
