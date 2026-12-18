@@ -391,8 +391,9 @@ namespace Armada.Core.Services.Triggers
                 trigger.EmployeeId = employee.Id;
             }
 
-            if (String.IsNullOrEmpty(trigger.EmployeeId)) throw new ArgumentException("Employee is required: the trigger's work runs as that employee.", nameof(request));
             if (request.StandingOrderId != null) trigger.StandingOrderId = Blank(request.StandingOrderId);
+            if (trigger.TargetKind == TriggerTargetKindEnum.StandingOrder && trigger.StandingOrderId != null) await CheckOrderAsync(trigger, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(trigger.EmployeeId)) throw new ArgumentException("Employee is required: the trigger's work runs as that employee.", nameof(request));
             if (request.Pipeline != null) trigger.PipelineId = await ResolvePipelineAsync(trigger.TenantId, request.Pipeline, token).ConfigureAwait(false);
             if (request.VesselId != null)
             {
@@ -416,6 +417,17 @@ namespace Armada.Core.Services.Triggers
                 if (missing.Count > 0)
                     throw new TriggerRefusedException("AuthorityNotHeld", 400, "The employee does not hold " + String.Join(", ", missing) + ". A trigger names only part of the authority its employee holds.");
             }
+        }
+
+        // The wake runs as the order's employee, whose authority the trigger narrows, so the two must be one employee.
+        private async Task CheckOrderAsync(Trigger trigger, CancellationToken token)
+        {
+            StandingOrder? order = await _Database.StandingOrders.ReadAsync(trigger.StandingOrderId!, token).ConfigureAwait(false);
+            if (order == null || !String.Equals(order.TenantId, trigger.TenantId, StringComparison.Ordinal))
+                throw new ArgumentException("No standing order " + trigger.StandingOrderId + " in the tenant. List the standing orders to see their ids.", "StandingOrderId");
+            if (String.IsNullOrEmpty(trigger.EmployeeId)) trigger.EmployeeId = order.EmployeeId;
+            if (!String.Equals(trigger.EmployeeId, order.EmployeeId, StringComparison.Ordinal))
+                throw new ArgumentException("Standing order " + order.Id + " belongs to another employee (" + order.EmployeeId + "). Name that employee, or leave Employee out.", "StandingOrderId");
         }
 
         private static void Validate(Trigger trigger)

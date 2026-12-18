@@ -49,6 +49,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(woken.WakeId, wake.Id);
             AssertEqual(WakeSourceEnum.GitHub, wake.Source);
             AssertEqual(trigger.Id, wake.SourceReference);
+            AssertEqual(WorkTriggerKindEnum.Event, wake.TriggerKind);
             AssertEqual(LineageRootKindEnum.Trigger, (await rig.Db.Lineages.ReadAsync(wake.LineageId!))!.RootKind);
             AssertContains("Issue 7 was opened", rig.Turns.Filed.Single().Body);
             TriggerWakeResult second = await rig.Scheduler.WakeFromTriggerAsync(request);

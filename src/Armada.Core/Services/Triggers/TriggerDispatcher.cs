@@ -316,6 +316,7 @@ namespace Armada.Core.Services.Triggers
                 if (decision.ItemIds.Count > 0) AgentActScope.Allowed(decision.ItemIds[0]);
             }
 
+            using IDisposable whose = WorkContext.Push(await EmployeeAttribution.OfAsync(_Database, employee, WorkTriggerKindEnum.Event, lineage?.Id, token).ConfigureAwait(false));
             try
             {
                 Voyage voyage = await Admiral.CreateVoyageAsync(caller, new VoyageCreationRequest

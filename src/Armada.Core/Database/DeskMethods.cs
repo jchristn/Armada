@@ -1,6 +1,7 @@
 namespace Armada.Core.Database
 {
     using System;
+    using System.Collections.Generic;
     using System.Data.Common;
     using System.Linq;
     using System.Text.Json;
@@ -8,6 +9,7 @@ namespace Armada.Core.Database
     using System.Threading.Tasks;
     using Armada.Core.Database.BlackBox;
     using Armada.Core.Database.Interfaces;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -70,6 +72,52 @@ namespace Armada.Core.Database
                 }, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return changed;
+        }
+
+        /// <inheritdoc />
+        public async Task<Dictionary<string, EmployeeSignals>> ReadSignalsAsync(string tenantId, DateTime reportsSinceUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            Dictionary<string, EmployeeSignals> signals = new Dictionary<string, EmployeeSignals>(StringComparer.Ordinal);
+            EmployeeSignals Of(DbDataReader reader)
+            {
+                string id = BlackBoxSqlDialect.ReadString(reader["employee_id"]) ?? String.Empty;
+                if (!signals.TryGetValue(id, out EmployeeSignals? entry)) signals[id] = entry = new EmployeeSignals { EmployeeId = id };
+                return entry;
+            }
+
+            await _Sql.QueryAsync("SELECT employee_id, id, health FROM (SELECT employee_id, id, health, ROW_NUMBER() OVER (PARTITION BY employee_id ORDER BY created_utc DESC, id DESC) AS newest FROM reports"
+                + " WHERE tenant_id = @tenant AND created_utc >= @since) r WHERE newest = 1;", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                _Sql.AddDate(cmd, "@since", reportsSinceUtc);
+            }, reader =>
+            {
+                EmployeeSignals entry = Of(reader);
+                entry.ReportId = BlackBoxSqlDialect.ReadString(reader["id"]);
+                entry.ReportHealth = BlackBoxSqlDialect.ReadEnum(reader["health"], ReportHealthEnum.Unknown);
+                return entry;
+            }, token).ConfigureAwait(false);
+
+            await _Sql.QueryAsync("SELECT employee_id, COUNT(*) AS waiting FROM employee_inbox_items WHERE tenant_id = @tenant AND kind = @kind AND state IN ('Pending', 'Delivered') AND employee_id IS NOT NULL GROUP BY employee_id;", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                _Sql.Add(cmd, "@kind", InboxItemKindEnum.Escalation.ToString());
+            }, reader =>
+            {
+                EmployeeSignals entry = Of(reader);
+                entry.Escalations = Convert.ToInt64(reader["waiting"]);
+                return entry;
+            }, token).ConfigureAwait(false);
+
+            await _Sql.QueryAsync("SELECT employee_id, last_outcome FROM (SELECT employee_id, last_outcome, ROW_NUMBER() OVER (PARTITION BY employee_id ORDER BY last_wake_utc DESC, id DESC) AS newest FROM standing_orders"
+                + " WHERE tenant_id = @tenant AND last_outcome IS NOT NULL AND last_wake_utc IS NOT NULL) o WHERE newest = 1;", cmd => _Sql.Add(cmd, "@tenant", tenantId), reader =>
+            {
+                EmployeeSignals entry = Of(reader);
+                entry.LastWake = BlackBoxSqlDialect.ReadNullableEnum<WakeOutcomeEnum>(reader["last_outcome"]);
+                return entry;
+            }, token).ConfigureAwait(false);
+            return signals;
         }
 
         /// <inheritdoc />

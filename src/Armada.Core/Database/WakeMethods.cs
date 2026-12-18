@@ -17,7 +17,7 @@ namespace Armada.Core.Database
     internal sealed class WakeMethods : IWakeMethods
     {
         private const string _Columns = "id, tenant_id, standing_order_id, employee_id, due_utc, source, source_reference, request_note, state, outcome, summary, condition_text, requested_next_utc, attempt, claimed_by, inbox_item_id, turn_id, voyage_id, requested_by_user_id, interval_minutes, revision_id, executive_id, lineage_id, objective_id, duty, trigger_kind, login_id, created_utc, started_utc, ended_utc, last_update_utc";
-        private static readonly string _Open = "state IN ('" + WakeStateEnum.Claimed + "', '" + WakeStateEnum.Running + "')";
+        internal static readonly string Open = "state IN ('" + WakeStateEnum.Claimed + "', '" + WakeStateEnum.Running + "')";
         private readonly BlackBoxSqlDialect _Sql;
 
         internal WakeMethods(BlackBoxSqlDialect sql)
@@ -72,7 +72,8 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<List<Wake>> EnumerateOpenAsync(int limit, CancellationToken token = default)
         {
-            return QueryAsync(_Open, null, " ORDER BY created_utc, id", limit, token);
+            // Running wakes first, then the waiting ones of each tenant in turn.
+            return QueryAsync(Open, null, " ORDER BY CASE WHEN state = '" + WakeStateEnum.Running + "' THEN 0 ELSE 1 END, ROW_NUMBER() OVER (PARTITION BY tenant_id, state ORDER BY created_utc, id), created_utc, id", limit, token);
         }
 
         /// <inheritdoc />
@@ -89,7 +90,7 @@ namespace Armada.Core.Database
         public async Task<Wake?> ReadOpenAsync(string standingOrderId, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(standingOrderId)) return null;
-            return (await QueryAsync("standing_order_id = @order AND " + _Open, cmd => _Sql.Add(cmd, "@order", standingOrderId), " ORDER BY created_utc, id", 1, token).ConfigureAwait(false)).FirstOrDefault();
+            return (await QueryAsync("standing_order_id = @order AND " + Open, cmd => _Sql.Add(cmd, "@order", standingOrderId), " ORDER BY created_utc, id", 1, token).ConfigureAwait(false)).FirstOrDefault();
         }
 
         /// <inheritdoc />

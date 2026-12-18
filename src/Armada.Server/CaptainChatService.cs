@@ -167,15 +167,14 @@ namespace Armada.Server
 
         #region Private-Methods
 
-        // A conversation is the work of its executive; a chat with one captain has no employee.
+        // A conversation is the work of its employee, started by what opened its lineage; a chat with one captain has no employee.
         private async Task<WorkAttribution> ChatAttributionAsync(CaptainChatTurnOptions options, Captain captain, CancellationToken token)
         {
-            WorkAttribution attribution = new WorkAttribution { TriggerKind = WorkTriggerKindEnum.Person, LoginId = captain.LoginId };
-            if (String.IsNullOrEmpty(options.EmployeeId)) return attribution;
-            Employee? executive = await _Database.Employees.ReadAsync(options.EmployeeId, token).ConfigureAwait(false);
-            attribution.EmployeeId = executive?.Id;
-            attribution.ExecutiveId = executive?.Id;
-            attribution.Duty = executive == null ? null : DutyEnum.General;
+            Employee? employee = String.IsNullOrEmpty(options.EmployeeId) ? null : await _Database.Employees.ReadAsync(options.EmployeeId, token).ConfigureAwait(false);
+            Lineage? lineage = String.IsNullOrEmpty(options.LineageId) ? null : await _Database.Lineages.ReadAsync(options.LineageId, token).ConfigureAwait(false);
+            WorkAttribution attribution = await EmployeeAttribution.OfAsync(_Database, employee, EmployeeAttribution.TriggerOf(lineage?.RootKind), lineage?.Id, token).ConfigureAwait(false);
+            attribution.LoginId = captain.LoginId;
+            attribution.Duty = employee == null ? null : DutyEnum.General;
             return attribution;
         }
 

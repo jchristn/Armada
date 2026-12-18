@@ -316,7 +316,7 @@ namespace Armada.Core.Services
 
         private async Task<Wake> WakeOrderAsync(StandingOrder order, WakeSourceEnum source, string? reference, string? note, LineagePosition? cause, string? lineageId, bool backToMinimum, CancellationToken token)
         {
-            Wake wake = NewWake(order, Now(), source, null);
+            Wake wake = await NewWakeAsync(order, Now(), source, null, token).ConfigureAwait(false);
             wake.SourceReference = reference;
             wake.Note = note;
             wake.LineageId = lineageId;
@@ -389,7 +389,7 @@ namespace Armada.Core.Services
                 bool gap = StandingOrderSchedule.IsGap(order, _Settings.Wakes, now);
                 if (gap && order.Definition.CatchUp == WakeCatchUpEnum.Skip)
                 {
-                    Wake missed = NewWake(order, order.NextDueUtc.Value, WakeSourceEnum.Schedule, null);
+                    Wake missed = await NewWakeAsync(order, order.NextDueUtc.Value, WakeSourceEnum.Schedule, null, token).ConfigureAwait(false);
                     missed.Summary = "Missed while the Admiral was stopped or asleep; the order catches up by skipping.";
                     if (await _Database.Wakes.TryClaimAsync(missed, token).ConfigureAwait(false))
                     {
@@ -400,7 +400,7 @@ namespace Armada.Core.Services
                     continue;
                 }
 
-                Wake wake = NewWake(order, order.NextDueUtc.Value, WakeSourceEnum.Schedule, order.Definition.Schedule == StandingOrderScheduleEnum.Interval ? order.CurrentIntervalMinutes : (int?)null);
+                Wake wake = await NewWakeAsync(order, order.NextDueUtc.Value, WakeSourceEnum.Schedule, order.Definition.Schedule == StandingOrderScheduleEnum.Interval ? order.CurrentIntervalMinutes : (int?)null, token).ConfigureAwait(false);
                 if (!await _Database.Wakes.TryClaimAsync(wake, token).ConfigureAwait(false)) continue;
                 CrashPoints.Hit(CrashPointNames.WakeClaimed);
                 pass.Claimed++;
@@ -647,9 +647,11 @@ namespace Armada.Core.Services
             }
         }
 
-        private Wake NewWake(StandingOrder order, DateTime dueUtc, WakeSourceEnum source, int? intervalMinutes)
+        private async Task<Wake> NewWakeAsync(StandingOrder order, DateTime dueUtc, WakeSourceEnum source, int? intervalMinutes, CancellationToken token)
         {
             DateTime now = Now();
+            Employee? employee = await _Database.Employees.ReadAsync(order.EmployeeId, token).ConfigureAwait(false);
+            WorkAttribution whose = await EmployeeAttribution.OfAsync(_Database, employee, IsTrigger(source) ? WorkTriggerKindEnum.Event : WorkTriggerKindEnum.StandingOrder, null, token).ConfigureAwait(false);
             return new Wake
             {
                 TenantId = order.TenantId,
@@ -660,7 +662,9 @@ namespace Armada.Core.Services
                 State = WakeStateEnum.Claimed,
                 ClaimedBy = Holder,
                 RequestedByUserId = order.RequestedByUserId,
-                RevisionId = order.Id + ":" + order.Revision,
+                RevisionId = whose.RevisionId,
+                ExecutiveId = whose.ExecutiveId,
+                TriggerKind = whose.TriggerKind!.Value,
                 IntervalMinutes = intervalMinutes,
                 CreatedUtc = now,
                 LastUpdateUtc = now

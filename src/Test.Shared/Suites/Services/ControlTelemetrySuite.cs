@@ -15,6 +15,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Hiring;
+    using Armada.Core.Services.Triggers;
     using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -183,7 +184,7 @@ namespace Test.Shared.Suites.Services
             {
                 HashSet<string> series = Series();
                 string folder = Path.Combine(DashboardSource.RepoRoot(), "docker", "armada", "observability");
-                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization" })
+                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization", "armada-wakes" })
                 {
                     GrafanaDashboardFile dashboard = JsonSerializer.Deserialize<GrafanaDashboardFile>(File.ReadAllText(Path.Combine(folder, "grafana", "dashboards", uid + ".json")))!;
                     AssertEqual(uid, dashboard.Uid, "uid");
@@ -200,6 +201,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(expressions.Count > 0, "a rule");
                 foreach (string expression in expressions) AssertQueries(expression, series, "rules");
                 AssertContains("armada_lineages_frozen_longest_seconds) > 3600", rules, "a lineage frozen for more than an hour");
+                AssertContains("armada_wakes_lag_seconds_bucket[10m]))) > 60", rules, "wakes late by more than a minute");
                 AssertContains("/etc/prometheus/prometheus-rules.yml", File.ReadAllText(Path.Combine(folder, "prometheus.yml")), "Prometheus loads the rules");
                 foreach (string compose in new[] { "compose.yaml", "compose.split.yaml" })
                     AssertContains("./observability/prometheus-rules.yml:/etc/prometheus/prometheus-rules.yml", File.ReadAllText(Path.Combine(folder, "..", compose)), compose + " mounts the rules");
@@ -246,7 +248,7 @@ namespace Test.Shared.Suites.Services
             LineageTelemetry.Tripped(new GuardEvent());
             HiringTelemetry.Hired(false, HireOutcomeEnum.Hired);
             TurnTelemetry.Ended(new Turn(), TurnStateEnum.Finished, DateTime.UtcNow);
-            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry) })
+            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(WakeTelemetry), typeof(TriggerTelemetry), typeof(InboxTelemetry) })
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(instruments.TypeHandle);
             using TestDatabase unused = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();
             _ = new ControlTelemetry(unused.Driver);

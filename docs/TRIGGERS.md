@@ -9,8 +9,8 @@ run. It replaces the escalation rules of 1.x: see [UPGRADING.md](UPGRADING.md#es
 | Field | Meaning |
 |---|---|
 | `Kind` | `Webhook` (a signed POST from anything), `Event` (an Armada event) or `GitHub` (a GitHub webhook). Fixed once created |
-| `TargetKind` | `StandingOrder` (wake its standing order), `Employee` (wake the employee), `Pipeline` (dispatch a voyage on `VesselId`), or `IntakeRule` (GitHub only, see below) |
-| `Employee` | The employee whose work it starts, by id or name. Required. The work runs as that employee. A [remote employee](REMOTE_EMPLOYEES.md) is refused with `RemoteNotWakeable` |
+| `TargetKind` | `StandingOrder` (wake the order named in `StandingOrderId`, which must belong to `Employee`), `Employee` (wake the employee), `Pipeline` (dispatch a voyage on `VesselId`), or `IntakeRule` (GitHub only, see below) |
+| `Employee` | The employee whose work it starts, by id or name. Required, except for a `StandingOrder` target, where it is the order's employee. The work runs as that employee. A [remote employee](REMOTE_EMPLOYEES.md) is refused with `RemoteNotWakeable` |
 | `AuthorityKinds` | The part of the employee's authority that work may use. Empty means none: the work can read, report and propose, and every act asks a person |
 | `EventTypes` | Event: the event types it takes, `mission.failed` or `pool.*`. GitHub: a subset of `issues`, `pull_request`, `issue_comment`, `release`, `workflow_run` (empty takes all five). Webhook: none |
 | `Filter` | Event: only events of this vessel id. GitHub: only deliveries of this repository (`owner/name`) |

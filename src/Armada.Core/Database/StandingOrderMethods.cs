@@ -73,7 +73,10 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<List<StandingOrder>> EnumerateDueAsync(DateTime nowUtc, int limit, CancellationToken token = default)
         {
-            return QueryAsync(_Scheduled + " AND next_due_utc IS NOT NULL AND next_due_utc <= @now", cmd => _Sql.AddDate(cmd, "@now", nowUtc), " ORDER BY next_due_utc, id", limit, token);
+            // The oldest of every tenant, then the second oldest of every tenant, so a tenant with many due orders never keeps
+            // another's from the page. An order whose wake is still open has nothing to claim.
+            return QueryAsync(_Scheduled + " AND next_due_utc IS NOT NULL AND next_due_utc <= @now AND NOT EXISTS (SELECT 1 FROM wakes w WHERE w.standing_order_id = standing_orders.id AND w." + WakeMethods.Open + ")",
+                cmd => _Sql.AddDate(cmd, "@now", nowUtc), " ORDER BY ROW_NUMBER() OVER (PARTITION BY tenant_id ORDER BY next_due_utc, id), next_due_utc, id", limit, token);
         }
 
         /// <inheritdoc />

@@ -84,6 +84,7 @@ namespace Armada.Core.Services
             AuthorityDecision decision = await _Authority.EvaluateAsync(caller, AuthorityAct.ForTool("dispatch", json), token).ConfigureAwait(false);
             if (!decision.IsAllowed) return StandingOrderDispatchResult.Refused("The dispatch needs the employee's Dispatch authority: " + decision.Message);
             if (decision.ItemIds.Count > 0) AgentActScope.Allowed(decision.ItemIds[0]);
+            using IDisposable whose = WorkContext.Push(await EmployeeAttribution.OfAsync(_Database, employee, wake.TriggerKind, wake.LineageId, token).ConfigureAwait(false));
             try
             {
                 Voyage voyage = await _Admiral.CreateVoyageAsync(caller, new VoyageCreationRequest

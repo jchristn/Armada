@@ -31,6 +31,7 @@ namespace Test.Shared.Suites.Services
                 Case("desk_kept_until_stale", "A stored desk is read until it is marked stale or older than five minutes, then rebuilt", TestTags.Positive, StaleAsync),
                 Case("desk_is_bounded", "Every list of a desk holds at most 25 entries and names the lists that held more", TestTags.Positive, BoundedAsync),
                 Case("desk_readers", "A run reads its own desk and those below it, not above; a person reads one in an organization they may talk to", TestTags.Negative, ReadersAsync),
+                Case("org_chart_health", "The org chart shows the health of each employee from its latest report and what was measured, as its desk does", TestTags.Positive, ChartHealthAsync),
                 Case("report_fields_checked", "A report needs a title, keeps to its limits, and its metrics are the employee's own", TestTags.Negative, ReportFieldsAsync),
                 Case("report_audience", "A Manager report is read by the manager, a Chain report by every manager above, and neither by a peer", TestTags.Positive, AudienceAsync),
                 Case("brief_by_root_only", "Only a root executive files a brief; it is for the owner, in the owner's language, opened with counted figures", TestTags.Positive, BriefAsync),
@@ -62,6 +63,31 @@ namespace Test.Shared.Suites.Services
                 AssertContains(heading, text);
             AssertTrue(await rig.Desks.KeepsDeskAsync(rig.Fx.Director), "a manager keeps a desk");
             AssertFalse(await rig.Desks.KeepsDeskAsync(rig.Fx.Builder), "an individual contributor does not");
+        }
+
+        private static async Task ChartHealthAsync(Rig rig)
+        {
+            await rig.Inbox.FileAsync(rig.Fx.Vp, new EmployeeInboxItem { Kind = InboxItemKindEnum.Escalation, Body = "Nobody answers" });
+            await rig.Reports.FileAsync(rig.Fx.Builder, new ReportFiling { Title = "Build is red", Health = ReportHealthEnum.Unhealthy }, null, null);
+            await rig.Reports.FileAsync(rig.Fx.Other, new ReportFiling { Title = "All well", Health = ReportHealthEnum.Healthy }, null, null);
+            OrganizationTreeService trees = new OrganizationTreeService(rig.Fx.Db);
+            OrganizationHealth health = new OrganizationHealth(rig.Fx.Db);
+            OrganizationTreeNode vp = (await trees.ReadSubtreeAsync(EmployeeFixture.TenantA, rig.Fx.Vp.Id))!;
+            OrganizationTreeNode other = (await trees.ReadSubtreeAsync(EmployeeFixture.TenantA, rig.Fx.Other.Id))!;
+            await health.StampAsync(new List<OrganizationTreeNode> { vp, other }, rig.Start);
+            OrganizationTreeNode director = vp.Reports.Single();
+            AssertEqual(ReportHealthEnum.Unhealthy, director.Reports.Single().Health, "its own report");
+            AssertContains("Unhealthy", director.Reports.Single().HealthReasons.Single());
+            AssertEqual(ReportHealthEnum.AtRisk, director.Health, "a report from below");
+            AssertEqual(ReportHealthEnum.AtRisk, vp.Health);
+            AssertEqual(2, vp.HealthReasons.Count, "an escalation and an employee below: " + String.Join("; ", vp.HealthReasons));
+            AssertEqual(ReportHealthEnum.Healthy, other.Health);
+            AssertEqual((await rig.Desks.RebuildAsync(rig.Fx.Director)).Health, director.Health, "the desk says the same");
+
+            await health.StampAsync(new List<OrganizationTreeNode> { vp }, rig.Start + OrganizationHealth.ReportFreshness + TimeSpan.FromDays(1));
+            AssertEqual(ReportHealthEnum.Healthy, director.Health, "an old report no longer counts");
+            AssertEqual(0, director.HealthReasons.Count);
+            AssertEqual(ReportHealthEnum.AtRisk, vp.Health, "the escalation still waits");
         }
 
         private static async Task StaleAsync(Rig rig)

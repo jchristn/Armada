@@ -1103,7 +1103,7 @@ namespace Armada.Helm
                 triggers.AddCommand<TriggerShowCommand>("show").WithDescription("Show a trigger");
                 triggers.AddCommand<TriggerCreateCommand>("create").WithDescription("Create a trigger and print its signing secret once");
                 triggers.AddCommand<TriggerUpdateCommand>("update").WithDescription("Change a trigger, turn it on or off, or rotate its secret");
-                triggers.AddCommand<TriggerRemoveCommand>("remove").WithDescription("Delete a trigger");
+                triggers.AddCommand<TriggerRemoveCommand>("delete").WithDescription("Delete a trigger");
                 triggers.AddCommand<TriggerTestCommand>("test").WithDescription("Say what a sample payload would start; --fire fires it");
                 triggers.AddCommand<TriggerFiresCommand>("fires").WithDescription("List the deliveries a trigger received and what they started");
             });

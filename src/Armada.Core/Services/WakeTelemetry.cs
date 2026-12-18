@@ -14,8 +14,10 @@ namespace Armada.Core.Services
     {
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Total = _Meter.CreateCounter<long>("armada.wakes.total", null, "Wakes that ended, by source and outcome");
-        private static readonly Histogram<double> _Lag = _Meter.CreateHistogram<double>("armada.wakes.lag", "s", "Seconds from the instant a wake was due to the start of its turn or dispatch, by source");
-        private static readonly Histogram<double> _Interval = _Meter.CreateHistogram<double>("armada.wakes.interval", "s", "The interval a scheduled wake was planned with, by outcome");
+        private static readonly Histogram<double> _Lag = _Meter.CreateHistogram<double>("armada.wakes.lag", "s", "Seconds from the instant a wake was due to the start of its turn or dispatch, by source", null,
+            new InstrumentAdvice<double> { HistogramBucketBoundaries = new double[] { 1, 5, 15, 30, 60, 120, 300, 900, 3600, 14400, 86400 } });
+        private static readonly Histogram<double> _Interval = _Meter.CreateHistogram<double>("armada.wakes.interval", "s", "The interval a scheduled wake was planned with, by outcome", null,
+            new InstrumentAdvice<double> { HistogramBucketBoundaries = new double[] { 300, 900, 1800, 3600, 7200, 14400, 28800, 57600, 86400, 259200, 604800 } });
 
         /// <summary>
         /// Record an ended wake.

@@ -59,7 +59,8 @@ of its office shows:
 - the last wake outcomes of its standing orders;
 - recent reports from its team, and the last brief;
 - a health: the worst of its latest report (when it is at most seven days old) and what Armada measured (waiting
-  escalations, a freeze, unhealthy reports from below, the last wake), with the reasons.
+  escalations, a freeze, employees below that report Unhealthy, the last wake), with the reasons. The org chart shows the
+  same health on every employee (`Health` and `HealthReasons` of `GET /api/v1/organization/tree`).
 
 Every list holds at most 25 entries; `Truncated` names the lists that held more. A change Armada announces on the WebSocket, or a
 report filed, marks every desk stale (at most every two seconds), and a stale desk, or one older than five minutes, is

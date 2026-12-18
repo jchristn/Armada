@@ -3665,6 +3665,9 @@ export interface EmployeeDuties {
 export interface OrganizationTreeNode {
   employee: Employee;
   depth: number;
+  /** The worst of its latest report and what Armada measured. */
+  health?: ReportHealth;
+  healthReasons?: string[];
   reports: OrganizationTreeNode[];
 }
 
@@ -7124,7 +7127,7 @@ export type WakeState = 'Claimed' | 'Running' | 'Ended';
 /** How a wake ended. */
 export type WakeOutcome = 'Quiet' | 'Acted' | 'Attention' | 'Escalated' | 'Failed' | 'Skipped' | 'Unreported';
 /** What started a wake. */
-export type WakeSource = 'Schedule' | 'Manual' | 'Webhook' | 'Event' | 'GitHub' | 'Message' | 'EscalationAnswer' | 'FinishedWork' | 'Task';
+export type WakeSource = 'Schedule' | 'Manual' | 'Webhook' | 'Event' | 'GitHub';
 
 /** What a standing order says, as each revision records it. */
 export interface StandingOrderDefinition {

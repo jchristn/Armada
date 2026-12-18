@@ -151,11 +151,15 @@ namespace Armada.Server.Mcp.Tools
                     if (String.IsNullOrWhiteSpace(request.EmployeeId))
                     {
                         EnumerationQuery page = request.ApplyTo(new EnumerationQuery(OrganizationTreeService.DefaultPageSize));
-                        return await employees.Tree.ReadTreesAsync(caller, request.IncludeRetired, page, McpToolHelpers.CallToken).ConfigureAwait(false);
+                        EnumerationResult<OrganizationTreeNode> trees = await employees.Tree.ReadTreesAsync(caller, request.IncludeRetired, page, McpToolHelpers.CallToken).ConfigureAwait(false);
+                        await employees.Health.StampAsync(trees.Objects, DateTime.UtcNow, McpToolHelpers.CallToken).ConfigureAwait(false);
+                        return trees;
                     }
 
                     OrganizationTreeNode? tree = await employees.Tree.ReadSubtreeAsync(caller, request.EmployeeId, request.IncludeRetired, McpToolHelpers.CallToken).ConfigureAwait(false);
-                    return tree != null ? tree : McpToolError.NotFound("Employee not found: " + request.EmployeeId + ". List the employees to see their names and ids.");
+                    if (tree == null) return McpToolError.NotFound("Employee not found: " + request.EmployeeId + ". List the employees to see their names and ids.");
+                    await employees.Health.StampAsync(new List<OrganizationTreeNode> { tree }, DateTime.UtcNow, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    return tree;
                 });
         }
 

@@ -325,6 +325,7 @@ Config files live under `docker/armada/observability/`:
 - `grafana/dashboards/armada-usage.json` -- usage capture operations
 - `grafana/dashboards/armada-captain-selection.json` -- captain selection, admission and reservations
 - `grafana/dashboards/armada-concurrency.json` -- slot wait, waits by gate, slot utilization, admission locks and limit violations
+- `grafana/dashboards/armada-wakes.json` -- wakes by outcome and source, wake lag and interval, trigger deliveries, inbox items
 - `grafana/dashboards/armada-runtime-logins.json` -- logins by runtime and status, signed-out or expired logins, verifications by result, login cooldowns, and selections by strategy and by target kind
 
 ## Local (non-Docker) use
@@ -421,6 +422,11 @@ Wakes of standing orders (2.0.0, [STANDING_ORDERS.md](STANDING_ORDERS.md)) ride 
 | `armada_wakes_total` | counter | `source`, `outcome` | Wakes that ended |
 | `armada_wakes_lag_seconds` | histogram | `source` | From the instant a wake was due to the start of its turn or dispatch |
 | `armada_wakes_interval_seconds` | histogram | `outcome` | The interval a scheduled wake was planned with |
+
+The Grafana dashboard "Armada Wakes and Triggers" (`armada-wakes.json`, `/d/armada-wakes`) shows wakes by outcome and
+source, their lag and interval, trigger deliveries, and inbox items. "Armada Attention and Escalations" has two panels on
+the wakes that needed a person. The alert `ArmadaWakesLate` in `prometheus-rules.yml` fires when one wake in twenty starts
+more than a minute late for ten minutes.
 
 ## Runtime logins
 

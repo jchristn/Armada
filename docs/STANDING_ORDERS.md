@@ -73,7 +73,9 @@ with `resume` (the order goes back to its schedule at the shortest interval) or 
 ## A wake
 
 A wake (`wak_` prefix, table `wakes`) is `Claimed`, then `Running`, then `Ended` with one outcome. Its source is
-`Schedule`, `Manual`, or a trigger (`Webhook`, `Event`, `GitHub`, `Message`, `EscalationAnswer`, `FinishedWork`, `Task`).
+`Schedule`, `Manual`, or the trigger that fired it (`Webhook`, `Event`, `GitHub`). A message, an assignment, finished work, an
+answered escalation or a task over A2A wakes the employee too, but with a turn of its own from its inbox, not with a wake of an
+order.
 Only one wake of an order is open at a time, and only one is claimed for each due instant.
 
 A `Wake` order's wake is a turn of the employee: the scheduler files a note in the employee's management thread (dedupe key

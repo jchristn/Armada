@@ -122,6 +122,19 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Give an employee of tenant A a standing order.
+        /// </summary>
+        /// <param name="employee">Employee.</param>
+        /// <returns>The order.</returns>
+        public Task<StandingOrder> OrderAsync(Employee employee)
+        {
+            return Db.StandingOrders.CreateAsync(new StandingOrder
+            {
+                TenantId = EmployeeFixture.TenantA, EmployeeId = employee.Id, State = StandingOrderStateEnum.Active, Definition = new StandingOrderDefinition { Objective = "Keep deploys healthy" }
+            }, new StandingOrderRevision { TenantId = EmployeeFixture.TenantA });
+        }
+
+        /// <summary>
         /// Create a trigger as tenant A's admin.
         /// </summary>
         /// <param name="request">The trigger; Employee defaults to the executive.</param>

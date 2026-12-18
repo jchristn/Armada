@@ -38,6 +38,8 @@ namespace Test.Shared.Suites.Services
                 Case("catch_up_after_gap", "After a gap, Skip records one Skipped wake and RunOnce runs one wake", TestTags.Positive, CatchUpAsync),
                 Case("manual_wake", "A manual wake runs now, does not move the schedule, and a second one waits for the first", TestTags.Positive, ManualWakeAsync),
                 Case("tenant_concurrency", "Wakes that come due together start up to the tenant's limit; the rest wait claimed", TestTags.Positive, ConcurrencyAsync),
+                Case("tenants_in_turn", "A tenant with many due orders does not keep another's from the page, and an order that is awake is left out", TestTags.Positive, TenantsInTurnAsync),
+                Case("wake_attribution", "A wake says its employee's revision, the root of its tree and what fired it, and the login that ran it", TestTags.Positive, AttributionAsync),
                 Case("wake_rate_guard", "A wake over the employee's hourly rate is Skipped and counted as a guard trip", TestTags.Negative, WakeRateAsync),
                 Case("frozen_employee_skipped", "A wake of a frozen employee is Skipped, the order waits Frozen, and comes back when the freeze is released", TestTags.Negative, FrozenAsync),
                 Case("lease_taken_over_mid_wake", "Only the lease holder runs passes; a takeover finishes a wake the first holder claimed, as its next attempt, and the first attempt can no longer write", TestTags.Positive, TakeoverAsync),
@@ -329,6 +331,48 @@ namespace Test.Shared.Suites.Services
             AssertEqual(WakeStateEnum.Running, (await rig.Db.Wakes.ReadAsync(waiting.Id))!.State);
             AssertEqual(2, rig.Turns.Filed.Count);
             AssertTrue(first.Id != second.Id);
+        }
+
+        private static async Task TenantsInTurnAsync(WakeRig rig)
+        {
+            Employee other = await rig.Fx.Employees.HireAsync(rig.Fx.Employees.AdminB, "Their executive");
+            List<StandingOrder> busy = new List<StandingOrder>();
+            for (int i = 0; i < 5; i++) busy.Add(await DueOrderAsync(rig, rig.Fx.Director, rig.Now.AddHours(-10 + i)));
+            StandingOrder quiet = await DueOrderAsync(rig, other, rig.Now.AddMinutes(-1));
+            List<StandingOrder> page = await rig.Db.StandingOrders.EnumerateDueAsync(rig.Now, 2);
+            AssertEqual(busy[0].Id, page[0].Id, "the longest overdue first");
+            AssertEqual(quiet.Id, page[1].Id, "then the other tenant's, before the second of the first");
+            AssertTrue(await rig.Db.Wakes.TryClaimAsync(new Wake { TenantId = busy[0].TenantId, StandingOrderId = busy[0].Id, EmployeeId = busy[0].EmployeeId, DueUtc = rig.Now }), "claimed");
+            AssertFalse((await rig.Db.StandingOrders.EnumerateDueAsync(rig.Now, 10)).Exists(o => o.Id == busy[0].Id), "an order that is awake has nothing to claim");
+        }
+
+        private static Task<StandingOrder> DueOrderAsync(WakeRig rig, Employee employee, DateTime dueUtc)
+        {
+            StandingOrder order = new StandingOrder
+            {
+                TenantId = employee.TenantId!, EmployeeId = employee.Id, State = StandingOrderStateEnum.Active, NextDueUtc = dueUtc, Definition = new StandingOrderDefinition { Objective = "Keep it green" }
+            };
+            return rig.Db.StandingOrders.CreateAsync(order, new StandingOrderRevision { TenantId = employee.TenantId! });
+        }
+
+        private static async Task AttributionAsync(WakeRig rig)
+        {
+            StandingOrder order = await rig.CreateAsync(rig.Fx.Director);
+            await rig.Scheduler.TickAsync();
+            await rig.DueAsync(order);
+            Wake wake = await rig.OpenWakeAsync(order);
+            Employee director = (await rig.Db.Employees.ReadAsync(rig.Fx.Director.Id))!;
+            AssertNotNull(director.CurrentRevisionId);
+            AssertEqual(director.CurrentRevisionId, wake.RevisionId);
+            AssertEqual(rig.Fx.Vp.Id, wake.ExecutiveId, "the root of the tree");
+            AssertEqual(WorkTriggerKindEnum.StandingOrder, wake.TriggerKind);
+
+            Captain captain = await rig.Db.Captains.CreateAsync(new Captain("wake captain") { TenantId = order.TenantId, LoginId = "rlg_wake" });
+            Turn turn = await rig.TurnForAsync(wake);
+            turn.CaptainId = captain.Id;
+            await rig.Db.Turns.CreateAsync(turn);
+            Wake ended = await rig.Outcomes.SubmitAsync(rig.RunFor(turn, rig.Fx.Director), new WakeOutcomeRequest { WakeId = wake.Id, Outcome = WakeOutcomeEnum.Quiet, Summary = "Nothing new" });
+            AssertEqual("rlg_wake", (await rig.Db.Wakes.ReadAsync(ended.Id))!.LoginId, "the login of the captain that ran it");
         }
 
         private static async Task WakeRateAsync(WakeRig rig)

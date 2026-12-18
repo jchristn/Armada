@@ -34,6 +34,7 @@ namespace Test.Shared.Suites.Services
             {
                 Case("signatures", "X-Armada-Signature and X-Hub-Signature-256 verify the exact body, refuse a wrong secret, a stale time and a malformed header", TestTags.Negative, SignaturesAsync),
                 Case("deliveries_are_checked_in_order", "Accepted, replayed, bad signature, too large, rate limited and disabled deliveries answer their status and are all recorded", TestTags.Negative, ChecksAsync),
+                Case("order_target", "A trigger wakes only an order that exists, of its own employee, and takes the employee from the order when none is named", TestTags.Negative, OrderTargetAsync),
                 Case("intake_dedupes_and_maps_labels", "An issue becomes one objective owned by the executive, kind and priority from its labels; a second delivery updates it", TestTags.Positive, IntakeAsync),
                 Case("flood_is_one_wake", "A hundred deliveries in a minute start one wake with a digest that wraps their text", TestTags.Positive, FloodAsync),
                 Case("event_trigger_records_its_cause", "An Event trigger receives a subscribed event once, across passes, and its lineage is caused by the event's", TestTags.Positive, EventAsync),
@@ -73,9 +74,10 @@ namespace Test.Shared.Suites.Services
         private static async Task ChecksAsync(CancellationToken ct)
         {
             using TriggerTestKit kit = await TriggerTestKit.CreateAsync().ConfigureAwait(false);
+            StandingOrder order = await kit.OrderAsync(kit.Executive).ConfigureAwait(false);
             TriggerWriteResult created = await kit.CreateAsync(new TriggerWriteRequest
             {
-                Name = "deploys", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.StandingOrder, StandingOrderId = "sto_deploys", RatePerMinute = 4
+                Name = "deploys", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.StandingOrder, StandingOrderId = order.Id, RatePerMinute = 4
             }).ConfigureAwait(false);
             string secret = created.SigningSecret!;
             string id = created.Trigger.Id;
@@ -88,6 +90,8 @@ namespace Test.Shared.Suites.Services
             AssertEqual(TriggerFireResultEnum.Waiting, fire.Result);
             AssertEqual("{\"deploy\":1}", fire.Payload);
             AssertEqual(WorkTriggerKindEnum.Event, fire.TriggerKind, "attributed as an event");
+            AssertEqual(kit.Executive.Id, fire.ExecutiveId, "and to the root of its employee's tree");
+            AssertEqual(kit.Executive.CurrentRevisionId, fire.RevisionId);
 
             TriggerReceipt replayed = await kit.Receiver.ReceiveAsync(id, first, ct).ConfigureAwait(false);
             AssertEqual(200, replayed.StatusCode);
@@ -120,6 +124,37 @@ namespace Test.Shared.Suites.Services
             Trigger after = (await kit.Triggers.ReadAsync(kit.Employees.AdminA, "deploys", ct).ConfigureAwait(false))!;
             AssertEqual(TriggerFireOutcomeEnum.Disabled, after.LastOutcome);
             AssertNotNull(after.LastFiredUtc);
+        }
+
+        private static async Task OrderTargetAsync(CancellationToken ct)
+        {
+            using TriggerTestKit kit = await TriggerTestKit.CreateAsync().ConfigureAwait(false);
+            Employee other = await kit.Employees.HireAsync(kit.Employees.AdminA, "Other Exec").ConfigureAwait(false);
+            StandingOrder order = await kit.OrderAsync(kit.Executive).ConfigureAwait(false);
+            TriggerWriteRequest request = new TriggerWriteRequest { Name = "nightly", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.StandingOrder, StandingOrderId = "sor_missing" };
+            AssertContains("sor_missing", await RefusedAsync(kit, request, ct).ConfigureAwait(false), "an order that does not exist");
+
+            request.StandingOrderId = order.Id;
+            request.Employee = other.Id;
+            AssertContains("another employee", await RefusedAsync(kit, request, ct).ConfigureAwait(false), "the order of another employee");
+
+            request.Employee = null;
+            TriggerWriteResult created = await kit.Triggers.CreateAsync(kit.Employees.AdminA, request, ct).ConfigureAwait(false);
+            AssertEqual(kit.Executive.Id, created.Trigger.EmployeeId, "the order says whose trigger it is");
+        }
+
+        private static async Task<string> RefusedAsync(TriggerTestKit kit, TriggerWriteRequest request, CancellationToken ct)
+        {
+            try
+            {
+                await kit.Triggers.CreateAsync(kit.Employees.AdminA, request, ct).ConfigureAwait(false);
+            }
+            catch (ArgumentException ex)
+            {
+                return ex.Message;
+            }
+
+            throw new AssertionException("the trigger was created");
         }
 
         private static async Task IntakeAsync(CancellationToken ct)

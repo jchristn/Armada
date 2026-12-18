@@ -359,7 +359,7 @@ namespace Test.Shared.Suites.E2E
                 Tools = new List<string> { "create_trigger", "update_trigger", "delete_trigger", "test_trigger" },
                 SocketCommands = new List<string> { "list_triggers", "create_trigger", "get_trigger", "update_trigger", "delete_trigger", "test_trigger", "list_trigger_fires", "get_trigger_fire" },
                 EntityTypes = new List<string> { "triggers", "trigger_fires" },
-                Commands = new List<string> { "trigger list", "trigger show", "trigger create", "trigger update", "trigger remove", "trigger test", "trigger fires" },
+                Commands = new List<string> { "trigger list", "trigger show", "trigger create", "trigger update", "trigger delete", "trigger test", "trigger fires" },
                 Client = "TriggersClient",
                 Events = new List<string> { "trigger.fired" },
                 IdPrefix = "trg_"

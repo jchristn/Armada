@@ -31,26 +31,6 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A GitHub trigger fired.
         /// </summary>
-        GitHub,
-
-        /// <summary>
-        /// An item arrived in the employee's inbox.
-        /// </summary>
-        Message,
-
-        /// <summary>
-        /// An escalation the employee raised was answered.
-        /// </summary>
-        EscalationAnswer,
-
-        /// <summary>
-        /// Work the employee started finished.
-        /// </summary>
-        FinishedWork,
-
-        /// <summary>
-        /// A task arrived over A2A.
-        /// </summary>
-        Task
+        GitHub
     }
 }

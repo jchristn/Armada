@@ -186,7 +186,10 @@ namespace Armada.Core.Services.Triggers
             fire.SourceId = Clip(delivery.SourceId, 256);
             fire.Summary = delivery.Summary;
             fire.Payload = payload;
+            WorkAttribution whose = await EmployeeAttribution.OfAsync(_Database, await _Database.Employees.ReadAsync(trigger.TenantId, trigger.EmployeeId, token).ConfigureAwait(false), WorkTriggerKindEnum.Event, null, token).ConfigureAwait(false);
             fire.EmployeeId = trigger.EmployeeId;
+            fire.RevisionId = whose.RevisionId;
+            fire.ExecutiveId = whose.ExecutiveId;
             if (delivery.IgnoredBecause != null)
             {
                 fire.Outcome = TriggerFireOutcomeEnum.Ignored;

@@ -1,6 +1,7 @@
 namespace Armada.Core.Database.Interfaces
 {
     using System;
+    using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Models;
@@ -34,6 +35,16 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>How many were marked.</returns>
         Task<int> MarkStaleAsync(string? tenantId, CancellationToken token = default);
+
+        /// <summary>
+        /// What the records say of the health of each employee of a tenant. An employee the records say nothing of is left out.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="reportsSinceUtc">The oldest report that still counts.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The signals, by employee id.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when tenantId is null or empty.</exception>
+        Task<Dictionary<string, EmployeeSignals>> ReadSignalsAsync(string tenantId, DateTime reportsSinceUtc, CancellationToken token = default);
 
         /// <summary>
         /// Remove a stored desk.

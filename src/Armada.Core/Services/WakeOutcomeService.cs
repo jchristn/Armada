@@ -196,6 +196,7 @@ namespace Armada.Core.Services
             wake.Summary = Clip(summary);
             wake.EndedUtc = now;
             wake.LastUpdateUtc = now;
+            wake.LoginId ??= await LoginOfAsync(wake.TurnId, token).ConfigureAwait(false);
             if (!await _Database.Wakes.TryUpdateAsync(wake, expected, wake.Attempt, token).ConfigureAwait(false)) return false;
             CrashPoints.Hit(CrashPointNames.WakeOutcomeStored);
             WakeTelemetry.Ended(wake);
@@ -399,6 +400,14 @@ namespace Armada.Core.Services
             else if (wake.RequestedNextUtc.HasValue) order.NextDueUtc = wake.RequestedNextUtc.Value;
             else order.NextDueUtc = StandingOrderSchedule.NextAfter(order, _Settings.Wakes, now, Sample()) ?? now.AddMinutes(max);
             return null;
+        }
+
+        // The login of the captain that ran the wake, for its attribution.
+        private async Task<string?> LoginOfAsync(string? turnId, CancellationToken token)
+        {
+            Turn? turn = String.IsNullOrEmpty(turnId) ? null : await _Database.Turns.ReadAsync(turnId, token).ConfigureAwait(false);
+            Captain? captain = String.IsNullOrEmpty(turn?.CaptainId) ? null : await _Database.Captains.ReadAsync(turn.CaptainId, token).ConfigureAwait(false);
+            return captain?.LoginId;
         }
 
         private async Task TellOwnerAsync(StandingOrder order, string text, CancellationToken token)

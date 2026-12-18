@@ -47873,6 +47873,60 @@
       ]
     },
     {
+      "command": "trigger delete",
+      "description": "Delete a trigger",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "trigger fires",
       "description": "List the deliveries a trigger received and what they started",
       "parameters": [
@@ -47930,60 +47984,6 @@
       "command": "trigger list",
       "description": "List triggers",
       "parameters": [
-        {
-          "kind": "option",
-          "name": "json",
-          "short": null,
-          "valueKind": "flag",
-          "type": "Boolean",
-          "required": false
-        },
-        {
-          "kind": "option",
-          "name": "profile",
-          "short": null,
-          "valueKind": "scalar",
-          "type": "String",
-          "required": false
-        },
-        {
-          "kind": "option",
-          "name": "server",
-          "short": null,
-          "valueKind": "scalar",
-          "type": "String",
-          "required": false
-        },
-        {
-          "kind": "option",
-          "name": "token",
-          "short": null,
-          "valueKind": "scalar",
-          "type": "String",
-          "required": false
-        },
-        {
-          "kind": "option",
-          "name": "verbose",
-          "short": null,
-          "valueKind": "flag",
-          "type": "Boolean",
-          "required": false
-        }
-      ]
-    },
-    {
-      "command": "trigger remove",
-      "description": "Delete a trigger",
-      "parameters": [
-        {
-          "kind": "argument",
-          "name": "NAME",
-          "short": null,
-          "valueKind": "scalar",
-          "type": "String",
-          "required": true
-        },
         {
           "kind": "option",
           "name": "json",

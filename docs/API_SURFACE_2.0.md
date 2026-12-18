@@ -1451,9 +1451,9 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada trial start` | `<name>*` `<revision>*` | `--continuation-token`, `--json`, `--max-results`, `--missions`, `--profile`, `--reason`, `--server`, `--shadow`, `--share`, `--skip`, `--token`, `--verbose` |
 | `armada trial stop` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada trigger create` |  | `--authority`, `--employee`, `--events`, `--filter`, `--intake`, `--json`, `--kind`, `--labels`, `--name`, `--pipeline`, `--profile`, `--rate`, `--server`, `--standing-order`, `--target`, `--token`, `--verbose`, `--vessel` |
+| `armada trigger delete` | `<NAME>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada trigger fires` | `<NAME>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada trigger list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada trigger remove` | `<NAME>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada trigger show` | `<NAME>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada trigger test` | `<NAME>*` | `--event`, `--fire`, `--json`, `--payload-file`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada trigger update` | `<NAME>*` | `--authority`, `--disable`, `--employee`, `--enable`, `--events`, `--filter`, `--intake`, `--json`, `--kind`, `--labels`, `--name`, `--pipeline`, `--profile`, `--rate`, `--rotate-secret`, `--server`, `--standing-order`, `--target`, `--token`, `--verbose`, `--vessel` |

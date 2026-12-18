@@ -60,6 +60,11 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
+        /// Lineage of the turn, whose root says what started it (token accounting), or null.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
         /// Session token that scopes the captain's Armada MCP connection (for example bound to a conversation), or null
         /// for no Armada MCP access. ApiEndpoint captains receive it through ARMADA_MCP_URL / ARMADA_MCP_TOKEN; Claude
         /// Code receives a per-launch strict MCP config carrying it as an X-Token header.

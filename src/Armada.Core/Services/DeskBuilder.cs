@@ -20,7 +20,6 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private const int _MaxSubtree = 500;
-        private static readonly TimeSpan _ReportFreshness = TimeSpan.FromDays(7);
         private readonly DatabaseDriver _Database;
         private readonly IDeskWakeReader? _Wakes;
         private readonly Dictionary<string, string> _People = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -193,53 +192,14 @@ namespace Armada.Core.Services
             return entries;
         }
 
+        // The same health as the org chart shows.
         private async Task HealthAsync(Desk desk, Employee employee, DateTime nowUtc, CancellationToken token)
         {
-            ReportHealthEnum health = ReportHealthEnum.Healthy;
-            Report? latest = await _Database.Reports.ReadLatestAsync(employee.Id, null, token).ConfigureAwait(false);
-            if (latest != null && latest.CreatedUtc >= nowUtc - _ReportFreshness && latest.Health != ReportHealthEnum.Unknown)
-            {
-                health = latest.Health;
-                desk.HealthReasons.Add("Its latest report (" + latest.Id + ") says " + latest.Health + ".");
-            }
-
-            if (desk.Escalations.Count > 0)
-            {
-                health = Worst(health, ReportHealthEnum.AtRisk);
-                desk.HealthReasons.Add(desk.Escalations.Count + " escalation(s) wait for it.");
-            }
-
-            if (desk.Freezes.Count > 0)
-            {
-                health = Worst(health, ReportHealthEnum.AtRisk);
-                desk.HealthReasons.Add("A freeze holds it or its team.");
-            }
-
-            int unhealthyBelow = desk.Reports.Count(r => r.State == nameof(ReportHealthEnum.Unhealthy));
-            if (unhealthyBelow > 0)
-            {
-                health = Worst(health, ReportHealthEnum.AtRisk);
-                desk.HealthReasons.Add(unhealthyBelow + " recent report(s) from below say Unhealthy.");
-            }
-
-            if (desk.Wakes.Count > 0 && (desk.Wakes[0].State == "Failed" || desk.Wakes[0].State == "Attention"))
-            {
-                health = Worst(health, desk.Wakes[0].State == "Failed" ? ReportHealthEnum.Unhealthy : ReportHealthEnum.AtRisk);
-                desk.HealthReasons.Add("Its last wake ended " + desk.Wakes[0].State + ".");
-            }
-
+            OrganizationTreeNode tree = await new OrganizationTreeService(_Database).ReadSubtreeAsync(desk.TenantId, employee.Id, false, token).ConfigureAwait(false) ?? new OrganizationTreeNode(employee);
+            await new OrganizationHealth(_Database).StampAsync(new List<OrganizationTreeNode> { tree }, nowUtc, token).ConfigureAwait(false);
+            desk.Health = tree.Health;
+            desk.HealthReasons = tree.HealthReasons;
             if (desk.HealthReasons.Count == 0) desk.HealthReasons.Add("Nothing measured is wrong, and no recent report says otherwise.");
-            desk.Health = health;
-        }
-
-        private static ReportHealthEnum Worst(ReportHealthEnum a, ReportHealthEnum b)
-        {
-            return Rank(a) >= Rank(b) ? a : b;
-        }
-
-        private static int Rank(ReportHealthEnum health)
-        {
-            return health == ReportHealthEnum.Unhealthy ? 3 : health == ReportHealthEnum.AtRisk ? 2 : health == ReportHealthEnum.Healthy ? 1 : 0;
         }
 
         private static void Collect(OrganizationTreeNode node, string? parent, Dictionary<string, string?> parents)
