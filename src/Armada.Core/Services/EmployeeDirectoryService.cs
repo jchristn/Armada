@@ -93,6 +93,7 @@ namespace Armada.Core.Services
 
             List<DirectoryEntry> ordered = matches.OrderBy(e => e.Reach == null ? 0 : (int)e.Reach.Kind).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ThenBy(e => e.EmployeeId, StringComparer.Ordinal).ToList();
             List<DirectoryEntry> page = ordered.Skip(request.Offset).Take(request.Limit).ToList();
+            DirectoryTelemetry.Lookup(run, ordered.Count);
             return EnumerationResult<DirectoryEntry>.Create(request, page, ordered.Count);
         }
 

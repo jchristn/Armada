@@ -164,8 +164,19 @@ median number of direct reports:
 histogram_quantile(0.5, sum by (le) (rate(armada_org_span_bucket[15m])))
 ```
 
-No bundled dashboard shows these three yet. Employee names never appear in a metric; the organization chart is in the
-product.
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_retunes_total` | counter | `origin`, `class`, `outcome` | Retunes. `origin` is `person`, `person_directed` or `self_initiated`; `class` is the first class the retune touches; `outcome` is `activated`, `trial` (a trial or shadow run started), `rolled_back` or `refused` |
+| `armada_trials_total` | counter | `kind`, `outcome` | Trials (`kind=trial`) and shadow runs (`kind=shadow`) that ended. `outcome` is `better`, `worse`, `inconclusive` or `stopped` |
+| `armada_directory_lookups_total` | counter | `actor`, `outcome` | Directory searches (REST, MCP `find_employees`, the socket). `actor` is `person` or `employee` (an employee's run); `outcome` is `found` or `none` |
+
+Hires, assignments and the guards of the organization (`tree_depth`, `span`, `headcount`, `hire_rate`, `retune_interval`,
+`retune_oscillation`, `shadow_replays`) are counted by `armada_hires_total`, `armada_assignments_total` and
+`armada_guards_trips_total` in [Turns, decisions and guards](#turns-decisions-and-guards).
+
+The "Armada Organization" dashboard shows headcount, depth and span, with hires, retunes, trials, assignments, directory
+lookups and the guard trips of hiring and retuning. Employee names never appear in a metric; the organization chart is in
+the product.
 
 ### WebSocket commands
 

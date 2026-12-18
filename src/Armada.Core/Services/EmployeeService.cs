@@ -612,12 +612,16 @@ namespace Armada.Core.Services
                 refused = RefuseEdit(caller, employee, id);
                 if (refused != null) return refused;
                 string before = EmployeeDefinition.From(employee!, await TemplateTextAsync(employee!, token).ConfigureAwait(false)).ComputeHash();
+                string? managerBefore = employee!.ParentEmployeeId;
                 EmployeeWriteResult prepared = await prepare(employee!).ConfigureAwait(false);
                 if (prepared.Status != EmployeeWriteStatusEnum.Ok) return prepared;
                 if (String.Equals(prepared.Revision!.ContentHash, before, StringComparison.Ordinal)) prepared.Revision = null;
+                // A new manager is a move, which the employee.changed event reports as such.
+                EmployeeChangeKindEnum stored = kind == EmployeeChangeKindEnum.Updated && !String.Equals(managerBefore, employee.ParentEmployeeId, StringComparison.Ordinal)
+                    ? EmployeeChangeKindEnum.Moved : kind;
                 try
                 {
-                    if (await _Database.Employees.UpdateAsync(employee!, prepared.Revision, _Tree.MaxDepth, token).ConfigureAwait(false)) return Stored(prepared, kind);
+                    if (await _Database.Employees.UpdateAsync(employee!, prepared.Revision, _Tree.MaxDepth, token).ConfigureAwait(false)) return Stored(prepared, stored);
                 }
                 catch (OrganizationTreeException ex)
                 {

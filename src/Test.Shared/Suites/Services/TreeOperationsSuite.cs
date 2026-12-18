@@ -59,8 +59,11 @@ namespace Test.Shared.Suites.Services
             Employee lead = await fx.HireAsync(fx.AdminA, "Lead");
             Employee worker = await fx.HireAsync(fx.AdminA, "Worker A");
             Employee helper = await fx.HireAsync(fx.AdminA, "Helper", worker);
+            List<EmployeeChange> changes = new List<EmployeeChange>();
+            fx.Employees.OnEmployeeChanged = changes.Add;
             TreeOperationResult result = await tree.MoveAsync(fx.AdminA, worker.Id, new MoveRequest { ManagerId = lead.Id, Reason = "Lead runs the build now." });
             AssertEqual(TreeOperationKindEnum.Move, result.Kind);
+            AssertTrue(changes.Any(c => c.EmployeeId == worker.Id && c.Kind == EmployeeChangeKindEnum.Moved), "employee.changed reports the move as Moved");
             AssertEqual(lead.Id, result.Employee!.ParentEmployeeId);
             AssertEqual(worker.Id, (await fx.Db.Employees.ReadAsync(helper.Id))!.ParentEmployeeId, "the report stays with its manager");
             List<Employee> chain = await fx.Db.Employees.EnumerateChainAsync(EmployeeFixture.TenantA, helper.Id);

@@ -589,6 +589,18 @@
         {
             "key": "employeeTemplateId",
             "value": ""
+        },
+        {
+            "key": "trialId",
+            "value": ""
+        },
+        {
+            "key": "agentTaskId",
+            "value": ""
+        },
+        {
+            "key": "managerEmployeeId",
+            "value": ""
         }
     ],
     "item": [
@@ -12648,6 +12660,158 @@
                         },
                         "description": "Retires the employee. Its record, revisions and history stay, and its name stays taken. Its direct reports move to successorId, or to its manager when none is named. 409 SuccessorRequired for a root with reports and no successor. A built-in employee answers 400."
                     }
+                },
+                {
+                    "name": "Preview Move",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/move/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "move",
+                                "preview"
+                            ]
+                        },
+                        "description": "What moving the employee, with everyone below it, under another manager would do: the authority it would lose and any refusal. Writes nothing.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"ManagerId\": \"{{managerEmployeeId}}\",\n    \"Reason\": \"The payments team moves under Engineering\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Move Employee",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/move",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "move"
+                            ]
+                        },
+                        "description": "Moves the employee and everyone below it under another manager (ManagerId null makes it a root, with OwnerUserId). Authority the new place does not allow is revoked. Reports employee.changed with Kind Moved.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"ManagerId\": \"{{managerEmployeeId}}\",\n    \"Reason\": \"The payments team moves under Engineering\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Preview Retirement",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/retire/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "retire",
+                                "preview"
+                            ]
+                        },
+                        "description": "What retiring the employee would do: its open work, the authority that stops and who its direct reports would report to. Writes nothing.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"SuccessorId\": null,\n    \"Reason\": \"The role is no longer needed\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Retire Employee With Reason",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/retire",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "retire"
+                            ]
+                        },
+                        "description": "Retires the employee with a reason; its direct reports move to SuccessorId, or to its manager.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"SuccessorId\": null,\n    \"Reason\": \"The role is no longer needed\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Restore Employee",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/restore",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "restore"
+                            ]
+                        },
+                        "description": "Brings a retired employee back.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Needed again\"\n}"
+                        }
+                    }
                 }
             ]
         },
@@ -12771,7 +12935,12 @@
                             "raw": "{\n  \"Kind\": \"NoCaptain\",\n  \"MaxResults\": 100\n}"
                         }
                     }
-                },
+                }
+            ]
+        },
+        {
+            "name": "Manifests",
+            "item": [
                 {
                     "name": "Export Organization Manifest",
                     "request": {
@@ -12938,7 +13107,75 @@
                         }
                     }
                 }
-            ]
+            ],
+            "description": "Organization manifests (2.0.0): export the organization as YAML, preview and apply a manifest, and revert an apply. The schema is docs/schemas/organization-manifest.v1.schema.json; an example is examples/organizations/platform-team.yaml. See docs/ORG_MANIFESTS.md."
+        },
+        {
+            "name": "Agent Tasks",
+            "item": [
+                {
+                    "name": "Enumerate Agent Tasks",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/agent-tasks/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "agent-tasks",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Work managers assigned to their direct reports (assign_work), newest first. Filter by Status, Kind, EmployeeId, VoyageId, MissionId and ObjectiveId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('agentTaskId', body.Objects && body.Objects[0] && body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Agent Task",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/agent-tasks/{{agentTaskId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "agent-tasks",
+                                "{{agentTaskId}}"
+                            ]
+                        },
+                        "description": "One task with its history."
+                    }
+                }
+            ],
+            "description": "Agent tasks (2.0.0): what a manager assigned to a direct report with assign_work, and how it went. Read only. See docs/AGENT_TASKS.md."
         },
         {
             "name": "Agent Audit",
@@ -13596,6 +13833,284 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "Retuning",
+            "item": [
+                {
+                    "name": "Preview Retune",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/retune/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "retune",
+                                "preview"
+                            ]
+                        },
+                        "description": "What a retune would do: the classes it touches, the diff, the origin, the evidence it needs, the locks in the way, its effect and any refusal. Writes nothing.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Instructions\": \"Run the tests before you submit.\",\n    \"Reason\": \"Two missions failed review for missing tests\",\n    \"Evidence\": []\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Retune Employee",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/retune",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "retune"
+                            ]
+                        },
+                        "description": "Changes the employee's instructions, duties, routing or skills as a new revision. With Trial it starts a trial or a shadow run of the change first. Reports employee.retuned.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Instructions\": \"Run the tests before you submit.\",\n    \"Reason\": \"Two missions failed review for missing tests\",\n    \"Trial\": {\n        \"Kind\": \"Trial\",\n        \"SharePercent\": 20,\n        \"WindowMissions\": 10\n    }\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Trial && body.Trial.Id) pm.collectionVariables.set('trialId', body.Trial && body.Trial.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Employee Locks",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/locks",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "locks"
+                            ]
+                        },
+                        "description": "The locks on the employee, and the fields that can be locked."
+                    }
+                },
+                {
+                    "name": "Lock Employee",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/locks",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "locks"
+                            ]
+                        },
+                        "description": "Locks the employee, or fields of it (* is the whole definition), against retuning by employees.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Fields\": [\n        \"Ladder\"\n    ],\n    \"Reason\": \"Tuned by hand\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Unlock Employee",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/locks?fields=Ladder",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "locks"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "Ladder"
+                                }
+                            ]
+                        },
+                        "description": "Removes the locks named in fields (comma separated); without it, every lock."
+                    }
+                },
+                {
+                    "name": "Start Trial",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/trials",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "trials"
+                            ]
+                        },
+                        "description": "Tries an earlier or drafted revision on a share of the employee's work, or replays finished missions in a shadow run. Reports trial.changed.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"RevisionNumber\": 2,\n    \"Options\": {\n        \"Kind\": \"Trial\",\n        \"SharePercent\": 20,\n        \"WindowMissions\": 10\n    },\n    \"Reason\": \"Compare with revision 1\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('trialId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Trials",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/trials/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "trials",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Trials and shadow runs, newest first. Filter by EmployeeId, Kind and Status.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"EmployeeId\": \"{{employeeId}}\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Trial",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/trials/{{trialId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "trials",
+                                "{{trialId}}"
+                            ]
+                        },
+                        "description": "One trial with its counts and outcome."
+                    }
+                },
+                {
+                    "name": "Stop Trial",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/trials/{{trialId}}/stop",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "trials",
+                                "{{trialId}}",
+                                "stop"
+                            ]
+                        },
+                        "description": "Stops a running trial; the employee keeps the revision it had.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Enough seen\"\n}"
+                        }
+                    }
+                }
+            ],
+            "description": "Retuning (2.0.0): change an employee's definition as a new revision, try it first in a trial or shadow run, and lock what must not change. See docs/RETUNING.md."
         },
         {
             "name": "Employee Templates",
@@ -14910,312 +15425,6 @@
             ]
         },
         {
-            "name": "Planning Sessions",
-            "item": [
-                {
-                    "name": "Enumerate Planning Sessions",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 25\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of planning sessions, most recently updated first. Paging: MaxResults (1 to 1000) with Skip or ContinuationToken."
-                    }
-                },
-                {
-                    "name": "Create Planning Session",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions"
-                            ]
-                        },
-                        "description": "Create a planning session, reserve the selected captain, and provision a planning dock.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Title\": \"Investigate request-history UX\",\n  \"CaptainId\": \"{{captainId}}\",\n  \"VesselId\": \"{{vesselId}}\",\n  \"FleetId\": \"{{fleetId}}\",\n  \"SelectedPlaybooks\": []\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "if (pm.response.code === 201) {",
-                                    "    var json = pm.response.json();",
-                                    "    if (json && json.Session && json.Session.Id) pm.collectionVariables.set(\"planningSessionId\", json.Session.Id);",
-                                    "}"
-                                ]
-                            }
-                        }
-                    ]
-                },
-                {
-                    "name": "Get Planning Session",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions/{{planningSessionId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions",
-                                "{{planningSessionId}}"
-                            ]
-                        },
-                        "description": "Read one planning session (PlanningSessionDetail): the session, captain, vessel, MessageCount, and LinkedObjectiveCount. The transcript is paged with Enumerate Planning Session Messages."
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Enumerate Planning Session Messages",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 25\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions/{{planningSessionId}}/messages/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions",
-                                "{{planningSessionId}}",
-                                "messages",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of the planning transcript, newest first (CreatedDescending, the default) or oldest first (CreatedAscending). TotalRecords is the transcript length."
-                    }
-                },
-                {
-                    "name": "Send Planning Message",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions/{{planningSessionId}}/messages",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions",
-                                "{{planningSessionId}}",
-                                "messages"
-                            ]
-                        },
-                        "description": "Append one user message and launch the next planning turn.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Content\": \"Summarize the plan and prepare a dispatch draft.\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Summarize Planning Session",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions/{{planningSessionId}}/summarize",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions",
-                                "{{planningSessionId}}",
-                                "summarize"
-                            ]
-                        },
-                        "description": "Generate a dispatch-ready draft without launching the voyage.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Title\": \"Refresh API docs\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Dispatch Planning Session",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions/{{planningSessionId}}/dispatch",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions",
-                                "{{planningSessionId}}",
-                                "dispatch"
-                            ]
-                        },
-                        "description": "Launch a voyage directly from planning output. Optional CaptainTarget (1.6.0) applies to every dispatched mission; an unknown captain or login id is 400.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Title\": \"Refresh API docs\",\n  \"Description\": \"Update docs and validation assets for the shipped features.\",\n  \"CaptainTarget\": { \"Kind\": \"Runtime\", \"Runtime\": \"Codex\", \"Strategy\": \"MostRemainingAllowance\" }\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Stop Planning Session",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions/{{planningSessionId}}/stop",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions",
-                                "{{planningSessionId}}",
-                                "stop"
-                            ]
-                        },
-                        "description": "Stop an active planning session and release its captain and dock."
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Delete Planning Session",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions/{{planningSessionId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions",
-                                "{{planningSessionId}}"
-                            ]
-                        },
-                        "description": "Delete a planning session and its transcript. Active sessions are stopped first."
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Stop Planning Session Turn",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/planning-sessions/{{planningSessionId}}/stop-turn",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "planning-sessions",
-                                "{{planningSessionId}}",
-                                "stop-turn"
-                            ]
-                        },
-                        "description": "Stops the in-progress assistant turn for a planning session without ending the session."
-                    }
-                }
-            ]
-        },
-        {
             "name": "Objectives",
             "item": [
                 {
@@ -15535,264 +15744,6 @@
                     }
                 },
                 {
-                    "name": "Enumerate Backlog Refinement Sessions",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 25\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/backlog/{{objectiveId}}/refinement-sessions/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "backlog",
-                                "{{objectiveId}}",
-                                "refinement-sessions",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of a backlog item's refinement sessions. Paging: MaxResults (1 to 1000) with Skip or ContinuationToken."
-                    }
-                },
-                {
-                    "name": "Create Backlog Refinement Session",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/backlog/{{objectiveId}}/refinement-sessions",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "backlog",
-                                "{{objectiveId}}",
-                                "refinement-sessions"
-                            ]
-                        },
-                        "description": "Create a captain-backed backlog refinement session and save the resulting session ID.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"CaptainId\": \"{{captainId}}\",\n  \"VesselId\": \"{{vesselId}}\",\n  \"Title\": \"Refine release rollback plan\"\n}"
-                        }
-                    },
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "exec": [
-                                    "if (pm.response.code === 201 || pm.response.code === 200) {",
-                                    "    const json = pm.response.json();",
-                                    "    const session = json.Session || json.session || {};",
-                                    "    pm.collectionVariables.set('objectiveRefinementSessionId', session.Id || session.id);",
-                                    "}"
-                                ],
-                                "type": "text/javascript"
-                            }
-                        }
-                    ]
-                },
-                {
-                    "name": "Get Backlog Refinement Session",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objective-refinement-sessions/{{objectiveRefinementSessionId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objective-refinement-sessions",
-                                "{{objectiveRefinementSessionId}}"
-                            ]
-                        },
-                        "description": "Read one backlog refinement session with its captain, vessel, objective, and MessageCount. The transcript is paged with Enumerate Refinement Session Messages."
-                    }
-                },
-                {
-                    "name": "Enumerate Refinement Session Messages",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 25\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objective-refinement-sessions/{{objectiveRefinementSessionId}}/messages/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objective-refinement-sessions",
-                                "{{objectiveRefinementSessionId}}",
-                                "messages",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of the refinement transcript, newest first (CreatedDescending, the default) or oldest first (CreatedAscending)."
-                    }
-                },
-                {
-                    "name": "Send Backlog Refinement Message",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objective-refinement-sessions/{{objectiveRefinementSessionId}}/messages",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objective-refinement-sessions",
-                                "{{objectiveRefinementSessionId}}",
-                                "messages"
-                            ]
-                        },
-                        "description": "Append one user message to the backlog refinement transcript.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Content\": \"Focus on rollback safety and deployment verification sequencing.\"\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Summarize Backlog Refinement Session",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objective-refinement-sessions/{{objectiveRefinementSessionId}}/summarize",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objective-refinement-sessions",
-                                "{{objectiveRefinementSessionId}}",
-                                "summarize"
-                            ]
-                        },
-                        "description": "Generate a structured summary from the backlog refinement transcript.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MessageId\": \"\"\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Apply Backlog Refinement Summary",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objective-refinement-sessions/{{objectiveRefinementSessionId}}/apply",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objective-refinement-sessions",
-                                "{{objectiveRefinementSessionId}}",
-                                "apply"
-                            ]
-                        },
-                        "description": "Apply the refinement summary back to the linked backlog item. MessageId null uses the selected assistant message, or else the latest one. EndSession (default true) ends the session afterwards and releases its captain for missions; set false to keep refining.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MessageId\": null,\n  \"MarkMessageSelected\": true,\n  \"PromoteBacklogState\": true,\n  \"EndSession\": true\n}"
-                        }
-                    }
-                },
-                {
-                    "name": "Stop Backlog Refinement Session",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objective-refinement-sessions/{{objectiveRefinementSessionId}}/stop",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objective-refinement-sessions",
-                                "{{objectiveRefinementSessionId}}",
-                                "stop"
-                            ]
-                        },
-                        "description": "Stop the active backlog refinement session."
-                    }
-                },
-                {
-                    "name": "Delete Backlog Refinement Session",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objective-refinement-sessions/{{objectiveRefinementSessionId}}",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objective-refinement-sessions",
-                                "{{objectiveRefinementSessionId}}"
-                            ]
-                        },
-                        "description": "Delete one backlog refinement session and its transcript."
-                    }
-                },
-                {
                     "name": "Enumerate Objectives",
                     "request": {
                         "method": "POST",
@@ -15947,87 +15898,6 @@
                         },
                         "description": "Deletes one backlog item and its snapshot chain."
                     }
-                },
-                {
-                    "name": "Enumerate Objective Refinement Sessions",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 25\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objectives/{{objectiveId}}/refinement-sessions/enumerate",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objectives",
-                                "{{objectiveId}}",
-                                "refinement-sessions",
-                                "enumerate"
-                            ]
-                        },
-                        "description": "One page of an objective's refinement sessions. Paging: MaxResults (1 to 1000) with Skip or ContinuationToken."
-                    }
-                },
-                {
-                    "name": "Create Objective Refinement Session",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/objectives/{{objectiveId}}/refinement-sessions",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "objectives",
-                                "{{objectiveId}}",
-                                "refinement-sessions"
-                            ]
-                        },
-                        "description": "Create a captain-backed refinement session for one objective and save the resulting session ID.",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"CaptainId\": \"{{captainId}}\",\n  \"VesselId\": \"{{vesselId}}\",\n  \"Title\": \"Refine release rollback plan\",\n  \"InitialMessage\": \"What is missing from this objective?\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "if (pm.response.code === 200 || pm.response.code === 201) {",
-                                    "    const json = pm.response.json();",
-                                    "    pm.collectionVariables.set('objectiveRefinementSessionId', (json.Session || json.session || {}).Id || (json.Session || json.session || {}).id);",
-                                    "}"
-                                ]
-                            }
-                        }
-                    ]
                 }
             ]
         },

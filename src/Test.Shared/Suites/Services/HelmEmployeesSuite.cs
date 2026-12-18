@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Commands;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -64,6 +65,43 @@ namespace Test.Shared.Suites.Services
                 AssertContains("Do the work well.", run.Output, "the prompt text");
                 run = await RunAsync(stub, "employee", "revisions", "Worker", "--number", "2", "--json").ConfigureAwait(false);
                 AssertEqual(2, JsonSerializer.Deserialize<EmployeeRevision>(run.StandardOutput, ArmadaJson.Options)!.Number, "JSON");
+            }));
+
+            cases.Add(CaseAsync("revisions_diff", "employee revisions --diff shows the fields a revision changed from the one before it", TestTags.Positive, async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                HelmCliRun run = await RunAsync(stub, "employee", "revisions", "Worker", "--number", "2", "--diff").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                AssertContains("PromptTemplateContent", run.Output, "the field");
+                AssertContains("- Do the work.", run.Output, "the old text");
+                AssertContains("+ Do the work well.", run.Output, "the new text");
+                run = await RunAsync(stub, "employee", "revisions", "Worker", "--diff", "--json").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                EmployeeRevisionDiff diff = JsonSerializer.Deserialize<EmployeeRevisionDiff>(run.StandardOutput, ArmadaJson.Options)!;
+                AssertEqual(1, diff.FromNumber, "without --number the newest is compared with the one before it");
+                AssertEqual(2, diff.ToNumber);
+                AssertEqual("PromptTemplateContent", diff.Changes.Single().Field);
+                run = await RunAsync(stub, "employee", "revisions", "Worker", "--number", "1", "--diff").ConfigureAwait(false);
+                AssertTrue(run.ExitCode != 0, "revision 1 has nothing before it");
+            }));
+
+            cases.Add(CaseAsync("say", "employee say starts a conversation with any employee, on the vessel --vessel names", TestTags.Positive, async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                Vessel vessel = new Vessel("my-app", "https://example.com/my-app.git") { Id = "vsl_app" };
+                stub.Replies["GET /api/v1/vessels"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Page(vessel)));
+                stub.Replies["POST /api/v1/conversations"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Conversation { Id = "ath_worker" }));
+                stub.Replies["POST /api/v1/conversations/ath_worker/messages"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new ConversationMessageSendResponse { MessageId = "cmg_1", TurnId = "trn_1" }));
+                HelmCliRun run = await RunAsync(stub, "employee", "say", "Worker", "Why do the tests fail?", "--vessel", "my-app", "--json").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                ConversationCreateRequest created = Body<ConversationCreateRequest>(stub, "/api/v1/conversations");
+                AssertEqual("emp_worker", created.EmployeeId, "with the employee");
+                AssertEqual("vsl_app", created.VesselId, "on the vessel");
+                AssertEqual("Why do the tests fail?", Body<ConversationMessageSendRequest>(stub, "/api/v1/conversations/ath_worker/messages").Content, "the message");
+                AssertContains("ath_worker", run.StandardOutput, "the conversation is printed");
+                run = await HelmCliHarness.RunHandledAsync("employee", "say", "Worker", "Hello", "--vessel", "no-such-vessel", "--server", stub.BaseUrl, "--token", "employees-token").ConfigureAwait(false);
+                AssertTrue(run.ExitCode != 0, "an unknown vessel is refused");
+                AssertEqual(1, stub.Requests().Count(r => r.Method == "POST" && r.Path == "/api/v1/conversations"), "and starts nothing");
             }));
 
             cases.Add(CaseAsync("rollback", "employee rollback sends the number, the reason and the evidence", TestTags.Positive, async () =>
@@ -147,6 +185,15 @@ namespace Test.Shared.Suites.Services
             stub.Replies["GET " + TreePath + "/emp_worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(team));
             stub.Replies["POST /api/v1/employees/emp_worker/revisions/enumerate"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Page(revision)));
             stub.Replies["GET /api/v1/employees/emp_worker/revisions/2"] = StubAdmiralReply.Json(ArmadaJson.Serialize(revision));
+            EmployeeRevision first = new EmployeeRevision
+            {
+                Id = "erv_1",
+                EmployeeId = worker.Id,
+                Number = 1,
+                State = EmployeeRevisionStateEnum.Superseded,
+                Definition = new EmployeeDefinition { PromptTemplateName = "employee.worker", PromptTemplateContent = "Do the work." }
+            };
+            stub.Replies["GET /api/v1/employees/emp_worker/revisions/1"] = StubAdmiralReply.Json(ArmadaJson.Serialize(first));
             stub.Replies["POST /api/v1/employees/emp_worker/revisions/1/rollback"] = StubAdmiralReply.Json(ArmadaJson.Serialize(worker));
             return stub;
         }

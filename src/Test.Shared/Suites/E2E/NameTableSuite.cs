@@ -184,6 +184,15 @@ namespace Test.Shared.Suites.E2E
                 },
                 Client = "ExecutivesClient"
             },
+            new NameTableRow("Conversation and turn")
+            {
+                Routes = new List<string> { "POST /api/v1/conversations", "POST /api/v1/conversations/enumerate", "POST /api/v1/conversations/{id}/messages", "POST /api/v1/conversations/{id}/cancel" },
+                Tools = new List<string> { "create_conversation", "send_conversation_message", "cancel_turn" },
+                EntityTypes = new List<string> { "conversations" },
+                Commands = new List<string> { "employee say" },
+                Client = "ConversationsClient",
+                Events = new List<string> { "conversation.changed", "turn.changed" }
+            },
             new NameTableRow("Organization tree")
             {
                 Word = "organization",

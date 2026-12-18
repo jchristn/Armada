@@ -159,6 +159,26 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("organization_series_are_counted", "Directory lookups, retunes, trials and assignments are counted with bounded labels, and a directory search counts itself", async () =>
+            {
+                using EmployeeFixture fx = await EmployeeFixture.CreateAsync().ConfigureAwait(false);
+                using MeasurementLog log = new MeasurementLog("armada.directory.", "armada.retunes.", "armada.trials.", "armada.assignments.");
+                Employee lead = await fx.HireAsync(fx.AdminA, "Lead").ConfigureAwait(false);
+                await fx.HireAsync(fx.AdminA, "Worker A", lead).ConfigureAwait(false);
+                EmployeeDirectoryService directory = new EmployeeDirectoryService(fx.Db);
+                EnumerationResult<DirectoryEntry> found = await directory.SearchAsync(fx.AdminA, new DirectorySearchRequest { Text = "Worker" }).ConfigureAwait(false);
+                AssertTrue(found.TotalRecords >= 1, "the search finds the worker");
+                await directory.SearchAsync(fx.AdminA, new DirectorySearchRequest { Text = "nobody by this name" }).ConfigureAwait(false);
+                AssertTrue(log.Sum("armada.directory.lookups.total", "actor=person", "outcome=found") >= 1 && log.Sum("armada.directory.lookups.total", "actor=person", "outcome=none") >= 1, "lookups");
+                RetuneTelemetry.Retuned(EmployeeRevisionOriginEnum.SelfInitiated, RetuneClassEnum.Instructions, "activated");
+                RetuneTelemetry.TrialEnded(RetuneTrialKindEnum.Shadow, RetuneTrialOutcomeEnum.Better);
+                AgentTaskTelemetry.Count(AgentTaskTelemetry.Accepted);
+                AssertTrue(log.Sum("armada.retunes.total", "origin=self_initiated", "class=instructions", "outcome=activated") >= 1, "retunes");
+                AssertTrue(log.Sum("armada.trials.total", "kind=shadow", "outcome=better") >= 1, "trials");
+                AssertTrue(log.Sum("armada.assignments.total", "outcome=accepted") >= 1, "assignments");
+                AssertBounded(log, lead.Id, EmployeeFixture.TenantA, "Worker", "nobody");
+            }));
+
             cases.Add(Case("dashboards_and_rules_query_emitted_series", "The dashboards explain every panel, and they and the alert rules query only series and labels that exist", () =>
             {
                 HashSet<string> series = Series();
@@ -226,6 +246,8 @@ namespace Test.Shared.Suites.Services
             LineageTelemetry.Tripped(new GuardEvent());
             HiringTelemetry.Hired(false, HireOutcomeEnum.Hired);
             TurnTelemetry.Ended(new Turn(), TurnStateEnum.Finished, DateTime.UtcNow);
+            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry) })
+                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(instruments.TypeHandle);
             using TestDatabase unused = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();
             _ = new ControlTelemetry(unused.Driver);
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ControlTelemetry).TypeHandle);

@@ -138,7 +138,7 @@ namespace Armada.Core.Services
                 result.ProjectProfile = await WriteOverrideAsync(caller, plan, request, token).ConfigureAwait(false);
                 result.Employee = plan.Before;
                 RetuneTelemetry.Retuned(preview.Origin, first, "activated");
-                Raise(plan, preview, null, null);
+                await RaiseAsync(caller, plan, preview, null, null, token).ConfigureAwait(false);
                 return result;
             }
 
@@ -155,7 +155,7 @@ namespace Armada.Core.Services
                 result.Employee = plan.Before;
                 result.Trial = await Trials!.StartForRevisionAsync(caller, plan.Before, draft, request.Trial!, request.Reason, token).ConfigureAwait(false);
                 RetuneTelemetry.Retuned(preview.Origin, first, "trial");
-                Raise(plan, preview, draft.Id, result.Trial.Id);
+                await RaiseAsync(caller, plan, preview, draft.Id, result.Trial.Id, token).ConfigureAwait(false);
                 return result;
             }
 
@@ -164,7 +164,7 @@ namespace Armada.Core.Services
             result.Revision = written.Revision;
             if (request.SkillIds != null) await Skills!.WriteAsync(plan.Before.TenantId!, plan.Before.Id, request.SkillIds, token).ConfigureAwait(false);
             RetuneTelemetry.Retuned(preview.Origin, first, "activated");
-            Raise(plan, preview, written.Revision?.Id, null);
+            await RaiseAsync(caller, plan, preview, written.Revision?.Id, null, token).ConfigureAwait(false);
             return result;
         }
 
@@ -607,6 +607,28 @@ namespace Armada.Core.Services
             revision.AuthorEmployeeId = agent ? caller.EmployeeId : null;
             revision.AuthorUserId = plan.Preview.Origin == EmployeeRevisionOriginEnum.Person ? caller.UserId : null;
             revision.DirectedByUserId = plan.Preview.Origin == EmployeeRevisionOriginEnum.PersonDirected ? caller.UserId : null;
+        }
+
+        // Records the retune as an event with the attribution columns (AG-2.26), then tells the WebSocket.
+        private async Task RaiseAsync(AuthContext caller, RetunePlan plan, RetunePreview preview, string? revisionId, string? trialId, CancellationToken token)
+        {
+            Employee target = plan.Before;
+            List<Employee> chain = await _Database.Employees.EnumerateChainAsync(target.TenantId!, target.Id, token).ConfigureAwait(false);
+            bool agent = !String.IsNullOrEmpty(caller.EmployeeId);
+            ArmadaEvent recorded = new ArmadaEvent(OrganizationChangeEvent.RetunedEventType, target.Name + " was retuned (" + String.Join(", ", preview.Classes) + "): " + preview.Effect + ".")
+            {
+                TenantId = target.TenantId,
+                UserId = caller.UserId,
+                EntityType = "employee",
+                EntityId = target.Id,
+                EmployeeId = agent ? caller.EmployeeId : null,
+                RevisionId = revisionId,
+                ExecutiveId = chain.FirstOrDefault(e => e.ParentEmployeeId == null)?.Id,
+                LineageId = caller.LineageId,
+                TriggerKind = agent ? WorkTriggerKindEnum.Employee : WorkTriggerKindEnum.Person
+            };
+            await _Database.Events.CreateAsync(recorded, token).ConfigureAwait(false);
+            Raise(plan, preview, revisionId, trialId);
         }
 
         private void Raise(RetunePlan plan, RetunePreview preview, string? revisionId, string? trialId)

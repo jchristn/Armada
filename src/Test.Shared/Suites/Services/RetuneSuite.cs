@@ -109,6 +109,12 @@ namespace Test.Shared.Suites.Services
             RetuneResult result = await retunes.RetuneAsync(AgentOf(fx, lead), worker.Id, request);
             AssertEqual(EmployeeRevisionOriginEnum.SelfInitiated, result.Revision!.Origin, "ten finished missions are enough");
             AssertEqual(lead.Id, result.Revision.AuthorEmployeeId);
+            ArmadaEvent? recorded = (await fx.Db.Events.EnumerateByEntityAsync(EmployeeFixture.TenantA, "employee", worker.Id)).FirstOrDefault(e => e.EventType == "employee.retuned");
+            AssertNotNull(recorded, "the retune is an event");
+            AssertEqual(lead.Id, recorded.EmployeeId, "attributed to the employee that retuned");
+            AssertEqual(result.Revision.Id, recorded.RevisionId, "with the revision it wrote");
+            AssertEqual(lead.Id, recorded.ExecutiveId, "under the root of the tree");
+            AssertEqual(WorkTriggerKindEnum.Employee, recorded.TriggerKind, "an employee's act");
         }
 
         private static async Task IntervalAndOscillationAsync(EmployeeFixture fx)

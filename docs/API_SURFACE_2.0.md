@@ -32,7 +32,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 543 | 0 |
 | WebSocket event types | 84 | 0 |
-| CLI commands | 199 | 0 |
+| CLI commands | 200 | 0 |
 | Settings keys | 454 | 12 |
 
 ## REST API
@@ -1220,8 +1220,9 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada employee restore` | `<name>*` | `--continuation-token`, `--json`, `--manager`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee retire` | `<name>*` | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--successor`, `--token`, `--verbose` |
 | `armada employee retune` | `<name>*` | `--continuation-token`, `--dry-run`, `--duty`, `--evidence`, `--fleet`, `--instructions`, `--instructions-file`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--shadow`, `--skip`, `--template`, `--token`, `--trial`, `--verbose`, `--vessel` |
-| `armada employee revisions` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--number`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee revisions` | `<name>*` | `--continuation-token`, `--diff`, `--json`, `--max-results`, `--number`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee rollback` | `<name>*` `<number>*` | `--continuation-token`, `--evidence`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee say` | `<message>*` `<name>*` | `--continuation-token`, `--conversation`, `--follow`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--vessel` |
 | `armada employee show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee stage-time` | `<name>*` | `--continuation-token`, `--first-response-timeout`, `--json`, `--max-results`, `--overrun-action`, `--profile`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
 | `armada employee unlock` | `<name>*` | `--continuation-token`, `--field`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |

@@ -73,6 +73,39 @@ namespace Armada.Helm.Commands
             AnsiConsole.WriteLine();
         }
 
+        /// <summary>
+        /// Write what a revision changed from the one before it.
+        /// </summary>
+        /// <param name="employee">The employee.</param>
+        /// <param name="diff">The comparison.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static void WriteDiff(Employee employee, EmployeeRevisionDiff diff)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            ArgumentNullException.ThrowIfNull(diff);
+            AnsiConsole.MarkupLine("[bold]Revision " + diff.ToNumber.ToString(CultureInfo.InvariantCulture) + " of " + Markup.Escape(employee.Name) + " against revision "
+                + diff.FromNumber.ToString(CultureInfo.InvariantCulture) + "[/]");
+            if (!String.IsNullOrEmpty(diff.Reason)) AnsiConsole.MarkupLine("Reason: " + Markup.Escape(diff.Reason));
+            if (diff.Changes.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[dim]The definition is the same.[/]");
+                return;
+            }
+
+            foreach (DefinitionChange change in diff.Changes)
+            {
+                AnsiConsole.MarkupLine("");
+                AnsiConsole.MarkupLine("[gold1]" + Markup.Escape(change.Field) + "[/]" + (change.Class.HasValue ? " (" + change.Class.Value + ")" : ""));
+                foreach (string line in Lines(change.Before)) AnsiConsole.MarkupLine("[red]- " + Markup.Escape(line) + "[/]");
+                foreach (string line in Lines(change.After)) AnsiConsole.MarkupLine("[green]+ " + Markup.Escape(line) + "[/]");
+            }
+        }
+
+        private static string[] Lines(string? text)
+        {
+            return String.IsNullOrEmpty(text) ? Array.Empty<string>() : text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        }
+
         private static string Author(EmployeeRevision revision)
         {
             return revision.AuthorEmployeeId ?? revision.AuthorUserId ?? "Armada";

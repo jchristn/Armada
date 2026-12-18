@@ -35,6 +35,7 @@ from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artif
 from armada_client.api.hiring import post_employees_hire_preview
 from armada_client.api.missions import post_missions
 from armada_client.api.objectives import post_objectives
+from armada_client.api.organization import get_organization_manifest, post_organization_manifest_apply_preview
 from armada_client.api.outbound import get_outbound_allowed_networks, put_outbound_allowed_networks
 from armada_client.api.secrets import (
     delete_secrets_by_id,
@@ -65,6 +66,7 @@ from armada_client.models import (
     FleetInput,
     HireOutcomeEnum,
     HireRequestInput,
+    ManifestApplyRequest,
     Mission,
     MissionInput,
     Objective,
@@ -303,3 +305,20 @@ def test_hiring(client: ArmadaClient) -> None:
     )
     assert preview.outcome == HireOutcomeEnum.HIRED
     assert preview.employee.name == "SDK Tester"
+
+
+def test_manifests(client: ArmadaClient) -> None:
+    post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK manifest worker", duties=[DutyEnum.BUILD]))
+    exported = get_organization_manifest.sync(client=client)
+    assert exported.api_version
+    assert "SDK manifest worker" in exported.text
+    plan = post_organization_manifest_apply_preview.sync(
+        client=client, body=ManifestApplyRequest(manifest=exported.text)
+    )
+    assert plan.valid, [e.to_dict() for e in plan.errors]
+    assert not plan.widens_authority
+    broken = post_organization_manifest_apply_preview.sync(
+        client=client, body=ManifestApplyRequest(manifest="apiVersion: [unclosed")
+    )
+    assert not broken.valid
+    assert broken.errors

@@ -19,7 +19,8 @@ armada directory search --skill "Security review" --json
 | `text` | Every word in the name, handle, title or description |
 
 The same search is `GET /api/v1/directory`, the MCP tool `find_employees`, the WebSocket command `find_employees`,
-`client.Directory.SearchAsync` in .NET and `findEmployees` in TypeScript.
+`client.Directory.SearchAsync` in .NET and `findEmployees` in TypeScript. Each search adds one to
+`armada_directory_lookups_total`, by who searched and whether anything matched ([TELEMETRY.md](TELEMETRY.md#organization)).
 
 ## Reach
 

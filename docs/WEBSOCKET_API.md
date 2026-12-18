@@ -53,6 +53,8 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [employee.changed](#employeechanged)
   - [lineage.changed and freeze.changed](#lineagechanged-and-freezechanged)
   - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
+  - [employee.hired](#employeehired)
+  - [task.changed](#taskchanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
@@ -685,7 +687,7 @@ login purposes, null for the Admiral host) and `LaunchesOnAdmiral`.
 
 ### employee.changed
 
-Broadcast (2.0.0) after an employee was created, updated, rolled back or retired. A tenant-wide employee goes to every
+Broadcast (2.0.0) after an employee was created, updated, rolled back, moved, retired or restored. A tenant-wide employee goes to every
 socket of its tenant, and a user-specific one only to its owner and the admins. The payload carries no part of the
 definition: read the employee again for it. A retirement is one event, and the reports it moves raise none of their own, so
 a client that shows the tree reads it again.
@@ -709,7 +711,7 @@ a client that shows the tree reads it again.
 | Field | Type | Description |
 |---|---|---|
 | `data.employeeId`, `data.name` | string | The employee |
-| `data.kind` | string | `Created`, `Updated`, `RolledBack` or `Retired` |
+| `data.kind` | string | `Created`, `Updated`, `RolledBack`, `Moved` (a new manager, from a move or an update), `Retired` or `Restored` |
 | `data.status` | string | `Active`, `Frozen` or `Retired`, after the change |
 | `data.parentEmployeeId` | string? | Manager after the change, or null for a root |
 | `data.revisionId` | string? | Active revision after the change |
@@ -726,6 +728,27 @@ trial or shadow run, or writes a project override; `trial.changed` when a trial 
 ```json
 { "type": "employee.retuned", "data": { "employeeId": "emp_abc123", "revisionId": "erv_abc123", "origin": "Person", "classes": ["Instructions"], "effect": "StartsTrial", "trialId": "trl_abc123", "changedUtc": "2026-12-17T09:00:00Z" }, "timestamp": "2026-12-17T09:00:00Z" }
 { "type": "trial.changed", "data": { "trialId": "trl_abc123", "employeeId": "emp_abc123", "revisionId": "erv_abc123", "state": "Finished", "outcome": "Better", "changedUtc": "2026-12-18T09:00:00Z" }, "timestamp": "2026-12-18T09:00:00Z" }
+```
+
+A retune is also stored as an `employee.retuned` record in the events list, with the employee that retuned (or none for a
+person), the revision, the executive above the employee and the lineage ([TELEMETRY.md](TELEMETRY.md)).
+
+### employee.hired
+
+Broadcast (2.0.0) to the sockets of the tenant when an employee is hired, by a person or by an employee with `Hire` authority.
+`data` is the stored event: `message` says who hired whom, `entityId` is the new employee, `employeeId` the employee that
+hired (null for a person), and `payload` holds `EmployeeId`, `HirerEmployeeId`, `ManagerEmployeeId`, `TemplateId`, `Origin`
+and `AuthorityItemIds`. A hire that becomes a hire request has hired nobody yet, so it raises no event. See
+[HIRING.md](HIRING.md).
+
+### task.changed
+
+Broadcast (2.0.0) to the sockets of the tenant when a manager assigns work with `assign_work` and when the task changes state.
+The payload carries ids and the state only: read `GET /api/v1/agent-tasks/{id}` for the rest. See
+[AGENT_TASKS.md](AGENT_TASKS.md).
+
+```json
+{ "type": "task.changed", "data": { "id": "tsk_abc123", "kind": "Mission", "state": "Working", "employeeId": "emp_abc123", "callerEmployeeId": "emp_def456", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
 ```
 
 ### lineage.changed and freeze.changed

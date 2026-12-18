@@ -203,7 +203,8 @@ namespace Armada.Helm
             HelpRow("employee priorities <name>", "Replace captain priorities (--priority, --clear) or --strategy");
             HelpRow("employee stage-time <name>", "Show or set the stage time budget and timeouts");
             HelpRow("employee ladder <name>", "Show or replace the tier-up ladder (--rung, --clear)");
-            HelpRow("employee revisions <name>", "List the revisions of an employee, or read one (--number)");
+            HelpRow("employee revisions <name>", "List the revisions of an employee, or read one (--number, --diff)");
+            HelpRow("employee say <name> <message>", "Talk to any employee (--vessel, --conversation, --follow)");
             HelpRow("employee rollback <name> <number>", "Restore an earlier revision (--reason, --evidence)");
             HelpRow("executive create <name>", "Create an executive (--start, --vessel, --fleet, --captain, --dry-run)");
             HelpRow("executive list | show | retire <name>", "The executives, one of them, or retire one (--successor)");
@@ -574,7 +575,8 @@ namespace Armada.Helm
                 employee.AddCommand<EmployeeRevisionsCommand>("revisions")
                     .WithDescription("List an employee's revisions, or read one")
                     .WithExample("employee", "revisions", "Worker")
-                    .WithExample("employee", "revisions", "Worker", "--number", "3");
+                    .WithExample("employee", "revisions", "Worker", "--number", "3")
+                    .WithExample("employee", "revisions", "Worker", "--number", "3", "--diff");
                 employee.AddCommand<EmployeeHireCommand>("hire")
                     .WithDescription("Hire an employee from a template or a definition; --dry-run prints the preview")
                     .WithExample("employee", "hire", "\"Data Analyst\"", "--template", "data-analyst", "--manager", "emp_...", "--dry-run");
@@ -593,6 +595,9 @@ namespace Armada.Helm
                     .WithExample("employee", "retire", "Worker", "--successor", "Lead", "--dry-run");
                 employee.AddCommand<EmployeeRestoreCommand>("restore")
                     .WithDescription("Bring a retired employee back");
+                employee.AddCommand<EmployeeSayCommand>("say")
+                    .WithDescription("Say something to an employee; --vessel gives a new conversation a vessel to read")
+                    .WithExample("employee", "say", "Worker", "\"Why do the payment tests fail?\"", "--vessel", "my-app", "--follow");
                 employee.AddCommand<EmployeeLockCommand>("lock")
                     .WithDescription("Lock an employee, or fields of it, against retuning")
                     .WithExample("employee", "lock", "Judge", "--field", "Ladder", "--reason", "\"Tuned by hand\"");

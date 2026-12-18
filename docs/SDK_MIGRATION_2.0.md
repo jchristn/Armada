@@ -232,6 +232,23 @@ TypeScript (`armada-ai-client`): `listBacklog`, `enumerateBacklog`, `reorderBack
 Python (`armada_client`): the `api.backlog`, `api.planning` and `api.planning_sessions` modules and the refinement and
 backlog calls of `api.objectives` were removed; use `api.objectives` and `api.conversations`.
 
+## The organization: hiring, retuning, the directory and manifests
+
+These clients are new in 2.0.0 and replace nothing from 1.x, except that a conversation on a vessel replaces planning and
+refinement (above). The Python modules are under `armada_client.api`.
+
+| .NET (`ArmadaClient`) | TypeScript (`armada-ai-client`) | Python module | What it covers |
+|---|---|---|---|
+| `client.Hiring` (`HiringClient`) | `hireEmployee`, `previewHire`, `enumerateHireRequests`, `getHireRequest`, `approveHireRequest`, `denyHireRequest` | `hiring` | Hiring from a template or a definition, and the hire requests a person decides ([HIRING.md](HIRING.md)) |
+| `client.EmployeeTemplates` (`EmployeeTemplatesClient`) | `enumerateEmployeeTemplates`, `getEmployeeTemplate`, `createEmployeeTemplate`, `updateEmployeeTemplate`, `deleteEmployeeTemplate`, `importEmployeeTemplate`, `enumerateEmployeeTemplateLibrary`, `getEmployeeTemplateLibraryEntry` | `employee_templates` | Templates and the library that ships with Armada |
+| `client.Retune` (`RetuneClient`) | `previewRetune`, `retuneEmployee`, `getEmployeeLocks`, `lockEmployee`, `unlockEmployee`, `startTrial`, `enumerateTrials`, `getTrial`, `stopTrial` | `employees`, `trials` | Retunes, locks, trials and shadow runs ([RETUNING.md](RETUNING.md)) |
+| `client.Employees` (`EmployeesClient`) | `previewMove`, `moveEmployee`, `previewRetire`, `retireEmployeeWithReason`, `restoreEmployee` | `employees` | Moving, retiring and restoring ([EMPLOYEES.md](EMPLOYEES.md#moving-retiring-and-restoring)) |
+| `client.Directory` (`DirectoryClient`) | `findEmployees` | `directory` | The directory ([DIRECTORY.md](DIRECTORY.md)) |
+| `client.AgentCards` (`AgentCardsClient`) | `getAgentCard`, `updateAgentCard`, `lintAgentCard` | `agent_cards` | Agent Cards ([AGENT_CARDS.md](AGENT_CARDS.md)) |
+| `client.Organization` (`OrganizationClient`) | `connectTeams`, `enumerateTeamConnections`, `getTeamConnection`, `disconnectTeams`, `getOrganizationAdvice` | `team_connections`, `organization` | Team connections and advice, beside the tree |
+| `client.Manifest` (`ManifestClient`) | `exportManifest`, `previewManifest`, `applyManifest`, `enumerateManifestApplies`, `getManifestApply`, `revertManifest` | `organization` | Organization manifests ([ORG_MANIFESTS.md](ORG_MANIFESTS.md)) |
+| `client.AgentTasks` (`AgentTasksClient`) | `enumerateAgentTasks`, `getAgentTask` | `agent_tasks` | Work a manager assigned with `assign_work` ([AGENT_TASKS.md](AGENT_TASKS.md)) |
+
 ## Freezes instead of stop all
 
 `client.Captains.StopAllAsync()` is removed, as is `stopAllCaptains` of the TypeScript client. A freeze with `Cancel` stops

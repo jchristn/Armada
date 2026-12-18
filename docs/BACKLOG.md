@@ -71,6 +71,10 @@ deleted, or idle for `conversations.readingDockIdleMinutes`. Nothing lands from 
 ready, dispatch from the conversation; the voyage records `SourceConversationId` and `SourceMessageId`. Write what
 refinement settled into the item's fields (for example `RefinementSummary` and `AcceptanceCriteria`) with an update.
 
+From the CLI, `armada employee say <employee> "<message>" --vessel <vessel> --follow` starts a conversation on the vessel
+with any employee you can see and prints what it answers; `--conversation <id>` goes on with one. `armada executive say`
+does the same for an executive.
+
 What replaced each removed piece:
 
 | Removed in 2.0.0 | Use instead |

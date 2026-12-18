@@ -55,6 +55,9 @@ Each has a preview that changes nothing (`armada employee move|retire ... --dry-
 MCP: `move_employee`, `preview_move`, `preview_retire`, `retire_employee`; restoring is a person's act, so it is on REST, the
 CLI (`armada employee restore`) and the socket. Changing what an employee does is a retune: see [RETUNING.md](RETUNING.md).
 
+A move is reported as `employee.changed` with `kind` `Moved`, so a client that shows the tree can redraw it without reading
+every employee again.
+
 A captain that runs a mission cannot create, change or retire employees. The service refuses any caller that is a mission.
 
 ## Revisions
@@ -69,6 +72,10 @@ A revision records its origin: `Person`, `PersonDirected` (a person asked for it
 Templates can be shared. Editing or resetting one writes a revision for every employee that uses it. Rolling an employee
 back writes a new revision with the old definition and leaves the template alone, so an old prompt text has to be put back
 by editing the template.
+
+`armada employee revisions <name> --number 3` shows revision 3; add `--diff` to show the fields it changed from revision 2,
+with the old text marked `-` and the new text `+` (`--json` prints the fields as `Changes`). `--diff` without `--number`
+compares the newest revision with the one before it.
 
 ## Built-in employees
 

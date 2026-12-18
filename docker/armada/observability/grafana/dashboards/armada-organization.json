@@ -6,7 +6,7 @@
     "organization"
   ],
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "timezone": "browser",
   "time": {
     "from": "now-7d",
@@ -136,6 +136,190 @@
       "targets": [
         {
           "expr": "sum by (guard,action) (increase(armada_guards_trips_total{guard=~\"tree_depth|span|headcount|hire_rate\"}[1h]))",
+          "refId": "A",
+          "legendFormat": "{{guard}} {{action}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Headcount",
+      "description": "Active employees by kind: executive (has an office), manager (someone reports to it), contributor and remote (runs in another system). The health check counts them at most once a minute.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind) (armada_employees_count{status=\"Active\"})",
+          "refId": "A",
+          "legendFormat": "{{kind}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Depth",
+      "description": "Levels below the root in the deepest organization. 0 means that nobody has a manager. Guards.TreeDepth bounds what a hire may add.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 8,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "max(armada_org_depth)",
+          "refId": "A",
+          "legendFormat": "depth"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Median span",
+      "description": "The median number of direct reports per manager over the last hour. Guards.Span bounds what one manager may have.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(armada_org_span_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "span"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Retunes",
+      "description": "Retunes per hour by origin (a person, a person directing an employee, or an employee itself) and outcome: activated as a new revision, started as a trial or shadow run (trial), rolled back, or refused.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "sum by (origin,outcome) (increase(armada_retunes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{origin}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Trials",
+      "description": "Trials and shadow runs that ended per hour, by kind (trial or shadow) and outcome: better, worse, inconclusive or stopped.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,outcome) (increase(armada_trials_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Assignments",
+      "description": "Work managers assigned to their direct reports per hour: accepted or refused when it was assigned, completed or failed when its task ended.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 26
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_assignments_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Directory lookups",
+      "description": "Directory searches per hour by who searched (a person or an employee's run) and whether anything was found.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 26
+      },
+      "targets": [
+        {
+          "expr": "sum by (actor,outcome) (increase(armada_directory_lookups_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{actor}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Retune and trial guard trips",
+      "description": "Retunes and shadow runs a guard stopped per hour: retune interval, retune oscillation and shadow replays.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 34
+      },
+      "targets": [
+        {
+          "expr": "sum by (guard,action) (increase(armada_guards_trips_total{guard=~\"retune_interval|retune_oscillation|shadow_replays\"}[1h]))",
           "refId": "A",
           "legendFormat": "{{guard}} {{action}}"
         }
