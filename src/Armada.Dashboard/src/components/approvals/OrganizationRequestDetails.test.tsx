@@ -1,0 +1,66 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import type { Proposal } from 'armada-ai-client/types/models';
+import { translateTemplate } from '../../i18n/runtime';
+
+const api = vi.hoisted(() => ({
+  getInboxItem: vi.fn(), answerInboxItem: vi.fn(), approveHireRequest: vi.fn(), previewRetune: vi.fn(), listUsers: vi.fn(async () => ({ objects: [], totalRecords: 0 })),
+  getEmployee: vi.fn(async (id: string) => ({ id, name: id === 'emp_dir' ? 'Director' : 'Engineer' })),
+}));
+vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api }));
+vi.mock('../../context/LocaleContext', () => {
+  const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
+  return { useLocale: () => ({ t, formatDateTime: (utc: string) => utc, formatRelativeTime: (utc: string) => utc }) };
+});
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: { user: { id: 'usr_1' } } }) }));
+
+import ProposalApproval from './ProposalApproval';
+
+const proposal = (over: Partial<Proposal>): Proposal => ({
+  id: 'prp_1', conversationId: '', employeeId: 'emp_dir', toolName: 'hire_employee', source: 'Captain', status: 'Pending', summaryText: 'Hire an engineer', approvers: [], ...over,
+} as Proposal);
+
+function show(item: Proposal) {
+  api.getInboxItem.mockResolvedValue({ proposal: item });
+  return render(<MemoryRouter><ProposalApproval proposalId={item.id} /></MemoryRouter>);
+}
+
+describe('hire and retune requests in Needs You', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('a hire request shows the employee it would hire, and can be approved as changed', async () => {
+    api.approveHireRequest.mockResolvedValue({ id: 'prp_1', status: 'Approved' });
+    show(proposal({ argumentsText: JSON.stringify({ Name: 'Ada', Title: 'Engineer', ParentEmployeeId: 'emp_dir', Duties: ['Build', 'Test'], Instructions: 'Build the API.' }) }));
+    const hire = await screen.findByRole('region', { name: 'The employee it would hire' });
+    expect(hire).toHaveTextContent('Ada');
+    expect(await within(hire).findByText('Director')).toBeInTheDocument();
+    expect(hire).toHaveTextContent('Build, Test');
+    expect(within(hire).getByLabelText('Instructions', { selector: 'pre' })).toHaveTextContent('Build the API.');
+    fireEvent.click(within(hire).getByRole('button', { name: 'Edit and approve' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit the hire of Ada' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Title' }), { target: { value: 'Senior engineer' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve as changed' }));
+    await waitFor(() => expect(api.approveHireRequest).toHaveBeenCalledWith('prp_1', { hire: expect.objectContaining({ name: 'Ada', title: 'Senior engineer', duties: ['Build', 'Test'] }) }));
+  });
+
+  it('a retune request shows the diff of the definition and the findings it cites', async () => {
+    api.previewRetune.mockResolvedValue({
+      employeeId: 'emp_eng', employeeName: 'Engineer', classes: ['Instructions'], origin: 'SelfInitiated', lockedFields: [], matchesRevision: null, effect: 'BecomesRequest', allowed: false,
+      needsApproval: true, refusals: [], projectProfileId: null, explanation: '',
+      changes: [{ field: 'Instructions', class: 'Instructions', before: 'Write tests.', after: 'Write tests first.' }],
+      evidence: [{ id: 'fnd_1', kind: 'Finding', found: true, concernsEmployee: true, recurred: true, detail: 'Tests missing' }],
+    });
+    show(proposal({ toolName: 'retune_employee', argumentsText: JSON.stringify({ employeeId: 'emp_eng', instructions: 'Write tests first.', evidence: ['fnd_1'] }) }));
+    const retune = await screen.findByRole('region', { name: 'What the retune would change' });
+    expect(await within(retune).findByText('Write tests first.')).toBeInTheDocument();
+    expect(retune).toHaveTextContent('Write tests.');
+    expect(retune).toHaveTextContent('fnd_1 has recurred since');
+    expect(api.previewRetune).toHaveBeenCalledWith('emp_eng', { instructions: 'Write tests first.', evidence: ['fnd_1'] });
+  });
+
+  it('another request shows neither', async () => {
+    show(proposal({ toolName: 'dispatch', argumentsText: '{"title":"x"}' }));
+    expect(await screen.findByText('Hire an engineer')).toBeInTheDocument();
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+});

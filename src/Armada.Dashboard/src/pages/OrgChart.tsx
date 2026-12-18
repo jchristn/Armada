@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, getOrganizationTree } from 'armada-ai-client';
+import { apiErrorMessage, getOrganizationAdvice, getOrganizationTree } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { OrganizationTreeNode } from 'armada-ai-client/types/models';
+import type { Employee, OrganizationAdvice, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import DutyBadges from '../components/employees/DutyBadges';
+import ManifestApplyDialog from '../components/organization/ManifestApplyDialog';
+import ManifestExportDialog from '../components/organization/ManifestExportDialog';
+import MoveEmployeeDialog from '../components/organization/MoveEmployeeDialog';
+import NodeHealth from '../components/organization/NodeHealth';
+import OrgChartBoxes from '../components/organization/OrgChartBoxes';
+import { useProvenance } from '../components/organization/useProvenance';
 import PageHeader from '../components/shared/PageHeader';
 import RefreshButton from '../components/shared/RefreshButton';
 import { EmptyState, ErrorState, LoadingState } from '../components/shared/StateBlocks';
-import StatusBadge from '../components/shared/StatusBadge';
 import { useLocale } from '../context/LocaleContext';
+import { useNotifications } from '../context/NotificationContext';
 import { DUTY_EXPLANATION } from '../lib/duties';
-import { EMPLOYEE_STATUS_TEXT, employeeHref, managerIds, organizationRows, teamSize } from '../lib/employees';
+import { employeeHref, managerIds, organizationRows, teamSize } from '../lib/employees';
+import { adviceByEmployee, treeEmployees } from '../lib/organization';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 
 /** Ids of the managers above an employee, or an empty list when it is not in the trees. */
@@ -23,12 +30,23 @@ function managersAbove(trees: readonly OrganizationTreeNode[], employeeId: strin
   return [];
 }
 
+/** Which drawing of the tree a person chose last, in this browser. */
+const VIEW_STORAGE_KEY = 'armada_org_chart_view';
+type ChartView = 'chart' | 'outline';
+
+function readView(): ChartView {
+  try { return localStorage.getItem(VIEW_STORAGE_KEY) === 'chart' ? 'chart' : 'outline'; } catch { return 'outline'; }
+}
+
 /**
- * Organization > Org Chart: who reports to whom, read-only. It is a tree for the keyboard and for screen readers: the
- * up and down keys move, left and right close and open a team, Enter opens the employee.
+ * Organization > Org Chart, the working view of the organization: who reports to whom, how each employee is doing, the
+ * advice about it and where it came from, and Move To. The outline is a tree for the keyboard and for screen readers:
+ * the up and down keys move, left and right close and open a team, Enter opens the employee and M moves it. The chart
+ * draws the same tree as boxes, where dragging one box onto another is a shortcut for Move To.
  */
 export default function OrgChart() {
   const { t } = useLocale();
+  const { pushToast } = useNotifications();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const wanted = searchParams.get('employee');
@@ -38,6 +56,11 @@ export default function OrgChart() {
   const [showRetired, setShowRetired] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [advice, setAdvice] = useState<OrganizationAdvice[]>([]);
+  const [view, setView] = useState<ChartView>(readView);
+  const [moving, setMoving] = useState<{ employee: Employee; managerId?: string } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [applying, setApplying] = useState(false);
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
   const shownRef = useRef<string | null>(null);
 
@@ -52,9 +75,15 @@ export default function OrgChart() {
     } finally {
       setLoading(false);
     }
+    // Advice is a suggestion: the chart stands without it.
+    listAll(getOrganizationAdvice).then((result) => setAdvice(result.objects)).catch(() => setAdvice([]));
   }, [showRetired, t]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { try { localStorage.setItem(VIEW_STORAGE_KEY, view); } catch { /* storage unavailable */ } }, [view]);
+  const employees = useMemo(() => treeEmployees(trees), [trees]);
+  const adviceOf = useMemo(() => adviceByEmployee(advice), [advice]);
+  const provenance = useProvenance(employees);
   useLiveRefresh(['employee.'], () => void load());
 
   const rows = useMemo(() => organizationRows(trees, collapsed), [trees, collapsed]);
@@ -108,20 +137,39 @@ export default function OrgChart() {
         else move(row.parentId);
         break;
       case 'Enter': case ' ': navigate(employeeHref(id)); break;
+      case 'm': case 'M':
+        if (row.node.employee.status === 'Retired') return;
+        setMoving({ employee: row.node.employee });
+        break;
       default: return;
     }
     event.preventDefault();
   }
 
   const managers = useMemo(() => managerIds(trees), [trees]);
+  const focused = rows.find((row) => row.node.employee.id === activeId)?.node.employee ?? null;
+  const { ask } = provenance;
+  useEffect(() => { if (focused) ask(focused); }, [focused, ask]);
+  const moved = (name: string) => {
+    setMoving(null);
+    pushToast('success', t('{{name}} moved.', { name }));
+    void load();
+  };
+
   return (
     <div>
-      <PageHeader title={t('Org Chart')} subtitle={t('Who reports to whom. Work goes down the chart; questions and reports go up it. Change an employee\'s manager on its own page.')}
+      <PageHeader title={t('Org Chart')} subtitle={t('Who reports to whom. Work goes down the chart; questions and reports go up it. Move To changes a manager, and shows first the authority the employee would lose.')}
         actions={(
           <>
+            <div className="segmented org-view-switch" role="group" aria-label={t('How to show the chart')}>
+              <button type="button" className={`segmented-option${view === 'outline' ? ' active' : ''}`} aria-pressed={view === 'outline'} onClick={() => setView('outline')} title={t('A list you can use with the keyboard and a screen reader.')}>{t('Outline')}</button>
+              <button type="button" className={`segmented-option${view === 'chart' ? ' active' : ''}`} aria-pressed={view === 'chart'} onClick={() => setView('chart')} title={t('Boxes under their managers. Drag one onto another to move it.')}>{t('Chart')}</button>
+            </div>
             <label className="table-toolbar-check" title={t('Also show employees that are retired and take no new work.')}><input type="checkbox" checked={showRetired} onChange={(e) => setShowRetired(e.target.checked)} /> {t('Show retired')}</label>
-            <button type="button" className="btn btn-sm" disabled={managers.length === 0 || collapsed.size === 0} onClick={() => setCollapsed(new Set())}>{t('Expand all')}</button>
-            <button type="button" className="btn btn-sm" disabled={managers.length === 0 || managers.every((id) => collapsed.has(id))} onClick={() => setCollapsed(new Set(managers))}>{t('Collapse all')}</button>
+            {view === 'outline' && <button type="button" className="btn btn-sm" disabled={managers.length === 0 || collapsed.size === 0} onClick={() => setCollapsed(new Set())}>{t('Expand all')}</button>}
+            {view === 'outline' && <button type="button" className="btn btn-sm" disabled={managers.length === 0 || managers.every((id) => collapsed.has(id))} onClick={() => setCollapsed(new Set(managers))}>{t('Collapse all')}</button>}
+            <button type="button" className="btn btn-sm" onClick={() => setExporting(true)} title={t('Write the organization to a manifest file that another Admiral can apply.')}>{t('Export')}</button>
+            <button type="button" className="btn btn-sm" onClick={() => setApplying(true)} title={t('Apply a manifest. You see what it would change before anything changes.')}>{t('Apply a manifest')}</button>
             <RefreshButton onRefresh={load} title={t('Load the org chart again.')} />
           </>
         )} />
@@ -132,38 +180,57 @@ export default function OrgChart() {
           : trees.length > 0 && (
             <div className="card org-chart">
               <p className="text-dim org-chart-summary">{t('{count, plural, one {# employee} other {# employees}}', { count: total })}. {t(DUTY_EXPLANATION)}</p>
-              <ul role="tree" aria-label={t('Org Chart')} className="org-chart-tree" onKeyDown={handleKey}>
-                {rows.map((row) => {
-                  const { employee } = row.node;
-                  const team = teamSize(row.node);
-                  return (
-                    <li key={employee.id} role="treeitem" aria-level={row.depth + 1} aria-posinset={row.position} aria-setsize={row.siblings}
-                      aria-expanded={row.node.reports.length > 0 ? row.expanded : undefined} aria-selected={employee.id === activeId} tabIndex={employee.id === activeId ? 0 : -1}
-                      ref={(element) => { if (element) rowRefs.current.set(employee.id, element); else rowRefs.current.delete(employee.id); }}
-                      className={`org-chart-row${employee.id === wanted ? ' org-chart-wanted' : ''}`} style={{ paddingInlineStart: `${0.5 + row.depth * 1.5}rem` }}
-                      onFocus={() => setFocusedId(employee.id)} onClick={() => navigate(employeeHref(employee.id))}>
-                      {row.node.reports.length > 0
-                        ? (
-                          <span className={`org-chart-toggle${row.expanded ? ' open' : ''}`} aria-hidden="true" title={t(row.expanded ? 'Close this team' : 'Open this team')}
-                            onClick={(event) => { event.stopPropagation(); focusRow(employee.id); toggle(employee.id); }}>
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
-                          </span>
-                        )
-                        : <span className="org-chart-toggle" aria-hidden="true" />}
-                      <Link to={employeeHref(employee.id)} tabIndex={-1} onClick={(event) => event.stopPropagation()}>{employee.name}</Link>
-                      {employee.title && <span className="text-dim">{employee.title}</span>}
-                      <span className="sr-only">{t('Duties')}: </span>
-                      <DutyBadges duties={employee.duties} />
-                      {employee.status !== 'Active' && <StatusBadge status={employee.status} title={t(EMPLOYEE_STATUS_TEXT[employee.status] ?? '')} />}
-                      {row.depth === 0 && !employee.parentEmployeeId && <span className="text-dim">{t('answers to a person')}</span>}
-                      {row.depth === 0 && employee.parentEmployeeId && <span className="text-dim">{t('reports to somebody you may not see')}</span>}
-                      {team > 0 && !row.expanded && <span className="text-dim">{t('{count, plural, one {# below} other {# below}}', { count: team })}</span>}
-                    </li>
-                  );
-                })}
-              </ul>
+              {view === 'chart'
+                ? <OrgChartBoxes trees={trees} employees={employees} advice={adviceOf} provenance={provenance.text} onPoint={provenance.ask} onMove={(employee, managerId) => setMoving({ employee, managerId })} />
+                : (
+                  <>
+                    <p className="text-dim org-chart-keys" id="org-chart-keys">{t('Arrow keys move through the tree, Enter opens an employee, M moves it.')}</p>
+                    <ul role="tree" aria-label={t('Org Chart')} aria-describedby="org-chart-keys" className="org-chart-tree" onKeyDown={handleKey}>
+                      {rows.map((row) => {
+                        const { employee } = row.node;
+                        const team = teamSize(row.node);
+                        const describedBy = `org-provenance-${employee.id}`;
+                        return (
+                          <li key={employee.id} role="treeitem" aria-level={row.depth + 1} aria-posinset={row.position} aria-setsize={row.siblings} aria-describedby={describedBy}
+                            aria-expanded={row.node.reports.length > 0 ? row.expanded : undefined} aria-selected={employee.id === activeId} tabIndex={employee.id === activeId ? 0 : -1}
+                            ref={(element) => { if (element) rowRefs.current.set(employee.id, element); else rowRefs.current.delete(employee.id); }}
+                            className={`org-chart-row${employee.id === wanted ? ' org-chart-wanted' : ''}`} style={{ paddingInlineStart: `${0.5 + row.depth * 1.5}rem` }}
+                            title={provenance.text(employee)} onMouseEnter={() => provenance.ask(employee)}
+                            onFocus={() => setFocusedId(employee.id)} onClick={() => navigate(employeeHref(employee.id))}>
+                            {row.node.reports.length > 0
+                              ? (
+                                <span className={`org-chart-toggle${row.expanded ? ' open' : ''}`} aria-hidden="true" title={t(row.expanded ? 'Close this team' : 'Open this team')}
+                                  onClick={(event) => { event.stopPropagation(); focusRow(employee.id); toggle(employee.id); }}>
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+                                </span>
+                              )
+                              : <span className="org-chart-toggle" aria-hidden="true" />}
+                            <Link to={employeeHref(employee.id)} tabIndex={-1} onClick={(event) => event.stopPropagation()}>{employee.name}</Link>
+                            {employee.title && <span className="text-dim">{employee.title}</span>}
+                            <span className="sr-only">{t('Duties')}: </span>
+                            <DutyBadges duties={employee.duties} />
+                            <NodeHealth employee={employee} advice={adviceOf.get(employee.id) ?? []} />
+                            {row.depth === 0 && !employee.parentEmployeeId && <span className="text-dim">{t('answers to a person')}</span>}
+                            {row.depth === 0 && employee.parentEmployeeId && <span className="text-dim">{t('reports to somebody you may not see')}</span>}
+                            {team > 0 && !row.expanded && <span className="text-dim">{t('{count, plural, one {# below} other {# below}}', { count: team })}</span>}
+                            <span id={describedBy} className="sr-only">{provenance.text(employee)}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {focused && (
+                      <div className="org-chart-focus" aria-live="polite">
+                        <span><strong>{focused.name}</strong>: {provenance.text(focused)}</span>
+                        {focused.status !== 'Retired' && <button type="button" className="btn btn-sm" onClick={() => setMoving({ employee: focused })} title={t('Choose a new manager. You see the authority it would lose before it moves.')}>{t('Move {{name}} to...', { name: focused.name })}</button>}
+                      </div>
+                    )}
+                  </>
+                )}
             </div>
           )}
+      {moving && <MoveEmployeeDialog employee={moving.employee} managerId={moving.managerId} onClose={() => setMoving(null)} onMoved={() => moved(moving.employee.name)} />}
+      {exporting && <ManifestExportDialog onClose={() => setExporting(false)} />}
+      {applying && <ManifestApplyDialog onClose={() => setApplying(false)} onApplied={() => { setApplying(false); void load(); }} />}
     </div>
   );
 }

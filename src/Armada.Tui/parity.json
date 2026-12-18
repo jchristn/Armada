@@ -159,6 +159,14 @@
     },
     {
       "kind": "route",
+      "key": "/employee-templates/:id",
+      "status": "not-applicable",
+      "tui": "",
+      "workstream": "AG-3.23",
+      "notes": "Templates are picked in the hire form (AG-3.23); the library is managed in the dashboard"
+    },
+    {
+      "kind": "route",
       "key": "/employees/:id",
       "status": "implemented",
       "tui": "EmployeeScreen",
@@ -888,10 +896,10 @@
     {
       "kind": "tab",
       "key": "OrganizationHub:directory",
-      "status": "extension",
+      "status": "implemented",
       "tui": "DirectoryScreen",
       "workstream": "AG-3.23",
-      "notes": "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"
+      "notes": "Directory search on the organization screen (AG-3.23)"
     },
     {
       "kind": "tab",
@@ -900,6 +908,14 @@
       "tui": "EmployeesScreen",
       "workstream": "AG-1.28",
       "notes": "Employees"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:templates",
+      "status": "not-applicable",
+      "tui": "/organization?tab=templates",
+      "workstream": "AG-3.23",
+      "notes": "Templates are picked in the hire form (AG-3.23); the library is managed in the dashboard"
     },
     {
       "kind": "tab",

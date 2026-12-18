@@ -16,10 +16,23 @@ For example, a captain evaluation uses `Dashboard > Captains > {captain name} > 
 ## The Organization hub
 
 Organization is the first entry of the BUILD section, above Vessels. It is where the employees live: who they are, whom
-they report to, and what each may be asked to do. Its tabs are Org Chart (`/organization?tab=chart`, the default, which
-is read-only) and Employees (`/organization?tab=employees`). An employee opens at `/employees/{id}` with the groups
-Overview, Definition, Permissions, Activity and History (`?tab=overview`, `definition`, `authority`, `activity`, `history`) and the trail
-`Dashboard > Organization > Employees > {name}`. The address holds the employee's ID, so it survives a rename.
+they report to, and what each may be asked to do. Its tabs are Org Chart (`/organization?tab=chart`, the default),
+Employees (`/organization?tab=employees`), Directory (`/organization?tab=directory`) and Templates
+(`/organization?tab=templates`). An employee opens at `/employees/{id}` with the groups Overview, Definition, Agent
+Card, Permissions, Activity and History (`?tab=overview`, `definition`, `agent-card`, `authority`, `activity`,
+`history`) and the trail `Dashboard > Organization > Employees > {name}`. The address holds the employee's ID, so it
+survives a rename. A template opens at `/employee-templates/{id}` with the trail
+`Dashboard > Organization > Templates > {title}`.
+
+The Org Chart is the working view. Its outline (the default, a tree for the keyboard and a screen reader) and its chart
+of boxes show each employee's status, a health dot and the advice about it, and say where it came from on hover and on
+focus ("Hired by VP of Product on 12 March, directed by Joel"). Move To (the `M` key, the button on a box, or the
+employee's action menu) previews the move and lists the authority the employee would lose before it confirms; dragging
+a box onto another opens the same dialog. Export and Apply a manifest sit above the chart; an apply shows its dry run
+first. Definition holds the skills, Agent Card holds the generated card, its overrides, the lint and the JSON,
+Permissions says which items came from an approval card, which were never used and what the employee could pass down,
+and History lists the trials beside the revisions. Talk on an employee without an office starts a conversation with it.
+Hire and retune requests open in Needs You with the proposed definition and, for a retune, the diff.
 
 A new executive is created at `/executives/new`, which the Employees tab links to. The form shows beside it what the
 choices mean, and the Permissions group of the employee's page shows the same for an employee that exists.
@@ -75,13 +88,14 @@ that needs a place the map lacks changes the map first. When an item lands, its 
 |---|---|
 | `/ask`, `/ask/{conversationId}` | `/executives`, `/conversations/{conversationId}` |
 | `/personas`, `/personas/{name}`, `/configuration?tab=personas` | `/organization?tab=employees`, and the page of the employee with that name |
-| `/planning`, `/planning/{id}` | `/executives`, `/conversations/{id}` |
+| `/planning`, `/planning/{id}` | the conversations of the vessel named in the query (`/vessels/{id}#conversations`), else `/executives`; `/conversations/{id}` |
 | `/signals`, `/signals/{id}` | `/activity?source=events` |
 
 `/ask`, `/ask/{id}`, `/planning` and `/planning/{id}` redirect now: 2.0.0 carried every planning and refinement session
 over as an archived conversation with the same id, so `/planning/{id}` and `/dispatch?tab=planning&session={id}` open
-`/conversations/{id}`, and `/planning` and `/dispatch?tab=planning` open `/executives`. The Dispatch hub has no
-Planning tab. `/signals` goes to `/activity?source=signals`. The persona addresses work now.
+`/conversations/{id}`. `/planning?vesselId={id}` (or `vessel={id}`) and the same Dispatch address open the
+Conversations section of that vessel's page, where the Planning tab was; without a vessel they open `/executives`. The
+Dispatch hub has no Planning tab. `/signals` goes to `/activity?source=signals`. The persona addresses work now.
 
 The redirects that 1.x left behind are removed in 2.0.0: an older address, such as `/fleets`, `/checks` or
 `/merge-queue`, opens Not Found, which links to this page. The address that took over is the hub tab of the same name:

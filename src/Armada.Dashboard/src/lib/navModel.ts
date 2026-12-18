@@ -65,7 +65,7 @@ export const navModelSections: NavModelSection[] = [
   {
     key: 'fleet',
     label: 'BUILD',
-    matchers: ['/organization', '/employees', '/personas', '/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks'],
+    matchers: ['/organization', '/employees', '/employee-templates', '/personas', '/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks'],
     items: [
       { to: '/organization', label: 'Organization', tooltip: 'Who reports to whom, and the employees that do the work, as tabs', icon: 'organization' },
       { to: '/vessels', label: 'Vessels', tooltip: 'Repositories grouped by fleet, plus the vessel workspace, on one surface', icon: 'vessels' },

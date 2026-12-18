@@ -1,5 +1,6 @@
 import type { EmployeeRevision } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
+import { useUserNames } from '../../lib/useUserNames';
 import { definitionChanges, definitionFields } from '../../lib/employees';
 import type { PrioritySummaryNames } from '../../lib/employeePriorities';
 import DialogShell from '../shared/DialogShell';
@@ -16,6 +17,7 @@ interface EmployeeRevisionDialogProps {
 /** One revision: what it changed from the one before it, and the whole definition. */
 export default function EmployeeRevisionDialog({ shown, names, onClose, onRollBack }: EmployeeRevisionDialogProps) {
   const { t, formatDateTime } = useLocale();
+  const userName = useUserNames();
   if (!shown) return null;
   const { revision, previous } = shown;
   const changes = previous ? definitionChanges(previous.definition, revision.definition, t, names) : [];
@@ -29,6 +31,7 @@ export default function EmployeeRevisionDialog({ shown, names, onClose, onRollBa
         </>
       )}>
       {revision.reason && <p><strong>{t('Reason')}:</strong> {revision.reason}</p>}
+      {revision.directedByUserId && <p><strong>{t('Directed by')}:</strong> {userName(revision.directedByUserId) ?? revision.directedByUserId}</p>}
       {revision.evidence.length > 0 && <p><strong>{t('Evidence')}:</strong> {revision.evidence.join(', ')}</p>}
       <section aria-labelledby="revision-changes-heading">
         <h4 id="revision-changes-heading">{t('What changed')}</h4>

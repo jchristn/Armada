@@ -13,14 +13,27 @@ import { conversationPath, EXECUTIVES_PATH } from '../lib/askNavigation';
  */
 
 /**
- * `/planning` -> the executives, and `/planning/:id` -> the conversation the planning session became (2.0.0 carried
- * every session over as an archived conversation with the same id). The query and router state are kept.
+ * Where a retired planning address goes: a session to the conversation it became (2.0.0 carried every session over as
+ * an archived conversation with the same id), a vessel's planning to the conversations on that vessel, and anything
+ * else to the executives. `vesselId` (or `vessel`) names the vessel; the other query parameters are kept.
  */
+export function planningTarget(id: string | null | undefined, search: string, hash: string): string {
+  if (id) return `${conversationPath(id)}${search}${hash}`;
+  const params = new URLSearchParams(search);
+  const vesselId = params.get('vesselId') ?? params.get('vessel');
+  if (!vesselId) return `${EXECUTIVES_PATH}${search}${hash}`;
+  params.delete('vesselId');
+  params.delete('vessel');
+  params.delete('tab');
+  const query = params.toString();
+  return `/vessels/${encodeURIComponent(vesselId)}${query ? `?${query}` : ''}#conversations`;
+}
+
+/** `/planning`, `/planning?vesselId=` and `/planning/:id`, by planningTarget. The router state is kept. */
 export function PlanningRedirect() {
   const location = useLocation();
   const { id } = useParams();
-  const target = id ? conversationPath(id) : EXECUTIVES_PATH;
-  return <Navigate to={`${target}${location.search}${location.hash}`} state={location.state} replace />;
+  return <Navigate to={planningTarget(id, location.search, location.hash)} state={location.state} replace />;
 }
 
 /** `/ask/:conversationId` -> the conversation that the thread became; it kept its id. */

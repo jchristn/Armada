@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ApiError, apiErrorMessage, createEmployee, getEmployee, listCaptains, setEmployeeCliPermissionPolicy } from 'armada-ai-client';
+import { ApiError, apiErrorMessage, createConversation, createEmployee, getEmployee, listCaptains, setEmployeeCliPermissionPolicy } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Captain, CliPermissionPolicy, Employee } from 'armada-ai-client/types/models';
 import AgentActs from '../components/activity/AgentActs';
+import AgentCardTab from '../components/employees/AgentCardTab';
 import EmployeeDefinitionTab from '../components/employees/EmployeeDefinitionTab';
 import EmployeeFormDialog from '../components/employees/EmployeeFormDialog';
 import EmployeeHistory from '../components/employees/EmployeeHistory';
 import EmployeeOverview from '../components/employees/EmployeeOverview';
 import RetireEmployeeDialog from '../components/employees/RetireEmployeeDialog';
 import EmployeeAuthorityTab from '../components/executives/EmployeeAuthorityTab';
+import MoveEmployeeDialog from '../components/organization/MoveEmployeeDialog';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
 import ActionMenu from '../components/shared/ActionMenu';
 import ErrorModal from '../components/shared/ErrorModal';
@@ -21,7 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { buildEmployeeDuplicatePayload } from '../lib/duplicates';
-import { executivePath } from '../lib/askNavigation';
+import { conversationPath, executivePath } from '../lib/askNavigation';
 import { employeeHref } from '../lib/employees';
 import { FREEZES_PATH } from '../lib/freezes';
 import { loginIdentity } from '../lib/runtimeLogins';
@@ -31,7 +33,11 @@ import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
 
 const EMPLOYEES = '/organization?tab=employees';
 
-/** One employee: who it is (Overview), how it works (Definition) and how that changed (History). */
+/**
+ * One employee: who it is (Overview), how it works (Definition, with its skills), what it may do (Permissions), what it
+ * did (Activity), how that changed (History, with trials) and how others see it (Agent Card). Talk opens a conversation
+ * with it.
+ */
 export default function EmployeeDetail() {
   const { t } = useLocale();
   const { id = '' } = useParams<{ id: string }>();
@@ -48,6 +54,8 @@ export default function EmployeeDetail() {
   const [editing, setEditing] = useState(false);
   const [retiring, setRetiring] = useState(false);
   const [freezing, setFreezing] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [showJson, setShowJson] = useState(false);
   const loginOptions = useRuntimeLoginOptions();
   const names = {
@@ -84,6 +92,20 @@ export default function EmployeeDetail() {
     }
   }
 
+  // An executive has an office with its conversations; any other employee gets a new conversation of its own.
+  async function handleTalk() {
+    if (!employee) return;
+    try {
+      setStarting(true);
+      const conversation = await createConversation({ employeeId: employee.id, title: t('Talk with {{name}}', { name: employee.name }) });
+      navigate(conversationPath(conversation.id));
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, t('The conversation could not be started.')));
+    } finally {
+      setStarting(false);
+    }
+  }
+
   async function handlePolicy(policy: CliPermissionPolicy | null) {
     try {
       const saved = await setEmployeeCliPermissionPolicy(id, policy);
@@ -111,10 +133,11 @@ export default function EmployeeDetail() {
   const canFreeze = employee.status === 'Active' && (isTenantAdmin || (!!employee.ownerUserId && employee.ownerUserId === user?.user?.id));
   const tabs: TabDef[] = [
     { key: 'overview', label: 'Overview', tooltip: 'Who this employee is, whom it reports to and what each of its duties asks for.', render: () => <EmployeeOverview employee={employee} canSetPolicy={!retired && (isAdmin || isTenantAdmin)} onSetPolicy={(policy) => void handlePolicy(policy)} /> },
-    { key: 'definition', label: 'Definition', tooltip: 'How this employee works: its instructions, duties, captains and time limits.', render: () => <EmployeeDefinitionTab employee={employee} names={names} /> },
+    { key: 'definition', label: 'Definition', tooltip: 'How this employee works: its instructions, duties, skills, captains and time limits.', render: () => <EmployeeDefinitionTab employee={employee} names={names} canChange={canChange} /> },
     { key: 'authority', label: 'Permissions', tooltip: 'What this employee may do without asking a person, and what it asks for first.', render: () => <EmployeeAuthorityTab employee={employee} /> },
     { key: 'activity', label: 'Activity', tooltip: 'What this employee did without asking, with the permission that allowed each act.', render: () => <AgentActs employeeId={employee.id} /> },
-    { key: 'history', label: 'History', tooltip: 'Every revision of the definition: what changed, who changed it and why.', render: () => <EmployeeHistory employee={employee} names={names} canChange={canChange} onChanged={() => void load()} /> },
+    { key: 'history', label: 'History', tooltip: 'Every revision of the definition: what changed, who changed it and why, and the trials of new ones.', render: () => <EmployeeHistory employee={employee} names={names} canChange={canChange} onChanged={() => void load()} /> },
+    { key: 'agent-card', label: 'Agent Card', tooltip: 'How other agents see this employee: the card Armada generates, what was written over it, and the lint.', render: () => <AgentCardTab employee={employee} canChange={canChange} /> },
   ];
   return (
     <div>
@@ -122,10 +145,12 @@ export default function EmployeeDetail() {
         actions={(
           <>
             {employee.hasOffice && !retired && <Link className="btn btn-sm" to={executivePath(employee.id)} title={t('Open the conversations with this executive.')}>{t('Talk')}</Link>}
+            {!employee.hasOffice && !retired && <button type="button" className="btn btn-sm" onClick={() => void handleTalk()} disabled={starting} title={t('Start a conversation with this employee. It answers with its own tools, and its manager sees it.')}>{t('Talk')}</button>}
             {canChange && <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing(true)} title={t('Change this employee\'s name, manager, duties, instructions and captains.')}>{t('Edit')}</button>}
             <ActionMenu id={`employee-${employee.id}`} items={[
               { label: 'View JSON', title: 'Show this employee\'s full record as JSON, as the API returns it.', onClick: () => setShowJson(true) },
               { label: 'Show in Org Chart', title: 'Open the org chart at this employee.', onClick: () => navigate(`/organization?tab=chart&employee=${encodeURIComponent(employee.id)}`) },
+              ...(canChange ? [{ label: 'Move to...', title: 'Choose a new manager. You see the authority it would lose before it moves.', onClick: () => setMoving(true) }] : []),
               { label: 'Duplicate', title: 'Create a copy of this employee under a new name, including its captain priorities, then open it.', onClick: () => void handleDuplicate() },
               ...(canFreeze ? [{ label: 'Freeze', danger: true as const, title: 'Hold its work back until a person releases it. You see first what stops.', onClick: () => setFreezing(true) }] : []),
               ...(canChange && !employee.isBuiltIn ? [{ label: 'Retire', danger: true as const, title: 'Stop giving this employee work. Its record and history stay. You confirm first.', onClick: () => setRetiring(true) }] : []),
@@ -142,6 +167,7 @@ export default function EmployeeDetail() {
         setEmployee(saved);
         pushToast('success', t('Employee "{{name}}" saved.', { name: saved.name }));
       }} />
+      {moving && <MoveEmployeeDialog employee={employee} onClose={() => setMoving(false)} onMoved={() => { setMoving(false); pushToast('success', t('{{name}} moved.', { name: employee.name })); void load(); }} />}
       {freezing && <PlaceFreezeDialog scopes={['Employee', 'Subtree']} scopeId={employee.id} name={employee.name} onClose={() => setFreezing(false)} onPlaced={() => { setFreezing(false); void load(); }} />}
       <RetireEmployeeDialog employee={retiring ? employee : null} onClose={() => setRetiring(false)} onRetired={(saved) => {
         setRetiring(false);

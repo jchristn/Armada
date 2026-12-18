@@ -36,7 +36,7 @@ WORKSTREAMS = {
     "configuration": "W4.2", "pipelines": "W4.2", "prompt-templates": "W4.2",
     "playbooks": "W4.2", "workflow-profiles": "W4.2", "project-profiles": "W4.2", "skills": "W4.2",
     "executives": "AG-2.40", "conversations": "AG-2.40", "lineages": "AG-2.40",
-    "organization": "AG-1.30", "employees": "AG-1.30", "personas": "AG-1.30",
+    "organization": "AG-1.30", "employees": "AG-1.30", "employee-templates": "AG-3.24", "personas": "AG-1.30",
     "activity": "W4.3", "requests": "W4.3",
     "api-explorer": "W4.4", "server": "W4.4",
 }

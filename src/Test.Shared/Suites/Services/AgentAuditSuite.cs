@@ -35,6 +35,7 @@ namespace Test.Shared.Suites.Services
                 Case("refusal_and_proposal", "A refusal and a proposal are recorded as not performed, with their code and their proposal", TestTags.Negative, RefusalAsync),
                 Case("failure_and_exception", "A failed call and one that throws are recorded as failed", TestTags.Negative, FailureAsync),
                 Case("authority_item", "The authority item that allowed a call is on its row", TestTags.Positive, AuthorityItemAsync),
+                Case("item_use_and_source", "An item's last use counts only acts that went ahead, and the proposal that created it is found by its id", TestTags.Positive, ItemUseAsync),
                 Case("reads_are_queued", "Reads are written in the background, without a summary, and listed only when asked for", TestTags.Positive, ReadsAsync),
                 Case("acts_of_a_run", "The acts of a turn or a mission are its changes in order, without reads, refusals and proposals", TestTags.Positive, RunAsync),
                 Case("unrecorded_act_is_not_made", "An act that cannot be recorded is refused and does not run", TestTags.Negative, UnrecordedAsync),
@@ -108,6 +109,32 @@ namespace Test.Shared.Suites.Services
             AgentAct act = (await AllAsync(audit, fx.AdminA)).Single();
             AssertEqual("eai_1", act.AuthorityItemId);
             AssertEqual("vyg_1", act.SubjectId);
+        }
+
+        private static async Task ItemUseAsync(EmployeeFixture fx)
+        {
+            DateTime earlier = DateTime.UtcNow.AddHours(-2);
+            DateTime later = DateTime.UtcNow.AddHours(-1);
+            AgentAct Act(string item, DateTime when, AgentActDecisionEnum decision, AgentActResultEnum result, string employee = "emp_1") =>
+                new AgentAct { TenantId = EmployeeFixture.TenantA, EmployeeId = employee, Tool = "dispatch", AuthorityItemId = item, Decision = decision, Result = result, CreatedUtc = when };
+            await fx.Db.AgentActs.CreateAsync(new[]
+            {
+                Act("aui_used", earlier, AgentActDecisionEnum.Allowed, AgentActResultEnum.Succeeded),
+                Act("aui_used", later, AgentActDecisionEnum.Allowed, AgentActResultEnum.Failed),
+                Act("aui_waited", later, AgentActDecisionEnum.NeedsApproval, AgentActResultEnum.NotPerformed),
+                Act("aui_other", later, AgentActDecisionEnum.Allowed, AgentActResultEnum.Succeeded, "emp_2"),
+            });
+            Dictionary<string, DateTime> uses = await fx.Db.AgentActs.ReadLastUsesAsync(EmployeeFixture.TenantA, "emp_1", new[] { "aui_used", "aui_waited", "aui_other", "aui_never" });
+            AssertEqual("aui_used", String.Join(",", uses.Keys), "an act that waited, another employee's act and an unused item are left out");
+            AssertTrue(Math.Abs((uses["aui_used"] - later).TotalSeconds) < 2, "the latest act");
+            AssertEqual(0, (await fx.Db.AgentActs.ReadLastUsesAsync(EmployeeFixture.TenantA, "emp_1", Array.Empty<string>())).Count);
+
+            Proposal proposal = await fx.Db.Proposals.CreateAsync(new Proposal { TenantId = EmployeeFixture.TenantA, EmployeeId = "emp_1", ToolName = "dispatch", SummaryText = "Dispatch" });
+            proposal.GrantedItemId = "aui_used";
+            await fx.Db.Proposals.UpdateAsync(proposal);
+            Dictionary<string, string> sources = await fx.Db.Proposals.ReadGrantSourcesAsync(EmployeeFixture.TenantA, "emp_1", new[] { "aui_used", "aui_never" });
+            AssertEqual("aui_used=" + proposal.Id, String.Join(",", sources.Select(pair => pair.Key + "=" + pair.Value)));
+            AssertEqual(0, (await fx.Db.Proposals.ReadGrantSourcesAsync(EmployeeFixture.TenantB, "emp_1", new[] { "aui_used" })).Count, "another tenant");
         }
 
         private static async Task ReadsAsync(EmployeeFixture fx)

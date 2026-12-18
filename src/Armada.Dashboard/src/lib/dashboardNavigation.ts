@@ -8,6 +8,8 @@ export const dashboardHubs = [
     tabs: [
       { key: 'chart', label: 'Org Chart' },
       { key: 'employees', label: 'Employees' },
+      { key: 'directory', label: 'Directory' },
+      { key: 'templates', label: 'Templates' },
     ],
   },
   {
@@ -137,6 +139,7 @@ export const dashboardCollections: Record<string, { label: string; to: string }>
   conversations: { label: 'Executives', to: '/executives' },
   lineages: { label: 'Lineages', to: '/activity?source=lineages' },
   employees: { label: 'Employees', to: '/organization?tab=employees' },
+  'employee-templates': { label: 'Templates', to: '/organization?tab=templates' },
   pipelines: { label: 'Pipelines', to: '/configuration?tab=pipelines' },
   'prompt-templates': { label: 'Prompt Templates', to: '/configuration?tab=prompts' },
   playbooks: { label: 'Playbooks', to: '/configuration?tab=playbooks' },
@@ -214,6 +217,7 @@ export const dashboardBreadcrumbRoutes = [
   "/model-profiles/:id",
   "/configuration",
   "/employees/:id",
+  "/employee-templates/:id",
   "/executives",
   "/executives/new",
   "/executives/:executiveId",

@@ -43,6 +43,7 @@ function renderPage(entry: Entry) {
         <Route path="/dispatch" element={<Probe />} />
         <Route path="/executives" element={<Probe />} />
         <Route path="/conversations/:id" element={<Probe />} />
+        <Route path="/vessels/:id" element={<Probe />} />
         <Route path="/organization" element={<Probe />} />
         <Route path="/employees/:id" element={<Probe />} />
         <Route path="/personas" element={<LegacyPageRedirect to="/organization?tab=employees" />} />
@@ -61,6 +62,11 @@ describe('redirects kept in 2.x', () => {
   it('/planning/:id opens the conversation the session became, keeping other query parameters', () => {
     expect(renderAt('/planning/psn_42')).toBe('/conversations/psn_42');
     expect(renderAt('/planning/psn_7?from=workspace')).toBe('/conversations/psn_7?from=workspace');
+  });
+
+  it('/planning that names a vessel lands on the conversations on that vessel', () => {
+    expect(renderAt('/planning?vesselId=vsl_9')).toBe('/vessels/vsl_9#conversations');
+    expect(renderAt('/planning?vessel=vsl_9&from=push')).toBe('/vessels/vsl_9?from=push#conversations');
   });
 
   it('/personas lands on the employee list', () => {

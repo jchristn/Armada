@@ -161,6 +161,14 @@
     },
     {
       "kind": "route",
+      "key": "/employee-templates/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/employees/:id",
       "status": "implemented",
       "surface": "command:armada.employee.open",
@@ -881,11 +889,27 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:directory",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Directory"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:employees",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Employees"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:templates",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Templates"
     },
     {
       "kind": "tab",
@@ -6430,14 +6454,6 @@
       "surface": "command:armada.connect",
       "milestone": "V6",
       "notes": "TUI-only route: TUI-only route"
-    },
-    {
-      "kind": "tui",
-      "key": "tab:OrganizationHub:directory",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "TUI-only tab: Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"
     },
     {
       "kind": "harbor",

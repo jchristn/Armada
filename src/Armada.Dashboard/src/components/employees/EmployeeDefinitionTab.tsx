@@ -5,6 +5,7 @@ import { definitionFields } from '../../lib/employees';
 import type { PrioritySummaryNames } from '../../lib/employeePriorities';
 import DutyBadges from './DutyBadges';
 import EmployeePromptCard from './EmployeePromptCard';
+import EmployeeSkillsPanel from './EmployeeSkillsPanel';
 
 /** What each field of a definition means, by its English name. */
 const FIELD_TIPS: Record<string, string> = {
@@ -16,8 +17,8 @@ const FIELD_TIPS: Record<string, string> = {
   'When all priorities are unavailable': 'Wait keeps the mission Pending until a listed captain is free. Use any eligible captain falls back to normal employee and tier routing.',
 };
 
-/** The definition that a revision keeps: duties, instructions, routing and stage time. */
-export default function EmployeeDefinitionTab({ employee, names }: { employee: Employee; names: PrioritySummaryNames }) {
+/** The definition that a revision keeps: duties, instructions, skills, routing and stage time. */
+export default function EmployeeDefinitionTab({ employee, names, canChange = false }: { employee: Employee; names: PrioritySummaryNames; canChange?: boolean }) {
   const { t } = useLocale();
   return (
     <>
@@ -33,6 +34,7 @@ export default function EmployeeDefinitionTab({ employee, names }: { employee: E
         ))}
       </div>
       <EmployeePromptCard templateName={employee.promptTemplateName} />
+      <EmployeeSkillsPanel employeeId={employee.id} canChange={canChange} />
     </>
   );
 }

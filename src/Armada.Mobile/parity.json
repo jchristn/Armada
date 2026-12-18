@@ -177,6 +177,14 @@
     },
     {
       "kind": "route",
+      "key": "/employee-templates/:id",
+      "status": "planned",
+      "mobile": "src/app/(app)/(work)/employee-templates/[id].tsx",
+      "workstream": "AG-3.24",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/employees/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/employees/[id].tsx",
@@ -953,11 +961,27 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:directory",
+      "status": "planned",
+      "mobile": "/organization?tab=directory",
+      "workstream": "AG-1.30",
+      "notes": "Directory"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:employees",
       "status": "implemented",
       "mobile": "src/screens/organization/EmployeesTab.tsx",
       "workstream": "AG-1.30",
       "notes": "list with duty and status filters, create, edit, duplicate, retire"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:templates",
+      "status": "planned",
+      "mobile": "/organization?tab=templates",
+      "workstream": "AG-1.30",
+      "notes": "Templates"
     },
     {
       "kind": "tab",

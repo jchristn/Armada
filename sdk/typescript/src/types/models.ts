@@ -4980,6 +4980,10 @@ export interface AuthorityItem {
   stoppedNoticeUtc: string | null;
   state: AuthorityItemState;
   createdUtc: string;
+  /** The proposal whose "approve and allow from now on" created it; filled on a list read. */
+  fromProposalId?: string | null;
+  /** When an act of the employee last went ahead on it; null when none has. Filled on a list read. */
+  lastUsedUtc?: string | null;
 }
 
 export interface AuthorityItemQuery extends PageParams {

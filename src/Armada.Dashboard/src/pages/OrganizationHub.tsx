@@ -5,14 +5,18 @@ import { useLocale } from '../context/LocaleContext';
 
 const OrgChart = lazy(() => import('./OrgChart'));
 const Employees = lazy(() => import('./Employees'));
+const Directory = lazy(() => import('./Directory'));
+const EmployeeTemplates = lazy(() => import('./EmployeeTemplates'));
 
-/** Organization hub: who works here and who reports to whom. An employee opens at /employees/:id. */
+/** Organization hub: who works here, who reports to whom, how to find them and what to hire from. An employee opens at /employees/:id. */
 export default function OrganizationHub() {
   const { t } = useLocale();
   const panel = (node: ReactNode) => <Suspense fallback={<LoadingIndicator label={t('Loading...')} />}>{node}</Suspense>;
   const tabs: TabDef[] = [
-    { key: 'chart', label: 'Org Chart', tooltip: 'Who reports to whom, as a tree you can open and close.', render: () => panel(<OrgChart />) },
+    { key: 'chart', label: 'Org Chart', tooltip: 'Who reports to whom, how each employee is doing, and Move To.', render: () => panel(<OrgChart />) },
     { key: 'employees', label: 'Employees', tooltip: 'Everyone who can be given work, with duties, manager and status. Create and edit them here.', render: () => panel(<Employees />) },
+    { key: 'directory', label: 'Directory', tooltip: 'Find who can do a kind of work, and how to reach it.', render: () => panel(<Directory />) },
+    { key: 'templates', label: 'Templates', tooltip: 'Job descriptions to hire from, with the library of roles that ships with Armada.', render: () => panel(<EmployeeTemplates />) },
   ];
   return <Tabs tabs={tabs} defaultTabKey="chart" ariaLabel="Organization sections" />;
 }

@@ -127,6 +127,29 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<Dictionary<string, DateTime>> ReadLastUsesAsync(string tenantId, string employeeId, IReadOnlyCollection<string> itemIds, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(employeeId)) throw new ArgumentNullException(nameof(employeeId));
+            ArgumentNullException.ThrowIfNull(itemIds);
+            Dictionary<string, DateTime> uses = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+            List<string> ids = itemIds.Where(id => !String.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToList();
+            if (ids.Count == 0) return uses;
+            string names = String.Join(", ", ids.Select((id, index) => "@item_" + index));
+            // An act that waited for an approval or was refused did not use the item.
+            List<KeyValuePair<string, DateTime?>> rows = await _Sql.QueryAsync("SELECT authority_item_id, MAX(created_utc) AS last_used FROM " + AgentAuditSchema.Table
+                + " WHERE tenant_id = @tenant_id AND employee_id = @employee_id AND decision = 'Allowed' AND result <> 'NotPerformed' AND authority_item_id IN (" + names + ") GROUP BY authority_item_id;", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant_id", tenantId);
+                _Sql.Add(cmd, "@employee_id", employeeId);
+                for (int i = 0; i < ids.Count; i++) _Sql.Add(cmd, "@item_" + i, ids[i]);
+            }, reader => new KeyValuePair<string, DateTime?>(BlackBoxSqlDialect.ReadString(reader["authority_item_id"]) ?? String.Empty, _Sql.ReadDate(reader["last_used"])), token).ConfigureAwait(false);
+            foreach (KeyValuePair<string, DateTime?> row in rows)
+                if (row.Value.HasValue) uses[row.Key] = row.Value.Value;
+            return uses;
+        }
+
+        /// <inheritdoc />
         public async Task<int> DeleteBeforeAsync(DateTime cutoffUtc, int limit, CancellationToken token = default)
         {
             int deleted = 0;

@@ -26,6 +26,9 @@ namespace Armada.Core.Database.Interfaces
         /// <summary>The acts of one run that were not reads and were begun, oldest first. Give a turn, or a mission.</summary>
         Task<List<AgentAct>> EnumerateMadeByRunAsync(string? turnId, string? missionId, int limit, CancellationToken token = default);
 
+        /// <summary>For each authority item named, when an act of the employee last went ahead on it. Items never used are left out.</summary>
+        Task<Dictionary<string, DateTime>> ReadLastUsesAsync(string tenantId, string employeeId, IReadOnlyCollection<string> itemIds, CancellationToken token = default);
+
         /// <summary>Delete acts older than a time, at most <paramref name="limit"/> of them. Returns the number deleted.</summary>
         Task<int> DeleteBeforeAsync(DateTime cutoffUtc, int limit, CancellationToken token = default);
     }

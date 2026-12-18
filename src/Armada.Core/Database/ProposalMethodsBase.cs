@@ -244,6 +244,26 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<Dictionary<string, string>> ReadGrantSourcesAsync(string tenantId, string employeeId, IReadOnlyCollection<string> itemIds, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(employeeId)) throw new ArgumentNullException(nameof(employeeId));
+            ArgumentNullException.ThrowIfNull(itemIds);
+            Dictionary<string, string> sources = new Dictionary<string, string>(StringComparer.Ordinal);
+            List<string> ids = itemIds.Where(id => !String.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToList();
+            if (ids.Count == 0) return sources;
+            string names = String.Join(", ", ids.Select((id, index) => "@item_" + index));
+            List<KeyValuePair<string, string>> rows = await _Sql.QueryAsync("SELECT granted_item_id, id FROM proposals WHERE tenant_id = @tenant_id AND employee_id = @employee_id AND granted_item_id IN (" + names + ");", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant_id", tenantId);
+                _Sql.Add(cmd, "@employee_id", employeeId);
+                for (int i = 0; i < ids.Count; i++) _Sql.Add(cmd, "@item_" + i, ids[i]);
+            }, reader => new KeyValuePair<string, string>(BlackBoxSqlDialect.ReadString(reader["granted_item_id"]) ?? String.Empty, BlackBoxSqlDialect.ReadString(reader["id"]) ?? String.Empty), token).ConfigureAwait(false);
+            foreach (KeyValuePair<string, string> row in rows) sources.TryAdd(row.Key, row.Value);
+            return sources;
+        }
+
+        /// <inheritdoc />
         public async Task<ProposalTally> CountAnswersAsync(string tenantId, string employeeId, string toolName, CancellationToken token = default)
         {
             const string count = "SELECT COUNT(*) FROM proposals WHERE tenant_id = @tenant_id AND employee_id = @employee_id AND tool_name = @tool_name AND decided_by_user_id IS NOT NULL AND status ";

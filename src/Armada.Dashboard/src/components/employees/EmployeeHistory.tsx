@@ -10,6 +10,7 @@ import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import { ErrorState } from '../shared/StateBlocks';
 import StatusBadge from '../shared/StatusBadge';
 import EmployeeRevisionDialog from './EmployeeRevisionDialog';
+import EmployeeTrials from './EmployeeTrials';
 import RollbackEmployeeDialog from './RollbackEmployeeDialog';
 import { REVISION_ORIGIN_TEXT, REVISION_STATE_TEXT } from './revisionText';
 
@@ -21,7 +22,7 @@ interface EmployeeHistoryProps {
   onChanged: () => void;
 }
 
-/** The revisions of an employee's definition, newest first: what changed, who changed it and why. */
+/** The revisions of an employee's definition, newest first: what changed, who changed it and why; and below them the trials. */
 export default function EmployeeHistory({ employee, names, canChange, onChanged }: EmployeeHistoryProps) {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const { pushToast } = useNotifications();
@@ -98,6 +99,7 @@ export default function EmployeeHistory({ employee, names, canChange, onChanged 
         pagination={{ pageNumber, pageSize, totalPages, totalRecords: total, onPageChange: setPageNumber, onPageSizeChange: (size) => { setPageSize(size); setPageNumber(1); } }} />
       <EmployeeRevisionDialog shown={shown} names={names} onClose={() => setShown(null)} onRollBack={shown && mayRollBack(shown.revision) ? () => setRollback(shown.revision) : undefined} />
       <RollbackEmployeeDialog employee={employee} revision={rollback} onClose={() => setRollback(null)} onConfirm={handleRollback} />
+      <EmployeeTrials employee={employee} canChange={canChange} />
     </>
   );
 }

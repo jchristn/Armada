@@ -12,6 +12,7 @@ import CopyButton from '../shared/CopyButton';
 import ApprovalChoices from './ApprovalChoices';
 import ApprovalFacts, { type ApprovalFact } from './ApprovalFacts';
 import ApprovalFrame from './ApprovalFrame';
+import OrganizationRequestDetails from './OrganizationRequestDetails';
 
 interface ProposalApprovalProps {
   proposalId: string;
@@ -112,6 +113,7 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
     >
       {summary && <p id={summaryId} className="ask-confirm-summary">{summary}</p>}
       <ApprovalFacts facts={facts} />
+      {pending && shown && <OrganizationRequestDetails proposal={shown} canAnswer={canAnswer} onApproved={(decided) => { onDecided?.(decided); void read(); }} />}
       {shown?.diffText && (
         <details className="ask-confirm-details">
           <summary>{t('What would change')} (+{shown.linesAdded ?? 0} -{shown.linesRemoved ?? 0})</summary>

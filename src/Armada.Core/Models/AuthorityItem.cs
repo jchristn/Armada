@@ -120,5 +120,17 @@ namespace Armada.Core.Models
         /// When it was granted (UTC).
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// The proposal whose "approve and allow from now on" created the item, or null. Filled when a page of an
+        /// employee's authority is read; not stored on the item.
+        /// </summary>
+        public string? FromProposalId { get; set; } = null;
+
+        /// <summary>
+        /// When an act of the employee last went ahead on the item (UTC), or null when none has. Filled when a page of an
+        /// employee's authority is read; not stored on the item.
+        /// </summary>
+        public DateTime? LastUsedUtc { get; set; } = null;
     }
 }

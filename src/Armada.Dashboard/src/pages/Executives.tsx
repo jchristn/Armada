@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ApiError, apiErrorMessage, enumerateExecutives, getExecutive } from 'armada-ai-client';
+import { ApiError, apiErrorMessage, enumerateExecutives, getEmployee, getExecutive } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Employee } from 'armada-ai-client/types/models';
 import ExecutiveDesk from '../components/executives/ExecutiveDesk';
@@ -78,10 +78,13 @@ export default function Executives() {
     if (!unlisted || !executiveId) return undefined;
     let active = true;
     getExecutive(executiveId).then((found) => { if (active) setOther(found); }).catch((err: unknown) => {
-      if (active && err instanceof ApiError && (err.status === 404 || err.status === 403)) setMissing(true);
+      if (!active || !(err instanceof ApiError && (err.status === 404 || err.status === 403))) return;
+      // A conversation can be with any employee (Talk on its page), which has no office of its own.
+      if (conversationId) getEmployee(executiveId).then((found) => { if (active) setOther(found); }).catch(() => { if (active) setMissing(true); });
+      else setMissing(true);
     });
     return () => { active = false; };
-  }, [unlisted, executiveId]);
+  }, [unlisted, executiveId, conversationId]);
 
   const requested = new URLSearchParams(location.search).get('tab');
   const tab: ExecutiveTab = conversationId ? 'conversations' : TABS.find((entry) => entry.key === requested)?.key ?? 'conversations';

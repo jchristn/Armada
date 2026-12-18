@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Employee, EmployeeRevision, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import {
   ApiError, enumerateEmployeeRevisions, enumerateEmployees, getEmployee, getEmployeeDuties, getEmployeeRevision, getOrganizationTree,
-  getPromptTemplate, listCaptains, listPromptTemplates, retireEmployee, rollbackEmployee, updateEmployee,
+  getOrganizationAdvice, getPromptTemplate, listCaptains, listPromptTemplates, retireEmployee, rollbackEmployee, updateEmployee,
 } from 'armada-ai-client';
 import Configuration from './Configuration';
 import EmployeeDetail from './EmployeeDetail';
@@ -19,7 +19,8 @@ vi.mock('armada-ai-client', async (importOriginal) => {
     ...actual,
     enumerateEmployees: vi.fn(), getEmployee: vi.fn(), getEmployeeDuties: vi.fn(), getOrganizationTree: vi.fn(), enumerateEmployeeRevisions: vi.fn(),
     getEmployeeRevision: vi.fn(), rollbackEmployee: vi.fn(), retireEmployee: vi.fn(), updateEmployee: vi.fn(), getPromptTemplate: vi.fn(),
-    listCaptains: vi.fn(), listPromptTemplates: vi.fn(),
+    listCaptains: vi.fn(), listPromptTemplates: vi.fn(), getOrganizationAdvice: vi.fn(), listUsers: vi.fn(async () => ({ objects: [], totalRecords: 0 })),
+    getEmployeeSkills: vi.fn(async () => ({ employeeId: 'emp_ann', attached: [], reaching: [] })), enumerateTrials: vi.fn(async () => ({ objects: [], totalRecords: 0 })),
   };
 });
 
@@ -27,6 +28,7 @@ const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),
   locale: 'en',
   formatDateTime: (v: string | null | undefined) => v ?? '',
+  formatDate: (v: string | null | undefined) => (v ?? '').slice(0, 10),
   formatRelativeTime: (v: string | null | undefined) => v ?? '',
 };
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
@@ -83,6 +85,7 @@ beforeEach(() => {
   localStorage.clear();
   vi.resetAllMocks();
   vi.mocked(getOrganizationTree).mockResolvedValue(page(trees));
+  vi.mocked(getOrganizationAdvice).mockResolvedValue(page([]));
   vi.mocked(enumerateEmployees).mockImplementation(async (query) => page([lead, ann, bob, solo].filter((e) => !query?.parentEmployeeId || e.parentEmployeeId === query.parentEmployeeId)));
   vi.mocked(getEmployee).mockImplementation(async (id: string) => [lead, ann, bob, solo].find((e) => e.id === id) as Employee);
   vi.mocked(getEmployeeDuties).mockResolvedValue({ employeeId: 'emp_ann', duties: [{ duty: 'Build', outputContract: 'Result', requiredSections: [], tools: [], verifies: false, runsAs: 'Mission' }] } as never);
@@ -98,7 +101,7 @@ describe('Org Chart', () => {
   it('is the first tab, and shows everyone below their manager with duties and status', async () => {
     renderAt('/organization');
     expect(await screen.findByRole('tree', { name: 'Org Chart' })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Org Chart', 'Employees']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Org Chart', 'Employees', 'Directory', 'Templates']);
     expect(rows()).toEqual(['Lead', 'Ann', 'Bob', 'Solo']);
     expect(screen.getAllByRole('treeitem')[2]).toHaveAttribute('aria-level', '2');
     expect(screen.getAllByRole('treeitem')[2]).toHaveTextContent('Frozen');
@@ -160,7 +163,7 @@ describe('Employee page', () => {
   it('shows the manager and what each duty asks for', async () => {
     renderAt('/employees/emp_ann');
     expect(await screen.findByRole('link', { name: 'Lead' })).toHaveAttribute('href', '/employees/emp_lead');
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Definition', 'Permissions', 'Activity', 'History']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Definition', 'Permissions', 'Activity', 'History', 'Agent Card']);
     expect(await screen.findByText('Changes the code and submits a result.')).toBeInTheDocument();
   });
 

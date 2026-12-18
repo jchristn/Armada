@@ -9773,3 +9773,53 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
     .approval-facts > div, .lineage-timeline li { gap: 0.1rem; }
     .executive-bar-links { margin-left: 0; }
 }
+
+/* Org Chart as the working view (AG-3.24): health, advice, provenance, Move To, the boxes and the manifest dialogs. */
+.org-view-switch { margin-bottom: 0; }
+.org-view-switch .segmented-option { background: none; border-top: none; border-bottom: none; border-left: none; font: inherit; font-size: 0.85rem; }
+.org-view-switch .segmented-option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.org-chart-keys { margin: 0 0 0.4rem; font-size: 0.78rem; }
+.org-node-health { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.org-health-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.org-health-dot.is-healthy { background: var(--green); }
+.org-health-dot.is-attention { background: var(--yellow); }
+.org-advice-marker { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.74rem; border: 1px solid color-mix(in srgb, var(--yellow) 55%, var(--border)); color: var(--text); background: color-mix(in srgb, var(--yellow) 12%, transparent); }
+.org-advice-marker > span[aria-hidden] { font-weight: 700; color: var(--yellow); }
+.org-chart-focus { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.6rem; padding: 0.5rem 0.6rem; border-top: 1px solid var(--border); font-size: 0.85rem; }
+.org-boxes, .org-box-reports { list-style: none; margin: 0; padding: 0; }
+.org-boxes { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
+.org-box-reports { display: flex; flex-wrap: wrap; gap: 0.9rem; padding-top: 0.9rem; margin-top: 0.9rem; border-top: 2px solid var(--border); padding-inline-start: 0.9rem; }
+.org-box-branch { display: flex; flex-direction: column; min-width: 0; }
+.org-box { position: relative; display: flex; flex-direction: column; gap: 0.3rem; min-width: 190px; max-width: 280px; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); cursor: grab; }
+.org-box:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.org-box.is-dragged { opacity: 0.55; }
+.org-box.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.org-box-name { font-weight: 600; }
+.org-box-title { font-size: 0.8rem; }
+.org-box-move { align-self: flex-start; }
+/* Provenance shows on hover and on focus; it stays readable to a screen reader the whole time. */
+.org-box-provenance { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; font-size: 0.76rem; }
+.org-box:hover .org-box-provenance, .org-box:focus-within .org-box-provenance { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+.move-preview h4, .org-request h4 { margin: 0.75rem 0 0.35rem; font-size: 0.85rem; }
+.move-preview-lost { margin: 0; padding-inline-start: 1.2rem; }
+.manifest-text { white-space: pre; overflow: auto; max-height: 420px; margin: 0; font-size: 0.78rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; }
+.manifest-notes, .manifest-checklist { margin: 0.3rem 0 0.6rem; padding-inline-start: 1.2rem; }
+.manifest-steps { margin: 0.3rem 0; padding-inline-start: 1.4rem; display: grid; gap: 0.4rem; }
+.manifest-step.is-refused, .manifest-step.is-failed { color: var(--red); }
+.manifest-changes { margin: 0.2rem 0 0; padding-inline-start: 1rem; font-size: 0.8rem; overflow-wrap: anywhere; }
+.manifest-changes del { color: var(--text-dim); }
+.directory-search { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin-bottom: 0.75rem; }
+.directory-search .form-field { margin: 0; min-width: 160px; }
+.employee-skills, .vessel-conversations, .employee-trials { margin-top: 1rem; }
+.employee-skill-list { margin: 0 0 0.5rem; padding-inline-start: 1.1rem; }
+.employee-skill-choices { border: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+.agent-card-tab { display: grid; gap: 1rem; }
+.agent-card-skill { border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.75rem; margin: 0 0 0.6rem; }
+.agent-card-findings { margin: 0; padding-inline-start: 1.1rem; }
+.authority-use { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+.authority-pass-down { margin: 0; padding-inline-start: 1.1rem; }
+.org-request { margin: 0.5rem 0; }
+@media (max-width: 640px) {
+  .org-box { max-width: none; min-width: 0; width: 100%; }
+  .org-boxes, .org-box-reports { flex-direction: column; }
+}

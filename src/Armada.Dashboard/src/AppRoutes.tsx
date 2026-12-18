@@ -25,6 +25,7 @@ const EventDetail = lazy(() => import('./pages/EventDetail'));
 const DockDetail = lazy(() => import('./pages/DockDetail'));
 const MergeQueueDetail = lazy(() => import('./pages/MergeQueueDetail'));
 const EmployeeDetail = lazy(() => import('./pages/EmployeeDetail'));
+const EmployeeTemplateDetail = lazy(() => import('./pages/EmployeeTemplateDetail'));
 const PipelineDetail = lazy(() => import('./pages/PipelineDetail'));
 const PromptTemplateDetail = lazy(() => import('./pages/PromptTemplateDetail'));
 const PlaybookDetail = lazy(() => import('./pages/PlaybookDetail'));
@@ -76,6 +77,7 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
 
         <Route path="organization" element={<OrganizationHub />} />
         <Route path="employees/:id" element={<EmployeeDetail />} />
+        <Route path="employee-templates/:id" element={<EmployeeTemplateDetail />} />
         <Route path="executives/new" element={<ExecutiveCreate />} />
         {/* One component for the three addresses, so the page stays mounted while a new conversation gets its own. */}
         <Route path="executives" element={<Executives />} />
