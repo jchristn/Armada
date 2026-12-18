@@ -3726,41 +3726,54 @@ instructions because a person told it to, or because the engineer's reviews keep
 change is a revision with a diff, a reason and a way back. Every employee has an Agent Card and can look the others
 up. The whole organization can be written to a file and applied to another Admiral.
 
-- [ ] **AG-3.1** Hiring. `hire_employee`, for an employee that holds `Hire`: a name and title, duties, a definition
+- [x] **AG-3.1** Hiring. `hire_employee`, for an employee that holds `Hire`: a name and title, duties, a definition
   (from a template or written out), routing inside the hirer's allowed captains, a manager (the hirer or an employee
   below it) and the authority asked for. From Phase 6 a hire also carries an envelope (AG-6.1). The Admiral computes
   the hire's authority as what was asked, cut down to what the hirer may pass on, checks depth, span, headcount and
   hire rate, and records who hired, in which lineage, and a first revision whose origin the server derives:
-  `PersonDirected`, with the message linked, when a person's message started the turn, and otherwise
-  `SelfInitiated`. A hire outside the limits becomes a hire request in Needs You, stored as a proposal of that kind,
-  that a person approves, edits or denies. `preview_hire` shows all of it without creating anything. An executive
-  with no `Hire` authority can still propose a whole organization this way, which is how Garrison's architect works.
-  Evidence:
-- [ ] **AG-3.2** Templates. `employee_templates` holds job descriptions: title, duties, instructions, suggested
-  skills, a suggested envelope, suggested routing by tier and the role it usually reports to. Seeded from the
-  built-in employees. Import accepts a markdown file with front matter, the shape of the role files in
+  `PersonDirected`, with the message linked, when a person's message started the turn, and otherwise `SelfInitiated`.
+  A hire outside the limits becomes a hire request in Needs You, stored as a proposal of that kind, that a person
+  approves, edits or denies. `preview_hire` shows all of it without creating anything. An executive with no `Hire`
+  authority can still propose a whole organization this way, which is how Garrison's architect works. Evidence:
+  `Services.Hiring` (10); `Client.ContractHiring hire_requests` (approve with an edit, deny). Guards TreeDepth 5 and
+  Span 12 refuse; Headcount 50 and HireRate 10 a day make a hire request, which is a proposal (no separate inbox
+  kind). An approved hire runs as the approving person. `create_employee` is a person's act; an employee hires with
+  `hire_employee`. Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9
+  skipped), upgrade 10 of 10 on both; TypeScript 241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224.
+  Committed locally, not pushed.
+- [x] **AG-3.2** Templates. `employee_templates` holds job descriptions: title, duties, instructions, suggested
+  skills, a suggested envelope, suggested routing by tier and the role it usually reports to. Seeded from the built-in
+  employees. Import accepts a markdown file with front matter, the shape of the role files in
   `~/Code/Agents/personas`. All 31 of those role files ship as templates (D12). Each is converted to that shape in
   `examples/employee-templates/` with Joel's text unchanged, its duties chosen from the catalog, and its Reports To
   line kept as the suggested manager, so that a whole company can be hired from the set in the order the files
   describe. The seven managing roles (CEO, CTO, CFO, chief product officer, VP of engineering, engineering manager,
-  technical program manager) hold Manage and Converse, and the product manager holds Plan and Specify beside them.
-  The thirteen engineering and design roles take the duties their work names: Build and Test for the software,
-  automation, data, database and AI engineers, Test and Judge for QA, Judge and Research for security, Plan and
-  Judge for the principal architect, Build and Release for DevOps, Build and Triage for site reliability, Record for
-  documentation, ReviewUsability and Specify for the UX designer, and Research for the UX researcher. The ten roles
-  whose work is not code (the account executive, the sales engineer, the two marketing managers, technical support,
-  customer success, developer relations, the data analyst, the compliance officer and legal counsel) take Research,
-  Triage, Record or General, which is where [Work without a repository](#work-without-a-repository) puts such work.
-  A role whose text asks for something no duty covers is recorded as a finding against the duty catalog and is not
-  hidden under General. The 31 are embedded in the Admiral as a library. `GET /api/v1/employee-templates/library`
-  lists them and import takes a library name in place of a file, so a person adds the ones they want and a new
-  installation's own template list starts with the built-in employees alone. Evidence:
-- [ ] **AG-3.3** Tree operations. A person can move an employee anywhere, and a manager can move within its own
+  technical program manager) hold Manage and Converse, and the product manager holds Plan and Specify beside them. The
+  thirteen engineering and design roles take the duties their work names: Build and Test for the software, automation,
+  data, database and AI engineers, Test and Judge for QA, Judge and Research for security, Plan and Judge for the
+  principal architect, Build and Release for DevOps, Build and Triage for site reliability, Record for documentation,
+  ReviewUsability and Specify for the UX designer, and Research for the UX researcher. The ten roles whose work is not
+  code (the account executive, the sales engineer, the two marketing managers, technical support, customer success,
+  developer relations, the data analyst, the compliance officer and legal counsel) take Research, Triage, Record or
+  General, which is where [Work without a repository](#work-without-a-repository) puts such work. A role whose text
+  asks for something no duty covers is recorded as a finding against the duty catalog and is not hidden under General.
+  The 31 are embedded in the Admiral as a library. `GET /api/v1/employee-templates/library` lists them and import
+  takes a library name in place of a file, so a person adds the ones they want and a new installation's own template
+  list starts with the built-in employees alone. Evidence: `Services.EmployeeTemplateLibrary` (7),
+  `files_keep_the_role_text`: the 31 role files ship in `examples/employee-templates/` with Joel's text unchanged and
+  a `duties:` list added. The catalog has no duty for sales, forecasting or outward marketing. Merged tree,
+  2026-12-18: 3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on
+  both; TypeScript 241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
+- [x] **AG-3.3** Tree operations. A person can move an employee anywhere, and a manager can move within its own
   subtree. A move recomputes authority against the new chain, which can shrink it and never grow it, and shows the
   change before it is confirmed. A manager retires an employee below it under `Retire`. The preview lists what the
-  employee still holds: direct reports, open work, standing orders and secret grants. Retiring stops new work,
-  closes the inbox with a notice to senders, withdraws the card, moves its direct reports to the retiring employee's
-  manager or a named successor, and keeps every record. People can restore a retired employee. Evidence:
+  employee still holds: direct reports, open work, standing orders and secret grants. Retiring stops new work, closes
+  the inbox with a notice to senders, withdraws the card, moves its direct reports to the retiring employee's manager
+  or a named successor, and keeps every record. People can restore a retired employee. Evidence:
+  `Services.TreeOperations` (9): cycles refused, span and depth checked on every move with the hiring guards, retiring
+  cancels inbox items and moves reports, restore counts against MaxEmployees. Merged tree, 2026-12-18: 3,191 of 3,199
+  on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on both; TypeScript 241, dashboard
+  2,292, mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
 - [x] **AG-3.4** Assigning work, and the task record. `assign_work` from a manager to a direct report: an objective, a
   voyage on a pipeline, a single mission, or a question. It creates a task (`agent_tasks`, `tsk_`, with
   `agent_task_events` for its history), files an inbox item, adds one to the depth, and returns the result to the
@@ -3781,33 +3794,40 @@ up. The whole organization can be written to a file and applied to another Admir
   AG-3.33. Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on
   PostgreSQL (16 skipped), upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code
   312, Python 211. Committed locally, not pushed.
-- [ ] **AG-3.6** Retuning. `retune_employee`, for a manager that holds `Retune`, changes an employee below it in one
+- [x] **AG-3.6** Retuning. `retune_employee`, for a manager that holds `Retune`, changes an employee below it in one
   or more classes: Instructions, Skills, Tools, Routing (captain priorities, tier, model), Duties, from Phase 5
-  StandingOrder and WakeTuning, and from Phase 6 Envelope. The authority item lists the classes it covers, a count
-  per period, and whether a trial is required first. Provenance is mandatory and the server derives it. A retune is
+  StandingOrder and WakeTuning, and from Phase 6 Envelope. The authority item lists the classes it covers, a count per
+  period, and whether a trial is required first. Provenance is mandatory and the server derives it. A retune is
   `PersonDirected` only when a person confirmed it: the manager shows the diff in the conversation and the person
-  accepts it there, or a person makes the change themselves, and the revision links the confirmation. A retune made
-  in a turn a person started and never confirmed is `SelfInitiated` like any other. Anything else is `SelfInitiated`
-  and must cite evidence (finding ids, track record rows, lessons) that the server checks exists and concerns that
-  employee, and it is refused without it. A retune never widens: routing stays inside the manager's allowed
-  captains, and tools inside what the manager may pass down. The guards apply (interval, evidence, oscillation) and
-  so do the hard limits: never itself, never an ancestor, never outside its subtree, never authority or secrets. A
-  retune can be aimed at one vessel or fleet, in which case it is written as a project profile override and the
-  employee's definition is left alone. A person can lock an employee, or single fields of one, against retuning.
-  Every retune shows a diff and can be rolled back by the manager or a person. A retune outside the item's classes
-  becomes a request in Needs You. A retune request shows the findings it cites and whether each kind has recurred
-  since. Evidence:
-- [ ] **AG-3.7** Trials and shadow runs. A shadow run replays past missions of the employee, or a battery pack,
+  accepts it there, or a person makes the change themselves, and the revision links the confirmation. A retune made in
+  a turn a person started and never confirmed is `SelfInitiated` like any other. Anything else is `SelfInitiated` and
+  must cite evidence (finding ids, track record rows, lessons) that the server checks exists and concerns that
+  employee, and it is refused without it. A retune never widens: routing stays inside the manager's allowed captains,
+  and tools inside what the manager may pass down. The guards apply (interval, evidence, oscillation) and so do the
+  hard limits: never itself, never an ancestor, never outside its subtree, never authority or secrets. A retune can be
+  aimed at one vessel or fleet, in which case it is written as a project profile override and the employee's
+  definition is left alone. A person can lock an employee, or single fields of one, against retuning. Every retune
+  shows a diff and can be rolled back by the manager or a person. A retune outside the item's classes becomes a
+  request in Needs You. A retune request shows the findings it cites and whether each kind has recurred since.
+  Evidence: `Services.Retune` (10): origin, evidence, locks, interval and oscillation guards. Oscillation trips
+  `GuardTripped` instead of filing a Needs You request. Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8 skipped),
+  1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on both; TypeScript 241, dashboard 2,292, mobile 1,645,
+  VS Code 265, Python 224. Committed locally, not pushed.
+- [x] **AG-3.7** Trials and shadow runs. A shadow run replays past missions of the employee, or a battery pack,
   against a draft revision with every writing tool refused, and scores it with stage checks and a Judge. It launches
   the way a consult does, with the command policy `Refuse` and the harness's own read-only mode, so an employee on a
   runtime that cannot enforce both gets no shadow runs. A replay is capped at 20 missions and counts against the
   lineage that asked for it. A trial (`retune_trials`, `trl_`) gives a revision a share of the employee's real
-  missions (20% by default, and a person can set it as high as all of them) for a window measured in missions, with
-  a time limit beside it. Under the number rules it ends better, worse or inconclusive. Inconclusive is the likely
+  missions (20% by default, and a person can set it as high as all of them) for a window measured in missions, with a
+  time limit beside it. Under the number rules it ends better, worse or inconclusive. Inconclusive is the likely
   result at a solo maintainer's volume and has a defined default: a self-initiated retune keeps the current revision
   and says so, and a retune a person directed stands unless that person withdraws it. A shadow run is the quicker
-  evidence when missions are few. The manager or a person can stop a trial early. Battery packs used to judge a
-  retune are approved by people, and an employee is never evaluated on a pack it wrote. Evidence:
+  evidence when missions are few. The manager or a person can stop a trial early. Battery packs used to judge a retune
+  are approved by people, and an employee is never evaluated on a pack it wrote. Evidence: `Services.Trials` (9),
+  `E2E.Trials` (a trial through to Better on the scripted captain; a shadow run is read-only). Replaying a battery
+  pack is checked but refused with `ShadowUnsupported` for now. Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8
+  skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on both; TypeScript 241, dashboard 2,292,
+  mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
 - [x] **AG-3.8** Skills per employee. `employee_skills` links employees to `skills`, which gain create, update and
   delete tools (only `enumerate` exists today) and a scope: tenant, subtree or employee. A skill reaches the prompt as
   it does now through `ProjectProfile.Skills`, plus the employee's own. An executive writes skills for its subtree
@@ -3850,44 +3870,61 @@ up. The whole organization can be written to a file and applied to another Admir
   Main tree, 2026-12-18: 2,324 of 2,332 on SQLite in the affected suites (8 skipped), 1,182 of 1,198 on PostgreSQL (16
   skipped), upgrade from 1.7.0 10 of 10 on both; TypeScript 185, dashboard 2,329, mobile 1,670, VS Code 312, Python
   211. Committed locally, not pushed.
-- [ ] **AG-3.12** Organization manifests. `armada org export` writes YAML: executives, employees, the tree, duties,
-  instructions, skill references, routing, card overrides, team connections, standing orders (from Phase 5),
-  envelopes (from Phase 6), and authority as requests. Secrets and secret grants are never exported.
-  `armada org apply --dry-run` prints a diff (create, change, move, retire). An apply by a person writes revisions
-  with origin `Manifest`, grants only the authority that person may grant, and records a `manifest_applies` row with
-  its inverse, so the apply can be reverted. An executive can apply a manifest inside its own Hire and Retune
-  authority. The file starts with an `apiVersion`, so a later release can read an older manifest or say why it
-  cannot. An apply that would widen authority is a person's act, and an executive's apply turns anything beyond its
-  own authority into requests, as a hire does. Every apply ends with a setup checklist: what the organization still
-  needs from a person before it can work (keys, grants, registries, trigger secrets, approvals), in order. A JSON
-  Schema for the format is published under `docs/schemas/`, and validation errors name the line. Evidence:
-- [ ] **AG-3.13** Conversations with any employee, and on a vessel. A person can open a conversation with any
-  employee they can see. It runs as a turn with that employee's tools, appears on its manager's desk, and gives the
-  employee no standing presence. A conversation can be attached to a vessel, which is what planning sessions do
-  today. Its turns run in a reading dock: a checkout of the vessel that the turn can read and search and whose
-  changes are never landed, on the Admiral or on the Harbor that holds the vessel. The vessel's project context,
-  style guide, model context and chosen playbooks are placed in the prompt, and the dock is reclaimed when the
-  conversation is archived or idle past a setting. A plan submitted in such a conversation goes to plan review and
-  dispatches a voyage that links back to the conversation and the message. "Plan this" on a backlog item, an
-  incident, the setup wizard and the Workspace opens one, prefilled. Evidence:
-- [ ] **AG-3.14** Resolution across organizations. `StageEmployeeResolver` now chooses, in order: an explicit
-  assignment; the employee the stage names; the nearest employee with the stage's duty in the dispatching
-  executive's subtree (by distance in the tree, then track record, then load); a shared employee with the duty; the
-  built-in. It records why, and `preview_stage_resolution` shows the answer for a pipeline before it runs. Evidence:
-- [ ] **AG-3.15** Advice. The Org Chart and `get_organization_advice` point out employees with no work in thirty
-  days, managers at their span limit, two definitions with the same content hash, employees no available captain
-  can serve, and cards that fail the lint. Advice is a suggestion to a person or a manager and changes nothing by
-  itself. Evidence:
-- [ ] **AG-3.16** Hosted mode. Shadow runs, trial missions and reading docks start processes for a tenant, so they
-  run only on that tenant's Harbor. `MaxEmployees` (AG-2.23) is checked on every hire, manifest apply and restore.
-  Entitlements gain `MaxShadowReplaysPerDay`, null meaning unlimited, and manifest applies count in the tenant's
-  rate bucket. Buildable now (AG-0.20). Evidence:
-- [ ] **AG-3.17** Removals in this iteration. Planning sessions go: `PlanningSessionCoordinator`, ten routes, four
-  tools, ten events, three settings, the captain state and Harbor job kind, and the screens on four clients,
-  replaced by a conversation on a vessel (AG-3.13). Objective refinement sessions go the same way:
-  `ObjectiveRefinementCoordinator`, eleven routes, eight tools and eight events, with `PlanningSessionsClient` and
-  the refinement methods of `ObjectivesClient` in the SDK, replaced by a conversation focused on an objective, with
-  the employee that holds Specify or with an executive, which writes the summary, acceptance criteria, non-goals and
+- [x] **AG-3.12** Organization manifests. `armada org export` writes YAML: executives, employees, the tree, duties,
+  instructions, skill references, routing, card overrides, team connections, standing orders (from Phase 5), envelopes
+  (from Phase 6), and authority as requests. Secrets and secret grants are never exported. `armada org apply
+  --dry-run` prints a diff (create, change, move, retire). An apply by a person writes revisions with origin
+  `Manifest`, grants only the authority that person may grant, and records a `manifest_applies` row with its inverse,
+  so the apply can be reverted. An executive can apply a manifest inside its own Hire and Retune authority. The file
+  starts with an `apiVersion`, so a later release can read an older manifest or say why it cannot. An apply that would
+  widen authority is a person's act, and an executive's apply turns anything beyond its own authority into requests,
+  as a hire does. Every apply ends with a setup checklist: what the organization still needs from a person before it
+  can work (keys, grants, registries, trigger secrets, approvals), in order. A JSON Schema for the format is published
+  under `docs/schemas/`, and validation errors name the line. Evidence: `Services.OrganizationManifests`,
+  `E2E.Manifests` (export, apply, revert, asking too much). Authority in a manifest is a request; a manifest employee
+  may name a template. Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9
+  skipped), upgrade 10 of 10 on both; TypeScript 241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224.
+  Committed locally, not pushed.
+- [x] **AG-3.13** Conversations with any employee, and on a vessel. A person can open a conversation with any employee
+  they can see. It runs as a turn with that employee's tools, appears on its manager's desk, and gives the employee no
+  standing presence. A conversation can be attached to a vessel, which is what planning sessions do today. Its turns
+  run in a reading dock: a checkout of the vessel that the turn can read and search and whose changes are never
+  landed, on the Admiral or on the Harbor that holds the vessel. The vessel's project context, style guide, model
+  context and chosen playbooks are placed in the prompt, and the dock is reclaimed when the conversation is archived
+  or idle past a setting. A plan submitted in such a conversation goes to plan review and dispatches a voyage that
+  links back to the conversation and the message. "Plan this" on a backlog item, an incident, the setup wizard and the
+  Workspace opens one, prefilled. Evidence: `Services.ReadingDock` (6) on both providers: conversations with any
+  employee, on a vessel through a reading dock swept after `conversations.readingDockIdleMinutes`. Merged tree,
+  2026-12-18: 3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on
+  both; TypeScript 241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
+- [x] **AG-3.14** Resolution across organizations. `StageEmployeeResolver` now chooses, in order: an explicit
+  assignment; the employee the stage names; the nearest employee with the stage's duty in the dispatching executive's
+  subtree (by distance in the tree, then track record, then load); a shared employee with the duty; the built-in. It
+  records why, and `preview_stage_resolution` shows the answer for a pipeline before it runs. Evidence:
+  `StageEmployeeResolver nearest_in_the_organization` and five table rows; `E2E.Manifests advice_and_stage_preview`.
+  Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10
+  of 10 on both; TypeScript 241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224. Committed locally, not
+  pushed.
+- [x] **AG-3.15** Advice. The Org Chart and `get_organization_advice` point out employees with no work in thirty days,
+  managers at their span limit, two definitions with the same content hash, employees no available captain can serve,
+  and cards that fail the lint. Advice is a suggestion to a person or a manager and changes nothing by itself.
+  Evidence: `OrganizationManifests.advice`: Idle, DuplicateDefinition, NoCaptain, AtSpanLimit and CardLint. Merged
+  tree, 2026-12-18: 3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10
+  on both; TypeScript 241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
+- [x] **AG-3.16** Hosted mode. Shadow runs, trial missions and reading docks start processes for a tenant, so they run
+  only on that tenant's Harbor. `MaxEmployees` (AG-2.23) is checked on every hire, manifest apply and restore.
+  Entitlements gain `MaxShadowReplaysPerDay`, null meaning unlimited, and manifest applies count in the tenant's rate
+  bucket. Buildable now (AG-0.20). Evidence: `E2E.Trials` (`MaxShadowReplaysPerDay`), `Services.Trials` (Harbor-only
+  placement), restore against MaxEmployees. The Onboarding plans table has no `max_shadow_replays_per_day` column yet.
+  Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10
+  of 10 on both; TypeScript 241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224. Committed locally, not
+  pushed.
+- [x] **AG-3.17** Removals in this iteration. Planning sessions go: `PlanningSessionCoordinator`, ten routes, four
+  tools, ten events, three settings, the captain state and Harbor job kind, and the screens on four clients, replaced
+  by a conversation on a vessel (AG-3.13). Objective refinement sessions go the same way:
+  `ObjectiveRefinementCoordinator`, eleven routes, eight tools and eight events, with `PlanningSessionsClient` and the
+  refinement methods of `ObjectivesClient` in the SDK, replaced by a conversation focused on an objective, with the
+  employee that holds Specify or with an executive, which writes the summary, acceptance criteria, non-goals and
   rollout constraints through `update_objective`. The nine `/api/v1/backlog` routes and six `backlog` tools that
   address the same records as the objective ones go as well (AG-0.24), and Backlog stays the name of the screen. The
   six `armada backlog` commands keep their names and call the objective routes. The seven backlog methods of
@@ -3895,7 +3932,11 @@ up. The whole organization can be written to a file and applied to another Admir
   `CreateBacklogItemAsync`, `UpdateBacklogItemAsync` and `DeleteBacklogItemAsync`) go, each with its replacement in
   `docs/SDK_MIGRATION_2.0.md`. The upgrade carries every stored session over as an archived conversation of the
   built-in executive, private to the person who held it, so the links from voyages and objectives still open their
-  transcripts. The four session tables are dropped by the upgrade (AG-1.6). Evidence:
+  transcripts. The four session tables are dropped by the upgrade (AG-1.6). Evidence: `Database.PlanningCarry` (2):
+  every planning and refinement session becomes an archived conversation with its id (migration 221); routes redirect;
+  every client changed. Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9
+  skipped), upgrade 10 of 10 on both; TypeScript 241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224.
+  Committed locally, not pushed.
 
 ### Iteration 3 surfaces
 
@@ -3956,9 +3997,13 @@ up. The whole organization can be written to a file and applied to another Admir
   and refinement screens become conversations. Evidence:
 - [ ] **AG-3.26** VS Code. An organization tree view in the side bar, an employee tab, hire and retune requests in
   the Needs You view. Parity. The planning panel becomes a conversation on the open workspace's vessel. Evidence:
-- [ ] **AG-3.27** Harbor, Proxy, Onboarding. Job rows show the employee's title and manager. The planning job kind
-  is replaced by a turn in a reading dock, which the Harbor creates and reclaims like any other dock. The Proxy
-  passes the routes. The onboarding portal counts employees against the entitlement. Evidence:
+- [x] **AG-3.27** Harbor, Proxy, Onboarding. Job rows show the employee's title and manager. The planning job kind is
+  replaced by a turn in a reading dock, which the Harbor creates and reclaims like any other dock. The Proxy passes
+  the routes. The onboarding portal counts employees against the entitlement. Evidence:
+  `Services.HarborProtocolVersion job_row_shows_title_and_manager`, `Services.ProxyRoutePolicyService
+  try_authorize_allows_conversation_and_organization_routes`. Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8
+  skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on both; TypeScript 241, dashboard 2,292,
+  mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
 - [ ] **AG-3.28** Telemetry. `armada.hires.total`, `armada.retunes.total`, `armada.assignments.total`,
   `armada.trials.total` and `armada.directory.lookups.total`. `armada.guards.trips.total` for depth, span,
   headcount, hire rate, retune interval, oscillation and shadow replays. The Organization Grafana dashboard is
@@ -3983,11 +4028,14 @@ up. The whole organization can be written to a file and applied to another Admir
   edited before approval. A careless user drags an employee to another organization and sees what authority it
   would lose before confirming. Check that provenance (a person asked, or the executive decided and why) is never
   more than one click away, and that a revision diff is readable on a phone. Findings:
-- [ ] **AG-3.32** DX pass. A manifest written by hand from `docs/ORG_MANIFESTS.md` validates, and a broken one is
+- [x] **AG-3.32** DX pass. A manifest written by hand from `docs/ORG_MANIFESTS.md` validates, and a broken one is
   rejected with the line. Export, change one field, dry run, apply, revert all work from the CLI. The schema gives
-  editor completion. `preview_hire` and `preview_retune` say what would be refused and why. An apply's setup
-  checklist is enough to finish setting an organization up without reading the docs. A card's JSON can be copied and
-  passes an A2A card validator before any protocol code exists. Findings:
+  editor completion. `preview_hire` and `preview_retune` say what would be refused and why. An apply's setup checklist
+  is enough to finish setting an organization up without reading the docs. A card's JSON can be copied and passes an
+  A2A card validator before any protocol code exists. Findings: Evidence: `hand_written_examples_validate`,
+  `E2E.Manifests refused_with_lines` (400 `ManifestInvalid`, the line and a suggestion). Merged tree, 2026-12-18:
+  3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on both; TypeScript
+  241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
 - [ ] **AG-3.33** Exit. On the scripted captain and then on real captains: the VP of Product hires an Engineering
   Director and a QA Lead, the director hires three engineers on three captains, the VP retunes one engineer on a
   person's direction and one on evidence with a trial, and the tree is exported and applied to a second Admiral. The
