@@ -383,14 +383,15 @@ describe('Evaluation detail', () => {
   });
 
   it('retries after a transient refresh failure and retains the last results', async () => {
-    // The next answer waits until the error has been seen: a fast refresh would otherwise clear it first.
+    // The retry is held open: the error has to stay on screen while it runs, and only its success clears it.
     let recover: () => void = () => undefined;
     const recovered = new Promise<void>((resolve) => { recover = resolve; });
     vi.mocked(getModelProbeRun).mockResolvedValueOnce(FULL)
       .mockRejectedValueOnce(new Error('Temporary connection error'))
       .mockImplementation(async () => { await recovered; return { ...FULL, passedCount: 9 }; });
     renderDetail();
-    await screen.findByText('Temporary connection error');
+    await waitFor(() => expect(getModelProbeRun).toHaveBeenCalledTimes(3));
+    expect(screen.getByText('Temporary connection error')).toBeInTheDocument();
     expect(screen.getByTestId('model-evaluation-report')).toBeInTheDocument();
     recover();
     await waitFor(() => expect(screen.getByTestId('evaluation-summary')).toHaveTextContent('9 passed'));
