@@ -172,6 +172,7 @@ describe('ops detail pages and documents', () => {
     assert.ok(html.includes('value="&quot;x&quot;"'));
     assert.ok(html.includes('<option value="b" selected>B</option>'));
     assert.ok(html.includes('aria-required="true"'));
+    assert.match(renderFormHtml({ title: 'T', submitLabel: 'Go', fields: [{ key: 'a', label: 'A', type: 'text', hint: 'Why' }] }, 'n'), /aria-describedby="f_a_hint"[\s\S]*id="f_a_hint">Why</, 'a hint is read with its field');
   });
 
   it('shows attempts, failure kinds, repairs and tier-ups from the attempt history', () => {

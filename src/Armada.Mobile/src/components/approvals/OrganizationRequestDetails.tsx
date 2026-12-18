@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { getHireRequest, previewRetune } from 'armada-ai-client';
+import { getEmployeeTemplate, getHireRequest, previewRetune } from 'armada-ai-client';
 import type { HireRequest, Proposal, RetunePreview } from 'armada-ai-client/types/models';
 import { permissionName } from '@dashboard/lib/approvals';
-import { changeSide, DESKTOP_EDIT_PATH, hireOf, orderedChanges, organizationRequestKind, retuneOf } from '../../approvals/organizationRequests';
+import { DESKTOP_EDIT_PATH, hireOf, orderedChanges, organizationRequestKind, retuneOf } from '../../approvals/organizationRequests';
 import { useNames } from '../../approvals/names';
 import { useAuth } from '../../auth/AuthContext';
 import { useLocale } from '../../i18n/LocaleContext';
 import { dutyNames } from '../../lib/duties';
+import { useLoad } from '../../resource/useLoad';
+import { fieldText } from '../../screens/organization/definitionDiff';
+import { ChangedText } from '../resource/ChangedText';
 import { dashboardUrlFor } from '../../navigation/dashboardUrl';
 import { spacing } from '../../theme/typography';
 import { AppText } from '../ui/AppText';
@@ -34,6 +37,8 @@ function HireDetails({ proposal }: { proposal: Proposal }) {
     return () => { active = false; };
   }, [proposal.id]);
   const names = useNames([hire?.parentEmployeeId]);
+  const templateId = hire?.templateId ?? '';
+  const template = useLoad(() => getEmployeeTemplate(templateId), [templateId], { enabled: !!templateId });
   if (!hire) return null;
   const manager = hire.parentEmployeeId ? names[hire.parentEmployeeId] ?? hire.parentEmployeeId : t('The employee that asks');
   return (
@@ -41,7 +46,7 @@ function HireDetails({ proposal }: { proposal: Proposal }) {
       <Line label={t('Who would be hired')} text={[hire.name, hire.title].filter(Boolean).join(', ')} />
       <Line label={t('Reports to')} text={manager} />
       <Line label={t('Duties')} text={hire.duties?.length ? dutyNames(hire.duties, t) : null} />
-      <Line label={t('From template')} text={hire.templateId} />
+      <Line label={t('From template')} text={template.data?.title ?? hire.templateId} />
       <Line label={t('Authority asked for')} text={(hire.authority ?? []).map((item) => permissionName(t, item.kind)).join(', ') || null} />
       {hire.instructions ? (
         <Disclosure title={t('Instructions')} testID={`hire-request-instructions-${proposal.id}`}>
@@ -82,11 +87,7 @@ function RetuneDetails({ proposal }: { proposal: Proposal }) {
             <View style={styles.block} testID={`retune-request-diff-${proposal.id}`}>
               <AppText variant="caption" muted>{t('What would change')}</AppText>
               {orderedChanges(preview.changes).map((change) => (
-                <View key={change.field} style={styles.change}>
-                  <AppText variant="label">{change.field}</AppText>
-                  <AppText variant="mono" color="danger" selectable>{`- ${changeSide(change.before)}`}</AppText>
-                  <AppText variant="mono" color="success" selectable>{`+ ${changeSide(change.after)}`}</AppText>
-                </View>
+                <ChangedText key={change.field} label={t(fieldText(change))} before={change.before} after={change.after} />
               ))}
             </View>
           ) : null}
@@ -138,5 +139,4 @@ export function OrganizationRequestDetails({ proposal }: { proposal: Proposal })
 
 const styles = StyleSheet.create({
   block: { gap: spacing.xs },
-  change: { gap: 2, paddingVertical: spacing.xs },
 });

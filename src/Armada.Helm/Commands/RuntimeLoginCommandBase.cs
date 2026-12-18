@@ -51,24 +51,6 @@ namespace Armada.Helm.Commands
         protected abstract Task<int> RunAsync(CommandContext context, TSettings settings, CancellationToken cancellationToken);
 
         /// <summary>
-        /// Ask a yes/no question on the terminal, or, when there is none to ask on (standard input redirected, or no
-        /// interactive console), print that <c>--yes</c> is needed and decline.
-        /// </summary>
-        /// <param name="question">Question, as Spectre markup.</param>
-        /// <param name="action">What the command would do, for the message, for example "remove runtime login work".</param>
-        /// <returns>True to go ahead.</returns>
-        protected static bool ConfirmOrExplain(string question, string action)
-        {
-            if (!AnsiConsole.Profile.Capabilities.Interactive || Console.IsInputRedirected)
-            {
-                HelmConsole.Error.MarkupLine("[red]Not confirmed: there is no terminal to ask whether to " + Markup.Escape(action) + ". Pass --yes (-y) to go ahead without a prompt.[/]");
-                return false;
-            }
-
-            return AnsiConsole.Confirm(question);
-        }
-
-        /// <summary>
         /// The login named by an ID or name, or null after printing why none matched.
         /// </summary>
         /// <param name="idOrName">Login ID or name.</param>

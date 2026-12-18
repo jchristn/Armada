@@ -10592,7 +10592,16 @@
         "{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}": "{missions, plural, one {# misión} other {# misiones}}, {turns, plural, one {# respuesta} other {# respuestas}}, {lineages, plural, one {# linaje} other {# linajes}}",
         "{{name}} is back.": "{{name}} ha vuelto.",
         "{{name}}, directed by {{person}}": "{{name}}, por indicación de {{person}}",
-        "{{name}}, on its own": "{{name}}, por su cuenta"
+        "{{name}}, on its own": "{{name}}, por su cuenta",
+        "{{name}}, asked by {{person}}": "{{name}}, a petición de {{person}}",
+        "Name or ID": "Nombre o ID",
+        "Change and approve": "Cambiar y aprobar",
+        "Approving hires what this form says. Nothing is hired before that.": "Al aprobar se contrata lo que dice este formulario. Antes de eso no se contrata a nadie.",
+        "Removed: {{text}}": "Eliminado: {{text}}",
+        "Added: {{text}}": "Añadido: {{text}}",
+        "Its conversations stay and take no more messages.": "Sus conversaciones se conservan y no admiten más mensajes.",
+        "New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.": "Nueva revisión: {{candidatePassed}} de {{candidateRuns}} misiones superadas. Revisión en uso: {{baselinePassed}} de {{baselineRuns}}.",
+        "No missions have finished yet.": "Todavía no ha terminado ninguna misión."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -20243,7 +20252,16 @@
         "{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}": "{missions, plural, one {# 个任务} other {# 个任务}}，{turns, plural, one {# 次回答} other {# 次回答}}，{lineages, plural, one {# 个谱系} other {# 个谱系}}",
         "{{name}} is back.": "{{name}} 已恢复。",
         "{{name}}, directed by {{person}}": "{{name}}，由 {{person}} 指示",
-        "{{name}}, on its own": "{{name}} 自行更改"
+        "{{name}}, on its own": "{{name}} 自行更改",
+        "{{name}}, asked by {{person}}": "{{name}}，应 {{person}} 的要求",
+        "Name or ID": "名称或 ID",
+        "Change and approve": "修改并批准",
+        "Approving hires what this form says. Nothing is hired before that.": "批准后将按此表单雇用。在此之前不会雇用任何员工。",
+        "Removed: {{text}}": "已删除：{{text}}",
+        "Added: {{text}}": "已添加：{{text}}",
+        "Its conversations stay and take no more messages.": "它的对话会保留，但不再接收消息。",
+        "New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.": "新修订版：{{candidateRuns}} 个任务中有 {{candidatePassed}} 个通过。当前使用的修订版：{{baselineRuns}} 个中有 {{baselinePassed}} 个。",
+        "No missions have finished yet.": "尚无任务完成。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -29858,7 +29876,16 @@
         "{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}": "{missions, plural, one {# 個任務} other {# 個任務}}，{turns, plural, one {# 次回答} other {# 次回答}}，{lineages, plural, one {# 個譜系} other {# 個譜系}}",
         "{{name}} is back.": "{{name}} 已恢復。",
         "{{name}}, directed by {{person}}": "{{name}}，由 {{person}} 指示",
-        "{{name}}, on its own": "{{name}} 自行變更"
+        "{{name}}, on its own": "{{name}} 自行變更",
+        "{{name}}, asked by {{person}}": "{{name}}，應 {{person}} 的要求",
+        "Name or ID": "名稱或 ID",
+        "Change and approve": "修改並核准",
+        "Approving hires what this form says. Nothing is hired before that.": "核准後會依此表單聘用。在此之前不會聘用任何員工。",
+        "Removed: {{text}}": "已刪除：{{text}}",
+        "Added: {{text}}": "已新增：{{text}}",
+        "Its conversations stay and take no more messages.": "它的對話會保留，但不再接收訊息。",
+        "New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.": "新修訂版：{{candidateRuns}} 個任務中有 {{candidatePassed}} 個通過。目前使用的修訂版：{{baselineRuns}} 個中有 {{baselinePassed}} 個。",
+        "No missions have finished yet.": "尚無任務完成。"
       },
       "sections": {}
     },
@@ -39434,7 +39461,16 @@
         "{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}": "{missions, plural, one {# 個任務} other {# 個任務}}，{turns, plural, one {# 次回答} other {# 次回答}}，{lineages, plural, one {# 個譜系} other {# 個譜系}}",
         "{{name}} is back.": "{{name}} 返嚟喇。",
         "{{name}}, directed by {{person}}": "{{name}}，由 {{person}} 指示",
-        "{{name}}, on its own": "{{name}} 自己改"
+        "{{name}}, on its own": "{{name}} 自己改",
+        "{{name}}, asked by {{person}}": "{{name}}，應 {{person}} 嘅要求",
+        "Name or ID": "名稱或 ID",
+        "Change and approve": "修改並批准",
+        "Approving hires what this form says. Nothing is hired before that.": "批准之後會按呢張表單聘用。喺之前唔會聘用任何員工。",
+        "Removed: {{text}}": "刪咗：{{text}}",
+        "Added: {{text}}": "加咗：{{text}}",
+        "Its conversations stay and take no more messages.": "佢嘅對話會保留，但唔再收訊息。",
+        "New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.": "新修訂版：{{candidateRuns}} 個任務入面有 {{candidatePassed}} 個通過。而家用緊嘅修訂版：{{baselineRuns}} 個入面有 {{baselinePassed}} 個。",
+        "No missions have finished yet.": "未有任務完成。"
       },
       "sections": {}
     },
@@ -49027,7 +49063,16 @@
         "{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}": "{missions, plural, one {ミッション # 件} other {ミッション # 件}}、{turns, plural, one {回答 # 件} other {回答 # 件}}、{lineages, plural, one {系譜 # 件} other {系譜 # 件}}",
         "{{name}} is back.": "{{name}} が復職しました。",
         "{{name}}, directed by {{person}}": "{{name}}（{{person}} の指示）",
-        "{{name}}, on its own": "{{name}} 自身"
+        "{{name}}, on its own": "{{name}} 自身",
+        "{{name}}, asked by {{person}}": "{{name}}（{{person}} の依頼による）",
+        "Name or ID": "名前または ID",
+        "Change and approve": "変更して承認",
+        "Approving hires what this form says. Nothing is hired before that.": "承認すると、このフォームの内容で雇用します。それまでは誰も雇用されません。",
+        "Removed: {{text}}": "削除: {{text}}",
+        "Added: {{text}}": "追加: {{text}}",
+        "Its conversations stay and take no more messages.": "会話は残りますが、新しいメッセージは受け付けません。",
+        "New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.": "新しいリビジョン: {{candidateRuns}} 件中 {{candidatePassed}} 件のミッションが合格。使用中のリビジョン: {{baselineRuns}} 件中 {{baselinePassed}} 件。",
+        "No missions have finished yet.": "まだ完了したミッションはありません。"
       },
       "sections": {}
     },
@@ -58610,7 +58655,16 @@
         "{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}": "{missions, plural, one {# Mission} other {# Missionen}}, {turns, plural, one {# Antwort} other {# Antworten}}, {lineages, plural, one {# Abstammung} other {# Abstammungen}}",
         "{{name}} is back.": "{{name}} ist zurück.",
         "{{name}}, directed by {{person}}": "{{name}}, veranlasst von {{person}}",
-        "{{name}}, on its own": "{{name}}, von sich aus"
+        "{{name}}, on its own": "{{name}}, von sich aus",
+        "{{name}}, asked by {{person}}": "{{name}}, auf Wunsch von {{person}}",
+        "Name or ID": "Name oder ID",
+        "Change and approve": "Ändern und genehmigen",
+        "Approving hires what this form says. Nothing is hired before that.": "Mit der Genehmigung wird eingestellt, was in diesem Formular steht. Vorher wird niemand eingestellt.",
+        "Removed: {{text}}": "Entfernt: {{text}}",
+        "Added: {{text}}": "Hinzugefügt: {{text}}",
+        "Its conversations stay and take no more messages.": "Seine Unterhaltungen bleiben erhalten und nehmen keine Nachrichten mehr an.",
+        "New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.": "Neue Revision: {{candidatePassed}} von {{candidateRuns}} Missionen bestanden. Verwendete Revision: {{baselinePassed}} von {{baselineRuns}}.",
+        "No missions have finished yet.": "Es ist noch keine Mission abgeschlossen."
       },
       "sections": {}
     },
@@ -68193,7 +68247,16 @@
         "{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}": "{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# réponse} other {# réponses}}, {lineages, plural, one {# lignée} other {# lignées}}",
         "{{name}} is back.": "{{name}} est de retour.",
         "{{name}}, directed by {{person}}": "{{name}}, à la demande de {{person}}",
-        "{{name}}, on its own": "{{name}}, de lui-même"
+        "{{name}}, on its own": "{{name}}, de lui-même",
+        "{{name}}, asked by {{person}}": "{{name}}, à la demande de {{person}}",
+        "Name or ID": "Nom ou ID",
+        "Change and approve": "Modifier et approuver",
+        "Approving hires what this form says. Nothing is hired before that.": "L'approbation embauche selon ce formulaire. Personne n'est embauché avant.",
+        "Removed: {{text}}": "Supprimé : {{text}}",
+        "Added: {{text}}": "Ajouté : {{text}}",
+        "Its conversations stay and take no more messages.": "Ses conversations restent et n'acceptent plus de messages.",
+        "New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.": "Nouvelle révision : {{candidatePassed}} missions réussies sur {{candidateRuns}}. Révision utilisée : {{baselinePassed}} sur {{baselineRuns}}.",
+        "No missions have finished yet.": "Aucune mission n'est encore terminée."
       },
       "sections": {}
     },
@@ -77776,7 +77839,16 @@
         "{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}": "{missions, plural, one {# missione} other {# missioni}}, {turns, plural, one {# risposta} other {# risposte}}, {lineages, plural, one {# discendenza} other {# discendenze}}",
         "{{name}} is back.": "{{name}} è tornato.",
         "{{name}}, directed by {{person}}": "{{name}}, su indicazione di {{person}}",
-        "{{name}}, on its own": "{{name}}, di propria iniziativa"
+        "{{name}}, on its own": "{{name}}, di propria iniziativa",
+        "{{name}}, asked by {{person}}": "{{name}}, su richiesta di {{person}}",
+        "Name or ID": "Nome o ID",
+        "Change and approve": "Modifica e approva",
+        "Approving hires what this form says. Nothing is hired before that.": "Approvando si assume ciò che indica questo modulo. Prima di allora non viene assunto nessuno.",
+        "Removed: {{text}}": "Rimosso: {{text}}",
+        "Added: {{text}}": "Aggiunto: {{text}}",
+        "Its conversations stay and take no more messages.": "Le sue conversazioni restano e non accettano altri messaggi.",
+        "New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.": "Nuova revisione: {{candidatePassed}} missioni superate su {{candidateRuns}}. Revisione in uso: {{baselinePassed}} su {{baselineRuns}}.",
+        "No missions have finished yet.": "Nessuna missione è ancora terminata."
       },
       "sections": {}
     }

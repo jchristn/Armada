@@ -128,6 +128,11 @@ namespace Armada.Tui
         public ICredentialStore Credentials { get; }
 
         /// <summary>
+        /// Names of employees and people by id.
+        /// </summary>
+        public KnownNames Names { get; }
+
+        /// <summary>
         /// The session with the executives (set once during composition by <see cref="ArmadaTuiApp"/>; null only before that).
         /// </summary>
         public Armada.Tui.Ask.AskController? Ask { get; private set; } = null;
@@ -212,6 +217,7 @@ namespace Armada.Tui
             Status = status ?? throw new ArgumentNullException(nameof(status));
             Terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
             Credentials = credentials ?? throw new ArgumentNullException(nameof(credentials));
+            Names = new KnownNames(this);
         }
 
         #endregion

@@ -64,7 +64,7 @@ namespace Armada.Tui.Screens.Organization
             if (preview.OpenWork.Count > 0)
             {
                 lines.Add(loc.T("Work that is not finished:"));
-                lines.AddRange(preview.OpenWork.Select(w => "- " + w.Kind + " " + w.Title + " (" + w.Status + ")"));
+                lines.AddRange(preview.OpenWork.Select(w => "- " + loc.T(w.Kind) + ": " + w.Title + " (" + EnumWords.Say(loc, w.Status) + ")"));
             }
 
             if (preview.Authority.Count > 0)
@@ -85,9 +85,10 @@ namespace Armada.Tui.Screens.Organization
         /// <param name="loc">Translations.</param>
         /// <param name="preview">The server's preview.</param>
         /// <param name="managerName">Name of the manager chosen, or null for the top of the tree.</param>
+        /// <param name="templateTitle">Title of the template chosen, or null to show its id.</param>
         /// <returns>Translated lines.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="loc"/> or <paramref name="preview"/> is null.</exception>
-        public static string Hire(ITextLocalizer loc, HirePreview preview, string? managerName)
+        public static string Hire(ITextLocalizer loc, HirePreview preview, string? managerName, string? templateTitle = null)
         {
             ArgumentNullException.ThrowIfNull(loc);
             ArgumentNullException.ThrowIfNull(preview);
@@ -96,7 +97,7 @@ namespace Armada.Tui.Screens.Organization
             lines.Add(e.Name + (String.IsNullOrEmpty(e.Title) ? "" : ", " + e.Title));
             lines.Add(loc.T("Reports to") + ": " + Place(loc, managerName, e.ParentEmployeeId));
             lines.Add(loc.T("Duties") + ": " + (e.Duties.Count == 0 ? loc.T("None") : DutyText.Names(e.Duties, loc.T)));
-            if (!String.IsNullOrEmpty(preview.TemplateId)) lines.Add(loc.T("Template") + ": " + preview.TemplateId);
+            if (!String.IsNullOrEmpty(preview.TemplateId)) lines.Add(loc.T("Template") + ": " + (templateTitle ?? preview.TemplateId));
             foreach (HireAuthorityLine line in preview.Authority.Where(l => l.Cut || l.Granted == null))
             {
                 string what = line.Asked.Kind.HasValue ? loc.T(PermissionText.Name(line.Asked.Kind.Value)) : "";

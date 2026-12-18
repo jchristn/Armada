@@ -147,18 +147,22 @@ namespace Armada.Tui.Screens.Configuration
         }
 
         /// <inheritdoc />
+        protected override int MaxActionLines(int height)
+        {
+            // At 24 rows the acts take one line, so that the two lists of a tab both show rows.
+            return height < 24 ? 1 : base.MaxActionLines(height);
+        }
+
+        /// <inheritdoc />
         protected override void BuildActions()
         {
-            AddJsonAction();
+            // What a person comes for first; the open tab puts its own acts before the ones every tab has.
             AddAction("edit", "Edit", () => { if (Entity != null) EmployeeForms.OpenDetailForm(Context, Entity, _Templates, _Captains, Reload); }, () => Entity != null && CanEditEmployee(), "e");
-            AddAction("duplicate", "Duplicate", () => { if (Entity != null) EmployeeForms.Duplicate(Context, Entity); }, () => Entity != null);
-            AddAction("open-prompt", "Open Backing Prompt", OpenTemplate, () => !String.IsNullOrEmpty(Entity?.PromptTemplateName));
             AddAction("save-prompt", "Save Prompt", SavePrompt, () => Template != null && PromptForm != null && PromptForm.View.IsDirty);
             AddAction("reset-prompt", "Reset to Default", ResetPrompt, () => Template != null && Template.IsBuiltIn);
-            AddAction("open-template", "Open Full Template", OpenTemplate, () => Template != null);
             AddAction("read-revision", "Read Revision", Revisions.Read, () => OnHistory() && Revisions.Grid.Current != null);
-            AddAction("compare-current", "Compare with Current", Revisions.CompareWithCurrent, () => OnHistory() && Revisions.Grid.Current != null, "d");
             AddAction("compare-previous", "Compare with Previous", Revisions.CompareWithPrevious, () => OnHistory() && Revisions.HasPrevious(), "p");
+            AddAction("compare-current", "Compare with Current", Revisions.CompareWithCurrent, () => OnHistory() && Revisions.Grid.Current != null, "d");
             AddAction("rollback", "Roll Back", Revisions.RollBack, () => OnHistory() && CanEditEmployee() && Revisions.CanRollBack(), "b");
             AddAction("try-revision", "Try This Revision", () => { if (Revisions.Grid.Current != null) Trials.Start(Revisions.Grid.Current); }, () => OnHistory() && CanEditEmployee() && Revisions.Grid.Current?.State == EmployeeRevisionStateEnum.Draft, "T");
             AddAction("read-trial", "Read Trial", Trials.Read, () => OnHistory() && Trials.Grid.Current != null);
@@ -166,8 +170,12 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("grant", "Give a permission", () => Authority.Grant(), () => ActivePanel == "authority" && CanEditEmployee(), "g");
             AddAction("revoke", "Take back", Authority.Revoke, () => ActivePanel == "authority" && CanEditEmployee() && Authority.CanRevoke(), "t");
             AddAction("acts", "Agent Acts", Authority.OpenActs, () => ActivePanel == "authority");
-            AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
+            AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(FreezeDialogs.ForEmployee(Entity.Id, Entity.Name)); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
             AddAction("retire", "Retire", RequestRetire, () => Entity != null && !Entity.IsBuiltIn && Entity.Status != EmployeeStatusEnum.Retired && CanEditEmployee(), "delete");
+            AddAction("duplicate", "Duplicate", () => { if (Entity != null) EmployeeForms.Duplicate(Context, Entity); }, () => Entity != null);
+            AddAction("open-prompt", "Open Backing Prompt", OpenTemplate, () => ActivePanel != "definition" && !String.IsNullOrEmpty(Entity?.PromptTemplateName));
+            AddAction("open-template", "Open Full Template", OpenTemplate, () => ActivePanel == "definition" && Template != null);
+            AddJsonAction();
         }
 
         /// <inheritdoc />
@@ -187,8 +195,8 @@ namespace Armada.Tui.Screens.Configuration
             prompt.Add(form.View, null);
             AddPanel("definition", "Definition", prompt);
             StackPanel authority = new StackPanel();
-            authority.Add(Authority.Grid, 7, "Permissions");
-            authority.Add(Authority.Meaning, null, "What this means");
+            authority.Add(Authority.Meaning, null, "What this means", 2);
+            authority.Add(Authority.Grid, null, "Permissions");
             AddPanel("authority", "Authority", authority);
             StackPanel history = new StackPanel();
             history.Add(Revisions.Grid, null, "Revisions", 2);
@@ -222,7 +230,7 @@ namespace Armada.Tui.Screens.Configuration
             string? managerId = p.ParentEmployeeId;
             Overview.Link("Manager", String.IsNullOrEmpty(managerId) ? T("None") : _Manager?.Name ?? managerId, String.IsNullOrEmpty(managerId) ? (Action?)null : () => Context.Navigate("/employees/" + Uri.EscapeDataString(managerId)));
             Overview.Link("Prompt Template Name", EntityUi.Dash(p.PromptTemplateName), String.IsNullOrEmpty(p.PromptTemplateName) ? (Action?)null : OpenTemplate);
-            Overview.Row("Duties", DutyText.Names(p.Duties, T));
+            Overview.Row("Duties", EntityUi.Dash(DutyText.Names(p.Duties, T)));
             Overview.Row("", T(p.Duties.Contains(DutyEnum.General) ? DutyText.GeneralNotice : DutyText.Explanation), t => t.Muted);
             Captain? captain = _Captains.FirstOrDefault(c => c.Id == p.DefaultCaptainId);
             string captainText = String.IsNullOrEmpty(p.DefaultCaptainId) ? T("None (default routing)") : captain != null ? captain.Name + " (" + captain.Id + ")" : p.DefaultCaptainId!;
@@ -237,7 +245,7 @@ namespace Armada.Tui.Screens.Configuration
             Overview.Row("Built-in", p.IsBuiltIn ? T("Built-in") : T("No"));
             Overview.Row("Status", EntityUi.Badge(Context, p.Status.ToString()));
             Overview.Row("Visibility", T(ScopeRules.Label(p.Scope)));
-            Overview.Row("Created", EntityUi.Date(Context, p.CreatedUtc));
+            Overview.Row("Created", Provenance.Text(Context, p));
             Overview.Row("Last Updated", EntityUi.Date(Context, p.LastUpdateUtc));
 
             Authority.Show(p);
@@ -359,14 +367,7 @@ namespace Armada.Tui.Screens.Configuration
                 return;
             }
 
-            Context.Confirm(EntityUi.T(Context, "Retire {{name}}", "name", p.Name), T("A retired employee takes no new work, and this cannot be undone. Its record, its revisions and its missions stay, and its name stays taken.") + " " + T("Its direct reports move to its manager."), () =>
-            {
-                DeleteProgress.RunVoid(Context, "Retiring employee", ct => Context.Client.Employees.RetireAsync(p.Id, null, ct), () =>
-                {
-                    EntityUi.Toast(Context, NotificationSeverityEnum.Warning, EntityUi.T(Context, "{{name}} is retired.", "name", p.Name));
-                    Context.Navigate(TabLinks.EmployeesPath);
-                }, "The employee could not be retired.");
-            }, "Retire");
+            new OrgTreeDialogs(Context).Retire(p, () => Context.Navigate(TabLinks.EmployeesPath));
         }
 
         #endregion

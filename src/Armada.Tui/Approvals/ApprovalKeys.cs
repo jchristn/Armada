@@ -3,6 +3,7 @@ namespace Armada.Tui.Approvals
     using System;
     using System.Collections.Generic;
     using Armada.Core.Models;
+    using Armada.Core.Services.Hiring;
     using Armada.Tui.Services;
 
     /// <summary>
@@ -11,6 +12,18 @@ namespace Armada.Tui.Approvals
     public static class ApprovalKeys
     {
         #region Public-Methods
+
+        /// <summary>
+        /// Whether an item is a hire request, which a person may change before approving it.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <returns>True for a hire request.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the item is null.</exception>
+        public static bool IsHire(ApprovalItem item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            return item.Kind == ApprovalKindEnum.Proposal && (item.Proposal?.ToolName ?? item.ToolName) == HiringService.Tool;
+        }
 
         /// <summary>
         /// Name of an item's kind.
@@ -60,6 +73,7 @@ namespace Armada.Tui.Approvals
                     Add(keys, "a", "Approve");
                     Add(keys, "d", "Deny");
                     Add(keys, "x", "Details");
+                    if (IsHire(item)) Add(keys, "e", "Edit");
                     Add(keys, "A", "Approve and allow from now on");
                     break;
                 case ApprovalKindEnum.MissionReview:

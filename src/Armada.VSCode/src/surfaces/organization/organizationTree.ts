@@ -10,6 +10,7 @@ import * as vscode from 'vscode';
 import { getEmployeeByName, getOrganizationAdvice, getOrganizationTree } from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
 import type { Employee, OrganizationAdvice, OrganizationTreeNode } from 'armada-ai-client/types/models';
+import { ADVICE_KIND_TEXT } from '@dashboard/lib/organization';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { employeeActionIndex, employeeDescription, listEmployees } from './employeeSpec';
@@ -47,13 +48,19 @@ export function provenance(employee: Pick<Employee, 'createdByEmployeeId' | 'cre
   return [who, when].filter(Boolean).join(' \u00b7 ');
 }
 
+/** The advice of a row, first in its description so a narrow side bar still shows it: what it is, or how many. */
+function adviceText(advice: OrganizationAdvice[]): string {
+  if (advice.length > 1) return tf(CHANGE_TEXT.adviceCount, { count: advice.length });
+  return advice.length ? t(ADVICE_KIND_TEXT[advice[0].kind] ?? advice[0].message) : '';
+}
+
 /** The tree item for an employee. Pure, for tests. */
 export function employeeItem(node: OrganizationTreeNode, managerName?: string, extras: EmployeeRowExtras = {}): vscode.TreeItem {
   const employee = node.employee;
   const advice = extras.advice ?? [];
   const item = new vscode.TreeItem(employee.name, node.reports.length ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.None);
   item.id = `employee:${employee.id}`;
-  item.description = [employeeDescription({ title: employee.title, duties: employee.duties, status: employee.status }), advice.length ? tf(CHANGE_TEXT.adviceCount, { count: advice.length }) : ''].filter(Boolean).join(' \u00b7 ');
+  item.description = [adviceText(advice), employeeDescription({ title: employee.title, duties: employee.duties, status: employee.status })].filter(Boolean).join(' \u00b7 ');
   item.iconPath = employee.status === 'Frozen'
     ? new vscode.ThemeIcon('debug-pause', new vscode.ThemeColor('list.warningForeground'))
     : new vscode.ThemeIcon(employee.status === 'Retired' ? 'circle-slash' : employee.hasOffice ? 'briefcase' : 'account');

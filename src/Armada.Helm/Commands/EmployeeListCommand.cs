@@ -1,5 +1,7 @@
 namespace Armada.Helm.Commands
 {
+    using System.Collections.Generic;
+    using System.Linq;
     using System;
     using System.ComponentModel;
     using System.Globalization;
@@ -7,7 +9,9 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -35,21 +39,19 @@ namespace Armada.Helm.Commands
 
             TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Employees", null);
-            table.AddColumn("Name");
-            table.AddColumn("Duties");
-            table.AddColumn("Status");
-            table.AddColumn("Built in");
-            table.AddColumn("Priorities");
-            table.AddColumn("Ladder");
+            foreach (string column in new[] { "Name", "Duties", "Status", "Manager", "Built in" }) table.AddColumn(column);
+            Dictionary<string, string> managers = result.Objects.ToDictionary(e => e.Id, e => e.Name, StringComparer.Ordinal);
+            EntityNames names = result.Objects.Any(e => e.ParentEmployeeId != null && !managers.ContainsKey(e.ParentEmployeeId))
+                ? await ReadNamesAsync(result.Objects.Select(e => e.ParentEmployeeId)).ConfigureAwait(false) : new EntityNames();
+            foreach (KeyValuePair<string, string> manager in managers) names.ById[manager.Key] = manager.Value;
             foreach (Employee employee in result.Objects)
             {
                 table.AddRow(
-                    Markup.Escape(employee.Name),
-                    Markup.Escape(String.Join(", ", employee.Duties)),
-                    employee.Status.ToString(),
-                    employee.IsBuiltIn ? "yes" : "",
-                    employee.CaptainPriorities.Count.ToString(CultureInfo.InvariantCulture),
-                    employee.Ladder.Count.ToString(CultureInfo.InvariantCulture));
+                    Markup.Escape(employee.Name) + (String.IsNullOrEmpty(employee.Title) ? "" : "\n[dim]" + Markup.Escape(employee.Title) + "[/]"),
+                    OrganizationWords.Duties(employee.Duties),
+                    employee.Status == EmployeeStatusEnum.Active ? "Active" : "[gold1]" + employee.Status + "[/]",
+                    Markup.Escape(names.Of(employee.ParentEmployeeId) ?? "-"),
+                    employee.IsBuiltIn ? "yes" : "");
             }
 
             AnsiConsole.Write(table);

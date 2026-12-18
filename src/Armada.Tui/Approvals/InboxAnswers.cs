@@ -210,7 +210,7 @@ namespace Armada.Tui.Approvals
             item.Arguments = detail.Proposal.ArgumentsText;
         }
 
-        private void Forget(ApprovalItem item)
+        internal void Forget(ApprovalItem item)
         {
             _Context.Approvals.Remove(item.Kind, item.EntityId);
             if (item.Inbox != null) _Context.Status.Inbox.Remove(item.Inbox);

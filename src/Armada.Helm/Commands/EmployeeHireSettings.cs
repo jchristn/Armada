@@ -39,8 +39,8 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Manager id.
         /// </summary>
-        [Description("Manager ID; with none the employee is a root that answers to you")]
-        [CommandOption("--manager <ID>")]
+        [Description("Employee ID or name of the manager; with none the employee is at the top of the tree and answers to you")]
+        [CommandOption("--manager <NAME>")]
         public string? Manager { get; set; }
 
         /// <summary>

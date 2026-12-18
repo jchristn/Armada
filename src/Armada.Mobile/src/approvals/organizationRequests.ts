@@ -46,13 +46,6 @@ export function retuneOf(argumentsText: string | null | undefined): RetuneAsked 
   return { employeeId, request: request as RetuneRequest };
 }
 
-/** Pure: a short, readable form of one side of a change; long text is cut with an ellipsis and an empty side is a dash. */
-export function changeSide(value: string | null | undefined, max = 280): string {
-  const text = (value ?? '').trim();
-  if (!text) return '-';
-  return text.length > max ? `${text.slice(0, max - 3)}...` : text;
-}
-
 /** Pure: the changes in the order a person reads them: instructions first, then the rest by field name. */
 export function orderedChanges(changes: readonly DefinitionChange[]): DefinitionChange[] {
   const rank = (change: DefinitionChange) => (change.class === 'Instructions' ? 0 : 1);

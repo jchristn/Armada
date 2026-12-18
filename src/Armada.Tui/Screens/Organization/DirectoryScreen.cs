@@ -77,10 +77,10 @@ namespace Armada.Tui.Screens.Organization
             AddFixed(Filters, w => Filters.HeightFor(w));
             Grid.AddColumn(new GridColumn<DirectoryEntry>("name", "Name", d => d.Name) { Weight = 2, MinWidth = 12, Primary = true, Style = (d, t) => t.Link });
             Grid.AddColumn(new GridColumn<DirectoryEntry>("title", "Title", d => String.IsNullOrEmpty(d.Title) ? "-" : d.Title!) { Weight = 2, MinWidth = 10 });
-            Grid.AddColumn(new GridColumn<DirectoryEntry>("duties", "Duties", d => DutyText.Names(d.Duties, Context.Loc.T)) { Weight = 2, MinWidth = 10 });
+            Grid.AddColumn(new GridColumn<DirectoryEntry>("duties", "Duties", d => d.Duties.Count == 0 ? "-" : DutyText.Names(d.Duties, Context.Loc.T)) { Weight = 2, MinWidth = 10 });
             Grid.AddColumn(new GridColumn<DirectoryEntry>("skills", "Skills", d => d.Skills.Count == 0 ? "-" : String.Join(", ", d.Skills)) { Weight = 2, MinWidth = 8 });
-            Grid.AddColumn(new GridColumn<DirectoryEntry>("manager", "Manager", d => String.IsNullOrEmpty(d.ManagerName) ? "-" : d.ManagerName!) { Width = 14 });
-            Grid.AddColumn(new GridColumn<DirectoryEntry>("reach", "How to reach it", d => d.Reach?.Text ?? "-") { Weight = 3, MinWidth = 14, Style = (d, t) => t.Muted });
+            Grid.AddColumn(new GridColumn<DirectoryEntry>("manager", "Manager", d => String.IsNullOrEmpty(d.ManagerName) ? "-" : d.ManagerName!) { Width = 14, DefaultVisible = false });
+            Grid.AddColumn(new GridColumn<DirectoryEntry>("reach", "How to reach it", d => d.Reach?.Text ?? "-") { Weight = 4, MinWidth = 24, Style = (d, t) => t.Muted });
             Grid.EmptyText = "No employee matches.";
             Grid.MultiSelect = false;
             Grid.Loader = LoadAsync;

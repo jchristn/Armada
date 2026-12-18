@@ -8,13 +8,14 @@
 import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
-import type { DefinitionChange, Duty, Employee, EmployeeTemplate, HirePreview, HireRequest, MovePreview, OrganizationRefusal, RetunePreview, RetuneRequest, RetuneTrial } from 'armada-ai-client/types/models';
+import type { Duty, Employee, EmployeeTemplate, HirePreview, HireRequest, MovePreview, OrganizationRefusal, RetunePreview, RetuneRequest, RetuneTrial } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { FormChangeHandler, FormSpec, showForm } from '../ops/formPanel';
 import { employeeDescription, listEmployees } from './employeeSpec';
 import { resolveEmployee } from './organizationTree';
-import { CHANGE_TEXT, DUTY_TEXT, EMPLOYEE_TEXT } from './organizationText';
+import { fieldName, permission, stateWords, trialTitle } from './organizationSay';
+import { CHANGE_TEXT, DUTY_TEXT, EMPLOYEE_TEXT, REQUEST_TEXT } from './organizationText';
 
 /** Shows a form and resolves with what its submit returned (showForm; tests pass their own). */
 export type FormRunner = <T>(spec: FormSpec, onSubmit: (values: Record<string, string>) => Promise<{ error: string } | { result: T }>, onChange?: FormChangeHandler) => Promise<T | undefined>;
@@ -76,7 +77,7 @@ export function hireBody(values: Record<string, string>): HireRequest {
 
 /** What a hire would do, as the form's live line says it. */
 export function hirePreviewText(preview: HirePreview): string {
-  const cut = preview.authority.filter((line) => line.cut).map((line) => tf(CHANGE_TEXT.authorityCut, { kind: line.asked.kind, why: line.why ?? '' }));
+  const cut = preview.authority.filter((line) => line.cut).map((line) => tf(CHANGE_TEXT.authorityCut, { kind: permission(line.asked.kind), why: line.why ?? '' }));
   return [t(OUTCOME_TEXT[preview.outcome] ?? preview.outcome), preview.message ?? '', ...cut].filter(Boolean).join(' ');
 }
 
@@ -87,10 +88,10 @@ export function refusalText(refusals: OrganizationRefusal[]): string {
 
 /** The confirmation of a move: who moves, from where to where, and the authority it would lose. */
 export function moveConfirmation(preview: MovePreview): { message: string; detail: string } {
-  const person = t(CHANGE_TEXT.aPerson);
-  const lost = preview.authorityLost.map((a) => `- ${a.employeeName}: ${a.kind} (${a.reason})`);
+  const top = t(CHANGE_TEXT.treeTop);
+  const lost = preview.authorityLost.map((a) => `- ${a.employeeName}: ${permission(a.kind)} (${a.reason})`);
   return {
-    message: tf(CHANGE_TEXT.moveConfirm, { name: preview.employeeName, from: preview.fromManagerName ?? person, to: preview.toManagerName ?? person }),
+    message: tf(CHANGE_TEXT.moveConfirm, { name: preview.employeeName, from: preview.fromManagerName ?? top, to: preview.toManagerName ?? top }),
     detail: [tf(CHANGE_TEXT.moving, { count: preview.moving }), lost.length ? `${t(CHANGE_TEXT.authorityLost)}\n${lost.join('\n')}` : t(CHANGE_TEXT.noAuthorityLost)].join('\n\n'),
   };
 }
@@ -120,24 +121,29 @@ export function retuneChanges(body: RetuneRequest): boolean {
 
 /** What a retune would do, as the form's live line says it. */
 export function retunePreviewText(preview: RetunePreview): string {
-  const fields = preview.changes.map((c) => c.field).join(', ');
-  return [t(EFFECT_TEXT[preview.effect] ?? preview.effect), fields ? `${t(CHANGE_TEXT.preview)}: ${fields}.` : '', refusalText(preview.refusals)].filter(Boolean).join(' ');
+  const fields = preview.changes.map((c) => fieldName(c.field)).join(', ');
+  return [t(EFFECT_TEXT[preview.effect] ?? preview.effect), fields ? `${t(REQUEST_TEXT.changes)}: ${fields}.` : '', refusalText(preview.refusals)].filter(Boolean).join(' ');
 }
 
-/** A definition change as a markdown diff: the field, then its old lines with "-" and its new lines with "+". */
-export function changesMarkdown(changes: DefinitionChange[]): string {
-  return changes.map((change) => {
-    const lines = (prefix: string, text: string | null): string[] => (text ?? '').split('\n').filter((line, i, all) => line || all.length > 1).map((line) => `${prefix} ${line}`);
-    return [`#### ${change.field}${change.class ? ` (${change.class})` : ''}`, '```diff', ...lines('-', change.before), ...lines('+', change.after), '```'].join('\n');
-  }).join('\n\n');
+function trialCounts(trial: RetuneTrial): string {
+  if (!trial.candidateRuns && !trial.baselineRuns) return t(CHANGE_TEXT.trialNoRuns);
+  return tf(CHANGE_TEXT.trialCounts, { candidatePassed: trial.candidatePassed, candidateRuns: trial.candidateRuns, baselinePassed: trial.baselinePassed, baselineRuns: trial.baselineRuns });
+}
+
+/** A trial as a page: what it tests, where it stands and why, without the server's bookkeeping. */
+export function trialPage(trial: RetuneTrial): Record<string, unknown> {
+  return {
+    state: [stateWords(trial.state), trial.outcome && trial.outcome !== trial.state ? stateWords(trial.outcome) : ''].filter(Boolean).join(', '),
+    missions: trialCounts(trial), summary: trial.summary, reason: trial.reason, started: trial.createdUtc, finished: trial.finishedUtc, id: trial.id,
+  };
 }
 
 /** A trial in a pick list. */
 export function trialItem(trial: RetuneTrial): { label: string; description: string; detail: string } {
   return {
-    label: tf(CHANGE_TEXT.trialLine, { kind: trial.kind, number: trial.revisionNumber, state: trial.outcome ?? trial.state }),
+    label: trialTitle(trial),
     description: new Date(trial.createdUtc).toLocaleString(),
-    detail: [tf(CHANGE_TEXT.trialCounts, { candidatePassed: trial.candidatePassed, candidateRuns: trial.candidateRuns, baselinePassed: trial.baselinePassed, baselineRuns: trial.baselineRuns }), trial.summary ?? ''].filter(Boolean).join(' \u00b7 '),
+    detail: [trialCounts(trial), trial.summary ?? ''].filter(Boolean).join(' \u00b7 '),
   };
 }
 
@@ -151,6 +157,7 @@ async function hire(deps: OrgChangeDeps, managerId: string | undefined): Promise
     fetchAllPages((page) => api.enumerateEmployeeTemplates(page), { maxResults: 200 }).then((p) => p.objects).catch((): EmployeeTemplate[] => []),
   ]);
   const run = deps.form ?? showForm;
+  let asked = '';
   const spec: FormSpec = {
     title: t(CHANGE_TEXT.hireTitle),
     intro: t(CHANGE_TEXT.hireIntro),
@@ -170,6 +177,7 @@ async function hire(deps: OrgChangeDeps, managerId: string | undefined): Promise
     try {
       const body = hireBody(values);
       if (!body.name) return { error: t(CHANGE_TEXT.nameRequired) };
+      asked = body.name;
       return { result: await api.hireEmployee(body) };
     } catch (err) {
       return { error: describeError(err) };
@@ -179,8 +187,8 @@ async function hire(deps: OrgChangeDeps, managerId: string | undefined): Promise
     return body.name ? hirePreviewText(await api.previewHire(body)) : undefined;
   });
   if (!result) return;
-  const name = result.employee?.name ?? '';
-  void vscode.window.showInformationMessage(result.outcome === 'Requested' ? tf(CHANGE_TEXT.hireRequested, { name: name || result.message }) : tf(CHANGE_TEXT.hired, { name }));
+  const name = result.employee?.name ?? asked;
+  void vscode.window.showInformationMessage(result.outcome === 'Requested' ? tf(CHANGE_TEXT.hireRequested, { name }) : tf(CHANGE_TEXT.hired, { name }));
   deps.onChanged();
 }
 
@@ -203,7 +211,7 @@ async function move(deps: OrgChangeDeps, employeeId: string): Promise<void> {
   const button = t(CHANGE_TEXT.moveButton);
   if ((await vscode.window.showWarningMessage(confirm.message, { modal: true, detail: confirm.detail }, button)) !== button) return;
   await api.moveEmployee(employeeId, body);
-  void vscode.window.showInformationMessage(tf(CHANGE_TEXT.moved, { name, to: preview.toManagerName ?? t(CHANGE_TEXT.aPerson) }));
+  void vscode.window.showInformationMessage(tf(CHANGE_TEXT.moved, { name, to: preview.toManagerName ?? t(CHANGE_TEXT.treeTop) }));
   deps.onChanged();
 }
 
@@ -271,7 +279,7 @@ async function trials(employeeId: string): Promise<void> {
       return;
     }
   }
-  await vscode.commands.executeCommand('armada.showResult', picked.label, trial);
+  await vscode.commands.executeCommand('armada.showResult', picked.label, trialPage(trial));
 }
 
 async function talk(deps: OrgChangeDeps, employeeId: string): Promise<void> {

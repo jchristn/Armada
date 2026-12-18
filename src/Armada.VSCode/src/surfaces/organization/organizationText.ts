@@ -37,10 +37,12 @@ export const ORGANIZATION_TEXT = keys({
   hub: 'Employees, the duties each one has, and who reports to whom',
   chart: 'Every employee under its manager',
   employees: 'Employees with their duties, instructions, captains and revisions. A duty is a kind of work an employee may be given, such as Build or Judge.',
+  directory: 'Find an employee by what it does, and see how to reach it.',
+  templates: 'Job descriptions to hire from: title, duties, instructions and the role each usually reports to.',
 });
 
 /** Navigation labels (navLayout.ts holds them as literals). */
-keys({ organization: 'Organization', chart: 'Org Chart', employees: 'Employees' });
+keys({ organization: 'Organization', chart: 'Org Chart', employees: 'Employees', directory: 'Directory', templates: 'Templates' });
 
 /** How a mission page and a captain page name the employee behind the work. */
 export const EMPLOYEE_WORK = keys({
@@ -106,7 +108,7 @@ export const EMPLOYEE_TEXT = keys({
   successor: 'Who takes over the direct reports of {{name}}?',
   successorManager: 'Its manager',
   successorNone: 'Nobody: each of them answers to a person',
-  retireConfirm: 'Retire {{name}}? It takes no more work. Its record, revisions and history stay, and its name stays taken. This cannot be undone.',
+  retireReason: 'Reason (optional)',
   retireButton: 'Retire',
   retiredNotice: 'Armada: retired {{name}}.',
   builtIn: 'built in',
@@ -155,9 +157,9 @@ export const CHANGE_TEXT = keys({
   moveConfirm: 'Move {{name}} from {{from}} to {{to}}?',
   moveButton: 'Move',
   moving: '{count, plural, one {# employee moves} other {# employees move}}, counting those below it.',
-  authorityLost: 'Authority it would lose:',
-  noAuthorityLost: 'It loses no authority.',
-  aPerson: 'a person',
+  authorityLost: 'Permissions taken back, because the new manager cannot pass them on:',
+  noAuthorityLost: 'No permission is taken back.',
+  treeTop: 'the top of the tree',
   moved: 'Armada: moved {{name}} under {{to}}.',
   refused: 'Armada: refused. {{reasons}}',
   retuneTitle: 'Retune {{name}}',
@@ -190,13 +192,47 @@ export const CHANGE_TEXT = keys({
   stopTrialHint: 'Its revision is rolled back. Optional: say why.',
   trialStopped: 'Armada: the trial was stopped and its revision rolled back.',
   showTrial: 'Show the trial',
-  trialLine: '{{kind}} of revision {{number}}: {{state}}',
-  trialCounts: '{{candidatePassed}} of {{candidateRuns}} passed, baseline {{baselinePassed}} of {{baselineRuns}}',
+  trialCounts: 'New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.',
+  trialNoRuns: 'No missions have finished yet.',
   hiredBy: 'Hired by {{name}}',
   createdByPerson: 'Created by a person',
   since: 'Since {{date}}',
   advice: 'Advice',
   adviceCount: '{count, plural, one {# piece of advice} other {# pieces of advice}}',
+});
+
+/** Permissions, states, fields, retirements and revisions in words (organizationSay.ts). */
+export const SAY_TEXT = keys({
+  instructions: 'Instructions',
+  promptTemplate: 'Prompt Template',
+  defaultCaptain: 'Default Captain',
+  captainPriorities: 'Captain priorities',
+  ladder: 'Tier-up ladder',
+  strategy: 'Selection strategy',
+  availability: 'When a priority is unavailable',
+  exhaustion: 'When all priorities are unavailable',
+  stageBudget: 'Stage budget (minutes)',
+  overrun: 'On overrun',
+  retireQuestion: 'Retire {{name}}',
+  retireEffect: '{{name}} takes no new work. Its inbox closes, its permissions stop, and every record stays.',
+  openWork: 'Work that is not finished:',
+  noReports: 'It has no direct reports.',
+  reportsMove: 'Its direct reports move to {{successor}}:',
+  treeTop: 'the top of the tree',
+  permissionsStop: 'Permissions that stop with it:',
+  standingOrders: 'Standing orders it holds: {{count}}.',
+  secretGrants: 'Secret grants it holds: {{count}}.',
+  aPerson: 'a person',
+  askedBy: '{{name}}, asked by {{person}}',
+  onItsOwn: '{{name}}, on its own',
+  changedBy: 'Changed by',
+  state: 'State',
+  created: 'Created',
+  reason: 'Reason',
+  whatChanged: 'What changed',
+  trial: 'Trial',
+  shadowRun: 'Shadow run',
+  trialLine: '{{kind}} of revision {{number}}: {{state}}',
 });
 
 /** Hire and retune requests in Needs You. */

@@ -32,7 +32,8 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            EmployeeRendering.Write(employee, await EmployeeLoginAccountsAsync(employee).ConfigureAwait(false));
+            EmployeeRendering.Write(employee, await EmployeeLoginAccountsAsync(employee).ConfigureAwait(false),
+                await ReadNamesAsync(new[] { employee.ParentEmployeeId, employee.CreatedByEmployeeId, employee.CreatedByUserId }).ConfigureAwait(false));
             return 0;
         }
     }

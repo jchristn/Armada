@@ -2,8 +2,11 @@ namespace Armada.Helm.Commands
 {
     using System;
     using System.Threading.Tasks;
+    using Spectre.Console;
     using Armada.Core;
     using Armada.Core.Models;
+    using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Organization;
 
     /// <summary>
     /// Base of the commands about one employee.
@@ -35,6 +38,23 @@ namespace Armada.Helm.Commands
         {
             ArgumentNullException.ThrowIfNull(employee);
             return "/api/v1/employees/" + Uri.EscapeDataString(employee.Id);
+        }
+
+        /// <summary>
+        /// Print what retiring an employee would do: its reports, open work and permissions, and why it cannot be retired.
+        /// </summary>
+        /// <param name="employee">Employee.</param>
+        /// <param name="request">The retirement.</param>
+        /// <returns>True when it can be retired.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        protected async Task<bool> PreviewRetireAsync(Employee employee, RetireRequest request)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            ArgumentNullException.ThrowIfNull(request);
+            RetirePreview? preview = await PostAsync<RetirePreview>(PathOf(employee) + "/retire/preview", request).ConfigureAwait(false);
+            if (preview == null) return false;
+            AnsiConsole.WriteLine(TreeOperationText.Retire(OrganizationWords.English, preview));
+            return preview.Refusals.Count == 0;
         }
     }
 }

@@ -3,8 +3,11 @@ namespace Armada.Tui.Approvals
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Text.Json;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Hiring;
     using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
 
@@ -14,6 +17,12 @@ namespace Armada.Tui.Approvals
     /// </summary>
     public static class ProposalText
     {
+        #region Private-Members
+
+        private const string _RetuneTool = "retune_employee";
+
+        #endregion
+
         #region Public-Methods
 
         /// <summary>
@@ -31,6 +40,7 @@ namespace Armada.Tui.Approvals
             Add(context, lines, "Who asks", Who(context, proposal));
             Add(context, lines, "For what", proposal.SummaryText);
             Add(context, lines, "Why it asks", proposal.ReasonText);
+            AddOrganization(context, lines, proposal);
             if (proposal.MissingKind.HasValue) Add(context, lines, "Missing permission", context.Loc.T(PermissionText.Name(proposal.MissingKind.Value)));
             string? me = context.Session.Identity?.User?.Id;
             List<AuthorityApprover> approvers = proposal.Approvers ?? new List<AuthorityApprover>();
@@ -54,12 +64,46 @@ namespace Armada.Tui.Approvals
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(proposal);
             if (!String.IsNullOrEmpty(proposal.StandingAllow?.EmployeeName)) return proposal.StandingAllow.EmployeeName;
-            return context.Ask?.Executives.Label(proposal.EmployeeId ?? proposal.ExecutiveId) ?? context.Loc.T("Executive");
+            return context.Names.Employee(proposal.EmployeeId ?? proposal.ExecutiveId) ?? context.Loc.T("Executive");
         }
 
         #endregion
 
         #region Private-Methods
+
+        // A hire or a retune in words, so that nobody has to read the arguments to answer.
+        private static void AddOrganization(TuiContext context, List<string> lines, Proposal proposal)
+        {
+            if (String.IsNullOrEmpty(proposal.ArgumentsText)) return;
+            try
+            {
+                if (proposal.ToolName == HiringService.Tool) AddHire(context, lines, ArmadaJson.Deserialize<HireRequest>(proposal.ArgumentsText));
+                else if (proposal.ToolName == _RetuneTool) AddRetune(context, lines, ArmadaJson.Deserialize<RetuneArguments>(proposal.ArgumentsText));
+            }
+            catch (JsonException)
+            {
+                // The exact arguments are shown below.
+            }
+        }
+
+        private static void AddHire(TuiContext context, List<string> lines, HireRequest? hire)
+        {
+            if (hire == null) return;
+            Add(context, lines, "Who would be hired", String.Join(", ", new[] { hire.Name, hire.Title }.Where(t => !String.IsNullOrWhiteSpace(t))));
+            Add(context, lines, "Reports to", context.Names.Employee(hire.ParentEmployeeId) ?? context.Loc.T("The employee that asks"));
+            Add(context, lines, "Duties", DutyText.Names(hire.Duties ?? new List<DutyEnum>(), context.Loc.T));
+            Add(context, lines, "Authority asked for", String.Join(", ", (hire.Authority ?? new List<AuthorityGrantRequest>()).Where(a => a.Kind.HasValue).Select(a => context.Loc.T(PermissionText.Name(a.Kind!.Value)))));
+            Add(context, lines, "Instructions", hire.Instructions);
+        }
+
+        private static void AddRetune(TuiContext context, List<string> lines, RetuneArguments? retune)
+        {
+            if (retune == null) return;
+            Add(context, lines, "Employee to change", context.Names.Employee(retune.EmployeeId));
+            Add(context, lines, "Why", retune.Reason);
+            Add(context, lines, "Instructions", String.IsNullOrWhiteSpace(retune.Instructions) ? retune.AdditionalInstructions : retune.Instructions);
+            Add(context, lines, "Duties", DutyText.Names(retune.Duties ?? new List<DutyEnum>(), context.Loc.T));
+        }
 
         private static void Add(TuiContext context, List<string> lines, string label, string? value)
         {

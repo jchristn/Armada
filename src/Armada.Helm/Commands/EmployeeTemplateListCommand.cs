@@ -7,6 +7,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Models;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// armada employee-template list.
@@ -31,10 +32,11 @@ namespace Armada.Helm.Commands
             }
 
             Table table = new Table();
-            foreach (string column in new[] { "ID", "Name", "Title", "Duties", "Reports to", "Source" }) table.AddColumn(column);
+            foreach (string column in new[] { "Name", "Title", "Duties", "Reports to", "Source" }) table.AddColumn(column);
             foreach (EmployeeTemplate template in page.Objects)
-                table.AddRow(Markup.Escape(template.Id), Markup.Escape(template.Name), Markup.Escape(template.Title), Markup.Escape(String.Join(", ", template.Duties)), Markup.Escape(template.ReportsTo ?? "-"), template.Source.ToString());
+                table.AddRow(Markup.Escape(template.Name), Markup.Escape(template.Title), OrganizationWords.Duties(template.Duties), Markup.Escape(template.ReportsTo ?? "-"), template.Source.ToString());
             AnsiConsole.Write(table);
+            AnsiConsole.MarkupLine("[dim]Read one with: armada employee-template show <name>. Hire from it with: armada employee hire <name> --template <template>[/]");
             return 0;
         }
     }

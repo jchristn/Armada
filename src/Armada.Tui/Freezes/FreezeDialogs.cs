@@ -50,7 +50,7 @@ namespace Armada.Tui.Freezes
             string? employee = null;
             if (route != null && route.Route.ScreenName == "EmployeeScreen") employee = route.Param("id");
             else if (route != null && route.Route.ScreenName == "AskScreen") employee = _Context.Ask?.ConversationExecutiveId;
-            if (employee != null) choices.AddRange(ForEmployee(employee, _Context.Ask?.Executives.NameOf(employee) ?? employee));
+            if (employee != null) choices.AddRange(ForEmployee(employee, _Context.Names.Employee(employee) ?? employee));
 
             if (route != null && route.Route.ScreenName == "LineageScreen") choices.Add(new FreezeChoice(FreezeScopeEnum.Lineage, route.Param("id"), route.Param("id")));
             choices.Add(new FreezeChoice(FreezeScopeEnum.Tenant));
@@ -143,7 +143,7 @@ namespace Armada.Tui.Freezes
             FormModal modal = new FormModal("Release Freeze", form, _Context, "Release Freeze")
             {
                 SubmitOnEnter = true,
-                Intro = FreezeText.Scope(_Context.Loc, freeze.Scope, freeze.ScopeId) + ". " + _Context.Loc.T("Waiting missions start again.")
+                Intro = FreezeText.Scope(_Context.Loc, freeze.Scope, freeze.Scope == FreezeScopeEnum.Lineage ? freeze.ScopeId : _Context.Names.Employee(freeze.ScopeId)) + ". " + _Context.Loc.T("Waiting missions start again.")
             };
             modal.SubmitAsync = async () =>
             {

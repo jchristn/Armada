@@ -9,7 +9,7 @@ namespace Armada.Helm.Commands
     public class TrialListSettings : BaseSettings
     {
         /// <summary>
-        /// Only the trials of this employee (emp_ id)
+        /// Only the trials of this employee (name or ID)
         /// </summary>
         [Description("Only the trials of this employee (emp_ id)")]
         [CommandOption("--employee <ID>")]

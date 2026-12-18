@@ -44,7 +44,9 @@ the retired employee's manager. A root that has reports cannot be retired withou
 
 ### Moving, retiring and restoring
 
-Each has a preview that changes nothing (`armada employee move|retire ... --dry-run`):
+Each has a preview that changes nothing (`armada employee move|retire ... --dry-run`). In a terminal, `armada employee move`,
+`armada employee retire` and `armada executive retire` show that preview and ask before they act; `--yes` goes ahead without
+asking, and `--json` never asks:
 
 | Act | Route | What it does |
 |---|---|---|

@@ -2,8 +2,9 @@ import * as assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
 import type { HirePreview, MovePreview, Proposal, RetunePreview } from 'armada-ai-client/types/models';
 import { employeeSpec } from '../../src/surfaces/organization/employeeSpec';
-import { changesMarkdown, FormRunner, hireBody, hirePreviewText, moveConfirmation, parseDuties, registerOrgChanges, retuneBody, retuneChanges, retunePreviewText } from '../../src/surfaces/organization/orgChanges';
+import { FormRunner, hireBody, hirePreviewText, moveConfirmation, parseDuties, registerOrgChanges, retuneBody, retuneChanges, retunePreviewText } from '../../src/surfaces/organization/orgChanges';
 import { editedHire, hireRequestMarkdown, requestKind, retuneArguments, retuneRequestMarkdown, reviewRequest } from '../../src/surfaces/organization/orgRequests';
+import { changedBy, changesMarkdown, diffLines, trialTitle } from '../../src/surfaces/organization/organizationSay';
 import { CHANGE_TEXT } from '../../src/surfaces/organization/organizationText';
 import { employeeItem } from '../../src/surfaces/organization/organizationTree';
 import { OpsStore } from '../../src/surfaces/ops/opsStore';
@@ -72,15 +73,34 @@ describe('organization changes: what is sent and what is said', () => {
 
   it('says what a hire, a move and a retune would do', () => {
     const hire = { outcome: 'Requested', message: 'Headcount 50 reached.', authority: [{ asked: { kind: 'Land' }, granted: null, cut: true, why: 'the hirer cannot land' }, { asked: { kind: 'Dispatch' }, granted: {}, cut: false, why: null }] } as unknown as HirePreview;
-    assert.strictEqual(hirePreviewText(hire), 'It would wait for a person\'s approval in Needs You. Headcount 50 reached. Land would be cut down: the hirer cannot land');
+    assert.strictEqual(hirePreviewText(hire), 'It would wait for a person\'s approval in Needs You. Headcount 50 reached. Merge finished work would be cut down: the hirer cannot land');
     const move = { employeeName: 'Engineer', fromManagerName: 'VP of Product', toManagerName: null, moving: 3, authorityLost: [{ employeeName: 'Engineer', kind: 'Land', reason: 'passed down by VP of Product' }], refusals: [] } as unknown as MovePreview;
     const confirm = moveConfirmation(move);
-    assert.strictEqual(confirm.message, 'Move Engineer from VP of Product to a person?');
-    assert.match(confirm.detail, /^3 employees move, counting those below it\.\n\nAuthority it would lose:\n- Engineer: Land \(passed down by VP of Product\)$/);
-    assert.match(moveConfirmation({ ...move, moving: 1, authorityLost: [] }).detail, /1 employee moves[\s\S]*It loses no authority\./);
+    assert.strictEqual(confirm.message, 'Move Engineer from VP of Product to the top of the tree?');
+    assert.match(confirm.detail, /^3 employees move, counting those below it\.\n\nPermissions taken back, because the new manager cannot pass them on:\n- Engineer: Merge finished work \(passed down by VP of Product\)$/);
+    assert.match(moveConfirmation({ ...move, moving: 1, authorityLost: [] }).detail, /1 employee moves[\s\S]*No permission is taken back\./);
     const retune = { effect: 'StartsTrial', changes: [{ field: 'Instructions', class: 'Instructions', before: 'a', after: 'b' }], refusals: [{ code: 'Locked', message: 'Duties are locked.' }] } as unknown as RetunePreview;
-    assert.strictEqual(retunePreviewText(retune), 'It starts a trial; the revision is used on a share of missions until the trial decides. What would happen: Instructions. Duties are locked.');
-    assert.strictEqual(changesMarkdown(retune.changes), '#### Instructions (Instructions)\n```diff\n- a\n+ b\n```');
+    assert.strictEqual(retunePreviewText(retune), 'It starts a trial; the revision is used on a share of missions until the trial decides. Changes: Instructions. Duties are locked.');
+    assert.strictEqual(changesMarkdown(retune.changes), '#### Instructions\n```diff\n- a\n+ b\n```');
+  });
+});
+
+describe('the organization in words', () => {
+  it('shows only the lines that differ, with a line of context, and keeps a code block inside the diff', () => {
+    assert.deepStrictEqual(diffLines('a\nb\nc\nd', 'a\nb\nX\nd'), ['  b', '- c', '+ X', '  d']);
+    assert.deepStrictEqual(diffLines('same', 'same'), []);
+    assert.strictEqual(changesMarkdown([{ field: 'PromptTemplateContent', class: 'Instructions', before: 'a', after: '```\ncode\n```' }]), '#### Instructions\n````diff\n- a\n+ ```\n+ code\n+ ```\n````');
+  });
+
+  it('says whether a person asked for a revision or the employee decided, and what a trial came to', () => {
+    const names = new Map([['emp_vp', 'VP of Product'], ['usr_1', 'Ada Park']]);
+    const by = { authorEmployeeId: 'emp_vp', authorUserId: null, directedByUserId: 'usr_1', origin: 'PersonDirected' } as const;
+    assert.strictEqual(changedBy(by, names), 'VP of Product, asked by Ada Park');
+    assert.strictEqual(changedBy({ ...by, directedByUserId: null, origin: 'SelfInitiated' }, names), 'VP of Product, on its own');
+    assert.strictEqual(changedBy({ ...by, authorEmployeeId: null, authorUserId: 'usr_9', directedByUserId: null, origin: 'Person' }, names), 'a person');
+    assert.strictEqual(changedBy({ ...by, authorEmployeeId: null, directedByUserId: null, origin: 'Upgrade' }, names), 'Armada');
+    assert.strictEqual(trialTitle({ kind: 'Shadow', revisionNumber: 4, state: 'Finished', outcome: 'Better' } as never), 'Shadow run of revision 4: Finished, Better');
+    assert.strictEqual(trialTitle({ kind: 'Trial', revisionNumber: 4, state: 'Stopped', outcome: 'Stopped' } as never), 'Trial of revision 4: Stopped');
   });
 });
 
@@ -117,7 +137,7 @@ describe('organization changes: the commands', () => {
     assert.strictEqual(seen.error, 'Name is required.');
     registerOrgChanges(deps(filling({ name: 'Ada' }, {})));
     await command('armada.employee.hire')();
-    assert.match(fake.messages.map((m) => m.text).join('\n'), /hire of Filed as hire request prp_1\. waits for approval in Needs You/);
+    assert.match(fake.messages.map((m) => m.text).join('\n'), /hire of Ada waits for approval in Needs You/);
     for (const d of registered) d.dispose();
   });
 
@@ -139,7 +159,7 @@ describe('organization changes: the commands', () => {
     assert.strictEqual(mock.calls('POST', '/api/v1/employees/emp_dev/move').length, 0, 'dismissed');
     const asked = fake.messages.find((m) => m.level === 'warning');
     assert.strictEqual(asked?.text, 'Move Engineer from VP of Product to QA Lead?');
-    assert.match(String((asked?.options as { detail: string }).detail), /Authority it would lose:\n- Engineer: Land/);
+    assert.match(String((asked?.options as { detail: string }).detail), /Permissions taken back, because the new manager cannot pass them on:\n- Engineer: Merge finished work/);
     fake.quickPick.push(pickQa);
     fake.warning.push(() => 'Move');
     await command('armada.employee.move')('emp_dev');
@@ -160,7 +180,7 @@ describe('organization changes: the commands', () => {
     const seen: { live?: string; error?: string } = {};
     const registered = registerOrgChanges(deps(filling({ duties: 'Build, Test', instructions: 'Cite missing tests.', reason: 'reviews miss tests', trial: '' }, seen)));
     await command('armada.employee.retune')('emp_dev');
-    assert.strictEqual(seen.live, 'It takes effect now as a new revision. What would happen: Instructions.');
+    assert.strictEqual(seen.live, 'It takes effect now as a new revision. Changes: Instructions.');
     assert.deepStrictEqual(mock.calls('POST', '/api/v1/employees/emp_dev/retune').map((r) => [r.body.instructions, r.body.reason, r.body.duties]), [['Cite missing tests.', 'reviews miss tests', undefined]]);
     assert.match(fake.messages.map((m) => m.text).join('\n'), /retuned Engineer: revision 4/);
     const empty: { live?: string; error?: string } = {};
@@ -182,7 +202,7 @@ describe('organization changes: the commands', () => {
     assert.deepStrictEqual(opened, [{ title: 'Talk with Engineer', employeeId: 'emp_dev', vesselId: 'vsl_open' }]);
     fake.quickPick.push((items: Array<{ label: string; detail: string }>) => {
       assert.strictEqual(items[0].label, 'Trial of revision 5: Running');
-      assert.strictEqual(items[0].detail, '3 of 4 passed, baseline 2 of 4');
+      assert.strictEqual(items[0].detail, 'New revision: 3 of 4 missions passed. Revision in use: 2 of 4.');
       return items[0];
     });
     fake.quickPick.push((items: Array<{ stop: boolean }>) => items.find((i) => i.stop));
@@ -206,7 +226,7 @@ describe('the organization view: provenance and advice', () => {
   it('says who hired an employee and since when, and counts the advice about it', () => {
     const node = { employee: { id: 'emp_dev', name: 'Engineer', title: null, duties: ['Build'], status: 'Active', createdByEmployeeId: 'emp_vp', createdUtc: '2026-03-12T10:00:00Z', isBuiltIn: false, shared: false, hasOffice: false, parentEmployeeId: 'emp_vp' }, depth: 1, reports: [] } as never;
     const item = employeeItem(node, 'VP of Product', { hiredBy: 'VP of Product', advice: [{ kind: 'Idle', employeeId: 'emp_dev', employeeName: 'Engineer', relatedEmployeeId: null, relatedEmployeeName: null, message: 'Engineer has done no work in 30 days.', suggestion: 'Retire it or give it work.' }] });
-    assert.strictEqual(item.description, 'Build \u00b7 1 piece of advice');
+    assert.strictEqual(item.description, 'No work in thirty days \u00b7 Build');
     const tooltip = (item.tooltip as { value: string }).value;
     assert.match(tooltip, /Hired by VP of Product \u00b7 Since /);
     assert.match(tooltip, /Advice:\n- Engineer has done no work in 30 days\\. Retire it or give it work\\./);
@@ -241,7 +261,7 @@ describe('hire and retune requests in Needs You', () => {
     assert.match(hire, /^# Hire request: Hire QA Lead\n\nAsked by VP of Product\n\n### Why\n\nHeadcount 50 reached\.\n\n### Proposed definition\n\n- \*\*Name\*\*: QA Lead\n- \*\*Title\*\*: Quality\n- \*\*Manager\*\*: VP of Product/);
     assert.match(hire, /- Test: writes and runs tests[\s\S]*### Instructions\n\nFind the gaps\.\n$/);
     const retune = retuneRequestMarkdown({ summaryText: 'Retune Engineer', reasonText: 'Reviews miss tests.' } as Proposal, 'Engineer', { explanation: 'A self-initiated retune.', changes: [{ field: 'Instructions', class: 'Instructions', before: 'old', after: 'new' }] } as never);
-    assert.match(retune, /^# Retune request: Engineer\n\nRetune Engineer\n\n### Why\n\nReviews miss tests\.\n\n### Changes\n\nA self-initiated retune\.\n\n#### Instructions \(Instructions\)\n```diff\n- old\n\+ new\n```\n$/);
+    assert.match(retune, /^# Retune request: Engineer\n\nRetune Engineer\n\n### Why\n\nReviews miss tests\.\n\n### Changes\n\nA self-initiated retune\.\n\n#### Instructions\n```diff\n- old\n\+ new\n```\n$/);
     assert.match(retuneRequestMarkdown({} as Proposal, 'emp_x', undefined, 'gone'), /The diff could not be read: gone/);
     assert.deepStrictEqual(editedHire({ name: 'QA Lead', templateId: 'etp_1', duties: ['Test'] }, { name: 'QA Lead 2', duties: '' }),
       { name: 'QA Lead 2', title: null, templateId: 'etp_1', duties: ['Test'], parentEmployeeId: null, instructions: null, reason: null });
@@ -260,7 +280,7 @@ describe('hire and retune requests in Needs You', () => {
       return items.find((i) => i.choice === 'edit');
     });
     assert.ok(await reviewRequest(HIRE_ITEM, filling({ name: 'QA Lead 2', title: 'Quality', duties: 'Test, Judge', parentEmployeeId: 'emp_vp', instructions: 'Find the gaps.', reason: '' }, {})));
-    assert.match(String(fake.documents[0].content), /# Hire request: Hire QA Lead as Quality under emp_vp[\s\S]*\*\*Manager\*\*: VP of Product/);
+    assert.match(String(fake.documents[0].content), /# Hire request: Hire QA Lead as Quality under VP of Product[\s\S]*\*\*Manager\*\*: VP of Product/);
     const [approved] = mock.calls('POST', '/api/v1/hire-requests/prp_h/approve').map((r) => r.body);
     assert.deepStrictEqual([approved.hire.name, approved.hire.duties], ['QA Lead 2', ['Test', 'Judge']]);
     assert.match(fake.messages.map((m) => m.text).join('\n'), /approved\. Hired QA Lead 2\./);

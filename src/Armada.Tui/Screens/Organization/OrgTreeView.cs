@@ -26,6 +26,11 @@ namespace Armada.Tui.Screens.Organization
         public IReadOnlyList<OrganizationTreeNode>? Roots { get; private set; } = null;
 
         /// <summary>
+        /// Ids of the employees the server says have had no work for thirty days; their rows say so.
+        /// </summary>
+        public HashSet<string> Idle { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
         /// Ids of the managers whose reports are hidden.
         /// </summary>
         public HashSet<string> Collapsed { get; } = new HashSet<string>(StringComparer.Ordinal);
@@ -230,8 +235,13 @@ namespace Armada.Tui.Screens.Organization
 
                 string marker = row.Node.Reports.Count == 0 ? "  " : Collapsed.Contains(employee.Id) ? "> " : "v ";
                 string lead = new string(' ', row.Depth * 2) + marker + employee.Name + (String.IsNullOrEmpty(employee.Title) ? "" : ", " + employee.Title);
-                int x = SurfaceText.Draw(surface, 0, line, lead, name, width);
-                if (x < width) SurfaceText.Draw(surface, x, line, Detail(row.Node), rest, width - x);
+                // A long title gives way to the status, the duties and the team, which are what the row is read for.
+                string note = Note(employee);
+                string detail = Detail(row.Node);
+                int facts = TextCells.Width(note) + TextCells.Width(detail);
+                int x = SurfaceText.Draw(surface, 0, line, lead, name, Math.Max(width / 2, width - facts));
+                if (x < width && note.Length > 0) x += SurfaceText.Draw(surface, x, line, note, index == Cursor ? rest : Theme.Warning, width - x);
+                if (x < width) SurfaceText.Draw(surface, x, line, detail, rest, width - x);
             }
         }
 
@@ -239,10 +249,16 @@ namespace Armada.Tui.Screens.Organization
 
         #region Private-Methods
 
+        private string Note(Employee employee)
+        {
+            string text = employee.Status == EmployeeStatusEnum.Active ? "" : "  [" + T(employee.Status.ToString()) + "]";
+            if (Idle.Contains(employee.Id)) text += "  [" + T("Idle") + "]";
+            return text;
+        }
+
         private string Detail(OrganizationTreeNode node)
         {
-            string text = "  (" + DutyText.Names(node.Employee.Duties, T) + ")";
-            if (node.Employee.Status != EmployeeStatusEnum.Active) text += "  [" + T(node.Employee.Status.ToString()) + "]";
+            string text = node.Employee.Duties.Count == 0 ? "" : "  (" + DutyText.Names(node.Employee.Duties, T) + ")";
             if (node.Reports.Count > 0) text += "  " + T("Direct reports") + ": " + node.Reports.Count.ToString(CultureInfo.CurrentCulture);
             return text;
         }

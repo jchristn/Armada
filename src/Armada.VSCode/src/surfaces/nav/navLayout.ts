@@ -71,7 +71,12 @@ export function dashboardHubs(): NavHub[] {
     },
     {
       key: 'organization', label: 'Organization', icon: 'organization', section: 'Build', route: '/organization', tooltip: ORGANIZATION_TEXT.hub,
-      pages: tabs('/organization', 'tab', [['chart', 'Org Chart', 'type-hierarchy', ORGANIZATION_TEXT.chart], ['employees', 'Employees', 'account', ORGANIZATION_TEXT.employees]]),
+      pages: tabs('/organization', 'tab', [
+        ['chart', 'Org Chart', 'type-hierarchy', ORGANIZATION_TEXT.chart],
+        ['employees', 'Employees', 'account', ORGANIZATION_TEXT.employees],
+        ['directory', 'Directory', 'book', ORGANIZATION_TEXT.directory],
+        ['templates', 'Templates', 'file-code', ORGANIZATION_TEXT.templates],
+      ]),
     },
     {
       key: 'vessels', label: 'Vessels', icon: 'repo', section: 'Build', route: '/vessels', tooltip: 'Repositories grouped by fleet, their health, and the vessel workspace',

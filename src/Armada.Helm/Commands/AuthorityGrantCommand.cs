@@ -13,6 +13,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Services;
     using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Organization;
 
     /// <summary>
     /// Grant an employee authority, or say what it could do with it.
@@ -57,7 +58,7 @@ namespace Armada.Helm.Commands
             AuthorityItem? granted = await PostAsync<AuthorityItem>(PathOf(employee) + "/authority", request).ConfigureAwait(false);
             if (granted == null) return 1;
             if (json) WriteResponseJson(granted);
-            else AnsiConsole.MarkupLine("[green]Granted[/] " + granted.Kind + " to [bold]" + Markup.Escape(employee.Name) + "[/] [dim](" + Markup.Escape(granted.Id) + ")[/]. Take it back with: armada authority revoke " + Markup.Escape(employee.Id) + " " + Markup.Escape(granted.Id));
+            else AnsiConsole.MarkupLine("[green]Given.[/] [bold]" + Markup.Escape(employee.Name) + "[/] may now, without asking: " + Markup.Escape(PermissionText.Name(granted.Kind).ToLowerInvariant()) + " [dim](" + Markup.Escape(granted.Id) + ")[/]. Take it back with: armada authority revoke " + Markup.Escape(employee.Id) + " " + Markup.Escape(granted.Id));
             return 0;
         }
 

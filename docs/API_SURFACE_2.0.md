@@ -1215,10 +1215,10 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada employee ladder` | `<name>*` | `--clear`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--rung`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee lock` | `<name>*` | `--continuation-token`, `--field`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee move` | `<name>*` | `--continuation-token`, `--dry-run`, `--json`, `--manager`, `--max-results`, `--profile`, `--reason`, `--root`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee move` | `<name>*` | `--continuation-token`, `--dry-run`, `--json`, `--manager`, `--max-results`, `--profile`, `--reason`, `--root`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada employee priorities` | `<name>*` | `--clear`, `--continuation-token`, `--json`, `--max-results`, `--priority`, `--profile`, `--server`, `--skip`, `--strategy`, `--token`, `--verbose` |
 | `armada employee restore` | `<name>*` | `--continuation-token`, `--json`, `--manager`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee retire` | `<name>*` | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--successor`, `--token`, `--verbose` |
+| `armada employee retire` | `<name>*` | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--successor`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada employee retune` | `<name>*` | `--continuation-token`, `--dry-run`, `--duty`, `--evidence`, `--fleet`, `--instructions`, `--instructions-file`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--shadow`, `--skip`, `--template`, `--token`, `--trial`, `--verbose`, `--vessel` |
 | `armada employee revisions` | `<name>*` | `--continuation-token`, `--diff`, `--json`, `--max-results`, `--number`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee rollback` | `<name>*` `<number>*` | `--continuation-token`, `--evidence`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
@@ -1236,7 +1236,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada executive members add` | `<name>*` `<user>*` | `--can-approve`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada executive members list` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada executive members remove` | `<name>*` `<user>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada executive retire` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--successor`, `--token`, `--verbose` |
+| `armada executive retire` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--successor`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada executive say` | `<message>*` `<name>*` | `--continuation-token`, `--conversation`, `--follow`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada executive show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada fleet add` | `<name>*` | `--continuation-token`, `--description\|-d`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |

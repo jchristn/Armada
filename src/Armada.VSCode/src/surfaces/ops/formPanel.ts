@@ -6,7 +6,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { t } from '../../i18n';
+import { activeLocale, t } from '../../i18n';
 import { escapeHtml } from './detailHtml';
 
 /** One form field. */
@@ -40,7 +40,7 @@ export type FormChangeHandler = (values: Record<string, string>) => Promise<stri
 export function renderFormHtml(spec: FormSpec, nonce: string): string {
   const controls = spec.fields.map((f) => {
     const id = `f_${escapeHtml(f.key)}`;
-    const required = f.required ? ' required aria-required="true"' : '';
+    const required = `${f.required ? ' required aria-required="true"' : ''}${f.hint ? ` aria-describedby="${id}_hint"` : ''}`;
     const placeholder = f.placeholder ? ` placeholder="${escapeHtml(f.placeholder)}"` : '';
     let control: string;
     if (f.type === 'select') {
@@ -51,10 +51,10 @@ export function renderFormHtml(spec: FormSpec, nonce: string): string {
       control = `<input id="${id}" name="${escapeHtml(f.key)}" type="${f.type}" value="${escapeHtml(f.value ?? '')}"${required}${placeholder}>`;
     }
     const shown = f.showWhen ? ` data-show-key="${escapeHtml(f.showWhen.key)}" data-show-values="${escapeHtml(f.showWhen.values.join('|'))}"` : '';
-    return `<div class="field"${shown}><label for="${id}">${escapeHtml(t(f.label))}${f.required ? ' <span class="req">*</span>' : ''}</label>${control}${f.hint ? `<div class="hint">${escapeHtml(t(f.hint))}</div>` : ''}</div>`;
+    return `<div class="field"${shown}><label for="${id}">${escapeHtml(t(f.label))}${f.required ? ' <span class="req" aria-hidden="true">*</span>' : ''}</label>${control}${f.hint ? `<div class="hint" id="${id}_hint">${escapeHtml(t(f.hint))}</div>` : ''}</div>`;
   }).join('\n');
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(activeLocale())}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
@@ -71,7 +71,7 @@ input, select, textarea { width: 100%; box-sizing: border-box; padding: 5px 6px;
 select { color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border-color: var(--vscode-dropdown-border, var(--vscode-panel-border)); }
 textarea { min-height: 160px; resize: vertical; font-family: var(--vscode-editor-font-family); }
 input:focus, select:focus, textarea:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
-.actions { margin-top: 20px; display: flex; gap: 8px; }
+.actions { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
 button { font-family: inherit; font-size: inherit; color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; padding: 5px 14px; cursor: pointer; }
 button:hover { background: var(--vscode-button-hoverBackground); }
 button.secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
@@ -79,7 +79,7 @@ button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-off
 button:disabled { opacity: 0.6; cursor: default; }
 .error { color: var(--vscode-errorForeground); margin-top: 10px; min-height: 18px; }
 .field[hidden] { display: none; }
-.live { margin-top: 6px; padding: 8px 10px; border-left: 3px solid var(--vscode-focusBorder); background: var(--vscode-textBlockQuote-background, transparent); }
+.live { overflow-wrap: anywhere; margin-top: 6px; padding: 8px 10px; border-left: 3px solid var(--vscode-focusBorder); background: var(--vscode-textBlockQuote-background, transparent); }
 .live-label { font-weight: 600; margin-right: 6px; }
 </style>
 </head>
@@ -97,13 +97,14 @@ const vscode = acquireVsCodeApi();
 const form = document.getElementById('form');
 const error = document.getElementById('error');
 const submit = document.getElementById('submit');
+const REQUIRED = ${JSON.stringify(t('{{field}} is required.')).replace(/</g, '\\u003c')};
 document.getElementById('cancel').addEventListener('click', () => vscode.postMessage({ type: 'cancel' }));
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   const values = {};
   for (const el of form.querySelectorAll('[name]')) values[el.name] = el.value;
   const missing = Array.from(form.querySelectorAll('[required]')).find((el) => !String(el.value || '').trim());
-  if (missing) { error.textContent = 'Fill in ' + (form.querySelector('label[for="' + missing.id + '"]')?.textContent || 'the required fields').replace(' *', '') + '.'; missing.focus(); return; }
+  if (missing) { error.textContent = REQUIRED.replace('{{field}}', () => (form.querySelector('label[for="' + missing.id + '"]')?.textContent || '').replace(' *', '')); missing.focus(); return; }
   error.textContent = '';
   submit.disabled = true;
   vscode.postMessage({ type: 'submit', values });

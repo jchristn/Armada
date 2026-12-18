@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Client;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
@@ -51,12 +52,24 @@ namespace Armada.Helm.Commands
 
             foreach (OrganizationAdvice advice in page.Objects)
             {
-                AnsiConsole.MarkupLine("[bold]" + advice.Kind + "[/] " + Markup.Escape(advice.Message));
+                AnsiConsole.MarkupLine("[bold]" + Markup.Escape(Topic(advice.Kind)) + "[/]: " + Markup.Escape(advice.Message));
                 AnsiConsole.MarkupLine("     [dim]" + Markup.Escape(advice.Suggestion) + "[/]");
             }
 
             TableRenderer.RenderPaginationHeader(page);
             return 0;
+        }
+
+        private static string Topic(OrganizationAdviceKindEnum kind)
+        {
+            switch (kind)
+            {
+                case OrganizationAdviceKindEnum.Idle: return "No work";
+                case OrganizationAdviceKindEnum.AtSpanLimit: return "Many direct reports";
+                case OrganizationAdviceKindEnum.DuplicateDefinition: return "Two employees alike";
+                case OrganizationAdviceKindEnum.NoCaptain: return "Nothing can run it";
+                default: return "Card incomplete";
+            }
         }
     }
 }

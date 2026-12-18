@@ -39,22 +39,22 @@ namespace Armada.Helm.Commands
             }
 
             RetireRequest request = new RetireRequest { SuccessorId = successorId, Reason = String.IsNullOrWhiteSpace(settings.Reason) ? null : settings.Reason.Trim() };
-            if (settings.DryRun)
+            if (settings.DryRun && IsJsonMode(settings))
             {
-                RetirePreview? preview = await PostAsync<RetirePreview>(PathOf(employee) + "/retire/preview", request).ConfigureAwait(false);
-                if (IsJsonMode(settings))
+                WriteJson(await PostAsync<RetirePreview>(PathOf(employee) + "/retire/preview", request).ConfigureAwait(false));
+                return 0;
+            }
+
+            if (settings.DryRun || (!settings.Yes && !IsJsonMode(settings)))
+            {
+                if (!await PreviewRetireAsync(employee, request).ConfigureAwait(false)) return 1;
+                if (settings.DryRun)
                 {
-                    WriteJson(preview);
+                    AnsiConsole.MarkupLine("[dim]Nothing was changed.[/]");
                     return 0;
                 }
 
-                if (preview == null) return 1;
-                AnsiConsole.MarkupLine(preview.DirectReports.Count + " direct reports would move to " + Markup.Escape(preview.SuccessorName ?? "the person it answers to") + ".");
-                foreach (OpenWorkItem item in preview.OpenWork) AnsiConsole.MarkupLine("[gold1]Open " + Markup.Escape(item.Kind) + "[/] " + Markup.Escape(item.Id) + ": " + Markup.Escape(item.Title));
-                foreach (AuthorityChange item in preview.Authority) AnsiConsole.MarkupLine("[gold1]Revoked " + Markup.Escape(item.Kind.ToString()) + "[/] (" + Markup.Escape(item.EmployeeName) + ")");
-                List<OrganizationRefusal> refusals = preview.Refusals;
-            foreach (OrganizationRefusal refusal in refusals) AnsiConsole.MarkupLine("[red]" + Markup.Escape(refusal.Code) + ":[/] " + Markup.Escape(refusal.Message));
-                return refusals.Count == 0 ? 0 : 1;
+                if (!ConfirmOrExplain("Retire [bold]" + Markup.Escape(employee.Name) + "[/]?", "retire " + employee.Name)) return 1;
             }
 
             TreeOperationResult? result = await PostAsync<TreeOperationResult>(PathOf(employee) + "/retire", request).ConfigureAwait(false);
@@ -64,7 +64,8 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            AnsiConsole.MarkupLine("[green]Retired " + Markup.Escape(employee.Name) + ".[/]" + (result == null ? "" : " " + result.ReportsMoved.Count + " reports moved, " + result.InboxItemsClosed + " inbox items closed, " + result.AuthorityRevoked.Count + " authority items revoked."));
+            AnsiConsole.MarkupLine("[green]Retired " + Markup.Escape(employee.Name) + ".[/]" + (result == null ? "" : " Direct reports moved: " + result.ReportsMoved.Count + ". Inbox items closed: " + result.InboxItemsClosed + ". Permissions stopped: " + result.AuthorityRevoked.Count + "."));
+            AnsiConsole.MarkupLine("Bring it back with: armada employee restore " + Markup.Escape(employee.Id));
             return 0;
         }
     }

@@ -13,22 +13,32 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Organization;
 
     /// <summary>
     /// armada employee hire: hire an employee from a template or a definition, or preview the hire with --dry-run.
     /// </summary>
     [Description("Hire an employee from a template or a definition; --dry-run prints the preview")]
-    public class EmployeeHireCommand : BaseCommand<EmployeeHireSettings>
+    public class EmployeeHireCommand : EmployeeCommandBase<EmployeeHireSettings>
     {
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, EmployeeHireSettings settings, CancellationToken cancellationToken)
         {
+            string? managerId = null;
+            if (!String.IsNullOrWhiteSpace(settings.Manager))
+            {
+                Employee? manager = await ReadEmployeeAsync(settings.Manager).ConfigureAwait(false);
+                if (manager == null) return 1;
+                managerId = manager.Id;
+            }
+
             HireRequest request = new HireRequest
             {
                 Name = settings.Name,
                 Title = settings.Title,
                 TemplateId = settings.Template,
-                ParentEmployeeId = settings.Manager,
+                ParentEmployeeId = managerId,
                 DefaultCaptainId = settings.Captain,
                 Reason = settings.Reason
             };
@@ -67,7 +77,7 @@ namespace Armada.Helm.Commands
                     return 0;
                 }
 
-                if (preview != null) WritePreview(preview);
+                if (preview != null) await WritePreviewAsync(preview).ConfigureAwait(false);
                 return 0;
             }
 
@@ -83,28 +93,14 @@ namespace Armada.Helm.Commands
             return 0;
         }
 
-        private static void WritePreview(HirePreview preview)
+        private async Task WritePreviewAsync(HirePreview preview)
         {
-            string outcome = preview.Outcome == HireOutcomeEnum.Hired ? "[green]Would hire[/]" : preview.Outcome == HireOutcomeEnum.Requested ? "[gold1]Would ask a person (hire request)[/]" : "[red]Would be refused[/]";
-            AnsiConsole.MarkupLine(outcome + " " + Markup.Escape(preview.Employee.Name) + (preview.Employee.Title == null ? "" : " as " + Markup.Escape(preview.Employee.Title))
-                + ", duties " + Markup.Escape(String.Join(", ", preview.Employee.Duties)) + ", origin " + preview.Origin + ".");
-            if (!String.IsNullOrEmpty(preview.Message)) AnsiConsole.MarkupLine(Markup.Escape(preview.Message));
-            if (preview.Authority.Count > 0)
-            {
-                Table authority = new Table();
-                foreach (string column in new[] { "Asked", "Given", "Why" }) authority.AddColumn(column);
-                foreach (HireAuthorityLine line in preview.Authority)
-                    authority.AddRow(Markup.Escape(line.Asked.Kind?.ToString() ?? "-"), line.Granted == null ? "nothing" : Markup.Escape(String.Join(", ", line.Granted.Scopes.Select(s => s.Kind + " " + s.Value))) + (line.Cut ? " (cut)" : ""), Markup.Escape(line.Why ?? ""));
-                AnsiConsole.Write(authority);
-            }
-
-            if (preview.Guards.Count > 0)
-            {
-                Table guards = new Table();
-                foreach (string column in new[] { "Guard", "With the hire", "Limit", "Passes" }) guards.AddColumn(column);
-                foreach (HireGuardLine line in preview.Guards) guards.AddRow(line.Guard.ToString(), line.Used.ToString(), line.Enabled ? line.Limit.ToString() : "off", line.Passes ? "yes" : "[red]no[/]");
-                AnsiConsole.Write(guards);
-            }
+            EntityNames names = await ReadNamesAsync(new[] { preview.Employee.ParentEmployeeId }).ConfigureAwait(false);
+            AnsiConsole.WriteLine(TreeOperationText.Hire(OrganizationWords.English, preview, names.Of(preview.Employee.ParentEmployeeId)));
+            foreach (HireGuardLine line in preview.Guards.Where(g => g.Enabled && !g.Passes))
+                AnsiConsole.MarkupLine("  [red]Over a limit[/]: " + Markup.Escape(OrganizationWords.Say(line.Guard)) + ", " + line.Used + " with this hire, " + line.Limit + " allowed");
+            AnsiConsole.MarkupLine("[dim]This is a preview. Nobody was hired.[/]");
         }
+
     }
 }

@@ -35,10 +35,10 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = TableRenderer.CreateTable("Executives (" + page.TotalRecords + ")", null);
-            foreach (string column in new[] { "Name", "Title", "Status", "Answers to", "ID" }) table.AddColumn(column);
+            EntityNames names = await ReadNamesAsync(page.Objects.Select(e => e.OwnerUserId)).ConfigureAwait(false);
+            Table table = OrganizationWords.TableWithId("Executives (" + page.TotalRecords + ")", "Name", "Title", "Status", "Answers to", "ID");
             foreach (Employee executive in page.Objects)
-                table.AddRow(Markup.Escape(executive.Name), Markup.Escape(executive.Title ?? "-"), executive.Status.ToString(), Markup.Escape(executive.OwnerUserId ?? "everyone"), Markup.Escape(executive.Id));
+                table.AddRow(Markup.Escape(executive.Name), Markup.Escape(executive.Title ?? "-"), executive.Status.ToString(), Markup.Escape(names.Of(executive.OwnerUserId) ?? "everyone"), Markup.Escape(executive.Id));
             AnsiConsole.Write(table);
             return 0;
         }

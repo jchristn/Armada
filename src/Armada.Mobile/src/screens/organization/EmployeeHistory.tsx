@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { enumerateEmployeeRevisions, rollbackEmployee } from 'armada-ai-client';
+import { enumerateEmployeeRevisions, getEmployeeRevision, rollbackEmployee } from 'armada-ai-client';
 import type { Employee, EmployeeRevision, EmployeeRevisionOrigin } from 'armada-ai-client/types/models';
+import type { PrioritySummaryNames } from '@dashboard/lib/employeePriorities';
+import { definitionChanges } from '@dashboard/lib/employees';
+import { ChangedText } from '../../components/resource/ChangedText';
 import { Field, FieldCard, TextBlock } from '../../components/resource/DetailParts';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { AppText } from '../../components/ui/AppText';
@@ -12,7 +15,8 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import { usePagedList } from '../../data/usePagedList';
 import { useLocale, type Translate } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
-import { errorText } from '../../resource/useLoad';
+import { usePeople } from '../../resource/people';
+import { errorText, useLoad } from '../../resource/useLoad';
 import { spacing } from '../../theme/typography';
 
 const ORIGIN_TEXT: Record<EmployeeRevisionOrigin, string> = {
@@ -40,16 +44,19 @@ export interface EmployeeHistoryProps {
   employee: Employee;
   /** The rows of a definition, as the Definition tab shows them. */
   definitionFields: (definition: EmployeeRevision['definition']) => React.ReactNode;
+  /** Names of the captains and logins that a definition holds by ID. */
+  names: PrioritySummaryNames;
   editable: boolean;
   employeeName: (id: string) => string;
   onRestored: () => void;
 }
 
 /** The History tab: every revision of the employee's definition, newest first; an earlier one can be put back. */
-export function EmployeeHistory({ employee, definitionFields, editable, employeeName, onRestored }: EmployeeHistoryProps) {
+export function EmployeeHistory({ employee, definitionFields, names, editable, employeeName, onRestored }: EmployeeHistoryProps) {
   const { t, formatDateTime } = useLocale();
   const { pushToast } = useNotifications();
   const { confirm, dialog } = useConfirm('employee-history-confirm');
+  const people = usePeople();
   const [open, setOpen] = useState<EmployeeRevision | null>(null);
   const revisions = usePagedList<EmployeeRevision>(
     (page) => enumerateEmployeeRevisions(employee.id, { ...page, order: 'CreatedDescending' }),
@@ -58,6 +65,14 @@ export function EmployeeHistory({ employee, definitionFields, editable, employee
     25,
     t('Failed to load the history.'),
   );
+
+  const author = (revision: EmployeeRevision) => {
+    const name = revision.authorEmployeeId ? employeeName(revision.authorEmployeeId) : null;
+    const person = revision.directedByUserId ? people.get(revision.directedByUserId) ?? revision.directedByUserId : null;
+    if (name && person) return t('{{name}}, asked by {{person}}', { name, person });
+    if (name && revision.origin === 'SelfInitiated') return t('{{name}}, on its own', { name });
+    return name ?? (revision.authorUserId ? people.get(revision.authorUserId) ?? revision.authorUserId : originText(t, revision));
+  };
 
   function restore(revision: EmployeeRevision) {
     confirm({
@@ -92,7 +107,7 @@ export function EmployeeHistory({ employee, definitionFields, editable, employee
           title={t('Revision {{number}}', { number: revision.number })}
           subtitle={revision.reason || originText(t, revision)}
           badge={{ label: t(STATE_BADGE[revision.state].label), tone: STATE_BADGE[revision.state].tone }}
-          meta={formatDateTime(revision.createdUtc)}
+          meta={[revision.reason ? author(revision) : '', formatDateTime(revision.createdUtc)].filter(Boolean).join(' \u2022 ')}
           onPress={() => setOpen(revision)}
         />
       ))}
@@ -101,14 +116,12 @@ export function EmployeeHistory({ employee, definitionFields, editable, employee
         {open ? (
           <>
             <FieldCard>
-              <Field label={t('Origin')} value={originText(t, open)} />
-              {open.authorEmployeeId ? <Field label={t('Author')} value={employeeName(open.authorEmployeeId)} /> : null}
-              {open.authorUserId ? <Field label={t('Author')} value={open.authorUserId} mono /> : null}
-              {open.directedByUserId ? <Field label={t('Directed by')} value={open.directedByUserId} mono /> : null}
+              <Field label={t('Changed by')} value={author(open)} testID="employee-revision-author" />
               <Field label={t('Reason')} value={open.reason} />
               {open.evidence.length > 0 ? <Field label={t('Evidence')} value={open.evidence.join('\n')} /> : null}
               <Field label={t('Created')} value={formatDateTime(open.createdUtc)} />
             </FieldCard>
+            <RevisionChanges employeeId={employee.id} revision={open} names={names} />
             <FieldCard title={t('Definition')}>{definitionFields(open.definition)}</FieldCard>
             {open.definition.description ? <TextBlock title={t('Description')} text={open.definition.description} /> : null}
             {editable && canRestore(open) ? <Button label={t('Roll back')} variant="secondary" icon="refresh-outline" onPress={() => restore(open)} testID="employee-revision-restore" /> : null}
@@ -120,10 +133,30 @@ export function EmployeeHistory({ employee, definitionFields, editable, employee
   );
 }
 
+/** What a revision changed from the one before it, field by field. */
+function RevisionChanges({ employeeId, revision, names }: { employeeId: string; revision: EmployeeRevision; names: PrioritySummaryNames }) {
+  const { t } = useLocale();
+  const first = revision.number <= 1;
+  const before = useLoad(() => getEmployeeRevision(employeeId, revision.number - 1), [employeeId, revision.number], { enabled: !first, fallbackError: t('Failed to load the history.') });
+  const changes = before.data ? definitionChanges(before.data.definition, revision.definition, t, names) : [];
+  return (
+    <FieldCard title={t('What changed')} testID="employee-revision-changes">
+      <View style={styles.changes}>
+        {first ? <AppText muted>{t('This is the first revision.')}</AppText>
+          : before.error ? <AppText color="danger" accessibilityRole="alert">{before.error}</AppText>
+            : !before.data ? <AppText muted>{t('Loading...')}</AppText>
+              : changes.length === 0 ? <AppText muted>{t('Nothing in the definition differs from the revision before it.')}</AppText>
+                : changes.map((change) => <ChangedText key={change.field} label={t(change.field)} before={change.before} after={change.after} />)}
+      </View>
+    </FieldCard>
+  );
+}
+
 function originText(t: Translate, revision: EmployeeRevision): string {
   return t(ORIGIN_TEXT[revision.origin] ?? revision.origin);
 }
 
 const styles = StyleSheet.create({
   intro: { marginBottom: spacing.sm },
+  changes: { padding: spacing.md, gap: spacing.sm },
 });

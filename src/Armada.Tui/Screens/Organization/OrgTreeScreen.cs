@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Organization
     using Armada.Tui.Freezes;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
@@ -41,6 +42,11 @@ namespace Armada.Tui.Screens.Organization
         /// Why the tree could not be read, or null.
         /// </summary>
         public string? LoadError { get; private set; } = null;
+
+        /// <summary>
+        /// What the server advises about the employees of the tree; empty until it answers.
+        /// </summary>
+        public IReadOnlyList<OrganizationAdvice> Advice { get; private set; } = new List<OrganizationAdvice>();
 
         /// <summary>
         /// Screen actions in menu order.
@@ -125,6 +131,7 @@ namespace Armada.Tui.Screens.Organization
                 LoadError = null;
                 Tree.EmptyText = "No employees found.";
                 Tree.SetRoots(roots);
+                LoadAdvice(generation);
             }, null, ex =>
             {
                 if (generation != _Generation) return;
@@ -210,13 +217,46 @@ namespace Armada.Tui.Screens.Organization
                 for (int i = 0; i < lines.Count; i++) SurfaceText.Draw(surface, 0, y + i, lines[i], Theme.Muted, width);
             }
 
-            Rect area = stack.Fill(Tree);
+            // Where the selected employee came from and what the server advises about it, under the tree.
+            List<string> about = height >= _ExplanationHeight && Tree.Current != null ? TextCells.Wrap(About(Tree.Current.Employee), width).Take(2).ToList() : new List<string>();
+            Rect area = about.Count == 0 ? stack.Fill(Tree) : stack.Place(Tree, height - stack.Y - about.Count - 2);
+            if (about.Count > 0) y = stack.Content(about.Count);
+            for (int i = 0; i < about.Count; i++) SurfaceText.Draw(surface, 0, y + i, about[i], Theme.Muted, width);
             if (!area.IsEmpty) Scope.RenderChild(surface, Tree, area);
         }
 
         #endregion
 
         #region Private-Methods
+
+        private void LoadAdvice(int generation)
+        {
+            ScreenOps.Quiet(Context, () => ArmadaPaging.ReadAllAsync(new OrganizationAdviceQuery { MaxResults = 100 }, (query, ct) => Context.Client.Organization.GetAdviceAsync(query, ct)), advice =>
+            {
+                if (generation != _Generation) return;
+                Advice = advice;
+                Tree.Idle.Clear();
+                Tree.Idle.UnionWith(advice.Where(a => a.Kind == OrganizationAdviceKindEnum.Idle).Select(a => a.EmployeeId));
+            });
+        }
+
+        private string About(Employee employee)
+        {
+            IEnumerable<string> advice = Advice.Where(a => a.EmployeeId == employee.Id).Select(a => Tr(AdviceText(a.Kind)));
+            return employee.Name + ": " + String.Join(". ", new[] { Provenance.Text(Context, employee) }.Concat(advice));
+        }
+
+        private static string AdviceText(OrganizationAdviceKindEnum kind)
+        {
+            switch (kind)
+            {
+                case OrganizationAdviceKindEnum.Idle: return "No work in thirty days";
+                case OrganizationAdviceKindEnum.AtSpanLimit: return "At its limit of direct reports";
+                case OrganizationAdviceKindEnum.DuplicateDefinition: return "Same definition as another employee";
+                case OrganizationAdviceKindEnum.NoCaptain: return "No captain can serve it";
+                default: return "Its Agent Card needs work";
+            }
+        }
 
         private void Open(Employee employee)
         {

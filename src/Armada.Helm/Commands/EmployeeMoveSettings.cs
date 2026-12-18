@@ -16,7 +16,7 @@ namespace Armada.Helm.Commands
         public string? Manager { get; set; }
 
         /// <summary>
-        /// Make it a root that answers to you
+        /// Put it at the top of the tree, where it answers to you
         /// </summary>
         [Description("Make it a root that answers to you")]
         [CommandOption("--root")]
@@ -35,5 +35,12 @@ namespace Armada.Helm.Commands
         [Description("Show what it would do, and change nothing")]
         [CommandOption("--dry-run")]
         public bool DryRun { get; set; }
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Go ahead without asking first")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

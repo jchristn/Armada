@@ -304,7 +304,7 @@ namespace Armada.Tui.Widgets
                 map[name] = StatusSeverityEnum.Success;
             foreach (string name in new string[] { "Failed", "Fail", "Error", "Unhealthy", "LandingFailed", "VerificationFailed", "DependencyFailed", "MissionFailed", "TimedOut", "Host unreachable", "Check failed" })
                 map[name] = StatusSeverityEnum.Error;
-            foreach (string name in new string[] { "Cancelled", "Canceled", "Blocked", "Stalled", "Stopping", "RolledBack", "RollingBack", "Denied", "ReviewDenied", "AccessDenied", "Warn", "Warning", "Review", "Pending", "PendingApproval", "CompletedWithFailures", "Partial", "Signed out", "Expired", "Drained" })
+            foreach (string name in new string[] { "Cancelled", "Canceled", "Blocked", "Stalled", "Stopping", "RolledBack", "RollingBack", "Denied", "ReviewDenied", "AccessDenied", "Warn", "Warning", "Review", "Pending", "PendingApproval", "CompletedWithFailures", "Partial", "Signed out", "Expired", "Drained", "Frozen" })
                 map[name] = StatusSeverityEnum.Warning;
             foreach (string name in new string[] { "InProgress", "Running", "Working", "Active", "Assigned", "Testing", "Queued" })
                 map[name] = StatusSeverityEnum.Running;

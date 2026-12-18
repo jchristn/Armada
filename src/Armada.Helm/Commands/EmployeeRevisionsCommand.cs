@@ -1,5 +1,6 @@
 namespace Armada.Helm.Commands
 {
+    using System.Linq;
     using System;
     using System.ComponentModel;
     using System.Globalization;
@@ -40,7 +41,7 @@ namespace Armada.Helm.Commands
             {
                 EmployeeRevision? revision = await GetAsync<EmployeeRevision>(root + settings.Number.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
                 if (IsJsonMode(settings)) WriteJson(revision);
-                else if (revision != null) EmployeeRevisionRendering.Write(employee, revision);
+                else if (revision != null) EmployeeRevisionRendering.Write(employee, revision, await ReadNamesAsync(new[] { revision.AuthorEmployeeId, revision.AuthorUserId, revision.DirectedByUserId }).ConfigureAwait(false));
                 return 0;
             }
 
@@ -58,7 +59,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            EmployeeRevisionRendering.WriteList(employee, page);
+            EmployeeRevisionRendering.WriteList(employee, page, await ReadNamesAsync(page.Objects.SelectMany(r => new[] { r.AuthorEmployeeId, r.AuthorUserId, r.DirectedByUserId })).ConfigureAwait(false));
             return 0;
         }
 
@@ -97,7 +98,7 @@ namespace Armada.Helm.Commands
                 Changes = DefinitionDiff.Compare(before.Definition, after.Definition)
             };
             if (IsJsonMode(settings)) WriteJson(diff);
-            else EmployeeRevisionRendering.WriteDiff(employee, diff);
+            else EmployeeRevisionRendering.WriteDiff(employee, diff, OrganizationWords.ChangedBy(after, await ReadNamesAsync(new[] { after.AuthorEmployeeId, after.AuthorUserId, after.DirectedByUserId }).ConfigureAwait(false)) + " on " + OrganizationWords.Time(after.CreatedUtc) + " UTC");
             return 0;
         }
     }

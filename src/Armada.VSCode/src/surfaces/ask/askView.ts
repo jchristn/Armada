@@ -900,12 +900,21 @@ function card(c) {
   const facts = c.facts && c.facts.length ? '<dl>' + c.facts.map((f) => '<dt>' + esc(f.label) + '</dt><dd>' + esc(f.text) + '</dd>').join('') + '</dl>' : '';
   return '<div class="card">' + (c.asker ? '<div class="asker">' + esc(c.asker) + '</div>' : '') + '<div class="ct">' + (c.kind === 'cli' ? 'Run a tool: ' : 'Proposed action: ') + esc(c.title) + '</div><div class="st">' + esc(c.status) + '</div>' + facts + (c.detail ? '<pre>' + esc(c.detail) + '</pre>' : '') + actions + '</div>';
 }
+let rendered = null;
+function keyOf(el) {
+  return [el.id, el.dataset.decide, el.dataset.id, el.dataset.answer, el.dataset.suggest, el.getAttribute('href')].map((v) => v || '').join('|');
+}
+function focusKey(box) {
+  const el = document.activeElement;
+  return el && box.contains(el) ? keyOf(el) : null;
+}
 function render() {
   if (!view) return;
   $('title').textContent = view.title;
   const box = $('messages');
   const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   let html = '';
+  let progress = '';
   if (!view.connected) {
     html = '<div class="empty"><h2>Not connected</h2>Connect to an Armada Admiral to ask questions.<br><br><button class="btn" id="connect">Connect</button></div>';
   } else if (!view.messages.length && !view.streaming) {
@@ -923,14 +932,23 @@ function render() {
       if (!turnStarted) turnStarted = Date.now();
       const secs = Math.round((Date.now() - turnStarted) / 1000);
       const chars = view.streaming && view.streaming.html ? view.streaming.html.replace(/<[^>]+>/g, '').length : 0;
-      html += '<div class="working">' + (view.waitDetail ? esc(view.waitDetail) : esc(view.speaker) + ' is working') + ' · ' + secs + 's' + (chars ? ' · ' + chars.toLocaleString() + ' characters so far' : '') + '</div>';
+      // The seconds are written below, outside the compared HTML and hidden from screen readers, which would read every tick.
+      progress = ' · ' + secs + 's' + (chars ? ' · ' + chars.toLocaleString() + ' characters so far' : '');
+      html += '<div class="working">' + (view.waitDetail ? esc(view.waitDetail) : esc(view.speaker) + ' is working') + '<span id="progress" aria-hidden="true"></span></div>';
     } else {
       turnStarted = 0;
     }
     const t = view.totals;
     if (t && t.replies) html += '<div class="totals">This conversation: ' + t.replies + ' replies · ' + (t.estimated ? '~' : '') + t.promptTokens.toLocaleString() + ' in · ' + (t.estimated ? '~' : '') + t.completionTokens.toLocaleString() + ' out' + (t.cachedTokens ? ' · ' + t.cachedTokens.toLocaleString() + ' cached' : '') + (t.costUsd ? ' · $' + t.costUsd.toFixed(t.costUsd < 0.01 ? 4 : 3) : '') + '</div>';
   }
-  box.innerHTML = html;
+  // Replacing unchanged HTML would take the focus from an Approve button and read the conversation aloud again.
+  if (html !== rendered) {
+    const focused = focusKey(box);
+    box.innerHTML = html;
+    rendered = html;
+    if (focused) Array.from(box.querySelectorAll('button, a[href]')).find((el) => keyOf(el) === focused)?.focus();
+  }
+  if ($('progress')) $('progress').textContent = progress;
   if (atBottom || view.turnActive) box.scrollTop = box.scrollHeight;
   $('error').hidden = !view.error;
   $('error').textContent = view.error || '';

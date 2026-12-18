@@ -1524,7 +1524,7 @@ namespace Armada.Tui.Ask
             item.Detail = proposal.SummaryText;
             item.Route = proposal.ConversationId.Length > 0 ? TabLinks.Conversation(proposal.ConversationId) : proposal.MissionId != null ? "/missions/" + Uri.EscapeDataString(proposal.MissionId) : TabLinks.DecisionsPath;
             item.Urgency = 3;
-            item.Source = Executives.NameOf(proposal.ExecutiveId ?? proposal.EmployeeId) ?? "Executive";
+            item.Source = Executives.NameOf(proposal.ExecutiveId) ?? Context.Names.Employee(proposal.EmployeeId ?? proposal.ExecutiveId) ?? "Executive";
             item.CreatedUtc = proposal.CreatedUtc;
             bool isNew = Context.Approvals.Find(ApprovalKindEnum.Proposal, proposal.Id) == null;
             Context.Approvals.Upsert(item, notify);

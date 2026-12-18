@@ -115,25 +115,63 @@ describe('employee records', () => {
     assert.ok(!labels({ status: 'Active', isBuiltIn: false }).includes('Delete'));
   });
 
-  it('retires after asking who takes over the direct reports', async () => {
-    const mock = new MockFetch()
+  const PREVIEW = {
+    EmployeeId: 'emp_1', EmployeeName: 'Lead', SuccessorId: null, SuccessorName: null, DirectReports: [{ Id: 'emp_3', Name: 'Tester', Title: 'QA' }],
+    OpenWork: [{ Kind: 'Mission', Id: 'msn_1', Title: 'Fix the login page', Status: 'InProgress' }], StandingOrders: [], SecretGrants: [],
+    Authority: [{ ItemId: 'aut_1', EmployeeId: 'emp_1', EmployeeName: 'Lead', Kind: 'Land' }], Refusals: [],
+  };
+  function retireMock(preview: Record<string, unknown> = {}): MockFetch {
+    return new MockFetch()
       .on('POST', '/api/v1/employees/enumerate', { json: page([LEAD, WORKER]) })
-      .on('GET', '/api/v1/employees', { json: page([LEAD, WORKER]) })
-      .otherwise(() => ({ json: LEAD }));
-    useMock(mock);
+      .on('POST', '/api/v1/employees/emp_1/retire/preview', (r) => ({ json: { ...PREVIEW, ...preview, SuccessorName: r.body?.successorId ? 'Worker' : null } }))
+      .on('POST', '/api/v1/employees/emp_1/retire', { json: { Kind: 'Retire', Employee: LEAD, AuthorityRevoked: [], ReportsMoved: [], InboxItemsClosed: 0 } });
+  }
+  const LEAD_RECORD = { id: 'emp_1', name: 'Lead', status: 'Active' };
+
+  it('retires after showing what stops, with who takes over the direct reports and why', async () => {
+    const mock = useMock(retireMock());
     fake.quickPick.push((items: Array<{ id: string }>) => items.find((i) => i.id === 'emp_2'));
+    fake.inputBox.push(' merged teams ');
     fake.warning.push(() => 'Retire');
-    await action(EMPLOYEE_TEXT.retire).run({ id: 'emp_1', name: 'Lead', status: 'Active' });
-    const sent = mock.calls('DELETE', '/api/v1/employees/emp_1');
-    assert.deepStrictEqual(sent.map((r) => r.query.get('successorId')), ['emp_2']);
+    await action(EMPLOYEE_TEXT.retire).run(LEAD_RECORD);
+    const asked = fake.messages.find((m) => m.level === 'warning');
+    const detail = (asked?.options as { detail: string }).detail;
+    assert.strictEqual(asked?.text, 'Retire Lead');
+    assert.match(detail, /Work that is not finished:\n- Mission: Fix the login page \(In progress\)/);
+    assert.match(detail, /Its direct reports move to Worker:\n- Tester, QA/);
+    assert.match(detail, /Permissions that stop with it:\n- Merge finished work/);
+    assert.deepStrictEqual(mock.calls('POST', '/api/v1/employees/emp_1/retire').map((r) => [r.body.successorId, r.body.reason]), [['emp_2', 'merged teams']]);
     assert.match(fake.messages.map((m) => m.text).join('\n'), /retired Lead/);
   });
 
-  it('does not retire when the question is dismissed', async () => {
-    const mock = new MockFetch().otherwise(() => ({ json: page([]) }));
-    useMock(mock);
-    await action(EMPLOYEE_TEXT.retire).run({ id: 'emp_1', name: 'Lead', status: 'Active' });
-    assert.ok(mock.requests.length > 0 && !mock.requests.some((r) => r.method === 'DELETE'));
+  it('does not retire when the question is dismissed, or when the server refuses it', async () => {
+    const mock = useMock(retireMock({ DirectReports: [] }));
+    fake.inputBox.push('');
+    await action(EMPLOYEE_TEXT.retire).run(LEAD_RECORD);
+    assert.match((fake.messages[0].options as { detail: string }).detail, /It has no direct reports\./);
+    fake.reset();
+    const refused = useMock(retireMock({ DirectReports: [], Refusals: [{ Code: 'Frozen', Message: 'Lead is frozen.' }] }));
+    await action(EMPLOYEE_TEXT.retire).run(LEAD_RECORD);
+    assert.match(fake.messages[0].text, /refused\. Lead is frozen\./);
+    assert.strictEqual(mock.calls('POST', '/api/v1/employees/emp_1/retire').length + refused.calls('POST', '/api/v1/employees/emp_1/retire').length, 0);
+  });
+
+  it('shows a revision as who changed it, why, and the lines that differ from the one before', async () => {
+    const definition = (content: string) => ({ Duties: ['Build'], CaptainPriorities: [], Ladder: [], PromptTemplateContent: content });
+    const revision = (number: number, content: string, more: Record<string, unknown>) => ({ Id: `rev_${number}`, EmployeeId: 'emp_1', Number: number, State: 'Active', Origin: 'Person', Evidence: [], CreatedUtc: '2026-03-12T10:00:00Z', Definition: definition(content), ...more });
+    useMock(new MockFetch()
+      .on('GET', '/api/v1/users', { status: 403, json: { Message: 'no' } })
+      .on('POST', '/api/v1/employees/enumerate', { json: page([LEAD, WORKER]) })
+      .otherwise(() => ({ json: page([revision(2, 'Review.\nFail on missing tests.', { Origin: 'PersonDirected', AuthorEmployeeId: 'emp_2', DirectedByUserId: 'usr_1', Reason: 'Reviews missed tests.' }), revision(1, 'Review.', { State: 'Superseded' })]) })));
+    fake.quickPick.push((items: Array<{ description: string; detail: string }>) => {
+      assert.match(items[0].description, /^Active \u00b7 Worker, asked by a person \u00b7 /);
+      assert.strictEqual(items[0].detail, 'Reviews missed tests.');
+      return items[0];
+    });
+    await action(EMPLOYEE_TEXT.showRevision).run(LEAD_RECORD);
+    const document = String(fake.documents[0].content);
+    assert.match(document, /^# Lead: Revision 2\n\n- \*\*Changed by\*\*: Worker, asked by a person\n- \*\*Reason\*\*: Reviews missed tests\./);
+    assert.match(document, /### What changed\n\n#### Prompt text\n```diff\n {2}Review\.\n\+ Fail on missing tests\.\n```\n$/);
   });
 
   it('writes the outline of a tree and the words of a duty', () => {

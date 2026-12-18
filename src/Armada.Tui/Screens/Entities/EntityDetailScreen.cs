@@ -364,7 +364,7 @@ namespace Armada.Tui.Screens.Entities
                 }
             }
 
-            int actionLines = Math.Min(4, Actions.LinesFor(width));
+            int actionLines = Math.Min(MaxActionLines(height), Actions.LinesFor(width));
             if (actionLines > 0) Scope.RenderChild(surface, Actions, stack.Place(Actions, actionLines));
 
             DetailPanel? active = _Panels.FirstOrDefault(p => p.Key == PanelTabs.SelectedKey) ?? _Panels.FirstOrDefault();
@@ -402,6 +402,16 @@ namespace Armada.Tui.Screens.Entities
         #endregion
 
         #region Protected-Methods
+
+        /// <summary>
+        /// The most lines the action bar takes. The action menu always offers every action. Default 4.
+        /// </summary>
+        /// <param name="height">Height of the screen.</param>
+        /// <returns>Lines.</returns>
+        protected virtual int MaxActionLines(int height)
+        {
+            return 4;
+        }
 
         /// <summary>
         /// English title in create mode.

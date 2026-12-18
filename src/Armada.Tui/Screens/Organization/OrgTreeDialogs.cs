@@ -166,6 +166,39 @@ namespace Armada.Tui.Screens.Organization
         }
 
         /// <summary>
+        /// Retire an employee from a screen that does not show the tree: read the tree, then ask as the tree does.
+        /// </summary>
+        /// <param name="employee">Employee to retire.</param>
+        /// <param name="retired">Runs after the retirement.</param>
+        /// <exception cref="ArgumentNullException">Thrown when the employee is null.</exception>
+        public void Retire(Employee employee, Action? retired = null)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            ScreenOps.Run(_Context, () => ArmadaPaging.ReadAllAsync(new PagedQuery { MaxResults = 100 }, (page, ct) => _Context.Client.Organization.GetTreeAsync(page, false, ct)), roots =>
+            {
+                OrganizationTreeNode node = Find(roots, employee.Id) ?? new OrganizationTreeNode(employee, 0);
+                Retire(node, Flatten(roots), retired);
+            }, "Failed to load the organization.");
+        }
+
+        /// <summary>
+        /// Change a hire request before it is approved: the form holds what was asked for, and approving hires what it says then.
+        /// </summary>
+        /// <param name="requestId">Id of the hire request.</param>
+        /// <param name="answered">Runs after the request is approved.</param>
+        /// <exception cref="ArgumentNullException">Thrown when the id is null.</exception>
+        public void EditRequest(string requestId, Action? answered = null)
+        {
+            ArgumentNullException.ThrowIfNull(requestId);
+            ScreenOps.Run(_Context, () => _Context.Client.Hiring.GetRequestAsync(requestId), request =>
+            {
+                if (request == null) return;
+                ScreenOps.Run(_Context, () => ArmadaPaging.ReadAllAsync(new PagedQuery { MaxResults = 100 }, (page, ct) => _Context.Client.Organization.GetTreeAsync(page, false, ct)),
+                    roots => EditRequest(request, Flatten(roots), answered), "Failed to load the organization.");
+            }, "The details could not be loaded.");
+        }
+
+        /// <summary>
         /// The hire form: who, from which template or with which duties, and under whom. Continue previews the hire; the
         /// confirmation says whether it is hired now or goes to Needs You as a hire request.
         /// </summary>
@@ -234,7 +267,7 @@ namespace Armada.Tui.Screens.Organization
             {
                 if (!(result is bool ok) || !ok || preview == null) return;
                 string? managerName = everyone.FirstOrDefault(e => e.Id == request.ParentEmployeeId)?.Name;
-                string text = TreeOperationText.Hire(_Context.Loc, preview, managerName);
+                string text = TreeOperationText.Hire(_Context.Loc, preview, managerName, template.Options.FirstOrDefault(o => o.Value.Length > 0 && o.Value == preview.TemplateId)?.Label);
                 if (preview.Outcome == HireOutcomeEnum.Refused)
                 {
                     ScreenOps.ShowText(_Context, _Context.Loc.T("The hire is refused"), text);
@@ -256,6 +289,64 @@ namespace Armada.Tui.Screens.Organization
         #endregion
 
         #region Private-Methods
+
+        private static OrganizationTreeNode? Find(IEnumerable<OrganizationTreeNode> nodes, string id)
+        {
+            foreach (OrganizationTreeNode node in nodes)
+            {
+                OrganizationTreeNode? found = node.Employee.Id == id ? node : Find(node.Reports, id);
+                if (found != null) return found;
+            }
+
+            return null;
+        }
+
+        private void EditRequest(HireRequestRecord request, IReadOnlyList<Employee> everyone, Action? answered)
+        {
+            HireRequest hire = request.Hire;
+            FormView form = new FormView();
+            InputField name = form.AddField("Name", new InputField { Value = hire.Name ?? "" });
+            InputField title = form.AddField("Title (optional)", new InputField { Value = hire.Title ?? "" });
+            MultiSelectField<DutyEnum> duties = form.AddField("Duties", new MultiSelectField<DutyEnum>());
+            duties.ModalHost = _Context.Modals;
+            duties.PickerTitle = "Duties";
+            duties.Placeholder = "None";
+            duties.Options = Enum.GetValues<DutyEnum>().Select(d => new SelectOption<DutyEnum>(d, DutyText.Name(d, _Context.Loc.T))).ToList();
+            duties.SetValues(hire.Duties ?? new List<DutyEnum>());
+            SelectField<string> manager = form.AddField("Reports to", new SelectField<string>());
+            manager.ModalHost = _Context.Modals;
+            manager.PickerTitle = "Reports to";
+            manager.Options = new List<SelectOption<string>> { new SelectOption<string>(_Top, _Context.Loc.T("The employee that asks")) }
+                .Concat(everyone.Where(e => e.Status != EmployeeStatusEnum.Retired).Select(e => new SelectOption<string>(e.Id, Label(e)))).ToList();
+            manager.SetValue(hire.ParentEmployeeId ?? _Top);
+            TextAreaField instructions = form.AddField("Instructions", new TextAreaField { Value = hire.Instructions ?? "" });
+            form.MarkClean();
+            form.Scope.FocusFirst();
+            string summary = request.Summary;
+            FormModal modal = new FormModal("Change and approve", form, _Context, "Approve")
+            {
+                Intro = summary + (summary.Length == 0 ? "" : "\n") + _Context.Loc.T("Approving hires what this form says. Nothing is hired before that.")
+            };
+            modal.SubmitAsync = async () =>
+            {
+                if (String.IsNullOrWhiteSpace(name.Value)) return "Enter a name.";
+                if (String.IsNullOrEmpty(hire.TemplateId) && duties.Values.Count == 0) return "Choose a template or at least one duty.";
+                string chosen = manager.Value ?? _Top;
+                hire.Name = name.Value.Trim();
+                hire.Title = Blank(title.Value);
+                hire.Duties = duties.Values.Count == 0 ? null : duties.Values.ToList();
+                hire.ParentEmployeeId = chosen.Length == 0 ? null : chosen;
+                hire.Instructions = Blank(instructions.Value);
+                await _Context.Client.Hiring.ApproveRequestAsync(request.Id, new HireRequestAnswer { Hire = hire }).ConfigureAwait(false);
+                return null;
+            };
+            _Context.Modals.Show(modal, result =>
+            {
+                if (!(result is bool ok) || !ok) return;
+                ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, "{{name}} is hired.", LocalizationArgs.Of("name", hire.Name));
+                answered?.Invoke();
+            });
+        }
 
         // Who an employee can go under: anyone not retired, except itself and everyone below it.
         private SelectField<string> Managers(OrganizationTreeNode node, IReadOnlyList<Employee> everyone, string topLabel, string pickerTitle)

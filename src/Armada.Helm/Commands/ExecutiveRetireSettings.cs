@@ -14,5 +14,12 @@ namespace Armada.Helm.Commands
         [Description("Employee ID or name that takes over its direct reports")]
         [CommandOption("--successor <EMPLOYEE>")]
         public string? Successor { get; set; }
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Go ahead without asking first")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

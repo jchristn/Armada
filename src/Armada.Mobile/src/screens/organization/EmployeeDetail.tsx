@@ -265,7 +265,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
       {tab === 'authority' ? <EmployeeAuthority employee={p} /> : null}
 
       {tab === 'history' ? (
-        <EmployeeHistory employee={p} editable={editable} employeeName={employeeName} definitionFields={(definition) => definitionRows(definition, false)} onRestored={() => void saved()} />
+        <EmployeeHistory employee={p} editable={editable} employeeName={employeeName} definitionFields={(definition) => definitionRows(definition, false)} names={summaryNames} onRestored={() => void saved()} />
       ) : null}
 
       {editing ? <EmployeeFormSheet employee={p} onClose={() => setEditing(false)} onSaved={saved} /> : null}

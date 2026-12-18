@@ -8,6 +8,7 @@ import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { decideApproval, type ApprovalOptions } from '../../approvals/actions';
 import { isOpen, isPendingProposal } from '../../approvals/decisions';
 import { useNames } from '../../approvals/names';
+import { organizationRequestKind } from '../../approvals/organizationRequests';
 import { useAuth } from '../../auth/AuthContext';
 import { contractMode } from '../../contract/serverContract';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -131,7 +132,7 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
       ) : null}
 
       {args ? (
-        <Disclosure title={t('Exact arguments')} initiallyOpen={argumentsOpen} testID={`confirm-args-${proposal.id}`}>
+        <Disclosure title={t('Exact arguments')} initiallyOpen={argumentsOpen && !organizationRequestKind(proposal.toolName)} testID={`confirm-args-${proposal.id}`}>
           <AppText variant="mono" muted>{proposal.toolName}</AppText>
           <CodeBlock text={args} />
         </Disclosure>

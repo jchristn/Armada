@@ -47,6 +47,20 @@ namespace Armada.Tui.Screens.Configuration
 
         #endregion
 
+        #region Public-Methods
+
+        /// <summary>
+        /// Retire an employee as the org tree does: ask who takes its reports, show what stops, and then confirm.
+        /// </summary>
+        /// <param name="row">Employee.</param>
+        public override void RequestDelete(Employee row)
+        {
+            ArgumentNullException.ThrowIfNull(row);
+            if (CanDelete(row)) new OrgTreeDialogs(Context).Retire(row, Reload);
+        }
+
+        #endregion
+
         #region Protected-Methods
 
         /// <inheritdoc />
@@ -112,15 +126,19 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         protected override void BuildColumns(ArmadaGrid<Employee> grid)
         {
+            // Each retirement has its own preview, so rows are not marked for a joint one.
+            grid.MultiSelect = false;
             grid.AddColumn(new GridColumn<Employee>("name", "Name", p => p.Name) { Weight = 2, MinWidth = 12, Sortable = true, Pinned = true });
-            grid.AddColumn(new GridColumn<Employee>("id", "ID", p => p.Id) { Width = 26 });
-            grid.AddColumn(new GridColumn<Employee>("description", "Description", p => EntityUi.Dash(p.Description)) { Weight = 4, Sortable = true });
-            grid.AddColumn(new GridColumn<Employee>("duties", "Duties", p => DutyText.Names(p.Duties, T)) { Width = 14 });
+            grid.AddColumn(new GridColumn<Employee>("title", "Title", p => EntityUi.Dash(p.Title)) { Weight = 2, MinWidth = 10, Sortable = true });
+            grid.AddColumn(new GridColumn<Employee>("status", "Status", p => StatusBadge.Label(p.Status.ToString(), T(p.Status.ToString()))) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Status.ToString(), t) });
+            grid.AddColumn(new GridColumn<Employee>("duties", "Duties", p => EntityUi.Dash(DutyText.Names(p.Duties, T))) { Width = 14 });
+            grid.AddColumn(new GridColumn<Employee>("manager", "Manager", p => EntityUi.Dash(Context.Names.Employee(p.ParentEmployeeId))) { Width = 16 });
+            grid.AddColumn(new GridColumn<Employee>("description", "Description", p => EntityUi.Dash(p.Description)) { Weight = 4, MinWidth = 16, Sortable = true });
             grid.AddColumn(new GridColumn<Employee>("promptTemplateName", "Prompt Template", p => p.PromptTemplateName) { Weight = 2, MinWidth = 16, Sortable = true });
             grid.AddColumn(new GridColumn<Employee>("visibility", "Visibility", p => T(ScopeRules.Label(p.Scope))) { Width = 12 });
             grid.AddColumn(new GridColumn<Employee>("isBuiltIn", "Built-in", p => p.IsBuiltIn ? "+ " + T("Built-in") : "-") { Width = 10, Sortable = true });
-            grid.AddColumn(new GridColumn<Employee>("status", "Status", p => StatusBadge.Label(p.Status.ToString())) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Status.ToString(), t) });
             grid.AddColumn(new GridColumn<Employee>("createdUtc", "Created", p => EntityUi.When(Context, p.CreatedUtc)) { Width = 12, Sortable = true });
+            grid.AddColumn(new GridColumn<Employee>("id", "ID", p => p.Id) { Width = 26 });
             grid.EmptyText = "No employees match the current filters.";
         }
 
@@ -150,6 +168,7 @@ namespace Armada.Tui.Screens.Configuration
             switch (sortKey)
             {
                 case "name": return row.Name.ToLowerInvariant();
+                case "title": return (row.Title ?? "").ToLowerInvariant();
                 case "description": return (row.Description ?? "").ToLowerInvariant();
                 case "promptTemplateName": return row.PromptTemplateName.ToLowerInvariant();
                 case "isBuiltIn": return row.IsBuiltIn ? 1 : 0;
@@ -193,39 +212,9 @@ namespace Armada.Tui.Screens.Configuration
         }
 
         /// <inheritdoc />
-        protected override string DeletingTitle
-        {
-            get { return "Retiring employee"; }
-        }
-
-        /// <inheritdoc />
-        protected override string DeletingManyTitle
-        {
-            get { return "{count, plural, one {Retiring # employee} other {Retiring # employees}}"; }
-        }
-
-        /// <inheritdoc />
-        protected override Task DeleteAsync(Employee row, CancellationToken token)
-        {
-            return Context.Client.Employees.RetireAsync(row.Id, null, token);
-        }
-
-        /// <inheritdoc />
-        protected override string DeleteTitle
+        protected override string DeleteLabel
         {
             get { return "Retire"; }
-        }
-
-        /// <inheritdoc />
-        protected override string DeleteMessage(Employee row)
-        {
-            return row.Name + ": " + T("A retired employee takes no new work, and this cannot be undone. Its record, its revisions and its missions stay, and its name stays taken.") + " " + T("Its direct reports move to its manager.");
-        }
-
-        /// <inheritdoc />
-        protected override string DeletedText(Employee row)
-        {
-            return EntityUi.T(Context, "{{name}} is retired.", "name", row.Name);
         }
 
         #endregion

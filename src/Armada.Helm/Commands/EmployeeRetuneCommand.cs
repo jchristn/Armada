@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// Change the instructions or duties of an employee, optionally trying it first.
@@ -67,9 +68,10 @@ namespace Armada.Helm.Commands
 
                 if (preview == null) return 1;
                 AnsiConsole.MarkupLine(Markup.Escape(preview.Explanation));
-                foreach (DefinitionChange change in preview.Changes) AnsiConsole.MarkupLine("[gold1]" + Markup.Escape(change.Field) + "[/] (" + Markup.Escape(change.Class?.ToString() ?? "-") + ")");
+                OrganizationWords.WriteChanges(preview.Changes);
                 List<OrganizationRefusal> refusals = preview.Refusals;
-            foreach (OrganizationRefusal refusal in refusals) AnsiConsole.MarkupLine("[red]" + Markup.Escape(refusal.Code) + ":[/] " + Markup.Escape(refusal.Message));
+                foreach (OrganizationRefusal refusal in refusals) AnsiConsole.MarkupLine("[red]Refused:[/] " + Markup.Escape(refusal.Message));
+                AnsiConsole.MarkupLine("[dim]Nothing was changed.[/]");
                 return refusals.Count == 0 ? 0 : 1;
             }
 
@@ -81,10 +83,10 @@ namespace Armada.Helm.Commands
             }
 
             if (result == null) return 1;
-            if (result.Trial != null) AnsiConsole.MarkupLine("[green]Started " + result.Trial.Kind.ToString().ToLowerInvariant() + " " + Markup.Escape(result.Trial.Id) + " of revision " + result.Trial.RevisionNumber + ".[/]");
-            else if (result.ProposalId != null) AnsiConsole.MarkupLine("[gold1]It needs approval: proposal " + Markup.Escape(result.ProposalId) + ".[/]");
-            else if (result.ProjectProfile != null) AnsiConsole.MarkupLine("[green]Wrote the override on project profile " + Markup.Escape(result.ProjectProfile.Id) + ".[/]");
-            else AnsiConsole.MarkupLine("[green]Retuned " + Markup.Escape(employee.Name) + (result.Revision != null ? " (revision " + result.Revision.Number + ")" : "") + ".[/]");
+            if (result.Trial != null) AnsiConsole.MarkupLine("[green]Trying revision " + result.Trial.RevisionNumber + " first.[/] Watch it with: armada trial show " + Markup.Escape(result.Trial.Id));
+            else if (result.ProposalId != null) AnsiConsole.MarkupLine("[gold1]Nothing changed yet: a person has to approve it.[/] See it with: armada inbox list");
+            else if (result.ProjectProfile != null) AnsiConsole.MarkupLine("[green]Changed " + Markup.Escape(employee.Name) + " for these repositories only.[/] [dim]Project profile " + Markup.Escape(result.ProjectProfile.Id) + "[/]");
+            else AnsiConsole.MarkupLine("[green]Changed " + Markup.Escape(employee.Name) + (result.Revision != null ? ", now on revision " + result.Revision.Number : "") + ".[/]");
             return 0;
         }
     }

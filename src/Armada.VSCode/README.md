@@ -57,11 +57,12 @@ background, appears while work is frozen (click it for the freezes and who can r
 - **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
   work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
   what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
-  employee, a manager at its span limit); a row with advice counts it. Click an employee to open its page in an editor
+  employee, a manager at its span limit); a row says its advice first. Click an employee to open its page in an editor
   tab; right-click to talk with it, hire under it, move it, retune it, see its trials, edit it, retire it, or pick from
   **Employee Actions...** (its duties and revisions, rolling back to a revision, everyone below it, which captains its
   priorities match now, its prompt for a project profile). The title bar hires, adds an employee and refreshes; the
-  view follows changes live. Retired employees are not shown. Retiring keeps the record, its revisions and its history,
+  view follows changes live. Retired employees are not shown. Retiring first shows the
+  work, reports and permissions it would stop, and takes a reason. It keeps the record, its revisions and its history,
   and its name stays taken; its direct reports move to the employee you name, or to its manager. Built-in employees
   cannot be retired or retuned.
   - **Hire an Employee...**: a form with a name, title, template (a job description to start from), duties, manager,
@@ -322,7 +323,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Open Employee... | Pick an employee and open its page |
 | Armada: Edit Employee... | Pick an employee and edit it |
 | Armada: Employee Actions... | Duties, revisions, roll back, everyone below, priority and prompt previews, retire |
-| Armada: Retire Employee... | Retire an employee after a confirmation, and say who takes over its direct reports |
+| Armada: Retire Employee... | Retire an employee: say who takes over its direct reports and why, and confirm after reading what stops with it |
 | Armada: Hire an Employee... | The hire form, with a preview of what the hire would do |
 | Armada: Move Employee To... | Move an employee under another manager after showing the authority it would lose |
 | Armada: Retune Employee... | Change an employee's duties or instructions as a new revision, optionally tried first |

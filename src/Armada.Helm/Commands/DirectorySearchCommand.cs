@@ -54,15 +54,15 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = new Table().AddColumn("Name").AddColumn("Duties").AddColumn("Skills").AddColumn("Manager").AddColumn("Reach");
+            Table table = new Table().AddColumn("Name").AddColumn("Duties").AddColumn("Skills").AddColumn("Manager").AddColumn("How to reach it");
             foreach (DirectoryEntry entry in page.Objects)
             {
                 table.AddRow(
-                    Markup.Escape(entry.Name + (String.IsNullOrEmpty(entry.Title) ? "" : ", " + entry.Title)) + " [dim]" + Markup.Escape(entry.EmployeeId) + "[/]",
-                    Markup.Escape(String.Join(", ", entry.Duties)),
-                    Markup.Escape(String.Join(", ", entry.Skills)),
-                    Markup.Escape(entry.ManagerName ?? ""),
-                    Markup.Escape(entry.Reach == null ? "" : entry.Reach.Text));
+                    Markup.Escape(entry.Name + (String.IsNullOrEmpty(entry.Title) ? "" : ", " + entry.Title)) + "\n[dim]" + Markup.Escape(entry.EmployeeId) + "[/]",
+                    OrganizationWords.Duties(entry.Duties),
+                    entry.Skills.Count == 0 ? "-" : Markup.Escape(String.Join(", ", entry.Skills)),
+                    Markup.Escape(entry.ManagerName ?? "-"),
+                    Markup.Escape(entry.Reach == null ? "-" : entry.Reach.Text));
             }
 
             AnsiConsole.Write(table);

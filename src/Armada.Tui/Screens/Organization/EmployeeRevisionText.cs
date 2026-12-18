@@ -18,13 +18,19 @@ namespace Armada.Tui.Screens.Organization
         /// <summary>
         /// Who made a revision.
         /// </summary>
+        /// <param name="context">Context.</param>
         /// <param name="revision">Revision.</param>
-        /// <returns>The employee or user id, or Armada.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="revision"/> is null.</exception>
-        public static string Author(EmployeeRevision revision)
+        /// <returns>The employee, with the person who asked it when there was one; the person; or Armada.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string Author(TuiContext context, EmployeeRevision revision)
         {
+            ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(revision);
-            return revision.AuthorEmployeeId ?? revision.AuthorUserId ?? "Armada";
+            string? employee = context.Names.Employee(revision.AuthorEmployeeId);
+            string? person = context.Names.Person(revision.DirectedByUserId);
+            if (employee != null && person != null) return EntityUi.T(context, "{{name}}, asked by {{person}}", "name", employee, "person", person);
+            if (employee != null && revision.Origin == EmployeeRevisionOriginEnum.SelfInitiated) return EntityUi.T(context, "{{name}}, on its own", "name", employee);
+            return employee ?? context.Names.Person(revision.AuthorUserId) ?? "Armada";
         }
 
         /// <summary>
@@ -40,13 +46,13 @@ namespace Armada.Tui.Screens.Organization
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(revision);
             List<string> lines = new List<string>();
-            lines.Add(Line(context, "ID", revision.Id));
             lines.Add(Line(context, "State", context.Loc.T(EmployeeRevisionLabels.State(revision.State))));
             lines.Add(Line(context, "Origin", context.Loc.T(EmployeeRevisionLabels.Origin(revision.Origin))));
-            lines.Add(Line(context, "Author", Author(revision)));
+            lines.Add(Line(context, "Changed by", Author(context, revision)));
             lines.Add(Line(context, "Created", EntityUi.Date(context, revision.CreatedUtc)));
             lines.Add(Line(context, "Reason", revision.Reason));
             if (revision.Evidence.Count > 0) lines.Add(Line(context, "Evidence", String.Join(", ", revision.Evidence)));
+            lines.Add(Line(context, "ID", revision.Id));
             lines.Add("");
             return String.Join("\n", lines) + "\n" + Definition(context, revision.Definition, captains);
         }

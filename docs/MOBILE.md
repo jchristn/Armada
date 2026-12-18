@@ -77,8 +77,9 @@ Specify, Build, Test, Judge), and it decides what the stage has to hand in. An e
 hired it and when, or that it is built into Armada; its direct reports and the size of its team; **Talk**, which opens a
 conversation with it), then **Overview** (manager, direct reports, state), **Definition** (duties,
 prompt, captain priorities, tier-up ladder, constraints) and **History**: its revisions, newest first, each with who
-wrote it, why, and the definition it holds; an administrator can restore an older one, which writes a new revision. An
-employee is retired, never deleted. Captains take duties too: **Allowed duties** on a captain limits what it may run.
+wrote it (and the person who asked, if one did), why, what it changed, and the definition it holds; an administrator can restore an older one, which writes a new revision. An
+employee is retired, never deleted: **Retire** shows the work, reports and permissions that stop with it, and asks who
+takes over its direct reports, before anything happens. Captains take duties too: **Allowed duties** on a captain limits what it may run.
 The addresses `/personas` and `/personas/<name>` open the employees. Hiring, retuning, moving and the other changes to
 the tree are made on the dashboard, in the CLI or by an executive in a conversation.
 

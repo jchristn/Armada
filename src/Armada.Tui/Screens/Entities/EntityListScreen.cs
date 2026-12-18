@@ -172,7 +172,7 @@ namespace Armada.Tui.Screens.Entities
         /// Ask to delete a row (or every marked row).
         /// </summary>
         /// <param name="row">Row under the cursor.</param>
-        public void RequestDelete(T row)
+        public virtual void RequestDelete(T row)
         {
             if (!HasDelete) return;
             List<T> targets = Grid.Marked.Count > 0 ? Grid.MarkedRows().Where(r => CanDelete(r)).ToList() : new List<T> { row };
@@ -221,7 +221,7 @@ namespace Armada.Tui.Screens.Entities
             if (HasEdit) list.Add(Cmd(p + ".edit", "Edit", () => WithCurrent(r => { if (CanEdit(r)) OpenEdit(r); }), () => Grid.Current != null && CanEdit(Grid.Current), "e"));
             list.Add(Cmd(p + ".json", "View JSON", () => WithCurrent(r => EntityUi.ShowJson(Context, NameOf(r), r)), () => Grid.Current != null, "j"));
             list.Add(Cmd(p + ".copy-id", "Copy ID", () => WithCurrent(r => Context.Clipboard.Copy(IdOf(r), "ID")), () => Grid.Current != null, "y"));
-            if (HasDelete) list.Add(Cmd(p + ".delete", "Delete", () => WithCurrent(RequestDelete), () => Grid.Current != null && CanDelete(Grid.Current), "delete"));
+            if (HasDelete) list.Add(Cmd(p + ".delete", DeleteLabel, () => WithCurrent(RequestDelete), () => Grid.Current != null && CanDelete(Grid.Current), "delete"));
             list.Add(Cmd(p + ".filter", "Filter", FocusFilters, null, "/"));
             list.Add(Cmd(p + ".clear-filters", "Clear filters", () => Filters.Clear(), null));
             list.AddRange(ExtraCommands());
@@ -505,6 +505,14 @@ namespace Armada.Tui.Screens.Entities
         protected virtual Task DeleteAsync(T row, CancellationToken token)
         {
             return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// English label of the delete action in the Actions menu.
+        /// </summary>
+        protected virtual string DeleteLabel
+        {
+            get { return "Delete"; }
         }
 
         /// <summary>

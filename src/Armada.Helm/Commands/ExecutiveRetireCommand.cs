@@ -24,11 +24,20 @@ namespace Armada.Helm.Commands
         {
             Employee executive = await ReadExecutiveAsync(settings.Name).ConfigureAwait(false);
             string query = "";
+            string? successorId = null;
             if (!String.IsNullOrWhiteSpace(settings.Successor))
             {
                 Employee? successor = await ReadEmployeeAsync(settings.Successor).ConfigureAwait(false);
                 if (successor == null) return 1;
+                successorId = successor.Id;
                 query = "?successorId=" + Uri.EscapeDataString(successor.Id);
+            }
+
+            if (!settings.Yes && !IsJsonMode(settings))
+            {
+                if (!await PreviewRetireAsync(executive, new RetireRequest { SuccessorId = successorId }).ConfigureAwait(false)) return 1;
+                AnsiConsole.MarkupLine("Its conversations stay and take no more messages.");
+                if (!ConfirmOrExplain("Retire [bold]" + Markup.Escape(executive.Name) + "[/]?", "retire " + executive.Name)) return 1;
             }
 
             Employee? retired = await DeleteWithResultAsync<Employee>(OfficeOf(executive) + query).ConfigureAwait(false);

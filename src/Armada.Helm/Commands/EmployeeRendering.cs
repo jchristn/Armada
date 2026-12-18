@@ -6,6 +6,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -23,13 +24,20 @@ namespace Armada.Helm.Commands
         /// </summary>
         /// <param name="employee">Employee to render.</param>
         /// <param name="loginAccounts">Accounts by login ID, shown dim after a row's copyable <c>login=</c> spec; null
+        /// <param name="names">Names of its manager and of who hired it; null leaves title, manager and origin out.</param>
         /// shows the spec alone.</param>
         /// <exception cref="ArgumentNullException">When employee is null.</exception>
-        public static void Write(Employee employee, IReadOnlyDictionary<string, string>? loginAccounts = null)
+        public static void Write(Employee employee, IReadOnlyDictionary<string, string>? loginAccounts = null, EntityNames? names = null)
         {
             if (employee == null) throw new ArgumentNullException(nameof(employee));
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(employee.Name)}[/]" + (String.IsNullOrEmpty(employee.Description) ? "" : " " + Markup.Escape(employee.Description!)));
-            AnsiConsole.MarkupLine(Markup.Escape(employee.Id) + "; " + employee.Status + "; duties: " + Markup.Escape(String.Join(", ", employee.Duties)));
+            AnsiConsole.MarkupLine(Markup.Escape(employee.Id) + "; " + employee.Status + "; duties: " + OrganizationWords.Duties(employee.Duties));
+            if (names != null)
+            {
+                AnsiConsole.MarkupLine("Title: " + Markup.Escape(employee.Title ?? "-") + "; reports to: " + Markup.Escape(names.Of(employee.ParentEmployeeId) ?? "nobody, it is at the top of the tree"));
+                AnsiConsole.MarkupLine(Markup.Escape(OrganizationWords.Provenance(employee, names)));
+            }
+
             if (employee.Duties.Contains(DutyEnum.General)) AnsiConsole.MarkupLine("[gold1]General has no output contract, so Armada cannot check what this employee hands in. Edit the employee in the dashboard and choose the duty that fits its work.[/]");
             AnsiConsole.MarkupLine("When a priority is unavailable: " + Markup.Escape(employee.PriorityAvailability == EmployeePriorityAvailabilityEnum.FallThrough ? "try lower priorities" : "wait for the first priority")
                 + "; when all are unavailable: " + Markup.Escape(employee.PriorityExhaustion == EmployeePriorityExhaustionEnum.Wait ? "wait" : "use any eligible captain"));

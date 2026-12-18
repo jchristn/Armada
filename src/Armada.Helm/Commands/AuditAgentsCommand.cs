@@ -13,6 +13,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Services;
     using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Activity;
 
     /// <summary>
     /// List what employees did through Armada's tools.
@@ -53,12 +54,14 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = TableRenderer.CreateTable("Agent acts (" + page.TotalRecords + ")", null);
-            foreach (string column in new[] { "Time (UTC)", "Employee", "Tool", "Decision", "Result", "Behind it", "Lineage" }) table.AddColumn(column);
+            EntityNames names = await ReadNamesAsync(page.Objects.Select(a => a.EmployeeId)).ConfigureAwait(false);
+            Table table = OrganizationWords.TableWithId("Agent acts (" + page.TotalRecords + ")", "What, who, when (UTC)", "Answer", "IDs behind it");
             foreach (AgentAct act in page.Objects)
-                table.AddRow(act.CreatedUtc.ToString("yyyy-MM-dd HH:mm"), Markup.Escape(act.EmployeeId ?? act.PeerId ?? "-"), Markup.Escape(act.Tool), act.Decision.ToString(),
-                    act.Result + (act.ErrorCode == null ? "" : " " + Markup.Escape(act.ErrorCode)), Markup.Escape(act.ProposalId ?? act.AuthorityItemId ?? "-"), Markup.Escape(act.LineageId ?? "-"));
+                table.AddRow(Markup.Escape(act.Tool) + "\n" + Markup.Escape(names.Of(act.EmployeeId) ?? act.PeerId ?? "-") + " [dim]" + OrganizationWords.Time(act.CreatedUtc) + "[/]",
+                    Markup.Escape(AgentActsScreen.DecisionText(act.Decision)) + "\n[dim]" + OrganizationWords.Say(act.Result) + (act.ErrorCode == null ? "" : ", " + Markup.Escape(act.ErrorCode)) + "[/]",
+                    Markup.Escape(act.ProposalId ?? act.AuthorityItemId ?? "-") + (act.LineageId == null ? "" : "\n[dim]" + Markup.Escape(act.LineageId) + "[/]"));
             AnsiConsole.Write(table);
+            TableRenderer.RenderPaginationHeader(page);
             return 0;
         }
     }

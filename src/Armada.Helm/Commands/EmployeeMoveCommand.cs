@@ -9,6 +9,8 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Organization;
 
     /// <summary>
     /// Move an employee, with everyone below it, under another manager.
@@ -27,7 +29,7 @@ namespace Armada.Helm.Commands
             }
             if (String.IsNullOrWhiteSpace(settings.Manager) == !settings.Root)
             {
-                HelmConsole.Error.MarkupLine("[red]Name a new manager with --manager, or make it a root with --root.[/]");
+                HelmConsole.Error.MarkupLine("[red]Name a new manager with --manager, or put it at the top of the tree with --root.[/]");
                 return 1;
             }
 
@@ -45,7 +47,7 @@ namespace Armada.Helm.Commands
             }
 
             MoveRequest request = new MoveRequest { ManagerId = managerId, Reason = String.IsNullOrWhiteSpace(settings.Reason) ? null : settings.Reason.Trim() };
-            if (settings.DryRun)
+            if (settings.DryRun || (!settings.Yes && !IsJsonMode(settings)))
             {
                 MovePreview? preview = await PostAsync<MovePreview>(PathOf(employee) + "/move/preview", request).ConfigureAwait(false);
                 if (IsJsonMode(settings))
@@ -55,11 +57,15 @@ namespace Armada.Helm.Commands
                 }
 
                 if (preview == null) return 1;
-                AnsiConsole.MarkupLine(Markup.Escape(preview.EmployeeName) + " and " + (preview.Moving - 1) + " below it would move from " + Markup.Escape(preview.FromManagerName ?? "the root") + " to " + Markup.Escape(preview.ToManagerName ?? "the root") + ".");
-                foreach (AuthorityChange lost in preview.AuthorityLost) AnsiConsole.MarkupLine("[gold1]Loses " + Markup.Escape(lost.Kind.ToString()) + "[/] (" + Markup.Escape(lost.EmployeeName) + "): " + Markup.Escape(lost.Reason));
-                List<OrganizationRefusal> refusals = preview.Refusals;
-            foreach (OrganizationRefusal refusal in refusals) AnsiConsole.MarkupLine("[red]" + Markup.Escape(refusal.Code) + ":[/] " + Markup.Escape(refusal.Message));
-                return refusals.Count == 0 ? 0 : 1;
+                AnsiConsole.WriteLine(TreeOperationText.Move(OrganizationWords.English, preview));
+                if (preview.Refusals.Count > 0) return 1;
+                if (settings.DryRun)
+                {
+                    AnsiConsole.MarkupLine("[dim]Nothing was changed.[/]");
+                    return 0;
+                }
+
+                if (!ConfirmOrExplain("Move [bold]" + Markup.Escape(employee.Name) + "[/]?", "move " + employee.Name)) return 1;
             }
 
             TreeOperationResult? result = await PostAsync<TreeOperationResult>(PathOf(employee) + "/move", request).ConfigureAwait(false);
@@ -69,7 +75,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            AnsiConsole.MarkupLine("[green]Moved " + Markup.Escape(employee.Name) + ".[/]" + (result != null && result.AuthorityRevoked.Count > 0 ? " " + result.AuthorityRevoked.Count + " authority items were revoked." : ""));
+            AnsiConsole.MarkupLine("[green]Moved " + Markup.Escape(employee.Name) + ".[/]" + (result != null && result.AuthorityRevoked.Count > 0 ? " Permissions taken back: " + result.AuthorityRevoked.Count + "." : ""));
             return 0;
         }
     }

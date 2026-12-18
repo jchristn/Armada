@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { getOrganizationTree } from 'armada-ai-client';
+import { getOrganizationAdvice, getOrganizationTree } from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
+import { ADVICE_KIND_TEXT, adviceByEmployee } from '@dashboard/lib/organization';
 import { MasterDetail, useSelection } from '../../components/resource/Hub';
 import { ResourceList } from '../../components/resource/ResourceList';
 import { ResourceRow } from '../../components/resource/ResourceRow';
@@ -31,6 +32,8 @@ export function OrgChartTab() {
     [],
     { live: ['employee.'], fallbackError: t('Failed to load the organization.') },
   );
+  // Advice (who has no work, who has nothing to run on) is a help: the chart shows without it.
+  const advice = useLoad(async () => adviceByEmployee((await fetchAllPages((page) => getOrganizationAdvice(page))).objects), [], { live: ['employee.'] });
   useReloadOnFocus(reload);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set([TOP_GROUP]));
   const rows = useMemo(() => (search.trim() ? searchOrgChart(data ?? [], search) : collapseOrgChart(data ?? [], expanded)), [data, search, expanded]);
@@ -89,13 +92,14 @@ export function OrgChartTab() {
           );
         }
         const { employee } = row;
+        const notes = (advice.data?.get(employee.id) ?? []).map((entry) => t(ADVICE_KIND_TEXT[entry.kind]));
         return (
           <ResourceRow
             testID={`org-row-${employee.name}`}
             title={employee.name}
             subtitle={[employee.title, dutyNames(employee.duties, t)].filter(Boolean).join(' \u2022 ')}
             badge={employee.status === 'Active' ? null : employeeStatusBadge(t, employee.status)}
-            meta={row.reports > 0 ? t('{count, plural, one {# direct report} other {# direct reports}}', { count: row.reports }) : null}
+            meta={[row.reports > 0 ? t('{count, plural, one {# direct report} other {# direct reports}}', { count: row.reports }) : '', ...notes].filter(Boolean).join(' \u2022 ') || null}
             selected={selection.selected === employee.id}
             onPress={() => selection.open(employee.id)}
           />

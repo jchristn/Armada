@@ -19,7 +19,7 @@ import {
 } from '../approvals/actions';
 import { newApprovalItems, approvalKey } from '../approvals/approvalToasts';
 import { clearNames } from '../approvals/names';
-import { changeSide, hireOf, orderedChanges, organizationRequestKind, retuneOf } from '../approvals/organizationRequests';
+import { hireOf, orderedChanges, organizationRequestKind, retuneOf } from '../approvals/organizationRequests';
 import { setOpenAskThread } from '../ask/openThread';
 import * as auth from '../auth/AuthContext';
 import { AuthProvider } from '../auth/AuthContext';
@@ -326,8 +326,6 @@ describe('approvals center', () => {
     expect(hireOf('not json')).toBeNull();
     expect(retuneOf('{"reason":"x"}')).toBeNull();
     expect(retuneOf('{"employeeId":"emp_1","duties":["Test"]}')).toEqual({ employeeId: 'emp_1', request: { duties: ['Test'] } });
-    expect(changeSide(null)).toBe('-');
-    expect(changeSide('x'.repeat(300))).toHaveLength(280);
     expect(orderedChanges([{ field: 'Duties', class: 'Duties', before: null, after: null }, { field: 'Prompt', class: 'Instructions', before: null, after: null }]).map((c) => c.field)).toEqual(['Prompt', 'Duties']);
   });
 
