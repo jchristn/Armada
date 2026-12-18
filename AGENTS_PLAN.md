@@ -4004,34 +4004,47 @@ the outbound address policy, are foundations that Phases 5 and 8 build on, and t
 rest of the iteration is built after Phases 5 and 6 ([How to use this document](#how-to-use-this-document) has the
 rule).
 
-- [ ] **AG-4.1** The secret store, which is the first part of the vault. `secrets` (`sec_`): tenant, name, kind, and
-  a value encrypted at rest. The master key is held in the operating system's credential store, or in a file only
-  the Admiral's account can read. It is never taken from an environment variable, because a captain and a check run
-  inherit the Admiral's environment today. Only people write a secret. No list and no read carries a value (a
-  preview and `HasValue`, as runtime logins do it), and the one route that returns one is the reveal of AG-4.2. A
-  peer's inbound credential is stored as the tokens of AG-2.6 are, by hash with an encrypted copy. The master key is
-  the one AG-2.6 created. This phase uses the store for outbound credentials, signing keys and webhook secrets.
-  Phase 8 adds grants, delivery to processes, placement on a Harbor and expiry. Evidence:
-- [ ] **AG-4.2** Reveal a secret (D9). `POST /api/v1/secrets/{id}/reveal` returns the value of a secret the Admiral
-  stores. Two kinds of caller may use it. A tenant admin's elevated session gives a reason (AG-2.7), under the
-  hosted rule of AG-2.8. A personal token reveals only the secrets its reveal scope names and gives no reason. A
-  tenant admin sets the scope from an elevated session, which is a person-only act (AG-2.4), and
-  `secret_reveal_scopes` holds it: the token, the secret by its id, the admin who set it and when. A scope is
-  suspended when its setter loses the role, until another admin confirms it. Such a token cannot reveal a bearer
-  token, change its own scope or create another token. No run token, harness token, Harbor credential or peer
-  credential can call the route, and MCP has no tool for it. A value the Admiral does not hold cannot be revealed
-  through it: the route answers `NotRevealable` and says where the value lives, which from Phase 8 covers a secret
-  kept on a Harbor's host, one at an outside provider and a leased one. Each reveal writes a `reveals` row, which
-  names the token and the admin who scoped it when a token asked, and raises `secret.revealed` to the tenant's
-  admins. The answer is kept out of the request log, events, traces and the black box as in AG-2.8, and the Admiral
-  refuses the route and its command on relayed traffic (AG-1.32). The Vault page and `armada doctor` list every
-  token that can reveal, the secrets it names and when it last did. Evidence:
-- [ ] **AG-4.3** The outbound address policy. Everything the Admiral fetches or posts on an agent's or a stranger's
+- [x] **AG-4.1** The secret store, which is the first part of the vault. `secrets` (`sec_`): tenant, name, kind, and a
+  value encrypted at rest. The master key is held in the operating system's credential store, or in a file only the
+  Admiral's account can read. It is never taken from an environment variable, because a captain and a check run
+  inherit the Admiral's environment today. Only people write a secret. No list and no read carries a value (a preview
+  and `HasValue`, as runtime logins do it), and the one route that returns one is the reveal of AG-4.2. A peer's
+  inbound credential is stored as the tokens of AG-2.6 are, by hash with an encrypted copy. The master key is the one
+  AG-2.6 created. This phase uses the store for outbound credentials, signing keys and webhook secrets. Phase 8 adds
+  grants, delivery to processes, placement on a Harbor and expiry. Evidence: `Services.SecretStore` (6): AES-GCM under
+  the master key bound to the secret id, no read returns a value, peer credentials found by hash. Main tree,
+  2026-12-18: 2,222 of 2,243 on SQLite in the affected suites (18 skipped; 3 surface-rule failures fixed and rerun 26
+  of 26), 1,072 of 1,098 on PostgreSQL (26 skipped), upgrade 10 of 10 on both; TypeScript 197, dashboard 2,329, mobile
+  1,670, VS Code 312, Python 216. Committed locally (`29565ac42`), not pushed.
+- [x] **AG-4.2** Reveal a secret (D9). `POST /api/v1/secrets/{id}/reveal` returns the value of a secret the Admiral
+  stores. Two kinds of caller may use it. A tenant admin's elevated session gives a reason (AG-2.7), under the hosted
+  rule of AG-2.8. A personal token reveals only the secrets its reveal scope names and gives no reason. A tenant admin
+  sets the scope from an elevated session, which is a person-only act (AG-2.4), and `secret_reveal_scopes` holds it:
+  the token, the secret by its id, the admin who set it and when. A scope is suspended when its setter loses the role,
+  until another admin confirms it. Such a token cannot reveal a bearer token, change its own scope or create another
+  token. No run token, harness token, Harbor credential or peer credential can call the route, and MCP has no tool for
+  it. A value the Admiral does not hold cannot be revealed through it: the route answers `NotRevealable` and says
+  where the value lives, which from Phase 8 covers a secret kept on a Harbor's host, one at an outside provider and a
+  leased one. Each reveal writes a `reveals` row, which names the token and the admin who scoped it when a token
+  asked, and raises `secret.revealed` to the tenant's admins. The answer is kept out of the request log, events,
+  traces and the black box as in AG-2.8, and the Admiral refuses the route and its command on relayed traffic
+  (AG-1.32). The Vault page and `armada doctor` list every token that can reveal, the secrets it names and when it
+  last did. Evidence: `E2E.SecretReveal` (10), with a byte search of every Admiral file after REST and WebSocket
+  reveals; `OutsideRevealScope` and `RevealScopeSuspended` are new codes. Main tree, 2026-12-18: 2,222 of 2,243 on
+  SQLite in the affected suites (18 skipped; 3 surface-rule failures fixed and rerun 26 of 26), 1,072 of 1,098 on
+  PostgreSQL (26 skipped), upgrade 10 of 10 on both; TypeScript 197, dashboard 2,329, mobile 1,670, VS Code 312,
+  Python 216. Committed locally (`29565ac42`), not pushed.
+- [x] **AG-4.3** The outbound address policy. Everything the Admiral fetches or posts on an agent's or a stranger's
   say goes through one policy: an Agent Card fetch, an A2A push, a notification endpoint, a tool server URL, a
   registry probe. It refuses loopback, private and link-local addresses unless a tenant admin has allowed the host,
-  resolves a name once and connects to the address it checked, follows no redirect to an address it would refuse,
-  and in hosted mode applies the existing `OutboundUrlRefused` rule. It builds on `A2AWebhookAddressPolicy` if
-  AG-0.16 found that usable outside A2A. `Services.OutboundAddressPolicy` holds the table. Evidence:
+  resolves a name once and connects to the address it checked, follows no redirect to an address it would refuse, and
+  in hosted mode applies the existing `OutboundUrlRefused` rule. It builds on `A2AWebhookAddressPolicy` if AG-0.16
+  found that usable outside A2A. `Services.OutboundAddressPolicy` holds the table. Evidence:
+  `Services.OutboundAddressPolicy` (7): checked at connect time, redirects hop by hop, Authorization dropped across
+  origins. A tenant allows addresses or CIDR ranges, not host names (Voltaic's policy takes networks). Main tree,
+  2026-12-18: 2,222 of 2,243 on SQLite in the affected suites (18 skipped; 3 surface-rule failures fixed and rerun 26
+  of 26), 1,072 of 1,098 on PostgreSQL (26 skipped), upgrade 10 of 10 on both; TypeScript 197, dashboard 2,329, mobile
+  1,670, VS Code 312, Python 216. Committed locally (`29565ac42`), not pushed.
 - [ ] **AG-4.4** Voltaic.A2A in the Admiral. Reference the version AG-0.16 settled on and host the A2A server beside
   Watson in the way that audit found workable, serving `/a2a/{tenant}/{handle}` with the handle AG-3.10 gave each
   employee. Settings: `a2a.enabled` (true, though nothing is reachable until an employee's exposure is raised),
