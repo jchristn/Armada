@@ -302,11 +302,17 @@ namespace Test.Shared.Suites.E2E
                 });
                 Employee self = employees[random.Next(employees.Length)];
                 AuthContext caller;
-                int kind = random.Next(6);
+                // Runs of employees, a mission's stage work, and every kind of token a person or a machine holds on MCP.
+                int kind = random.Next(8);
                 if (kind < 3) caller = fx.RunOf(self);
                 else if (kind == 3) caller = mission;
                 else if (kind == 4) caller = fx.AsToken(fx.Admin);
-                else caller = AuthContext.Authenticated(EmployeeFixture.TenantA, fx.Admin.UserId!, false, true, "Mcp");
+                else if (kind == 5) caller = AuthContext.Authenticated(EmployeeFixture.TenantA, fx.Admin.UserId!, false, true, "Mcp");
+                else
+                {
+                    caller = AuthContext.Authenticated(EmployeeFixture.TenantA, fx.Admin.UserId!, false, true, "Bearer");
+                    caller.CredentialKind = kind == 6 ? CredentialKindEnum.Personal : CredentialKindEnum.Harbor;
+                }
 
                 bool handled = false;
                 object answer;

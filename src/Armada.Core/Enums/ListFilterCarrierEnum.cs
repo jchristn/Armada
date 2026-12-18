@@ -3,7 +3,7 @@ namespace Armada.Core.Enums
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// Where a list reads one of its filters (<see cref="Armada.Core.ApiSurface.ListFilterCatalog"/>).
+    /// Where a list reads one of its filters (the list filter catalog of the server).
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum ListFilterCarrierEnum

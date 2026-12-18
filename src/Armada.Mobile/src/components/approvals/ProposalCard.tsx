@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { getInboxItem } from 'armada-ai-client';
 import type { InboxItemDetail, Proposal } from 'armada-ai-client/types/models';
-import { proposalRuleText, whyYouText } from '@dashboard/lib/approvals';
+import { proposalRuleText, whoCanAnswerText, whyYouText } from '@dashboard/lib/approvals';
 import { prettyJson } from '@dashboard/lib/askFormat';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { decideApproval, type ApprovalOptions } from '../../approvals/actions';
@@ -82,6 +82,7 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
   const names = useNames([full.employeeId]);
   const who = allow?.employeeName ?? (full.employeeId ? names[full.employeeId] : null);
   const why = whyYouText(t, full.approvers, user?.user?.id);
+  const others = whoCanAnswerText(full.approvers, user?.user?.id);
   const missing = full.reason ? proposalRuleText(t, full) : null;
 
   const status = String(proposal.status || '');
@@ -111,7 +112,7 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
       style={[styles.card, { borderColor: accent, backgroundColor: colors.surface }, compact ? styles.compact : null]}
     >
       <View style={styles.header}>
-        <AppText variant="label" style={styles.who}>{pending ? (who ? t('{{name}} asks for your approval', { name: who }) : t('Approval needed')) : t('Action')}</AppText>
+        <AppText variant="label" style={styles.who}>{pending ? (who && !others ? t('{{name}} asks for your approval', { name: who }) : t('Approval needed')) : t('Action')}</AppText>
         <StatusBadge label={t(status || 'Unknown')} tone={statusTone(status)} />
       </View>
 
@@ -122,6 +123,7 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
           {full.reasonText ? <Fact label={t('What it recommends, in its own words')} text={full.reasonText} testID={`proposal-reason-${proposal.id}`} /> : null}
           {missing ? <Fact label={t('Why it needs you')} text={missing} testID={`proposal-missing-${proposal.id}`} /> : null}
           {why ? <Fact label={t('Why you are asked')} text={why} testID={`proposal-why-${proposal.id}`} /> : null}
+          {others ? <Fact label={t('Who can answer')} text={others} testID={`proposal-who-${proposal.id}`} /> : null}
           {proposal.filesChanged ? <AppText variant="caption" muted>{t('{{files}} files changed, {{added}} lines added, {{removed}} removed', { files: proposal.filesChanged, added: proposal.linesAdded ?? 0, removed: proposal.linesRemoved ?? 0 })}</AppText> : null}
         </>
       ) : null}

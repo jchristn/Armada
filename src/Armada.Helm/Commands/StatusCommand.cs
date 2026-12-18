@@ -1,6 +1,8 @@
 namespace Armada.Helm.Commands
 {
+    using System;
     using System.ComponentModel;
+    using System.Net.Http;
     using System.Threading;
     using Spectre.Console;
     using Spectre.Console.Cli;
@@ -77,6 +79,7 @@ namespace Armada.Helm.Commands
                 AnsiConsole.MarkupLine("[dim]Multi-Agent Orchestration System[/]");
             }
             AnsiConsole.WriteLine();
+            await WriteFreezesAsync().ConfigureAwait(false);
 
             // Captain summary
             Table captainTable = TableRenderer.CreateTable("Captains", null);
@@ -212,6 +215,31 @@ namespace Armada.Helm.Commands
             }
 
             return 0;
+        }
+
+        // A freeze holds work until a person releases it; nothing else on this screen would say why work is not moving.
+        private async Task WriteFreezesAsync()
+        {
+            EnumerationResult<Freeze>? page;
+            try
+            {
+                page = await PostAsync<EnumerationResult<Freeze>>("/api/v1/freezes/enumerate", new FreezeEnumerateRequest { Status = FreezeStateEnum.Active.ToString(), MaxResults = 5 }).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is AdmiralTargetException || ex is HttpRequestException)
+            {
+                return;
+            }
+
+            if (page == null || page.Objects.Count == 0) return;
+            foreach (Freeze freeze in page.Objects)
+            {
+                string reason = String.IsNullOrWhiteSpace(freeze.Reason) ? "" : ": " + freeze.Reason;
+                AnsiConsole.MarkupLine("[red bold]Frozen[/] " + freeze.Scope + " " + Markup.Escape(freeze.ScopeId ?? freeze.TenantId ?? "") + " since "
+                    + freeze.CreatedUtc.ToString("yyyy-MM-dd HH:mm") + " UTC" + Markup.Escape(reason) + ". Release it with [green]armada unfreeze " + Markup.Escape(freeze.Id) + "[/].");
+            }
+
+            if (page.TotalRecords > page.Objects.Count) AnsiConsole.MarkupLine("[dim]More freezes:[/] [green]armada freeze list[/]");
+            AnsiConsole.WriteLine();
         }
     }
 }

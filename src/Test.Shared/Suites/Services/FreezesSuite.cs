@@ -31,6 +31,7 @@ namespace Test.Shared.Suites.Services
                 Case("same_root_is_held", "A freeze on one lineage holds every lineage under the same root, also one opened later", TestTags.Positive, SameRootAsync),
                 Case("admission_waits_and_starts", "A held mission waits as Frozen, also after a restart, and passes once the freeze is released", TestTags.Positive, AdmissionAsync),
                 Case("agent_dispatch_refused", "A run of a frozen lineage cannot dispatch more; a person's dispatch is accepted and waits", TestTags.Negative, DispatchAsync),
+                Case("run_left_to_finish", "A run that a freeze leaves to finish keeps its token and can submit, but cannot dispatch; a freeze that cancels ends the token", TestTags.Negative, LeftToFinishAsync),
                 Case("preview_writes_nothing", "A preview lists held and running work and places nothing", TestTags.Positive, PreviewAsync),
                 Case("cancel_stops_missions", "Cancel stops the running missions under the freeze through the captain's stop, and leaves the others and the queue", TestTags.Positive, CancelAsync),
                 Case("unconfirmed_stop_is_retried", "A stop that is not confirmed is reported, keeps its mission, and is tried again", TestTags.Negative, RetryAsync),
@@ -117,6 +118,31 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, (await fx.Db.Missions.EnumerateAsync()).Count, "nothing stored");
             Mission waiting = await fx.Admiral.DispatchMissionAsync(fx.Admin, new Mission("mine") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId });
             AssertEqual(MissionStatusEnum.Pending, waiting.Status);
+        }
+
+        private static async Task LeftToFinishAsync(LineageFixture fx)
+        {
+            Lineage lineage = await fx.OpenAsync(fx.Executive.Id);
+            Captain captain = await fx.Db.Captains.CreateAsync(new Captain("finishing") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, State = CaptainStateEnum.Working });
+            Mission running = await fx.MissionAsync(lineage, fx.Executive, MissionStatusEnum.InProgress);
+            running.CaptainId = captain.Id;
+            running = await fx.Db.Missions.UpdateAsync(running);
+            FreezeGate gate = new FreezeGate(fx.Db);
+            RunTokenService tokens = new RunTokenService(fx.Db, fx.Logging, gate);
+            string value = (await tokens.MintForMissionAsync(running, captain, TimeSpan.FromMinutes(10)))!.Value;
+
+            await PlaceAsync(fx, FreezeScopeEnum.Lineage, lineage.Id);
+            RunTokenResolution resolved = await tokens.ResolveAsync(value);
+            AssertNotNull(resolved.Caller, "the run goes on: " + resolved.Message);
+            AuthContext run = resolved.Caller!;
+            foreach (string tool in Armada.Server.Mcp.Tools.McpRunScope.FinishTools)
+                AssertNull(await Armada.Server.Mcp.Tools.McpRunScope.FindRefusalAsync(gate, run, tool), "it can submit with " + tool);
+            AssertEqual(RunTokenResolution.FrozenCode, (await Armada.Server.Mcp.Tools.McpRunScope.FindRefusalAsync(gate, run, "dispatch"))?.Code, "the tool that dispatches is refused");
+            await AssertThrowsAsync<FrozenException>(() => fx.Admiral.DispatchMissionAsync(run, new Mission("more") { TenantId = Constants.DefaultTenantId }));
+            AssertEqual(MissionStatusEnum.InProgress, (await fx.Db.Missions.ReadAsync(running.Id))!.Status, "the work in hand keeps running");
+
+            await PlaceAsync(fx, FreezeScopeEnum.Lineage, lineage.Id, true);
+            AssertEqual(RunTokenResolution.FrozenCode, (await tokens.ResolveAsync(value)).Code, "a freeze that cancels ends the run");
         }
 
         private static async Task PreviewAsync(LineageFixture fx)

@@ -37,7 +37,8 @@ namespace Test.Shared.Suites.E2E
                 Case("lent_deployment_approval", "A deployment approval is limited to its vessel and its expiry, and denying needs no loan", TestTags.Negative, LentDeploymentAsync),
                 Case("only_the_owner_lends", "Only the owner lends, signed in, and the request is checked", TestTags.Negative, OnlyTheOwnerLendsAsync),
                 Case("what_is_never_lent", "A lent approval opens no other act: a standing rule, a conversation, a user, a grant", TestTags.Negative, NeverLentAsync),
-                Case("authority_over_rest", "Authority is granted by a person, listed, previewed and revoked over REST and MCP", TestTags.Positive, AuthorityOverRestAsync)
+                Case("authority_over_rest", "Authority is granted by a person, listed, previewed and revoked over REST and MCP", TestTags.Positive, AuthorityOverRestAsync),
+                Case("bounded_by_the_owner", "A lent approval covers only what its owner may approve, a run token approves nothing, and no other kind can be lent", TestTags.Negative, BoundedByTheOwnerAsync)
             });
         }
 
@@ -186,6 +187,42 @@ namespace Test.Shared.Suites.E2E
             AuthorityPreview after = await JsonHelper.DeserializeAsync<AuthorityPreview>(await person.PostAsync(path + "/preview", JsonHelper.ToJsonContent(new { Tool = "dispatch" })));
             AssertEqual(AuthorityOutcomeEnum.NeedsApproval, after.Decision!.Outcome);
             AssertEqual(HttpStatusCode.NotFound, (await person.DeleteAsync(path + "/aui_missing")).StatusCode);
+        }
+
+        private static async Task BoundedByTheOwnerAsync(E2EServerFixture fx)
+        {
+            E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "lendbound", false);
+            E2ETenantUser peer = await E2ETenantUser.CreateAsync(fx.AuthClient, "lendboundpeer", false, owner.TenantId);
+            using HttpClient person = owner.CreateSessionClient(fx);
+            string credentialId = await owner.UseHarnessTokenAsync(fx);
+            using McpToolClient token = await ReadyAsync(owner.CreateMcpClient(fx));
+            using DatabaseDriver db = await OpenDatabaseAsync(fx);
+            await LendAsync(person, credentialId, new { Kind = "Deployment" });
+
+            Deployment theirs = await DeploymentAsync(db, peer, "theirs");
+            McpToolCallResult other = await token.CallToolResultAsync("approve_deployment", JsonHelper.Serialize(new { deploymentId = theirs.Id }));
+            AssertTrue(other.IsError, "the owner may not approve another user's deployment, so neither may the token: " + other.Text);
+            AssertEqual(DeploymentStatusEnum.PendingApproval, (await db.Deployments.ReadAsync(theirs.Id))!.Status, "it still waits");
+
+            Deployment mine = await DeploymentAsync(db, owner, "mine");
+            McpToolCallResult own = await token.CallToolResultAsync("approve_deployment", JsonHelper.Serialize(new { deploymentId = mine.Id }));
+            AssertFalse((own.Text ?? "").Contains("PersonOnly", StringComparison.Ordinal), "the owner's own: " + own.Text);
+
+            // A run token is no credential, so nothing can be lent to it, whatever its person lent their harness token.
+            Conversation thread = await ThreadAsync(person);
+            string runToken = await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id);
+            using McpToolClient run = await McpAsync(fx, runToken);
+            Deployment forRun = await DeploymentAsync(db, owner, "run");
+            McpToolCallResult byRun = await run.CallToolResultAsync("approve_deployment", JsonHelper.Serialize(new { deploymentId = forRun.Id }));
+            AssertTrue(byRun.IsError || (byRun.Text ?? "").Contains("proposal", StringComparison.OrdinalIgnoreCase), "a run token approves nothing: " + byRun.Text);
+            AssertEqual(DeploymentStatusEnum.PendingApproval, (await db.Deployments.ReadAsync(forRun.Id))!.Status, "it still waits for a person");
+
+            // Only the four lendable kinds exist: a version, a standing rule or a grant is never lent.
+            foreach (string kind in new[] { "ApproveVersion", "Version", "StandingCommandRule", "GrantAuthority", "AllowForConversation" })
+            {
+                HttpResponseMessage refused = await person.PutAsync("/api/v1/credentials/" + credentialId + "/approvals", JsonHelper.ToJsonContent(new { Approvals = new[] { new { Kind = kind } } }));
+                AssertEqual(HttpStatusCode.BadRequest, refused.StatusCode, kind + ": " + await refused.Content.ReadAsStringAsync());
+            }
         }
 
         private static async Task<Conversation> ThreadAsync(HttpClient person)

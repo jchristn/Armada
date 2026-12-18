@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.E2E
                 Case("reveal_needs_a_person_and_a_reason", "A reveal needs an elevated session, an administrator and a reason, and is recorded", TestTags.Negative, RevealAsync),
                 Case("who_may_reveal_whose", "A tenant admin reveals the tenant's tokens, never a global admin's, and a user reveals nothing of others", TestTags.Negative, ScopeAsync),
                 Case("sessions_are_not_revealable", "A session has no stored copy", TestTags.Negative, SessionAsync),
+                Case("run_tokens_are_not_revealable", "A run token has no stored copy, and no token of any kind reveals", TestTags.Negative, RunTokenAsync),
                 Case("administrators_and_the_owner_are_told", "credential.revealed reaches tenant admins and the owner, without the value, and nobody else", TestTags.Negative, EventAsync),
                 Case("the_value_is_kept_nowhere", "After a reveal and a sign-in no request record, event, log or database row holds the value", TestTags.Negative, TraceAsync),
                 Case("no_tool_and_no_relay", "No MCP tool reveals, and a relayed request or command is refused", TestTags.Negative, RelayAsync),
@@ -108,6 +109,27 @@ namespace Test.Shared.Suites.E2E
             Credential row = (await server.Server!.Database.Credentials.ReadByBearerTokenAsync(session, ct).ConfigureAwait(false))!;
             AssertNull(row.EncryptedToken, "no copy");
             await CredentialApi.AssertRefusedAsync(ActRefusal.NotRevealable, 409, await PostAsync(client, row.Id, "why", server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "a session").ConfigureAwait(false);
+        }
+
+        private static async Task RunTokenAsync(CancellationToken ct)
+        {
+            using InProcessArmadaServer server = await StartAsync().ConfigureAwait(false);
+            using HttpClient client = Anonymous(server);
+            Armada.Core.Database.DatabaseDriver db = server.Server!.Database;
+            Captain captain = await db.Captains.CreateAsync(new Captain("reveal-run") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, State = CaptainStateEnum.Working }, ct).ConfigureAwait(false);
+            Mission mission = await db.Missions.CreateAsync(new Mission("reveal run", "x") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, CaptainId = captain.Id, Status = MissionStatusEnum.InProgress }, ct).ConfigureAwait(false);
+            SyslogLogging.LoggingModule quiet = new SyslogLogging.LoggingModule();
+            quiet.Settings.EnableConsole = false;
+            MintedRunToken run = (await new RunTokenService(db, quiet).MintForMissionAsync(mission, captain, TimeSpan.FromMinutes(10), ct).ConfigureAwait(false))!;
+            await CredentialApi.AssertRefusedAsync(ActRefusal.NotRevealable, 409, await PostAsync(client, run.Token.Id, "why", server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "a run token").ConfigureAwait(false);
+
+            Credential token = await TokenAsync(server, client, "revealed-by-tokens").ConfigureAwait(false);
+            HttpResponseMessage made = await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/credentials/harness", new { Name = "reveal-harness" }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false);
+            CredentialApi.AssertStatus(201, made, "harness token");
+            Credential harness = await JsonHelper.DeserializeAsync<Credential>(made).ConfigureAwait(false);
+            foreach (string caller in new[] { run.Value, harness.BearerToken!, token.BearerToken! })
+                AssertFalse((await PostAsync(client, token.Id, "why", caller, server.Admin.Elevation).ConfigureAwait(false)).IsSuccessStatusCode, "a token reveals nothing, even with an elevation beside it");
+            AssertEqual(0L, (await RevealsAsync(client, server.Admin.Session).ConfigureAwait(false)).TotalRecords, "and nothing was recorded");
         }
 
         private static async Task EventAsync(CancellationToken ct)

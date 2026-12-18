@@ -165,6 +165,12 @@ All notable changes to Armada are documented in this file.
   Needs You and Executives views, an executive picker, and a status bar for pending approvals and freezes.
 - **The upgrade moves what the 1.x API key created** in `ten_system` to `default`. A name `default` already has is
   renamed, an unused copy of a built-in employee is removed, and What Changed lists each case.
+- **Clearer refusals.** A conversation refuses a captain that cannot wait for an approval when you choose it, and names
+  the runtimes that can; `X-Api-Key` is answered with how to send a bearer token; `POST /api/v1/credentials` refuses a
+  token kind it does not create; anyone who cannot approve a request is told who can. `armada status` shows freezes.
+- **Office members see the executive's lineages.**
+- **A mission's run token carries its lineage**, so a lineage freeze and the limit of the person behind it reach stage
+  work. Revealing a run token answers `409 NotRevealable`.
 - **Conversations and offices.** Ask threads are conversations with an executive. An office has members, and you can share a
   conversation with them. Nobody else sees one you did not share.
 - **Limits for hosted tenants.** A plan can limit employees and executives, and employees' calls have a rate budget of their own.

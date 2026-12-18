@@ -90,7 +90,10 @@ namespace Armada.Core.Services
                 EmployeeId = employee?.Id,
                 Scope = RunTokenScopeEnum.Mission,
                 MissionId = mission.Id,
-                CaptainId = captain.Id
+                CaptainId = captain.Id,
+                // A freeze of the mission's lineage reaches its run through this: the gate refuses its acts, and a freeze that
+                // cancels ends the token.
+                LineageId = mission.LineageId
             }, lifetime, token).ConfigureAwait(false);
         }
 

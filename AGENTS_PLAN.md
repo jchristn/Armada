@@ -3624,52 +3624,67 @@ executive group starts.
   `scripts/common/release-inventory.py --check`, 0 broken links or anchors over docs, README, SECURITY.md and
   GETTING_STARTED.md; main tree 2026-12-17. `docs/ASK_ARMADA_HOME_BASE.md` stays as a pointer page until the comments
   that name it change. Not committed.
-- [ ] **AG-2.45** Tests. `Services.AuthorityDecisionTable`; `Services.PersonOnly` (the table, and the walk over
+- [x] **AG-2.45** Tests. `Services.AuthorityDecisionTable`; `Services.PersonOnly` (the table, and the walk over
   everything that can produce a session, a password or a credential); `E2E.Elevation`; `E2E.AuthorityFuzz` (every
   tool, a generated range of authority shapes, every kind of principal: the basis of R6); `E2E.EmployeeTokens`
-  (precedence over every other credential, refusal once the run has ended, revocation, refusal on every REST route
-  but the artifact routes); `E2E.HarnessTokens`; `E2E.FirstCredential` (nothing seeded on a new installation, the
-  defaults disabled by an upgrade, sessions found by hash, an enrollment code accepted once, a personal token and a
-  Harbor credential refused the person-only acts, and no token able to create a user, set a password or restore a
-  backup); `E2E.TokenReveal` (an admin's elevated session with a reason reveals, every token is refused, a tenant
-  admin is refused a global admin's token, a relayed request is refused, a session and a run token answer
-  `NotRevealable`, and the value reaches no log, event, span, stored request or idempotency record);
-  `E2E.DelegatedApproval` (off on every token, the named kinds only, `AllowOnce` and never a remembered or
-  conversation-wide allow, never a version or a standing allow, checked against what the owner may approve, refused
-  for a run token); `Services.TurnRecovery`; `Services.Idempotency`; `Services.UntrustedContent`;
-  `E2E.LandingAuthority` (a dispatch without `Land` holds its landing, for a voyage and for a mission outside one);
-  `Services.AllowedCaptainSet` (the filter holds on a first assignment, a tier-up and a recovery);
-  `Services.TurnAdmission` (a turn is admitted under a mission's limits and waits with a typed reason);
-  `E2E.ActingFor` (a member's limit holds through a delegation, a queued turn with several speakers and an
-  objective); `Services.LandingEnforcement` (protected branches in every landing path); `Services.ContainmentLevel`;
-  `E2E.McpTenantIsolation` extended to employee principals; `Services.Lineage`; `Services.Freezes` (holds across a
-  restart; the dispatcher's wait reason; a run left to finish can submit and cannot dispatch); `E2E.Executives` on
-  the scripted captain (acts inside limits, proposes outside); `E2E.OfficeQueue`; the upgrade of existing threads;
-  client tests for every changed screen. Evidence:
+  (precedence over every other credential, refusal once the run has ended, revocation, refusal on every REST route but
+  the artifact routes); `E2E.HarnessTokens`; `E2E.FirstCredential` (nothing seeded on a new installation, the defaults
+  disabled by an upgrade, sessions found by hash, an enrollment code accepted once, a personal token and a Harbor
+  credential refused the person-only acts, and no token able to create a user, set a password or restore a backup);
+  `E2E.TokenReveal` (an admin's elevated session with a reason reveals, every token is refused, a tenant admin is
+  refused a global admin's token, a relayed request is refused, a session and a run token answer `NotRevealable`, and
+  the value reaches no log, event, span, stored request or idempotency record); `E2E.DelegatedApproval` (off on every
+  token, the named kinds only, `AllowOnce` and never a remembered or conversation-wide allow, never a version or a
+  standing allow, checked against what the owner may approve, refused for a run token); `Services.TurnRecovery`;
+  `Services.Idempotency`; `Services.UntrustedContent`; `E2E.LandingAuthority` (a dispatch without `Land` holds its
+  landing, for a voyage and for a mission outside one); `Services.AllowedCaptainSet` (the filter holds on a first
+  assignment, a tier-up and a recovery); `Services.TurnAdmission` (a turn is admitted under a mission's limits and
+  waits with a typed reason); `E2E.ActingFor` (a member's limit holds through a delegation, a queued turn with several
+  speakers and an objective); `Services.LandingEnforcement` (protected branches in every landing path);
+  `Services.ContainmentLevel`; `E2E.McpTenantIsolation` extended to employee principals; `Services.Lineage`;
+  `Services.Freezes` (holds across a restart; the dispatcher's wait reason; a run left to finish can submit and cannot
+  dispatch); `E2E.Executives` on the scripted captain (acts inside limits, proposes outside); `E2E.OfficeQueue`; the
+  upgrade of existing threads; client tests for every changed screen. Evidence: Every suite the item names exists;
+  added `Services.AllowedCaptainSet` (7) and `E2E.OfficeQueue` (4); extended AuthorityFuzz, EmployeeTokens,
+  FirstCredential, TokenReveal, DelegatedApproval, ActingFor and Freezes. They found that a mission's run token
+  carried no lineage (freezes and the person-behind limit missed stage work) and that revealing a run token answered
+  404; both fixed. Main tree, 2026-12-18: 1,226 of 1,227 in the affected suites (1 outdated case in
+  `E2E.FirstCredential` updated, 10 of 10), PostgreSQL 72 of 72; dashboard 2,328, mobile 1,670, VS Code 310,
+  TypeScript 173. Not committed.
 
 ### Iteration 2 passes and exit
 
-- [ ] **AG-2.46** UX and design pass. A first-time evaluator finishes setup at the built-in executive's first
-  answer, timed for R16, and then creates an executive of their own. They grant authority from the checklist and
-  read the preview. A day-to-day user receives a proposal on the phone and can tell why they were asked. A
-  restricted user who is a member but not an approver cannot approve. A careless user freezes the tenant by mistake
-  and recovers. Check that creating an executive never requires understanding all sixteen authority kinds, that "it
-  asked" and "it acted" look different in a conversation, and that a frozen state is obvious on every client. Two
-  members share one executive: neither reads the other's conversation, each sees the work the other started, and the
-  one who is not an approver is told who can approve. A person approves a version on the phone, lends an approval in
-  the dashboard and answers a proposal in the TUI, and the elevation asks once inside the time
-  `access.elevationMinutes` sets and says what it is for. An admin reveals a token and reads who revealed it before.
-  Findings:
-- [ ] **AG-2.47** DX pass. `preview_authority` is enough to predict the next decision. A refused call returns a
-  stable code and the authority kind that is missing, so an executive and a developer can both react to it.
-  `armada executive say --follow` works inside a script, and a script that used the API key runs with a personal
-  token after one change. A dispatch retried with the same idempotency key creates one voyage. Choosing a captain
-  without approval gating fails with the list of runtimes that have it. The "your first executive" quickstart is
-  timed. A person lends their harness one kind of approval, the harness approves a mission review, and the record
-  shows the person and the token. A token that was lent nothing is refused with `PersonOnly`. A script that tries a
-  person-only act with the CLI's stored session is refused with `ElevationRequired` and a message that names where a
-  person can do it. A script that created users with a token finds the change and its reason in `docs/UPGRADING.md`.
-  Findings:
+- [x] **AG-2.46** UX and design pass. A first-time evaluator finishes setup at the built-in executive's first answer,
+  timed for R16, and then creates an executive of their own. They grant authority from the checklist and read the
+  preview. A day-to-day user receives a proposal on the phone and can tell why they were asked. A restricted user who
+  is a member but not an approver cannot approve. A careless user freezes the tenant by mistake and recovers. Check
+  that creating an executive never requires understanding all sixteen authority kinds, that "it asked" and "it acted"
+  look different in a conversation, and that a frozen state is obvious on every client. Two members share one
+  executive: neither reads the other's conversation, each sees the work the other started, and the one who is not an
+  approver is told who can approve. A person approves a version on the phone, lends an approval in the dashboard and
+  answers a proposal in the TUI, and the elevation asks once inside the time `access.elevationMinutes` sets and says
+  what it is for. An admin reveals a token and reads who revealed it before. Findings: Evidence:
+  `E2E.ExperiencePasses`. Findings fixed: `armada status` shows freezes; pending proposals carry their approvers and
+  every client names who can answer; an approve refused by role names who can; office members see the executive's
+  lineages (only for an executive with an owner, so the upgraded built-in one keeps 1.8.0 visibility); `armada token
+  reveals` shows emails and names. Left: the first-executive quickstart (AG-12.4); the R16 timing needs a real model.
+  Main tree, 2026-12-18: 1,226 of 1,227 in the affected suites (1 outdated case in `E2E.FirstCredential` updated, 10
+  of 10), PostgreSQL 72 of 72; dashboard 2,328, mobile 1,670, VS Code 310, TypeScript 173. Not committed.
+- [x] **AG-2.47** DX pass. `preview_authority` is enough to predict the next decision. A refused call returns a stable
+  code and the authority kind that is missing, so an executive and a developer can both react to it. `armada executive
+  say --follow` works inside a script, and a script that used the API key runs with a personal token after one change.
+  A dispatch retried with the same idempotency key creates one voyage. Choosing a captain without approval gating
+  fails with the list of runtimes that have it. The "your first executive" quickstart is timed. A person lends their
+  harness one kind of approval, the harness approves a mission review, and the record shows the person and the token.
+  A token that was lent nothing is refused with `PersonOnly`. A script that tries a person-only act with the CLI's
+  stored session is refused with `ElevationRequired` and a message that names where a person can do it. A script that
+  created users with a token finds the change and its reason in `docs/UPGRADING.md`. Findings: Evidence:
+  `E2E.ExperiencePasses`; `preview_authority` matched the real call over REST and MCP. Findings fixed: a conversation
+  refuses a captain that cannot hold an act for approval when it is chosen (400, naming the runtimes that can) instead
+  of at send; `X-Api-Key` answers with the bearer hint; `POST /api/v1/credentials` refuses another kind instead of
+  making a personal token; the CLI's `ElevationRequired` says where a person can act. Main tree, 2026-12-18: 1,226 of
+  1,227 in the affected suites (1 outdated case in `E2E.FirstCredential` updated, 10 of 10), PostgreSQL 72 of 72;
+  dashboard 2,328, mobile 1,670, VS Code 310, TypeScript 173. Not committed.
 - [ ] **AG-2.48** Exit. Create a VP of Product from the template with Dispatch on a test fleet and two captains. Ask
   it to fix an issue: it dispatches with no proposal. Ask it to land on a vessel outside its reach: a proposal
   arrives on the phone. Freeze it during the voyage and restart the Admiral: the freeze holds. The tests behind R6

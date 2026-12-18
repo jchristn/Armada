@@ -85,7 +85,7 @@ namespace Armada.Core.Services
 
                 if (!CaptainThreadMcpPlanner.SupportsApprovalGating(candidates[0].Runtime))
                 {
-                    waiter.Complete(TurnAdmission.Refuse(candidates[0].Name + " runs " + candidates[0].Runtime + ", which cannot hold a tool call for approval. Choose another captain for this conversation."));
+                    waiter.Complete(TurnAdmission.Refuse(ExecutiveCaptainReader.CannotHoldApprovalMessage(candidates[0])));
                     return;
                 }
 

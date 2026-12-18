@@ -1518,7 +1518,7 @@ Show the value of a personal, harness or Harbor credential again. **Permission:*
 
 - A tenant admin reveals the tokens of the tenant, but not those of a global admin. A global admin reveals another
   tenant's only where the Admiral is not hosted.
-- `409` `NotRevealable` for a credential without a copy: sessions, and tokens whose key was lost.
+- `409` `NotRevealable` for a credential without a copy: sessions, run tokens (`rtk_` ids), and tokens whose key was lost.
 - `403` `AccountHeld` while the caller's account waits because somebody outside the tenant changed it. See
   [Account notices](#get-apiv1account-notices).
 - Every reveal adds a record (`POST /api/v1/reveals/enumerate`, `GET /api/v1/reveals`) with who, when, from where and why,

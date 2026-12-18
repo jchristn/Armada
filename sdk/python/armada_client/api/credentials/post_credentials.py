@@ -55,8 +55,9 @@ def sync(
     """Create a personal token
 
      Creates a personal token for the caller, or for another user when an administrator names one. The
-    kind comes from the route: a Kind in the body is ignored. The value is returned once and can be
-    revealed later. Needs an elevated session (ElevationRequired), whatever the client.
+    kind comes from the route: a Kind in the body other than Personal is refused with the route that
+    creates it. The value is returned once and can be revealed later. Needs an elevated session
+    (ElevationRequired), whatever the client.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -84,8 +85,9 @@ async def asyncio(
     """Create a personal token
 
      Creates a personal token for the caller, or for another user when an administrator names one. The
-    kind comes from the route: a Kind in the body is ignored. The value is returned once and can be
-    revealed later. Needs an elevated session (ElevationRequired), whatever the client.
+    kind comes from the route: a Kind in the body other than Personal is refused with the route that
+    creates it. The value is returned once and can be revealed later. Needs an elevated session
+    (ElevationRequired), whatever the client.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

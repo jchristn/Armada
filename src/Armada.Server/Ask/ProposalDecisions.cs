@@ -131,6 +131,21 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
+        /// Name who may approve each pending proposal of a page that the caller reads, so that a reader who may not answer one
+        /// is told who can.
+        /// </summary>
+        /// <param name="proposals">Proposals the caller may read.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when proposals is null.</exception>
+        public async Task NameApproversAsync(IEnumerable<Proposal> proposals, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(proposals);
+            foreach (Proposal proposal in proposals.Where(p => p.Status == ProposalStatusEnum.Pending && (p.Approvers == null || p.Approvers.Count == 0)))
+                proposal.Approvers = await _Rules.ListApproversAsync(proposal, false, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Approve a proposal for this one act, and run it.
         /// </summary>
         /// <param name="auth">Caller.</param>
@@ -323,6 +338,16 @@ namespace Armada.Server.Ask
 
         #region Private-Methods
 
+        // A person who may not approve is told who can, so the request does not stall with them.
+        private async Task<string> CannotApproveAsync(AuthContext auth, Proposal proposal, CancellationToken token)
+        {
+            List<string> others = (await _Rules.ListApproversAsync(proposal, false, token).ConfigureAwait(false))
+                .Where(a => a.Kind == AuthorityApproverKindEnum.Person && !String.Equals(a.Id, auth.UserId, StringComparison.Ordinal))
+                .Select(a => a.Name).Distinct(StringComparer.Ordinal).Take(5).ToList();
+            string who = others.Count == 0 ? "a tenant admin" : String.Join(", ", others);
+            return "Your role does not cover this act, so you cannot approve it. You can deny it. Who can approve: " + who + ".";
+        }
+
         private async Task<AskProposalDecision> ApproveAsync(AuthContext auth, string? conversationId, string proposalId, string? reason, AuthorityGrantRequest? grant, CancellationToken token)
         {
             Proposal? proposal = await FindAsync(auth, conversationId, proposalId, token).ConfigureAwait(false);
@@ -332,7 +357,7 @@ namespace Armada.Server.Ask
             if (await LapseAsync(proposal, token).ConfigureAwait(false)) return await LostAsync(proposal, token).ConfigureAwait(false);
             string? stale = _Actions.HasTool(proposal.ToolName) ? await _Rules.FindStaleAsync(proposal, token).ConfigureAwait(false) : "This version of Armada has no tool named " + proposal.ToolName + ".";
             if (stale != null) return await MarkStaleAsync(proposal, stale, token).ConfigureAwait(false);
-            if (!await _Rules.MayApproveAsync(auth, proposal, token).ConfigureAwait(false)) return Fail(proposal, 403, "Your role does not cover this act, so you cannot approve it. You can deny it.");
+            if (!await _Rules.MayApproveAsync(auth, proposal, token).ConfigureAwait(false)) return Fail(proposal, 403, await CannotApproveAsync(auth, proposal, token).ConfigureAwait(false));
             string? relayRefusal = auth.IsRelayed ? RelayedTrafficGuard.RefuseCommand(proposal.ToolName) : null;
             if (relayRefusal != null) return Fail(proposal, 403, relayRefusal);
             bool asksAuthority = proposal.ToolName == AuthorityDelegation.RequestTool;

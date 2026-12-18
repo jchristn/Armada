@@ -116,11 +116,13 @@ namespace Armada.Server.Routes
 
             app.Post("/api/v1/credentials", req => authorized(req, async caller =>
                 {
+                    string? wrongKind = Read<CredentialKindProbe>(req)?.Refusal();
+                    if (wrongKind != null) return Error(req, 400, ApiResultEnum.BadRequest, wrongKind);
                     CredentialIssueRequest? request = Read<CredentialIssueRequest>(req);
                     if (request != null) request.HarborId = null;
                     return await IssueAsync(req, caller, request, CredentialKindEnum.Personal).ConfigureAwait(false);
                 }),
-                api => Issue(api, "Create a personal token", "Creates a personal token for the caller, or for another user when an administrator names one. The kind comes from the route: a Kind in the body is ignored. The value is returned once and can be revealed later. Needs an elevated session (ElevationRequired), whatever the client.").WithRequestBody(OpenApiJson.BodyFor<CredentialIssueRequest>("Name, owner and expiry", true)));
+                api => Issue(api, "Create a personal token", "Creates a personal token for the caller, or for another user when an administrator names one. The kind comes from the route: a Kind in the body other than Personal is refused with the route that creates it. The value is returned once and can be revealed later. Needs an elevated session (ElevationRequired), whatever the client.").WithRequestBody(OpenApiJson.BodyFor<CredentialIssueRequest>("Name, owner and expiry", true)));
 
             app.Post("/api/v1/credentials/harbor", req => authorized(req, caller => IssueAsync(req, caller, Read<CredentialIssueRequest>(req), CredentialKindEnum.Harbor)),
                 api => Issue(api, "Create a Harbor credential", "Creates the credential of one Harbor. It is accepted by the Harbor link for that Harbor, and for the reads of its own status window. Needs an elevated session.").WithRequestBody(OpenApiJson.BodyFor<CredentialIssueRequest>("HarborId, name, owner and expiry", true)));
@@ -396,6 +398,14 @@ namespace Armada.Server.Routes
             string? reason = Read<RevealRequest>(req)?.Reason?.Trim();
             if (String.IsNullOrEmpty(reason) || reason.Length > RevealRequest.MaxReasonLength)
                 return Error(req, 400, ApiResultEnum.BadRequest, "Reason is required and has at most " + RevealRequest.MaxReasonLength + " characters");
+
+            // A run token is stored as a hash only and dies with its run. Its id answers the same for every caller.
+            if ((req.Parameters["id"] ?? "").StartsWith(Constants.RunTokenIdPrefix, StringComparison.Ordinal))
+            {
+                DecisionTelemetry.CredentialReveal(caller.CredentialKind, RevealOutcomeEnum.NotRevealable);
+                return ActRefusalResponse.For(req.Http, new ActRefusal(ActRefusal.NotRevealable, "A run token has no stored copy. It lives in the captain's process and ends with its run."), 409);
+            }
+
             Credential? credential = await FindAsync(caller, req.Parameters["id"]).ConfigureAwait(false);
 
             // On a hosted Admiral the operator has no way to read a customer's token.

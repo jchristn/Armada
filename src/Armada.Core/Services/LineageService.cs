@@ -11,7 +11,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// What a caller may see and close of the lineages. An administrator sees those of the tenant; anyone else sees the ones
-    /// that run for them.
+    /// that run for them, and those of an executive whose office they belong to.
     /// </summary>
     public sealed class LineageService
     {
@@ -42,7 +42,8 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// One page of the lineages the caller may see.
+        /// One page of the lineages the caller may see. Filtered to the root employee of an executive whose office the caller belongs to, it
+        /// holds that executive's lineages whoever they run for.
         /// </summary>
         /// <param name="caller">Who asks.</param>
         /// <param name="query">Paging.</param>
@@ -50,11 +51,14 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page.</returns>
         /// <exception cref="ArgumentNullException">Thrown when the caller or the query is null.</exception>
-        public Task<EnumerationResult<Lineage>> EnumerateAsync(AuthContext caller, EnumerationQuery query, LineageCriteria? criteria = null, CancellationToken token = default)
+        public async Task<EnumerationResult<Lineage>> EnumerateAsync(AuthContext caller, EnumerationQuery query, LineageCriteria? criteria = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(query);
-            return _Database.Lineages.EnumeratePageAsync(query, ScopedEnumerationFilter.ForScopedEntity(caller), criteria, token);
+            ScopedEnumerationFilter scope = ScopedEnumerationFilter.ForScopedEntity(caller);
+            if (scope.RestrictToViewer && await FollowsExecutiveAsync(caller, caller.TenantId, criteria?.RootEmployeeId, token).ConfigureAwait(false))
+                scope = ScopedEnumerationFilter.ForTenant(caller.TenantId);
+            return await _Database.Lineages.EnumeratePageAsync(query, scope, criteria, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -109,8 +113,19 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(caller);
             if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
             Lineage? lineage = await _Database.Lineages.ReadAsync(id, token).ConfigureAwait(false);
-            bool visible = lineage != null && (caller.IsAdmin || (lineage.TenantId == caller.TenantId && (caller.IsTenantAdmin || lineage.People.Any(p => p.UserId == caller.UserId))));
+            bool visible = lineage != null && (caller.IsAdmin || (lineage.TenantId == caller.TenantId && (caller.IsTenantAdmin || lineage.People.Any(p => p.UserId == caller.UserId)
+                || await FollowsExecutiveAsync(caller, lineage.TenantId, lineage.RootEmployeeId, token).ConfigureAwait(false))));
             return visible ? lineage! : throw new KeyNotFoundException("Lineage not found: " + id);
+        }
+
+        // The owner and the members of an executive's office see the work it does for any of them (AG-2.12), and never the
+        // conversation that asked for it: a lineage names its root, not the words. An executive with no owner, such as the
+        // built-in one after an upgrade, has no office yet, so each person keeps seeing only their own work, as in 1.8.0.
+        private async Task<bool> FollowsExecutiveAsync(AuthContext caller, string? tenantId, string? employeeId, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(employeeId) || String.IsNullOrEmpty(caller.UserId) || !String.Equals(caller.TenantId, tenantId, StringComparison.Ordinal)) return false;
+            Employee? executive = await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+            return executive != null && executive.HasOffice && executive.OwnerUserId != null && await new OfficeService(_Database).CanConverseAsync(caller, executive, token).ConfigureAwait(false);
         }
 
         #endregion

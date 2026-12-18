@@ -6,7 +6,7 @@
 
 import { cliRequestForMessage, ConversationState, proposalForMessage } from '@dashboard/lib/askConversation';
 import { toolCallsToEvents } from '@dashboard/lib/askFormat';
-import { proposalRuleText, whyYouText } from '@dashboard/lib/approvals';
+import { proposalRuleText, whoCanAnswerText, whyYouText } from '@dashboard/lib/approvals';
 import type { ToolEvent } from '@dashboard/lib/toolEvents';
 import type { ConversationMessage, CaptainChatMetrics } from 'armada-ai-client/types/models';
 import { t, tf, TemplateParams } from '../../i18n';
@@ -134,7 +134,9 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
         if (proposal.reason) facts.push({ label: t('Why it needs you'), text: proposalRuleText(translate, proposal) });
         const why = whyYouText(translate, proposal.approvers, context.userId);
         if (why) facts.push({ label: t('Why you are asked'), text: why });
-        view.card.asker = asker ? tf('{{name}} asks for your approval', { name: asker }) : t('Approval needed');
+        const others = whoCanAnswerText(proposal.approvers, context.userId);
+        if (others) facts.push({ label: t('Who can answer'), text: others });
+        view.card.asker = asker && !others ? tf('{{name}} asks for your approval', { name: asker }) : t('Approval needed');
         view.card.facts = facts;
       }
     }

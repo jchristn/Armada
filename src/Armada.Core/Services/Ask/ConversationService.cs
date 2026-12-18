@@ -169,6 +169,7 @@ namespace Armada.Core.Services.Ask
                 Captain? captain = await ReadVisibleCaptainAsync(auth, request.CaptainId!, token).ConfigureAwait(false);
                 if (captain == null) throw new AskReferenceNotFoundException("Captain not found: " + request.CaptainId, nameof(request));
                 CaptainEligibility.RequireActive(captain);
+                RequireApprovalGating(captain);
                 conversation.CaptainId = captain.Id;
             }
 
@@ -412,6 +413,7 @@ namespace Armada.Core.Services.Ask
                     Captain? captain = await ReadVisibleCaptainAsync(auth, request.CaptainId!, token).ConfigureAwait(false);
                     if (captain == null) throw new AskReferenceNotFoundException("Captain not found: " + request.CaptainId, nameof(request));
                     CaptainEligibility.RequireActive(captain);
+                    RequireApprovalGating(captain);
                     conversation.CaptainId = captain.Id;
                 }
             }
@@ -1062,6 +1064,12 @@ namespace Armada.Core.Services.Ask
             if (trimmed.Length > Conversation.MaxWorkingDirectoryLength)
                 throw new ArgumentException("WorkingDirectory must be at most " + Conversation.MaxWorkingDirectoryLength + " characters.");
             return trimmed;
+        }
+
+        // A captain that cannot hold a tool call for approval never answers a turn, so it is refused when it is chosen.
+        private static void RequireApprovalGating(Captain captain)
+        {
+            if (!CaptainThreadMcpPlanner.SupportsApprovalGating(captain.Runtime)) throw new ArgumentException(ExecutiveCaptainReader.CannotHoldApprovalMessage(captain));
         }
 
         private async Task<Captain?> ReadVisibleCaptainAsync(AuthContext auth, string captainId, CancellationToken token)

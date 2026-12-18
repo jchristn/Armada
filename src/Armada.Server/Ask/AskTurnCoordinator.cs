@@ -958,7 +958,7 @@ namespace Armada.Server.Ask
             {
                 Captain? chosen = await _Database.Captains.ReadAsync(conversation.CaptainId, token).ConfigureAwait(false);
                 if (chosen?.Active == false) return new AskTurnStart(409, null, "Captain is inactive. Enable Active before starting new work.");
-                if (chosen != null && !CaptainThreadMcpPlanner.SupportsApprovalGating(chosen.Runtime)) return new AskTurnStart(409, null, chosen.Name + " runs " + chosen.Runtime + ", which cannot hold a tool call for approval. Choose another captain for this conversation.");
+                if (chosen != null && !CaptainThreadMcpPlanner.SupportsApprovalGating(chosen.Runtime)) return new AskTurnStart(409, null, ExecutiveCaptainReader.CannotHoldApprovalMessage(chosen));
             }
 
             if (executive == null) return null;

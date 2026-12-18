@@ -40,5 +40,18 @@ namespace Armada.Core.Services
         {
             return Enum.GetValues<AgentRuntimeEnum>().Where(CaptainThreadMcpPlanner.SupportsApprovalGating).ToList();
         }
+
+        /// <summary>
+        /// Why a captain cannot answer in a conversation, with the runtimes that can.
+        /// </summary>
+        /// <param name="captain">The captain whose runtime cannot hold an act for approval.</param>
+        /// <returns>The message.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the captain is null.</exception>
+        public static string CannotHoldApprovalMessage(Captain captain)
+        {
+            ArgumentNullException.ThrowIfNull(captain);
+            return captain.Name + " runs " + captain.Runtime + ", which cannot hold a tool call for approval. Choose a captain on one of these runtimes: "
+                + String.Join(", ", SupportedRuntimes()) + ".";
+        }
     }
 }

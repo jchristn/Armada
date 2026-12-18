@@ -477,6 +477,25 @@ namespace Armada.Server.Routes
         }
 
         /// <summary>
+        /// The message of a 401 for a request that carried no credential the Admiral accepts. A 1.x script that still sends
+        /// X-Api-Key is told the one change it needs.
+        /// </summary>
+        /// <param name="ctx">HTTP context.</param>
+        /// <returns>The message.</returns>
+        public static string UnauthenticatedMessage(HttpContextBase ctx)
+        {
+            bool apiKey = ctx != null && !string.IsNullOrEmpty(ctx.Request.Headers.Get(RemovedApiKeyHeader)) && !PresentsGuessableCredential(ctx);
+            return apiKey
+                ? "Authentication required. The " + RemovedApiKeyHeader + " header was removed in 2.0.0: send a token as Authorization: Bearer <token>, from armada token create."
+                : "Authentication required";
+        }
+
+        /// <summary>
+        /// The 1.x header that carried the API key.
+        /// </summary>
+        public const string RemovedApiKeyHeader = "X-Api-Key";
+
+        /// <summary>
         /// Prepare a 429 response with Retry-After and return its body.
         /// </summary>
         /// <param name="ctx">HTTP context.</param>

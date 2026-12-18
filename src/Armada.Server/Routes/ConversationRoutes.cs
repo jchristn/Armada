@@ -556,6 +556,7 @@ namespace Armada.Server.Routes
                 {
                     EnumerationResult<Proposal>? page = await conversations.EnumerateProposalsAsync(ctx, req.Parameters["id"], query).ConfigureAwait(false);
                     if (page == null) return Error(req, 404, ApiResultEnum.NotFound, "Conversation not found");
+                    await actions.Decisions.NameApproversAsync(page.Objects).ConfigureAwait(false);
                     return page;
                 }
                 catch (ArgumentException ex) when (!(ex is PagingException))
@@ -566,7 +567,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Conversations")
                 .WithSummary("Enumerate a conversation's proposals")
-                .WithDescription("One page of the conversation's action proposals, paged in the database: newest first (CreatedDescending, the default) or oldest first, id as the tie-break. Status filters by proposal status (for example Pending). Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, order, status).")
+                .WithDescription("One page of the conversation's action proposals, a pending one with the people who may approve it (Approvers), paged in the database: newest first (CreatedDescending, the default) or oldest first, id as the tie-break. Status filters by proposal status (for example Pending). Paging comes from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken, order, status).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Conversation ID (ath_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging, order, and status filter", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<Proposal>>("One page of proposals"))

@@ -80,10 +80,11 @@ def sync(
 ) -> EnumerationResultOfProposal:
     """Enumerate a conversation's proposals
 
-     One page of the conversation's action proposals, paged in the database: newest first
-    (CreatedDescending, the default) or oldest first, id as the tie-break. Status filters by proposal
-    status (for example Pending). Paging comes from the JSON body (EnumerationQuery) or the querystring
-    (maxResults 1 to 1000, default 10, skip, continuationToken, order, status).
+     One page of the conversation's action proposals, a pending one with the people who may approve it
+    (Approvers), paged in the database: newest first (CreatedDescending, the default) or oldest first,
+    id as the tie-break. Status filters by proposal status (for example Pending). Paging comes from the
+    JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip,
+    continuationToken, order, status).
 
     Args:
         id (str): Conversation ID (ath_ prefix)
@@ -126,10 +127,11 @@ async def asyncio(
 ) -> EnumerationResultOfProposal:
     """Enumerate a conversation's proposals
 
-     One page of the conversation's action proposals, paged in the database: newest first
-    (CreatedDescending, the default) or oldest first, id as the tie-break. Status filters by proposal
-    status (for example Pending). Paging comes from the JSON body (EnumerationQuery) or the querystring
-    (maxResults 1 to 1000, default 10, skip, continuationToken, order, status).
+     One page of the conversation's action proposals, a pending one with the people who may approve it
+    (Approvers), paged in the database: newest first (CreatedDescending, the default) or oldest first,
+    id as the tie-break. Status filters by proposal status (for example Pending). Paging comes from the
+    JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip,
+    continuationToken, order, status).
 
     Args:
         id (str): Conversation ID (ath_ prefix)

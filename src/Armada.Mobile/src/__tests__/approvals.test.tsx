@@ -254,6 +254,21 @@ describe('approvals center', () => {
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
   });
 
+  it('a proposal that another person answers names who can, and does not ask for your approval', async () => {
+    api.getInbox.mockResolvedValue([ASK_ITEM]);
+    api.getInboxItem.mockResolvedValue({
+      ...ASK_ITEM, options: [{ name: 'approve' }, { name: 'deny' }],
+      proposal: {
+        id: 'prp_1', conversationId: 'thr_1', toolName: 'dispatch', source: 'Captain', status: 'Pending', summaryText: 'Dispatch 1 mission', employeeId: 'emp_1',
+        approvers: [{ kind: 'Person', id: 'usr_9', name: 'owner@armada', because: 'Owner of Armada' }],
+      },
+    } as never);
+    await renderApprovals();
+    await waitFor(() => expect(screen.getByTestId('proposal-who-prp_1')).toHaveTextContent(/owner@armada/));
+    expect(screen.queryByText('Armada asks for your approval')).toBeNull();
+    expect(screen.getAllByText('Approval needed').length).toBeGreaterThan(0);
+  });
+
   it('a weak connection never leaves the answer in doubt: it is checked again and shown as sent', async () => {
     api.getInbox.mockResolvedValue([REVIEW_ITEM]);
     api.denyMissionReview.mockRejectedValue(new client.NetworkError('Network request failed', null));

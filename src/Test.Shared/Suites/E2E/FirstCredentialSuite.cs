@@ -43,7 +43,9 @@ namespace Test.Shared.Suites.E2E
                 Case("network_listener_needs_no_switch", "A network listener starts on a new installation, because nothing known opens it", TestTags.Positive, NetworkAsync),
                 Case("the_route_decides_the_kind", "The server sets the kind from the route, and each kind opens only its own surface", TestTags.Negative, KindsAsync),
                 Case("harbor_credential_opens_its_own_link_only", "A Harbor credential is accepted by the link for its Harbor, and no other token is", TestTags.Negative, HarborLinkAsync),
-                Case("enrollment_code_for_a_harbor", "A code made in an elevated session gives one Harbor credential", TestTags.Positive, HarborCodeAsync)
+                Case("enrollment_code_for_a_harbor", "A code made in an elevated session gives one Harbor credential", TestTags.Positive, HarborCodeAsync),
+                Case("no_token_acts_as_a_person", "No personal, harness or Harbor token creates a user, sets a password or restores a backup", TestTags.Negative, PersonActsAsync),
+                Case("sessions_are_found_by_hash", "A session is stored as a hash of its value, found by it, and nowhere in the clear", TestTags.Positive, SessionHashAsync)
             });
         }
 
@@ -184,10 +186,11 @@ namespace Test.Shared.Suites.E2E
         private static async Task KindsAsync(CancellationToken ct)
         {
             E2EServerFixture fx = await FixtureAsync().ConfigureAwait(false);
-            HttpResponseMessage created = await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Post, "/api/v1/credentials", new { Name = "kind", Kind = "Session" }, fx.Admin.Session, fx.Admin.Elevation).ConfigureAwait(false);
+            CredentialApi.AssertStatus(400, await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Post, "/api/v1/credentials", new { Name = "kind", Kind = "Session" }, fx.Admin.Session, fx.Admin.Elevation).ConfigureAwait(false), "another kind on this route is refused, not turned into a personal token");
+            HttpResponseMessage created = await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Post, "/api/v1/credentials", new { Name = "kind" }, fx.Admin.Session, fx.Admin.Elevation).ConfigureAwait(false);
             CredentialApi.AssertStatus(201, created, "create");
             Credential personal = await JsonHelper.DeserializeAsync<Credential>(created).ConfigureAwait(false);
-            AssertEqual(CredentialKindEnum.Personal, personal.Kind, "a Kind in the body is ignored");
+            AssertEqual(CredentialKindEnum.Personal, personal.Kind, "the route decides the kind");
             CredentialApi.AssertStatus(403, await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Post, "/api/v1/credentials/provisioning", new { Name = "p" }, fx.Admin.Session, fx.Admin.Elevation).ConfigureAwait(false), "provisioning exists in hosted mode only");
 
             Credential harness = await CreateAsync(fx, "/api/v1/credentials/harness", new { Name = "harness" }).ConfigureAwait(false);
@@ -240,6 +243,46 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(CredentialKindEnum.Harbor, credential.Kind);
             AssertEqual("hbr_enrolled", credential.Scope);
             CredentialApi.AssertStatus(401, await EnrollAsync(fx.UnauthClient, code.Code!).ConfigureAwait(false), "once");
+        }
+
+        private static async Task PersonActsAsync(CancellationToken ct)
+        {
+            E2EServerFixture fx = await FixtureAsync().ConfigureAwait(false);
+            Credential personal = await CreateAsync(fx, "/api/v1/credentials", new { Name = "person-acts" }).ConfigureAwait(false);
+            Credential harness = await CreateAsync(fx, "/api/v1/credentials/harness", new { Name = "person-acts" }).ConfigureAwait(false);
+            Credential harbor = await CreateAsync(fx, "/api/v1/credentials/harbor", new { Name = "person-acts", HarborId = "hbr_person_acts" }).ConfigureAwait(false);
+            string email = "person-acts-" + Guid.NewGuid().ToString("N").Substring(0, 8) + "@example.com";
+            object user = new { TenantId = Constants.DefaultTenantId, Email = email, PasswordSha256 = UserMaster.ComputePasswordHash("canary-person-acts-password") };
+            object password = new { NewPassword = "canary-person-acts-password" };
+
+            // The administrator's own personal token: the server names the refusal.
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Post, "/api/v1/users", user, personal.BearerToken).ConfigureAwait(false), "a personal token creates no user").ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Put, "/api/v1/account/password", password, personal.BearerToken).ConfigureAwait(false), "a personal token sets no password").ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Post, "/api/v1/restore", new { }, personal.BearerToken).ConfigureAwait(false), "a personal token restores no backup").ConfigureAwait(false);
+
+            // A harness token and a Harbor credential do not reach the routes at all.
+            foreach (Credential token in new[] { harness, harbor })
+            {
+                string kind = token.Kind.ToString();
+                AssertFalse((await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Post, "/api/v1/users", user, token.BearerToken).ConfigureAwait(false)).IsSuccessStatusCode, kind + " creates no user");
+                AssertFalse((await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Put, "/api/v1/account/password", password, token.BearerToken).ConfigureAwait(false)).IsSuccessStatusCode, kind + " sets no password");
+                AssertFalse((await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Post, "/api/v1/restore", new { }, token.BearerToken).ConfigureAwait(false)).IsSuccessStatusCode, kind + " restores no backup");
+            }
+
+            AssertNull(await fx.Server.Database.Users.ReadByEmailAsync(Constants.DefaultTenantId, email, ct).ConfigureAwait(false), "no user was created");
+            CredentialApi.AssertStatus(201, await CredentialApi.SendAsync(fx.UnauthClient, HttpMethod.Post, "/api/v1/users", user, fx.Admin.Session, fx.Admin.Elevation).ConfigureAwait(false), "a person in an elevated session may");
+        }
+
+        private static async Task SessionHashAsync(CancellationToken ct)
+        {
+            E2EServerFixture fx = await FixtureAsync().ConfigureAwait(false);
+            Credential? row = await fx.Server.Database.Credentials.ReadByBearerTokenAsync(fx.Admin.Session, ct).ConfigureAwait(false);
+            AssertNotNull(row, "the session is found by its value");
+            AssertEqual(CredentialKindEnum.Session, row!.Kind);
+            AssertEqual(CredentialTokens.Hash(fx.Admin.Session), row.TokenHash, "it is stored as the hash of its value");
+            AssertNull(row.EncryptedToken, "with no copy");
+            AssertFalse(String.Equals(fx.Admin.Session, row.BearerToken, StringComparison.Ordinal), "and not in the clear");
+            AssertNull(await fx.Server.Database.Credentials.ReadByBearerTokenAsync(fx.Admin.Session + "x", ct).ConfigureAwait(false), "another value finds nothing");
         }
 
         private static async Task<bool> LinkAcceptsAsync(E2EServerFixture fx, string token, string harborId, CancellationToken ct)

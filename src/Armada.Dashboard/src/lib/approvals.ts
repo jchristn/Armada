@@ -44,6 +44,12 @@ export function whyYouText(t: Translate, approvers: readonly ProposalApprover[] 
   return t('You administer this tenant.');
 }
 
+/** Who can answer a request the viewer cannot answer, as names, or null when the viewer is among them or nobody is named. */
+export function whoCanAnswerText(approvers: readonly ProposalApprover[] | null | undefined, userId: string | null | undefined): string | null {
+  if (!approvers || approvers.length === 0 || approvers.some((approver) => approver.id === userId)) return null;
+  return [...new Set(approvers.map((approver) => approver.name))].join(', ');
+}
+
 /** Where a permission applies, in one line. Values are ids unless `nameOf` knows better. */
 export function scopeText(t: Translate, scopes: readonly AuthorityScope[], nameOf: (scope: AuthorityScope) => string | null | undefined = () => null): string {
   if (scopes.length === 0) return t('Everywhere');

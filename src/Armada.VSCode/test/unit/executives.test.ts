@@ -70,6 +70,21 @@ describe('the chat with an executive', () => {
       { label: 'Why you are asked', text: 'You are responsible for Ada.' },
     ]);
   });
+
+  it('tells a person who is not asked who can answer, and does not ask for their approval', () => {
+    let state = initialConversation('cnv_1');
+    state = conversationReducer(state, {
+      type: 'proposal',
+      proposal: {
+        id: 'prp_1', conversationId: 'cnv_1', messageId: 'msg_2', toolName: 'dispatch', summaryText: 'Send out a mission', source: 'Captain', status: 'Pending',
+        employeeId: 'emp_1', approvers: [{ kind: 'Person', id: 'usr_9', name: 'owner@armada', because: 'Owner of Ada' }],
+      },
+    });
+    state = conversationReducer(state, { type: 'event', event: { type: 'conversation.message', conversationId: 'cnv_1', message: { id: 'msg_2', conversationId: 'cnv_1', sequence: 2, role: 'Assistant', kind: 'ActionProposal', contentText: 'I can do that', proposalId: 'prp_1' } } });
+    const card = buildChatView(state, true, null, { speaker: 'Ada', userId: 'usr_1', employeeName: (id) => (id === 'emp_1' ? 'Ada' : null) }).messages.find((m) => m.id === 'msg_2')?.card;
+    assert.strictEqual(card?.asker, 'Approval needed');
+    assert.deepStrictEqual(card?.facts, [{ label: 'Who can answer', text: 'owner@armada' }]);
+  });
 });
 
 describe('answering a request', () => {

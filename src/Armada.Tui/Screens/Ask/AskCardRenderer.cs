@@ -102,6 +102,8 @@ namespace Armada.Tui.Screens.Ask
                     ? loc.T("Nothing runs until you approve. Expires {{time}}.", LocalizationArgs.Of("time", ExpiryText(proposal.ExpiresUtc.Value, loc, nowUtc)))
                     : loc.T("Nothing runs until you approve.");
                 body.AddRange(Para(note, theme.Muted, inner));
+                if (!compact && proposal.Approvers != null && proposal.Approvers.Count > 0)
+                    body.AddRange(Para(loc.T("Who can answer") + ": " + String.Join(", ", proposal.Approvers.Select(a => a.Name).Distinct(StringComparer.Ordinal)), theme.Muted, inner));
                 if (busy)
                 {
                     body.Add(StyledText.From(loc.T("Working..."), theme.Info));

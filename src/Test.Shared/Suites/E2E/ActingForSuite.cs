@@ -9,6 +9,8 @@ namespace Test.Shared.Suites.E2E
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Settings;
     using Armada.Runtimes.Mcp;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -34,6 +36,7 @@ namespace Test.Shared.Suites.E2E
             {
                 Case("allow_from_now_on", "An ask is approved and allowed from now on only by an elevated person who confirms the authority shown, and the next act runs without asking", TestTags.Positive, AllowFromNowOnAsync),
                 Case("person_behind", "An executive with the authority does not use it for a person who could not do the act, and the objective keeps that person", TestTags.Negative, PersonBehindAsync),
+                Case("limit_through_delegation", "Work handed down to another employee still acts for the member it runs for, and is limited by that member", TestTags.Negative, DelegationAsync),
                 Case("own_request", "The person whose request raised a proposal approves it when the act is one they could do, and nobody else of the tenant sees it", TestTags.Positive, OwnRequestAsync),
                 Case("denied_with_reason", "A denial keeps its reason, who gave it and from where, and a snoozed item comes back", TestTags.Positive, DeniedAsync),
                 Case("stale", "An approval whose basis has moved runs nothing", TestTags.Negative, StaleAsync),
@@ -110,6 +113,89 @@ namespace Test.Shared.Suites.E2E
             using DatabaseDriver db = await OpenDatabaseAsync(fx);
             Voyage voyage = (await db.Voyages.EnumerateAsync(admin.TenantId, new EnumerationQuery(10))).Objects.Single();
             AssertNotNull(voyage.LineageId, "the work has a lineage");
+        }
+
+        private static async Task DelegationAsync(E2EServerFixture fx)
+        {
+            E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "delegadmin");
+            E2ETenantUser member = await E2ETenantUser.CreateAsync(fx.AuthClient, "delegmember", false, admin.TenantId);
+            using HttpClient adminPerson = admin.CreateSessionClient(fx);
+            using HttpClient memberPerson = member.CreateSessionClient(fx);
+            Vessel vessel = await VesselAsync(adminPerson);
+            Conversation thread = await ThreadAsync(memberPerson);
+            object dispatch = new { Kind = "Dispatch", Scopes = new[] { new { Kind = "Vessel", Value = "*" } } };
+
+            // A direct report of the member's executive, given Dispatch.
+            HttpResponseMessage hired = await adminPerson.PostAsync("/api/v1/employees", JsonHelper.ToJsonContent(new { Name = "Delegate " + Guid.NewGuid().ToString("N").Substring(0, 6), PromptTemplateName = "employee.worker", ParentEmployeeId = thread.EmployeeId }));
+            AssertEqual(HttpStatusCode.Created, hired.StatusCode, await hired.Content.ReadAsStringAsync());
+            Employee helper = await JsonHelper.DeserializeAsync<Employee>(hired);
+            AssertEqual(HttpStatusCode.Created, (await adminPerson.PostAsync("/api/v1/employees/" + helper.Id + "/authority", JsonHelper.ToJsonContent(dispatch))).StatusCode);
+
+            string forMember;
+            string forAdmin;
+            using (DatabaseDriver db = await OpenDatabaseAsync(fx))
+            {
+                // The member's request handed down: a stage of the member's lineage, on the helper.
+                LoggingModule quiet = new LoggingModule();
+                quiet.Settings.EnableConsole = false;
+                LineageContext lineages = new LineageContext(db, new ArmadaSettings(), quiet);
+                LineageOpening opening = new LineageOpening { TenantId = admin.TenantId, RootKind = LineageRootKindEnum.Person, RootEmployeeId = thread.EmployeeId };
+                opening.UserIds.Add(member.UserId);
+                Lineage requested = await lineages.OpenAsync(opening);
+                Mission handed = new Mission("handed", "do it") { TenantId = admin.TenantId, UserId = admin.UserId, VesselId = vessel.Id };
+                LineageContext.Apply(new LineagePosition { LineageId = requested.Id, Hop = 1, Depth = 1 }, handed);
+                forMember = await RunAsync(db, admin, await db.Missions.CreateAsync(handed), helper);
+
+                // The same employee on work of the admin's own lineage, for comparison.
+                LineageOpening own = new LineageOpening { TenantId = admin.TenantId, RootKind = LineageRootKindEnum.Person };
+                own.UserIds.Add(admin.UserId);
+                Mission direct = new Mission("direct", "do it") { TenantId = admin.TenantId, UserId = admin.UserId, VesselId = vessel.Id };
+                LineageContext.Apply(new LineagePosition { LineageId = (await lineages.OpenAsync(own)).Id, Hop = 1, Depth = 1 }, direct);
+                forAdmin = await RunAsync(db, admin, await db.Missions.CreateAsync(direct), helper);
+            }
+
+            using (McpToolClient run = await McpAsync(fx, forAdmin))
+            {
+                McpToolCallResult allowed = await run.CallToolResultAsync("dispatch", Dispatch(vessel.Id));
+                AssertFalse(allowed.IsError, "for the admin the helper may: " + allowed.Text);
+            }
+
+            int voyages;
+            using (DatabaseDriver db = await OpenDatabaseAsync(fx))
+                voyages = (await db.Voyages.EnumerateAsync(admin.TenantId, new EnumerationQuery(100))).Objects.Count;
+            using (McpToolClient run = await McpAsync(fx, forMember))
+            {
+                McpToolCallResult limited = await run.CallToolResultAsync("dispatch", Dispatch(vessel.Id));
+                AssertFalse(!limited.IsError && !(limited.Text ?? "").Contains("approver", StringComparison.OrdinalIgnoreCase), "for the member it may not: " + limited.Text);
+            }
+
+            using (DatabaseDriver db = await OpenDatabaseAsync(fx))
+                AssertEqual(voyages, (await db.Voyages.EnumerateAsync(admin.TenantId, new EnumerationQuery(100))).Objects.Count, "nothing was dispatched for the member");
+
+            static string Dispatch(string vesselId)
+            {
+                return JsonHelper.Serialize(new { title = "handed down", vesselId = vesselId, missions = new[] { new { title = "one", description = "do one thing" } } });
+            }
+        }
+
+        // Put a mission on a captain as the given employee's stage and mint the token of its run.
+        private static async Task<string> RunAsync(DatabaseDriver db, E2ETenantUser owner, Mission mission, Employee employee)
+        {
+            // Inactive, so the dispatcher gives it no other work while the test holds it.
+            Captain captain = await db.Captains.CreateAsync(new Captain("deleg-" + Guid.NewGuid().ToString("N").Substring(0, 6)) { TenantId = owner.TenantId, UserId = owner.UserId, State = CaptainStateEnum.Working, Active = false });
+            mission.EmployeeId = employee.Id;
+            mission.EmployeeName = employee.Name;
+            mission.CaptainId = captain.Id;
+            mission.Status = MissionStatusEnum.InProgress;
+            await db.Missions.UpdateAsync(mission);
+            return await RunTokenFixture.ForMissionAsync(db, mission.Id);
+        }
+
+        private static async Task<McpToolClient> McpAsync(E2EServerFixture fx, string token)
+        {
+            McpToolClient client = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", token);
+            await client.InitializeAsync();
+            return client;
         }
 
         private static async Task OwnRequestAsync(E2EServerFixture fx)

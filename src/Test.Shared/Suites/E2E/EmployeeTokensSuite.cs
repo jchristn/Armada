@@ -25,7 +25,7 @@ namespace Test.Shared.Suites.E2E
     /// <summary>
     /// The run token of a mission on a real server. The person the mission works for is a tenant admin, so anything the
     /// employee is refused here is refused because of the run. It is an MCP credential only, it beats every other
-    /// credential on the request, and it stops with the mission.
+    /// credential on the request, and it stops with the mission or when it is revoked.
     /// </summary>
     public sealed class EmployeeTokensSuite : IArmadaTestSuite
     {
@@ -142,7 +142,8 @@ namespace Test.Shared.Suites.E2E
                     AssertFalse((await control.CallToolResultAsync("enumerate", "{\"entityType\":\"captains\"}").ConfigureAwait(false)).IsError, "the person alone may");
                 }
 
-                foreach (McpToolClient client in new[] { new McpToolClient(_Server.McpUrl + "/mcp", _Token, both, null, 60), new McpToolClient(_Server.McpUrl + "/mcp", null, asBearer, null, 60) })
+                // The run token beside the owner's token, alone, and as the bearer beside a global administrator's token.
+                foreach (McpToolClient client in new[] { new McpToolClient(_Server.McpUrl + "/mcp", _Token, both, null, 60), new McpToolClient(_Server.McpUrl + "/mcp", null, asBearer, null, 60), new McpToolClient(_Server.McpUrl + "/mcp", _Server.AdminToken, asBearer, null, 60) })
                 {
                     using (client)
                     {
@@ -196,6 +197,27 @@ namespace Test.Shared.Suites.E2E
                 Dictionary<string, string> both = new Dictionary<string, string> { ["Authorization"] = "Bearer " + _Owner!.BearerToken };
                 using McpToolClient beside = new McpToolClient(_Server!.McpUrl + "/mcp", _Token, both, null, 60);
                 await RefusalAsync(beside).ConfigureAwait(false);
+            }));
+
+            cases.Add(CaseAsync("revoked_is_refused", "A revoked token is refused at once, on an open connection and beside a good credential", async () =>
+            {
+                string token;
+                using (DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false))
+                    token = await RunTokenFixture.ForMissionAsync(db, _ReportMissionId).ConfigureAwait(false);
+                using McpToolClient open = await ConnectAsync(token).ConfigureAwait(false);
+                AssertFalse((await open.CallToolResultAsync("mission_status", JsonHelper.Serialize(new { missionId = _ReportMissionId })).ConfigureAwait(false)).IsError, "good before the revocation");
+                using (DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false))
+                {
+                    LoggingModule quiet = new LoggingModule();
+                    quiet.Settings.EnableConsole = false;
+                    AssertEqual(1, await new RunTokenService(db, quiet).RevokeForMissionAsync(_ReportMissionId, null, "revoked by the test").ConfigureAwait(false), "one token revoked");
+                    AssertEqual(MissionStatusEnum.InProgress, (await db.Missions.ReadAsync(_ReportMissionId).ConfigureAwait(false))!.Status, "the mission still runs");
+                }
+
+                AssertContains(RunTokenResolution.RunEndedCode, await RefusalAsync(open).ConfigureAwait(false), "the connection that was open");
+                Dictionary<string, string> both = new Dictionary<string, string> { ["Authorization"] = "Bearer " + _Owner!.BearerToken };
+                using McpToolClient beside = new McpToolClient(_Server!.McpUrl + "/mcp", token, both, null, 60);
+                AssertContains(RunTokenResolution.RunEndedCode, await RefusalAsync(beside).ConfigureAwait(false), "beside the owner's token");
             }));
 
             cases.Add(CaseAsync("cleanup", "Stop the dedicated server", () =>

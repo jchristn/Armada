@@ -291,7 +291,7 @@ What else changes:
 
 | Removed | What to use | What an old caller sees |
 |---|---|---|
-| Setting `apiKey` and the header `X-Api-Key` | A session or a token | `401`. The key is ignored in `settings.json` |
+| Setting `apiKey` and the header `X-Api-Key` | A session or a token | `401`, whose message says to send the token as `Authorization: Bearer <token>`. The key is ignored in `settings.json` |
 | Setting `mcp.allowUnauthenticatedLoopback` | A token for each MCP client | `401`. The key is ignored |
 | Setting `isolateCaptainLaunch` | Nothing: every launch is isolated | The key is ignored |
 | `armada mcp install` with a personal token | `armada login` first, or `--token` with a harness token | An error that says so, before any file changes |
@@ -303,8 +303,9 @@ What else changes:
 #### Some acts need a person
 
 Creating a user or a credential, changing another person's password, email or role, granting authority, restoring a
-backup and approving work need a signed-in person in 2.0.0. A script that does one of these with a bearer token is
-refused with `403` and the code `PersonOnly`. So is changing an employee's `OwnerUserId` or an executive's manager.
+backup and approving work need a signed-in person in 2.0.0. In 1.x a token could do all of them, so whoever held a copy
+of a script's token, or an agent that found it in its environment, could create an administrator or approve its own
+work. A script that does one of these with a bearer token is refused with `403` and the code `PersonOnly`. So is changing an employee's `OwnerUserId` or an executive's manager.
 Creating a user or a credential, revealing a token, granting authority and changing the remote access settings also need
 an elevation, the password given again minutes before; from the CLI and the TUI every act of this kind needs one. The
 full list is in [AUTHORITY.md](AUTHORITY.md#acts-that-stay-with-a-person). Two ways remain:

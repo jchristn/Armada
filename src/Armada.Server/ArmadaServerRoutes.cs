@@ -516,7 +516,7 @@ namespace Armada.Server
                 ApiErrorResponse denied = new ApiErrorResponse
                 {
                     Error = auth.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized,
-                    Message = !accepted ? "A " + auth.CredentialKind + " credential is not accepted on this route" : auth.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required"
+                    Message = !accepted ? "A " + auth.CredentialKind + " credential is not accepted on this route" : auth.IsAuthenticated ? "You do not have permission to perform this action" : AuthRoutes.UnauthenticatedMessage(ctx)
                 };
                 await ctx.Response.Send(_Components.App.Serializer.SerializeJson(denied, false)).ConfigureAwait(false);
                 return;
