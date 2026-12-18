@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   listCredentials, createCredential, createEnrollmentCode, createHarborCredential, createHarnessCredential, createProvisioningCredential,
-  getCredentialApprovals, listReveals, updateCredential, deleteCredential, rotateCredential, rotateCredentialsIssuedBeforeUpgrade, listHarbors, listUsers, listTenants, apiErrorMessage,
+  getCredentialApprovals, listReveals, updateCredential, deleteCredential, rotateCredential, rotateCredentialsIssuedBeforeUpgrade, listHarbors, listUsers, listTenants, apiErrorMessage, enumerateSecrets,
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Credential, CredentialKind, Harbor, LentApproval, Reveal, UserMaster, TenantMetadata } from 'armada-ai-client/types/models';
@@ -20,6 +20,7 @@ import { usePersistedPageSize } from '../../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../../lib/useDeleteProgress';
 import LentApprovalsDialog, { APPROVAL_LABELS } from '../../components/credentials/LentApprovalsDialog';
 import RevealDialog from '../../components/credentials/RevealDialog';
+import RevealScopeDialog from '../../components/vault/RevealScopeDialog';
 import RevealsDialog from '../../components/credentials/RevealsDialog';
 import TokenValueDialog from '../../components/credentials/TokenValueDialog';
 
@@ -65,6 +66,8 @@ export default function Credentials() {
   const [showForm, setShowForm] = useState(false);
   const [shown, setShown] = useState<{ title: string; message: string; value: string } | null>(null);
   const [revealing, setRevealing] = useState<Credential | null>(null);
+  const [scoping, setScoping] = useState<Credential | null>(null);
+  const [secretNames, setSecretNames] = useState<Record<string, string>>({});
   const [lending, setLending] = useState<Credential | null>(null);
   const [lent, setLent] = useState<Record<string, LentApproval[]>>({});
   const [lastReveals, setLastReveals] = useState<Map<string, Reveal> | null>(null);
@@ -155,6 +158,9 @@ export default function Credentials() {
     // Newest first, so the first one of a token is its last.
     listAll(listReveals).then((page) => setLastReveals(page.objects.reduce((map, reveal) => (map.has(reveal.subjectId) ? map : map.set(reveal.subjectId, reveal)), new Map<string, Reveal>()))).catch(() => undefined);
   }, [admin, revealing]);
+
+  // The record lists secrets beside tokens, by id.
+  useEffect(() => { if (showReveals) listAll(enumerateSecrets).then((page) => setSecretNames(Object.fromEntries(page.objects.map((secret) => [secret.id, secret.name])))).catch(() => undefined); }, [showReveals]);
 
   function handleSort(field: SortField) {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -408,6 +414,7 @@ export default function Credentials() {
             { label: 'Edit', onClick: () => openEdit(c) },
             ...(admin ? [{ label: 'Show token', onClick: () => setRevealing(c) }] : []),
             { label: 'Replace', onClick: () => handleReplace(c) },
+            ...(admin && c.kind === 'Personal' ? [{ label: 'Secrets it can read', title: 'Choose which secrets of the vault a script with this token can read.', onClick: () => setScoping(c) }] : []),
             ...(c.kind === 'Harness' && c.userId === user?.user?.id ? [{ label: 'Lend approvals', onClick: () => setLending(c) }] : []),
           ]),
           { label: 'View JSON', onClick: () => setJsonData({ open: true, title: `${t('Credential')}: ${c.name || c.id}`, data: c }) },
@@ -450,8 +457,9 @@ export default function Credentials() {
 
       {shown && <TokenValueDialog title={shown.title} message={shown.message} value={shown.value} onClose={() => setShown(null)} />}
       {revealing && <RevealDialog credential={revealing} onClose={closeReveal} />}
+      {scoping && <RevealScopeDialog credential={scoping} onClose={() => setScoping(null)} onSaved={(scope) => { setScoping(null); pushToast('success', scope.secrets.length === 0 ? t('The token reads no secret now.') : t('{count, plural, one {The token can read # secret.} other {The token can read # secrets.}}', { count: scope.secrets.length })); }} />}
       {lending && <LentApprovalsDialog credential={lending} onClose={() => setLending(null)} />}
-      {showReveals && <RevealsDialog userName={userName} tokenName={(id) => items.find(c => c.id === id)?.name || id} onClose={() => setShowReveals(false)} />}
+      {showReveals && <RevealsDialog userName={userName} tokenName={(id) => items.find(c => c.id === id)?.name || secretNames[id] || id} onClose={() => setShowReveals(false)} />}
 
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>

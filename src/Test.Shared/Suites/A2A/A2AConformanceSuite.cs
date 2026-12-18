@@ -167,6 +167,9 @@ namespace Test.Shared.Suites.A2A
             AssertEqual(AgentTaskCallerKindEnum.Person, record.CallerKind, "a person asked");
             AssertEqual(world.Executive.Id, record.EmployeeId, "of the executive");
             AssertNotNull(record.ConversationId, "in a conversation");
+            List<AgentTaskEvent> steps = await world.Db.AgentTasks.EnumerateEventsAsync(record.Id, 100).ConfigureAwait(false);
+            AssertContains("Forty-two.", steps.Single(step => step.Kind == AgentTaskEventKindEnum.Artifact).Payload!, "the record's history says which step is the result");
+            AssertTrue(steps.Any(step => step.Kind == AgentTaskEventKindEnum.Message && step.Payload!.Contains("ROLE_USER", StringComparison.Ordinal)), "and which is what the caller said");
 
             ListTasksResponse listed = await client.ListTasksAsync(new ListTasksRequest { PageSize = 10 }).ConfigureAwait(false);
             AssertTrue(listed.Tasks.Any(t => t.Id == task.Id), "listed");

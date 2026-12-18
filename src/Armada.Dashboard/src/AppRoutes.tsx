@@ -34,6 +34,8 @@ const ProjectProfileDetail = lazy(() => import('./pages/ProjectProfileDetail'));
 const SkillDetail = lazy(() => import('./pages/SkillDetail'));
 const Executives = lazy(() => import('./pages/Executives'));
 const LineageDetail = lazy(() => import('./pages/LineageDetail'));
+const AgentTaskDetail = lazy(() => import('./pages/AgentTaskDetail'));
+const PeerDetail = lazy(() => import('./pages/PeerDetail'));
 const Inbox = lazy(() => import('./pages/Inbox'));
 const CheckRunDetail = lazy(() => import('./pages/CheckRunDetail'));
 const EnvironmentDetail = lazy(() => import('./pages/EnvironmentDetail'));
@@ -117,6 +119,8 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="events/:id" element={<EventDetail />} />
 
         <Route path="lineages/:id" element={<LineageDetail />} />
+        <Route path="agent-tasks/:id" element={<AgentTaskDetail />} />
+        <Route path="peers/:id" element={<PeerDetail />} />
 
         <Route path="docks/:id" element={<DockDetail />} />
 

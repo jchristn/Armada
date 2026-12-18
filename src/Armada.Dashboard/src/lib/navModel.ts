@@ -52,20 +52,20 @@ export const navModelSections: NavModelSection[] = [
     label: 'OPERATIONS',
     matchers: [
       '/inbox', '/dispatch', '/fleet-actions', '/planning', '/backlog', '/objectives', '/voyages', '/missions', '/merge-queue',
-      '/activity', '/history', '/requests', '/events', '/signals', '/jobs', '/blackbox', '/lineages',
+      '/activity', '/history', '/requests', '/events', '/signals', '/jobs', '/blackbox', '/lineages', '/agent-tasks',
     ],
     items: [
       { to: '/inbox', label: 'Needs You', tooltip: 'Reviews, failures, and stalls awaiting your attention', icon: 'needsYou' },
       { to: '/dispatch', label: 'Dispatch', tooltip: 'Send work to vessels, and capture and order backlog on the Backlog tab', icon: 'dispatch' },
       { to: '/fleet-actions', label: 'Fleet Actions', tooltip: 'Run a command or mission across many vessels and watch each run', icon: 'fleetActions' },
       { to: '/missions', label: 'Missions', tooltip: 'Work units, plus Voyages, the full Merge Queue, and the Black Box of failures as tabs', icon: 'missions' },
-      { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, signals, history, usage, what employees did on their own, and lineages.', icon: 'activity' },
+      { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, signals, history, usage, what employees did on their own, their tasks, and lineages.', icon: 'activity' },
     ],
   },
   {
     key: 'fleet',
     label: 'BUILD',
-    matchers: ['/organization', '/employees', '/employee-templates', '/personas', '/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks'],
+    matchers: ['/organization', '/employees', '/employee-templates', '/peers', '/personas', '/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks'],
     items: [
       { to: '/organization', label: 'Organization', tooltip: 'Who reports to whom, and the employees that do the work, as tabs', icon: 'organization' },
       { to: '/vessels', label: 'Vessels', tooltip: 'Repositories grouped by fleet, plus the vessel workspace, on one surface', icon: 'vessels' },
@@ -87,7 +87,7 @@ export const navModelSections: NavModelSection[] = [
     matchers: ['/storage', '/server', '/doctor', '/settings', '/admin', '/api-explorer', '/cli-permissions'],
     items: [
       { to: '/api-explorer', label: 'API Explorer', tooltip: 'Browse the live OpenAPI document, execute requests, and inspect responses', icon: 'apiExplorer' },
-      { to: '/server', label: 'Settings', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens and freezes as tabs', icon: 'server' },
+      { to: '/server', label: 'Settings', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and freezes as tabs', icon: 'server' },
     ],
   },
 ];
@@ -110,6 +110,10 @@ export const navShortcuts: Array<NavModelItem & { section: string }> = [
   { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM', tooltip: 'Inspect managed files, database allocation, host capacity and record counts', icon: 'server' },
   { to: '/activity?source=agent-acts', label: 'Agent Acts', section: 'OPERATIONS', tooltip: 'What employees did on their own, with the permission that allowed it', icon: 'activity' },
   { to: '/server?tab=access', label: 'Access', section: 'SYSTEM', tooltip: 'Tokens that people, agents and computers use to call Armada', icon: 'server' },
+  { to: '/server?tab=vault', label: 'Vault', section: 'SYSTEM', tooltip: 'Passwords, tokens and keys that Armada keeps encrypted', icon: 'server' },
+  { to: '/server?tab=a2a', label: 'Outside Agents', section: 'SYSTEM', tooltip: 'How agents outside Armada reach your employees, and private networks', icon: 'server' },
+  { to: '/organization?tab=peers', label: 'Peers', section: 'BUILD', tooltip: 'Agents outside Armada that send tasks here or take work from here', icon: 'organization' },
+  { to: '/activity?source=tasks', label: 'Tasks', section: 'OPERATIONS', tooltip: 'What people, employees and outside agents asked your employees for', icon: 'activity' },
   { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM', tooltip: 'What is frozen, who froze it and why, and the way to release it', icon: 'server' },
   { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM', tooltip: 'Approve CLI tool requests from captains and manage allow and deny rules', icon: 'cliPermissions' },
   { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD', tooltip: 'Everyone who can be given work, with duties, manager and status', icon: 'employees' },

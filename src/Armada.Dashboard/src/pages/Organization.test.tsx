@@ -102,7 +102,7 @@ describe('Org Chart', () => {
   it('is the first tab, and shows everyone below their manager with duties and status', async () => {
     renderAt('/organization');
     expect(await screen.findByRole('tree', { name: 'Org Chart' })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Org Chart', 'Employees', 'Directory', 'Templates']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Org Chart', 'Employees', 'Directory', 'Templates', 'Peers']);
     expect(rows()).toEqual(['Lead', 'Ann', 'Bob', 'Solo']);
     expect(screen.getAllByRole('treeitem')[2]).toHaveAttribute('aria-level', '2');
     expect(screen.getAllByRole('treeitem')[2]).toHaveTextContent('Frozen');

@@ -33,6 +33,14 @@
     },
     {
       "kind": "route",
+      "key": "/agent-tasks/:id",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP"
+    },
+    {
+      "kind": "route",
       "key": "/api-explorer",
       "status": "implemented",
       "surface": "command:armada.api.call",
@@ -329,6 +337,14 @@
     },
     {
       "kind": "route",
+      "key": "/peers/:id",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
+    },
+    {
+      "kind": "route",
       "key": "/personas",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -606,6 +622,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Signals"
+    },
+    {
+      "kind": "tab",
+      "key": "Activity:tasks",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Tasks"
     },
     {
       "kind": "tab",
@@ -905,11 +929,27 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:peers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Peers"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:templates",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Templates"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:a2a",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": "Outside Agents"
     },
     {
       "kind": "tab",
@@ -974,6 +1014,14 @@
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Users"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:vault",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": "Vault"
     },
     {
       "kind": "tab",
@@ -5409,6 +5457,14 @@
     },
     {
       "kind": "api",
+      "key": "streamA2AMessage",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "The try it panel of the dashboard; a person sends work from the editor with armada.employee.send"
+    },
+    {
+      "kind": "api",
       "key": "summarizeConversation",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -6601,14 +6657,6 @@
     },
     {
       "kind": "tui",
-      "key": "route:/agent-tasks/:id",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "TUI-only route: One agent task: who asked, the answer, its steps and artifacts (the dashboard page comes with AG-4.28)"
-    },
-    {
-      "kind": "tui",
       "key": "route:/peers",
       "status": "planned",
       "surface": "",
@@ -6617,51 +6665,11 @@
     },
     {
       "kind": "tui",
-      "key": "route:/peers/:id",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "TUI-only route: One peer: the employees it reaches and its rates (the dashboard page comes with AG-4.28)"
-    },
-    {
-      "kind": "tui",
       "key": "route:/setup",
       "status": "implemented",
       "surface": "command:armada.connect",
       "milestone": "V6",
       "notes": "TUI-only route: TUI-only route"
-    },
-    {
-      "kind": "tui",
-      "key": "tab:Activity:tasks",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "TUI-only tab: Tasks employees were given, with who asked and where each stands (the dashboard page comes with AG-4.28)"
-    },
-    {
-      "kind": "tui",
-      "key": "tab:OrganizationHub:peers",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "TUI-only tab: Peers: agent systems of others that may send tasks, what each may ask for (the dashboard page comes with AG-4.28)"
-    },
-    {
-      "kind": "tui",
-      "key": "tab:ServerHub:a2a",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "TUI-only tab: The keys that sign Agent Cards (the dashboard page comes with AG-4.28)"
-    },
-    {
-      "kind": "tui",
-      "key": "tab:ServerHub:vault",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "TUI-only tab: Vault: secrets by name and kind; a value is shown after a reason (the dashboard page comes with AG-4.28)"
     },
     {
       "kind": "harbor",

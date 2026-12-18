@@ -33,6 +33,14 @@
     },
     {
       "kind": "route",
+      "key": "/agent-tasks/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "The phone has no task screen: a task that waits for a person is a request in Needs You."
+    },
+    {
+      "kind": "route",
       "key": "/api-explorer",
       "status": "implemented",
       "mobile": "src/app/(app)/(more)/api-explorer/index.tsx",
@@ -369,6 +377,14 @@
     },
     {
       "kind": "route",
+      "key": "/peers/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers and remote employees are set up at a desk."
+    },
+    {
+      "kind": "route",
       "key": "/personas",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/personas/index.tsx",
@@ -681,6 +697,14 @@
     },
     {
       "kind": "tab",
+      "key": "Activity:tasks",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "The phone has no task screen: a task that waits for a person is a request in Needs You."
+    },
+    {
+      "kind": "tab",
       "key": "Activity:tokens",
       "status": "implemented",
       "mobile": "/activity?source=tokens",
@@ -977,11 +1001,27 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:peers",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers and remote employees are set up at a desk."
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:templates",
       "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-1.30",
       "notes": "the phone reads the chart and the employees; hiring from a template is done at a desk, and the phone answers the hire request"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:a2a",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "A2A settings are changed at a desk."
     },
     {
       "kind": "tab",
@@ -1046,6 +1086,14 @@
       "mobile": "/server?tab=users",
       "workstream": "W4.4",
       "notes": "Users"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:vault",
+      "status": "implemented",
+      "mobile": "src/screens/system/VaultTab.tsx",
+      "workstream": "AG-4.29",
+      "notes": "Secrets by name and kind, never a value"
     },
     {
       "kind": "tab",
@@ -5510,6 +5558,14 @@
       "mobile": "",
       "workstream": "AG-3.25",
       "notes": "trials are started, watched and stopped on the dashboard (History > Trials), in the TUI and the CLI; the app has no trial panel in 2.0.0"
+    },
+    {
+      "kind": "api",
+      "key": "streamA2AMessage",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "The try it panel of the dashboard; a person talks with an employee in its conversation on the phone."
     },
     {
       "kind": "api",

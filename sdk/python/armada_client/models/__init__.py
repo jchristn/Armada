@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from .a2a_peer_registration import A2APeerRegistration
     from .a2a_peer_request import A2APeerRequest
     from .a2a_peer_state_enum import A2APeerStateEnum
+    from .a2a_settings import A2ASettings
     from .a2a_signing_key import A2ASigningKey
     from .a2a_signing_key_state_enum import A2ASigningKeyStateEnum
     from .account_change_enum import AccountChangeEnum
@@ -1455,6 +1456,7 @@ _MODULES = {
     "A2APeerRegistration": ".a2a_peer_registration",
     "A2APeerRequest": ".a2a_peer_request",
     "A2APeerStateEnum": ".a2a_peer_state_enum",
+    "A2ASettings": ".a2a_settings",
     "A2ASigningKey": ".a2a_signing_key",
     "A2ASigningKeyStateEnum": ".a2a_signing_key_state_enum",
     "AccountChangeEnum": ".account_change_enum",
@@ -2890,6 +2892,7 @@ __all__ = (
     "A2APeerRegistration",
     "A2APeerRequest",
     "A2APeerStateEnum",
+    "A2ASettings",
     "A2ASigningKey",
     "A2ASigningKeyStateEnum",
     "AccountChangeEnum",

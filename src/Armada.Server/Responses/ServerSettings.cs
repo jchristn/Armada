@@ -333,5 +333,10 @@ namespace Armada.Server.Responses
         /// Optional Weathertop rate cards for API-equivalent cost of token usage (enabled, base URL, refresh interval, request timeout).
         /// </summary>
         public WeathertopSettings Weathertop { get; set; } = new WeathertopSettings();
+
+        /// <summary>
+        /// The A2A server: whether it is on, the address outside callers use, its bindings and limits. Read from settings.json at start; the settings route does not change it.
+        /// </summary>
+        public A2ASettings A2A { get; set; } = new A2ASettings();
     }
 }

@@ -4,15 +4,17 @@ import type { AgentCardDetail, Employee } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { AGENT_CARD_EXPOSURE_TEXT, AGENT_CARD_LINT_TEXT, agentCardForm, agentCardJson, agentCardOverrides, type AgentCardForm, type AgentCardSkillForm } from '../../lib/agentCard';
+import EmployeeToolSection from '../a2a/EmployeeToolSection';
+import ExposurePanel from '../a2a/ExposurePanel';
 import CopyButton from '../shared/CopyButton';
 import { ErrorState, LoadingState } from '../shared/StateBlocks';
 
 /**
  * The Agent Card group of an employee: the card Armada generates from its active revision, what a person or its manager
- * wrote over it, the lint, and the card as JSON. Exposure stays None until a person raises it, so no outside caller sees
- * the card.
+ * wrote over it, the lint, and the card as JSON. Above it: who can reach the employee from outside, and a message to try
+ * it with.
  */
-export default function AgentCardTab({ employee, canChange }: { employee: Employee; canChange: boolean }) {
+export default function AgentCardTab({ employee, canChange, canExpose = false, onEmployee }: { employee: Employee; canChange: boolean; canExpose?: boolean; onEmployee?: (employee: Employee) => void }) {
   const { t } = useLocale();
   const { pushToast } = useNotifications();
   const [detail, setDetail] = useState<AgentCardDetail | null>(null);
@@ -62,6 +64,8 @@ export default function AgentCardTab({ employee, canChange }: { employee: Employ
 
   return (
     <div className="agent-card-tab">
+      <ExposurePanel employee={employee} canChange={canExpose} onChanged={(saved) => { onEmployee?.(saved); void load(); }} />
+      <EmployeeToolSection employee={employee} canChange={canExpose} />
       <p className="text-dim section-intro">
         {t('Generated from revision {{number}}. Handle {{handle}}. Who may fetch it from outside: {{exposure}}.', { number: detail.revisionNumber ?? '-', handle: detail.handle, exposure: t(AGENT_CARD_EXPOSURE_TEXT[detail.exposure] ?? detail.exposure) })}
         {' '}{t('An empty field keeps the generated value.')}

@@ -9872,3 +9872,38 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
   .org-box-reports > .org-box-branch::before, .org-box-reports > .org-box-branch::after { left: -0.75rem; }
   .org-box-reports > .org-box-branch::before { width: 0.75rem; }
 }
+
+/* Agents outside Armada (AG-4.28): exposure, tasks, peers, remote employees and the vault. */
+.tag.exposure-tenant, .tag.task-submitted, .tag.task-working { background: var(--tag-working-bg); color: var(--tag-working-fg); }
+.tag.exposure-public, .tag.task-inputrequired, .tag.task-authrequired, .tag.remote-draft, .tag.remote-cardchanged, .tag.suspended, .tag.previous { background: var(--tag-review-bg); color: var(--tag-review-fg); }
+.tag.task-completed, .tag.remote-available { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
+.tag.task-failed, .tag.task-rejected, .tag.remote-unavailable { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
+.tag.task-canceled, .tag.removed { background: var(--tag-cancelled-bg); color: var(--tag-cancelled-fg); }
+.reach-text { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0.5rem 1.5rem; }
+.reach-text h4 { margin: 0.5rem 0 0.25rem; }
+.reach-text ul, .outside-skills { margin: 0; padding-left: 1.1rem; }
+.reach-text li, .outside-skills li { margin: 0.25rem 0; line-height: 1.45; overflow-wrap: anywhere; }
+.reach-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.75rem 0 0; }
+.exposure-choices { display: grid; gap: 0.4rem; margin-bottom: 0.75rem; }
+.card-address { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.5rem; }
+.card-address code { overflow-wrap: anywhere; }
+.directory-exposure .card-address { flex-wrap: nowrap; margin-top: 0.25rem; max-width: 18rem; }
+.directory-exposure code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-text { margin: 0.25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.task-artifact + .task-artifact { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.try-it-steps:empty { display: none; }
+.card-change { border-color: var(--tag-review-fg); }
+.card-differences { margin: 0.75rem 0; }
+.card-differences th, .card-differences td { vertical-align: top; overflow-wrap: anywhere; }
+.card-differences tbody th { font-weight: 600; text-align: left; }
+.secret-choices, .peer-scope-names { list-style: none; margin: 0.25rem 0; padding: 0; }
+.secret-choices { max-height: 16rem; overflow-y: auto; padding-left: 2px; }
+.secret-choices li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.25rem 0; }
+.peer-scope-names { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.peer-scope p { margin: 0.25rem 0; }
+textarea.is-masked { -webkit-text-security: disc; }
+@media (max-width: 640px) {
+    .card-differences thead { display: none; }
+    .card-differences tr, .card-differences th, .card-differences td { display: block; }
+    .card-differences td::before { content: attr(data-label) ': '; color: var(--text-dim); }
+}

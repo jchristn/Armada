@@ -40,10 +40,10 @@
     {
       "kind": "route",
       "key": "/agent-tasks/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "AgentTaskScreen",
       "workstream": "AG-4.27",
-      "notes": "One agent task: who asked, the answer, its steps and artifacts (the dashboard page comes with AG-4.28)"
+      "notes": ""
     },
     {
       "kind": "route",
@@ -352,10 +352,10 @@
     {
       "kind": "route",
       "key": "/peers/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "PeerScreen",
       "workstream": "AG-4.27",
-      "notes": "One peer: the employees it reaches and its rates (the dashboard page comes with AG-4.28)"
+      "notes": ""
     },
     {
       "kind": "route",
@@ -648,10 +648,10 @@
     {
       "kind": "tab",
       "key": "Activity:tasks",
-      "status": "extension",
+      "status": "implemented",
       "tui": "AgentTasksScreen",
       "workstream": "AG-4.27",
-      "notes": "Tasks employees were given, with who asked and where each stands (the dashboard page comes with AG-4.28)"
+      "notes": "Tasks"
     },
     {
       "kind": "tab",
@@ -952,10 +952,10 @@
     {
       "kind": "tab",
       "key": "OrganizationHub:peers",
-      "status": "extension",
+      "status": "implemented",
       "tui": "PeersScreen",
       "workstream": "AG-4.27",
-      "notes": "Peers: agent systems of others that may send tasks, what each may ask for (the dashboard page comes with AG-4.28)"
+      "notes": "Peers"
     },
     {
       "kind": "tab",
@@ -968,10 +968,10 @@
     {
       "kind": "tab",
       "key": "ServerHub:a2a",
-      "status": "extension",
+      "status": "implemented",
       "tui": "A2AScreen",
       "workstream": "AG-4.27",
-      "notes": "The keys that sign Agent Cards (the dashboard page comes with AG-4.28)"
+      "notes": "Outside Agents"
     },
     {
       "kind": "tab",
@@ -1040,10 +1040,10 @@
     {
       "kind": "tab",
       "key": "ServerHub:vault",
-      "status": "extension",
+      "status": "implemented",
       "tui": "VaultScreen",
       "workstream": "AG-4.27",
-      "notes": "Vault: secrets by name and kind; a value is shown after a reason (the dashboard page comes with AG-4.28)"
+      "notes": "Vault"
     },
     {
       "kind": "tab",
@@ -5476,6 +5476,14 @@
       "tui": "ArmadaClient.Retune.StopTrialAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "streamA2AMessage",
+      "status": "not-applicable",
+      "tui": "",
+      "workstream": "AG-4.27",
+      "notes": "The try it panel of the dashboard is the only place that speaks A2A itself; a .NET program uses any A2A client against /a2a"
     },
     {
       "kind": "api",

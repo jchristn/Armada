@@ -73,7 +73,10 @@ namespace Armada.Server.Mcp.Tools
                 {
                     AgentTaskToolArgs request = args.HasValue ? JsonSerializer.Deserialize<AgentTaskToolArgs>(args.Value, _JsonOptions) ?? new AgentTaskToolArgs() : new AgentTaskToolArgs();
                     if (String.IsNullOrWhiteSpace(request.TaskId)) return McpToolError.InvalidArgument("taskId is required");
-                    return await tasks.ReadAsync(McpToolHelpers.ResolveCallerContext(), request.TaskId, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    AgentTaskDetail detail = await tasks.ReadAsync(McpToolHelpers.ResolveCallerContext(), request.TaskId, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    // The text of a step already says what its payload holds; an agent's context does not carry it twice.
+                    foreach (AgentTaskEvent step in detail.Events) step.Payload = null;
+                    return detail;
                 });
 
             register("cancel_agent_task",

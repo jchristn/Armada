@@ -11,6 +11,8 @@ const Doctor = lazy(() => import('./Doctor'));
 const Tenants = lazy(() => import('./admin/Tenants'));
 const Users = lazy(() => import('./admin/Users'));
 const Credentials = lazy(() => import('./admin/Credentials'));
+const Vault = lazy(() => import('./Vault'));
+const A2ASettings = lazy(() => import('./A2ASettings'));
 const Guards = lazy(() => import('./Guards'));
 const WhatChanged = lazy(() => import('./WhatChanged'));
 
@@ -21,7 +23,7 @@ function panel(node: ReactNode): ReactNode {
 /**
  * Settings hub. System-level administration belongs together: server settings,
  * Storage, CLI Tool Permissions, one-screen Diagnostics (formerly Doctor), and
- * the tenant and user admin surfaces, Access (sign-ins and tokens) and Guards (freezes) as tabs. The admin tabs are
+ * the tenant and user admin surfaces, Access (sign-ins and tokens), Vault (secrets), Outside Agents (A2A) and Guards (freezes) as tabs. The admin tabs are
  * role-gated (client-side UI only; the backend still enforces authorization).
  * What Changed is there only on a server that was upgraded.
  * /storage and /cli-permissions redirect to their tabs.
@@ -55,6 +57,8 @@ export default function ServerHub() {
     { key: 'tenants', label: 'Tenants', tooltip: 'Organizations on this server. Each tenant\'s data is kept separate from the others.', hidden: !isAdmin, render: () => panel(<Tenants />) },
     { key: 'users', label: 'Users', tooltip: 'People who can sign in, their tenant, and whether they are an admin.', hidden: !admin, render: () => panel(<Users />) },
     { key: 'access', label: 'Access', tooltip: 'Sign-ins and the tokens that people, agents and computers use to call the REST API and MCP server.', render: () => panel(<Credentials />) },
+    { key: 'vault', label: 'Vault', tooltip: 'Passwords, tokens and keys that Armada keeps encrypted, and who can read them.', render: () => panel(<Vault />) },
+    { key: 'a2a', label: 'Outside Agents', tooltip: 'How agents outside Armada reach your employees, the keys that sign their cards, and private networks.', hidden: !admin, render: () => panel(<A2ASettings />) },
     { key: 'guards', label: 'Guards', tooltip: 'What is frozen, who froze it and why, and the way to release it.', render: () => panel(<Guards />) },
     { key: 'what-changed', label: 'What Changed', tooltip: 'What the last update changed, and what you may want to do about it.', hidden: !upgraded && params.get('tab') !== 'what-changed', render: () => panel(<WhatChanged />) },
   ];

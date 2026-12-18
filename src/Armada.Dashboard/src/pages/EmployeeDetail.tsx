@@ -12,6 +12,7 @@ import EmployeeOverview from '../components/employees/EmployeeOverview';
 import RetireEmployeeDialog from '../components/employees/RetireEmployeeDialog';
 import EmployeeAuthorityTab from '../components/executives/EmployeeAuthorityTab';
 import MoveEmployeeDialog from '../components/organization/MoveEmployeeDialog';
+import RemoteAgentPanel from '../components/a2a/RemoteAgentPanel';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -26,6 +27,7 @@ import { useNotifications } from '../context/NotificationContext';
 import { buildEmployeeDuplicatePayload } from '../lib/duplicates';
 import { conversationPath, executivePath } from '../lib/askNavigation';
 import { employeeHref, jobTitle, listWorkingEmployees } from '../lib/employees';
+import { isRemote } from '../lib/remoteAgents';
 import { freezeByEmployee, FREEZES_PATH } from '../lib/freezes';
 import { loginIdentity } from '../lib/runtimeLogins';
 import { canEdit, type ScopeViewer } from '../lib/scoping';
@@ -150,6 +152,7 @@ export default function EmployeeDetail() {
   const retired = employee.status === 'Retired';
   const freeze = retired ? undefined : freezeByEmployee(freezes, [employee, ...colleagues.filter((other) => other.id !== employee.id)]).get(employee.id);
   const canChange = !retired && canEdit(viewer, employee);
+  const canExpose = !retired && (isAdmin || isTenantAdmin || (!!employee.ownerUserId && employee.ownerUserId === user?.user?.id));
   const canFreeze = employee.status === 'Active' && (isTenantAdmin || (!!employee.ownerUserId && employee.ownerUserId === user?.user?.id));
   const tabs: TabDef[] = [
     { key: 'overview', label: 'Overview', tooltip: 'Who this employee is, whom it reports to and what each of its duties asks for.', render: () => <EmployeeOverview employee={employee} frozen={!!freeze} canSetPolicy={!retired && (isAdmin || isTenantAdmin)} onSetPolicy={(policy) => void handlePolicy(policy)} /> },
@@ -157,7 +160,7 @@ export default function EmployeeDetail() {
     { key: 'authority', label: 'Permissions', tooltip: 'What this employee may do without asking a person, and what it asks for first.', render: () => <EmployeeAuthorityTab employee={employee} /> },
     { key: 'activity', label: 'Activity', tooltip: 'What this employee did without asking, with the permission that allowed each act.', render: () => <AgentActs employeeId={employee.id} /> },
     { key: 'history', label: 'History', tooltip: 'Every revision of the definition: what changed, who changed it and why, and the trials of new ones.', render: () => <EmployeeHistory employee={employee} names={names} canChange={canChange} onChanged={() => void load()} /> },
-    { key: 'agent-card', label: 'Agent Card', tooltip: 'How other agents see this employee: the card Armada generates, what was written over it, and what to improve.', render: () => <AgentCardTab employee={employee} canChange={canChange} /> },
+    { key: 'agent-card', label: 'Agent Card', tooltip: 'How other agents see this employee: the card Armada generates, what was written over it, and what to improve.', render: () => (isRemote(employee) ? <RemoteAgentPanel employee={employee} canChange={canChange} onChanged={() => void load()} /> : <AgentCardTab employee={employee} canChange={canChange} canExpose={canExpose} onEmployee={setEmployee} />) },
   ];
   return (
     <div>
@@ -165,7 +168,7 @@ export default function EmployeeDetail() {
         actions={(
           <>
             {employee.hasOffice && !retired && <Link className="btn btn-sm" to={executivePath(employee.id)} title={t('Open the conversations with this executive.')}>{t('Talk')}</Link>}
-            {!employee.hasOffice && !retired && <button type="button" className="btn btn-sm" onClick={() => void handleTalk()} disabled={starting} title={t('Start a conversation with this employee. It answers with its own tools, and its manager sees it.')}>{t('Talk')}</button>}
+            {!employee.hasOffice && !retired && !isRemote(employee) && <button type="button" className="btn btn-sm" onClick={() => void handleTalk()} disabled={starting} title={t('Start a conversation with this employee. It answers with its own tools, and its manager sees it.')}>{t('Talk')}</button>}
             {canChange && <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing(true)} title={t('Change this employee\'s name, manager, duties, instructions and captains.')}>{t('Edit')}</button>}
             <ActionMenu id={`employee-${employee.id}`} items={[
               { label: 'View JSON', title: 'Show this employee\'s full record as JSON, as the API returns it.', onClick: () => setShowJson(true) },

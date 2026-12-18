@@ -66,6 +66,7 @@ export function dashboardHubs(): NavHub[] {
         ['usage-overview', 'Captain Usage', 'dashboard', 'Captain usage windows, allowances and charts'],
         ['concurrency', 'Concurrency', 'layers', 'Wait time by cause, slot usage and percentiles'],
         ['agent-acts', 'Agent Acts', 'checklist', 'What employees did on their own, with the permission that allowed it'],
+        ['tasks', 'Tasks', 'tasklist', 'What people, employees and outside agents asked your employees for'],
         ['lineages', 'Lineages', 'type-hierarchy', 'Each piece of work with everything it caused'],
       ]),
     },
@@ -76,6 +77,7 @@ export function dashboardHubs(): NavHub[] {
         ['employees', 'Employees', 'account', ORGANIZATION_TEXT.employees],
         ['directory', 'Directory', 'book', ORGANIZATION_TEXT.directory],
         ['templates', 'Templates', 'file-code', ORGANIZATION_TEXT.templates],
+        ['peers', 'Peers', 'remote', 'Agents outside Armada that send tasks here or take work from here'],
       ]),
     },
     {
@@ -113,7 +115,7 @@ export function dashboardHubs(): NavHub[] {
     { key: 'apiExplorer', label: 'API Explorer', icon: 'symbol-interface', section: 'System', route: '/api-explorer', pages: [], tooltip: 'Call any Armada REST endpoint and see the response' },
     {
       key: 'settings', label: 'Settings', icon: 'gear', section: 'System', route: '/server', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, and tenant, user and credential administration',
-      pages: tabs('/server', 'tab', [['server', 'Server', 'server'], ['storage', 'Storage', 'database'], ['cli-permissions', 'CLI Tool Permissions', 'shield'], ['diagnostics', 'Diagnostics', 'pulse'], ['tenants', 'Tenants', 'organization'], ['users', 'Users', 'account'], ['access', 'Access', 'key'], ['guards', 'Guards', 'shield'], ['what-changed', 'What Changed', 'history']]),
+      pages: tabs('/server', 'tab', [['server', 'Server', 'server'], ['storage', 'Storage', 'database'], ['cli-permissions', 'CLI Tool Permissions', 'shield'], ['diagnostics', 'Diagnostics', 'pulse'], ['tenants', 'Tenants', 'organization'], ['users', 'Users', 'account'], ['access', 'Access', 'key'], ['vault', 'Vault', 'lock', 'Passwords, tokens and keys that Armada keeps encrypted'], ['a2a', 'Outside Agents', 'globe', 'How agents outside Armada reach your employees, and private networks'], ['guards', 'Guards', 'shield'], ['what-changed', 'What Changed', 'history']]),
     },
   ];
 }

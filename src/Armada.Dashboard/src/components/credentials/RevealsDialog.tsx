@@ -31,7 +31,7 @@ export default function RevealsDialog({ userName, tokenName, onClose }: { userNa
       open
       size="lg"
       title={t('Reveals')}
-      subtitle={t('Every time somebody looked at a stored token again.')}
+      subtitle={t('Every time somebody looked at a stored token again or read a secret.')}
       onClose={onClose}
       footer={pages > 1 ? (
         <>
@@ -43,10 +43,10 @@ export default function RevealsDialog({ userName, tokenName, onClose }: { userNa
     >
       {error && <div className="alert alert-warning" role="alert">{error}</div>}
       {!items && !error && <p className="text-dim">{t('Loading...')}</p>}
-      {items?.length === 0 && <p className="text-dim">{t('No token was shown again yet.')}</p>}
+      {items?.length === 0 && <p className="text-dim">{t('No token or secret was shown yet.')}</p>}
       {items && items.length > 0 && (
         <table className="token-list">
-          <thead><tr><th>{t('Time')}</th><th>{t('Shown to')}</th><th>{t('Token')}</th><th>{t('Owner')}</th><th>{t('Reason')}</th></tr></thead>
+          <thead><tr><th>{t('Time')}</th><th>{t('Shown to')}</th><th>{t('Token or secret')}</th><th>{t('Owner')}</th><th>{t('Reason')}</th></tr></thead>
           <tbody>
             {items.map((item) => (
               <tr key={item.id}>

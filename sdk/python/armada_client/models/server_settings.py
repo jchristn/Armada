@@ -12,6 +12,7 @@ from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
+    from ..models.a2a_settings import A2ASettings
     from ..models.black_box_settings import BlackBoxSettings
     from ..models.cli_permission_settings import CliPermissionSettings
     from ..models.concurrency_settings import ConcurrencySettings
@@ -97,6 +98,7 @@ _WIRE_NAMES = camel_names(
     "Conversations",
     "Push",
     "Weathertop",
+    "A2A",
     "SelfVesselId",
     "FirstResponseTimeoutMs",
     "StageBudgetMinutes",
@@ -169,6 +171,7 @@ class ServerSettings:
         conversations (ConversationSettings):
         push (PushSettings):
         weathertop (WeathertopSettings):
+        a2a (A2ASettings):
         self_vessel_id (None | str | Unset):
         first_response_timeout_ms (int | None | Unset):
         stage_budget_minutes (int | None | Unset):
@@ -236,6 +239,7 @@ class ServerSettings:
     conversations: ConversationSettings
     push: PushSettings
     weathertop: WeathertopSettings
+    a2a: A2ASettings
     self_vessel_id: None | str | Unset = UNSET
     first_response_timeout_ms: int | None | Unset = UNSET
     stage_budget_minutes: int | None | Unset = UNSET
@@ -366,6 +370,8 @@ class ServerSettings:
 
         weathertop = self.weathertop.to_dict()
 
+        a2a = self.a2a.to_dict()
+
         self_vessel_id: None | str | Unset
         if isinstance(self.self_vessel_id, Unset):
             self_vessel_id = UNSET
@@ -450,6 +456,7 @@ class ServerSettings:
                 "Conversations": conversations,
                 "Push": push,
                 "Weathertop": weathertop,
+                "A2A": a2a,
             }
         )
         if self_vessel_id is not UNSET:
@@ -463,6 +470,7 @@ class ServerSettings:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.a2a_settings import A2ASettings  # noqa: PLC0415
         from ..models.black_box_settings import BlackBoxSettings  # noqa: PLC0415
         from ..models.cli_permission_settings import CliPermissionSettings  # noqa: PLC0415
         from ..models.concurrency_settings import ConcurrencySettings  # noqa: PLC0415
@@ -607,6 +615,8 @@ class ServerSettings:
 
         weathertop = WeathertopSettings.from_dict(d.pop("Weathertop"))
 
+        a2a = A2ASettings.from_dict(d.pop("A2A"))
+
         def _parse_self_vessel_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -697,6 +707,7 @@ class ServerSettings:
             conversations=conversations,
             push=push,
             weathertop=weathertop,
+            a2a=a2a,
             self_vessel_id=self_vessel_id,
             first_response_timeout_ms=first_response_timeout_ms,
             stage_budget_minutes=stage_budget_minutes,

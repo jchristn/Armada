@@ -28,6 +28,11 @@ export default defineConfig({
         target: process.env.VITE_ARMADA_SERVER_URL || 'http://localhost:5000',
         changeOrigin: true,
       },
+      // Trying an employee talks to its A2A address.
+      '/a2a': {
+        target: process.env.VITE_ARMADA_SERVER_URL || 'http://localhost:5000',
+        changeOrigin: true,
+      },
     },
   },
 });

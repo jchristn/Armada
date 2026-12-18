@@ -3283,9 +3283,23 @@ export interface SettingsData {
   usageCapture?: UsageCaptureSettings;
   /** Runtime login verification, renewal and identity display (1.6.0). */
   runtimeLogins?: RuntimeLoginSettings;
+  /** How this server serves its employees over A2A. Read from settings.json at start; saving settings does not change it. */
+  a2A?: A2ASettings;
   dataRetentionDays?: number;
   requestHistoryRetentionDays?: number;
   [key: string]: unknown;
+}
+
+/** The `a2a` section of settings.json (AG-4.6). */
+export interface A2ASettings {
+  enabled: boolean;
+  /** The address the Agent Cards name; without one a card names the address it was fetched from. */
+  publicBaseUrl?: string | null;
+  /** `JSONRPC`, `HTTP+JSON` or both. */
+  bindings: string[];
+  maxMessageBytes: number;
+  /** How many days a rotated signing key still verifies a card. */
+  previousKeyDays: number;
 }
 
 export interface BatchDeleteRequest {
@@ -6988,6 +7002,9 @@ export interface AgentTask {
   completedUtc: string | null;
 }
 
+/** What a step of a task's history is: a state, something said, or a result. */
+export type AgentTaskEventKind = 'State' | 'Message' | 'Artifact';
+
 /** One step of a task's history. */
 export interface AgentTaskEvent {
   id: string;
@@ -6996,8 +7013,36 @@ export interface AgentTaskEvent {
   sequence: number;
   state: AgentTaskState;
   text: string | null;
+  kind?: AgentTaskEventKind;
+  /** What a Message or Artifact step carries, as JSON. */
+  payload?: string | null;
   turnId: string | null;
   createdUtc: string;
+}
+
+/** What an A2A stream says next about a task: its state, and the text that came with it. */
+export interface A2AStreamUpdate {
+  /** The task's id in the protocol, which is not the id of its record in Armada. */
+  taskId: string | null;
+  contextId: string | null;
+  /** Null when only a result arrived. */
+  state: AgentTaskState | null;
+  text: string | null;
+  /** True when `text` is a result of the task, not a message about it. */
+  artifact: boolean;
+  /** Armada's code for a refusal, such as NoFittingDuty. */
+  code: string | null;
+}
+
+/** A message to an employee over A2A. */
+export interface A2AMessageRequest {
+  text: string;
+  /** Answer this task, which waits for input, instead of making a new one. */
+  taskId?: string | null;
+  contextId?: string | null;
+  /** Ask for work in this vessel instead of an answer. */
+  vesselId?: string | null;
+  title?: string | null;
 }
 
 /** A task with its history, oldest step first. */

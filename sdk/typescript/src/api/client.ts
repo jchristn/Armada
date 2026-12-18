@@ -2,7 +2,7 @@ import type { A2ASigningKey, AgentTask, AgentTaskDetail, AgentTaskQuery, Employe
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
-import type { A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest } from '../types/models.ts';
+import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { ManifestApply, ManifestApplyQuery, ManifestApplyRequest, ManifestExport, ManifestPlan, OrganizationAdvice, OrganizationAdviceQuery, StageResolutionPreview, StageResolutionPreviewRequest } from '../types/models.ts';
 import type { EmployeeLocks, EvaluationSetApproval, MovePreview, MoveRequest, RetirePreview, RetireRequest, RetunePreview, RetuneRequest, RetuneResult, RetuneTrial, TreeOperationResult, TrialQuery, TrialStartRequest } from '../types/models.ts';
@@ -296,6 +296,7 @@ import type {
   MissionOverlapPreviewRequest,
   VesselReservationPage,
 } from '../types/blackbox.ts';
+import { a2aError, a2aStreamUpdate, splitServerEvents } from './a2aStream.ts';
 import { BATTERY_RESULTS_PAGE_SIZE, fetchAllPages, MAX_PAGE_SIZE, pageAt, readPages } from './paging.ts';
 import { compareContract, CONTRACT_HEADER, CONTRACT_MISMATCH_CODE, CONTRACT_VERSION, type ContractProblem, type ContractSide } from '../contract.ts';
 
@@ -3509,3 +3510,43 @@ export const setEmployeeExposure = (id: string, exposure: 'None' | 'Tenant' | 'P
 export const listA2ASigningKeys = (opts?: RequestOptions) => get<A2ASigningKey[]>('/api/v1/a2a/signing-keys', opts);
 /** A new key signs the tenant's cards from now on; the previous one verifies for a2a.previousKeyDays. */
 export const rotateA2ASigningKey = () => post<A2ASigningKey[]>('/api/v1/a2a/signing-keys/rotate', {});
+/**
+ * Send a message to an employee over A2A and hear each update of the task it makes, until the task ends or waits for
+ * somebody. `signal` stops listening; the task goes on.
+ */
+export async function streamA2AMessage(tenantId: string, handle: string, message: A2AMessageRequest, onUpdate: (update: A2AStreamUpdate) => void, signal?: AbortSignal): Promise<void> {
+  const own: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'A2A-Version': '1.0' };
+  if (authToken) own['X-Token'] = authToken;
+  await pendingContractCheck();
+  const metadata = { ...(message.vesselId ? { vesselId: message.vesselId } : {}), ...(message.title ? { title: message.title } : {}) };
+  const res = await fetchOrNetworkError(`${BASE_URL}/a2a/${encodeURIComponent(tenantId)}/${encodeURIComponent(handle)}/message:stream`, {
+    method: 'POST', headers: withExtraHeaders(own), signal,
+    body: JSON.stringify({
+      message: {
+        role: 'ROLE_USER', messageId: newIdempotencyKey(), parts: [{ text: message.text }],
+        ...(message.taskId ? { taskId: message.taskId } : {}), ...(message.contextId ? { contextId: message.contextId } : {}),
+        ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+      },
+    }),
+  });
+  if (res.status === 401) { onUnauthorized?.(); throw unauthorizedError(); }
+  if (!res.ok) {
+    const { message: text, code } = a2aError(await res.text());
+    throw responseError(text ?? `The message was refused: ${res.status}`, res.status, code ? { code } : null);
+  }
+  const reader = res.body?.getReader();
+  if (!reader) return;
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffer += done ? `${decoder.decode()}\n\n` : decoder.decode(value, { stream: true });
+    const { data, rest } = splitServerEvents(buffer);
+    buffer = rest;
+    for (const json of data) {
+      const update = a2aStreamUpdate(json);
+      if (update) onUpdate(update);
+    }
+    if (done) return;
+  }
+}

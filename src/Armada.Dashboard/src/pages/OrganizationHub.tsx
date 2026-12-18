@@ -7,6 +7,7 @@ const OrgChart = lazy(() => import('./OrgChart'));
 const Employees = lazy(() => import('./Employees'));
 const Directory = lazy(() => import('./Directory'));
 const EmployeeTemplates = lazy(() => import('./EmployeeTemplates'));
+const Peers = lazy(() => import('./Peers'));
 
 /** Organization hub: who works here, who reports to whom, how to find them and what to hire from. An employee opens at /employees/:id. */
 export default function OrganizationHub() {
@@ -17,6 +18,7 @@ export default function OrganizationHub() {
     { key: 'employees', label: 'Employees', tooltip: 'Everyone who can be given work, with duties, manager and status. Create and edit them here.', render: () => panel(<Employees />) },
     { key: 'directory', label: 'Directory', tooltip: 'Find who can do a kind of work, by duty, skill, tag or words.', render: () => panel(<Directory />) },
     { key: 'templates', label: 'Templates', tooltip: 'Job descriptions to hire from, with the library of roles that ships with Armada.', render: () => panel(<EmployeeTemplates />) },
+    { key: 'peers', label: 'Peers', tooltip: 'Agents outside Armada: those that send tasks here, and those that take work from here.', render: () => panel(<Peers />) },
   ];
   return <Tabs tabs={tabs} defaultTabKey="chart" ariaLabel="Organization sections" />;
 }
