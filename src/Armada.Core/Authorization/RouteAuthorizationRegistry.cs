@@ -460,6 +460,14 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/lineages/enumerate", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/lineages/{id}", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
+            // ConsultRoutes and AgentMessageRoutes: ConsultService and AgentMessageService decide who may see one and who may send.
+            Add("POST", "/api/v1/consults/enumerate", "Consult", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/consults/{id}", "Consult", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/messages", "AgentMessage", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/messages/enumerate", "AgentMessage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/message-threads/enumerate", "AgentMessage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/message-threads/{id}", "AgentMessage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+
             // AgentTaskRoutes: AgentTaskService decides who may see a task.
             Add("POST", "/api/v1/agent-tasks/enumerate", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/agent-tasks/{id}", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

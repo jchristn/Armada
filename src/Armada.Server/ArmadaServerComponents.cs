@@ -162,6 +162,16 @@ namespace Armada.Server
         /// </summary>
         internal AgentTaskService AgentTasks { get; set; } = null!;
 
+        /// <summary>
+        /// Consults between employees.
+        /// </summary>
+        internal ConsultService Consults { get; set; } = null!;
+
+        /// <summary>
+        /// Messages between employees and people.
+        /// </summary>
+        internal AgentMessageService AgentMessages { get; set; } = null!;
+
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityGrantService AuthorityGrants { get; set; } = null!;

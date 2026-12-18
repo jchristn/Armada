@@ -235,6 +235,16 @@ namespace Armada.Client
         public AgentTasksClient AgentTasks { get; }
 
         /// <summary>
+        /// Consults: questions employees asked each other.
+        /// </summary>
+        public ConsultsClient Consults { get; }
+
+        /// <summary>
+        /// Messages to employees and their threads.
+        /// </summary>
+        public MessagesClient Messages { get; }
+
+        /// <summary>
         /// Freezes: placed, previewed and released.
         /// </summary>
         public FreezesClient Freezes { get; }
@@ -513,6 +523,8 @@ namespace Armada.Client
             Manifest = new ManifestClient(_Transport);
             Lineages = new LineagesClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);
+            Consults = new ConsultsClient(_Transport);
+            Messages = new MessagesClient(_Transport);
             Freezes = new FreezesClient(_Transport);
             Hiring = new HiringClient(_Transport);
             EmployeeTemplates = new EmployeeTemplatesClient(_Transport);

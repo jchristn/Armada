@@ -1020,6 +1020,7 @@ namespace Armada.Server
             };
 
             AgentTaskWiring.Apply(_Components, missionService.Lineages);
+            ContactWiring.Apply(_Components, missionService.Lineages, admiralService.Turns);
 
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();
@@ -1103,6 +1104,7 @@ namespace Armada.Server
             _Components.Logging.Debug(_Header + "lineage tracker started");
             // What people said before the last stop, and what Armada still has to tell an executive, is answered now.
             await _Components.AskTurns.ResumeAsync(_Components.TokenSource.Token).ConfigureAwait(false);
+            await ContactWiring.RecoverAsync(_Components).ConfigureAwait(false);
 
             _Components.RemoteTunnel.Start(_Components.TokenSource.Token);
             _Components.Logging.Info(_Header + "remote tunnel manager started");

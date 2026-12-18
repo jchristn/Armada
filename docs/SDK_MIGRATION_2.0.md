@@ -248,6 +248,8 @@ refinement (above). The Python modules are under `armada_client.api`.
 | `client.Organization` (`OrganizationClient`) | `connectTeams`, `enumerateTeamConnections`, `getTeamConnection`, `disconnectTeams`, `getOrganizationAdvice` | `team_connections`, `organization` | Team connections and advice, beside the tree |
 | `client.Manifest` (`ManifestClient`) | `exportManifest`, `previewManifest`, `applyManifest`, `enumerateManifestApplies`, `getManifestApply`, `revertManifest` | `organization` | Organization manifests ([ORG_MANIFESTS.md](ORG_MANIFESTS.md)) |
 | `client.AgentTasks` (`AgentTasksClient`) | `enumerateAgentTasks`, `getAgentTask` | `agent_tasks` | Work a manager assigned with `assign_work` ([AGENT_TASKS.md](AGENT_TASKS.md)) |
+| `client.Consults` (`ConsultsClient`) | `enumerateConsults`, `getConsult` | `consults` | Questions employees asked each other ([CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md)) |
+| `client.Messages` (`MessagesClient`) | `sendMessage`, `enumerateMessages`, `enumerateMessageThreads`, `getMessageThread` | `messages`, `message_threads` | Messages to employees and their threads |
 
 ## Freezes instead of stop all
 

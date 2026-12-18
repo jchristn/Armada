@@ -601,6 +601,14 @@
         {
             "key": "managerEmployeeId",
             "value": ""
+        },
+        {
+            "key": "consultId",
+            "value": ""
+        },
+        {
+            "key": "messageThreadId",
+            "value": ""
         }
     ],
     "item": [
@@ -13176,6 +13184,209 @@
                 }
             ],
             "description": "Agent tasks (2.0.0): what a manager assigned to a direct report with assign_work, and how it went. Read only. See docs/AGENT_TASKS.md."
+        },
+        {
+            "name": "Consults",
+            "item": [
+                {
+                    "name": "Enumerate Consults",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/consults/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "consults",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Questions employees asked each other, newest first. Filter by Status, EmployeeId, LineageId and ParentConsultId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('consultId', body.Objects && body.Objects[0] && body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Consult",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/consults/{{consultId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "consults",
+                                "{{consultId}}"
+                            ]
+                        },
+                        "description": "One consult with its answer."
+                    }
+                }
+            ],
+            "description": "Consults (2.0.0): questions one employee asked another with consult_employee. Read only. See docs/CONSULTS_AND_MESSAGES.md."
+        },
+        {
+            "name": "Messages",
+            "item": [
+                {
+                    "name": "Send Message",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/messages",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "messages"
+                            ]
+                        },
+                        "description": "Sends a message to employees, or answers a thread when MessageThreadId is set.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"To\": [\n        \"{{employeeId}}\"\n    ],\n    \"Subject\": \"Release\",\n    \"Body\": \"Hold the release until Friday.\",\n    \"Urgency\": \"Normal\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.MessageThreadId) pm.collectionVariables.set('messageThreadId', body.MessageThreadId);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Messages",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/messages/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "messages",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Messages, newest first. Filter by MessageThreadId, EmployeeId, Urgency and LineageId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Enumerate Message Threads",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/message-threads/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "message-threads",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Threads, newest first. Filter by Status (Open or Closed), EmployeeId and LineageId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('messageThreadId', body.Objects && body.Objects[0] && body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Message Thread",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/message-threads/{{messageThreadId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "message-threads",
+                                "{{messageThreadId}}"
+                            ]
+                        },
+                        "description": "A thread with its messages, oldest first."
+                    }
+                }
+            ],
+            "description": "Messages to employees and their threads (2.0.0). See docs/CONSULTS_AND_MESSAGES.md."
         },
         {
             "name": "Agent Audit",

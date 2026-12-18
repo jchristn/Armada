@@ -33,6 +33,7 @@ from armada_client.api.executives import post_executives_enumerate
 from armada_client.api.fleets import delete_fleets_by_id, post_fleets
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
 from armada_client.api.hiring import post_employees_hire_preview
+from armada_client.api.messages import get_message_threads_by_id, post_messages
 from armada_client.api.missions import post_missions
 from armada_client.api.objectives import post_objectives
 from armada_client.api.organization import get_organization_manifest, post_organization_manifest_apply_preview
@@ -58,6 +59,7 @@ from armada_client.api.workspace import (
 from armada_client.models import (
     AgentCardDetail,
     AgentCardOverridesInput,
+    AgentMessage,
     DutyEnum,
     EmployeeCreateRequest,
     EmployeeLocks,
@@ -67,6 +69,8 @@ from armada_client.models import (
     HireOutcomeEnum,
     HireRequestInput,
     ManifestApplyRequest,
+    MessageSendRequest,
+    MessageThreadDetail,
     Mission,
     MissionInput,
     Objective,
@@ -291,7 +295,9 @@ def test_secrets(client: ArmadaClient) -> None:
 def test_outbound_allowed_networks(client: ArmadaClient) -> None:
     networks = put_outbound_allowed_networks.sync(
         client=client,
-        body=OutboundAllowedNetworksRequest(networks=[OutboundAllowedNetworkEntry(network="10.30.0.0/16", reason="SDK")]),
+        body=OutboundAllowedNetworksRequest(
+            networks=[OutboundAllowedNetworkEntry(network="10.30.0.0/16", reason="SDK")]
+        ),
     )
     assert [n.network for n in networks.networks] == ["10.30.0.0/16"]
     assert get_outbound_allowed_networks.sync(client=client).networks[0].reason == "SDK"
@@ -322,3 +328,13 @@ def test_manifests(client: ArmadaClient) -> None:
     )
     assert not broken.valid
     assert broken.errors
+
+
+def test_messages(client: ArmadaClient) -> None:
+    reader = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK reader", duties=[DutyEnum.BUILD]))
+    sent = post_messages.sync(client=client, body=MessageSendRequest(to=[reader.id], body="Hold the release."))
+    assert isinstance(sent, AgentMessage)
+    assert sent.recipients[0].employee_id == reader.id
+    detail = get_message_threads_by_id.sync(sent.message_thread_id, client=client)
+    assert isinstance(detail, MessageThreadDetail)
+    assert [message.body_text for message in detail.messages] == ["Hold the release."]

@@ -24,6 +24,9 @@ namespace Armada.Core.Enums
         RepositoryFile,
 
         /// <summary>Facts and evidence stored in a black box entry.</summary>
-        BlackBoxEvidence
+        BlackBoxEvidence,
+
+        /// <summary>A question, an answer or a message another employee or a person wrote.</summary>
+        EmployeeMessage
     }
 }

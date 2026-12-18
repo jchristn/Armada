@@ -2249,6 +2249,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateConsults",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "enumerateConversationMessages",
       "status": "implemented",
       "mobile": "useAskConversation",
@@ -2414,6 +2422,22 @@
       "mobile": "",
       "workstream": "W4.2",
       "notes": "the Memories tab already pages, filters and searches on the server through listMemories (GET /api/v1/memories takes the same query fields); it has no sortable column headers, the dashboard table uses this enumerate twin"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessageThreads",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessages",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2889,6 +2913,14 @@
     },
     {
       "kind": "api",
+      "key": "getConsult",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "getConversation",
       "status": "implemented",
       "mobile": "useAskConversation",
@@ -3206,6 +3238,14 @@
       "mobile": "MergeEntryDetail",
       "workstream": "W2.4",
       "notes": "also row actions in MergeQueueList"
+    },
+    {
+      "kind": "api",
+      "key": "getMessageThread",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -5214,6 +5254,14 @@
       "mobile": "useAskConversation",
       "workstream": "W1.1",
       "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "sendMessage",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",

@@ -817,6 +817,26 @@ namespace Armada.Core
         public static readonly string AgentTaskEventIdPrefix = "tke_";
 
         /// <summary>
+        /// ID prefix for consults (AG-7.4).
+        /// </summary>
+        public static readonly string ConsultIdPrefix = "cns_";
+
+        /// <summary>
+        /// ID prefix for message threads (AG-7.5).
+        /// </summary>
+        public static readonly string MessageThreadIdPrefix = "mth_";
+
+        /// <summary>
+        /// ID prefix for messages between employees and people (AG-7.5).
+        /// </summary>
+        public static readonly string AgentMessageIdPrefix = "emg_";
+
+        /// <summary>
+        /// ID prefix for the recipients of a message.
+        /// </summary>
+        public static readonly string AgentMessageRecipientIdPrefix = "emr_";
+
+        /// <summary>
         /// ID prefix for team connections (AG-3.11).
         /// </summary>
         public static readonly string TeamConnectionIdPrefix = "tcn_";

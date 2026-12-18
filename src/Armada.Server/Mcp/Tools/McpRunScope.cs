@@ -42,6 +42,11 @@ namespace Armada.Server.Mcp.Tools
         }.AsReadOnly();
 
         /// <summary>
+        /// The one tool that is not a read which a turn that answers a consult may call.
+        /// </summary>
+        public const string ConsultTool = "consult_employee";
+
+        /// <summary>
         /// Tools a mission's employee may call to read.
         /// </summary>
         public static readonly IReadOnlyList<string> ReadTools = new List<string>
@@ -50,6 +55,7 @@ namespace Armada.Server.Mcp.Tools
             "find_employees",
             "get_agent_card",
             "get_captain",
+            "get_consult",
             "get_dock",
             "get_employee",
             "get_fleet",
@@ -159,6 +165,11 @@ namespace Armada.Server.Mcp.Tools
             if (IsReadOutsideRun(caller, toolName))
                 return McpToolError.Forbidden("A mission cannot call " + toolName + ". It may read its work, record what it learned and submit its result; put follow-up work in the result.");
             if (finishes || reads) return null;
+
+            // A turn without a conversation answers a consult: it reads, and may ask somebody else.
+            if (database != null && !String.IsNullOrEmpty(caller.TurnId) && String.IsNullOrEmpty(caller.ConversationId) && toolName != ConsultTool
+                && (await database.Turns.ReadAsync(caller.TurnId, token).ConfigureAwait(false))?.Kind == TurnKindEnum.Consult)
+                return McpToolError.Forbidden("You are answering a consult, so you cannot call " + toolName + ". Read what you need and put the answer in your reply.", "ConsultReadOnly");
 
             // A shadow run replays past work against a draft revision: it reads and submits, and every writing tool is refused.
             if (database != null && IsMissionRun(caller))

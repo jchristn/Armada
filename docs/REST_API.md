@@ -9685,11 +9685,37 @@ Assigning is an employee's act, so these routes only read. See [AGENT_TASKS.md](
 | GET | `/api/v1/agent-tasks/{id}` | An `AgentTaskDetail`: the task and its history, oldest step first, at most 200 steps |
 
 `State` uses the names of A2A: `Submitted`, `Working`, `InputRequired`, `AuthRequired`, `Completed`, `Failed`, `Canceled`,
-`Rejected`. `Kind` is `Objective`, `Voyage`, `Mission` or `Question`. A person sees the tasks they asked for or that run for
+`Rejected`. `Kind` is `Objective`, `Voyage`, `Mission`, `Question` or `Consult`. A person sees the tasks they asked for or that run for
 them, and an admin those of the tenant. Any other answers `404`.
 
 **Enumerate filters:** `Status` (the state), `Kind`, `EmployeeId` (the employee that assigned or was assigned it),
 `LineageId`, `VoyageId`, `MissionId`, `ObjectiveId`, the dates and the order.
+
+---
+
+### Consults and messages
+
+A consult (`cns_` prefix, 2.0.0) is a question one employee asked another with the MCP tool `consult_employee`, so these
+routes only read it. A message (`emg_` prefix) belongs to a thread (`mth_` prefix), and people send them too. See
+[CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/consults/enumerate` | One page, newest first. `ConsultEnumerateRequest` |
+| GET | `/api/v1/consults/{id}` | A `Consult` with its question and answer |
+| POST | `/api/v1/messages` | Sends a message, or answers a thread. `MessageSendRequest`; `201` with the `AgentMessage`. Takes an `Idempotency-Key` |
+| POST | `/api/v1/messages/enumerate` | One page, newest first. `AgentMessageEnumerateRequest` |
+| POST | `/api/v1/message-threads/enumerate` | One page, newest first. `MessageThreadEnumerateRequest` |
+| GET | `/api/v1/message-threads/{id}` | A `MessageThreadDetail`: the thread and its messages, oldest first, at most the latest 200 |
+
+```json
+{ "To": ["Director"], "Subject": "Release", "Body": "Hold the release until Friday.", "Urgency": "Urgent" }
+```
+
+`To` takes ids, names and handles, and may be left out with a `MessageThreadId` to reach everybody else in the thread. Sending
+answers `400` for a missing body or recipient, `404` for an employee or a thread the caller cannot see, and `409` with the
+code `Frozen`, `ThreadClosed` or `GuardTripped`. The state filter of consults takes `Queued`, `Running`, `Answered`,
+`Unanswered`, `Failed` and `Cancelled`; that of threads takes `Open` and `Closed`. `EmployeeId` matches either side.
 
 ---
 ### Agent audit

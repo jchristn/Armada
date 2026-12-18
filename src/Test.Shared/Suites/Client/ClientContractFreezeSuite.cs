@@ -26,7 +26,8 @@ namespace Test.Shared.Suites.Client
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
                 ClientContract.Case(Suite, this, "freeze_and_close", "A lineage is previewed, frozen, listed, read, released and closed", FreezeAsync),
-                ClientContract.Case(Suite, this, "agent_tasks_read", "Agent tasks are listed with their filters, and a task that does not exist is not found", AgentTasksAsync)
+                ClientContract.Case(Suite, this, "agent_tasks_read", "Agent tasks are listed with their filters, and a task that does not exist is not found", AgentTasksAsync),
+                ClientContract.Case(Suite, this, "consults_and_messages", "A message is sent, listed and read in its thread, and consults are listed", ContactsAsync)
             };
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: freezes and lineages", cases: cases);
         }
@@ -45,6 +46,19 @@ namespace Test.Shared.Suites.Client
             AssertEqual(FreezeStateEnum.Released, (await c.Freezes.ReleaseAsync(freeze.Id, "seen"))!.State);
             await c.Missions.DeleteAsync(mission.Id);
             AssertEqual(LineageStateEnum.Closed, (await c.Lineages.CloseAsync(mission.LineageId!))!.State);
+        }
+
+        private static async Task ContactsAsync(ArmadaClient c, E2EServerFixture fx)
+        {
+            Employee reader = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Contract reader", Duties = new List<DutyEnum> { DutyEnum.Build } }))!;
+            AgentMessage sent = (await c.Messages.SendAsync(new MessageSendRequest { To = new List<string> { reader.Id }, Subject = "Contract", Body = "Hold the release." }))!;
+            AssertEqual(reader.Id, sent.Recipients.Single().EmployeeId);
+            AssertEqual(sent.Id, (await c.Messages.EnumerateAsync(new AgentMessageEnumerateRequest { MessageThreadId = sent.MessageThreadId }))!.Objects.Single().Id);
+            AssertEqual(sent.MessageThreadId, (await c.Messages.EnumerateThreadsAsync(new MessageThreadEnumerateRequest { EmployeeId = reader.Id, Status = "Open" }))!.Objects.Single().Id);
+            AssertEqual("Hold the release.", (await c.Messages.GetThreadAsync(sent.MessageThreadId))!.Messages.Single().BodyText);
+            await ClientContract.ExpectErrorAsync(() => c.Messages.GetThreadAsync("mth_missing"), "missing thread", 404, 404);
+            AssertEqual(0, (await c.Consults.EnumerateAsync(new ConsultEnumerateRequest { EmployeeId = reader.Id }))!.Objects.Count);
+            await ClientContract.ExpectErrorAsync(() => c.Consults.GetAsync("cns_missing"), "missing consult", 404, 404);
         }
 
         private static async Task AgentTasksAsync(ArmadaClient c, E2EServerFixture fx)

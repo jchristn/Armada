@@ -220,6 +220,10 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
 | `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped. `delegation_depth` is an assignment nested deeper than `Guards.DelegationDepth` allows |
 | `armada_assignments_total` | counter | `outcome` | Work a manager assigned with `assign_work`. `outcome` is `accepted` or `refused` when it is assigned, and `completed` or `failed` when its task ends |
+| `armada_consults_total` | counter | `outcome` | Questions an employee asked another. `outcome` is `answered` (inside the call), `ticketed` (answered later), `timed_out`, `refused` or `failed` |
+| `armada_consults_duration_seconds` | histogram | `outcome` | Time from a question to its answer, or to the end of a consult without one |
+| `armada_messages_total` | counter | `kind`, `urgency`, `outcome` | Messages to employees, per recipient. `kind` is the sender, `employee` or `person`; `outcome` is `delivered` (a turn took it up) or `refused` |
+| `armada_messages_delivery_lag_seconds` | histogram | `kind`, `urgency`, `outcome` | Time from sending a message to the turn that took it up |
 | `armada_guards_frozen_lineages` | gauge | none | Lineages a guard froze and nobody released |
 | `armada_guards_release_duration_seconds` | histogram | none | Time from a guard's freeze to its release |
 | `armada_freezes_total`, `armada_freezes_active` | counter, gauge | `scope`, `origin` | Freezes placed, and freezes in force |
@@ -230,7 +234,7 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_lineages_hops`, `armada_lineages_work_items`, `armada_lineages_duration_seconds` | histogram | `root` | Size and length of a lineage, recorded when it closes |
 
 The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations" and "Armada Guards and
-Freezes" and "Armada Organization" show these series.
+Freezes" and "Armada Organization" show these series, and "Armada Agent Traffic" those of consults and messages.
 
 ### One trace per turn
 

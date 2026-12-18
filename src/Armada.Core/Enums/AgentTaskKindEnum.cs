@@ -26,6 +26,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A question, answered by the employee's next turn.
         /// </summary>
-        Question
+        Question,
+
+        /// <summary>
+        /// A consult (AG-7.4): a question to any employee a line reaches, answered in a read-only turn. consult_employee makes it.
+        /// </summary>
+        Consult
     }
 }

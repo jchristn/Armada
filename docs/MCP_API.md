@@ -1415,6 +1415,43 @@ A `Mission` or a `Voyage` is dispatched at once and needs the caller's `Dispatch
 runs turns (the `Manage` duty, or an office). Someone who is not a direct report gets `Code` `NotDirectReport`, and an
 assignment nested deeper than `guards.delegationDepth` gets `GuardTripped`. It takes an `idempotencyKey`.
 
+### consult_employee
+
+For the run of an employee only. Asks another employee a question and waits for the answer. See
+[CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `employee` | string | Yes | Whom to ask, by id, name or handle |
+| `question` | string | Yes | At most 8,000 characters |
+| `references` | string[] | No | Ids, branches and file paths it is about, at most 20 |
+
+Returns `Consult` (`cns_` prefix) and a `Message` in words. A `Consult` that is still `Queued` or `Running` is answered
+later. It takes an `idempotencyKey`. Refused with `NoLine`, `ConsultUnsupported`, `Frozen` or `GuardTripped` (`Guard`,
+`Limit`, `Used`).
+
+### get_consult
+
+Takes `consultId` (required, `cns_` prefix). Returns the consult with its answer. The list is `enumerate` with
+`entityType: "consults"`.
+
+### send_message
+
+For the run of an employee only; a person uses the REST API or the CLI. Sends a message to other employees, or answers a
+thread.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `to` | string[] | For a new thread | Employees by id, name or handle, at most 20 |
+| `messageThreadId` | string | No | The thread it answers (`mth_` prefix) |
+| `subject` | string | No | Subject of a new thread; defaults to the first line of `body` |
+| `body` | string | Yes | At most 16,000 characters |
+| `urgency` | string | No | `Normal` (default) or `Urgent` |
+
+Returns the message with its thread and recipients. It takes an `idempotencyKey`. Refused with `Frozen`, `NoLine`,
+`ThreadClosed` or `GuardTripped`. The lists are `enumerate` with `entityType: "messages"` (filter `messageThreadId`) and
+`"message_threads"`.
+
 ### get_agent_task
 
 Takes `taskId` (required, `tsk_` prefix). Returns the task with its history. The list is `enumerate` with

@@ -26,6 +26,7 @@ namespace Armada.Core.Services
         public const string TraceParentVariable = "TRACEPARENT";
 
         private const string _Office = "office";
+        private const string _Consult = "consult";
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly ActivitySource _Source = new ActivitySource(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Total = _Meter.CreateCounter<long>("armada.turns.total", null, "Turns that ended, by kind and outcome");
@@ -50,7 +51,7 @@ namespace Armada.Core.Services
                 Activity? span = _Source.StartActivity(SpanName, ActivityKind.Internal);
                 if (span == null) return;
                 span.SetTag("armada.turn.id", turn.Id);
-                span.SetTag("armada.turn.kind", _Office);
+                span.SetTag("armada.turn.kind", KindOf(turn));
                 span.SetTag("armada.employee.id", turn.EmployeeId);
                 span.SetTag("armada.lineage.id", turn.LineageId);
                 _Spans[turn.Id] = span;
@@ -82,8 +83,8 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(turn);
             string outcome = TelemetryLabel.Of<TurnStateEnum>(state);
-            // Every turn runs for the office today. Management, consult and wake turns arrive with the phases that add them.
-            TagList tags = new TagList { { "kind", _Office }, { "outcome", outcome } };
+            // Management and wake turns arrive with the phases that add them.
+            TagList tags = new TagList { { "kind", KindOf(turn) }, { "outcome", outcome } };
             _Total.Add(1, tags);
             DateTime queued = UtcClock.ToUtc(turn.CreatedUtc);
             if (turn.StartedUtc.HasValue)
@@ -99,6 +100,11 @@ namespace Armada.Core.Services
             Activity? ambient = Activity.Current;
             span.Stop();
             if (!ReferenceEquals(ambient, span)) Activity.Current = ambient;
+        }
+
+        private static string KindOf(Turn turn)
+        {
+            return turn.Kind == TurnKindEnum.Consult ? _Consult : _Office;
         }
     }
 }

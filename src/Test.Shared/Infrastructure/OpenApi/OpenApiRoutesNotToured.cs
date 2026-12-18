@@ -40,6 +40,10 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "GET agent-tasks/{id}"
             } },
+            { "Only a call of an employee (consult_employee) makes the consult it reads, and the tour is a person. E2E.ConsultReadOnly reads one.", new string[]
+            {
+                "GET consults/{id}"
+            } },
             { "Only an employee's hire past a guard, or without Hire authority, files a hire request, and the tour is a person. Services.Hiring reads and edits one.", new string[]
             {
                 "GET hire-requests/{id}",

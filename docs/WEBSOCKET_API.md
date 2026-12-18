@@ -751,6 +751,18 @@ The payload carries ids and the state only: read `GET /api/v1/agent-tasks/{id}` 
 { "type": "task.changed", "data": { "id": "tsk_abc123", "kind": "Mission", "state": "Working", "employeeId": "emp_abc123", "callerEmployeeId": "emp_def456", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
 ```
 
+### consult.changed and message.sent
+
+Broadcast (2.0.0) to the sockets of the tenant: `consult.changed` when an employee asks another one and at each state of the
+consult, `message.sent` for each message to an employee. The payloads carry ids and the state only, never the text: read
+`GET /api/v1/consults/{id}` or `GET /api/v1/message-threads/{id}` for it. See
+[CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md).
+
+```json
+{ "type": "consult.changed", "data": { "id": "cns_abc123", "state": "Answered", "askerEmployeeId": "emp_abc123", "employeeId": "emp_def456", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
+{ "type": "message.sent", "data": { "id": "emg_abc123", "messageThreadId": "mth_abc123", "senderEmployeeId": "emp_abc123", "urgency": "Normal", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
+```
+
 ### lineage.changed and freeze.changed
 
 Broadcast (2.0.0) to the sockets of the tenant when a lineage opens, is frozen, is released or closes, and when a freeze is
@@ -1473,7 +1485,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-543 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+546 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1923,6 +1935,14 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_freeze` | `GET /api/v1/freezes/{id}` | `id` |  | Authenticated |
 | `unfreeze` | `POST /api/v1/freezes/{id}/release` | `id` | `FreezeReleaseRequest` | Authenticated |
 
+### Consults and messages
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_consult` | `GET /api/v1/consults/{id}` | `id` |  | Authenticated |
+| `send_message` | `POST /api/v1/messages` |  | `MessageSendRequest` | Authenticated |
+| `get_message_thread` | `GET /api/v1/message-threads/{id}` | `id` |  | Authenticated |
+
 ### Agent tasks
 
 | Command | Route | Fields | Body | Who |
@@ -2259,6 +2279,9 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `conversation_tool_calls` | `conversation_tool_call` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` |
 | `proposals` | `proposal` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` |
 | `lineages` | `lineage` | `POST /api/v1/lineages/enumerate` |  |
+| `consults` | `consult` | `POST /api/v1/consults/enumerate` |  |
+| `messages` | `message` | `POST /api/v1/messages/enumerate` |  |
+| `message_threads` | `message_thread` | `POST /api/v1/message-threads/enumerate` |  |
 | `agent_tasks` | `agent_task` | `POST /api/v1/agent-tasks/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
 | `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |

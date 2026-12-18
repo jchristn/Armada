@@ -105,6 +105,8 @@ namespace Armada.Server.Mcp
         /// <param name="treeOperations">Moves, retirements and restorations; null builds one over the database.</param>
         /// <param name="retunes">Retunes and locks; null builds one over the database.</param>
         /// <param name="trials">Trials, shadow runs and evaluation sets; null builds one over the database.</param>
+        /// <param name="consults">Optional consult service; without it consult_employee refuses.</param>
+        /// <param name="agentMessages">Optional message service; without it a message is stored and filed later.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -162,7 +164,9 @@ namespace Armada.Server.Mcp
             Armada.Core.Services.Organization.OrganizationAdviceService? advice = null,
             TreeOperationService? treeOperations = null,
             RetuneService? retunes = null,
-            TrialService? trials = null)
+            TrialService? trials = null,
+            ConsultService? consults = null,
+            AgentMessageService? agentMessages = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(MapToolExceptions(MarkExperimental(register)));
@@ -174,13 +178,15 @@ namespace Armada.Server.Mcp
                 agentTasks = new AgentTaskService(database, new Armada.Core.Services.Authority.AuthorityService(database), guardContext, admiral, logging ?? new SyslogLogging.LoggingModule());
             }
 
+            consults ??= new ConsultService(database, guardContext, agentTasks, logging ?? new SyslogLogging.LoggingModule());
+            agentMessages ??= new AgentMessageService(database, guardContext, logging ?? new SyslogLogging.LoggingModule());
             authorityGrants ??= new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
             Armada.Core.Services.Hiring.EmployeeTemplateService employeeTemplates = new Armada.Core.Services.Hiring.EmployeeTemplateService(database);
             Armada.Core.Services.Hiring.HiringService hiring = HiringFor(database, employees, authorityGrants, guardContext.Guard, webSocketHub, askActions);
             treeOperations ??= new TreeOperationService(database, employees, settings);
             trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings());
             retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials };
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, consults, agentMessages);
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
@@ -190,6 +196,7 @@ namespace Armada.Server.Mcp
                 lineages ??= new LineageService(database, guardContext);
             }
             McpAgentTaskTools.Register(register, agentTasks);
+            McpContactTools.Register(register, consults, agentMessages);
             McpFreezeTools.Register(register, freezes);
             McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database));
             McpLineageTools.Register(register, lineages);

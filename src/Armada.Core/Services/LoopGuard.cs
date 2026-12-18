@@ -106,6 +106,111 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Refuse a message or a consult that is further from the root of its lineage than the hop limit.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee that sends.</param>
+        /// <param name="lineageId">Its lineage, or null.</param>
+        /// <param name="hop">Hop the message or consult would have.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="GuardTrippedException">The hop is over the limit.</exception>
+        public async Task CheckHopAsync(string? tenantId, string employeeId, string? lineageId, int hop, CancellationToken token = default)
+        {
+            GuardLimitSettings guard = _Settings.Guards.HopLimit;
+            if (!guard.Enabled || hop <= guard.Limit) return;
+            await TripAsync(GuardEnum.HopLimit, guard, tenantId, employeeId, lineageId, hop, null,
+                "This would be hop " + hop + " from the request that started the work and the limit is " + guard.Limit + ". Finish with what you know, and put what is missing in your result.", token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Refuse a consult nested deeper than the consult stack allows, or one that asks an employee that is already waiting
+        /// for an answer in the same chain.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee that asks.</param>
+        /// <param name="lineageId">Its lineage, or null.</param>
+        /// <param name="depth">Depth the consult would have, from 1.</param>
+        /// <param name="repeated">Name of the employee that would appear twice, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="GuardTrippedException">The chain is too deep or closes on itself.</exception>
+        public async Task CheckConsultStackAsync(string? tenantId, string employeeId, string? lineageId, int depth, string? repeated, CancellationToken token = default)
+        {
+            GuardLimitSettings guard = _Settings.Guards.ConsultStack;
+            if (!guard.Enabled || (depth <= guard.Limit && repeated == null)) return;
+            await TripAsync(GuardEnum.ConsultStack, guard, tenantId, employeeId, lineageId, depth, null, repeated != null
+                ? repeated + " already takes part in this chain of consults, so asking it again would wait on itself. Answer with what you know."
+                : "This consult would be " + depth + " consults deep and the limit is " + guard.Limit + ". Answer with what you know, and say what you could not check.", token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Refuse a message to a thread that is full. Every refusal after the first finds the thread closed.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee that sends, or null for a person.</param>
+        /// <param name="lineageId">Its lineage, or null.</param>
+        /// <param name="used">Messages the thread would hold.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="GuardTrippedException">The thread is full.</exception>
+        public async Task CheckThreadSizeAsync(string? tenantId, string? employeeId, string? lineageId, int used, CancellationToken token = default)
+        {
+            GuardLimitSettings guard = _Settings.Guards.ThreadSize;
+            if (!guard.Enabled || used <= guard.Limit) return;
+            await TripAsync(GuardEnum.ThreadSize, guard, tenantId, employeeId, lineageId, used, null,
+                "The thread holds " + guard.Limit + " messages, which is its limit, and is now closed. Say where it stands in your result, or ask your manager to decide.", token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Refuse a message or a consult of an employee that sent its limit in the last minute.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee that sends.</param>
+        /// <param name="lineageId">Its lineage, or null.</param>
+        /// <param name="count">Reads how many it sent since a time.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">count is null.</exception>
+        /// <exception cref="GuardTrippedException">The limit is reached.</exception>
+        public async Task CheckSendRateAsync(string? tenantId, string employeeId, string? lineageId, Func<DateTime, Task<long>> count, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(count);
+            GuardLimitSettings guard = _Settings.Guards.SendRate;
+            if (!guard.Enabled) return;
+            DateTime since = _UtcNow().AddMinutes(-1);
+            long used = await count(since).ConfigureAwait(false) + 1;
+            if (used <= guard.Limit) return;
+            await TripAsync(GuardEnum.SendRate, guard, tenantId, employeeId, lineageId, used, since,
+                "You sent " + (used - 1) + " messages and consults in the last minute and the limit is " + guard.Limit + ". Wait a minute, and put several points in one message.", token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Minutes a consult may take, or null when the guard is off.
+        /// </summary>
+        /// <returns>The limit.</returns>
+        public int? ConsultMinutes()
+        {
+            GuardLimitSettings guard = _Settings.Guards.ConsultTime;
+            return guard.Enabled ? guard.Limit : null;
+        }
+
+        /// <summary>
+        /// Record that a consult ran out of time. It is closed as unanswered, and nothing is thrown: its asker reads the state.
+        /// </summary>
+        /// <param name="consult">The consult.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The trip.</returns>
+        /// <exception cref="ArgumentNullException">consult is null.</exception>
+        public async Task<GuardEvent> RecordConsultTimeAsync(Consult consult, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(consult);
+            GuardLimitSettings guard = _Settings.Guards.ConsultTime;
+            return await BuildAndWriteAsync(GuardEnum.ConsultTime, guard, consult.TenantId, consult.AskerEmployeeId, consult.LineageId, guard.Limit, null,
+                "No answer came within " + guard.Limit + " minutes, so the consult is closed. Go on without it, or ask a smaller question.", token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Check the guards that count work, after work was added to a lineage.
         /// </summary>
         /// <param name="lineage">The lineage.</param>
@@ -253,6 +358,24 @@ namespace Armada.Core.Services
                 Limit = limit, Used = used, Detail = detail, CreatedUtc = _UtcNow()
             }, token).ConfigureAwait(false);
             return true;
+        }
+
+        private async Task TripAsync(GuardEnum guard, GuardLimitSettings settings, string? tenantId, string? employeeId, string? lineageId, long used, DateTime? onceSinceUtc, string detail, CancellationToken token)
+        {
+            throw new GuardTrippedException(await BuildAndWriteAsync(guard, settings, tenantId, employeeId, lineageId, used, onceSinceUtc, detail, token).ConfigureAwait(false));
+        }
+
+        // With onceSinceUtc, only the first trip of the employee since then is written; the others repeat it.
+        private async Task<GuardEvent> BuildAndWriteAsync(GuardEnum guard, GuardLimitSettings settings, string? tenantId, string? employeeId, string? lineageId, long used, DateTime? onceSinceUtc, string detail, CancellationToken token)
+        {
+            Lineage? lineage = String.IsNullOrEmpty(lineageId) ? null : await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false);
+            GuardEvent trip = new GuardEvent
+            {
+                TenantId = tenantId, Guard = guard, Action = GuardDecisionTable.For(guard).Action, LineageId = lineageId, RootLineageId = lineage?.RootLineageId, EmployeeId = employeeId,
+                Limit = settings.Limit, Used = used, CreatedUtc = _UtcNow(), Detail = detail
+            };
+            if (onceSinceUtc == null || employeeId == null || !await _Database.GuardEvents.ExistsSinceAsync(guard, employeeId, onceSinceUtc.Value, token).ConfigureAwait(false)) await WriteAsync(trip, token).ConfigureAwait(false);
+            return trip;
         }
 
         private async Task WriteAsync(GuardEvent trip, CancellationToken token)

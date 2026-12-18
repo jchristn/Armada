@@ -306,6 +306,16 @@ namespace Armada.Core.Database
         public IAgentTaskMethods AgentTasks { get; protected set; } = null!;
 
         /// <summary>
+        /// Consults between employees.
+        /// </summary>
+        public IConsultMethods Consults { get; protected set; } = null!;
+
+        /// <summary>
+        /// Message threads, their messages and recipients.
+        /// </summary>
+        public IAgentMessageMethods AgentMessages { get; protected set; } = null!;
+
+        /// <summary>
         /// The agent audit.
         /// </summary>
         public IAgentActMethods AgentActs { get; protected set; } = null!;

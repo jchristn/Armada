@@ -364,7 +364,9 @@ namespace Armada.Server
                 _Components.OrganizationAdvice,
                 _Components.TreeOperations,
                 _Components.Retunes,
-                _Components.Trials);
+                _Components.Trials,
+                _Components.Consults,
+                _Components.AgentMessages);
         }
 
         /// <summary>

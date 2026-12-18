@@ -66,6 +66,31 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Hires by one manager in a day (UTC). A hire past it becomes a hire request.
         /// </summary>
-        HireRate
+        HireRate,
+
+        /// <summary>
+        /// Hops a message or a consult is from the root of its lineage.
+        /// </summary>
+        HopLimit,
+
+        /// <summary>
+        /// Consults nested inside consults, with no employee in the chain twice.
+        /// </summary>
+        ConsultStack,
+
+        /// <summary>
+        /// Minutes a consult may take.
+        /// </summary>
+        ConsultTime,
+
+        /// <summary>
+        /// Messages in one thread.
+        /// </summary>
+        ThreadSize,
+
+        /// <summary>
+        /// Messages and consults one employee sends in a minute.
+        /// </summary>
+        SendRate
     }
 }

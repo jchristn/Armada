@@ -411,6 +411,11 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Lineages and freezes", "get_lineage", "GET", "/lineages/{id}"));
             list.Add(Call("Lineages and freezes", "close_lineage", "POST", "/lineages/{id}/close"));
 
+            // Consults and messages
+            list.Add(Call("Consults and messages", "get_consult", "GET", "/consults/{id}"));
+            list.Add(Call("Consults and messages", "send_message", "POST", "/messages"));
+            list.Add(Call("Consults and messages", "get_message_thread", "GET", "/message-threads/{id}"));
+
             // Agent tasks
             list.Add(Call("Agent tasks", "get_agent_task", "GET", "/agent-tasks/{id}"));
             list.Add(Call("Lineages and freezes", "freeze", "POST", "/freezes"));
@@ -710,6 +715,9 @@ namespace Armada.Server.WebSocket
                 Type("conversation_tool_calls", "/conversations/{id}/tool-calls/enumerate", "conversation_tool_call"),
                 Type("proposals", "/conversations/{id}/proposals/enumerate", "proposal"),
                 Type("lineages", "/lineages/enumerate", "lineage"),
+                Type("consults", "/consults/enumerate", "consult"),
+                Type("messages", "/messages/enumerate", "message"),
+                Type("message_threads", "/message-threads/enumerate", "message_thread"),
                 Type("agent_tasks", "/agent-tasks/enumerate", "agent_task"),
                 Type("freezes", "/freezes/enumerate", "freeze"),
                 Type("team_connections", "/team-connections/enumerate", "team_connection", "connections"),

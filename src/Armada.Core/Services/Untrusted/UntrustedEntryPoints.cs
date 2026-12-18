@@ -29,7 +29,11 @@ namespace Armada.Core.Services.Untrusted
             new UntrustedEntryPoint("ask.work_report", "Armada.Core/Services/Ask/AskWorkOutcomeFormatter.cs", UntrustedSourceEnum.CommandOutput, "The output of a failed check in a mission's failure reason."),
             new UntrustedEntryPoint("mcp.results", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.GitHubIssue, "Imported backlog items, check and merge test output, failure reasons and black box evidence that a tool answers with."),
             new UntrustedEntryPoint("mcp.mission_log", "Armada.Server/Mcp/Tools/McpMissionTools.cs", UntrustedSourceEnum.CaptainLog, "A mission's session log."),
-            new UntrustedEntryPoint("mcp.captain_log", "Armada.Server/Mcp/Tools/McpCaptainTools.cs", UntrustedSourceEnum.CaptainLog, "A captain's current log.")
+            new UntrustedEntryPoint("mcp.captain_log", "Armada.Server/Mcp/Tools/McpCaptainTools.cs", UntrustedSourceEnum.CaptainLog, "A captain's current log."),
+            new UntrustedEntryPoint("message.inbox", "Armada.Core/Services/AgentMessageService.cs", UntrustedSourceEnum.EmployeeMessage, "The subject and body of a message another employee or a person sent."),
+            new UntrustedEntryPoint("consult.ticket", "Armada.Core/Services/ConsultService.cs", UntrustedSourceEnum.EmployeeMessage, "The late answer to a consult."),
+            new UntrustedEntryPoint("mcp.contacts", "Armada.Server/Mcp/McpUntrustedOutput.cs", UntrustedSourceEnum.EmployeeMessage, "Questions, answers, subjects and bodies of consults and messages that a tool answers with."),
+            new UntrustedEntryPoint("consult.question", "Armada.Server/Ask/ConsultTurns.cs", UntrustedSourceEnum.EmployeeMessage, "The question and references of a consult, in the prompt of the employee that answers.")
         };
 
         #endregion

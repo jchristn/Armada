@@ -87,7 +87,9 @@ namespace Test.Shared.Suites.Database
             ManifestAppliesSchema.Definition,
             ConversationCarrySchema.Definition,
             SecretsSchema.Definition,
-            VaultAccessSchema.Definition
+            VaultAccessSchema.Definition,
+            ConsultsSchema.Definition,
+            AgentMessagesSchema.Definition
         };
 
         /// <summary>

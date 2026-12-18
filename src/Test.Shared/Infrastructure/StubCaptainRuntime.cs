@@ -210,6 +210,8 @@ namespace Test.Shared.Infrastructure
             Stopwatch lifetime = Stopwatch.StartNew();
             ScriptedCaptainRun run = new ScriptedCaptainRun(name, isMission, prompt, workingDirectory, _Behavior.NextCaptainLaunch(name),
                 "http://127.0.0.1:" + mcpPort + "/mcp", sessionToken, line => RaiseStdout(processId, line), token);
+            run.ReadOnly = ReadOnly;
+            run.AutoApprove = Armada.Core.Services.CaptainRuntimeOptions.GetAutoApprove(captain);
             try
             {
                 await _Behavior.OnLaunch!(run).PlayAsync(run).ConfigureAwait(false);

@@ -2183,6 +2183,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateConsults",
+      "status": "implemented",
+      "tui": "ArmadaClient.Consults.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "enumerateConversationMessages",
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.EnumerateMessagesAsync",
@@ -2348,6 +2356,22 @@
       "tui": "ArmadaClient.Memories.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Memories"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessageThreads",
+      "status": "implemented",
+      "tui": "ArmadaClient.Messages.EnumerateThreadsAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessages",
+      "status": "implemented",
+      "tui": "ArmadaClient.Messages.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2823,6 +2847,14 @@
     },
     {
       "kind": "api",
+      "key": "getConsult",
+      "status": "implemented",
+      "tui": "ArmadaClient.Consults.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "getConversation",
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.GetAsync",
@@ -3140,6 +3172,14 @@
       "tui": "ArmadaClient.MergeQueue.GetAsync",
       "workstream": "W0.2",
       "notes": "Merge Queue"
+    },
+    {
+      "kind": "api",
+      "key": "getMessageThread",
+      "status": "implemented",
+      "tui": "ArmadaClient.Messages.GetThreadAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -5116,6 +5156,14 @@
       "tui": "ArmadaClient.Conversations.SendMessageAsync",
       "workstream": "W0.2",
       "notes": "Conversations (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "sendMessage",
+      "status": "implemented",
+      "tui": "ArmadaClient.Messages.SendAsync",
+      "workstream": "W0.2",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",

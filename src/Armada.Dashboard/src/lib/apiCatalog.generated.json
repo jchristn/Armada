@@ -1051,6 +1051,22 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/consults/enumerate",
+   "summary": "Enumerate consults",
+   "tag": "Consults",
+   "requestType": "ConsultEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/consults/{id}",
+   "summary": "Get a consult",
+   "tag": "Consults",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/conversations",
    "summary": "Create a conversation",
    "tag": "Conversations",
@@ -2664,6 +2680,38 @@
    "tag": "MergeQueue",
    "requestType": "",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/message-threads/enumerate",
+   "summary": "Enumerate message threads",
+   "tag": "Messages",
+   "requestType": "MessageThreadEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/message-threads/{id}",
+   "summary": "Get a message thread",
+   "tag": "Messages",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/messages",
+   "summary": "Send a message",
+   "tag": "Messages",
+   "requestType": "MessageSendRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/messages/enumerate",
+   "summary": "Enumerate messages",
+   "tag": "Messages",
+   "requestType": "AgentMessageEnumerateRequest",
+   "auth": "Authenticated"
   },
   {
    "method": "get",

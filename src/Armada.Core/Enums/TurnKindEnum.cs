@@ -21,6 +21,9 @@ namespace Armada.Core.Enums
         Report,
 
         /// <summary>A milestone update is worded.</summary>
-        Narration
+        Narration,
+
+        /// <summary>Another employee asked a question, and this one answers it read-only. The turn has no conversation.</summary>
+        Consult
     }
 }

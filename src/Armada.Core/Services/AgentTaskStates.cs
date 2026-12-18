@@ -53,5 +53,22 @@ namespace Armada.Core.Services
                     return AgentTaskStateEnum.Working;
             }
         }
+
+        /// <summary>
+        /// The state of a task that stands for a consult.
+        /// </summary>
+        /// <param name="state">Consult state.</param>
+        /// <returns>Submitted while queued, Working while it runs, Completed with an answer, Canceled when stopped, else Failed.</returns>
+        public static AgentTaskStateEnum ForConsult(ConsultStateEnum state)
+        {
+            switch (state)
+            {
+                case ConsultStateEnum.Queued: return AgentTaskStateEnum.Submitted;
+                case ConsultStateEnum.Running: return AgentTaskStateEnum.Working;
+                case ConsultStateEnum.Answered: return AgentTaskStateEnum.Completed;
+                case ConsultStateEnum.Cancelled: return AgentTaskStateEnum.Canceled;
+                default: return AgentTaskStateEnum.Failed;
+            }
+        }
     }
 }

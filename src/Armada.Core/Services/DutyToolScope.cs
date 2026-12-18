@@ -47,7 +47,10 @@ namespace Armada.Core.Services
             "mission_status",
             "update_vessel_context",
             "find_employees",
-            "get_agent_card"
+            "get_agent_card",
+            "consult_employee",
+            "get_consult",
+            "send_message"
         };
 
         #endregion

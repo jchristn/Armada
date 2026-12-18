@@ -1999,6 +1999,46 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/consults/enumerate",
+      "auth": "Authenticated",
+      "resource": "Consult:Read",
+      "requestType": "ConsultEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Consult>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Consults"
+      ],
+      "summary": "Enumerate consults",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/consults/{id}",
+      "auth": "Authenticated",
+      "resource": "Consult:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Consult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Consults"
+      ],
+      "summary": "Get a consult",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/conversations",
       "auth": "Authenticated",
       "resource": "Conversation:Create",
@@ -5760,6 +5800,87 @@
         "MergeQueue"
       ],
       "summary": "Purge a single merge queue entry",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/message-threads/enumerate",
+      "auth": "Authenticated",
+      "resource": "AgentMessage:Read",
+      "requestType": "MessageThreadEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<MessageThread>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Enumerate message threads",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/message-threads/{id}",
+      "auth": "Authenticated",
+      "resource": "AgentMessage:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "MessageThreadDetail",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Get a message thread",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/messages",
+      "auth": "Authenticated",
+      "resource": "AgentMessage:Create",
+      "requestType": "MessageSendRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "AgentMessage",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Send a message",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/messages/enumerate",
+      "auth": "Authenticated",
+      "resource": "AgentMessage:Read",
+      "requestType": "AgentMessageEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<AgentMessage>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Enumerate messages",
       "experimental": false
     },
     {
@@ -12884,6 +13005,35 @@
       "experimental": false
     },
     {
+      "name": "consult_employee",
+      "auth": "Authenticated",
+      "resource": "Consult:Create",
+      "arguments": [
+        {
+          "name": "employee",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "question",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "references",
+          "type": "array<string>",
+          "required": false
+        }
+      ],
+      "description": "Ask another employee a question and get its answer. It answers in a read-only turn of its own, so ask for knowledge, a check or an opinion, never for work. The call waits up to 90 seconds. If Consult.State is then Queued or Running, go on with other work: the answer is told to you when it comes, and get_consult reads it. After 10 minutes a consult closes as Unanswered. You reach your managers, everybody below you, shared employees, teams yours is connected to and employees in the same work (find_employees shows who); anybody else is refused with NoLine, which names the manager to go through. Refused with GuardTripped (guard, limit, used) when consults nest too deep or come back to somebody already in the chain, at the hop limit and at the send rate, and with ConsultUnsupported when the employee has no captain that can be held to reading.",
+      "experimental": false
+    },
+    {
       "name": "create_battery_pack",
       "auth": "AdminOnly",
       "resource": "BatteryPack:Create",
@@ -15376,6 +15526,11 @@
           "required": false
         },
         {
+          "name": "messageThreadId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "missionId",
           "type": "string",
           "required": false
@@ -15521,7 +15676,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, agent_audit, agent_tasks, consults, messages, message_threads, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals and secrets (the vault by name and kind, never a value). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -16318,6 +16473,20 @@
         }
       ],
       "description": "Get one CLI permission request visible to the caller.",
+      "experimental": false
+    },
+    {
+      "name": "get_consult",
+      "auth": "Authenticated",
+      "resource": "Consult:Read",
+      "arguments": [
+        {
+          "name": "consultId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Read a consult: who asked whom, the question, its state (Queued, Running, Answered, Unanswered, Failed, Cancelled) and the answer.",
       "experimental": false
     },
     {
@@ -20519,6 +20688,45 @@
       "experimental": false
     },
     {
+      "name": "send_message",
+      "auth": "Authenticated",
+      "resource": "AgentMessage:Create",
+      "arguments": [
+        {
+          "name": "body",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "messageThreadId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "to",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "urgency",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Send a message to other employees, or answer a thread. It goes to their inboxes and is read in their next turn; nothing comes back in this call. Use consult_employee when you need an answer now. Use Urgent only when waiting costs something. Write only when the reader has to know or do something, and never only to confirm. You reach the employees consult_employee reaches, and everybody in a thread you take part in; anybody else is refused with NoLine, which names the manager to go through. Refused with Frozen during a freeze, ThreadClosed on a closed thread, and GuardTripped (guard, limit, used) at the hop limit, at the thread size and at the send rate.",
+      "experimental": false
+    },
+    {
       "name": "send_signal",
       "auth": "TenantAdmin",
       "resource": "Signal:Execute",
@@ -23208,6 +23416,7 @@
       "get_cli_permission_request",
       "get_cli_permission_rule",
       "get_concurrency_metrics",
+      "get_consult",
       "get_conversation",
       "get_conversation_work",
       "get_credential",
@@ -23244,6 +23453,7 @@
       "get_manifest_apply",
       "get_memory",
       "get_merge_entry",
+      "get_message_thread",
       "get_mission",
       "get_mission_attempts",
       "get_mission_diff",
@@ -23492,6 +23702,7 @@
       "search_blackbox",
       "search_workspace",
       "send_conversation_message",
+      "send_message",
       "send_signal",
       "set_captain_cli_permission_policy",
       "set_employee_cli_permission_policy",
@@ -23751,6 +23962,7 @@
       "get_cli_permission_request": "GET /api/v1/cli-permissions/requests/{id}",
       "get_cli_permission_rule": "GET /api/v1/cli-permissions/rules/{id}",
       "get_concurrency_metrics": "GET /api/v1/metrics/concurrency",
+      "get_consult": "GET /api/v1/consults/{id}",
       "get_conversation": "GET /api/v1/conversations/{id}",
       "get_conversation_work": "GET /api/v1/conversations/{id}/work/{workId}",
       "get_credential": "GET /api/v1/credentials/{id}",
@@ -23787,6 +23999,7 @@
       "get_manifest_apply": "GET /api/v1/organization/manifest/applies/{id}",
       "get_memory": "GET /api/v1/memories/{id}",
       "get_merge_entry": "GET /api/v1/merge-queue/{id}",
+      "get_message_thread": "GET /api/v1/message-threads/{id}",
       "get_mission": "GET /api/v1/missions/{id}",
       "get_mission_attempts": "GET /api/v1/missions/{id}/attempts",
       "get_mission_diff": "GET /api/v1/missions/{id}/diff",
@@ -24034,6 +24247,7 @@
       "search_blackbox": "POST /api/v1/blackbox/search",
       "search_workspace": "GET /api/v1/workspace/vessels/{vesselId}/search",
       "send_conversation_message": "POST /api/v1/conversations/{id}/messages",
+      "send_message": "POST /api/v1/messages",
       "send_signal": "POST /api/v1/signals",
       "set_captain_cli_permission_policy": "PUT /api/v1/captains/{id}/cli-permission-policy",
       "set_employee_cli_permission_policy": "PUT /api/v1/employees/{id}/cli-permission-policy",
@@ -24362,6 +24576,20 @@
         "hasMessage": false,
         "payloadType": "ArmadaEvent",
         "fields": [],
+        "generic": false
+      },
+      {
+        "type": "consult.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "state",
+          "askerEmployeeId",
+          "employeeId",
+          "lineageId"
+        ],
         "generic": false
       },
       {
@@ -24763,6 +24991,20 @@
           "voyageId"
         ],
         "generic": true
+      },
+      {
+        "type": "message.sent",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "messageThreadId",
+          "senderEmployeeId",
+          "urgency",
+          "lineageId"
+        ],
+        "generic": false
       },
       {
         "type": "mission.activity",
@@ -30851,6 +31093,170 @@
       ]
     },
     {
+      "command": "consult list",
+      "description": "List consults, newest first",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "status",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "consult show",
+      "description": "Show a consult with its answer",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "consult",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "diff",
       "description": "Show diff of a mission's changes",
       "parameters": [
@@ -36046,6 +36452,210 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "message send",
+      "description": "Send a message to employees, or answer a thread",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "text",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subject",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "thread",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "urgent",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "message thread",
+      "description": "List threads, or show one with its messages",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "thread",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "status",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         }
       ]
@@ -44730,6 +45340,42 @@
       "experimental": false
     },
     {
+      "key": "guards.consultStack",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.consultStack.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.consultStack.limit",
+      "type": "int",
+      "default": "2",
+      "experimental": false
+    },
+    {
+      "key": "guards.consultTime",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.consultTime.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.consultTime.limit",
+      "type": "int",
+      "default": "10",
+      "experimental": false
+    },
+    {
       "key": "guards.delegationDepth",
       "type": "object",
       "default": null,
@@ -44781,6 +45427,24 @@
       "key": "guards.hireRate.limit",
       "type": "int",
       "default": "10",
+      "experimental": false
+    },
+    {
+      "key": "guards.hopLimit",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.hopLimit.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.hopLimit.limit",
+      "type": "int",
+      "default": "8",
       "experimental": false
     },
     {
@@ -44928,6 +45592,24 @@
       "experimental": false
     },
     {
+      "key": "guards.sendRate",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.sendRate.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.sendRate.limit",
+      "type": "int",
+      "default": "30",
+      "experimental": false
+    },
+    {
       "key": "guards.shadowReplays",
       "type": "object",
       "default": null,
@@ -44961,6 +45643,24 @@
       "key": "guards.span.limit",
       "type": "int",
       "default": "12",
+      "experimental": false
+    },
+    {
+      "key": "guards.threadSize",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.threadSize.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.threadSize.limit",
+      "type": "int",
+      "default": "200",
       "experimental": false
     },
     {

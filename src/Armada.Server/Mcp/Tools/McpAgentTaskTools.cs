@@ -42,7 +42,7 @@ namespace Armada.Server.Mcp.Tools
                     properties = new
                     {
                         employee = new { type = "string", description = "Your direct report, by id (emp_ prefix) or name" },
-                        kind = new { type = "string", @enum = Enum.GetNames<AgentTaskKindEnum>(), description = "What you assign" },
+                        kind = new { type = "string", @enum = AgentTaskService.AssignableKinds, description = "What you assign" },
                         title = new { type = "string", description = "Short title. Defaults to the first line of the instructions" },
                         instructions = new { type = "string", description = "What to do or answer" },
                         objectiveId = new { type = "string", description = "Objective (obj_ prefix); required for an Objective" },

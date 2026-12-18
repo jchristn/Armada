@@ -6817,7 +6817,7 @@ export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Serve
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate';
 
 /** A person that a lineage runs for. */
 export interface LineagePerson {
@@ -6914,11 +6914,165 @@ export interface LineageQuery extends PageParams {
   causedByLineageId?: string | null;
 }
 
+// ==================== Consults and messages (2.0.0) ====================
+/** Where a consult stands. Unanswered: the consult time ran out. */
+export type ConsultState = 'Queued' | 'Running' | 'Answered' | 'Unanswered' | 'Failed' | 'Cancelled';
+
+/** A question one employee asked another with the MCP tool consult_employee, answered in a read-only turn. */
+export interface Consult {
+  id: string;
+  tenantId: string | null;
+  state: ConsultState;
+  askerEmployeeId: string;
+  askerName: string | null;
+  /** Name of the employee that answers. */
+  employeeName: string | null;
+  askerUserId: string | null;
+  askerConversationId: string | null;
+  askerTurnId: string | null;
+  askerMissionId: string | null;
+  questionText: string;
+  references: string[];
+  /** The consult whose answerer asked this one. */
+  parentConsultId: string | null;
+  depth: number;
+  hop: number;
+  taskId: string | null;
+  /** The answerer's turn. */
+  turnId: string | null;
+  answerText: string | null;
+  /** Why there is no answer. */
+  errorText: string | null;
+  inboxItemId: string | null;
+  /** When the asker stopped waiting, so that the answer comes as a ticket. */
+  ticketedUtc: string | null;
+  /** The employee that answers. */
+  employeeId: string | null;
+  revisionId: string | null;
+  executiveId: string | null;
+  lineageId: string | null;
+  objectiveId: string | null;
+  duty: Duty | null;
+  triggerKind: string | null;
+  loginId: string | null;
+  createdUtc: string;
+  startedUtc: string | null;
+  completedUtc: string | null;
+  lastUpdateUtc: string;
+}
+
+export interface ConsultQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  status?: ConsultState | null;
+  /** Employee that asked or answered. */
+  employeeId?: string | null;
+  lineageId?: string | null;
+  parentConsultId?: string | null;
+}
+
+/** Urgent wakes the recipient; Normal waits for its next turn. */
+export type InboxUrgency = 'Normal' | 'Urgent';
+
+export type MessageThreadState = 'Open' | 'Closed';
+
+/** A thread of messages between employees and people. */
+export interface MessageThread {
+  id: string;
+  tenantId: string | null;
+  subject: string;
+  state: MessageThreadState;
+  closedReason: string | null;
+  messageCount: number;
+  /** Null when a person started it. */
+  createdByEmployeeId: string | null;
+  createdByUserId: string | null;
+  lineageId: string | null;
+  createdUtc: string;
+  lastMessageUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** One recipient of a message: an employee or a person. */
+export interface AgentMessageRecipient {
+  id: string;
+  messageId: string;
+  employeeId: string | null;
+  userId: string | null;
+  name: string | null;
+  inboxItemId: string | null;
+  /** When a turn of the employee took it up. */
+  deliveredUtc: string | null;
+}
+
+/** A message from an employee or a person. */
+export interface AgentMessage {
+  id: string;
+  tenantId: string | null;
+  messageThreadId: string;
+  sequence: number;
+  /** Null when a person sent it. */
+  senderEmployeeId: string | null;
+  senderUserId: string | null;
+  senderName: string | null;
+  subject: string | null;
+  bodyText: string;
+  urgency: InboxUrgency;
+  hop: number;
+  recipients: AgentMessageRecipient[];
+  employeeId: string | null;
+  revisionId: string | null;
+  executiveId: string | null;
+  lineageId: string | null;
+  objectiveId: string | null;
+  duty: Duty | null;
+  triggerKind: string | null;
+  loginId: string | null;
+  createdUtc: string;
+}
+
+export interface MessageSendRequest {
+  /** Employees by ID, name or handle. Leave it out in an answer to reach everybody else in the thread. */
+  to?: string[] | null;
+  messageThreadId?: string | null;
+  subject?: string | null;
+  body: string;
+  urgency?: InboxUrgency;
+}
+
+/** A thread with its messages, oldest first, at most the latest 200. */
+export interface MessageThreadDetail {
+  thread: MessageThread;
+  messages: AgentMessage[];
+}
+
+export interface AgentMessageQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  messageThreadId?: string | null;
+  /** Employee that sent or got it. */
+  employeeId?: string | null;
+  urgency?: InboxUrgency | null;
+  lineageId?: string | null;
+}
+
+export interface MessageThreadQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  status?: MessageThreadState | null;
+  /** Employee that takes part in it. */
+  employeeId?: string | null;
+  lineageId?: string | null;
+}
+
 // ==================== Agent tasks (2.0.0) ====================
 /** The states of a task, as A2A names them. */
 export type AgentTaskState = 'Submitted' | 'Working' | 'InputRequired' | 'AuthRequired' | 'Completed' | 'Failed' | 'Canceled' | 'Rejected';
 /** What a task asks for. */
-export type AgentTaskKind = 'Objective' | 'Voyage' | 'Mission' | 'Question';
+export type AgentTaskKind = 'Objective' | 'Voyage' | 'Mission' | 'Question' | 'Consult';
 /** Who asked for a task. */
 export type AgentTaskCallerKind = 'Employee' | 'Person' | 'Peer';
 

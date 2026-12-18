@@ -35,6 +35,11 @@ namespace Armada.Core.Services
         public const int MaxResultLength = 8000;
 
         /// <summary>
+        /// What assign_work can assign. A consult is asked with consult_employee instead.
+        /// </summary>
+        public static IReadOnlyList<string> AssignableKinds { get; } = Enum.GetNames<AgentTaskKindEnum>().Where(k => k != nameof(AgentTaskKindEnum.Consult)).ToList();
+
+        /// <summary>
         /// Where notes for the turns of employees are filed. Null until the Admiral's turns start; an objective or a question
         /// assigned before that waits as Submitted until a sweep files it.
         /// </summary>
@@ -267,6 +272,66 @@ namespace Armada.Core.Services
             return await Turns.FileAsync(manager, note, token).ConfigureAwait(false) != null;
         }
 
+        /// <summary>
+        /// Make the task that stands for a consult (AG-7.4).
+        /// </summary>
+        /// <param name="consult">The consult, before it is stored.</param>
+        /// <param name="askerName">Name of the asker, for the history.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when consult is null.</exception>
+        public async Task<AgentTask> RecordConsultAsync(Consult consult, string askerName, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(consult);
+            AgentTask? parent = consult.LineageId == null ? null : await _Database.AgentTasks.FindWorkingOnAsync(consult.AskerEmployeeId, consult.LineageId, token).ConfigureAwait(false);
+            AgentTask task = new AgentTask
+            {
+                TenantId = consult.TenantId,
+                Kind = AgentTaskKindEnum.Consult,
+                CallerKind = AgentTaskCallerKindEnum.Employee,
+                CallerEmployeeId = consult.AskerEmployeeId,
+                CallerUserId = consult.AskerUserId,
+                CallerConversationId = consult.AskerConversationId,
+                ContextId = consult.Id,
+                Title = TitleOf(new AssignWorkRequest { Instructions = consult.QuestionText }),
+                Instructions = consult.QuestionText,
+                ParentTaskId = parent?.Id,
+                Hop = consult.Hop,
+                Depth = parent?.Depth ?? 1,
+                EmployeeId = consult.EmployeeId,
+                RevisionId = consult.RevisionId,
+                ExecutiveId = consult.ExecutiveId,
+                LineageId = consult.LineageId,
+                Duty = consult.Duty,
+                TriggerKind = WorkTriggerKindEnum.Employee
+            };
+            await _Database.AgentTasks.CreateAsync(task, askerName + " asked (consult " + consult.Id + ").", token).ConfigureAwait(false);
+            Changed(task);
+            return task;
+        }
+
+        /// <summary>
+        /// Bring the task of a consult up to date with it. Its asker is told by the consult, not by a completion notice.
+        /// </summary>
+        /// <param name="consult">The consult.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the task changed state.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when consult is null.</exception>
+        public async Task<bool> SettleConsultAsync(Consult consult, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(consult);
+            AgentTask? task = consult.TaskId == null ? null : await _Database.AgentTasks.ReadAsync(consult.TaskId, token).ConfigureAwait(false);
+            AgentTaskStateEnum next = AgentTaskStates.ForConsult(consult.State);
+            if (task == null || task.State == next) return false;
+            task.State = next;
+            task.TurnId = consult.TurnId;
+            task.ResultText = Clip(consult.AnswerText);
+            task.ErrorText = consult.ErrorText;
+            if (!await _Database.AgentTasks.TransitionAsync(task, next == AgentTaskStateEnum.Working ? "The answer is being written." : next == AgentTaskStateEnum.Completed ? "Answered." : consult.ErrorText, token).ConfigureAwait(false)) return false;
+            Changed(task);
+            return true;
+        }
+
         #endregion
 
         #region Private-Methods
@@ -339,7 +404,8 @@ namespace Armada.Core.Services
 
         private async Task<string?> CheckRequestAsync(Employee manager, Employee report, AssignWorkRequest request, CancellationToken token)
         {
-            if (!Enum.IsDefined(request.Kind)) return "kind must be one of " + String.Join(", ", Enum.GetNames<AgentTaskKindEnum>()) + ".";
+            if (request.Kind == AgentTaskKindEnum.Consult) return "A consult is not assigned. Use consult_employee.";
+            if (!Enum.IsDefined(request.Kind)) return "kind must be one of " + String.Join(", ", AssignableKinds) + ".";
             if (IsTurnKind(request.Kind) && !RunsTurns(report))
                 return report.Name + " runs no turns of its own, so it cannot take " + (request.Kind == AgentTaskKindEnum.Question ? "a question" : "an objective")
                     + ". Assign it a Mission or a Voyage, or give it the Manage duty.";

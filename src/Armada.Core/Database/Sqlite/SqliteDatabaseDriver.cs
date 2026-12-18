@@ -111,6 +111,8 @@ namespace Armada.Core.Database.Sqlite
             Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
+            Consults = new ConsultMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentMessages = new AgentMessageMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);
@@ -239,6 +241,8 @@ namespace Armada.Core.Database.Sqlite
             Turns = new TurnMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new SqliteBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new SqliteBlackBoxSqlDialect(this));
+            Consults = new ConsultMethods(new SqliteBlackBoxSqlDialect(this));
+            AgentMessages = new AgentMessageMethods(new SqliteBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this, _Settings, _Logging);
             ProjectProfiles = new ProjectProfileMethods(this, _Settings, _Logging);

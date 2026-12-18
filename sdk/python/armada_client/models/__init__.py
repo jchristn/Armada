@@ -24,6 +24,9 @@ if TYPE_CHECKING:
     from .agent_card_skill import AgentCardSkill
     from .agent_card_skill_override import AgentCardSkillOverride
     from .agent_card_skill_override_input import AgentCardSkillOverrideInput
+    from .agent_message import AgentMessage
+    from .agent_message_enumerate_request import AgentMessageEnumerateRequest
+    from .agent_message_recipient import AgentMessageRecipient
     from .agent_runtime_enum import AgentRuntimeEnum
     from .agent_task import AgentTask
     from .agent_task_caller_kind_enum import AgentTaskCallerKindEnum
@@ -318,6 +321,9 @@ if TYPE_CHECKING:
     from .concurrency_metrics_bucket import ConcurrencyMetricsBucket
     from .concurrency_patch import ConcurrencyPatch
     from .concurrency_settings import ConcurrencySettings
+    from .consult import Consult
+    from .consult_enumerate_request import ConsultEnumerateRequest
+    from .consult_state_enum import ConsultStateEnum
     from .containment_level_enum import ContainmentLevelEnum
     from .containment_statement import ContainmentStatement
     from .containment_statement_reason_params_type_0 import ContainmentStatementReasonParamsType0
@@ -428,6 +434,7 @@ if TYPE_CHECKING:
     from .enumeration_query import EnumerationQuery
     from .enumeration_result_of_account_notice import EnumerationResultOfAccountNotice
     from .enumeration_result_of_agent_act import EnumerationResultOfAgentAct
+    from .enumeration_result_of_agent_message import EnumerationResultOfAgentMessage
     from .enumeration_result_of_agent_task import EnumerationResultOfAgentTask
     from .enumeration_result_of_armada_event import EnumerationResultOfArmadaEvent
     from .enumeration_result_of_authority_item import EnumerationResultOfAuthorityItem
@@ -452,6 +459,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_check_run import EnumerationResultOfCheckRun
     from .enumeration_result_of_cli_permission_request import EnumerationResultOfCliPermissionRequest
     from .enumeration_result_of_cli_permission_rule import EnumerationResultOfCliPermissionRule
+    from .enumeration_result_of_consult import EnumerationResultOfConsult
     from .enumeration_result_of_conversation import EnumerationResultOfConversation
     from .enumeration_result_of_conversation_tool_call import EnumerationResultOfConversationToolCall
     from .enumeration_result_of_credential import EnumerationResultOfCredential
@@ -486,6 +494,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_manifest_apply import EnumerationResultOfManifestApply
     from .enumeration_result_of_memory import EnumerationResultOfMemory
     from .enumeration_result_of_merge_entry import EnumerationResultOfMergeEntry
+    from .enumeration_result_of_message_thread import EnumerationResultOfMessageThread
     from .enumeration_result_of_mission import EnumerationResultOfMission
     from .enumeration_result_of_mission_summary import EnumerationResultOfMissionSummary
     from .enumeration_result_of_mission_wait_interval import EnumerationResultOfMissionWaitInterval
@@ -698,6 +707,7 @@ if TYPE_CHECKING:
     from .inbox_snooze import InboxSnooze
     from .inbox_snooze_request import InboxSnoozeRequest
     from .inbox_tier_enum import InboxTierEnum
+    from .inbox_urgency_enum import InboxUrgencyEnum
     from .incident import Incident
     from .incident_query import IncidentQuery
     from .incident_severity_enum import IncidentSeverityEnum
@@ -754,6 +764,11 @@ if TYPE_CHECKING:
     from .merge_queue_purge_result import MergeQueuePurgeResult
     from .merge_queue_purge_skipped import MergeQueuePurgeSkipped
     from .merge_status_enum import MergeStatusEnum
+    from .message_send_request import MessageSendRequest
+    from .message_thread import MessageThread
+    from .message_thread_detail import MessageThreadDetail
+    from .message_thread_enumerate_request import MessageThreadEnumerateRequest
+    from .message_thread_state_enum import MessageThreadStateEnum
     from .mission import Mission
     from .mission_assignment_blocker import MissionAssignmentBlocker
     from .mission_assignment_blocker_input import MissionAssignmentBlockerInput
@@ -925,6 +940,7 @@ if TYPE_CHECKING:
     from .post_check_runs_enumerate_source import PostCheckRunsEnumerateSource
     from .post_check_runs_enumerate_status import PostCheckRunsEnumerateStatus
     from .post_check_runs_enumerate_type import PostCheckRunsEnumerateType
+    from .post_consults_enumerate_order import PostConsultsEnumerateOrder
     from .post_conversations_by_id_proposals_enumerate_order import PostConversationsByIdProposalsEnumerateOrder
     from .post_conversations_by_id_tool_calls_enumerate_order import PostConversationsByIdToolCallsEnumerateOrder
     from .post_conversations_by_id_work_by_work_id_missions_enumerate_order import (
@@ -966,6 +982,9 @@ if TYPE_CHECKING:
     from .post_memories_enumerate_sort_by import PostMemoriesEnumerateSortBy
     from .post_memories_enumerate_type import PostMemoriesEnumerateType
     from .post_merge_queue_enumerate_order import PostMergeQueueEnumerateOrder
+    from .post_message_threads_enumerate_order import PostMessageThreadsEnumerateOrder
+    from .post_messages_enumerate_order import PostMessagesEnumerateOrder
+    from .post_messages_enumerate_urgency import PostMessagesEnumerateUrgency
     from .post_missions_by_id_blackbox_entries_enumerate_order import PostMissionsByIdBlackboxEntriesEnumerateOrder
     from .post_missions_by_id_github_pull_request_checks_enumerate_order import (
         PostMissionsByIdGithubPullRequestChecksEnumerateOrder,
@@ -1447,6 +1466,9 @@ _MODULES = {
     "AgentCardSkill": ".agent_card_skill",
     "AgentCardSkillOverride": ".agent_card_skill_override",
     "AgentCardSkillOverrideInput": ".agent_card_skill_override_input",
+    "AgentMessage": ".agent_message",
+    "AgentMessageEnumerateRequest": ".agent_message_enumerate_request",
+    "AgentMessageRecipient": ".agent_message_recipient",
     "AgentRuntimeEnum": ".agent_runtime_enum",
     "AgentTask": ".agent_task",
     "AgentTaskCallerKindEnum": ".agent_task_caller_kind_enum",
@@ -1741,6 +1763,9 @@ _MODULES = {
     "ConcurrencyMetricsBucket": ".concurrency_metrics_bucket",
     "ConcurrencyPatch": ".concurrency_patch",
     "ConcurrencySettings": ".concurrency_settings",
+    "Consult": ".consult",
+    "ConsultEnumerateRequest": ".consult_enumerate_request",
+    "ConsultStateEnum": ".consult_state_enum",
     "ContainmentLevelEnum": ".containment_level_enum",
     "ContainmentStatement": ".containment_statement",
     "ContainmentStatementReasonParamsType0": ".containment_statement_reason_params_type_0",
@@ -1851,6 +1876,7 @@ _MODULES = {
     "EnumerationQuery": ".enumeration_query",
     "EnumerationResultOfAccountNotice": ".enumeration_result_of_account_notice",
     "EnumerationResultOfAgentAct": ".enumeration_result_of_agent_act",
+    "EnumerationResultOfAgentMessage": ".enumeration_result_of_agent_message",
     "EnumerationResultOfAgentTask": ".enumeration_result_of_agent_task",
     "EnumerationResultOfArmadaEvent": ".enumeration_result_of_armada_event",
     "EnumerationResultOfAuthorityItem": ".enumeration_result_of_authority_item",
@@ -1873,6 +1899,7 @@ _MODULES = {
     "EnumerationResultOfCheckRun": ".enumeration_result_of_check_run",
     "EnumerationResultOfCliPermissionRequest": ".enumeration_result_of_cli_permission_request",
     "EnumerationResultOfCliPermissionRule": ".enumeration_result_of_cli_permission_rule",
+    "EnumerationResultOfConsult": ".enumeration_result_of_consult",
     "EnumerationResultOfConversation": ".enumeration_result_of_conversation",
     "EnumerationResultOfConversationToolCall": ".enumeration_result_of_conversation_tool_call",
     "EnumerationResultOfCredential": ".enumeration_result_of_credential",
@@ -1907,6 +1934,7 @@ _MODULES = {
     "EnumerationResultOfManifestApply": ".enumeration_result_of_manifest_apply",
     "EnumerationResultOfMemory": ".enumeration_result_of_memory",
     "EnumerationResultOfMergeEntry": ".enumeration_result_of_merge_entry",
+    "EnumerationResultOfMessageThread": ".enumeration_result_of_message_thread",
     "EnumerationResultOfMission": ".enumeration_result_of_mission",
     "EnumerationResultOfMissionSummary": ".enumeration_result_of_mission_summary",
     "EnumerationResultOfMissionWaitInterval": ".enumeration_result_of_mission_wait_interval",
@@ -2119,6 +2147,7 @@ _MODULES = {
     "InboxSnooze": ".inbox_snooze",
     "InboxSnoozeRequest": ".inbox_snooze_request",
     "InboxTierEnum": ".inbox_tier_enum",
+    "InboxUrgencyEnum": ".inbox_urgency_enum",
     "Incident": ".incident",
     "IncidentQuery": ".incident_query",
     "IncidentSeverityEnum": ".incident_severity_enum",
@@ -2175,6 +2204,11 @@ _MODULES = {
     "MergeQueuePurgeResult": ".merge_queue_purge_result",
     "MergeQueuePurgeSkipped": ".merge_queue_purge_skipped",
     "MergeStatusEnum": ".merge_status_enum",
+    "MessageSendRequest": ".message_send_request",
+    "MessageThread": ".message_thread",
+    "MessageThreadDetail": ".message_thread_detail",
+    "MessageThreadEnumerateRequest": ".message_thread_enumerate_request",
+    "MessageThreadStateEnum": ".message_thread_state_enum",
     "Mission": ".mission",
     "MissionAssignmentBlocker": ".mission_assignment_blocker",
     "MissionAssignmentBlockerInput": ".mission_assignment_blocker_input",
@@ -2346,6 +2380,7 @@ _MODULES = {
     "PostCheckRunsEnumerateSource": ".post_check_runs_enumerate_source",
     "PostCheckRunsEnumerateStatus": ".post_check_runs_enumerate_status",
     "PostCheckRunsEnumerateType": ".post_check_runs_enumerate_type",
+    "PostConsultsEnumerateOrder": ".post_consults_enumerate_order",
     "PostConversationsByIdProposalsEnumerateOrder": ".post_conversations_by_id_proposals_enumerate_order",
     "PostConversationsByIdToolCallsEnumerateOrder": ".post_conversations_by_id_tool_calls_enumerate_order",
     "PostConversationsByIdWorkByWorkIdMissionsEnumerateOrder": ".post_conversations_by_id_work_by_work_id_missions_enumerate_order",
@@ -2385,6 +2420,9 @@ _MODULES = {
     "PostMemoriesEnumerateSortBy": ".post_memories_enumerate_sort_by",
     "PostMemoriesEnumerateType": ".post_memories_enumerate_type",
     "PostMergeQueueEnumerateOrder": ".post_merge_queue_enumerate_order",
+    "PostMessageThreadsEnumerateOrder": ".post_message_threads_enumerate_order",
+    "PostMessagesEnumerateOrder": ".post_messages_enumerate_order",
+    "PostMessagesEnumerateUrgency": ".post_messages_enumerate_urgency",
     "PostMissionsByIdBlackboxEntriesEnumerateOrder": ".post_missions_by_id_blackbox_entries_enumerate_order",
     "PostMissionsByIdGithubPullRequestChecksEnumerateOrder": ".post_missions_by_id_github_pull_request_checks_enumerate_order",
     "PostMissionsByIdGithubPullRequestCommentsEnumerateOrder": ".post_missions_by_id_github_pull_request_comments_enumerate_order",
@@ -2859,6 +2897,9 @@ __all__ = (
     "AgentCardSkill",
     "AgentCardSkillOverride",
     "AgentCardSkillOverrideInput",
+    "AgentMessage",
+    "AgentMessageEnumerateRequest",
+    "AgentMessageRecipient",
     "AgentRuntimeEnum",
     "AgentTask",
     "AgentTaskCallerKindEnum",
@@ -3153,6 +3194,9 @@ __all__ = (
     "ConcurrencyMetricsBucket",
     "ConcurrencyPatch",
     "ConcurrencySettings",
+    "Consult",
+    "ConsultEnumerateRequest",
+    "ConsultStateEnum",
     "ContainmentLevelEnum",
     "ContainmentStatement",
     "ContainmentStatementReasonParamsType0",
@@ -3263,6 +3307,7 @@ __all__ = (
     "EnumerationQuery",
     "EnumerationResultOfAccountNotice",
     "EnumerationResultOfAgentAct",
+    "EnumerationResultOfAgentMessage",
     "EnumerationResultOfAgentTask",
     "EnumerationResultOfArmadaEvent",
     "EnumerationResultOfAuthorityItem",
@@ -3285,6 +3330,7 @@ __all__ = (
     "EnumerationResultOfCheckRun",
     "EnumerationResultOfCliPermissionRequest",
     "EnumerationResultOfCliPermissionRule",
+    "EnumerationResultOfConsult",
     "EnumerationResultOfConversation",
     "EnumerationResultOfConversationToolCall",
     "EnumerationResultOfCredential",
@@ -3319,6 +3365,7 @@ __all__ = (
     "EnumerationResultOfManifestApply",
     "EnumerationResultOfMemory",
     "EnumerationResultOfMergeEntry",
+    "EnumerationResultOfMessageThread",
     "EnumerationResultOfMission",
     "EnumerationResultOfMissionSummary",
     "EnumerationResultOfMissionWaitInterval",
@@ -3531,6 +3578,7 @@ __all__ = (
     "InboxSnooze",
     "InboxSnoozeRequest",
     "InboxTierEnum",
+    "InboxUrgencyEnum",
     "Incident",
     "IncidentQuery",
     "IncidentSeverityEnum",
@@ -3587,6 +3635,11 @@ __all__ = (
     "MergeQueuePurgeResult",
     "MergeQueuePurgeSkipped",
     "MergeStatusEnum",
+    "MessageSendRequest",
+    "MessageThread",
+    "MessageThreadDetail",
+    "MessageThreadEnumerateRequest",
+    "MessageThreadStateEnum",
     "Mission",
     "MissionAssignmentBlocker",
     "MissionAssignmentBlockerInput",
@@ -3758,6 +3811,7 @@ __all__ = (
     "PostCheckRunsEnumerateSource",
     "PostCheckRunsEnumerateStatus",
     "PostCheckRunsEnumerateType",
+    "PostConsultsEnumerateOrder",
     "PostConversationsByIdProposalsEnumerateOrder",
     "PostConversationsByIdToolCallsEnumerateOrder",
     "PostConversationsByIdWorkByWorkIdMissionsEnumerateOrder",
@@ -3797,6 +3851,9 @@ __all__ = (
     "PostMemoriesEnumerateSortBy",
     "PostMemoriesEnumerateType",
     "PostMergeQueueEnumerateOrder",
+    "PostMessagesEnumerateOrder",
+    "PostMessagesEnumerateUrgency",
+    "PostMessageThreadsEnumerateOrder",
     "PostMissionsByIdBlackboxEntriesEnumerateOrder",
     "PostMissionsByIdGithubPullRequestChecksEnumerateOrder",
     "PostMissionsByIdGithubPullRequestCommentsEnumerateOrder",

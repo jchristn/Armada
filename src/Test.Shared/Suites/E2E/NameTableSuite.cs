@@ -119,6 +119,29 @@ namespace Test.Shared.Suites.E2E
                 Events = new List<string> { "task.changed" },
                 IdPrefix = "tsk_"
             },
+            new NameTableRow("Consult")
+            {
+                Word = "consult",
+                Routes = new List<string> { "POST /api/v1/consults/enumerate", "GET /api/v1/consults/{id}" },
+                Tools = new List<string> { "consult_employee", "get_consult" },
+                EntityTypes = new List<string> { "consults" },
+                Commands = new List<string> { "consult list", "consult show" },
+                Client = "ConsultsClient",
+                Events = new List<string> { "consult.changed" },
+                IdPrefix = "cns_"
+            },
+            new NameTableRow("Message")
+            {
+                Word = "message-thread",
+                Routes = new List<string> { "POST /api/v1/messages", "POST /api/v1/messages/enumerate", "POST /api/v1/message-threads/enumerate", "GET /api/v1/message-threads/{id}" },
+                Tools = new List<string> { "send_message" },
+                SocketCommands = new List<string> { "get_message_thread" },
+                EntityTypes = new List<string> { "messages", "message_threads" },
+                Commands = new List<string> { "message send", "message thread" },
+                Client = "MessagesClient",
+                Events = new List<string> { "message.sent" },
+                IdPrefix = "emg_"
+            },
             new NameTableRow("Freeze")
             {
                 Word = "freeze",
@@ -295,6 +318,11 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "inbox", "inbox answer", "inbox snooze" },
                 Client = "InboxClient",
                 IdPrefix = "aap_"
+            },
+            new NameTableRow("Consult of an employee")
+            {
+                Word = "employee",
+                Tools = new List<string> { "consult_employee" }
             },
             new NameTableRow("Employee inbox")
             {

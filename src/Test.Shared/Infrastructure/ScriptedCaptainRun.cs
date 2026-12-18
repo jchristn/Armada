@@ -63,6 +63,16 @@ namespace Test.Shared.Infrastructure
         public int ExitCode { get; set; } = 0;
 
         /// <summary>
+        /// Whether the runtime was started in the harness's read-only mode.
+        /// </summary>
+        public bool ReadOnly { get; set; } = false;
+
+        /// <summary>
+        /// Whether the launched captain skips every permission prompt.
+        /// </summary>
+        public bool AutoApprove { get; set; } = false;
+
+        /// <summary>
         /// The latest tool call.
         /// </summary>
         /// <exception cref="InvalidOperationException">Thrown when no tool was called yet.</exception>

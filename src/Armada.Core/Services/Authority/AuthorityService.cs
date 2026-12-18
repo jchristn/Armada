@@ -477,6 +477,8 @@ namespace Armada.Core.Services.Authority
         {
             if (requirement.ActionClass == null || requirement.Audience == ToolAudienceEnum.PeopleOnly) return false;
             if (IsDutyTool(employee, name)) return true;
+            // Every employee may ask another one and write to it.
+            if (requirement.ResourceType == "Consult" || requirement.ResourceType == "AgentMessage") return true;
             if (requirement.Audience == ToolAudienceEnum.RunsOnly) return requirement.ResourceType == "CliPermission" || (requirement.ResourceType == "Proposal" || requirement.ResourceType == "Employee") && employee.Directs || employee.Mission == null && String.IsNullOrEmpty(actor.ConversationId);
 
             // What a turn may not do itself it may propose, so it sees the tools of every kind it could be granted, and those that

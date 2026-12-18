@@ -34,6 +34,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/conversations/{id}/actions");
             Stores("POST /api/v1/conversations/{id}/proposals/{pid}/approve");
             Stores("POST /api/v1/conversations/{id}/proposals/{pid}/reject");
+            Stores("POST /api/v1/messages");
             Stores("POST /api/v1/inbox/{id}/answer");
             Stores("POST /api/v1/inbox/{id}/snooze");
             Stores("POST /api/v1/cli-permissions/requests/{id}/decide");
@@ -279,6 +280,8 @@ namespace Armada.Core.Authorization
             Stores("act_for_team");
             Stores("request_authority");
             Stores("assign_work");
+            Stores("consult_employee");
+            Stores("send_message");
             Stores("deny_deployment");
             None("stop_server", "It stops or replaces the Admiral, which could then not answer a repeat.");
         }

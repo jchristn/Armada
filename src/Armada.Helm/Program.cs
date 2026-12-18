@@ -813,6 +813,23 @@ namespace Armada.Helm
                 a2a.AddCommand<AgentTasksCommand>("tasks")
                     .WithDescription("List agent tasks, or show one with its history");
             });
+            config.AddBranch("consult", consult =>
+            {
+                consult.SetDescription("Questions employees ask each other");
+                consult.AddCommand<ConsultListCommand>("list")
+                    .WithDescription("List consults, newest first");
+                consult.AddCommand<ConsultShowCommand>("show")
+                    .WithDescription("Show a consult with its answer");
+            });
+            config.AddBranch("message", message =>
+            {
+                message.SetDescription("Messages to employees");
+                message.AddCommand<MessageSendCommand>("send")
+                    .WithDescription("Send a message to employees, or answer a thread")
+                    .WithExample("message", "send", "\"Hold the release until Friday\"", "--to", "Director", "--urgent");
+                message.AddCommand<MessageThreadCommand>("thread")
+                    .WithDescription("List threads, or show one with its messages");
+            });
             config.AddCommand<UnfreezeCommand>("unfreeze")
                 .WithDescription("Release a freeze");
             config.AddBranch("trial", trial =>

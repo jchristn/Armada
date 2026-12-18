@@ -70,6 +70,8 @@ namespace Test.Shared.Infrastructure.OpenApi
             Step("PUT", "employees/{id}/agent-card", "{\"Description\":\"Tour card\"}"),
             Step("POST", "employees", "{\"Name\":\"Tour Colleague\",\"Duties\":[\"Judge\"]}", "colleague"),
             Step("POST", "team-connections", "{\"FirstEmployeeId\":\"{{employees}}\",\"SecondEmployeeId\":\"{{colleague}}\",\"Reason\":\"tour\"}", "team-connections"),
+            Step("POST", "messages", "{\"To\":[\"{{employees}}\"],\"Body\":\"tour\"}", "message-threads", "MessageThreadId"),
+            Step("GET", "message-threads/{id}"),
             Step("POST", "employees/{id}/revisions/enumerate", "{\"Order\":\"CreatedAscending\"}", "revisions", "Objects.0.Number"),
             Step("POST", "employees/{id}/revisions/{number}/rollback", "{\"Reason\":\"tour\"}"),
             Step("POST", "freezes/preview", "{\"Scope\":\"Employee\",\"ScopeId\":\"{{employees}}\"}"),

@@ -1,4 +1,4 @@
-import type { AgentTask, AgentTaskDetail, AgentTaskQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
+import type { AgentMessage, AgentMessageQuery, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
@@ -3421,6 +3421,22 @@ export const enumerateAgentTasks = (query: AgentTaskQuery = {}, opts?: RequestOp
   post<EnumerationResult<AgentTask>>('/api/v1/agent-tasks/enumerate', query, opts);
 /** A task with its history. */
 export const getAgentTask = (id: string, opts?: RequestOptions) => get<AgentTaskDetail>(`/api/v1/agent-tasks/${encodeURIComponent(id)}`, opts);
+
+// ==================== Consults and messages ====================
+export const enumerateConsults = (query: ConsultQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Consult>>('/api/v1/consults/enumerate', query, opts);
+
+export const getConsult = (id: string, opts?: RequestOptions) => get<Consult>(`/api/v1/consults/${encodeURIComponent(id)}`, opts);
+
+export const sendMessage = (request: MessageSendRequest, opts?: RequestOptions) => post<AgentMessage>('/api/v1/messages', request, opts);
+
+export const enumerateMessages = (query: AgentMessageQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<AgentMessage>>('/api/v1/messages/enumerate', query, opts);
+
+export const enumerateMessageThreads = (query: MessageThreadQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<MessageThread>>('/api/v1/message-threads/enumerate', query, opts);
+
+export const getMessageThread = (id: string, opts?: RequestOptions) => get<MessageThreadDetail>(`/api/v1/message-threads/${encodeURIComponent(id)}`, opts);
 
 // ==================== Hiring and employee templates (2.0.0) ====================
 /** Hire an employee. A hire past a guard comes back with outcome Requested and the id of its hire request. */

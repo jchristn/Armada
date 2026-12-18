@@ -70,6 +70,12 @@ namespace Armada.Server.Mcp
                     section.Record = GuardRecord(section.Record);
                     return section;
                 case BlackBoxRecord record: return GuardRecord(record);
+                case Consult consult: return GuardConsult(consult);
+                case ConsultAnswer answer: return new ConsultAnswer { Consult = GuardConsult(answer.Consult), Message = answer.Message };
+                case EnumerationResult<Consult> page: return GuardPage(page, GuardConsult);
+                case AgentMessage message: return GuardMessage(message);
+                case EnumerationResult<AgentMessage> page: return GuardPage(page, GuardMessage);
+                case EnumerationResult<MessageThread> page: return GuardPage(page, GuardThread);
                 default: return result;
             }
         }
@@ -82,6 +88,30 @@ namespace Armada.Server.Mcp
         {
             page.Objects = page.Objects.Select(guard).ToList();
             return page;
+        }
+
+        private static Consult GuardConsult(Consult consult)
+        {
+            Consult copy = Copy(consult);
+            copy.QuestionText = UntrustedContent.Wrap(UntrustedSourceEnum.EmployeeMessage, consult.QuestionText, consult.AskerName ?? consult.AskerEmployeeId);
+            if (!String.IsNullOrWhiteSpace(consult.AnswerText)) copy.AnswerText = UntrustedContent.Wrap(UntrustedSourceEnum.EmployeeMessage, consult.AnswerText, consult.EmployeeName ?? consult.EmployeeId);
+            return copy;
+        }
+
+        private static AgentMessage GuardMessage(AgentMessage message)
+        {
+            string? from = message.SenderName ?? message.SenderEmployeeId ?? message.SenderUserId;
+            AgentMessage copy = Copy(message);
+            copy.BodyText = UntrustedContent.Wrap(UntrustedSourceEnum.EmployeeMessage, message.BodyText, from);
+            if (!String.IsNullOrWhiteSpace(message.Subject)) copy.Subject = UntrustedContent.WrapInline(UntrustedSourceEnum.EmployeeMessage, message.Subject, from);
+            return copy;
+        }
+
+        private static MessageThread GuardThread(MessageThread thread)
+        {
+            MessageThread copy = Copy(thread);
+            copy.Subject = UntrustedContent.WrapInline(UntrustedSourceEnum.EmployeeMessage, thread.Subject, thread.CreatedByEmployeeId);
+            return copy;
         }
 
         private static Objective GuardObjective(Objective objective)

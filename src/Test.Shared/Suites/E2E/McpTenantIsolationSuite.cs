@@ -62,6 +62,7 @@ namespace Test.Shared.Suites.E2E
             ["revert_manifest"] = "manifest apply (OrganizationManifestService reads it in the caller's tenant only, and a revert takes a signed-in person; covered by E2E.Manifests)",
             ["disconnect_teams"] = "team connection (TeamConnectionService reads the caller's tenant only; covered by Services.Directory team_connection_rules)",
             ["get_lineage"] = "lineage (LineageService scopes by caller; covered by Services.Lineage)",
+            ["get_consult"] = "consult (OrganizationRecordAccess refuses another tenant before anything else; covered by Services.Consults)",
             ["get_agent_task"] = "agent task (AgentTaskService.CanSeeAsync refuses another tenant before anything else)",
             ["get_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["approve_deployment"] = "deployment (DeploymentService scopes by caller)",

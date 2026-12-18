@@ -2177,6 +2177,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateConsults",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "enumerateConversationMessages",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -2342,6 +2350,22 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Memories; the same records through listMemories"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessageThreads",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateMessages",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2817,6 +2841,14 @@
     },
     {
       "kind": "api",
+      "key": "getConsult",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
       "key": "getConversation",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -3134,6 +3166,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Merge Queue"
+    },
+    {
+      "kind": "api",
+      "key": "getMessageThread",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -5110,6 +5150,14 @@
       "surface": "view:armadaConversations",
       "milestone": "",
       "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "sendMessage",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Consults and messages"
     },
     {
       "kind": "api",

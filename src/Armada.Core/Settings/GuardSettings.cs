@@ -20,6 +20,11 @@ namespace Armada.Core.Settings
         private GuardLimitSettings _Span = new GuardLimitSettings(12);
         private GuardLimitSettings _Headcount = new GuardLimitSettings(50);
         private GuardLimitSettings _HireRate = new GuardLimitSettings(10);
+        private GuardLimitSettings _HopLimit = new GuardLimitSettings(8);
+        private GuardLimitSettings _ConsultStack = new GuardLimitSettings(2);
+        private GuardLimitSettings _ConsultTime = new GuardLimitSettings(10);
+        private GuardLimitSettings _ThreadSize = new GuardLimitSettings(200);
+        private GuardLimitSettings _SendRate = new GuardLimitSettings(30);
 
         /// <summary>
         /// Turns and missions under one root.
@@ -147,6 +152,51 @@ namespace Armada.Core.Settings
         {
             get => _HireRate;
             set => _HireRate = value ?? new GuardLimitSettings(10);
+        }
+
+        /// <summary>
+        /// How many hops a message or a consult may be from the root of its lineage. Default 8.
+        /// </summary>
+        public GuardLimitSettings HopLimit
+        {
+            get => _HopLimit;
+            set => _HopLimit = value ?? new GuardLimitSettings(8);
+        }
+
+        /// <summary>
+        /// How many consults may nest inside each other. No employee appears twice in one chain. Default 2.
+        /// </summary>
+        public GuardLimitSettings ConsultStack
+        {
+            get => _ConsultStack;
+            set => _ConsultStack = value ?? new GuardLimitSettings(2);
+        }
+
+        /// <summary>
+        /// Minutes a consult may take before it closes as unanswered. Default 10.
+        /// </summary>
+        public GuardLimitSettings ConsultTime
+        {
+            get => _ConsultTime;
+            set => _ConsultTime = value ?? new GuardLimitSettings(10);
+        }
+
+        /// <summary>
+        /// How many messages a thread holds before it closes. Default 200.
+        /// </summary>
+        public GuardLimitSettings ThreadSize
+        {
+            get => _ThreadSize;
+            set => _ThreadSize = value ?? new GuardLimitSettings(200);
+        }
+
+        /// <summary>
+        /// How many messages and consults one employee sends in a minute. Default 30.
+        /// </summary>
+        public GuardLimitSettings SendRate
+        {
+            get => _SendRate;
+            set => _SendRate = value ?? new GuardLimitSettings(30);
         }
     }
 }

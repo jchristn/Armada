@@ -50,6 +50,8 @@ mark, Armada adds the explanation while it builds the prompt. The stored templat
 | `blackbox.summary`, `blackbox.brief` | Failure reasons, exception messages, command output, git errors |
 | `ask.work_report` | Output of a failed check |
 | `mcp.results` | Imported items, test output, failure reasons and black box evidence that an MCP tool answers with |
+| `consult.question`, `consult.ticket`, `message.inbox` | Questions, late answers and messages of other employees, and messages of people |
+| `mcp.contacts` | Consults, messages and threads that an MCP tool answers with |
 | `mcp.mission_log`, `mcp.captain_log` | Session logs |
 
 REST answers are not marked: they go to programs and screens, and the stored text stays as it was received.

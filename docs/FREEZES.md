@@ -86,6 +86,11 @@ agent handed on, never counts.
 | `runsPerDay` | 2000 | Turns and missions of one organization in a day (UTC) | Freezes the executive with everyone below it |
 | `rootsOpened` | 200 | Lineages an organization opens by itself in a day (UTC) | Refuses the next with `GuardTripped` until the day ends |
 | `delegationDepth` | 4 | Assignments nested inside assignments (`assign_work`) | Refuses the assignment with `GuardTripped`; the manager does the work or tells whoever assigned it |
+| `hopLimit` | 8 | Steps from employee to employee since a person or a trigger started the work | Refuses the message or the consult with `GuardTripped` |
+| `consultStack` | 2 | Consults nested inside consults. An employee already in the chain counts as past it | Refuses the consult with `GuardTripped` |
+| `consultTime` | 10 minutes | How long a consult may take | Closes the consult as `Unanswered` and stops its turn |
+| `threadSize` | 200 | Messages in one thread | Refuses the message with `GuardTripped` and closes the thread |
+| `sendRate` | 30 | Messages and consults of one employee in a minute | Refuses the next with `GuardTripped` until the minute is over |
 | `treeDepth` | 5 | Levels below the root executive that an employee hires into | Refuses the hire with `GuardTripped` |
 | `span` | 12 | Direct reports of the manager of a hire | Refuses the hire with `GuardTripped` |
 | `headcount` | 50 | Employees in an organization, retired ones aside | Turns an employee's hire into a hire request |
@@ -100,7 +105,8 @@ Each is an object with `enabled` and `limit` (at least 1) in `settings.json`, fo
 }
 ```
 
-The four hire guards are described in [HIRING.md](HIRING.md). A guard freezes only what tripped it, records a guard event with the limit and the count, and waits for a person.
+The four hire guards are described in [HIRING.md](HIRING.md), and the guards of consults and messages in
+[CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md). A guard freezes only what tripped it, records a guard event with the limit and the count, and waits for a person.
 Releasing a guard's freeze allows as much again: a lineage frozen at 200 runs to 400 before the guard stops it a second
 time. To end the work instead, close the lineage after cancelling what is left, or keep it frozen.
 

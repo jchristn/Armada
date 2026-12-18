@@ -26,7 +26,12 @@ namespace Armada.Core.Services
             new GuardRule(GuardEnum.TreeDepth, "levels below the root executive", GuardActionEnum.Refuse),
             new GuardRule(GuardEnum.Span, "direct reports of one manager", GuardActionEnum.Refuse),
             new GuardRule(GuardEnum.Headcount, "employees in the organization", GuardActionEnum.RequestApproval),
-            new GuardRule(GuardEnum.HireRate, "hires by one manager today", GuardActionEnum.RequestApproval)
+            new GuardRule(GuardEnum.HireRate, "hires by one manager today", GuardActionEnum.RequestApproval),
+            new GuardRule(GuardEnum.HopLimit, "hops from the root of the lineage", GuardActionEnum.Refuse),
+            new GuardRule(GuardEnum.ConsultStack, "consults nested inside consults", GuardActionEnum.Refuse),
+            new GuardRule(GuardEnum.ConsultTime, "minutes a consult has taken", GuardActionEnum.Refuse),
+            new GuardRule(GuardEnum.ThreadSize, "messages in one thread", GuardActionEnum.Refuse),
+            new GuardRule(GuardEnum.SendRate, "messages and consults sent in a minute", GuardActionEnum.Refuse)
         };
 
         /// <summary>

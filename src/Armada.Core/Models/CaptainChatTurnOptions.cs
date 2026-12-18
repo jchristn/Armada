@@ -56,6 +56,11 @@ namespace Armada.Core.Models
         public string? McpSessionToken { get; set; } = null;
 
         /// <summary>
+        /// Launch the captain in its harness's own read-only mode. The turn fails on a runtime that has none.
+        /// </summary>
+        public bool ReadOnly { get; set; } = false;
+
+        /// <summary>
         /// CLI tool permission policy the turn runs with, or null for the captain's legacy behavior. With
         /// ApproveInArmada and a session token, a Claude Code captain sends its permission prompts to Armada's
         /// cli_permission_prompt tool. Bypass and Refuse are applied through the launched captain's auto-approve option.
